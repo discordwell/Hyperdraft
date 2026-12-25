@@ -156,7 +156,7 @@ export class RoomBlowLayer {
       case "smoke":
         return this.chokes(s);
       case "wave":
-        return this.breaks(s, WATER[plate.key] ?? WATER["bg/case/sluice_gate_nine"]!);
+        return this.breaks(s, WATER[s.f.by.place] ?? WATER["bg/case/sluice_gate_nine"]!);
       case "stones":
         return this.falls(s, plate);
       case "earth":
@@ -180,13 +180,13 @@ export class RoomBlowLayer {
     const { from, sp, u, toward } = s;
     const to = this.side(s, 0.66);
     const h = sp.height;
-    const up = { x: from.x + (to.x - from.x) * 0.45, y: Math.min(from.y, to.y) - 0.2 * h };
-    const drawn = { x: up.x - toward * 0.1 * h, y: up.y - 0.08 * h };
+    const up = { x: from.x + (to.x - from.x) * 0.45, y: Math.min(from.y, to.y) - 0.06 * h };
+    const drawn = { x: up.x - toward * 0.12 * h, y: up.y - 0.06 * h };
     const [out, back] = [0.5, 0.7];
     const through = { x: to.x + toward * 0.03 * h * ease.out(Math.min(1, s.since / 60)), y: to.y };
     const tip = s.since >= 0 ? at(through, from, ease.in(s.gone)) : u < out ? at(from, up, ease.out(u / out)) : u < back ? at(up, drawn, ease.out((u - out) / (back - out))) : at(drawn, to, ease.fall((u - back) / (1 - back)));
     const length = Math.hypot(tip.x - from.x, tip.y - from.y);
-    const over = { x: (from.x + tip.x) / 2, y: Math.min(from.y, tip.y) - 0.3 * length * (1 - 0.4 * s.gone) };
+    const over = { x: (from.x + tip.x) / 2, y: Math.min(from.y, tip.y) - 0.16 * length * (1 - 0.4 * s.gone) };
     const line = Array.from({ length: 41 }, (_, i) => bow(from, over, tip, i / 40));
     const sum = [0];
     for (let i = 1; i < line.length; i++) sum.push(sum[i - 1]! + Math.hypot(line[i]!.x - line[i - 1]!.x, line[i]!.y - line[i - 1]!.y));
@@ -283,7 +283,7 @@ export class RoomBlowLayer {
     const to = this.side(s, 0.7);
     const L = this.lines;
     // How far its foot has come toward him, how high its crest stands, and how far that leans over.
-    const comes = s.since >= 0 ? 1 : ease.inOut(u);
+    const comes = s.since >= 0 ? 1 : ease.in(Math.max(0, (u - 0.2) / 0.8));
     const rise = s.since >= 0 ? 1 - ease.fall(s.gone) : ease.out(Math.min(1, u * 1.4));
     const floor = Math.max(from.y, sp.feetY + 0.02 * h);
     const foot = { x: from.x + (to.x - toward * 0.24 * h - from.x) * comes, y: from.y + (floor - from.y) * comes };
@@ -299,11 +299,22 @@ export class RoomBlowLayer {
         .quadraticCurveTo(foot.x - toward * 0.02 * h, foot.y - 0.08 * h * rise, foot.x + toward * 0.2 * h, foot.y)
         .closePath();
     if (rise > 0.02) {
-      wave(L, 0).fill({ color: c.deep }).stroke({ color: INK, width: 5 * k, join: "round" });
-      L.moveTo(tail + toward * 0.16 * h, foot.y - 3).quadraticCurveTo(foot.x - toward * 0.14 * h, foot.y - 0.12 * h * rise, crest.x - toward * 0.05 * h, crest.y + 0.2 * h * rise)
-        .quadraticCurveTo(crest.x + toward * 0.01 * h, crest.y + 0.05 * h * rise, lip.x - toward * 0.02 * h, lip.y - 0.02 * h)
-        .stroke({ color: c.mid, width: 0.07 * h * rise, cap: "round" });
+      wave(L, 0).fill({ color: c.mid }).stroke({ color: INK, width: 5 * k, join: "round" });
+      // The hollow under its crest is dark, and light runs up its back.
+      L.moveTo(lip.x - toward * 0.02 * h, lip.y - 0.01 * h).quadraticCurveTo(crest.x + toward * 0.01 * h, crest.y + 0.15 * h * rise, foot.x + toward * 0.01 * h, foot.y - 0.3 * h * rise)
+        .quadraticCurveTo(foot.x - toward * 0.03 * h, foot.y - 0.08 * h * rise, foot.x + toward * 0.16 * h, foot.y - 2)
+        .lineTo(foot.x - toward * 0.12 * h, foot.y - 2)
+        .quadraticCurveTo(foot.x - toward * 0.13 * h, foot.y - 0.22 * h * rise, crest.x - toward * 0.05 * h, crest.y + 0.18 * h * rise)
+        .quadraticCurveTo(crest.x, crest.y + 0.06 * h * rise, lip.x - toward * 0.02 * h, lip.y - 0.01 * h)
+        .fill({ color: c.deep });
+      for (const [n, a] of [[0, 0.75], [1, 0.5], [2, 0.32]] as const) {
+        const low = foot.x - toward * (0.2 + 0.13 * n) * h * (0.6 + 0.4 * comes);
+        L.moveTo(low, foot.y - (0.05 + 0.02 * n) * h * rise).quadraticCurveTo(foot.x - toward * (0.2 - 0.02 * n) * h, foot.y - (0.24 - 0.05 * n) * h * rise, crest.x - toward * (0.09 + 0.015 * n) * h, crest.y + (0.24 + 0.13 * n) * h * rise)
+          .stroke({ color: c.foam, width: (4.5 - n) * k, alpha: a, cap: "round" });
+      }
       L.moveTo(crest.x - toward * 0.13 * h, crest.y + 0.13 * h * rise).quadraticCurveTo(crest.x, crest.y, lip.x, lip.y).stroke({ color: c.foam, width: 0.035 * h * rise, cap: "round" });
+      // Where it goes through the water it stands in, it throws that up.
+      for (let i = 0; i < 7; i++) L.ellipse(foot.x + toward * (0.14 - 0.1 * i) * h, foot.y - (i % 2) * 0.012 * h, (0.05 - 0.004 * i) * h * rise, 0.018 * h * rise).fill({ color: c.foam, alpha: 0.85 - 0.08 * i });
       for (let i = 0; i < 5; i++) L.circle(lip.x - toward * i * 0.03 * h, lip.y - (i % 2 === 0 ? 0 : 0.03) * h - i * 0.025 * h, (0.034 - 0.004 * i) * h * rise).fill({ color: c.foam });
     }
     // It breaks: drops off him, on and up, and down again.
@@ -345,7 +356,8 @@ export class RoomBlowLayer {
       p.root.visible = fall > 0;
       p.root.position.set(x, y);
       p.root.rotation = (r(2) - 0.5) * 5 * (e < 0 ? fall : 1 + 0.5 * down);
-      p.root.scale.set(size * (1 - 0.9 * ease.in(s.gone)));
+      p.root.scale.set(size);
+      p.root.alpha = 1 - ease.in(s.gone);
       if (e >= 0) for (let n = 0; n < 3; n++) this.dustAt(i * 3 + n, x0 + (n - 1) * 0.14 * h, y1 + 0.05 * h, h, Math.min(1, e / 380), 0xb8ad3a);
     }
     // Grit runs down before them.
@@ -356,17 +368,18 @@ export class RoomBlowLayer {
     }
   }
 
-  /** Earth runs in at the crack and down on his head, in lumps. */
+  /** Earth runs in at the crack and down on him, in lumps: on his head, and all along him where he lies. */
   private pours(s: Shot): void {
     const { from, sp, k } = s;
     const h = sp.height;
     const long = s.f.t1 - s.f.t0;
+    const along = sp.feetY - sp.headY < 0.5 * h ? 0.9 : 0.3;
     for (let i = 0; i < 34; i++) {
       const r = (salt: number) => hash01(s.f.t0, i * 7 + salt);
       const starts = (i / 34) * 0.62 * long - 60;
       const e = (s.t - s.f.t0 - starts) / (0.8 * (s.f.lands - s.f.t0));
       if (e <= 0) continue;
-      const head = { x: sp.x + (r(1) - 0.5) * 0.3 * h, y: sp.headY + 0.02 * h };
+      const head = { x: sp.x + (r(1) - 0.5) * along * h, y: sp.headY + 0.02 * h };
       const down = Math.min(1, e);
       const off = Math.max(0, e - 1);
       const x = from.x + (head.x - from.x) * down + (r(1) - 0.5) * 0.9 * h * Math.min(1, off);
@@ -376,7 +389,7 @@ export class RoomBlowLayer {
       const lump = Array.from({ length: 6 }, (_, n) => [x + Math.cos(turn + n * 1.05) * size * (0.7 + 0.5 * r(n + 5)), y + Math.sin(turn + n * 1.05) * size * (0.7 + 0.5 * r(n + 5))]).flat();
       if (size > 0.5) this.lines.poly(lump).fill({ color: EARTH[i % EARTH.length]! }).stroke({ color: INK, width: 1.8 * k });
     }
-    if (s.since >= 0) for (let n = 0; n < 4; n++) this.dustAt(n, sp.x + (n - 1.5) * 0.16 * h, sp.headY + 0.04 * h, h, Math.min(1, s.since / 420), 0x9a6a5a);
+    if (s.since >= 0) for (let n = 0; n < 4; n++) this.dustAt(n, sp.x + (n - 1.5) * (along / 3 + 0.06) * h, sp.headY + 0.04 * h, h, Math.min(1, s.since / 420), 0x9a6a5a);
   }
 
   /** The truck at the end of the street grows, its lamps on them, goes through where they stand and is past. */

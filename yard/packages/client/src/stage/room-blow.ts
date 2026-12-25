@@ -3,6 +3,7 @@
 // from. The director times it onto the blow (`sceneAct`); room-blow-layer.ts draws it, out of the painting's own pieces.
 
 import type { ActionId } from "@yard/core";
+import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 
 export type RoomWith =
@@ -30,9 +31,9 @@ type Room = {
   readonly master?: string;
 };
 
-/** By the painting it is told on. */
+/** By the painting it is told on; a case told again on the same painting has its row (`parent`). */
 const ROOMS: Readonly<Record<string, Room>> = {
-  "bg/case/under_crown_hill": { with: "arm", from: [0.862, 0.36], master: "ashworth" },
+  "bg/case/under_crown_hill": { with: "arm", from: [0.862, 0.47], master: "ashworth" },
   "bg/case/smoke_over_tar_street": { with: "flame", from: [0.12, 0.2], but: { fire: "smoke" } },
   "bg/case/section_four": { with: "stones", from: [0.66, 0.02] },
   "bg/case/ten_cards": { with: "earth", from: [0.488, 0.33] },
@@ -43,12 +44,13 @@ const ROOMS: Readonly<Record<string, Room>> = {
   "bg/case/the_night_exchange": { with: "rings", from: [0.433, 0.235] },
 };
 
-export type RoomStrikes = { readonly with: RoomWith; readonly from: Point; readonly master?: string };
+export type RoomStrikes = { readonly with: RoomWith; readonly from: Point; /** The painting, by its row above. */ readonly place: string; readonly master?: string };
 
 /** What the room of this painting strikes with by its move `does`, and where on the screen from; null for one that has no blow of its own. */
 export function roomStrikes(plateKey: string, does: ActionId | null, picture: Rect, mirror: boolean): RoomStrikes | null {
-  const r = ROOMS[plateKey];
-  if (r === undefined) return null;
+  const place = ROOMS[plateKey] === undefined ? catalogRow(plateKey)?.parent : plateKey;
+  const r = place == null ? undefined : ROOMS[place];
+  if (place == null || r === undefined) return null;
   const [x, y] = r.from;
-  return { with: (does === null ? undefined : r.but?.[does]) ?? r.with, from: { x: picture.x + (mirror ? 1 - x : x) * picture.w, y: picture.y + y * picture.h }, ...(r.master === undefined ? {} : { master: r.master }) };
+  return { place, with: (does === null ? undefined : r.but?.[does]) ?? r.with, from: { x: picture.x + (mirror ? 1 - x : x) * picture.w, y: picture.y + y * picture.h }, ...(r.master === undefined ? {} : { master: r.master }) };
 }
