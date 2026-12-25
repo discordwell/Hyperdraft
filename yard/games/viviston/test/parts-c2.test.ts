@@ -7,7 +7,7 @@ import { SIGNALS } from "../content/signals.ts";
 import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import type { Rank } from "../rules/types.ts";
+import type { Rank, Way } from "../rules/types.ts";
 import { allowed, ask, board as laid, end, events, K, night, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
@@ -431,66 +431,26 @@ describe("Church Organ", () => {
   });
 });
 
-describe("Never Let Go", () => {
-  /** The next fight, with what the last one left; her deck is the same parts. */
-  const next = (s: State, hand: readonly string[], containers = 0): State => start(K, {
-    seed: 1, group: "", act: 1, rank: "fight", foes: ["picket"], deck: [...hand, "palm", "palm", "palm", "palm", "palm", "palm"].map((x, i) => { const [id = "", way] = x.split("+"); return { uid: `u${i}`, id, way: (way ?? null) as "own" | "metal" | null }; }),
-    people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers, lights: 40, city: 0, hits: 1, begins: [], carry: s.carry,
+describe("Locking Tendon", () => {
+  /** The first turn of a fight of a run in which she has seven containers and has beaten a ship. */
+  const first = (way: Way | "both" | null, carry: State["carry"] = {}): State => start(K, {
+    seed: 1, group: "", act: 1, rank: "fight", foes: ["post"], deck: ["neverLetGo", "palm", "palm", "palm", "palm"].map((id, i) => ({ uid: `u${i}`, id, way: i === 0 ? way : null })),
+    people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers: 7, lights: 40, city: 0, hits: 1, begins: [], beaten: ["picket"], carry,
   });
-  const holding = (s: State, uid: string) => s.arms.find((a) => a.uid === uid);
-  it("still holds a wreck in the next fight, with its own number, and it does not pay", () => {
-    const s = board({ hand: ["neverLetGo", "palm"], foes: [{ hull: 3 }], things: [{ kind: "wreck", n: 20 }] });
-    const won = press(s, `grab:a0:${s.things[0]?.id}`, "grab:a1:f1", "end");
-    // The one wreck that pays is the foe she broke with the other hand.
-    expect([won.over, paid(won)]).toEqual(["won", 1]);
-    const n = next(won, ["neverLetGo", "palm"]);
-    const kept = thing(n, holding(n, "u0")?.on);
-    expect([kept?.kind, kept?.of, kept?.n, holding(n, "u0")?.grip]).toEqual(["wreck", "post", 6, 4]);
-    expect(ask(n).taken()).toBe(5);
-    expect(holding(next(n, ["neverLetGo", "palm"]), "u0")?.on ?? null).toBeNull();
+  // Nothing that is kept past a fight gets better by staying in it (asked for so, 2026-12-24).
+  it("what it holds as a fight ends stays in that fight, and what it begins one with makes her no richer", () => {
+    const b = board({ hand: ["neverLetGo", "palm"], foes: [{ hull: 3 }], things: [{ kind: "wreck", n: 20 }] }), s = press(b, `grab:a0:${b.things[0]?.id}`, "grab:a1:f1", "end");
+    expect([s.over, s.carry]).toEqual(["won", {}]);
+    for (const way of [null, "own", "metal", "both"] as const) expect([resultOf(K, first(way)).containers, paid(first(way))], `${way}`).toEqual([7, 0]);
   });
-  it("a container it keeps is one of those she still has", () => {
-    const won = press(board({ hand: ["neverLetGo", "palm"], foes: [{ hull: 3 }], crates: 2 }), "grab:a0:c0", "grab:a1:f1", "end");
-    const n = next(won, ["neverLetGo", "palm"], 2);
-    expect(resultOf(K, won).containers).toBe(2);
-    expect([thing(n, holding(n, "u0")?.on)?.kind, back(n)]).toEqual(["crate", 1]);
-  });
-  it("keeps a hand, which comes empty; Whole Arm: with what that holds", () => {
-    const kept = (way: string): State => next(press(board({ hand: [`neverLetGo${way}`, "greatArm", "palm"], foes: [{ hull: 3 }], crates: 1 }), "grab:a1:c0", "grab:a0:a1", "grab:a2:f1", "end"), [`neverLetGo${way}`, "greatArm", "palm"], 1);
-    for (const [way, kind] of [["", undefined], ["+own", "crate"]] as const) {
-      const n = kept(way);
-      expect(holding(n, "u0")?.on).toBe(holding(n, "u1")?.id);
-      expect(thing(n, holding(n, "u1")?.on)?.kind).toBe(kind);
-    }
+  // A saved run opens (2026-12-24).
+  it("a run that was saved while it still kept what it held goes on, and that is gone", () => {
+    const s = first(null, { "neverLetGo:u0": [{ kind: "wreck", of: "post", n: 6, bag: [], was: "k1", paid: true }] });
+    expect([thing(s, s.arms.find((a) => a.uid === "u0")?.on)?.kind, Object.values(s.carry).filter((x) => x !== null)]).toEqual(["crate", []]);
   });
   it("a thing never tires it; a foe, a wound and a hand do", () => {
     const grip = (on: string): number | undefined => arm(press(board({ hand: ["neverLetGo", "palm"], foes: [{}], crates: 2, wounds: { 2: 40 } }), "grab:a1:c1", `grab:a0:${on}`, "end"), "a0")?.grip;
     expect(["c0", "f1", "w2", "a1"].map(grip)).toEqual([4, 3, 3, 3]);
-  });
-  it("two of them on one wreck still hold one wreck", () => {
-    const hand = ["neverLetGo+metal", "neverLetGo+metal", "palm"];
-    const s = board({ hand, foes: [{ hull: 3 }], things: [{ kind: "wreck", n: 20 }] });
-    const n = next(press(s, `grab:a0:${s.things[0]?.id}`, `grab:a1:${s.things[0]?.id}`, "grab:a2:f1", "end"), hand);
-    expect([n.things.filter((x) => x.kind === "wreck").length, holding(n, "u1")?.on]).toEqual([1, holding(n, "u0")?.on]);
-  });
-  it("Have It Both Ways: after the first time the same wreck pays every other fight", () => {
-    const hand = ["neverLetGo+metal"];
-    // Every fight after the first is won without a wreck of its own.
-    const over = (s: State): State => press({ ...s, foes: [], arms: s.arms.filter((a) => a.uid === "u0") }, "end");
-    let s = press(board({ hand, foes: [{ hull: 4 }] }), "grab:a0:f1", "end");
-    const pay = [paid(s)];
-    for (let i = 0; i < 4; i++) pay.push(paid(s = over(next(s, hand))));
-    expect(pay).toEqual([1, 0, 1, 0, 1]);
-  });
-  it("Have It Both Ways: the wreck pays, too", () => {
-    const won = (way: string): State => press(board({ hand: [`neverLetGo${way}`], foes: [{ hull: 4 }] }), "grab:a0:f1", "end");
-    expect(paid(won(""))).toBe(0);
-    const s = won("+metal");
-    expect(paid(s)).toBe(1);
-    expect(holding(next(s, ["neverLetGo+metal"]), "u0")?.on?.[0]).toBe("k");
-  });
-  it("keeps nothing in the last fight", () => {
-    expect(press(board({ hand: ["neverLetGo"], foes: [{ hull: 4 }], rank: "boss", act: 3 }), "grab:a0:f1", "end").carry).toEqual({});
   });
 });
 

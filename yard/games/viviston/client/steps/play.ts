@@ -161,7 +161,7 @@ const done = (events: readonly Ev[], id: string | undefined, by?: string): reado
   const n = e.n ?? 0, its = e.id === id, rib = id !== undefined && id === `w${e.rib}`;
   return n === 0 ? [] : its && (e.t === "hurt" || e.t === "block") || rib && e.t === "knit" ? [-n] : its && e.t === "grow" || rib && e.t === "wound" ? [n] : [];
 });
-/** The next fight: what was kept for it, and another ship. */
+/** The next fight: what her hand begins it with, and another ship. */
 function next(s: State, ids: Readonly<Ids>): { readonly s: State; readonly ids: Ids } {
   // Down the chain from her hand: the others are in the deck, and not in the picture.
   const chain = s.arms.filter((a) => a.id === ids.me);
@@ -170,7 +170,7 @@ function next(s: State, ids: Readonly<Ids>): { readonly s: State; readonly ids: 
   const f = new Fight(K, laid([], s.things.filter((x) => x.kind === "crate").length, { carry: s.carry, deck }));
   f.begin([]);
   const role = (id: string | null | undefined): Role | undefined => ROLES.find((r) => id !== undefined && ids[r] === id), at: Ids = { f: enter(f, [24, 9]) };
-  chain.forEach((a, i) => { const r = role(a.id), now = f.hand(`a${i}`), thing = role(a.on); if (r !== undefined) at[r] = `a${i}`; if (thing !== undefined && now?.on != null) at[thing] = now.on; });
+  chain.forEach((a, i) => { const r = role(a.id), now = f.hand(`a${i}`), thing = role(a.on); if (r !== undefined) at[r] = `a${i}`; if (now?.on != null) at[thing ?? "box"] = now.on; });
   return { s: copy(f.s), ids: at };
 }
 

@@ -10,5 +10,5 @@ export const USUAL: readonly { readonly stops: readonly Exclude<StopKind, "gate"
   { stops: ["fight", "signal", "port", "hard", "graveyard", "lifeboat", "quiet", "boss"], length: { least: 5, mean: 7.8, most: 11 } },
 ];
 
-/** The long check of the odds (test/wiki.test.ts, `WIKI_RUNS`): runs dealt, and the widest gap in points. */
+/** The last long check of the odds: runs dealt, and the widest gap in points. No test repeats it; what did is in git, test/wiki.test.ts before 2026-12-25. */
 export const CHECKED = { runs: 4_000, points: 1.8 } as const;

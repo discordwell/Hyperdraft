@@ -24,7 +24,6 @@
     "test/hold.test.ts", "test/home.test.ts",
     "test/strip.test.ts",
     "test/calls.test.ts",
-    "test/pace.test.ts",
     "test/stage.test.ts", "test/played.test.ts",
     "test/foretell.test.ts",
     "test/record.test.ts",
@@ -33,7 +32,7 @@
     "test/steps.test.ts",
     "test/voice.test.ts",
     "test/pages.test.ts",
-    "test/chart-card.test.ts", "test/city.test.ts", "test/limbs.test.ts", "test/hands.test.ts",
+    "test/chart-card.test.ts", "test/city.test.ts",
     "test/lesson.test.ts", "test/appeal.test.ts", "test/gates.test.ts", "test/cut-once.test.ts", "test/onward.test.ts", "test/waits-not.test.ts",
     "test/dock.test.ts",
     "players/retell.ts"

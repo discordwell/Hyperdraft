@@ -77,6 +77,8 @@ export function comesBack(book: Book, s: RunState, { back = [] }: Group): readon
   return [...others, ...most.reverse(), ...named].map((kind) => ({ kind, blood: cost.get(kind) ?? 0 }));
 }
 export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
+/** The ships she has beaten in this run, by their kind, each once. */
+const beatenIn = (book: Book, s: RunState): readonly string[] => [...new Set(s.story.flatMap((l) => (l.what === "won" ? (book.groups[l.id]?.foes ?? []) : [])))];
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** The parts she has with her by a day: those in her deck, and those that are back by then. */
 export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
@@ -88,7 +90,7 @@ export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, th
   return {
     act: s.act, rank, group, foes: stands.foes, ...arrivesIn(stands), ...backIn(book, s, stands),
     deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), difficulty: s.difficulty, ...(behindIt(book, s, rank, group) === null ? {} : { follows: true }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), difficulty: s.difficulty, ...(behindIt(book, s, rank, group) === null ? {} : { follows: true }), beaten: beatenIn(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 
