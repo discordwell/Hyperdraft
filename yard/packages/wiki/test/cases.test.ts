@@ -1,8 +1,8 @@
 // Case pages and the flags page say, in plain sentences, what the content does.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
-import { actionId, enemyId, enemyMaxHp, dollars, observe, stepKey } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
+import { actionId, enemyId, enemyMaxHp, dollars, fightHeal, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
@@ -243,6 +243,10 @@ describe("what a case pays", () => {
   const facts = caseFacts(noir);
   const eco = noir.content.economy;
   const last = Math.max(...noir.content.acts.map((a) => a.act));
+  const healed = (act: ActNo): string => {
+    const { regular, hard } = fightHeal(noir.content, act);
+    return `${regular} HP (Hard ${hard})`;
+  };
 
   it("is nothing for the last act's boss, which wins the run", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act === last);
@@ -254,7 +258,7 @@ describe("what a case pays", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${dollars(eco.gold.boss)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
+      expect(c.pays, c.def.name).toBe(`${dollars(eco.gold.boss)}; heal ${healed(c.def.act)}; 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 
@@ -266,9 +270,9 @@ describe("what a case pays", () => {
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
     // Acts 2 and 3 pay their own gold (content ActDef `gold`).
-    const elite = (act: number) => `${dollars(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    const elite = (act: ActNo) => `${dollars(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)}; heal ${healed(act)}; a choice of ${eco.eliteRelicOffer} relics`;
     for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
-    expect(normal.pays).toBe(`${dollars(eco.gold.normal)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${dollars(eco.gold.normal)}; heal ${healed(normal.def.act)}; 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 
   // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.
