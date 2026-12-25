@@ -20,15 +20,22 @@ const MS = { comes: 250, goes: 190, apart: 55 } as const;
 /**
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
  * kin that swim as low, on the bed, clear of the lives. Closer together where there is not the room, and narrower, to
- * `least`. `past`: right of this where there is.
+ * `least`. What says a `least` keeps clear of their numbers too, and stands over them where not even so there is the room.
+ * `past`: right of this where there is.
  */
 export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number; readonly least?: number }, n: number, gap: number, past = 0): readonly Rect[] {
-  const foot = stage.y + stage.h - (u.phone ? 5 : 9);
-  const at = homes(b, u);
-  const low = b.kin.map((x) => ({ p: at.get(x.uid)!, s: kinSize(x) })).filter(({ p, s }) => stage.y + (p.y + s.h / 2) * u.k > foot - size.h);
-  const from = stage.x + u.food.x * u.k + (u.phone ? 18 : 46);
-  const free = Math.min(stage.x + u.front * u.k - (u.phone ? 13 : 8), ...low.map(({ p, s }) => stage.x + (p.x - s.w / 2) * u.k - 14));
-  const near = Math.min(gap, NEAR) * (n - 1);
+  const at = homes(b, u), numbers = size.least === undefined ? 0 : PLATE_UNDER;
+  const kin = b.kin.map((x) => {
+    const p = at.get(x.uid)!, s = kinSize(x);
+    return { left: stage.x + (p.x - s.w / 2) * u.k, top: stage.y + (p.y - s.h / 2) * u.k, foot: stage.y + (p.y + s.h / 2 + numbers) * u.k };
+  });
+  const from = stage.x + u.food.x * u.k + (u.phone ? 18 : 46), near = Math.min(gap, NEAR) * (n - 1);
+  /** Those that swim beside things with their foot at `foot`, where the first of them begins, and whether the narrowest have room before it. */
+  const beside = (foot: number) => kin.filter((x) => x.foot > foot - size.h && x.top < foot);
+  const freeAt = (foot: number): number => Math.min(stage.x + u.front * u.k - (u.phone ? 13 : 8), ...beside(foot).map((x) => x.left - 14));
+  const holds = (foot: number): boolean => freeAt(foot) - from >= n * (size.least ?? 0) + near;
+  const bed = stage.y + stage.h - (u.phone ? 5 : 9), over = Math.min(bed, ...beside(bed).map((x) => x.top)) - NEAR;
+  const foot = size.least !== undefined && !holds(bed) && holds(over) ? over : bed, free = freeAt(foot);
   // With no room between them it stands over the kin's side, never over her own.
   const w = Math.min(size.w, Math.max(size.least ?? (u.phone ? LEAST.phone : LEAST.desk), Math.floor((free - from - near) / n)));
   const gaps = Math.max(near, Math.min(gap * (n - 1), free - from - n * w));
