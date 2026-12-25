@@ -76,7 +76,7 @@ function Hut({ phone }: { readonly phone: boolean }) {
 
 /** The rest: one of two halves of a hut, each under its own clock. `runs`: a step was taken under the left one, and its hour goes back. */
 export function PassPage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number; /** It is as much as is gone. */ readonly all: boolean }) {
-  const { size, phone } = props, url = painted(`rest.${props.act}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 34, boxSizing: "border-box" }) as const;
+  const { size, phone } = props, url = painted(`rest.${Math.min(props.act, 3)}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 34, boxSizing: "border-box" }) as const;
   const said = (does: string, line: string): ReactNode => <span className="i-note" style={{ display: "block", padding: phone ? "7px 14px 9px" : "15px 24px 18px", maxWidth: phone ? 330 : 460 }}><span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1, whiteSpace: "nowrap" }}>{does}</span><span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.3, marginTop: 4 }}>{line}</span></span>;
   return (
     <Page act={props.act} region="rest-or-study">
@@ -139,14 +139,14 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
   const goods: Good[] = [...shop.cards.map((c): Good => ({ id: c.card.card, price: c.price, full: c.full, sold: c.sold, key: c.sold ? null : props.buy(c.card.card), face: c.card })), ...shop.relics.map((r): Good => ({ id: r.relic, price: r.price, sold: r.sold, key: r.sold ? null : props.buyRelic(r.relic), thing: r }))];
   const rows = phone ? [goods] : [goods.slice(0, Math.ceil(goods.length / 2)), goods.slice(Math.ceil(goods.length / 2))], w = phone ? Math.min(112, (size.w - 290) / Math.max(1, goods.length)) : 150 * u, cardH = phone ? 156 : 206 * u, side = phone ? 176 : 250 * u, wide = Math.max(...rows.map((r) => r.length)) * (w + (phone ? 8 : 26 * u)) + (phone ? 26 : 60 * u), body = wide + side;
   // Where it stands is painted: a panel of its own at the left, and the pane from near beside it.
-  const url = painted(`shop.${props.act}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
+  const url = painted(`shop.${Math.min(props.act, 3)}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
   const taken = useTaken(props.now), big = phone ? { w: 144, h: 200 } : { w: 236 * u, h: 329 * u };
   const flap = useTip({ title: `Put a card in: ${shop.removalPrice} cookies`, line: props.flap.line }), takes = useTip({ title: "Takes cookies only", line: `You have ${props.gold}.` });
   return (
     <Page act={props.act} region="fence">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 470L170 300L270 380L420 250L560 400L1010 420L1130 280L1240 380L1360 290L1440 360V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="5" /><Fir x={90} y={640} s={330} row={1} seed="m1" /><Fir x={1370} y={650} s={360} row={1} seed="m2" /><Fir x={190} y={690} s={230} row={2} seed="m3" /><path d="M0 640C300 600 1100 606 1440 650V810H0Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="6" /><path d="M300 640L60 810H1380L1140 640Z" fill="var(--snow-lit)" /><Falls n={80} w={1440} h={760} seed="m" r={1.4} /></Scene>
-      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: "32% 50%", borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
+      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: props.act >= 3 ? "70% 50%" : "32% 50%", borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
       <div style={{ position: "absolute", left, top: bar + (phone ? 6 : 18 * u), width: body, bottom: phone ? 8 : 34 * u, display: "flex", background: "var(--fir)", border: "5px solid var(--k)", borderRadius: "10px 10px 4px 4px", boxShadow: "12px 0 0 var(--fir-2), 12px 0 0 5px var(--k)", boxSizing: "border-box" }}>
         <span aria-hidden="true" style={{ position: "absolute", left: -12, right: -22, top: phone ? -8 : -16, height: phone ? 12 : 22, background: "var(--snow-lit)", border: "4px solid var(--k)", borderRadius: "14px 18px 9px 11px" }} />
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: phone ? "10px 0 8px 10px" : `${20 * u}px 0 ${16 * u}px ${20 * u}px`, gap: phone ? 8 : 14 * u }}>
