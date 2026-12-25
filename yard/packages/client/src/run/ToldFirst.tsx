@@ -58,7 +58,7 @@ export function useToldFirst(begin: (id: string) => void) {
   };
 }
 
-/** The paper: who it is, what is different their way, and the bar that begins it, or, over a saved run, asks what is given up. The whole of it is the button. */
+/** The paper: who it is, what is different their way, and the bar that begins it, or, over a saved run, asks what is given up. The whole of it is the button. It is to be read the moment it comes, so it is no `data-move-on` (shared/ui/aim.ts), which stands dark under the finger it came up by: `pressOn` keeps a second tap off it. */
 export function ToldFirst(props: { readonly name: string; readonly face: ReactNode; /** None before the game has come. */ readonly line?: string | undefined; readonly has?: string | null | undefined; readonly asks?: ReactNode; readonly at: Readonly<Record<`data-${string}`, string>>; readonly onClick: (e: MouseEvent) => void }) {
   return (
     <button type="button" className="told-first" data-region="told-first" {...props.at} onClick={props.onClick}>

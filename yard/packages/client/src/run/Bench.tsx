@@ -130,10 +130,10 @@ export function WonOnHard(props: { readonly run: RunView }) {
 function Called(props: { readonly deal: DealOffer; readonly first: boolean; /** A finger has pressed it once: it is said large over it (ToldFirst.tsx). */ readonly told: boolean; readonly press: (e: MouseEvent) => void }) {
   const { deal, press } = props;
   const w = witnessOf(deal.tuning);
-  const at = { "data-control": "witness", "data-witness": deal.id, "data-move-on": "again" };
+  const at = { "data-control": "witness", "data-witness": deal.id };
   return (
     <div className="called-at">
-      <button type="button" className="called" {...at} data-first={props.first ? "true" : undefined} onClick={press}>
+      <button type="button" className="called" {...at} data-move-on="again" data-first={props.first ? "true" : undefined} onClick={press}>
         <span className="called-name display">{w?.name}</span>
         <span className="called-rule" data-words="rules">
           {deal.face}

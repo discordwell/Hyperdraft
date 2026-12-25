@@ -110,7 +110,7 @@ function Others(props: { readonly witnesses: readonly DealOffer[]; readonly augi
       {them.map((x) => (
         <Other key={x.id} {...x} act={props.act} lit={x.id === open} press={press(x.id)} />
       ))}
-      {told !== undefined && <ToldFirst name={told.name} face={<Portrait art={told.face} act={props.act} />} line={told.rule} at={{ "data-control": "witness", "data-witness": told.id, "data-move-on": "again" }} onClick={press(told.id)} />}
+      {told !== undefined && <ToldFirst name={told.name} face={<Portrait art={told.face} act={props.act} />} line={told.rule} at={{ "data-control": "witness", "data-witness": told.id }} onClick={press(told.id)} />}
     </div>
   );
 }

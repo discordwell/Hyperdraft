@@ -52,6 +52,15 @@ function lift() {
   return { store, drag, stage, hand: enc(store).hand.length };
 }
 
+/** The part of a card a finger lies on: its band of symbols, or the rest of it. */
+const part = (band: boolean) => {
+  class El extends EventTarget {
+    closest = (q: string) => (q === ".enc-band" && band ? this : null);
+  }
+  (globalThis as { Element?: unknown }).Element = El;
+  return new El() as unknown as Element;
+};
+
 describe("a drag by touch", () => {
   it("springs back and drops nothing when the phone turns", () => {
     const { store, drag, stage, hand } = lift();
@@ -190,13 +199,6 @@ describe("a press on a card of the hand that moves a little", () => {
 // Regression (the hand played with a mouse, 2026-12-24): one press on the symbols at a card's foot spent the card.
 describe("a press on a card's symbols", () => {
   /** An element of the page that is, or is not, in a card's band of symbols. */
-  const part = (band: boolean) => {
-    class El extends EventTarget {
-      closest = (q: string) => (q === ".enc-band" && band ? this : null);
-    }
-    (globalThis as { Element?: unknown }).Element = El;
-    return new El() as unknown as Element;
-  };
   const was = (globalThis as { Element?: unknown }).Element;
   afterEach(() => void ((globalThis as { Element?: unknown }).Element = was));
 
@@ -246,13 +248,17 @@ describe("a press on a card's symbols", () => {
 describe("a showing", () => {
   it("waits while a card is pressed, carried or raised", async () => {
     await assets();
-    const { store } = s1();
+    const { store, clock } = s1();
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    clock.advance(4000);
+    store.timeline.finish();
     const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
     const may = () => mayShow(store, store.getSnapshot(), model()!);
     const uid = uidOf(store, "Duck");
     const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
     const from = { x: card.x + card.w / 2, y: card.y + card.h / 2 };
     expect(may()).toBe(true);
+    expect(pressCard(store, uid, part(true), false)).toBe(true);
     startPress(store, model, uid, "hand", pointer("pointerdown", from) as PointerEvent, card);
     expect(may(), "pressed").toBe(false);
     // Sideways along the hand: it is being sorted.
@@ -262,6 +268,8 @@ describe("a showing", () => {
     store.select(uid);
     expect(may(), "raised").toBe(false);
     store.select(null);
+    // The press is over once its click is.
+    await new Promise((r) => setTimeout(r, 5));
     expect(may()).toBe(true);
   });
 });

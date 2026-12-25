@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { RunView } from "@yard/core";
+import type { WITNESSES } from "@yard/content-noir";
 import { witnessOf } from "@yard/content-noir";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
@@ -22,19 +23,22 @@ export function tellingOf(run: Pick<RunView, "act" | "day" | "tuning">): Telling
  * met here beside its words. Regression (a stranger with a phone, Dot's run, 2026-12-24): "gets up" under every man meant
  * nothing until it was pressed. The Fingers' way has no sign of its own.
  */
-const SIGN: { readonly [id: string]: (size: number) => ReactNode } = {
+const SIGN: { readonly [id in keyof typeof WITNESSES]?: (size: number) => ReactNode } = {
   dot: (size) => <Drawing svg={TRAIT_GLYPH["gets_up"]!} size={size} name="gets_up" />,
-  mrs_abernathy: (size) => <Sym name="hatchet" size={size} />,
-  old_tuesday: (size) => <Sym name="drunk" size={size} />,
-  big_sal: (size) => <Sym name="coin" size={size} />,
+  "mrs-abernathy": (size) => <Sym name="hatchet" size={size} />,
+  "old-tuesday": (size) => <Sym name="drunk" size={size} />,
+  "big-sal": (size) => <Sym name="coin" size={size} />,
 };
 
-/** The sentence as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the photograph, two rows tall (styles.ts `.enc-says-teller`), and that sign are one long word. */
-export const tellerWords = (line: string): string => `${"#".repeat(15)} ${line}`;
+/**
+ * The sentence as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the photograph and that sign are one
+ * long word before it, and what the photograph takes of the second row (styles.ts `.enc-says-teller`) is one after it.
+ */
+export const tellerWords = (line: string): string => `${"#".repeat(11)} ${line} ${"#".repeat(6)}`;
 
 /** The photograph at the head of those words, and the sign after it. */
 export function TellerHead(props: { readonly telling: Telling; readonly act: number; /** The slip's letters, in pixels. */ readonly size: number }) {
-  const sign = SIGN[props.telling.id];
+  const sign = SIGN[props.telling.id as keyof typeof WITNESSES];
   return (
     <>
       <span className="enc-says-teller" aria-hidden="true">
