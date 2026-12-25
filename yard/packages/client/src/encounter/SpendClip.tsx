@@ -106,7 +106,8 @@ type Planned = { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonl
 function forecastWords(p: Planned): TipWords {
   const { plan, m, staged } = p;
   const spends = [...staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
-  const rows = receiptRows(plan, m.enc, staged, spends, m.enemyName);
+  const then = heartOf(plan, m.enc, m.enemyName, m.obs.run.hp)?.then;
+  const rows = receiptRows(plan, m.enc, staged, spends, m.enemyName, then?.by === "heart" ? then.n : undefined);
   return {
     title: "At the end of this turn",
     line: "",
@@ -428,7 +429,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes || f?.closesThen === true ? "CLOSE THE CASE" : "END TURN";
   // The lesson says that nobody gets to swing once the case closes: where somebody still does, the button itself has what it
   // costs. Regression (a first player by thumb, 2026-12-25): his bar said −25, the button CLOSE THE CASE, and he believed the button.
-  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName));
+  const costs = f === null || armed ? null : closeCosts(f, heartOf(f, enc, m.enemyName, m.obs.run.hp));
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
   const spending = spent.length + enc.bothSpends.length > 0;

@@ -63,14 +63,14 @@ export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { re
 export type PeekSide = "left" | "right" | "above";
 
 /** The room between a card and its peek, in design px, where the peek's mark stands. */
-export const PEEK_GAP = 16;
+const PEEK_GAP = 16;
 
 /**
  * How far a peek beside its card stands raised over the card's top, as a share of the peek's height, where the room
  * allows. Regression (G2 r1 p1, looker-screen 3): a reward card's peek stood in the reward's row at the cards' height, a
  * card's size, and the row read as four cards offered; raised, it stands out of the row.
  */
-export const PEEK_LIFT = 0.25;
+const PEEK_LIFT = 0.25;
 
 /** The size of the chip over a raised face's top edge that marks it as the card raised, in design px. */
 export const PEEK_BADGE = 28;
@@ -120,7 +120,7 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * hand), it stands wholly above the card wherever any clear place there is, and beside it only where none is: beside a
  * card of the hand it stood in the hand's row, a card's size, and read as a card of the hand (G2 fixer, 2026-12-12).
  */
-export function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: PeekSide } {
+function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: PeekSide } {
   type At = { readonly x: number; readonly y: number };
   const lift = Math.round(size.h * PEEK_LIFT);
   const place = (s: PeekSide, raised = false) => (s === "right" ? { x: card.x + card.w + PEEK_GAP, y: card.y - (raised ? lift : 0) } : s === "left" ? { x: card.x - PEEK_GAP - size.w, y: card.y - (raised ? lift : 0) } : { x: card.x, y: card.y - PEEK_GAP - size.h });

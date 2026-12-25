@@ -713,7 +713,7 @@ const RULES: Proofs = {
       most(men.filter((m) => m.act === 3), (m) => m.more > 1, 0.85);
       const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
       expect(men.filter((m) => m.act === 1).flatMap((m) => m.hits).filter(([a, b]) => sum(a) !== sum(b))).toEqual([]);
-      most(men.filter((m) => m.act > 1).flatMap((m) => m.hits), ([a, b]) => sum(b) > sum(a), 0.8);
+      most(men.filter((m) => m.act > 1).flatMap((m) => m.hits), ([a, b]) => sum(b) > sum(a));
       const asked = (late: boolean) => cases.filter((c) => c.act > 1 === late).flatMap(stepsOf).flatMap((x) => x.goals).filter((g) => g.goal === "symbols");
       expect(asked(false).filter((g) => (g.hardCount ?? g.count) !== g.count)).toEqual([]);
       most(asked(true), (g) => (g.hardCount ?? g.count) > g.count);

@@ -8,6 +8,7 @@ On Hard the strongest test player should win 20 to 30 runs of 100, one with a pe
 - A number that a fight's line says ("21 an energy") stands in the fight's file, with Hard's beside it.
 - On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. A boss does it where `MEN` gives him a number: Hale at the sluice gate, and Ashworth in his house and on the Incline.
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
+- `REGULAR` is Regular's one number: times each printed hit of everybody in Acts 2 and 3, and never above what Hard makes of the same hit. A number that a fight's line says stays as it is on Regular too.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
 **Between the fights** (2026-12-25, `hard-round-2.md`, 1). A closed case heals in Act 1 alone, 5 on Regular and 3 on Hard, and from Act 2 on nothing, on both settings (`healAfterCase` in `act2/act.ts` and `act3/act.ts`). A Rest heals 45 of 100, in every act and on both settings (`restHeal` in `economy.ts`). Before that every case healed, on Hard about 28 health a run and most of it for cases that took none, so on 42 of 100 days off nobody was hurt. Now each day off is home or the books, and what a case costs is carried on. A room of Acts 2 and 3 that heals you is a reason to stay in it: on Hard the bishop in Five Chairs takes something off every blow instead; on Regular he still heals 5 a turn. Where nothing heals after a case, Head Start's price is a Rest of 15 less, so 30.
@@ -26,9 +27,28 @@ Reckoned on those forty runs, not played: each with the step laid on it, and a f
 | 10 health fewer from Act 2 on; 20 | 44; 38 |
 | Ordinary cases of Acts 2 and 3 a quarter dearer; half | 49; 38 |
 
-Runs drawn anew out of the same rows say 63 where they say 71 for today, so the count may come out nearer to 50 than to 42. No further step before the count is in and the owner has said what Regular should be.
+Counted at 807607d164, with nothing after a case and a Rest still of 30: 22 of 40, from the same starts. The step was hardly felt. Runs drawn anew out of the rows had said 53 of 100 and were right; laying the step on the very runs had said 38 and was wrong.
 
-If the players win more than 45 of 100, the Rest alone goes back to 30 on Regular: `git revert` the commit "Harrow on Regular: a Rest heals 45% as on Hard, one rule for both". It holds the number, `restHeal` in `HARD`, and every sentence that says a Rest.
+**Regular, the blows of Acts 2 and 3, on 2026-12-25.** Everybody there hits for 1.4 times the printed number: ordinary people, the men of hard cases and bosses. It is one number, `REGULAR` in `level.ts`, and no hit comes out above Hard's. Health, what a step asks, the rooms that hurt by themselves, Act 1 and Hard are as they were. The reason: 112 of the 182 ordinary cases of Act 2 in those forty runs, and 98 of the 178 of Act 3, cost nothing at all, and the owner wants an ordinary case to cost health.
+
+Not raised: a blow that counts something, and one whose number the fight's own line says. Those are the Undertaker, the Barber in Five Chairs, the sleepers in The Quiet House, the Croupier, the Other Mr. Sloane, Yes or No, The Night Exchange, Mr. Pope, the house itself, Lott's blow with tags, the man at the gate, the truck in Both Sides of the Street, the shot in Everybody Sit Down and the judge's nephews. Two moves with a number of their own for Hard stay as well: Hale's Speech on his train, and the lamplighter who comes for the name.
+
+A first run's player on 194 real boards out of both counts, each played as printed, at 1.4 and with Hard's own hits; health a fight takes, give or take one standard error:
+
+| | Boards | As printed | 1.4 | Hard's hits |
+| --- | --- | --- | --- | --- |
+| Act 2, ordinary | 70 | 5.2 | 8.0 (+2.9 ± 1.2) | 8.8 (+3.6 ± 1.4) |
+| Act 2, hard and boss | 38 | 13.6 | 17.8 (+4.3 ± 1.5) | 19.9 (+6.4 ± 1.8) |
+| Act 3, ordinary | 55 | 9.3 | 9.8 (+0.5 ± 1.1) | 9.4 (+0.1 ± 1.5) |
+| Act 3, hard and boss | 31 | 28.5 | 27.0 (-1.4 ± 3.6) | 28.0 (-0.5 ± 3.3) |
+| All | 194 | 11.7 | 13.5 (+1.8 ± 0.8) | 14.2 (+2.5 ± 0.9) |
+
+- Hard's own hits take 0.7 ± 0.7 more a fight than 1.4 does, which this many boards cannot tell from nothing, so the smaller number stands. The worst single turn on any of these boards took 42 health as printed, 48 at 1.4 and 59 with Hard's hits.
+- **No size of this number reaches 40 of 100.** That would take about 9 health more from every fight. Runs drawn anew say 58 where they say 64 for the game before, and they are about 7 too kind; the very runs say 51 and 53 where they say 55. With Hard's hits it is 56, and 51 and 52. So expect about 50 first runs won of 100.
+- The last bosses feel it most. On 36 of their boards a first run's player fell 6 times as printed and 12 times at 1.4 (8 new falls, 2 fewer). Most of these decks came in hurt, with 65 of 100 of their health. If whole runs show the same, fewer than 50 are won.
+- The free cases stay free: 56 of 100 fights cost 5 or less before, 54 at 1.4. On Regular a case closes before its people act, so whoever closes it on turn 2 never meets the blow, however heavy it is. What would reach them is how long an ordinary case holds before it closes (what its steps ask), or Hard's rule that a blow already shown lands as the case closes.
+
+Regular rests now until the owner has said what it should be.
 
 **Hard, Act 3 one step up on 2026-12-25** (`hard-round-2.md`, "Counted, and the step after it"). With that round in, the strongest test player won 21 of 40 and the one with a person's habits 16. So in Act 3 an ordinary person hits for 1.92 times the printed number where it was 1.6, and a step of his case asks 1.75 times where it was 1.5. On the same boards an ordinary case there took a strong deck 5 health before and takes 12. The Undertaker, The Bailiff Calls and Benny's Envelope ask a symbol or two more a step, for strong decks went through them for 5 or less two times in three. The act's other hard cases keep their numbers: raised the same way they took 0.7 turns more from a strong deck and no health. Act 2's rows stay as well. Tried on real decks, a tenth on the hits there took nothing from strong decks and 2 a fight from first runs, and a quarter on the health of its ordinary people nothing and 8. That page has what hits, health and symbols do alone, and what to turn after the next count.
 

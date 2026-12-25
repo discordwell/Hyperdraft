@@ -63,7 +63,7 @@ const DESK = { hers: 380, edge: 36, way: 136, post: 10, most: 5, step: 1, sky: 1
 const PHONE_AT = { hers: 214, edge: 8, way: 56, post: 5, most: 4, step: 0.5, sky: 0 } as const;
 
 /** `under`: the site lies under the ground, with rock over it to the top of the picture; else the grass is a little above it, or it is a shaft that opens there. */
-export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
+function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
   const k = phone ? PHONE_AT : DESK;
   const form = phone ? "phone" : "desk", room = overBelt(size, form), low = LIP[form];
   const to = size.w - (phone ? STONE.phone.w : WALL.desk), x = 2 * k.edge + k.hers, free = { x, w: to - k.way - x };
@@ -83,7 +83,7 @@ export function digLayout(size: Size, phone: boolean, site: { readonly w: number
 export const blockRect = (l: DigLayout, w: number, at: number): Rect => ({ x: l.face.x + (at % w) * l.block, y: l.face.y + Math.floor(at / w) * l.block, w: l.block, h: l.block });
 
 /** Its button: the block, and on a phone a finger's size where the block is smaller (a shaft has one block in reach). */
-export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
+function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
   const r = blockRect(l, w, at);
   const more = phone ? Math.max(0, TAP - r.w) : 0;
   return { x: r.x - more / 2, y: r.y - more / 2, w: r.w + more, h: r.h + more };
@@ -97,7 +97,7 @@ const BY_HER = { desk: { gap: 18, noise: 92, found: 56 }, phone: { gap: 6, noise
  * on the desk and in a row on a phone. Regression (2026-12-24): a thing found or one gone on to the next fight stood over her
  * plate on a phone, where there is no room for it, and lay under the plate.
  */
-export function byHer(l: DigLayout, her: Rect, form: keyof typeof BY_HER): { readonly noise: Rect; readonly found: Rect } {
+function byHer(l: DigLayout, her: Rect, form: keyof typeof BY_HER): { readonly noise: Rect; readonly found: Rect } {
   const k = BY_HER[form], w = l.hers.x + l.hers.w - her.x, noise = Math.min(k.noise, her.y - k.gap), y = her.y + her.h + k.gap;
   return { noise: { x: her.x, y: her.y - k.gap - noise, w, h: noise }, found: { x: her.x, y, w, h: form === "phone" ? k.found : l.room.h - LIP.desk - y } };
 }
@@ -125,13 +125,13 @@ function findWords(b: DigBlock): { readonly title: string; readonly is: readonly
 }
 
 /** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
-export function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
+function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
   const find = findWords(b);
   return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
 }
 
 /** What a swing at a block does, in words. */
-export function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
+function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
   // Who goes on to the next fight, and how heavy he is there.

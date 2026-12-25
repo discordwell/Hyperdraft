@@ -401,9 +401,9 @@ describe("each arm reaches the cage in play, through its port", () => {
   it("fork push: under its second arm a moth in the cage pushes half its nerve, 4 of 8 under the first", async () => {
     const pack = await loadPack();
     const push = (g: Game): number => {
-      const s = edit(g, start(g, "moths"), (es, c) => {
-        es.enc.enemies[0]!.hp = 0;
-        c.inCage.push(es.enc.enemies[0]!.uid);
+      const s = edit(g, start(g, "drain"), (es, c) => {
+        es.enc.enemies[2]!.hp = 0;
+        c.inCage.push(es.enc.enemies[2]!.uid);
       });
       const es = encSim({ game: g, state: s, log: createLog(false) });
       return cage.counts!.find((x) => x.id === "push")!.read(es, es.enc.mech![CAGE]!) as number;

@@ -39,13 +39,14 @@ import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts
 import type { CageTrophyKey } from "./words.ts";
 import { ajarNow, barsWaiting, doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
-import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
+import type { CageState, Cell, MadeCard, RuleCtx, ThingView } from "../types.ts";
 import { cageOps, ruleCtx, thingDataOf } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
 import { foeStays } from "./foes/index.ts";
-import { cagePort, stacksOf } from "./port.ts";
+import { scriptAhead } from "./gate.ts";
+import { cagePort, largestHit, stacksOf } from "./port.ts";
 import { frightOf, headsOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
@@ -65,7 +66,7 @@ export const BLOCK = 0.6;
  */
 const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
-/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
+/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Perfect Lock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
@@ -190,8 +191,17 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
   return held;
 }
 
+/** What a loose thing hits him for in `turns` more turns of its hardest move, each harder by its count than the last. */
+function hitsIn(es: EncSim, th: ThingView, turns: number): number {
+  const hardest = Math.max(0, ...enemyDef(es.game.content, enemyId(th.enemy)).pattern.actions.map((a) => { const { hit, times } = largestHit(a); return (hit + th.bonus) * times; }));
+  return turns * hardest + (th.counts * turns * (turns - 1)) / 2;
+}
+
 /** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). What he paid things in this fight is taken off, or a leaf would hold their Fright worth something and his money nothing. */
-export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
+export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
+  // Who comes in as his next turn starts stands on the board already for all that is priced here: with nobody loose, no bar, no power and no Hype was worth a thing on the turn he is given to prepare in (2026-12-25).
+  const ahead = scriptAhead(on, s), comes = ahead?.comes ?? null;
+  const es: EncSim = comes === null ? on : Object.create(on, { enc: { value: { ...on.enc, enemies: [...on.enc.enemies, comes] } } });
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
   let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0) - putOff(es, s, prize);
@@ -221,6 +231,9 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
+
+  // Where the room says when it is over, a loose thing costs him no more than the hits it still has in it.
+  if (ahead !== null) for (const th of loose) if (th.uid !== comes?.uid) v += Math.max(0, FOE_HP * th.left + FOE_STANDS - hitsIn(es, th, ahead.hits));
 
   // A Cornered thing's worse hits on its next move.
   for (const th of loose) {
@@ -373,7 +386,7 @@ function loudCards(game: Game, loud: number): number {
 /**
  * What a card meets as it lands, read from the pack on the probe's fight above (`A_FIGHT`): a regular thing's nerve and
  * push, the Loud the starter's hand makes, its big card and its bars card, and the Hype the Show's floor gives (The
- * Biscuit Tin). Each is the pack's own number; none is a win rate's.
+ * Tickle Monster). Each is the pack's own number; none is a win rate's.
  */
 export type CardFight = {
   readonly nerve: number;
@@ -389,7 +402,7 @@ export type CardFight = {
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
   readonly bars: number;
-  /** The Hype a reader meets where a deck makes any: the Show's floor (The Biscuit Tin), in the share of decks with a maker. */
+  /** The Hype a reader meets where a deck makes any: the Show's floor (The Tickle Monster), in the share of decks with a maker. */
   readonly hype: number;
   /** Aimed cards in a hand, at the starter's share. */
   readonly aimed: number;

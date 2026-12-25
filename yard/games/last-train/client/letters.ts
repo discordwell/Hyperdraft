@@ -1,7 +1,7 @@
 // The game's own letters: Archivo in two cuts, the logo's kin. `CUT` leans and is heavy: names, titles, buttons, numbers.
 // `WORDS` stands upright: sentences, the game's own words in them heavier. Each file holds the signs the game, its wiki
-// and its pages write and no more (art/letters.ts reads which, art/letters.py cuts them, test/letters.test.tsx holds the
-// two together), so both are read on a slow line before the page's script is. The licence stands beside the files.
+// and its pages write and no more (art/letters.ts reads which and holds the two together, art/letters.py cuts them), so
+// both are read on a slow line before the page's script is. The licence stands beside the files.
 
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import cut from "./fonts/archivo-cut.woff2";
@@ -43,7 +43,7 @@ const LENT: readonly { readonly family: string; readonly names: readonly string[
 const share = (n: number): string => `${Math.round(n * 1000) / 10}%`;
 
 /** Every face the page is given, ours first: the cut before the words, for the title's own words are in it. */
-export const FACES: readonly Face[] = [
+const FACES: readonly Face[] = [
   // One weight and one lean, whatever a rule asks for: no browser slants or thickens it again.
   { family: CUT, source: `url("${cut}")`, is: { weight: "100 900", stretch: `${CUT_WIDE.least} ${CUT_WIDE.most}` } },
   { family: WORDS, source: `url("${words}")`, is: { weight: `${WORDS_HEAVY.plain} ${WORDS_HEAVY.fresh}`, stretch: `${WORDS_WIDE.card} ${WORDS_WIDE.most}` } },

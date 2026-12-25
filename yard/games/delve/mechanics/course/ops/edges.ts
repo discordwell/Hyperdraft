@@ -108,7 +108,7 @@ export function honeAfter(x: WorkCtx, s: { readonly uid: number; readonly tier: 
 const barWords = (t: CourseTuning, starter: Tier): string =>
   t.temperBar === "every" ? "" : t.temperBar === "place" ? "as hard as the seam here or harder" : `of level ${starter + 1} or higher`;
 
-/** The edges Temper counts as the measure reads them (scales.ts `SCALES.edges`; test/pool/edge.test.ts holds the two equal). */
+/** The edges Temper counts as the measure reads them (scales.ts `SCALES.edges`: change the two together). */
 const EDGES_SCALE: ScaleWord = "course:edges laid this Work";
 
 /**

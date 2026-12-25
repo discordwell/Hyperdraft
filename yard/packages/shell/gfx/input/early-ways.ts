@@ -24,7 +24,8 @@ async function held(page: Page): Promise<() => Promise<void>> {
   test.skip((await page.locator("[data-early]").count()) === 0, "the game's title is drawn by its script alone");
   return async () => {
     come();
-    await page.waitForFunction(() => document.querySelector("[data-early]") === null && document.querySelector('[data-region="app"]') !== null, null, { timeout: 40_000 });
+    // A page of the story may stand on over the script's own until he goes on (early.ts `offUnseen`).
+    await page.waitForFunction(() => document.querySelector('[data-region="app"]:not([data-early] *)') !== null && document.querySelector('[data-early]:not(:has([data-region="intro"]))') === null, null, { timeout: 40_000 });
   };
 }
 

@@ -126,7 +126,7 @@ describe("his own blows", () => {
 
   // Regression (2026-12-25): after END TURN he stood on between two gunmen while the others had their turn, for the next blow of his.
   it("leave him nowhere among them: where their turn comes before his next, he goes home", () => {
-    const m = fight(THREE, { relics: ["sap_gloves"] }, (enc, state) => {
+    const m = fight("wine_cellar", { relics: ["sap_gloves"] }, (enc, state) => {
       enc.enemies.splice(2);
       for (const e of enc.enemies) e.hp = e.maxHp = 90;
       enc.player.block = 9;

@@ -1,9 +1,10 @@
-# Moult: whole runs on Hard (2492a99ef4), read by 05:49 UTC on 25 December 2026
+# Moult: first runs on Hard and on Regular (live, 821680496), read by 10:40 UTC on 25 December 2026
 
-- **By habit the game is still nearly shut.** The player that chooses as people do won 3 of 37 runs, 2 of the same starts on the build before. The strongest won 14 of 40, 13 before.
-- **The four rooms made softer work.** By habit they ended 12 of 25 visits before and 4 of 22 now: Barber-Surgeon and Gentleman, Barber-Surgeon and Headsman, Petitioner and Headsman, Bet Hannaway.
-- **Other rooms of Act 3 end those runs instead.** Sir Aubrey three of seven, Doorhead and Vinegaroon three of six, Vinegaroon and Taster three of 17, The Dowager two of seven. All rooms before Loy together ended 21 runs by habit, 23 before.
-- **Two of the three Loys let nobody by habit through.** Your squire won all five fights, in four shells all three; card for card lost all three. The strongest lost eight of 12 to the squire, six of ten to the four shells and three of nine card for card.
-- **A first run ends in Act 2.** The player that knows the genre and not the game won 1 of 40: six ended in Act 1, 31 in Act 2, two in Act 3. Long-legs and Blackbeetle end the most.
-- **What to change first:** the next rooms of Act 3 as the four were changed, Sir Aubrey and Doorhead and Vinegaroon before the others. Loy stays: he is what holds the strongest.
-- How: the same forty starts as before for every player, 37 of them by habit. All see only what a player sees.
+- **Both levels are still too hard for a first run.** Somebody who knows such games and has never seen this one won none of 20 on Hard and 2 of 20 on Regular, where about 30 of 100 is the aim. On caf68ce5d the same twenty starts gave none and 3.
+- **On Hard the softer Gentlemen of the Seam have worked.** The three of them end one of the nine runs that meet them, six before, and those nine win 25 fights in Act 3 instead of 15.
+- **On Hard the two rooms that open Act 3 still leave little over.** All nine come in with some 56 blood and meet both on days 1 and 2; Two Coursers takes 25 and the Gentlemen 20. The other eight end in six rooms further on and at Loy, six of them in a fight begun with 34 blood or less.
+- **On Regular six meet Loy and four end there,** eight and five before. As the squire Loy takes 34 blood in five turns, 36 before; in four shells 64 in nine, and neither of the two who met Loy so won.
+- **On Regular Loy is no longer the only wall.** Thirteen reach Act 3, all with their blood full, and seven end there before Loy, all but one in a fight begun with 56 or more: two at Two Coursers on day 2, the others in five different rooms.
+- **For good players, on Hard,** by its lead's counts: the strongest won 34 of 96 on 4ecf50aa0, by habit 9 of 96. So Hard is too hard for a first run and a little kind to the strongest.
+- **What to change first:** on Hard what the first two rooms of Act 3 take together. On Regular one of the plain rooms before Loy as well: were Loy beaten in half the meetings, as its lead reckons, about 23 of 100 first runs would be won.
+- How: twenty whole runs on each level from the same starts as on caf68ce5d. Twenty can be some twenty in a hundred off either way. The player sees only what a player sees, looks one turn ahead and slips now and then.

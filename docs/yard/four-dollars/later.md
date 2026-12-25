@@ -22,7 +22,6 @@ player stumbles over it. One line each, the most-met first.
   his fist.
 - At a turn's start a keepsake that strikes several men at once is one blow of his, and the others reel with it: something that
   goes from him to each of them.
-- At Dunphy's the pot his hand is about to win is on the sign and in END TURN's words, but not pencilled on the step's own circles.
 - A man's signs in two lines have the turn after over this one, so the eye reads the later one first.
 - At the Roxy on a phone the rule's slip lies over the detective until the first press.
 - At Captain Royce's, felled before a first card with the Mayor's Rates in Print, "2 come in again" counts one who is gone again at once.

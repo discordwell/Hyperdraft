@@ -6,6 +6,7 @@ import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.t
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
 import { ASIDE, BALL, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
+import { isLoy } from "../../mechanics/beasts/loy.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
@@ -38,7 +39,7 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
-  /** An ordinary one's health on Regular, where that is not 85 in 100 of Hard's. */
+  /** An ordinary one's health on Regular, where that is not the act's share of Hard's (`REGULAR`). */
   readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
@@ -68,17 +69,34 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   if (b.lunge === undefined) return [];
   const quiet = b.moves.filter((m) => !m.effect.some((o) => o.op === "attack" && o.flags?.includes(ASIDE) !== true) && b.blind?.includes(m.id) !== true), draws = quiet.filter(drawsBack);
   if (draws.length > 0 && draws.length < quiet.length) throw new Error(`${id}: one that winds up has no other quiet move`);
-  return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
+  const whole = (effect: ActionDef["effect"]): ActionDef["effect"] => [...effect, ...(draws.length > 0 ? [winds()] : [])];
+  return [{ ...b.lunge, id: actionId("lunge"), effect: whole(b.lunge.effect), ...(b.lunge.hardEffect === undefined ? {} : { hardEffect: whole(b.lunge.hardEffect) }) }];
 }
 
-/** On Regular an ordinary foe has 85 in 100 of the health it has on Hard. */
-const REGULAR = 0.85;
 /**
- * A beast: its health is Hard's. The hard fights and the bosses keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
+ * How much of its health on Hard a foe has on Regular, by the act it is first met in: an ordinary one, a hard one or a boss, and Loy. 2026-12-25: with 85 in
+ * 100 for the ordinary ones of every act and all of it for the great ones, 6 of 98 first runs by somebody who knows such games were won on Regular (the
+ * aim is about 30), and 49 ended in the second act.
+ * Then Loy was where they ended: 11 of the 19 who got there.
+ */
+const REGULAR = { ordinary: { 1: 0.85, 2: 0.85, 3: 0.75 }, great: { 1: 1, 2: 0.85, 3: 0.85 }, loy: 0.6 } as const;
+/**
+ * And how hard Loy hits there. With a third less health and the same blows Loy still ended 24 of the 42 first runs of 98 that got there, and 18 were won
+ * (2026-12-25; the players' twenty said the same). Their decks, set before Loy again, won twice as often at 70 in 100. What goes past Shell stays as it
+ * is: its number is told in words.
+ */
+const LOY_HITS = 0.7;
+const eased = (m: ActionDef): ActionDef => {
+  const effect = m.effect.map((o): Op => (o.op === "attack" && typeof o.amount === "number" && o.flags?.includes(PAST) !== true ? { ...o, amount: Math.round(o.amount * LOY_HITS) } : o));
+  return { ...m, effect, hardEffect: m.effect };
+};
+/**
+ * A beast: its health is Hard's. The hard fights and the bosses of the first act keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
  * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
  * troubled nobody; at whole health too they left 11 of 28 runs of a player that hardly moults to come out of the wood, where it had been 18.
  */
-export function beast(id: string, name: string, b: Beast): EnemyDef {
+export function beast(id: string, name: string, hard: Beast): EnemyDef {
+  const b: Beast = !isLoy(id) ? hard : { ...hard, moves: hard.moves.map(eased), ...(hard.put === undefined ? {} : { put: hard.put.map(eased) }), ...(hard.lunge === undefined ? {} : { lunge: eased(hard.lunge) }) };
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
   const pattern: PatternDef = {
     actions: [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)] as unknown as PatternDef["actions"],
@@ -89,7 +107,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? (b.role === undefined ? Math.round(b.hp * REGULAR) : b.hp), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * (isLoy(id) ? REGULAR.loy : REGULAR[b.role === undefined ? "ordinary" : "great"][(b.acts ?? [1])[0] as 1 | 2 | 3])), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }

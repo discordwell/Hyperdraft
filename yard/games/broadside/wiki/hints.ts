@@ -1,7 +1,7 @@
 // What the people who made this game tell a player beside its rules, in the form every game's wiki reads (packages/wiki/src/hints.ts). (The owner, 24 December 2026: "If it provides gameplay hints I think that's actually good.")
 // A hint that is not true is worse than none (the lead, that day). So behind each line of `helps`, `ways` and `pairs` stands where it comes from, and what rests on nothing is not here:
 //   rules: read out of play/grid/shadow. turn one: the table in duel.md of what a captain asks in turn one. plans: the count of 24 December in play/grid/shadow/COUNTS.md, every captain against decks of five plans. COUNTS, foes.md, duel.md: what was counted before. strangers: what people did who had never seen it.
-// Whoever changes a captain, a card or a rule reads his line here again. No line holds a number: it stands in a table and would change there and not here (test/plan.test.ts).
+// Whoever changes a captain, a card or a rule reads his line here again. No line holds a number: it stands in a table and would change there and not here.
 // A foe's id: a captain's is that of his match, a small foe's is its kind.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";

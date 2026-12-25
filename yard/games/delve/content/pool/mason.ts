@@ -1,7 +1,6 @@
 // The pool's mason cards (A3 r1; part P-mason): the mason road (synthesis 8.2): Ring Wall reads the walls
 // standing, from the second. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops at
-// draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts,
-// which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5 built here from kinds.ts
+// draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts). The contract seat moved the kinds T3 and T5 built here from kinds.ts
 // unchanged (2026-12-12); P-mason wrote the rest (2026-12-12), each at the synthesis's draft numbers, sized by M so a
 // raise at the forge lifts it. The walls' ops are family `walls` (mechanics/course/ops/walls.ts); a wall's own fields
 // (S16: `fall`, `bites`, `guards`) are read where a wall fires and where a foe's hit meets it (work.ts, index.ts).

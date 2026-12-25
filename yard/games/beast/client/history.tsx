@@ -30,6 +30,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DealTag } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { struck } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -587,7 +588,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
       <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1, ...marks }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>
           <span className="display" style={{ fontSize: f.compact ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
-            {e.name}
+            {struck(e.name)}
           </span>
           {cls !== null && (
             <span {...clsTip} role="img" aria-label={CLASS_WORD[cls]} data-book-class={cls} style={{ flex: "none", display: "inline-flex" }}>

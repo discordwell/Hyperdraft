@@ -10,6 +10,7 @@ import { Container, Sprite } from "pixi.js";
 import type { Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DEPTH } from "./land.ts";
+import type { Point } from "./marks.ts";
 import { SHOVED } from "./parts.ts";
 import type { Going, Standing } from "./parts.ts";
 import { TROLLEY_DECK } from "./ride.ts";
@@ -18,8 +19,8 @@ import { TROLLEY_DECK } from "./ride.ts";
 const DECK = { thick: 6, under: 3, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
-/** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
-const OFF = { up: 0.05, along: 0.3, pushed: 60 } as const;
+/** He is off it once he is so high over it, or so far along from it, as shares of his height. */
+const OFF = { up: 0.05, along: 0.3 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
 /** How long until an empty one goes by as the land does, ms. */
@@ -87,7 +88,7 @@ class Handcar {
     if (on !== this.manned || (struck !== null && struck !== this.struck)) this.dipped = g.clock;
     this.struck = struck;
     this.manned = on;
-    const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
+    const to = on ? along : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
     this.at = { x: at.x + this.boots + this.off + behind, y: deck };
     this.draw(g, this.off + behind);
@@ -103,6 +104,11 @@ class Handcar {
     this.at = { ...this.at, x: this.at.x + g.dt * land * Math.min(1, (g.clock - this.left) / SLOWS) ** 2 };
     this.draw(g, this.off);
     return this.at.x - this.long / 2 < g.view.right + SHOVED;
+  }
+
+  /** Where the hinder of its wheels stands on the rail: they all run her way, to the left. */
+  get hindWheel(): Point {
+    return { x: this.at.x + this.long / 2 - DECK.in, y: this.at.y + TROLLEY_DECK };
   }
 
   private draw(g: Going, off: number): void {
@@ -139,6 +145,11 @@ export class Handcars {
       this.root.addChild(car.root);
     }
     car.under(g, at, man);
+  }
+
+  /** Where the hind wheel of the car `who` stands on is; null where he has none. */
+  hindWheel(who: FigureId): Point | null {
+    return this.cars.get(who)?.hindWheel ?? null;
   }
 
   /** Each frame, before the figures are drawn: the ones nobody came back to go. */

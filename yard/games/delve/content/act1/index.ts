@@ -5,7 +5,7 @@
 // content/foes.ts's table, `ACT_ONE.act` and `ACT_ONE.leads` its act (content/acts.ts), and `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the run's map (content/map.ts).
 //
 // The seven fights the probe pack built keep their ids and their foes, so every frame, fixture and measure that plays
-// one still plays it (client/facts.tsx, client/test/rendered.test.tsx and the first-minute tests read fights 1, 2, 3, 5
+// one still plays it (client/facts.tsx and the first-minute tests read fights 1, 2, 3, 5
 // and 7). Each takes the story's name where the story names it: fight 2, one of the act's three middles, is An Old
 // Tunnel, where the rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
 // open Under the Floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
@@ -299,9 +299,6 @@ const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(FIGHTS.fl
 
 /** Each follow-up and the piece it follows. */
 const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(FIGHTS.flatMap((f) => (f.follows === undefined ? [] : [[f.id, f.follows] as const])));
-
-/** Each case's story scene, by case: where its name comes from. */
-export const SCENE_OF: Readonly<Record<CaseId, string>> = Object.fromEntries(FIGHTS.map((f) => [f.id, f.scene] as const));
 
 /** Act one, for the pack's shared files to join. */
 export const ACT_ONE = {

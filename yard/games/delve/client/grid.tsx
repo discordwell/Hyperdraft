@@ -42,7 +42,7 @@ export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length,
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
 /** The run's map as the presented page's observation holds it, or null off a run on a map. */
-export const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
+const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
 
 /**
  * The run layer's state (game.ts `Views.layer`): the act's map as the engine shows it (core `MapView`, a superset of the
@@ -181,7 +181,7 @@ function PayTags(props: { readonly stop: MapFacts["stops"][number]; readonly big
  * its ring). Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, two lines, and at 1024 by
  * 768 and 1280 by 720 the "+3" ran 3.6 to 3.8 px into the stop of the row below, so on the run page the rest under a
  * harder fight read as the stop that paid the ore. Side by side, the mark is one line, which the gap between two rows
- * holds at every size of the grid (test/run-page.test.tsx). On a map whose signs are large it is a step larger, to be read
+ * holds at every size of the grid. On a map whose signs are large it is a step larger, to be read
  * at 1728 by 934 (2026-12-23, as asked).
  */
 export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);

@@ -1,90 +1,215 @@
-// A foe's explanation (as asked, 2026-12-23): "one sentence for what he does next, one for his own rule, then his moves as a
-// row of signs with their numbers, the next one marked", "aim at 30 words, never over 45". It was up to 118 words (the
-// Mason's), his health and his next move in it twice.
+// What the page says of a foe: his next move and the sign over his head say one thing with one number, his own rule stands
+// on him from the first turn, and he has one name wherever he is named.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyView, MovesView } from "../../../../packages/core/src/index.ts";
-import type { FoePut } from "../../test/helpers/foe-fight.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import type { CaseId, EnemyView, EventBlock, GameEvent, LogEntry, MovesView } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import type { FoePut } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
-import type { DelveObs } from "../shape.tsx";
-import { bothSides, courseOf, encounterOf, foeSaid, headOf, intentOf, onFeet } from "../table.tsx";
+import { ruleSign } from "../rule-signs.ts";
+import type { DelveObs, DelveState } from "../shape.tsx";
+import { KEY, foeFigure } from "../shape.tsx";
+import { rowOf } from "../../mechanics/course/row.ts";
+import type { NoiseFight } from "../../mechanics/noise/index.ts";
+import { NOISE } from "../../mechanics/types.ts";
+import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
+import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
+import { FORMS, draw, words } from "./drawn.tsx";
 
-const words = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
-/** The one foe of a fight on `move`, lit, with nothing laid. */
-function shown(key: string, move: string, hard: boolean): { readonly o: DelveObs; readonly e: EnemyView } {
+const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
+/** A foe alone on `move`, lit, with nothing laid. */
+function on(key: string, move: string, hard: boolean): { readonly o: DelveObs; readonly e: EnemyView; readonly f: NonNullable<ReturnType<typeof courseOf>>["foes"][number] } {
   const o = engine.observe({ inner: foeFight([{ key, move } as FoePut], [null], { hard, lit: true }).s, row: [] });
-  return { o, e: encounterOf(o.inner)!.enemies[0]! };
+  return { o, e: encounterOf(o.inner)!.enemies[0]!, f: courseOf(o)!.foes[0]! };
 }
-const said = ({ o, e }: ReturnType<typeof shown>, justIn = false, dark = false, /** A light laid on her blocks reaches it. */ lights = false): string => {
-  const f = courseOf(o)!.foes[0]!;
-  return foeSaid(e.name, bothSides(e.intent, courseOf(o)), dark, justIn, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "", lights }, e.enemy).line;
-};
-/** The row while he is on `move`: the helper puts him on it, and his order still stands at its first. */
-const row = ({ o, e }: ReturnType<typeof shown>, move: string): MovesRow => movesRow(o.inner, e.enemy, on(e.moves!, move), { intent: bothSides(e.intent, courseOf(o)), course: courseOf(o), uid: e.uid as unknown as number, held: false })!;
+/** The part of a page that is one foe's. */
+const partOf = (page: string, attr: string, uid: number): string => page.split(`${attr}="${foeFigure(uid)}"`)[1]?.split("</div>")[0] ?? "";
 
-const on = (m: MovesView, move: string): MovesView => {
-  const at = m.next === undefined || m.then.kind === "pick" ? -1 : [...m.opener, ...m.then.order].lastIndexOf(move);
-  return at < 0 ? m : { ...m, next: at };
-};
-
-/** The moves whose number a foe's own rule reads from what has happened: they are not the same on two pages. */
-const READS_ROW = new Set(["hungry", "noonman", "eel", "stowe", "shell", "bear", "foreman", "household", "hound", "thief"]);
-
-describe("a foe's explanation", () => {
-  it.each(FOE_KEYS)("%s: two sentences and what he has, in 45 words at most, whatever he does next and whether he has just come in or stands in the dark", (key) => {
-    const { actions } = game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern;
-    for (const hard of [false, true])
-      for (const a of actions) {
-        const at = shown(key, a.name, hard);
-        for (const [justIn, dark, lights] of [[false, false, false], [true, false, false], [false, true, false], [true, true, false], [false, true, true]] as const) {
-          const line = said(at, justIn, dark, lights);
-          expect(words(line), line).toBeLessThanOrEqual(45);
-          expect(line, line).not.toMatch(/ of \d+ health|Each point of|moves go in order|undefined/);
-        }
+describe("what a foe does next", () => {
+  // 2026-12-12 (LN37, LN53, LN94), 12-22 and 12-23: a Snatch that passed three walls said nothing of it; a move's number over
+  // his head was another than in his words. As asked, 2026-12-23: two sentences and the row of his moves, never over 45 words.
+  it("the sign over his head and his words give one number, his row has every move of his order, one of them next, and no more than 45 words say it", () => {
+    let blows = 0, past = 0, often = 0;
+    for (const key of FOE_KEYS) for (const hard of [false, true]) for (const a of movesOf(key)) {
+      const { o, e, f } = on(key, a.name, hard), where = `${key}${hard ? " on Hard" : ""}, ${a.name}`, intent = bothSides(e.intent, courseOf(o));
+      const line = intentLine(intent, false) ?? "", chips = (figuresOf(o)[1]!.intent?.chips ?? []).filter((c) => ["hit", "reach", "behind"].includes(c.glyph) && c.n !== null);
+      for (const c of chips) {
+        blows++;
+        expect(line, where).toMatch(c.n === 0 ? /\b0\b|do nothing now/ : new RegExp(`\\b${c.n}\\b`));
+        if (c.times > 1 && ++often) expect(line, where).toContain(`${c.times} times `);
       }
-  });
-
-  // Regression (a test player, 2026-12-24): pointing at the Mason said his push and his Break and not his steps, and a Risen Stone's said nothing of the cards it gives back.
-  it("says the Mason's steps, and that the cards stuck in a Risen Stone come back", () => {
-    for (const [hard, n] of [[false, 7], [true, 8]] as const) expect(said(shown("maren", "Spear", hard))).toContain(`Cards on his steps break them, or he treads each for ${n}.`);
-    expect(said(shown("stone", "Settle", false))).toContain("sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.");
-  });
-
-  it("reads off his content the moves the page does not show, two of one name each its own", () => {
-    const { o, e } = shown("stowe", "Blow", false), written = movesRow(o.inner, e.enemy, e.moves)!;
-    const signs = (r: MovesRow) => [...r.once, ...r.round].map((m) => m.signs.map((s) => s.glyph).join(" "));
-    expect(signs(written)).toEqual(signs(row({ o, e }, "")));
-    expect(new Set(signs(written)).size).toBe(5);
-  });
-
-  // Found 2026-12-24: his row had the fist for a step that has the foot over his head and on its two blocks.
-  it("has the King's house step by the foot, as over his head, whether the page shows its numbers, hides them or has yet to see it", () => {
-    const at = shown("kinghouse", "Step", true), { o, e } = at, c = courseOf(o)!;
-    const over = onFeet(headOf(intentOf(bothSides(e.intent, c), false)).over, c.foes[0])!.chips.map((x) => x.glyph);
-    const steps = (r: MovesRow) => [...r.once, ...r.round].flatMap((m) => m.signs.map((s) => s.glyph)).filter((g) => ["foot", "hit", "reach", "behind"].includes(g));
-    const rows = [row(at, "Step"), movesRow(o.inner, e.enemy, e.moves, { intent: null, course: c, uid: -1, held: false })!, movesRow(o.inner, e.enemy, e.moves)!];
-    expect(new Set([...over, ...rows.flatMap(steps)])).toEqual(new Set(["foot"]));
-    for (const r of rows) expect(steps(r).length).toBeGreaterThan(0);
-  });
-
-  it.each(FOE_KEYS)("%s: his row has every move of his order, one of them next, and each number is the one over his head once it is", (key) => {
-    const { actions } = game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern;
-    for (const hard of [false, true]) {
-      const pages = actions.map((a) => row(shown(key, a.name, hard), a.name));
-      const next = (r: MovesRow) => [...r.once, ...r.round].filter((m) => m.next);
-      for (const [i, r] of pages.entries()) {
-        const { then } = shown(key, actions[i]!.name, hard).e.moves!;
-        expect(r.round.length, key).toBe(then.kind === "cycle" ? then.order.length : then.options.length);
-        expect(next(r).length, `${key} on ${actions[i]!.name}`).toBeGreaterThanOrEqual(1);
-        if (READS_ROW.has(key)) continue;
-        // A move's signs are the same whether it comes next or later.
-        for (const m of r.round.filter((x) => !x.next)) expect(pages.flatMap(next).map((x) => JSON.stringify(x.signs)), `${key}: ${JSON.stringify(m.signs)}`).toContain(JSON.stringify(m.signs));
+      if (chips.some((c) => c.glyph === "reach") && ++past) expect(line, where).toContain("past your walls");
+      const m = e.moves as MovesView, at = m.then.kind === "pick" ? -1 : [...m.opener, ...m.then.order].lastIndexOf(a.name);
+      const row = movesRow(o.inner, e.enemy, at < 0 ? m : { ...m, next: at }, { intent, course: courseOf(o), uid: e.uid as unknown as number, held: false }) as MovesRow;
+      expect(row.round.length, where).toBe(m.then.kind === "cycle" ? m.then.order.length : m.then.options.length);
+      expect([...row.once, ...row.round].some((x) => x.next), `${where}: none is the next`).toBe(true);
+      for (const [justIn, dark] of [[false, false], [true, false], [false, true]] as const) {
+        const said = foeSaid(e.name, intent, dark, justIn, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "", lights: false }, e.enemy).line;
+        expect(wordsIn(said), said).toBeLessThanOrEqual(45);
+        expect(said, where).not.toMatch(/undefined|NaN/);
       }
     }
+    expect([blows > 50, past > 3, often > 3]).toEqual([true, true, true]);
+    // Regression (2026-12-23): beside an eel a Hod-carrier wore "Guard 0" for a Stair Watch who was not there.
+    const shoresUp = (beside: string) => figuresOf(engine.observe({ inner: foeFight([{ key: "hod", move: "Shore Up" }, { key: beside }], [null], { lit: true }).s, row: [] }))[1]!.intent!.chips.map((c) => [c.glyph, (c.n ?? 0) > 0]);
+    expect([shoresUp("eel"), shoresUp("watch")]).toEqual([[["void", false]], [["guard", true]]]);
   });
+});
+
+describe("a foe's own rule", () => {
+  /** The foes whose rule is told by another thing on the page: ore under him, or the block it rolls down. */
+  const ELSEWHERE = ["noonman", "pebble", "veined"];
+  const alone = (key: string, hard: boolean): { readonly s: DelveState; readonly uid: number } => {
+    const f = foeFight(key.startsWith("tender") ? [{ key: "wolf" }, { key }] : key === "ringstone" ? [{ key }, { key }] : [{ key }], [null], { hard, lit: true });
+    return { s: { inner: f.s, row: [] }, uid: f.foes[key.startsWith("tender") ? 1 : 0]! };
+  };
+  const rulesOn = (plate: string): readonly string[] => [...plate.matchAll(/data-rule="([^"]*)"/g)].map((m) => m[1]!);
+
+  // Regression (a stranger, 2026-12-24): under each foe stood "4 more", read as four more foes, "and the rule that decides the
+  // fight lies in there"; "Snaps back 6" was learned by being hit.
+  it("stands on his plate from the first turn, by one sign of its own, in two sentences", () => {
+    const whose = new Map<string, Set<string>>();
+    for (const key of FOE_KEYS) for (const hard of [false, true]) {
+      const { s, uid } = alone(key, hard), o = engine.observe(s), f = courseOf(o)!.foes.find((x) => x.uid === uid)!, e = encounterOf(o.inner)!.enemies.find((x) => (x.uid as unknown as number) === uid)!;
+      const asks = (f.ask !== undefined || f.snaps > 0) && !ELSEWHERE.includes(key), plate = partOf(draw(s, FORMS[hard ? 1 : 0]!), "data-marks-of", uid), rules = rulesOn(plate);
+      expect(rules.length, `${key}: ${asks ? "a rule and no sign of it" : "a sign and no rule"}`).toBe(asks ? 1 : 0);
+      expect(plate.replace(/<[^>]*>/g, " "), key).not.toMatch(/more|\+\d/);
+      if (rules[0] !== undefined) whose.set(rules[0], (whose.get(rules[0]) ?? new Set()).add((f.ask ?? "snaps").replace(/\d$/, "")));
+      const own = ruleSign(f, { hard, elite: false, hp: e.hp, max: e.maxHp, ring: 2, ore: 3, signs: [] });
+      if (own === null) continue;
+      expect(own.tip.line.split(/(?<=[.!?])\s+/).length, own.tip.line).toBeLessThanOrEqual(2);
+      expect(wordsIn(`${own.tip.title} ${foeSaid(e.name, e.intent, false, false, e.moves, { rule: own.tip.line, has: "" }, e.enemy).line}`), key).toBeLessThanOrEqual(FOE_WORDS + 3);
+    }
+    expect([...whose].filter(([, asks]) => asks.size > 1).map(([sign, asks]) => `${sign}: ${[...asks]}`), "one sign for two rules").toEqual([]);
+    expect(whose.size).toBeGreaterThan(20);
+  });
+
+  // Two players, 2026-12-22: a fight that stood still took Rise turn by turn and nothing had said it would, or what stops it.
+  it("the dark that draws in stands on each foe that must fall, with the turns until it does, and not on who the noise woke", () => {
+    const after = (still: number): DelveState => {
+      const f = foeFight([{ key: "wolf" }, { key: "stone" }, { key: "wolf" }], ["pick", null], { hard: true, lit: true, before: (es) => {
+        const noise = es.enc.mech![NOISE] as unknown as NoiseFight, woken = es.enc.enemies.at(-1)!;
+        noise.still = still;
+        noise.came = [{ uid: woken.uid as unknown as number, level: 1 }];
+        Object.assign(woken, { origin: `t1p/${woken.enemy}#0` });
+      } });
+      return { inner: f.s, row: [] };
+    };
+    for (const form of FORMS) {
+      const marks = [0, 4, 5].map((still) => [...draw(after(still), form).matchAll(/<[^>]*data-mark="closing"[\s\S]*?<\/span><\/span>/g)].map((m) => words(m[0])));
+      expect(marks.map((m) => m.length), form).toEqual([0, 2, 2]);
+      expect(marks.slice(1).map((m) => new Set(m).size), `${form}: ${marks}`).toEqual([1, 1]);
+      expect(Number(/\d+/.exec(marks[1]![0]!)![0]) - Number(/\d+/.exec(marks[2]![0]!)![0]), form).toBe(1);
+    }
+  });
+
+  // As asked, 2026-12-23, after a stranger who read "a hit of 22, a wall of 16, and I lose 12", the rest a tiny 6 on his plate:
+  // "beside his blow over his head, as large as his blow, as long as this Work will bring it".
+  it("what he snaps back for stands beside his blow over his head, as often as the Work as laid brings it", () => {
+    for (const form of FORMS) for (const [row, times] of [[[], 0], [["pick"], 1], [["pick", "pick"], 2], [["wall", "pick"], 0]] as const) {
+      const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 }), s: DelveState = { inner: f.s, row: rowOf(f.payload)! };
+      const snaps = courseOf(engine.observe(s))!.foes[0]!.snaps, head = partOf(draw(s, form), "data-intent-of", f.foes[0]!), chips = [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((m) => m.slice(1));
+      expect(chips.map((c) => c[0]), `${form}, ${row}`).toEqual(times === 0 ? ["hit"] : ["hit", "snap"]);
+      if (times > 0) expect(chips[1], `${form}, ${row}`).toEqual(["snap", `${snaps}`, `${times}`]);
+    }
+  });
+
+  // As asked, 2026-12-24: "a card laid that will stick shows ON HIM that it will"; and the sleeper's count, before the press.
+  it("says on him, before the press, what the row as laid makes of it", () => {
+    const lay = (s: DelveState, uid: number, at: number): DelveState => {
+      const r = engine.step(s, KEY.lay(uid, at));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const on = (s: DelveState, uid: number, form: (typeof FORMS)[number]) => ((plate) => [...plate.matchAll(/data-(?:rule|sign)="([^"]*)"/g)].map((m) => [m[1], />(\d\/\d)</.exec(plate.slice(m.index))?.[1]]))(partOf(draw(s, form), "data-marks-of", uid));
+    const stone = foeFight([{ key: "stone", hp: 40 }], ["drive", null, null, null], { meadow: true, lit: true, len: 4 }), risen: DelveState = { inner: stone.s, row: [] };
+    const badger = foeFight([{ key: "badger", full: 400, hp: 260, move: "Sleep" }], ["fold", "pick", null, null], { meadow: true, lit: true, len: 4, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0, heard: 1 } }) });
+    const sleeper: DelveState = { inner: badger.s, row: [] }, [fold, pick] = badger.uids as unknown as number[];
+    for (const form of FORMS) {
+      expect([on(risen, stone.foes[0]!, form), on(lay(risen, stone.uids[0]! as unknown as number, 3), stone.foes[0]!, form)], form).toEqual([[["halves", "0/3"]], [["sticks", "1/3"]]]);
+      expect([on(sleeper, badger.foes[0]!, form), on(lay(sleeper, fold!, 1), badger.foes[0]!, form), on(lay(sleeper, pick!, 1), badger.foes[0]!, form)], form).toEqual([[["noise", "1/3"]], [["stirs", "2/3"]], [["wakes", undefined]]]);
+    }
+  });
+
+  // 2026-12-24: "On which nothing happens THIS turn wears no sign this turn", and a number that comes next turn stood in the colour of harm.
+  it("draws no sign on the course for what does not happen this turn", () => {
+    /** Drawn under another name than it comes by: what sticks breaks him, and what a wall holds. */
+    const AS: Readonly<Record<string, readonly string[]>> = { splits: ["sticks"], holds: ["heaves"], trips: ["stomps", "kicks"] };
+    let drawn = 0;
+    // Three foes to a fight; a Ringstone stands with another.
+    const each = FOE_KEYS.filter((k) => k !== "ringstone"), groups = [["ringstone", "ringstone"], ...each.flatMap((k, i) => (i % 3 === 0 ? [[k, each[i + 1] ?? "wolf", each[i + 2] ?? "wolf"]] : []))];
+    for (const keys of groups) {
+      const f = foeFight(keys.map((key) => ({ key })), ["pick", null, { stands: "wall" }, null, "brace", null], { hard: true, lit: true });
+      let s: DelveState = { inner: f.s, row: rowOf(f.payload)! };
+      for (let turn = 1; turn <= 2; turn++) {
+        const o = engine.observe(s);
+        if (o.turn === null || encounterOf(o.inner) === null) break;
+        const comes = new Set<string>(o.turn.after.signs.map((x) => x.kind)), ore = o.turn.course.foes.some((x) => x.ask === "pebble" && (x.n ?? 0) > 0);
+        for (const [, kind] of draw(s, FORMS[turn % 2]!).matchAll(/data-sign="([\w-]+)"/g)) {
+          drawn++;
+          expect(comes.has(kind!) || AS[kind!]?.some((k) => comes.has(k)) === true || (kind === "faces" && ore) || kind === "foot-next", `${keys}, turn ${turn}: ${kind} is drawn and nothing of it happens`).toBe(true);
+        }
+        if (turn === 2) break;
+        const r = engine.step(s, KEY.work);
+        if (!r.ok) break;
+        s = r.state;
+      }
+    }
+    expect(drawn).toBeGreaterThan(15);
+  });
+});
+
+// 2026-12-20: "Starving Wolf takes 5. Starving Wolf 2 snaps back at you.", of one wolf. As asked, 2026-12-23: "A foe has
+// a number only while two of his kind stand, counted from the left."
+it("the log, the course's lines, each plate and each hover name every foe one way, by a number only while two of a kind stand", () => {
+  const KINDS = Object.values(game.content.enemies).map((d) => d.name).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  /** Every foe a line names, less a kind said with "a", which is one still to come. */
+  const NAMED = new RegExp(`(?<!\\b(?:[Aa]n?) )\\b(?:${KINDS.join("|")})(?: \\d+)?\\b`, "g");
+  const ARRIVES = new RegExp(`((?:${KINDS.join("|")})(?: \\d+)?) arrives \\(`);
+  const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+  const kindOf = (name: string): string => name.replace(/ \d+$/, "");
+  const seen = { lines: 0, twins: 0, cameIn: 0, twinFell: 0 };
+  let drew = "";
+  /** The names a page gives those who stand on it, each on its plate and on its figure too, drawn as often as who stands there changes. */
+  const standing = (o: DelveObs, s: DelveState | null, where: string): string[] => {
+    const all = encounterOf(o.inner)?.enemies.map((e) => ({ uid: e.uid as unknown as number, name: o.foes!.find((f) => f.uid === (e.uid as unknown as number))!.name })) ?? [];
+    for (const x of all) {
+      const twins = all.filter((y) => kindOf(y.name) === kindOf(x.name));
+      expect(x.name, where).toBe(twins.length > 1 ? `${kindOf(x.name)} ${twins.indexOf(x) + 1}` : kindOf(x.name));
+      if (twins.length > 1) seen.twins++;
+    }
+    if (s !== null && drew !== (drew = all.map((x) => `${x.uid} ${x.name}`).join())) {
+      const page = draw(s);
+      for (const x of all) for (const attr of ["data-plate-of", "data-figure-tip"]) expect(words(/data-tip="([^"]*)"/.exec([...page.matchAll(/<[a-z][^>]*>/g)].find((m) => m[0].includes(`${attr}="${foeFigure(x.uid)}"`) && m[0].includes("data-tip="))?.[0] ?? "")?.[1] ?? ""), `${where}: ${attr}`).toBe(x.name);
+    }
+    return all.map((x) => x.name);
+  };
+  const play = (s0: DelveState, where: string, works: number): void => {
+    let s = s0;
+    for (let n = 0; n < works && s.inner.screen.screen === "encounter"; n++) {
+      s = { inner: s.inner, row: rowOf(laidWhole(s.inner, obsOf(s.inner)))! };
+      const before = engine.counted!(s), r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(`${where}: ${r.reason}`);
+      const o = engine.counted!(r.state);
+      s = r.state;
+      const events = flat(r.log as unknown as readonly EventBlock[]), lines = engine.narrate(r.log, before, o);
+      const came = lines.flatMap((l) => ARRIVES.exec(l)?.[1] ?? []);
+      const names = new Set([...standing(before, null, where), ...came]);
+      standing(o, s, where);
+      seen.lines += lines.length;
+      seen.cameIn += came.length;
+      const fell = events.flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : [])), foes = [...(before.foes ?? [])];
+      if (fell.some((u) => foes.some((x) => x.uid === u && foes.some((y) => y.uid !== u && y.enemy === x.enemy)))) seen.twinFell++;
+      expect(names.size, `${where}: two foes share a name`).toBe((encounterOf(before.inner)?.enemies.length ?? 0) + came.length);
+      for (const l of lines) for (const m of l.matchAll(NAMED)) expect([...names], `${where}: "${l}"`).toContain(m[0]);
+    }
+  };
+  const deck = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck.map((c) => ({ card: c as never, upgraded: false, tier: 1 }));
+  for (const [i, c] of Object.values(game.content.cases).entries()) if (i % 6 === 0) play({ inner: encounterState(game, { caseId: c.id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, 900 + i), row: [] }, c.id, 4);
+  expect(Object.entries(seen).filter(([, n]) => n === 0)).toEqual([]);
 });

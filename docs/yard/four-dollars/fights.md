@@ -197,13 +197,13 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win 8 gold. Miss it and you pay 4." Beside End Turn, all the while: "He has 4, you hold 3: -4".
-- **Who:** Silk Dunphy, dealer, 45, never swings. His number is up as your turn starts: 3, 4, 5, 4, 5, and round again. Two Goons on the door, both here when you walk in.
-- **Asks:** three pots won, or *Clean him out*, lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
-- **Pays:** the pots and a card.
+- **Says:** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
+- **Who:** Silk Dunphy, dealer, 45, never swings. His number is 7 on T1, then 6, 5, 4, and 3 from T5 on. Two Goons on the door, both here when you walk in.
+- **Asks:** *Clean him out*: one hand won, or lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
+- **Pays:** what any case of the act pays, 12 to 20 gold and a card, however it is closed. A hand that falls short costs nothing.
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
-- **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
-- **Cost** 6 · its own pay · Built
+- **Best:** hold the dear cards, Block with the cheap ones, and be out on T3 or T4. **Wrong:** hit Silk.
+- **Cost** 6 · Built (rule `his_number`)
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, a person's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
@@ -1308,16 +1308,16 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 #### 74. The Funhouse
 The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round
 
-*After every third turn you and he change places: your health for his.*
+*As your first turn ends you and he change places: your health for his.*
 
-- **Says:** "As every third turn ends, you change places with him: his health is yours, and yours is his."
-- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through the third turn a chip over the street shows the health you would have, red when it is less than yours, yellow when it is more.
+- **Says:** "As your first turn ends, you change places with him: his health is yours, and yours is his."
+- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turn 1 ends you trade, once: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through that turn a chip over the street and one at your own bar show the health you would have. Closed on turn 1, the case gives it as it closes, if it is more than yours.
 - **Asks:** together *Which one is the door*, lens or key 6, and *Break the rest*, boot or key 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** hitting a man because he is there. Every point you take off him before the trade is a point you will be missing after it.
-- **Best:** go in nearly dead. Let him hit you for two turns, keep your hands in your pockets, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
+- **Best:** go in nearly dead. Keep your hands in your pockets for one turn, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
 - **Cost** the only case in Harrow that can cost less than nothing · Comes as Walk-in, Cash Up Front, Old File · **Needs** own rule (the trade); gets up
-- **Built** 2026-12-22. Hard, days 9 to 11, from the health the boards had: 11 played carefully (18 fights), 9 one turn ahead, 10 blind (8 each). Gone into at 45: 2, 3, and the blind one came out 5 better. Three in four end with fists, which is the point of him.
+- **Built** 2026-12-22. Hard, days 9 to 11, from the health the boards had: 11 played carefully (18 fights), 9 one turn ahead, 10 blind (8 each). Gone into at 45: 2, 3, and the blind one came out 5 better. Three in four end with fists, which is the point of him. Since 2026-12-25 they trade once, not every third turn, so nobody stays in a won case for the next one (`staying.md`).
 
 ### Act 3's new people
 

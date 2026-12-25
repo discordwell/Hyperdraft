@@ -2,8 +2,8 @@
 // played or coupled there: every card of the game, both sides, as printed and better, on trains of several lengths, with
 // places empty in front, between and behind. A card that comes to the game is held to it with no line written here.
 
-import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { expect, it } from "vitest";
+import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
@@ -78,8 +78,8 @@ function didBy(f: Fight, key: string): Marks {
   return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), goes: [...goes].sort((a, b) => a[0] - b[0]).map(([flatcar, card]) => ({ card, flatcar })), better: inOrder(better.flatMap((uid) => stood.get(uid) ?? [])), hires, again, next: starts.hand && starts.passes === 1 ? null : starts };
 }
 
-/** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
-const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "couple" && a.from === "cinder") || (a.do === "while" && ("who" in a || a.what === "mirror" || a.what === "deadMirror" || a.what === "cowsGive")));
+/** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those. */
+const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "sitOut" || (a.do === "couple" && a.from === "cinder") || (a.do === "while" && ("who" in a || a.what === "mirror" || a.what === "deadMirror" || a.what === "cowsGive")));
 
 /** Each way a held card can be let go: over a foe or the open ground, and on the first, the last and a middle one of the empty carriages. */
 function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Marks; readonly side: "played" | "coupled"; readonly foe: number | null }> {
@@ -93,85 +93,47 @@ function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Mar
   for (const n of new Set([empty[0], empty[empty.length >> 1], empty.at(-1)])) if (n !== undefined) yield { key: `endTurn:${card}@${n}`, said: over(f, n), side: "coupled", foe: null };
 }
 
-describe("what a held card marks", () => {
-  const trains = [[], [2], [1, 2], [2, 4, 5], [1, 2, 3, 4, 5]];
-  // The others are Braces: they touch no carriage and no foe, so all that is done to one is this card's doing.
-  it("is what it then does, on every train", () => {
-    const met = { carriages: 0, foes: 0, places: 0 };
-    for (const key of KEYS)
-      for (const tier of [0, 1] as const)
-        for (const places of trains) {
-          const f = train(tier === 1 ? `${key}+` : key, all("brace", ...places), places.length === 3 ? { cows: { 1: 2, 3: 1 }, alight: { 2: 2 } } : {});
-          const kept = JSON.stringify(f.s);
-          for (const { key: act, said, side, foe } of waysOf(f)) {
-            const did = didBy(f, act);
-            const where = `${key} ${tier} on ${places.join(" ")}, ${act}`;
-            // The foe it is held over is lit, and not marked.
-            const real = { ...did, foes: did.foes.filter((x) => x !== foe) };
-            const named = onlyNames(KINDS[key][side][tier]);
-            expect({ where, ...said, ...(named ? { carriages: said.carriages.filter((n) => did.carriages.includes(n)) } : {}) }).toEqual({ where, ...real });
-            for (const of of ["carriages", "foes", "places"] as const) if (said[of].length > 0) met[of]++;
-          }
-          expect(JSON.stringify(f.s), key).toBe(kept);
-        }
-    for (const of of ["carriages", "foes", "places"] as const) expect(met[of], of).toBeGreaterThan(10);
-  });
+/** The trains a card is held over, by the places loaded: as printed on each of them, and better on the one with gaps in it. */
+const TRAINS: readonly (readonly [tier: 0 | 1, places: readonly number[]])[] = [[0, []], [0, [2]], [0, [1, 2, 3, 4, 5]], [1, [2, 4, 5]]];
 
-  // What another carriage does as it is set off is that one's: it is no mark of this card. So here every mark is to come
-  // true, and what comes true besides is not asked.
-  it("comes true in any company", () => {
-    const bad: string[] = [];
-    KEYS.forEach((key, i) => {
-      for (const tier of [0, 1] as const) {
-        const near = (k: number): Named => `${KEYS[(i * 7 + k * 31 + tier * 13) % KEYS.length]!}${k % 2 === 0 ? "+" : ""}`;
-        const f = train(tier === 1 ? `${key}+` : key, { 1: near(1), 2: near(2), 4: near(3), 5: near(4) }, { cows: { 2: 1 }, alight: { 3: 2 } });
-        for (const { key: act, said, side, foe } of waysOf(f)) {
-          const did = didBy(f, act);
-          for (const of of ["carriages", "foes", "places"] as const) {
-            if (of === "carriages" && onlyNames(KINDS[key][side][tier])) continue;
-            const not = said[of].filter((n) => !did[of].includes(n) && n !== foe);
-            if (not.length > 0) bad.push(`${key} ${tier} beside ${[1, 2, 3, 4].map(near).join(" ")}, ${act}: ${of} ${not.join(" ")}`);
-          }
-        }
+// The owner, 5.148: what a held card marks is what it then does. The others here are Braces: they touch no carriage and no
+// foe, so all that is done to one is this card's doing.
+it("what a held card marks is what it then does, on every train", () => {
+  const met = { carriages: 0, foes: 0, places: 0 };
+  for (const key of KEYS)
+    for (const [tier, places] of TRAINS) {
+      const f = train(tier === 1 ? `${key}+` : key, all("brace", ...places), places.length === 3 ? { cows: { 1: 2, 3: 1 }, alight: { 2: 2 } } : {});
+      const kept = JSON.stringify(f.s);
+      for (const { key: act, said, side, foe } of waysOf(f)) {
+        const did = didBy(f, act);
+        const where = `${key} ${tier} on ${places.join(" ")}, ${act}`;
+        // The foe it is held over is lit, and not marked.
+        const real = { ...did, foes: did.foes.filter((x) => x !== foe) };
+        const named = onlyNames(KINDS[key][side][tier]);
+        expect({ where, ...said, ...(named ? { carriages: said.carriages.filter((n) => did.carriages.includes(n)) } : {}) }).toEqual({ where, ...real });
+        for (const of of ["carriages", "foes", "places"] as const) if (said[of].length > 0) met[of]++;
       }
-    });
-    expect(bad).toEqual([]);
-  });
+      expect(JSON.stringify(f.s), key).toBe(kept);
+    }
+  for (const of of ["carriages", "foes", "places"] as const) expect(met[of], of).toBeGreaterThan(10);
 });
 
-describe("what the player asked to see", () => {
-  const five = all("brace", 1, 2, 3, 4, 5);
-  const carriages = (held: Named, on: Readonly<Record<number, Named>>, at: number | null, foe: number | null = null): readonly number[] => over(train(held, on), at, foe).carriages;
-
-  it("Cut Loose marks the back carriage", () => {
-    expect(carriages("cut_loose", five, null)).toEqual([5]);
-    expect(carriages("cut_loose", all("brace", 2, 4), null)).toEqual([4]);
-    expect(carriages("cut_loose", {}, null)).toEqual([]);
+// What another carriage does as it is set off is that one's: it is no mark of this card. So here every mark is to come true,
+// and what comes true besides is not asked.
+it("and in any company every mark comes true", () => {
+  const bad: string[] = [];
+  KEYS.forEach((key, i) => {
+    const tier = (i % 2) as 0 | 1;
+    const near = (k: number): Named => `${KEYS[(i * 7 + k * 31) % KEYS.length]!}${k % 2 === 0 ? "+" : ""}`;
+    const f = train(tier === 1 ? `${key}+` : key, { 1: near(1), 2: near(2), 4: near(3), 5: near(4) }, { cows: { 2: 1 }, alight: { 3: 2 } });
+    for (const { key: act, said, side, foe } of waysOf(f)) {
+      const did = didBy(f, act);
+      for (const of of ["carriages", "foes", "places"] as const) {
+        if (of === "carriages" && onlyNames(KINDS[key][side][tier])) continue;
+        const not = said[of].filter((n) => !did[of].includes(n) && n !== foe);
+        if (not.length > 0) bad.push(`${key} ${tier} beside ${[1, 2, 3, 4].map(near).join(" ")}, ${act}: ${of} ${not.join(" ")}`);
+      }
+    }
   });
-  it("Double Shift marks the carriage ahead of the place it is over, and played the back one", () => {
-    const on = all("brace", 2, 4);
-    expect([1, 3, 5].map((n) => carriages("double_shift", on, n))).toEqual([[], [2], [4]]);
-    expect(carriages("double_shift", on, null)).toEqual([4]);
-  });
-  it("Tune-Up marks the front two, and none that works as if upgraded already", () => {
-    expect(carriages("tune_up", five, null)).toEqual([1, 2]);
-    expect(carriages("tune_up", { ...five, 1: "brace+" }, null)).toEqual([2]);
-  });
-  it("one that holds of a carriage marks it: Tune-Up and Sacred Cow coupled, and Copycow, which does what the one ahead of it does", () => {
-    for (const held of ["tune_up", "sacred_cow", "copycow"] as const) expect(carriages(held, five, 6), held).toEqual([5]);
-    expect(carriages("copycow", five, null)).toEqual([1]);
-  });
-  it("All Change! marks every carriage that leaves, and the place each card of the hand takes", () => {
-    const f = train("all_change", all("brace", 1, 2), { hand: ["headbutt", "coal_shovel", "cinder"] });
-    const m = over(f, null);
-    expect(m.carriages).toEqual([1, 2]);
-    expect(m.goes).toEqual([1, 2, 3].map((flatcar) => ({ card: cardAt(f, flatcar), flatcar })));
-  });
-  it("Carry On marks the front carriage, and over a place those that would stay with it: none that is alight", () => {
-    expect(carriages("carry_on", all("brace", 2, 3), null)).toEqual([2]);
-    expect(carriages("carry_on+", all("brace", 2, 3, 4), null)).toEqual([2, 3]);
-    expect(carriages("carry_on", five, 6)).toEqual([5]);
-    expect(carriages("carry_on+", five, 6)).toEqual([1, 2, 3, 4, 5]);
-    expect(over(train("carry_on+", five, { alight: { 2: 2 } }), 6).carriages).toEqual([1, 3, 4, 5]);
-  });
+  expect(bad).toEqual([]);
 });

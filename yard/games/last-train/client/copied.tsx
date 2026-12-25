@@ -24,7 +24,7 @@ export function copyRect(car: Rect, caster: Pick<FoeSpot, "feet">): Rect {
  * damage its carriage has dealt this turn already. Regression (a stranger's look, 2026-12-24): it said "half the damage
  * Wrecking Crane+ deals" while the crane, which had dealt 18 as the turn began, had nothing left to do in it.
  */
-export function copyWords(name: string, gives: number | null, dealt: number): TipWords {
+function copyWords(name: string, gives: number | null, dealt: number): TipWords {
   const hits = gives === null ? `On the turns the copies hit, it hits you for half the damage ${name} deals that turn.`
     : gives === 0 && dealt === 0 ? `It does not hit you this turn: ${name} has dealt no damage since the turn began.`
     : Math.floor(dealt / 2) === gives ? `It hits you for ${gives} as you end the turn: half the ${dealt} damage ${name} has dealt since the turn began.`

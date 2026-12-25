@@ -6,7 +6,7 @@ import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content } from "../src/index.ts";
 import { CASES, MEN } from "../src/level.ts";
-import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
+import { blow, edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
 const stepOf = (c: CaseDef | undefined, key: string) => {
@@ -76,12 +76,12 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(enc(s1).progress.optional?.filled).toBe(true);
     expect(s1.run.flags).toContain("walt_home");
     const nine = content.cases["down_number_nine" as CaseDef["id"]]!;
-    // The first wave's hits on turn 1: a Deep Shift's Dig 12 and the Miner's Pick 11 (Her Mark 5 moved the second Deep
-    // Shift to the last wave).
-    expect(s1.run.hp).toBe(s0.run.hp + 5 - (12 + 11));
+    // The first wave's hits on turn 1: a Deep Shift's and the Miner's.
+    expect(s1.run.hp).toBe(s0.run.hp + 5 - (blow("deep_shift", "dig") + blow("sandhog", "pick")));
     // Beat 2's talk: filled, every Miner leaves.
     const s2 = edit(s1, (c) => {
       const e = enc(c);
+      c.run.hp = c.run.maxHp;
       e.progress.beats[0]!.steps[0]!.filled = true;
       e.progress.beats[1]!.steps.find((x) => x.key === "talk_the_miner_out")!.placed = 2;
     });
@@ -180,7 +180,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
 
 describe("rule 145 (run-whole.md R7): one act-long Chalked Palm a case", () => {
   it("Every Death in Harrow chalks twice on turn 2: the first stays the act, the second leaves with the encounter", () => {
-    let s = start(noir, { case: "every_death_in_harrow", deck: DUCKS });
+    let s = start(noir, { case: "every_death_in_harrow", deck: DUCKS, hp: 500 });
     s = end(noir, end(noir, s));
     const palms = Object.values(s.run.deck).filter((c) => c.card === "chalked_palm").map((c) => c.lifetime).sort();
     expect(palms).toEqual(["act", "encounter"]);

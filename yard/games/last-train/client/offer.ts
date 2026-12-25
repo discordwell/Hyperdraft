@@ -15,7 +15,7 @@ import type { TextPx } from "./text.ts";
 import { DRAWN_PX, grownPx, triedFrom } from "./text.ts";
 
 /** What lies on the car: so many tickets, or fittings with what each says. */
-export type Lies = { readonly tickets: number } | { readonly fittings: readonly { readonly name: string; readonly text: string }[] };
+type Lies = { readonly tickets: number } | { readonly fittings: readonly { readonly name: string; readonly text: string }[] };
 
 type Drawn = {
   readonly w: number;
@@ -93,8 +93,8 @@ export type OfferLay = {
   readonly car: Rect;
   readonly tickets: readonly Rect[];
   readonly fittings: readonly FittingLay[];
-  /** Where what is lettered on the car's side stands: its middle, or its left end; null where the plates leave it no room. */
-  readonly side: { readonly x: number; readonly y: number; readonly px: number; readonly from: "middle" | "left" } | null;
+  /** Where what is lettered on the car's side stands: its middle, or its left end, and the room it has there, up to the lever and down its boards; null where the plates leave it no room. */
+  readonly side: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly from: "middle" | "left" } | null;
   readonly healed: { readonly x: number; readonly y: number; readonly h: number; readonly px: number };
   /** How far his car drops back while the way on is pointed at. */
   readonly back: number;
@@ -104,7 +104,7 @@ export type OfferLay = {
 const LETTERS: readonly (readonly [RegExp, number])[] = [[/\s/, 0.18], [/[iljI.,:;!'\u2019]/, 0.25], [/[ftr()/-]/, 0.31], [/[mwMW%]/, 0.79], [/[A-Z]/, 0.62], [/./, 0.51]];
 const wideOf = (text: string): number => [...text].reduce((a, c) => a + LETTERS.find(([like]) => like.test(c))![1], 0);
 /** The lines `text` takes in `w` at `px`, broken at spaces. */
-export function linesOf(text: string, px: number, w: number): number {
+function linesOf(text: string, px: number, w: number): number {
   let [lines, used] = [1, 0];
   for (const word of text.split(/\s+/)) {
     const wide = wideOf(word) * px;
@@ -117,6 +117,8 @@ export function linesOf(text: string, px: number, w: number): number {
 
 /** The least a ticket stands under the rail where her train can't go up as far as the page asks. */
 const UNDER_RAIL = 8;
+/** How tall the boards of the car's side are, over its length. */
+const BOARDS = 0.085;
 
 export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = DRAWN_PX): OfferLay {
   const phone = box.form === "phone";
@@ -133,6 +135,7 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
   };
   const healed = d.healed.px * Math.max(s, phone ? 0.9 : 0.7);
   const base = { phone, s, back: (phone ? 34 : 90) * s, healed: { x: d.healed.x * s, y: rail + d.healed.y * s, h: grownPx(d.healed.h * Math.max(s, phone ? 0.9 : 0.7), healed, tx), px: tx(healed) } };
+  const boards = BOARDS * d.car * s;
   const carAt = (middle: number, deck: number, long: number): Rect => ({ x: middle - long / 2, y: deck - long * FLATCAR.planks, w: long, h: long / FLATCAR.aspect });
   if ("tickets" in lies) {
     const n = Math.max(1, lies.tickets);
@@ -143,7 +146,7 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
     const [w, gap, x] = n > 3 ? t.four : t.three;
     const r = row(n, w, gap, x);
     const middle = r.from + r.all / 2;
-    return { ...base, deck, car: carAt(middle, deck, d.car * s), tickets: Array.from({ length: lies.tickets }, (_, i) => ({ x: r.at(i), y: top, w: r.wide, h: foot - top })), fittings: [], side: { x: middle, y: deck + d.money.tickets * s, px: d.money.px * s, from: "middle" } };
+    return { ...base, deck, car: carAt(middle, deck, d.car * s), tickets: Array.from({ length: lies.tickets }, (_, i) => ({ x: r.at(i), y: top, w: r.wide, h: foot - top })), fittings: [], side: { x: middle, y: deck + d.money.tickets * s, w: r.all, h: boards, px: d.money.px * s, from: "middle" } };
   }
   const f = d.fittings;
   const n = Math.max(1, lies.fittings.length);
@@ -182,8 +185,16 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
       px: { name: nameAt(words), words },
       pad,
     })),
-    side: n > 2 ? null : { x: from, y: deck + d.money.fittings * s, px: d.money.px * s, from: "left" },
+    side: n > 2 ? null : { x: from, y: deck + d.money.fittings * s, w: end - from, h: boards, px: d.money.px * s, from: "left" },
   };
+}
+
+/** The size a place's name is lettered at on the car's side: the largest that stands on its boards, on as many lines as it takes. On a small desk "Right of Whey" ran on under the lever (2026-12-25). */
+export function namePx(name: string, side: NonNullable<OfferLay["side"]>): number {
+  const stands = (px: number): boolean => ((l) => l.fits && l.lines * px <= side.h)(wrap(name, px, side.w, "display"));
+  let px = side.px;
+  while (px > side.px / 3 && !stands(px)) px--;
+  return px;
 }
 
 /** A line of a plate's words over their size. */

@@ -6,7 +6,7 @@
 import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
-import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
+import { drawsBack, stillToCome, madeOf } from "../mechanics/beasts.ts";
 import { DRESSED } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
@@ -204,19 +204,20 @@ const BEYOND: Readonly<Record<string, (k: Known) => number>> = {
 /** What stands there and need not be felled: it goes when the others have. */
 const PROPS: ReadonlySet<string> = new Set(["suit", "empty", "scratches"]);
 
-const orders = new WeakMap<object, { readonly id: string; readonly hits: readonly { readonly n: number; readonly times: number }[] }[]>();
+type Order = { readonly id: string; readonly hits: readonly { readonly n: number; readonly times: number }[] }[];
+const orders = { regular: new WeakMap<object, Order>(), hard: new WeakMap<object, Order>() };
 /** What it does to her in a turn, over the round of its moves, as it has grown so far. */
 export function threat(es: EncSim, e: EnemyState, s: Kept): number {
   const def = enemyDef(es.game.content, e.enemy);
-  let order = orders.get(def);
+  let order = orders[es.run.difficulty].get(def);
   if (order === undefined) {
     const { then } = def.pattern;
     const ids = then.kind === "cycle" ? then.order : def.pattern.actions.map((a) => a.id);
     order = ids.map((id) => {
       const a = def.pattern.actions.find((x) => x.id === id)!;
-      return { id: id as string, hits: opsIn(a.effect).flatMap((op) => (op.op === "attack" ? [{ n: num(op.amount).n, times: num(op.times).n }] : [])) };
+      return { id: id as string, hits: opsIn(madeOf(es, a)).flatMap((op) => (op.op === "attack" ? [{ n: num(op.amount).n, times: num(op.times).n }] : [])) };
     });
-    orders.set(def, order);
+    orders[es.run.difficulty].set(def, order);
   }
   const data = def.mech?.[MOULT] as unknown as BeastData | undefined;
   const mine = s.beasts?.foes[e.uid];
@@ -224,7 +225,7 @@ export function threat(es: EncSim, e: EnemyState, s: Kept): number {
   let sum = 0;
   for (const m of order) for (const h of m.hits) sum += (h.n + grit + (data?.grows[m.id] ?? 0) * ((mine?.made[m.id] ?? 0) + 0.7)) * h.times;
   let mean = sum / order.length;
-  const of = (move: string): number => lands(def, e, s, move);
+  const of = (move: string): number => lands(es, def, e, s, move);
   for (const r of data?.rules ?? []) {
     mean += BEYOND[r.is]?.({ r: r as unknown as Record<string, number>, mine, turn: es.enc.turn, of }) ?? 0;
     if (r.is === "dresses" && mine?.in === true) mean = Math.max(mean, 15);
@@ -232,10 +233,10 @@ export function threat(es: EncSim, e: EnemyState, s: Kept): number {
   return mean;
 }
 /** What a move does to her as it would land now: its number, its Might, what it has grown by. */
-function lands(def: EnemyDef, e: EnemyState, s: Kept, move: string): number {
+function lands(es: EncSim, def: EnemyDef, e: EnemyState, s: Kept, move: string): number {
   const a = def.pattern.actions.find((x) => x.id === move), { grit } = e.statuses as { grit: number };
   const data = def.mech?.[MOULT] as unknown as BeastData | undefined, made = s.beasts?.foes[e.uid]?.made[move] ?? 0;
-  return a === undefined ? 0 : opsIn(a.effect).reduce((n, op) => (op.op === "attack" ? n + (num(op.amount).n + grit + (data?.grows[move] ?? 0) * made) * num(op.times).n : n), 0);
+  return a === undefined ? 0 : opsIn(madeOf(es, a)).reduce((n, op) => (op.op === "attack" ? n + (num(op.amount).n + grit + (data?.grows[move] ?? 0) * made) * num(op.times).n : n), 0);
 }
 /** The blow it has drawn back and shows for the turn to come; 0 where it has drawn none. */
 function blowDrawn(es: EncSim, e: EnemyState, s: Kept): number {
@@ -243,14 +244,14 @@ function blowDrawn(es: EncSim, e: EnemyState, s: Kept): number {
   if (i < 0 || then.kind !== "cycle" || e.intent === null) return 0;
   const before = opener[i] ?? then.order[(((i - opener.length) % then.order.length) + then.order.length) % then.order.length];
   const was = def.pattern.actions.find((x) => x.id === before);
-  return was !== undefined && drawsBack(was) ? lands(def, e, s, e.intent.action) : 0;
+  return was !== undefined && drawsBack(was) ? lands(es, def, e, s, e.intent.action) : 0;
 }
 /** The blow a foe has told for a turn some way off, and the Shell it has on by then (`offers`): in how many turns, and how hard. */
 function dueBlow(es: EncSim, e: EnemyState, s: Kept): { readonly after: number; readonly n: number; readonly shell: number } | null {
   const r = (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.find((x) => x.is === "offers");
   if (r?.is !== "offers") return null;
   const has = s.beasts?.foes[e.uid]?.n ?? 0;
-  return { after: r.on - es.enc.turn, n: lands(enemyDef(es.game.content, DRESSED as never), e, s, "all") + has, shell: has };
+  return { after: r.on - es.enc.turn, n: lands(es, enemyDef(es.game.content, DRESSED as never), e, s, "all") + has, shell: has };
 }
 /** Health of its own and what stands before it: bodies on its back, a lid still to come. */
 function toFell(es: EncSim, e: EnemyState, s: Kept, hit: number): number {

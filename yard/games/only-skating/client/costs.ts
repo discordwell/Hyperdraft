@@ -183,9 +183,13 @@ export function blowsOn(costs: Costs, turn: LineTurn | null, each: ReadonlyMap<s
   return out;
 }
 
-/** The parts as a landing's strip has room for them beside its price: what is most of it first, and none of it (pale) last. */
+/**
+ * The parts as a landing's strip has room for them beside its price: what is most of it first, and none of it (pale) last.
+ * The hit of whoever steps in goes by its number though her Block takes all of it. Regression (played by hand on Hard,
+ * 2026-12-25): a wipe-out's energy and the 1 of Blood In stood there, and the 15 that ate her Block did not.
+ */
 export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
-  const weighs = (p: SeenPart): number => (p.pale ? -1 : typeof p.n === "number" ? p.n : 0);
+  const weighs = (p: SeenPart): number => (p.pale && p.part.why !== "enters" ? -1 : typeof p.n === "number" ? p.n : 0);
   return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
 };
 

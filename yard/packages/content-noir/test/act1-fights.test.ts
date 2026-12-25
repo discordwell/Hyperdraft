@@ -632,23 +632,10 @@ describe("The Tin Derby", () => {
 });
 
 describe("The Back Room at Dunphy's", () => {
-  it("the cards you keep are your hand: reach his number and win 8, miss it and pay 4", () => {
-    const s = at("the_back_room_at_dunphys", DUCKS);
-    // Five Ducks at 1 each against his 3, 4 and 5.
-    const won = end(noir, s, []);
-    expect(won.run.gold - s.run.gold).toBe(8);
-    const lost = end(noir, setHand(s, [1]), []);
-    expect(lost.run.gold - s.run.gold).toBe(-4);
-    let g = won;
-    for (let i = 0; i < 2; i++) g = end(noir, g, []);
-    expect(paid(s, g)).toEqual({ way: "cracked", gold: 24, card: true });
-  });
-
   it("with Silk down the table is over, and what is left is the drawer", () => {
     const s = edit(at("the_back_room_at_dunphys", Array<string>(12).fill("jab")), (c) => { enc(c).enemies[0]!.hp = 1; });
     const down = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
     expect(see(down).beats[0]!.steps.map((x) => x.name)).toEqual(["Open his cash drawer"]);
-    expect(end(noir, down, []).run.gold).toBe(s.run.gold);
   });
 });
 

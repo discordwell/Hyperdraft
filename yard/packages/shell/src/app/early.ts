@@ -283,8 +283,9 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
-  // A lost run's save is its ending's, and the title does not offer it, but where the game can look back at its last fight: then it is offered as a won run's is.
-  const save = slot.kind === "ok" && (slot.envelope.won === true || slot.envelope.fights?.now?.lost === true ? "won" : slot.envelope.run?.end === undefined);
+  // An ended run's save is its ending's. A won one is offered so, and a lost one where there is something left to do with it (store.ts `readSave`).
+  const run = slot.kind === "ok" ? slot.envelope : null, ended = run?.run?.end !== undefined;
+  const save = run !== null && (run.won === true || run.fights?.now?.lost === true || (ended && (run.undo !== null || run.rec !== null)) ? "won" : !ended);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));

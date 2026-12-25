@@ -15,7 +15,7 @@ import { cardLineOf } from "./data.ts";
 import { clausesOf, lasts } from "./effects.ts";
 import { NTH, numberWord } from "./say.ts";
 import { netTakes } from "./spot-verbs.ts";
-import { spotNet } from "./spots.ts";
+import { spotNet, spotOwes } from "./spots.ts";
 import { shareNext, wornBar } from "./stale.ts";
 import { triedNow } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
@@ -56,9 +56,9 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
   const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
-  const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0;
-  const { now, over, hushed, says } = triedNow(es, s, uid, goes, costs);
-  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}) };
+  const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0, priced = isTrick ? spotOwes(es, s, put) : null;
+  const { now, over, hushed, says } = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0));
+  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}), ...(priced === null ? {} : { priced }) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
   const { nose, cracked } = partsBring(es, s, uid), each = over.reduce((a, n) => a + n, 0) / Math.max(1, over.length);
   // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.

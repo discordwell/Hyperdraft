@@ -145,6 +145,16 @@ it("takes a foe's moves in the game's own words, and misses one that is left out
   expect(faults(foes, { own: { ...told(WHEN, "A: 6 damage.", "B: 3 damage.").own, lines: { called: "On the last turn: " } } })).toEqual([expect.stringContaining("“O 11”")]);
 });
 
+// 2026-12-24: a wind-up that no room asks of a foe any more is kept for the fights saved with it and said nowhere, and the
+// check asked its page for it.
+it("asks for no move that the game says no fight has a foe make any more, and for every other", () => {
+  const foes = [its(pattern("", "A6 B3", "O11"))], when = (called: string | null): PackWikiData => ({ own: { lines: { called: () => called } } });
+  expect(faults(foes, when(null))).toEqual([]);
+  expect(faults(foes, when("On a turn of its own, "))).toEqual([]);
+  expect(faults(foes, when("On a turn of its own, "), (html) => html.replaceAll("O 11", "?"))).not.toEqual([]);
+  expect(faults(foes, when(null), (html) => html.replaceAll("A 6", "?"))).not.toEqual([]);
+});
+
 // Hyperdraft, 2026-12-22: Delve!'s King mends at each of his moves unless you have a thing from his keepers. His page says so
 // once, and the check called every one of his moves missing.
 it("takes what a flag changes, said once for all the moves it belongs to, with what it does and when", () => {

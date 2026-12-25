@@ -19,7 +19,7 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 ### The Pot
 
-**Built** 2026-12-25. Held open on 14 boards of Act 1: closing now paid $37 on the average ($35 before), and no turn more ever paid a dollar better. With a card on the clip the sign says what their blows will leave: 40 → 20.
+**Built** 2026-12-25. Held open on 8 boards of Act 1: closing now paid $37 on the average ($35 before), and no turn more ever paid a dollar better. With a card on the clip the sign says what their blows will leave: 40 → 20.
 
 **Now.** "The pot grows $10 a turn while they both roll. Each of them hits for 4, and 1 more for every $10 in it." The strongest test player once stayed nine turns at full health, for $104.
 
@@ -40,6 +40,8 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 5. `content-noir/test/act1-fights.test.ts`: the three of The Pot go. `client/test/run/receipt-optional.test.ts`: the one on his dice moves to Taken for a Ride or Mrs. Toth's Furniture, if the optional step there feeds the case's own pay, and goes if neither does.
 
 ### The Back Room at Dunphy's
+
+**Built** 2026-12-25. Held open on 8 boards of Act 1: it can be closed a turn sooner and pays $12 to $20, and no turn more brought anything. By the old rule those boards went out $6 poorer than they came. The sign has what he holds against the number, 4/7, and a tick once it is enough.
 
 **Now.** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win $8. Miss it and you pay $4." Three pots clean him out.
 
@@ -63,6 +65,8 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 ### The Funhouse
 
+**Built** 2026-12-25. Held open on 13 boards of Act 3 on Hard: closing at once left 50 health on the average (49 by the old rule), and no turn more ever left a point more. By the old rule one turn more made 62 of 15 and 80 of 28, and the next change left 1 to 4. Before he ends a turn that closes the case, the mark at his bar has the health he will leave with, and so has the list on CLOSE THE CASE.
+
 **Now.** "As every third turn ends, you change places with him: his health is yours, and yours is his." One turn's wait was worth 27 to 55 health, and the change after it goes against him.
 
 **Then.** "As your first turn ends, you change places with him: his health is yours, and yours is his." Once, and never again. If the case closes on turn 1, that is the end of his first turn too: he leaves with the man's health if it is the better.
@@ -75,8 +79,8 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 **Steps.**
 
-1. `content-noir/src/act3/fights/funhouse.ts`: `EVERY` and `waits` go. The scene is `cycle([trade], [action("the_glass_is_still", "The Glass Is Still", [])])`. The line above, its short form "You change places once", and `rule: { id: "trade", who: GLASS }`. `onClose: [{ op: "heal", amount: { base: 0, per: 1, of: { count: "mech", id: "case", of: "health he still owes you" } } }]`. The man keeps his moves, and he still gets up.
-2. `mechanics/src/case/rooms/act3/trade.ts`: on turn 1 `owed` is `max(0, tradedHealth(es, who) - es.run.hp)`, after it 0. `counter` and `value` are both `owed`, with `carries: true`. `observe` on turn 1: `left: { n: 1, of: 1, says: "You change places as this turn ends" }`. After it: `short: "You have changed places"` and `sign: { off: true }`. `COUNTS` goes.
+1. `content-noir/src/act3/fights/funhouse.ts`: `EVERY` and `waits` go. The scene is `cycle([trade], [action("the_glass_is_still", "The Glass Is Still", [])])`. The line above, its short form "You change places once", and `rule: { id: "trade", who: GLASS }`. `onClose: [{ op: "heal", amount: { base: 0, per: 1, of: { count: "mech", id: "case", of: "the health he has over yours, if you haven't changed places yet" } } }]`. The man keeps his moves, and he still gets up.
+2. `mechanics/src/case/rooms/act3/trade.ts`: on turn 1 `owed` is `max(0, tradedHealth(es, who) - es.run.hp)`, after it 0. `counter` and `value` are both `owed`, with `carries: true`. `observe` on turn 1: `short: "You change places as this turn ends"` and `leaves`; the health he will have stands at his bar and over the street, so the sign needs no number. After it: `short: "You have changed places"` and `sign: { off: true }`. `COUNTS` goes.
 3. `hints.ts`, man_in_the_glass: "Don't hit him on turn 1. As it ends you change places, and what you leave him is what you get. Hit him from turn 2 on." `entries.ts`: "As your first turn ends you change places with him: his health is yours, and yours is his."
 4. `fights.md`, 74: its first line, Says, Who, Best.
 5. `content-noir/test/act3-fights.test.ts`: in the two of the Funhouse the turns before the change go.
@@ -114,7 +118,7 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 **Steps.**
 
-1. `content-noir/src/act3/fights/around-the-block.ts`: the line above, and `onClose` as in The Funhouse, with `of: "health you came with"`.
+1. `content-noir/src/act3/fights/around-the-block.ts`: the line above, and `onClose` as in The Funhouse, with `of: "the health you lost since you came in"`.
 2. `mechanics/src/case/rooms/act3/laps.ts`: `back` is `max(0, was.hp - es.run.hp)`. `counter` is `back`, `value` is `back - A_DAY * was.laps`, with `carries: true`. `COMES_BACK` goes. `startOver` stays as it is.
 3. `hints.ts`, man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Block only what would kill you, for you leave with the health you came with."
 4. `fights.md`, 71: Says and Best.
