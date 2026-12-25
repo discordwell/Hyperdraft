@@ -60,6 +60,8 @@ const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => str
   share: (t, _, hp) => `${shareWord(1 / t.share).replace(/^./, (c) => c.toUpperCase())} of the health you have then, and you have ${hp}.`,
   hit: (t) => `${shareWord(1 / t.hit).replace(/^./, (c) => c.toUpperCase())} its next hit. Then it makes no move that turn.`,
 };
+/** All four in one breath: "10 health, 2 for each trick, a quarter of your health, or half its hit". */
+export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} for each trick, ${shareWord(1 / t.share)} of your health, or ${shareWord(1 / t.hit)} its hit`;
 /** Its name on the slip she presses. */
 export const TOLL_NAME: Readonly<Record<Toll, string>> = { flat: "A fixed price", tricks: "By the trick", share: "A share of you", hit: "Its own hit" };
 
@@ -71,7 +73,7 @@ export const tollLeast = (es: EncSim, s: LineState, lent: number): Wants | null 
   return { n, fatal };
 };
 /** That in a sentence, on LAND and on RIDE ON. */
-export const wantsWords = ({ n, fatal }: Wants): string => `It gets up, and asks as your next turn starts${n === 0 ? "" : `: ${n} health at the least${fatal ? ", and you won't have more" : ""}`}.`;
+export const wantsWords = ({ n, fatal }: Wants): string => `It wants ${n === 0 ? "something" : `${n} health or more`} as your next turn starts${fatal ? ", and you won't have more" : ""}.`;
 
 export const tollActs: Acts<LineState> = {
   menu: (es, s) => (tollAsks(es, s) ? tollsLeft(es, s).map((t) => `${PAYLOAD}${t}`) : []),

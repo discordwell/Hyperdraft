@@ -18,6 +18,7 @@ import { u } from "./unit.ts";
 
 export const TOLL_ASKS = "It's on its feet. What do you give it?";
 export const TOLL_FOOT = "Each only once: what you don't give now, it asks for later.";
+export const TOLL_LAST = "That's the last thing it wants.";
 
 const T = PARK_LEVEL.hard.tolls!;
 /** What a price goes by, in signs: so much for each trick, a part of the health she has, a part of its hit, for which it loses its turn. */
@@ -30,16 +31,16 @@ function GoesBy(props: { readonly toll: TollPrice; readonly px: number }) {
   );
 }
 
-/** One thing it can be given, on paper as all she presses. */
-function Give(props: { readonly toll: TollPrice & { readonly key: string }; readonly i: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number }) {
+/** One thing it can be given, on paper as all she presses. `beside`: what its price goes by stands beside that and not under it. */
+function Give(props: { readonly toll: TollPrice & { readonly key: string }; readonly i: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number; readonly beside: boolean }) {
   const { toll: t, z } = props, name = TOLL_NAME[t.toll];
   const tip = useTip({ title: name, line: t.says }, { focusable: false });
   return (
     <ActionButton actionKey={t.key} tip={tip} control={`give:${t.toll}`} attrs={{ "data-answer": "" }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={name} w={props.w} f={z.name} words={z.n} middle>
-        <span data-on-paper="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: u(z.n * 0.35) }}>
-          <Price comes={{ n: t.n, fatal: t.fatal }} h={z.sign * 0.8} paper star={props.i * 2 + 1} />
-          <GoesBy toll={t} px={z.n} />
+        <span data-on-paper="" style={{ display: "flex", flexDirection: props.beside ? "row" : "column", alignItems: "center", gap: u(z.n * (props.beside ? 0.6 : 0.35)) }}>
+          <Price comes={{ n: t.n, fatal: t.fatal }} h={props.beside ? z.n * 2 : z.sign * 0.8} paper star={props.i * 2 + 1} />
+          {(t.toll !== "flat" || !props.beside) && <GoesBy toll={t} px={z.n} />}
         </span>
       </Slip>
     </ActionButton>
@@ -50,8 +51,8 @@ function Give(props: { readonly toll: TollPrice & { readonly key: string }; read
 export function TollAsk({ tolls, ...over }: { readonly tolls: TollView; readonly rect: Rect; readonly phone?: boolean }) {
   const { asks } = tolls;
   return asks === null ? null : (
-    <AskOver {...over} region="tolls" sign="gets_up" asks={TOLL_ASKS} foot={TOLL_FOOT} says={null} n={asks.length}>
-      {(z, w) => asks.map((t, i) => <Give key={t.toll} toll={t} i={i} z={z} w={w} />)}
+    <AskOver {...over} region="tolls" sign="gets_up" asks={TOLL_ASKS} foot={asks.length === 1 ? TOLL_LAST : TOLL_FOOT} says={null} n={asks.length}>
+      {(z, w) => asks.map((t, i) => <Give key={t.toll} toll={t} i={i} z={z} w={w} beside={over.phone === true} />)}
     </AskOver>
   );
 }

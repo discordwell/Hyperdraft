@@ -6,27 +6,27 @@ import { PARK_LEVEL } from "../../content/park-level.ts";
 import { atHer, hitsWith, isRising, turnsTop } from "./park.ts";
 import { numberWord, shareWord } from "./say.ts";
 import { type SpotRow, costs, figure, isHard } from "./spot-verbs.ts";
-import { tollView } from "./tolls.ts";
+import { tollView, tollsSaid } from "./tolls.ts";
 
 const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
-/** The four things it takes on Hard, in one breath. */
-const FOUR = ((t) => (t === undefined ? "" : `${t.flat} health, ${t.trick} for each trick, ${shareWord(1 / t.share)} of your health, or ${shareWord(1 / t.hit)} its hit`))(PARK_LEVEL.hard.tolls);
+/** The four things it takes on Hard. */
+const FOUR = PARK_LEVEL.hard.tolls!;
 
-const hardRule = `It stands up ${numberWord(at(true).parts.length)} times: as you bring it out of her, and each time you put it down. No landing reaches it before your next turn, and it keeps the cards of the one that put it down until then. As that turn starts, with your new cards in hand, you give it one of four things, and each of them only once: ${PARK_LEVEL.hard.tolls!.flat} health; ${PARK_LEVEL.hard.tolls!.trick} health for each trick in the line that put it down; ${shareWord(1 / PARK_LEVEL.hard.tolls!.share)} of the health you have; or ${shareWord(1 / PARK_LEVEL.hard.tolls!.hit)} the hit it shows, and then it makes no move that turn. Block stops none of it. The landing that wins the fight costs nothing.`;
+const hardRule = `It stands up ${numberWord(at(true).parts.length)} times: as you bring it out of her, and each time you put it down. No landing reaches it before your next turn, and it keeps the cards of the one that put it down until then. As that turn starts, with your new cards in hand, you give it one of four things, and each of them only once: ${FOUR.flat} health; ${FOUR.trick} health for each trick in the line that put it down; ${shareWord(1 / FOUR.share)} of the health you have; or ${shareWord(1 / FOUR.hit)} the hit it shows, and then it makes no move that turn. Block stops none of it. The landing that wins the fight costs nothing.`;
 
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
     says: (hard) => (hard ? "Each time it gets up it takes one of four things, each only once." : "Each time it gets up it hits you with every card you landed or still hold."),
-    ahead: (hard) => (hard ? `Each time it gets up it takes one of these, each only once: ${FOUR}.` : "Each time it gets up it hits you with every card you landed or still hold."),
+    ahead: (hard) => (hard ? `Each time it gets up it takes one of these, each only once: ${tollsSaid(FOUR)}.` : "Each time it gets up it hits you with every card you landed or still hold."),
     rule: (hard) => hard ? hardRule : `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
     more: (hard) => hard ? `It gets up ${numberWord(at(hard).parts.length)} times and asks as your next turn starts. Block stops none of it, and no landing reaches it before that.` : `It gets up ${numberWord(at(hard).parts.length)} times, and each of those cards costs you ${at(hard).card} health, past your Block. Then no landing reaches it till your next turn.`,
     name: "It keeps them",
     thing: "receiver",
     sign: (h, fight) => {
-      // On Hard: how often it gets up still. What it takes for that is under the pointer, one by one (client/tolls.tsx).
+      // On Hard: how often it gets up still, and that it takes health for that; what it takes is under the pointer, one by one (client/tolls.tsx).
       if (h) {
         const left = fight === null ? at(h).parts.length : (tollView(fight.es, fight.s)?.left.length ?? 0);
-        return left === 0 ? figure(null) : figure(`×${left}`, [{ does: "up" }]);
+        return left === 0 ? figure(null) : figure(`×${left}`, [{ does: "costs" }, { does: "up" }]);
       }
       const cards = fight === null ? 0 : fight.s.cards.length + fight.es.enc.piles.hand.length;
       const takes = fight === null ? at(h).card : hitsWith(fight.es, fight.s, cards);

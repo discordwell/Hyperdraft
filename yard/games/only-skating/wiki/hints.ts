@@ -113,7 +113,7 @@ export const hints: Hints = {
     bailiff_flip: "Block his hit whole before you ride, or land.",
     rails_bailiff: "These two have little health. Land on the first of them and not on Velvet: what is left over goes on through both and into her, but nothing goes on past her.",
     velvet: "A small landing is enough, because she stops at 1 health however hard you land. Then land on her again soon.",
-    receiver: "Each time you put it down, every card you landed and every card still in your hand costs you 1 health. Play the Block cards you hold before you land. But play only the Block you need, because it takes what you have left and hits harder for it.",
+    receiver: "Play only the Block you need, because it takes what you have left and hits harder for it. On Hard bring it out with a single trick and pay by the trick for that. Give it its own hit on a turn you can't block, and the quarter of your health last. On Regular play the Block cards you hold before you land, because every card you landed or still hold costs you 1 health.",
   },
   // The strongest pairs that were counted (docs/yard/only-skating/pairs.md, "The strongest two").
   pairs: {

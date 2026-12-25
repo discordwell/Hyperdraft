@@ -4,7 +4,7 @@
 // reads and what the fight then does.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
@@ -261,11 +261,13 @@ describe("what the last boss takes for getting up, on Hard", () => {
     expect([s.screen.screen, had.length]).toEqual(["over", HARD.parts.length]);
   });
 
+  /** Whether one of them hits her with a move of his own. */
+  const strikes = (blocks: readonly LogEntry[]): boolean => blocks.some((b) => "block" in b && ((b.block === "enemyAct" && flat(b.children).some((e) => e.e === "hit" && e.target.unit === "player" && e.amount > 0)) || strikes(b.children)));
   it("makes no move in the turn she has given it its hit, and its move after any other", () => {
     const s = edit(game, put(cards(3)(out())), (es) => void (es.enc.player.block = 0));
     for (const t of asked(s)!) {
       const paid = act(game, s, t.key).state;
-      expect(flat(endTurn(game, paid, "ride").events as never).some((e) => e.e === "hit" && e.target.unit === "player" && e.amount > 0), t.toll).toBe(t.toll !== "hit");
+      expect(strikes(endTurn(game, paid, "ride").events), t.toll).toBe(t.toll !== "hit");
     }
   });
 
@@ -276,7 +278,7 @@ describe("what the last boss takes for getting up, on Hard", () => {
       if (after.screen.screen !== "encounter") continue;
       const all = asked(after)!;
       expect(wants, `${hp}`).toEqual(((least) => ({ n: least.n, fatal: least.fatal }))(all.reduce((a, b) => (b.n < a.n ? b : a))));
-      expect(landOf(at)!.words).toContain(`${wants.n} health at the least`);
+      expect(landOf(at)!.words).toContain(`It wants ${wants.n} health or more as your next turn starts`);
     }
     expect(landOf(tricksFor(out(), [[5, "flip"]]))!.wants).toBeUndefined();
   });

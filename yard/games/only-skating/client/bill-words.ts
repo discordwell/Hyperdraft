@@ -156,9 +156,11 @@ function withBeside(beside: string | undefined, said: string): string {
   const on = after.startsWith("You take nothing") ? "but" : after.startsWith("You ") ? "and in all" : "and";
   return andSo(beside, `${on} ${after.charAt(0).toLowerCase()}${after.slice(1)}`);
 }
+/** What the Receiver wants for getting up, which the end tells with it. */
+const wantsOf = (e: Pick<End, "bill">): string | undefined => ((p) => (p === undefined ? undefined : partLine(p)))(e.bill?.parts.find((p) => p.why === "wants"));
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = [e.besides, e.door?.says, e.fixes?.says, e.pile].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
+  const does = [e.besides, e.door?.says, e.fixes?.says, e.pile, wantsOf(e)].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
   return both(does, last ? after : andSo(after, comesLine(e)));
@@ -175,7 +177,7 @@ export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gon
   const does = doesLine({ ...e, foe: null }, name, null);
   // What becomes of her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = e.rides?.onLine ?? "";
-  return both(does || (e.after === null || line !== "" ? "" : (e.rides?.more.find((x) => x !== e.beside) ?? "")), line, withBeside(e.beside, afterLine(e, hp)));
+  return both(andThen(does || (e.after === null || line !== "" ? "" : (e.rides?.more.find((x) => x !== e.beside) ?? "")), wantsOf(e)), line, withBeside(e.beside, afterLine(e, hp)));
 }
 
 const STEPS_IN = "from whoever steps in next";
