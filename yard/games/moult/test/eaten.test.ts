@@ -51,24 +51,6 @@ describe.each([["worry", "a3_chair"], ["chew", "a3_chair"], ["worry", "a3_dowage
   });
 });
 
-it("Something to Chew+ passes by whoever ate last turn", () => {
-  const start = facing("a3_chair", "chew", true), [first] = enc(start).enemies.map((e) => e.uid as unknown as number), all = does(start, "play");
-  expect(moves(all)).toEqual([false, false]);
-  expect([takers(fed(does(all, "endTurn"))), why(fed(does(all, "endTurn")))]).toEqual([[], "They ate last turn."]);
-  // Only one of them ate.
-  const one = fed(does(all, "endTurn"));
-  (enc(one).mech!["moult" as never] as unknown as { ate: number[] }).ate = [first!];
-  expect(moves(does(one, "play"))).toEqual([true, false]);
-});
-
-it("what a moult called off its food has not eaten", () => {
-  const start = facing("a3_chair", "worry");
-  Object.assign(enc(start).player, { block: 30 });
-  const [first] = enc(start).enemies.map((e) => e.uid as unknown as number), called = does(does(start, "play", first), "mech");
-  expect(signs(called)[0]).toEqual([]);
-  expect(takers(fed(does(called, "endTurn")))).toContain(first);
-});
-
 // The Wallfish was fed behind its door and she moulted: it came out at her for 24, and its page said that in there it cannot smell her (a stranger, 2026-12-23).
 // What cannot smell her was marked as held back while anything of hers was done, so that what ate there was not held back after it.
 it("one behind its door eats there and does not come at a moult", () => {

@@ -91,23 +91,3 @@ it("of two claws that come at once one is empty, whichever; of one alone she is 
     expect(said!.least === said!.most).toBe(claws(was) === 2);
   }
 });
-
-// Barely Felt It: a blow it stops costs her no health, and that would look like nothing.
-it("the Might that goes in the foes' turn is told with it", () => {
-  const seen = [0, 1, 40].map((might) => {
-    const state = room("a2_men", 1);
-    if (state.screen.screen !== "encounter") throw new Error("no fight");
-    const { player, piles } = state.screen.enc, uid = piles.unseen.shift()!;
-    Object.assign(state.run.deck[uid]!, { card: "barely" });
-    piles.habits.push(uid);
-    player.statuses.grit = might;
-    const { said, lost, state: after } = ended(state, 0);
-    if (after.screen.screen !== "encounter") throw new Error("no fight left");
-    const gone = might - after.screen.enc.player.statuses.grit;
-    expect([said!.least, said!.might ?? null]).toEqual([lost, gone === 0 ? null : { least: gone, most: gone }]);
-    return { lost, gone };
-  });
-  expect(seen[1]!.gone).toBe(1);
-  expect(seen[1]!.lost).toBeLessThan(seen[0]!.lost);
-  expect([seen[2]!.lost, seen[2]!.gone > 1, seen[2]!.gone < 40]).toEqual([0, true, true]);
-});

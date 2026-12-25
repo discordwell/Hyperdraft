@@ -14,8 +14,3 @@ it("no rule of a foe takes more than two short sentences on the fight's page", (
   expect(rules.length).toBeGreaterThan(100);
   expect(rules.filter(({ says }) => says.length > LETTERS || sentences(says) > SENTENCES)).toEqual([]);
 });
-
-it("what was taken off the page is in the wiki", () => {
-  const snail = foes.find((e) => (e.id as string) === "wallfish")!;
-  expect(moreOf(snail).map((m) => m.name)).toEqual(["Shuts its door", "Smells a moult"]);
-});

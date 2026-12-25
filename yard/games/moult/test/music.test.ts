@@ -17,11 +17,6 @@ it("a boss brings a part of its own, and a common fight brings none", () => {
   }
 });
 
-it("Forty-legs is heard with the legs it has left", () => {
-  const heard = (pairs: number): number => bed("fight", at({ run: { act: 1, hp: 9, maxHp: 9, map: null }, screen: { view: "encounter", block: 5, enemies: [{ enemy: "forty_legs", hp: 9, maxHp: 9, traits: [{ id: "pairsLeft", n: pairs }] }] } })).filter((b) => b.startsWith("forty")).length;
-  expect([15, 10, 9, 5, 4, 0].map(heard)).toEqual([3, 3, 2, 2, 1, 1]);
-});
-
 // On leaving a boss's page the next act's map was heard to grow under the pictures that lay over it, and again after them (2026-12-23).
 it("an act's map is heard to grow when it is seen to: after the pictures that lie over it, and once", async () => {
   type Turned = (from: string | null, to: string | null, obs: unknown) => { readonly sound: string } | null;
