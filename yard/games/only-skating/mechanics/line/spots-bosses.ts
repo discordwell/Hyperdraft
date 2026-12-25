@@ -433,7 +433,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     says: COOKS,
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
     more: (hard) => `What is over goes on into the next pot, and after the last one into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, and Block stops neither.`,
-    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : COOKS }),
+    now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: COOKS }),
     name: "Over it goes",
     thing: "pot",
     sign: (h, at) => {
@@ -503,7 +503,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
     note: (at) => {
       const heats = toCome(at);
-      return at.now.n === 0 ? (heats.length > 0 ? null : "The last one is over") : heats.length === 0 ? "The last one" : `then ${heats.join(", ")}`;
+      return at.now.n === 0 ? null : heats.length === 0 ? `${at.now.n}, the last one` : `${at.now.n}, then ${heats.join(", ")}`;
     },
     brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },

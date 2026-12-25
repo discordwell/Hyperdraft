@@ -1,12 +1,12 @@
 // Which card of her hand is looked at while the keys and a resting pointer take turns (hand-on.ts).
 
-import type { PointerEvent } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import { act, useState } from "react";
 import { expect, it, vi } from "vitest";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { HandLies } from "../hand-on.ts";
 import { HAND_PLACE, KEPT_MS, SETS_OUT_MS, useHandOn } from "../hand-on.ts";
-import { Once } from "../once.tsx";
+import { usePageCame } from "../pointed.ts";
 import { HAND_ROW } from "../table.tsx";
 
 const ROOM = 1300;
@@ -70,10 +70,11 @@ it("a fight that comes brings no card up under a mouse that only lies there", as
     lies = on.lay([1, 2, 3, 4, 5], ROOM, HAND_ROW, null, false);
     return null;
   };
+  const Page = (props: { readonly children: ReactNode }) => (usePageCame(), props.children);
   const Pages = () => {
     const [page, setPage] = useState<"map" | "fight">("map");
     goes = setPage;
-    return <Once key={page}>{page === "fight" && <Hand />}</Once>;
+    return <Page key={page}>{page === "fight" && <Hand />}</Page>;
   };
   const { tells, of } = await mounted(<Pages />);
   const mouse = (clientX: number) => ({ pointerType: "mouse", clientX, clientY: 700, target: null }) as unknown as PointerEvent;

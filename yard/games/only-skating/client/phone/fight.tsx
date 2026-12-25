@@ -28,13 +28,13 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { asksToRead } from "../../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { TIP_STANDS, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { Card } from "../card.tsx";
 import { game } from "../../content/index.ts";
 import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
@@ -653,7 +653,8 @@ export function PhoneFight(props: Props) {
       {peeked !== null && peek !== null && (
         <div data-peek="" data-goes="" data-peek-of={peeked.uid} {...darkened(peekStamp)} {...cannot(peeked.playable)} aria-hidden="true" style={{ ...at(peek), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
-            <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
+            {/* It is up to be read: the least its words go down to is TEXT's too, and its picture gives up to half of its height for that. */}
+            <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} textLeast={Math.floor(PHONE.rules * text)} />
           </Scuffed>
           <Brings phone bring={brings.get(peeked.uid)} w={peekW} top={0} cut={pinnedOf(peekFace!.pinned ?? "").symbols} />
           {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}
