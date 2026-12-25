@@ -41,7 +41,8 @@
 // foe as it stands then, and why either may come out worse. `hits` and
 // `pastBlock` are the enemy turn's part of it alone.
 
-import type { CardUid, EnemyId, EnemyOrigin, EnemyUid } from "../ids.ts";
+import type { CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import { progressSteps } from "../query.ts";
 import type { ActionDef, Mark } from "../content.ts";
 import type { GameEvent } from "../events.ts";
 import type { SummonOp } from "../ops.ts";
@@ -212,6 +213,8 @@ export type TurnForecast = {
   readonly bleedNext: number;
   /** Rules 60 to 62: the boxes filled on the rival's meter as your next turn begins, or as the case ended if it does first; null with no meter. */
   readonly meter: number | null;
+  /** How often what a step asks to be done (content `DeedGoal`) has been done by then: Dunphy's pots. Empty where none asks. */
+  readonly deeds: readonly { readonly step: StepKey; readonly times: number }[];
 };
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
@@ -300,6 +303,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let bleedNext = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
+  let deeds: TurnForecast["deeds"] = [];
   const then: Record<EnemyUid, FoeThen> = {};
   const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
     for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
@@ -486,6 +490,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     }
     lost = es.run.hp + spare - sim.run.hp;
     meter = sim.enc.progress.meter?.filled ?? null;
+    deeds = progressSteps(sim.enc.progress).flatMap((s) => (s.deeds === undefined ? [] : [{ step: s.key, times: s.deeds.times }]));
     // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
     // may be gone by then.
     const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
@@ -551,6 +556,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     kept,
     bleedNext,
     meter,
+    deeds,
   };
   return { told, fell };
 }
