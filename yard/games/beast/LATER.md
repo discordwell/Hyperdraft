@@ -42,3 +42,12 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
+
+## Numbers
+
+They rest since 2026-12-25. For the day they move again, from forty runs of each player on Hard and forty first runs on Regular:
+
+- One to One ended 4 of the 12 strong runs that met it, and they came in with 22, 43, 60 and 70 health. In Every Picture ended 3
+  of 9, the Front Gate in its first shape 3 of 5.
+- On Regular a first run loses 6 health in a plain fight of Act 3 and 16 at its boss, on Hard 13 and 26: if Regular is to be harder,
+  begin there, and never in Act 1.
