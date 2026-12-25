@@ -37,9 +37,11 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Claws", "hook", strikes(9, 3)),
     rules: [{ is: "squirts", on: "lifts" }], grows: { sprays: 2 },
   }),
+  // Until 2026-12-25 it had 110 health and hooked for 9: three of them at the first two stops ended 16 of the 54 first runs on Hard that met them, and
+  // the Two Coursers beside them 2 of 40. The decks of those runs, set before them again, lose a third as often to these.
   beast("seam_louse", "Gentleman of the Seam", {
-    acts, hp: 110,
-    moves: [move("hooks", "Hooks", "hook", strikes(9))],
+    acts, hp: 90,
+    moves: [move("hooks", "Hooks", "hook", strikes(7))],
     rules: [{ is: "drinks", might: 2 }],
   }),
   beast("courser", "Courser", {
