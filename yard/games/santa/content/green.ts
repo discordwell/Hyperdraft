@@ -12,7 +12,7 @@ const { foe, byTheClock } = foesOf(2);
 const summon = (enemy: string, upTo: number): Op => ({ op: "summon", enemy: enemyId(enemy), count: 1, upTo, before: true });
 
 /** What the harbour buoy has less each time it swings upright; and what a step does that breaks under it. */
-const WORN = 8, STEP = 12;
+const WORN = 12, STEP = 12;
 /** So many forks the drawer holds. */
 const FORKS = 8;
 /** One blow for so much throws the train off its rails. */
@@ -26,31 +26,31 @@ export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT:
 const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("phish", "Phishing Mail", "regular", 140, [trait("gift", "From: Santa Cluade", "At each reset by the clock it slips a parcel into your hand. It uses nothing, does a lot and costs you minutes.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(13)), move("snap2", "Snaps hard", "bite", strikes(18))),
-  foe("creep", "Scope Creep", "regular", 125, [trait("root", "The root", "When it goes, every shoot goes with it.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
+  byTheClock("phish", "Phishing Mail", "regular", 125, [trait("gift", "From: Santa Cluade", "At each reset by the clock it slips a parcel into your hand. It uses nothing, does a lot and costs you minutes.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
+  foe("creep", "Scope Creep", "regular", 112, [trait("root", "The root", "When it goes, every shoot goes with it.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
-  byTheClock("garbage", "Garbage Collector", "regular", 140, [], move("scratch", "Scratches", "hook", strikes(8)), move("rummage", "Rummages", "hook", strikes(11)), move("empty", "Empties the bin", "hook", strikes(16))),
+  byTheClock("garbage", "Garbage Collector", "regular", 125, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
   // By turns, once they have let go: the left one on every odd turn of the fight, the right one on every even one.
-  aside(foe("deadlock", "Deadlock", "regular", 76, [], move("pinch", "Pinches", "hook", strikes(17)), move("turn", "Lets the other", null)), move("wait", "Waits for the other", null, limit("passes", 2))),
+  aside(foe("deadlock", "Deadlock", "regular", 68, [], move("pinch", "Pinches", "hook", strikes(13)), move("turn", "Lets the other", null)), move("wait", "Waits for the other", null, limit("passes", 2))),
   // Each hits less than the one it sat in, and more often.
-  foe("recursion", "Recursion", "regular", 64, [], move("gulp", "Swallows", "bite", strikes(13))),
-  foe("recursion_mid", "Recursion, Smaller", "regular", 44, [], move("gulp", "Snaps", "bite", strikes(6, 2))),
-  foe("recursion_small", "Recursion, Smaller Still", "regular", 28, [], move("gulp", "Snaps", "bite", strikes(4, 3))),
-  foe("recursion_last", "Recursion, the Last", "regular", 12, [], move("gulp", "Snaps", "bite", strikes(2, 5))),
-  foe("rollback", "Rollback", "regular", 96, [], move("roll", "Rolls over you", "club", strikes(10))),
+  foe("recursion", "Recursion", "regular", 56, [], move("gulp", "Swallows", "bite", strikes(10))),
+  foe("recursion_mid", "Recursion, Smaller", "regular", 36, [], move("gulp", "Snaps", "bite", strikes(5, 2))),
+  foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))),
+  foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
+  foe("rollback", "Rollback", "regular", 96, [], move("roll", "Rolls over you", "club", strikes(8))),
   foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3))),
-  byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Not where you think", "club", strikes(11)), move("stumble", "One less than you think", "club", strikes(14)), move("fall", "One more than you think", "club", strikes(20))),
+  byTheClock("stairs", "Off by One", "regular", 120, [], move("slip", "Not where you think", "club", strikes(9)), move("stumble", "One less than you think", "club", strikes(11)), move("fall", "One more than you think", "club", strikes(16))),
 
   foe("loop", "Infinite Loop", "elite", 185, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.
-  ruled(byTheClock("zone", "Time Zone", "elite", 160, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(8)), move("crow", "Says it is morning", "bite", strikes(7, each(0, 1, "turn since the last reset"))))),
+  ruled(byTheClock("zone", "Time Zone", "elite", 150, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last reset"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 120, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
-  byTheClock("cloud", "The Cloud", "boss", 340, [], move("gather", "Gathers", "water", strikes(8), limit("lifts", 1)), move("swell", "Swells", "water", strikes(10), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(12, 3, "card in the cloud")), limit("pours", 0))),
+  byTheClock("cloud", "The Cloud", "boss", 300, [], move("gather", "Gathers", "water", strikes(7), limit("lifts", 1)), move("swell", "Swells", "water", strikes(9), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(12, 3, "card in the cloud")), limit("pours", 0))),
   ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 230, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), move("dark", "Dark", null))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 90, [], move("shield", "Glows green", null, limit("greens", 6))), move("dark", "Dark", null)),
   aside(foe("lights_white", "Dependencies, White", "boss", 60, [], move("add", "Glows white", null, limit("lamps", 1))), move("dark", "Dark", null)),
-  byTheClock("queen", "Denial of Service", "boss", 230, [], move("call", "Calls them up", null, limit("ants", 5)), move("more", "Calls more", null, limit("ants", 6)), move("all", "Calls them all", null, limit("ants", 7))),
+  byTheClock("queen", "Denial of Service", "boss", 210, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))),
   byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
 ];
 

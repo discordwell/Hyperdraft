@@ -18,7 +18,7 @@ const head = (id: string, ...moves: readonly [ActionDef, ActionDef, ActionDef]):
 
 export const FOES: readonly EnemyDef[] = [
   // Its two against his three: the blow falls on another turn of his each time.
-  foe("flaky", "Flaky Test", "regular", 48, [], move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
+  foe("flaky", "Flaky Test", "regular", 48, [], move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(11))),
   byTheClock("cron", "Cron Job", "regular", 58, [], move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(20), limit("around", 20))),
   foe("leak", "Memory Leak", "regular", 62, [], move("drip", "Drips", "water", strikes(6), grows(2))),
   foe("zombie", "Zombie Process", "regular", 28, [trait("again", "Not ended", "Beaten, it lies on the floor. If it still lies there at the reset it gets up again.")], move("grab", "Grabs", "hook", strikes(7))),
@@ -34,9 +34,9 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("watchdog", "Watchdog", "elite", 92, [trait("fed", "Wants feeding", "Give it a card out of your hand and it lies down for this turn. After each reset it wants one more. You get them back at the reset, in your discard pile.")], move("growl", "Bites", "bite", strikes(11)), move("snarl", "Bites", "bite", strikes(14)), move("chain", "Bites", "bite", strikes(18))),
   byTheClock("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits anybody. If it goes out, the house goes cold: your next reset gives 3 less.")], move("one", "Warms one", null, limit("warmsFirst", 6)), move("other", "Warms the other", null, limit("warmsLast", 6)), move("both", "Warms everybody", null, limit("warms", 6))),
 
-  byTheClock("firewall", "Firewall", "boss", 130, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(9)), move("flare", "Flares up", "flame", strikes(18))),
+  byTheClock("firewall", "Firewall", "boss", 115, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(9)), move("flare", "Flares up", "flame", strikes(18))),
   byTheClock("captcha", "Captcha", "boss", 235, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
-  aside(byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(11, 3, "reset so far")))), move("shut", "Shut", null)),
+  aside(byTheClock("legacy", "Legacy Code", "boss", 44, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(11, 3, "reset so far")))), move("shut", "Shut", null)),
 ];
 
 /** The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that. */
