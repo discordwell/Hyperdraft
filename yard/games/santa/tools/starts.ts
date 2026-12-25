@@ -1,5 +1,5 @@
 // Writes content/starts.ts: the strongest test player there is plays runs on Regular, and what each had with it as it came to a door is
-// kept; for each door one run is taken. To be run again when the cards, the foes or the maps have changed (from yard/, 10 minutes on 8 threads):
+// kept; for each door one run is taken. To be run again when the cards, the foes or the maps have changed (from yard/, up to twice the seconds):
 //
 //   node games/santa/tools/starts.ts [--runs 80] [--seconds 500] [--workers 8] [--from 1]
 //   node games/santa/tools/starts.ts --again        chooses once more among the runs played last (loops/.cache/santa/came*.json)
@@ -39,13 +39,12 @@ function had(state: GameState, boss: string | null): Start {
   };
 }
 
-const CAP = 6_000;
 /** From here to the end or to the last house, and what it had with it at every door it came to. */
-function goesOn(from: GameState, n: number): { readonly came: readonly Came[]; readonly there: boolean } {
+function goesOn(from: GameState, n: number, until: number): { readonly came: readonly Came[]; readonly there: boolean } {
   const bot = makeBot(game, parseFlags(splitFlags(SKILLS.expert.flags)).spec), came: Came[] = [];
   bot.reset();
   let state = from, { act } = from.run;
-  for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
+  while (state.screen.screen !== "over" && performance.now() < until) {
     const { run } = state;
     if (run.act !== act && state.screen.screen === "board") {
       act = run.act;
@@ -68,14 +67,14 @@ function goesOn(from: GameState, n: number): { readonly came: readonly Came[]; r
 
 /** Few come to the last house. One that ends in a later act begins that act again as it came to it, on another map, so often. */
 const AGAIN = 6;
-function plays(n: number): readonly Came[] {
+function plays(n: number, until: number): readonly Came[] {
   const all: Came[] = [];
   let state = newRun(game, { seed: seed(n), difficulty: "regular" }), began: Start | null = null;
   for (let again = 1; again <= AGAIN; again++) {
-    const { came, there } = goesOn(state, n);
+    const { came, there } = goesOn(state, n, until);
     all.push(...came);
     began = came.findLast((c) => c.door === "act-2" || c.door === "act-3")?.start ?? began;
-    if (there || began === null) break;
+    if (there || began === null || performance.now() > until) break;
     state = open(game, { ...began, seed: n + 10_000 * again });
   }
   return all;
@@ -132,6 +131,7 @@ if (isMainThread) {
   if (!v.again) writeFileSync(new URL("came.json", kept), JSON.stringify(all));
   writeFileSync(new URL("../content/starts.ts", import.meta.url), file(picks(all)));
 } else {
+  // A run begun in time is given as long again to come to its end.
   const g = workerData as Given, next = new Int32Array(g.next), until = performance.now() + g.seconds * 1000;
-  for (let i = Atomics.add(next, 0, 1); i < g.runs && performance.now() < until; i = Atomics.add(next, 0, 1)) parentPort!.postMessage(plays(g.from + i));
+  for (let i = Atomics.add(next, 0, 1); i < g.runs && performance.now() < until; i = Atomics.add(next, 0, 1)) parentPort!.postMessage(plays(g.from + i, until + g.seconds * 1000));
 }
