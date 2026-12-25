@@ -81,7 +81,9 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
       for (let k: HTMLElement | null = part; k !== null && k !== host; k = k.offsetParent as HTMLElement | null) (x += k.offsetLeft), (y += k.offsetTop);
       return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
     };
-    const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && getComputedStyle(x).visibility !== "hidden").map(boxOf);
+    // A card still on its way into the hand is hidden, and all on it: what lies there will be there.
+    const hidden = (x: HTMLElement): boolean => getComputedStyle(x).visibility === "hidden", comes = hidden(picture);
+    const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && (comes || !hidden(x))).map(boxOf);
     const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs]");
     const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false);
     if (adds !== 0 && bare !== (whole === null)) return setBare(whole === null);

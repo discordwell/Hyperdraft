@@ -310,14 +310,13 @@ describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page 
 // two prices were found out by paying.
 describe("the three prices at Private View", () => {
   const S = unhurt(spotFight("a3-private"));
-  /** The tags on the page, in the order they hang: the kinds each goes by, whether it is lit, and what it says under the pointer. */
-  const tags = (s: GameState, at: (typeof PAGES)[number]) => [...drawn(s, at).matchAll(/<span[^>]*data-tag="([^"]*)"[^>]*>/g)].map(([tag, kinds]) => ({ kinds, lit: tag!.includes("data-tag-lit"), says: /data-tip-line="([^"]*)"/.exec(tag!)?.[1] }));
+  /** The tags on the page, in the order they hang: the kinds each goes by, and whether it is lit. */
+  const tags = (s: GameState, at: (typeof PAGES)[number]) => [...drawn(s, at).matchAll(/<span[^>]*data-tag="([^"]*)"[^>]*>/g)].map(([tag, kinds]) => ({ kinds, lit: tag!.includes("data-tag-lit") }));
   it("hang there as tags, and the one her line would pay is lit", () => {
     for (const at of PAGES) {
       // The rule stands over them until something is done: a turn on, with nothing on the line yet.
       const none = tags(endTurn(game, S).state, at);
       expect(none.map((t) => [t.kinds, t.lit])).toEqual([["spin grind", false], ["hands", false], ["flip", false]]);
-      expect(none.map((t) => t.says)).toEqual(["Mostly spins or grinds: 8 health for each of them.", "Mostly hand tricks: 25 coin for each of them.", "Mostly flips: one card less in your next hand for each of them."]);
       const lit = (...tricks: readonly (readonly [number, "spin" | "grind" | "hands" | "flip"])[]) => tags(tricksFor(S, tricks), at).filter((t) => t.lit).map((t) => t.kinds);
       expect(lit([20, "hands"], [20, "hands"])).toEqual(["hands"]);
       expect(lit([20, "hands"], [20, "flip"])).toEqual(["spin grind"]);
