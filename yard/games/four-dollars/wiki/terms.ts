@@ -205,8 +205,8 @@ export const terms: GameTerms = {
     row({
       id: "wild",
       // A card that counts different symbols opens it too: whether a wild is one of them was not said on The Whole Story.
-      forms: ["wilds?", "different symbols"],
-      short: "Counts as any one symbol on a step, or for a pair. It is never one of the different symbols that a Hunch or a card counts.",
+      forms: ["wilds?", "different symbols?"],
+      short: "Counts as any one symbol on a step, or for a pair. Where different symbols are counted, it is not one.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,

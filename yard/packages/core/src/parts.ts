@@ -94,8 +94,8 @@ export type PartView =
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
-  /** Rules 54 and 55: who arrives and how many, after "up to N". */
-  | { readonly part: "arrives"; readonly arrivals: readonly ArrivalView[] }
+  /** Rules 54 and 55: who arrives and how many, after "up to N". `himself`: it is the one whose move this is, seen for who he is (ops.ts `SummonOp.inPlace`). */
+  | { readonly part: "arrives"; readonly arrivals: readonly ArrivalView[]; readonly himself?: true }
   /** Rule 58: who walks out, the actor itself or every enemy of a type, and how many. */
   | { readonly part: "flees"; readonly who: "self" | "all" | EnemyId; readonly count: number }
   /** Rule 63: a Junk card into your discard pile or onto your draw pile. */
@@ -310,7 +310,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }] };
+      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }], ...(op.inPlace === true ? { himself: true as const } : {}) };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";

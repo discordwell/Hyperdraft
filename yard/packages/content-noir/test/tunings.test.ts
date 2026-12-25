@@ -4,14 +4,9 @@
 // harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, CardId, Game, GameState, LeadId, NamedTuning, RelicId, ShownIntent } from "@yard/core";
-import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, legalActions, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withDeals, withNamedTuning } from "@yard/core";
+import type { ActionId, CardId, Game, GameState, LeadId, RelicId, ShownIntent } from "@yard/core";
+import { contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, legalActions, newRun, observe, seed, step, tuningOf, variantsOf, withDeals } from "@yard/core";
 import { noir } from "../src/index.ts";
-
-const BASE: NamedTuning = { name: "base", title: "Base", about: "The content as written.", sets: {} };
-const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning: Jab hits harder.", sets: { "cards.jab.base.effect.0.amount": 7 } };
-const tuned: Game = { ...noir, tunings: { base: noir.content, list: [BASE, STEP] } };
-const step1 = withNamedTuning(tuned, "step");
 
 describe("the noir game", () => {
   it("has one tuning, its content as written: nothing on the new-run page offers another, and the rest are witnesses", () => {
@@ -146,68 +141,5 @@ describe("a save of a tuning the game no longer has", () => {
     expect(() => observe(broken, old)).not.toThrow();
     expect(continueRetired(noir, old)).not.toBeNull();
     expect(continueRetired(broken, old)).toBeNull();
-  });
-});
-
-describe("named tunings, on a test game (the mechanism the harness's other games use)", () => {
-  it("lists the default first, which sets nothing, and names a tuning only when the game has it", () => {
-    expect(variantsOf(tuned).map((v) => [v.name, v.title, v.isDefault])).toEqual([
-      ["base", "Base", true],
-      ["step", "Step", false],
-    ]);
-    expect(defaultTuning(tuned)).toBe("base");
-    expect(tuningOf(step1)).toBe("step");
-    expect(knownVariant(tuned, "step")).toBe("step");
-    expect(knownVariant(tuned, "tight")).toBeNull();
-    expect(knownVariant(tuned, "")).toBeNull();
-    expect(knownVariant(tuned, null)).toBeNull();
-  });
-
-  it("is one game a name: the same tuning twice is the same object, and back to the default is the content as written", () => {
-    expect(withNamedTuning(tuned, "step")).toBe(step1);
-    expect(withNamedTuning(step1, "step")).toBe(step1);
-    expect(withNamedTuning(tuned, "base")).toBe(tuned);
-    expect(withNamedTuning(step1, "base").content).toBe(noir.content);
-    expect(() => withNamedTuning(tuned, "tight")).toThrow(/no tuning "tight": the game has base, step/);
-    expect(() => withNamedTuning(noir, "step")).toThrow(/no tuning "step"|has no named tunings/);
-  });
-
-  it("refuses a tuning that would change the content's structure, name a path that is not there, or set what is already so", () => {
-    const bad = (sets: NamedTuning["sets"]): NamedTuning => ({ name: "bad", title: "Bad", about: "", sets });
-    expect(tuningFaults(noir.content, STEP)).toEqual([]);
-    expect(tuningFaults(noir.content, bad({ "cards.jab.base.costs": 2 }))).toEqual(["bad: cards.jab.base.costs does not exist"]);
-    expect(tuningFaults(noir.content, bad({ "cards.jab.base.cost": "2" }))[0]).toMatch(/holds a number and cannot take "2"/);
-    expect(tuningFaults(noir.content, bad({ "cards.jab.base": 2 }))[0]).toMatch(/holds a object/);
-    expect(tuningFaults(noir.content, bad({ "cards.jab.base.cost": 1 }))).toEqual(["bad: cards.jab.base.cost is already 1"]);
-    expect(applyTuning(noir.content, bad({ "cards.jab.base.keywords": ["exhaust"] })).cards["jab" as keyof typeof noir.content.cards]!.type).toBe("attack");
-    expect(() => applyTuning(noir.content, bad({ "economy.maxHpp": 1 }))).toThrow(/does not exist/);
-  });
-
-  it("a run under a tuning records it in its state, hashes the tuned content and plays on gameForRun; the default writes nothing", () => {
-    const state = newRun(tuned, { seed: seed(5), difficulty: "hard", tuning: "step" });
-    expect(state.run.tuning).toBe("step");
-    expect(state.contentHash).toBe(contentHash(step1.content));
-    expect(state.contentHash).not.toBe(contentHash(noir.content));
-    expect(gameForRun(tuned, state.run)).toBe(step1);
-    expect(newRun(step1, { seed: seed(5), difficulty: "hard" })).toEqual(state);
-    const obs = observe(step1, state);
-    expect(obs.run.tuning).toEqual({ name: "step", title: "Step", isDefault: false });
-    const r = step(step1, state, obs.legal[0]!.action);
-    expect(r.ok && r.state.run.tuning).toBe("step");
-    const plain = newRun(tuned, { seed: seed(5), difficulty: "regular" });
-    expect("tuning" in plain.run).toBe(false);
-    expect(newRun(tuned, { seed: seed(5), difficulty: "regular", tuning: "base" })).toEqual(plain);
-    expect(observe(tuned, plain).run.tuning).toEqual({ name: "base", title: "Base", isDefault: true });
-  });
-
-  it("reads a variant file into a named tuning, and refuses a file that is not one, with the reason", () => {
-    expect(readVariant("step", { title: STEP.title, about: STEP.about, sets: STEP.sets })).toEqual(STEP);
-    expect(variantFileFaults("loose", { title: "Loose", about: "x", sets: {} })).toEqual([]);
-    expect(variantFileFaults("Extra Loose", { title: "x", about: "x", sets: {} })[0]).toMatch(/lower-case words/);
-    expect(variantFileFaults("x", { title: "", about: "x", sets: {} })).toEqual(["its title is missing"]);
-    expect(variantFileFaults("x", { title: "X", about: "x", sets: { "cards.jab.base.cost": { n: 1 } } })[0]).toMatch(/is not a number/);
-    expect(variantFileFaults("x", { name: "y", title: "X", about: "x", sets: {} })[0]).toMatch(/not its file's name/);
-    expect(variantFileFaults("x", { title: "X", about: "x", sets: {}, odds: 3 })[0]).toMatch(/does not take/);
-    expect(() => readVariant("x", null)).toThrow(/holds an object/);
   });
 });

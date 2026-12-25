@@ -39,7 +39,7 @@ const told = (line: string): string => TOLD.reduce((s, [says, as]) => s.replace(
 function saidOf(c: Chip): string {
   // The one blow that counts up from nothing is the Croupier's red.
   if (c.hit !== null) return c.hit.perHit === 0 ? "The more your next card costs, the harder this hits you." : hitsYou(c.hit.perHit, c.hit.hits);
-  if (c.sym === "arrive") return `${c.tip.title.replace(/^.*? · /, "")}.`;
+  if (c.sym === "arrive" || c.sym === "rises") return `${c.tip.title.replace(/^.*? · /, "")}.`;
   if (c.sym === "advance") return c.n === null || Number(c.n) === 0 ? "Fills more of the red track, until it is full." : `Fills ${c.n.replace("+", "")} more of the red track.`;
   return c.sym === "shield" || STATUS.has(c.sym) ? first(c.tip.line) : told(c.tip.line);
 }

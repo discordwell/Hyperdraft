@@ -241,6 +241,15 @@ export const SYMBOLS = {
     title: "{names} come in",
     line: "At the end of the enemy turn. They act next turn.",
   },
+  rises: {
+    family: "board",
+    // Flat on his back, and up. He was there all along, so there is no door: drawn with one, the man under the towel was
+    // read as somebody else who comes in (a player, 2026-12-25).
+    svg: `<circle cx="4.4" cy="17.4" r="2.9"/><path d="M10.4 18.6H21" ${S} stroke-width="4.4"/><path d="M1.8 22.9h20.4" ${S} stroke-width="1.6"/><path d="M14 .8l6 6.6h-3.6v6.4h-4.8V7.4H8Z"/>`,
+    name: "Gets up",
+    title: "He is {names}",
+    line: "He gets up at the end of the enemy turn, too late to act in it.",
+  },
   again: {
     family: "board",
     // Ruling 6 / audit 6.6: the arrive glyph with a small loop: the door stays, and in place of the straight arrow a ring
@@ -773,7 +782,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
   drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
-  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
+  arrive: "t:arrives", rises: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in", goesFirst: "t:spend-limit",
   advance: "t:advance", rewrite: "t:rewrite", emptied: "t:step", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
@@ -792,7 +801,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "emptied", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "rises", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "emptied", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -887,6 +896,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "status":
       return STATUS_SYMBOL[p.status];
     case "arrives":
+      return p.himself === true ? "rises" : "arrive";
     case "call":
       return "arrive";
     case "flees":

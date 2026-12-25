@@ -74,14 +74,15 @@ const tellOf = (snap: Snapshot, enc: EncounterView): TellView | null => (snap.st
  * Who comes in as soon as nobody is left standing, from the moment one blow can do it: the last one stands alone, or the
  * card being played names nobody and fells everybody (`all`). Null where nobody comes, where that wave's tell stands at
  * the door already, where a staged spend says better what is to come, and while the blow in her hand says it on the bar
- * of the one it fells (`clears`, EnemyPlate's ClearTag).
+ * of the one it fells (`clears`, EnemyPlate's ClearTag). That tag has the faces alone: where they do something as they
+ * come in (the Ball's empty a circle of yours), the row stays, for that is what one weighs with the card held out.
  */
 export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | null, clears: ReadonlyMap<number, IfClearedView>, all: IfClearedView | null): IfClearedView | null {
   const { enemies } = m.pv;
   // The end of the turn fells the last of them too, where the room itself hurts them.
   const none = plan !== null && enemies.length > 0 && enemies.every((e) => (plan.plan.foes[e.uid]?.hp ?? 0) <= 0);
   const then = all ?? (enemies.length === 1 || none ? m.enc.ifCleared : null);
-  if (then === null || clears.size > 0 || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
+  if (then === null || (clears.size > 0 && (then.onIn ?? []).length === 0) || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
   return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 

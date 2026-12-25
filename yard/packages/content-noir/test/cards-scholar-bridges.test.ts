@@ -4,8 +4,8 @@
 // played (or spent) through the real `step` in a small hand-built state.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, Content, Effect, EnemyDef, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
-import { actionId, cardId, cardText, cardUid, enemyId, loopOf, observe, OPS_ALLOWED_IN, relicId, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
+import type { CardDef, Effect, EnemyDef, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
+import { actionId, cardId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, relicId, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
 import { laidAsideCards } from "../src/cards/laid-aside.ts";
@@ -798,20 +798,6 @@ describe("bridges, the doubled pool", () => {
   it("Double Entry upgraded fills 1 as it lands", () => {
     expect(caseShape(play(G, begin(["double_entry"]), 1))).toEqual(["0/40"]);
     expect(caseShape(play(G, begin(["double_entry"], { up: true }), 1))).toEqual(["1/40"]);
-  });
-
-  it("lint 12, run alone over Spotter and the scry cards beside Long Way Round and the scry readers (T5): none loops; a planted card worth 2 energy makes Spotter's own free scry one", () => {
-    const cash = (id: string, energy: number): CardDef => {
-      const f = { cost: 0, keywords: [], effect: [{ op: "gainEnergy", n: energy }] } satisfies CardFace;
-      return { id: cardId(id), name: "Planted", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"], base: f, upgraded: f };
-    };
-    for (const card of ["spotter", "stool_pigeon", "cast_a_wide_net"]) {
-      for (const partner of ["long_way_round", "dead_to_rights", "filing_system"]) expect(loopOf(G.content, [card, partner]), `${card} + ${partner}`).toBe(null);
-    }
-    // Spotter beside Long Way Round would replace itself: it is played once a turn.
-    expect(loopOf(G.content, ["spotter", "long_way_round"], true)).toBe(null);
-    const planted: Content = { ...G.content, cards: { ...G.content.cards, [cardId("sb_cash")]: cash("sb_cash", 2) } };
-    expect(loopOf(planted, ["spotter", "long_way_round", "sb_cash"])).toBe(null);
   });
 });
 

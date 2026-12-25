@@ -70,3 +70,5 @@ The rest, one line each:
 - END TURN is lit about 160 ms after a new hand lies and takes a press from 300 ms on. Whoever is quicker presses for nothing: light it
   when it hears.
 - On a phone the slip of a room's rule lies over the third favor until the first press; at 667 wide the fifth prize wants a swipe.
+- By mouse, a card dragged out of the hand 0.3 seconds after the last of two chosen cards was let go once in five plays of the same moves
+  (Lot Thirty-One, Switcheroo, hard:457, act 3, from action 146): the next drag takes it. On a phone the same was mended (f649b23f4a).
