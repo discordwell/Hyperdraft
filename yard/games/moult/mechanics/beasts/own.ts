@@ -81,6 +81,8 @@ export type At = {
   readonly brings: () => number;
   /** A move of another kind it gets up as at once, with nothing on it but what it brings, as it would land this turn: its first hit and how many. */
   readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
+  /** How much harder each hit of that move is every time it makes it. */
+  readonly grows: (move: string) => number;
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -229,14 +231,16 @@ export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; 
 export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
 /** Something that is true of it and does not matter in this turn (`RuleOf.rests`). */
 export type Resting = FoeTrait & { readonly rests: true };
-/** One blow, and how often it comes. */
-export type Blow = { readonly n: number; readonly times: number };
+/** One blow, how often it comes, and whether her Shell stops nothing of it. */
+export type Blow = { readonly n: number; readonly times: number; readonly past?: true };
+/** How it is told that it goes past her Shell. */
+export const pastSays = (blow: Pick<Blow, "past">): string => (blow.past === true ? ", past Shell" : "");
 /**
  * What comes next turn: `n` is all of it, `hits` each blow of it with how often it comes, and so it is written, as this turn's is. A run
  * of 26, three times, had 78 over the Courser (a stranger, 2026-12-23).
  */
 export type NextBlow = FoeTrait & { readonly what: string; readonly hits: readonly Blow[] };
-export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map(({ n, times }) => `${n} damage${times > 1 ? `, ${times} times` : ""}`).join(" and ")}.` });
+export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map((hit) => `${hit.n} damage${hit.times > 1 ? `, ${hit.times} times` : ""}${pastSays(hit)}`).join(" and ")}.` });
 /**
  * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).

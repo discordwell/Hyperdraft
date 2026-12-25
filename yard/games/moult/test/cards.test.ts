@@ -215,6 +215,19 @@ describe("words that said more or less than they did", () => {
     const left = (room: string, relics: readonly string[]) => enc(go(fight(room, "four", { hard: true, relics, foes: [1, 50] }), "four")).enemies.map((e) => e.hp);
     expect([left("a3_coursers", []), left("a3_coursers", ["couple"])[0]! < 50, left("a2_beetles", [])]).toEqual([[50], true, [1, 50]]);
   });
+  it("25: with the Tin Funnel, Twice-Ground Pepper works twice as every jar does: the next card happens three times", () => {
+    const took = (relics: readonly string[]) => new Play(fight("t_still", "cut", { relics, jars: ["pepper"] })).go("jar:pepper").took("cut"), { n } = hitOf("cut");
+    expect([took([]), took(["funnel"])]).toEqual([2 * n, 3 * n]);
+  });
+  it("25: with the Chained Collars nothing goes on to another foe from hits that came to nothing on one that still stands", () => {
+    // The Lord at the Claw goes no lower than a quarter till the claw has come down, and all four hits are more than that.
+    const s = wears(fight("a3_nineteen", "four", { hard: true, relics: ["couple"] }), 0, 500);
+    enc(s).enemies[0]!.block = 0;
+    // The three who stand before it have to be out of the way, or the hits would go on to itself.
+    s.screen = { ...s.screen, enc: { ...enc(s), enemies: [...enc(s).enemies].sort((x, y) => Number((x.enemy as string) === "lord_claw") - Number((y.enemy as string) === "lord_claw")) } } as never;
+    const others = (at: GameState): number[] => enc(at).enemies.filter((e) => (e.enemy as string) !== "lord_claw").map((e) => e.hp);
+    expect(others(go(s, "four@lord_claw"))).toEqual(others(s));
+  });
   it("23: Feel It Tomorrow has every blow of every foe wait, whatever it goes past", () => {
     const took: string[] = [], late = new Set<string>();
     for (const room of Object.keys(game.content.cases).filter((c) => c.startsWith("a"))) for (let s = fight(room, "", { hard: true, hp: 9000 }), turn = 1; turn <= 4; turn++, s = end(wears(s, 400))) {

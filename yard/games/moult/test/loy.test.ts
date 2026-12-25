@@ -108,6 +108,16 @@ it("every shell of his but the King's has its turn, whatever she does; her own i
   }
 });
 
+// 25: her old shell in front took every hit of a shell that came down on her with Loy out in the open, and with Loy in her old shell three went past it.
+it("an old shell in front takes all of a shell that comes down, whatever Loy is in by then, and Loy is not said to know her that turn", () => {
+  for (const s of [beats(end(beats(loyIn("loy_wallfish", "", { hard: true })))), go(third("cut", { hard: true }), "cut")]) {
+    const now = structuredClone(wears(s, 0));
+    her(now).stand = { hp: 900 } as never;
+    expect(page(now).enemies[0]!.intent!.action, is(now)).toMatch(/^tumbles/);
+    expect([mark(now, is(now), "knows"), costs(now)], is(now)).toEqual([undefined, 0]);
+  }
+});
+
 // 23: "Break the shell and it comes down on you", and nowhere for how much; and a shell that she made him wait with fell on her untold.
 it("says how hard a shell comes down before she breaks it, and when it is put off", () => {
   for (const s of [king(1, "cut wait"), holding(weak(end(loyIn("loy_robber"))), "cut wait"), third("cut wait")]) {

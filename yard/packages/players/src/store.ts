@@ -2,7 +2,7 @@
 //   session.json   the game, the difficulty, and the name of the place where the rest is kept (kept.ts)
 //   log.jsonl      one LogLine per applied action
 //   rejects.jsonl  one Rejection per refused command (not replayed)
-//   shown.json     card texts already shown this encounter, for --brief
+//   shown.json     card texts already shown this encounter, for --brief, and the words told in the run
 // and apart from it, for its player must not see them:
 //   session.json   the seed, difficulty and content hash (SessionMeta)
 //   state.json     the current GameState, plain JSON
@@ -129,15 +129,15 @@ export function recordRejection(dir: string, r: Rejection): void {
   appendFileSync(join(dir, FILES.rejects), `${JSON.stringify(r)}\n`);
 }
 
-/** Card texts shown in one encounter, for the brief form. `encounter` names it; another encounter starts empty. */
-export type Shown = { readonly encounter: string | null; readonly texts: readonly string[] };
+/** Card texts shown in one encounter, for the brief form: `encounter` names it, and another starts empty. `words`: those of the game told since the run began (words.ts), by their ids. */
+export type Shown = { readonly encounter: string | null; readonly texts: readonly string[]; readonly words: readonly string[] };
 
 export function readShown(dir: string): Shown {
   const path = join(dir, FILES.shown);
-  if (!existsSync(path)) return { encounter: null, texts: [] };
-  const s = readJson(path);
-  if (!isObject(s) || !Array.isArray(s["texts"])) return { encounter: null, texts: [] };
-  return { encounter: typeof s["encounter"] === "string" ? s["encounter"] : null, texts: s["texts"].filter((t): t is string => typeof t === "string") };
+  const s = existsSync(path) ? readJson(path) : null;
+  const strings = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((t): t is string => typeof t === "string") : []);
+  if (!isObject(s)) return { encounter: null, texts: [], words: [] };
+  return { encounter: typeof s["encounter"] === "string" ? s["encounter"] : null, texts: strings(s["texts"]), words: strings(s["words"]) };
 }
 
 export function writeShown(dir: string, shown: Shown): void {

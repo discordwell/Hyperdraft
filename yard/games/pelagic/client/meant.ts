@@ -9,6 +9,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import { EVERYDAY } from "../content/everyday.ts";
+import { moreOf } from "../content/more.ts";
 import { withPlus } from "../mechanics/fall/say.ts";
 import { THING } from "./shape.tsx";
 
@@ -74,6 +75,6 @@ export const called = (c: Named): string => withPlus(c.name, c.tier);
 export function useCardTip(card: Named & { readonly card: string; readonly text: string }, o: { readonly title?: string; readonly small?: boolean; readonly why?: string; readonly also?: string; readonly extra?: TipExtra } & Pick<NonNullable<Parameters<typeof useTip>[1]>, "focusOpens" | "focusable" | "acts" | "hovers"> = {}): TipProps {
   const { title, small = false, why = "", also = "", extra, ...opts } = o;
   const own = ownWords(useTerms(), card.text);
-  const line = [small ? card.text : "", own || why, also].filter((x) => x !== "").join("\n");
+  const line = [small ? card.text : "", own || why, moreOf(THING.card(card.card)), also].filter((x) => x !== "").join("\n");
   return useTip({ title: title ?? called(card), line, extra: { key: "", node: null, wide: WIDE, ...extra } }, { hovers: line !== "" || title !== undefined, ...opts, page: THING.card(card.card) });
 }

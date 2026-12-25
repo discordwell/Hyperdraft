@@ -29,7 +29,7 @@ const all: readonly Potion[] = [
   jar("blister", "Ground Beetle", "uncommon", [thingDoes("blister", 2)], "Double your Might until your turn ends."),
   jar("spirit", "Pick-Me-Up", "uncommon", [energy(3)], "Gain 3 energy."),
   jar("clove", "Clove Oil", "uncommon", [energy(spare), draw(spare), does("limb", spare)], "Lose every limb you can spare. Gain 1 energy and draw a card for each."),
-  jar("lime", "Quicklime", "uncommon", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell."),
+  jar("lime", "Quicklime", "uncommon", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell. Might adds to it."),
   jar("meat", "Drugged Meat", "rare", [stun()], "A foe eats it and does nothing this turn."),
   jar("honey", "Mad Honey", "rare", [{ op: "turnAround", target: { sel: "chosen" } }], "A foe makes its attack now, on the others and not on you."),
   jar("pepper", "Twice-Ground Pepper", "rare", [does("anyAgain")], "The next card you play happens twice. A card that stays in play doesn't count."),

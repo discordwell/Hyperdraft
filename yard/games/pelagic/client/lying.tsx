@@ -14,6 +14,7 @@ import { crest } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { Place } from "./place.tsx";
+import { moreOf } from "../content/more.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
 import { Shell, toldIn } from "./shell.tsx";
@@ -96,7 +97,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
 /** One of them: as itself in a light of its own, and the shell with its name and what it does. */
 function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly pic: number; readonly box: DesignBox; readonly out: ReturnType<Out>; readonly hears?: HTMLAttributes<HTMLElement> | undefined }) {
   const { r, w, pic } = props;
-  const tip = useTip(STOP_WORDS.takeKeepsake(r.name), { page: THING.relic(r.relic) });
+  const tip = useTip(STOP_WORDS.takeKeepsake(r.name, moreOf(THING.relic(r.relic))), { page: THING.relic(r.relic) });
   const phone = props.box.form === "phone";
   const wide = isWide(props.box);
   return (

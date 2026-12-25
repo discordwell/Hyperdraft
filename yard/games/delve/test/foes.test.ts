@@ -6,7 +6,9 @@ import type { EncSim } from "../../../packages/core/src/index.ts";
 import { GOLD, KING, act3FightId } from "../content/act3/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
-import type { CourseState, FoeSign } from "../mechanics/types.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS } from "../mechanics/course/kinds.ts";
+import type { CourseCardData, CourseState, FoeSign } from "../mechanics/types.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -172,6 +174,17 @@ describe("the foes of the lake and the ravine", () => {
     const spear = meets("Spear"), jab = meets("Stand and Jab");
     expect([spear.lost, jab.lost]).toEqual([spear.wall, 0]);
     expect([spear.wall > 0, jab.wall > 0]).toEqual([true, true]);
+  });
+
+  // A reader, 2026-12-25: laid over his number, a Struck Lode was no card too many. An Ore Cart was none either once a Pick dug.
+  it("the Foreman counts a card that only shakes ore loose, or brings more of it, as any that does not dig", () => {
+    const ops = Object.entries(KINDS).map(([k, kind]) => [k as KindKey, kind.course as CourseCardData] as const);
+    const wins = ops.filter(([, c]) => c.digs === undefined && !c.ops.some((o) => o.op === "digAll" || o.op === "digSeam") && c.ops.some((o) => o.op === "loose" || o.op === "oreExtra")).map(([k]) => k);
+    // He calls two, and a Pick digs on the last block.
+    const lost = (third: KindKey | null) => asShown(fight([{ key: "foreman", move: "Sweep" }], ["cairn", "cairn", third, null, null, { kind: "pick", tier: 3 }])).lost;
+    const over = lost("cairn");
+    expect([over > lost(null), wins.includes("lode"), wins.includes("cart")]).toEqual([true, true, true]);
+    expect(wins.map((k) => [k, lost(k)])).toEqual(wins.map((k) => [k, over]));
   });
 
   it("41: the Toad's gas goes off into the Guard that is up by then, and past every wall", () => {
