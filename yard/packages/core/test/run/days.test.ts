@@ -78,8 +78,12 @@ it("a lead that tells one event does not come again while others are left", () =
   expect(once.length).toBeGreaterThan(1);
   const came = (told: readonly LeadId[], cold: readonly LeadId[] = []): Set<LeadId> => new Set(SEEDS.flatMap((n) => toDay(at(n, 3, 6, (run) => Object.assign(run, { closed: told.map((l) => caseOf(l).id), offered: [...act(3).pool, ...act(3).elites, act(3).midpoint, ...cold] }))).run.leads.map((l) => l.lead)));
   expect([...came([once[0]!]), ...came([], [once[0]!])]).not.toContain(once[0]);
-  const beats = SEEDS.map((n) => at(n, 3, 6, (run) => Object.assign(run, { offDutyLeft: 0, closed: [caseOf(once[0]!).id] }))).filter((s) => keys(game, s).includes("walkBeat"));
-  const met = new Set(beats.map((s) => (press(game, s, "walkBeat").s.screen as { enc: { caseId: CaseId } }).enc.caseId));
+  const met = new Set(SEEDS.map((n) => {
+    let s = at(n, 3, 6, (run) => Object.assign(run, { offDutyLeft: 0, closed: [caseOf(once[0]!).id] }));
+    // Who calls at the door is answered first.
+    for (let i = 0; i < 5 && !keys(game, s).includes("walkBeat"); i++) s = press(game, s, keys(game, s).at(-1)!).s;
+    return (press(game, s, "walkBeat").s.screen as { enc: { caseId: CaseId } }).enc.caseId;
+  }));
   expect([met.has(caseOf(once[0]!).id), met.size > 1]).toEqual([false, true]);
   expect(came([]).size).toBeGreaterThan(1);
   expect(came(once).size).toBeGreaterThan(0);

@@ -15,7 +15,7 @@
 
 | | What must stay true | When | Shown by |
 |---|---|---|---|
-| 1 | Trying a move changes nothing: a state shares nothing with its copies, not the cards out, not whose Bleeding it is. | 2026-12-04, 12-12, 12-13 | `steps` "%s, pressed at random" |
+| 1 | Trying a move changes nothing: a state shares nothing with its copies, not the cards out, not whose Bleeding it is. | 2026-12-04, 12-12, 12-13 | `steps` "%s, pressed at random"; `run/shop` "has cards %s that no fight pays" |
 | 2 | Any game's turn can be ended, whatever a turn is made of there. | 2026-12-24 | `steps` "a turn is ended whatever" |
 | 3 | The number on END TURN is what the press then takes, and each foe stands as it said. | 2026-12-23 | `end-of-turn`, all |
 | 4 | What stands over a foe is what lands, before the blow and after it, and a move is shown as one that does nothing only where nothing of it does. | 2026-12-23, 12-24 | `engine/foe-rules` "says of a blow", "shows a move" |
@@ -31,7 +31,7 @@
 | 14 | What Hard takes or adds reaches the fights it names, a hard fight of ordinary foes too, and a fight without a step takes no harm from it. | 2026-12-10, 12-23 | `run/days` "leaves a fight without a step", "reaches the ordinary foes" |
 | 15 | Money is whole, and the map says the sum that is then paid, with a keepsake that changes it too. | 2026-12-23 | `run/gold` "%s, with a keepsake that halves it too" |
 | 16 | A keepsake or a rare card passed over is not laid out again while others are left, and no two with one drawback stand side by side. | 2026-12-22, 12-24 | `run/offered` "passed over at one boss", "stands beside none", "that is rare and was passed over" |
-| 17 | A shop takes no card out that the deck cannot do without. | 2026-12-12 | `run/shop` "takes no card out" |
+| 17 | A shop takes no card out that the deck cannot do without, nor the last one that hits (ruling 11, rule 126). | 2026-12-04, 12-12 | `run/shop` "takes no card out", "takes the last card that hits" |
 | 18 | A page to raise cards on ends the day once nothing is left to raise, and one opened only to look leads back. | 2026-12-08, 12-14 | `run/stops` "to raise cards on ends", "goes back to its choices" |
 | 19 | A card that only makes a thing is shown to a deck that can use the thing. | 2026-12-22 | `run/offered` "that only makes a thing is in", "that only makes a thing no card uses" |
 | 20 | The shop sells what somebody can use: a card that hits, and a keepsake the purse can pay. | 2026-12-22, 12-24 | `run/shop` "sells a card that hits" |
@@ -43,7 +43,7 @@
 | 26 | From next door one sees what a hidden room is, and it is that on going in, on a run saved before the rule too. | 2026-12-24 | `run/map-beside`, all |
 | 27 | A room an act has to show comes early on every road, and the one met longest ago comes first. | 2026-12-24 | `run/map-early`, all |
 | 28 | Who gives the first choice is met before the choice. | 2026-12-23 | `run/stops` "who gives the first choice" |
-| 29 | A lead that tells one event does not tell it twice while others are left. | 2026-12-11 | `run/days` "a lead that tells one event" |
+| 29 | A lead that tells one event does not tell it twice while others are left: not after it went cold, and not to who walks the street. | 2026-12-11 | `run/days` "a lead that tells one event" |
 | 30 | What a step says it pays, it goes on saying until it has paid. | 2026-12-09 | `run/days` "says so until the case closes" |
 | 31 | What a card or a foe's move is said to do is what it does: no "Deal 0 damage", no "up to" where all is taken, and what a condition stops is said apart. | 2026-12-06, 12-12 to 12-19 | `words`, all |
 | 32 | One choice moves no roll that has nothing to do with it. | 2026-12-03 | `unrelated-rolls`, all |
@@ -61,7 +61,7 @@
 | 5 | A fight pays money from a range, and the page says the range. | BRIEF 5.56; LN540 | `run/gold` "%s, with a keepsake that halves it too" |
 | 6 | Passing a card pays a little, and the page says exactly what. | BRIEF 5.95 | `run/offered` "passed over pays what the page says" |
 | 7 | Every keepsake offered can be left. | 2026-12-22 | `run/offered` "offered (%s) can be left" |
-| 8 | A harder way says what it pays before it is chosen. | LN46, LN117, LN118 | `run/map-says` "what a module pays for a hard fight", "a prize of cards by their names" |
+| 8 | A harder way says what it pays before it is chosen. | LN46, LN117, LN118 | `run/map-says` "what a module pays for a hard fight", "what a module pays for a hard fight that is dealt on going in", "a prize of cards by their names" |
 | 9 | The last boss of a run promises nothing, since nothing comes after him. | LN541 | `run/map-says` "an earlier act's boss pays" |
 | 10 | The map is shown before each room, also where one way goes on. | LN676 | `run/map-says` "a run waits on its map" |
 | 11 | A hard fight stands before the middle of an act, and the others after it, with a rest on the way. | LN729 | `run/map` "%s: on every map where it is asked" |
@@ -72,6 +72,7 @@
 | 16 | A deal is laid out for a run won on Hard, or lost late in it. | 2026-12-23 | `deals` "%s", "are told by the wall" |
 | 17 | A game says in one sentence what it is. | LN12 | `manifest` "keeps the sentence of what the game is" |
 | 18 | On Hard one who joins later never strikes in the turn he comes. | 2026-12-24 | `engine/who-comes` "who joins on Hard a turn sooner" |
+| 19 | Days off are earned: none before the first lead of an act. A lead pays the card and the keepsake it says, and one gone sour no card. | 2026-12-04, ruling 22; rule 118 | `run/days` "no day off comes before an act's first lead" |
 
 ## Promises
 
@@ -87,7 +88,7 @@
 | 8 | On a map every stop can be reached and leads to the last fight, no two paths cross, and each way has real choices. | 2026-12-08 | `run/map` "keeps every promise", "reaches every stop", "draws with no two paths crossing", "%s: on every map where it is asked", "a fight dealt as it is entered" |
 | 9 | A pack that cannot be played is refused as a run starts, with every reason. | 2026-12-08 | `run/gold` "money no fight could pay"; `manifest` "a table of statuses"; `run/offered` "that only makes a thing no card uses" |
 | 10 | An example of a rule that no longer agrees with the game is found. | 2026-12-08 | `examples`, all |
-| 11 | What a module takes comes when it was said and is as much: health for a card dearer than her energy, the price of a way no road leads to, what follows the foes' moves. | 2026-12-23 | `engine/aim-card` "a card her module lets her pay for"; `run/stops` "that no road leads to"; `end-of-turn` "END TURN's number" |
+| 11 | What a module takes comes when it was said and is as much: health for a card dearer than her energy, the price of a way no road leads to, what follows the foes' moves. | 2026-12-23 | `engine/aim-card` "a card her module lets her pay for"; `run/stops` "that no road leads to"; `end-of-turn` "END TURN's number"; `engine/who-comes` "who comes for the next turn" |
 | 12 | A list a card opens costs nothing until something of it is taken, and can be left. | 2026-12-24 | `engine/choices` "nothing is paid before", "the first one taken plays the card" |
 | 13 | Every game of the repository names only what is there, and no tool takes one game for another. | 2026-12-08 | `manifest` "every game of the repository", "a tool says which game" |
 

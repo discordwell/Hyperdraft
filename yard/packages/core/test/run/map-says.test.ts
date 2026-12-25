@@ -42,7 +42,7 @@ describe("what a stop pays is said before it is chosen", () => {
   it("what a module pays for a hard fight that is dealt on going in, only where each that may be dealt pays it", () => {
     const pair = cases.find((c) => c.tier === "elite")!, twin = mk("elite", "twin", 1), said = new Set<boolean>();
     const kinds = { ...MAP.kinds, elite: { ...MAP.kinds["elite"]!, does: { does: "fight", tier: "elite", cases: [pair.id, twin.id] }, dealt: "entered" } } as MapRules["kinds"];
-    const g = (pays: readonly CaseId[]): Game => withModule(withMap({ ...onMap, content: { ...onMap.content, cases: { ...onMap.content.cases, [twin.id]: twin } } }, { kinds }), { pays: (_g, c) => (pays.includes(c) ? [{ what: "ore", n: 3, words: "3 ore" }] : []) });
+    const g = (pays: readonly CaseId[]): Game => withModule(withMap({ ...onMap, content: { ...onMap.content, cases: { ...onMap.content.cases, [twin.id]: twin } } }, { kinds }), { pays: (_g, c) => (pays.includes(c as CaseId) ? [{ what: "ore", n: 3, words: "3 ore" }] : []) });
     for (let n = 1; n <= 8; n++)
       for (const pays of [[pair.id, twin.id], [pair.id], [twin.id]])
         for (const v of mapView(g(pays), start(g(pays), n).run)!.stops.filter((x) => x.kind === "elite")) said.add(v.says.endsWith("3 ore") === (pays.length === 2) && (v.modules !== undefined) === (pays.length === 2));
