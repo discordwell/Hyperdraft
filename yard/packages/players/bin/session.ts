@@ -26,6 +26,9 @@
 //   look    --dir D ["c1; c2" "c3" ...] how a fight goes on from here if you do these now: each line played on the same deals of all
 //                                       that the page hides, by a quick player after your words, the next turns told and the
 //                                       fight's end (@yard/sim ahead.ts, BRIEF 5.172); with no line, the best few it finds
+//   wiki    --dir D [--json] "Firewall" what the game's own wiki says of a thing by its name: a foe with its turns, a card and what
+//                                       it becomes, a word, an event; or its answer to a question. The first time in a run it takes
+//                                       up to half a minute
 //   weigh   --dir D                     the answers on a screen between fights that change the deck or the relics, each tried in
 //                                       the same fights that are still to come (@yard/sim weigh.ts, BRIEF 5.172)
 //
@@ -36,8 +39,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
-import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
+import { applyOverrides, contentHash, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
+import type { Entries } from "../../wiki/src/entries.ts";
 import { loadTermsFile } from "../../wiki/src/load-terms.ts";
 import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
 import type { Shown } from "@yard/sim";
@@ -74,8 +78,10 @@ import {
   storyText,
   stateHash,
   summarize,
+  tellWiki,
   turnRecord,
   where,
+  wikiOf,
   writeShown,
 } from "../src/index.ts";
 
@@ -154,13 +160,14 @@ const USAGE = `usage:
   session forecast --dir D "<end of turn>"
   session try     --dir D "<command>"
   session look    --dir D ["<command>; <command>; ..." ...]
+  session wiki    --dir D [--json] "<name or question>"
   session weigh   --dir D`;
 
 class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try", "look", "weigh"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try", "look", "weigh", "wiki"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -380,6 +387,31 @@ async function cmdWeigh(a: Args, p: Played): Promise<void> {
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
 }
 
+/** The game's wiki as its page has it, made once for a run and kept with it: every fight of the game is played for it. */
+async function entriesOf(p: Played, a: Args): Promise<Entries> {
+  const at = join(hiddenIn(a.dir), `wiki-${contentHash(p.game.content)}.json`);
+  if (existsSync(at)) return JSON.parse(readFileSync(at, "utf8")) as Entries;
+  const [{ entriesFrom }, { buildEntries }] = await Promise.all([import("../../wiki/bin/entries.ts"), import("../../wiki/src/build-entries.ts")]);
+  // Without how likely one sees each thing, which takes the longest.
+  const from = await entriesFrom(readManifest(p.id), { odds: false }).catch((e: unknown) => {
+    throw new StoreError(`${p.id}'s wiki cannot be made here, where a part of its page is missing: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+  });
+  const made = buildEntries(from);
+  writeFileSync(at, JSON.stringify(made));
+  return made;
+}
+
+/** `wiki`: what the game's own wiki says of a thing. */
+async function cmdWiki(a: Args, p: Played): Promise<void> {
+  const asked = a.rest.join(" ").trim(), meta = readMeta(a.dir);
+  if (asked === "") throw new UsageError('wiki needs a name or a question, as in wiki --dir D "Block"');
+  if (meta.knows === "page") throw new UsageError("this run knows only what its own pages have shown, and not the wiki");
+  if (meta.tuning !== undefined || existsSync(join(a.dir, ARM_FILE))) aside(a, "(The wiki tells the game as it is, and this run plays it otherwise: a number may differ.)");
+  const { screen } = load(gameOf(p, meta), a.dir).state;
+  const answer = wikiOf(await entriesOf(p, a), asked, { hard: meta.difficulty === "hard", fight: screen.screen === "encounter" ? screen.enc.caseId : undefined });
+  out(a.flags.has("--json") ? laidOut(answer) : tellWiki(answer));
+}
+
 /** The fights that a run has met and what was made of them, in words. */
 function foughtBy(game: Game, by: ReturnType<Shown["fights"]>): string {
   const KINDS = { plain: "a plain one", hard: "a hard one", boss: "a boss", ready: "the next act" } as const;
@@ -508,6 +540,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "weigh":
         await cmdWeigh(a, p);
+        return 0;
+      case "wiki":
+        await cmdWiki(a, p);
         return 0;
       default: {
         const unanswered: never = verb;

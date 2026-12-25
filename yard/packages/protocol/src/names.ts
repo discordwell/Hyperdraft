@@ -364,6 +364,15 @@ function whyNot(s: string, obs: Observation): string | null {
   return null;
 }
 
+/** Why the engine refuses a play that came by its id, where it says no more than that it does: what the same play in words is told. */
+export function refusedWhy(action: Action, obs: Observation): string | null {
+  const v = obs.screen;
+  if (action.t !== "play" || v.view !== "encounter") return null;
+  const card = [...v.hand, ...obs.run.deck].find((c) => c.uid === action.card), foe = v.enemies.find((e) => e.uid === action.target);
+  if (card === undefined) return `you have no card #${action.card}`;
+  return whyNot(`play ${cardLabel(card)} #${card.uid}${action.target === null ? "" : ` -> ${foe === undefined ? "enemy" : (foe.cast ?? foe.name)} ${action.target}`}`, obs);
+}
+
 /**
  * A play typed by the card's name alone, with one copy of it in hand (beast T5 r3, S7): the action that plays that copy,
  * at the target typed, as the list names it. Null where the name is not one card's, or the target is not one the list
@@ -555,7 +564,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const setting = obs === undefined ? null : settingTyped(s, obs);
   if (setting !== null) return setting;
   // A stop of the map typed by its place, as the map prints it: "2b", "go 2b", "go to 2b", "go to 2b (Shop)".
-  const place = /^(?:go(?: to)? )?(\d+[a-z])(?: \([^()]*\))?$/i.exec(s.replace(/\s+/g, " "));
+  const place = /^(?:travel:|go(?: to)? )?(\d+[a-z])(?: \([^()]*\))?$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {
     const hit = named.find((n) => n.legal.action.t === "travel" && n.legal.action.stop === place[1]!.toLowerCase());
     if (hit !== undefined) return { ok: true, legal: hit.legal };

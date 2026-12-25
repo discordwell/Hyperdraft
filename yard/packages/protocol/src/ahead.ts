@@ -8,7 +8,7 @@
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
 import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
-import { actionNames, nameActions, parseCommand } from "./names.ts";
+import { actionNames, nameActions, parseCommand, refusedWhy } from "./names.ts";
 import { foundOutLater, narrate } from "./narrate.ts";
 
 /** The events short of a new turn. */
@@ -47,7 +47,7 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
       hiddenActs ||= es.enc.outcome === null && !e.justIn && e.hp > 0;
       e.intent = null;
     }) });
-    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason };
+    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? refusedWhy(next, before) ?? "illegal") : r.rejected.reason };
     const after = observe(game, r.state);
     finds ||= findsOut(thisTurn(r.events));
     out.push(...narrate(thisTurn(r.events), before, after, { unseen, content: game.content, asListed: true }));

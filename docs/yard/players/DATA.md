@@ -1,0 +1,59 @@
+# The page as data
+
+`show --json` prints what a player can know at that moment, as one object. The text of `show --all` is made out
+of that object and out of nothing else, so whoever reads the one misses nothing of the other (BRIEF 5.174).
+What each part is called and means stands in one file: [`yard/packages/protocol/src/page.ts`](../../../yard/packages/protocol/src/page.ts).
+
+From `yard/`, for every game on our core:
+
+```
+pnpm play:session new  --dir D --seed N --game moult [--hard]
+pnpm play:session show --dir D --json            the page
+pnpm play:session show --dir D --json --does     the same, with what each act of a fight would do now
+pnpm play:session act  --dir D --json "play:2:e1; endTurn:"
+pnpm play:session wiki --dir D --json "Deer Ked"
+```
+
+An example: Moult, the first fight, after a card and a moult, with `--does`. Cut short where a "…" stands.
+
+```
+{
+ "version":1, "form":"all", "line":3,
+ "calls":{"health":"health","block":"Shell","energy":"energy","money":"pearls", …},
+ "run":{"act":1,"day":1,"difficulty":"hard","health":{"now":68,"most":68},"money":10,
+  "relics":[{"name":"Bit of Fence","says":"The first time each fight you end your turn Soft, foes deal half damage until your next turn."}],
+  "deck":{"n":11,"cards":[{"id":2,"name":"Cut","cost":1,"says":"Deal 6 damage.","better":{"cost":1,"says":"Deal 6 damage. Might counts twice."}}, …]}},
+ "at":{"place":"fight","name":"Snail-hunter and Ked","turn":1,
+  "you":{"energy":{"now":1,"turn":3},"block":0,"statuses":[{"name":"Might","n":4}]},
+  "foes":[
+   {"id":2,"name":"Deer Ked","health":{"now":20,"most":20},"block":0,
+    "rules":[{"name":"Stays on","says":"If its bite reaches your health it sheds its wings and stays on: 4 a turn, past Shell, until you moult."}],
+    "move":{"is":"meant","says":"Bite 4","hits":[{"damage":4,"times":1}]}}, …],
+  "incoming":{"damage":7,"past":7,"after":"after Shell"},
+  "own":{"moult":["Shell 0 of 35, an old shell of 22 lies there.", …]},
+  "hand":[{"id":9,"name":"Crusher","cost":2,"says":"Deal 26 damage. (Might ×3)","cannot":"it costs 2 energy and you have 1"},
+   {"id":2,"name":"Cut","cost":1,"says":"Deal 10 damage."}, …],
+  "piles":{"draw":{"n":6,"hidden":6,"cards":[{"id":1,"name":"Cut"},{"id":3,"name":"Cut"}, …]}, …}},
+ "acts":[
+  {"id":"play:2:e1","says":"play Cut #2 -> Snail-hunter 1","does":["Snail-hunter is hit for 10 and it takes 10."]},
+  {"id":"endTurn:","says":"end turn","ends":true,"does":["She gets down behind the hurdle.","Snail-hunter hits for 5 and you take 5.", …]}, …],
+ "map":{…}, "words":[{"name":"Soft","says":"You have no Shell."}, …]
+}
+```
+
+- **What you can do** is `acts`, all of it. `act` takes an id or the words, several with ";" between them. An id
+  stays the same for as long as the act does; a number out of the printed list does not.
+- **`act --json`** prints `did` (each act with what happened), `stopped` where not all was done (which command, why,
+  whether it was refused, what was not done) and then `page`, the page after it.
+- **What the page hides** is left out or stands as hidden, with why: a foe's move (`"is":"hidden"`, and `hides`), a stop
+  of the map. The piles are sorted by name; how they lie is not in it, and neither is the seed.
+- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are. It is
+  asked for because it takes time: in the middle 0.03 to 0.5 seconds for a page, by game, and 8 seconds for the longest
+  hand we met (202 acts, Harrow).
+- **What one game alone has** stands under `own`, by its module's name, in sentences.
+- **`wiki`** has what the page's own wiki has: a foe with its turns, a card and what it becomes, a word, an event, or the
+  answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none.
+- **The version** goes up when a part changes its name or its meaning. A new part does not raise it: pass over what you
+  do not know.
+
+HOLD FAST, Put It Down and PONDEROUS have sessions of their own and no `--json` yet.
