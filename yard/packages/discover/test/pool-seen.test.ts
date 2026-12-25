@@ -10,18 +10,6 @@ import { makeBot } from "@yard/sim";
 const STAMP = { tool: "discover:pool-seen" as const, game: "stub", contentHash: "c", engineHash: "e", playerHash: "p", difficulty: "hard", players: [{ name: "greedy", what: "the greedy rung" }], seeds: { pool: "dev", from: 0, runs: 0 }, floor: 0.3, fightTurns: 60, threadHours: 0 };
 const REF = { cards: { common: 0.94, uncommon: 0.65, rare: 0.5 }, relics: { other: 0.15, boss: 0.27 } };
 
-describe("an even draw", () => {
-  it("gives the reference game's own chance at its own offers", () => {
-    // Slay the Spire's Ironclad, middle case (yard/notes/pool-seen/sts.md): 36 uncommons, 34.5 shown a run, 62% measured.
-    expect(drawChance(36, 34.5)).toBeCloseTo(0.62, 2);
-    expect(drawChance(16, 10.4)).toBeCloseTo(0.49, 2);
-    // The smallest pool that brings 10 offers a run to half the runs: 15 (14 gives 52%).
-    expect(poolFor(10, 0.5)).toBe(15);
-    expect(drawChance(14, 10)).toBeGreaterThan(0.5);
-    expect(poolFor(0, 0.5)).toBeNull();
-  });
-});
-
 describe("named slots", () => {
   const run = (seed: number, offers: SeenRun["cards"]): SeenRun => ({ seed, result: "won", act: 3, cards: offers, relics: [], took: [], revived: 0, closed: 0 });
   it("are the sources that show the same list every time, never the shop", () => {

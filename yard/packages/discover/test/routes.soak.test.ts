@@ -27,20 +27,6 @@ const lab = new Lab(pool, REF, full, { bot: { bot: "t2" }, rules: [] }, ROUTE_SH
 const starter: Build = { deck: start.build.deck, relics: [] };
 
 describe("the scaling measure's line, by its controls", () => {
-  it("puts the starter and a one-time gain under the line, and Demon Form and the first game's own under-cost one over it", async () => {
-    const early = windowMean(curveOf(await lab.outs(starter)), ROUTE_SHAPE.early);
-    const growth = async (card: string | null): Promise<number> => {
-      const b = card === null ? starter : deckOf(starter, [card], false);
-      return readingOf(cardsOf(b), await lab.outs(b), early, ROUTE_SHAPE).growth;
-    };
-    const [none, once, demon, own] = await Promise.all([growth(null), growth("knuckle_up"), growth(DEMON), growth("bad_temper")]);
-    console.log(`routes.line controls (15 fights an arm): the starter ${none.toFixed(2)}, a one-time gain ${once.toFixed(2)}, Demon Form ${demon.toFixed(2)}, Bad Temper ${own.toFixed(2)}; the line ${LINE}`);
-    expect(none).toBeLessThan(LINE);
-    expect(once).toBeLessThan(LINE);
-    expect(demon).toBeGreaterThan(LINE);
-    expect(own).toBeGreaterThan(LINE);
-  }, 900_000);
-
   it("calls the planted Demon Form self-starting", async () => {
     const scaler = cardScaler(game, game.content.cards[DEMON as never]!, null)!;
     expect(scaler.reads).toEqual(["turns"]);

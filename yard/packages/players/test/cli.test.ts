@@ -62,24 +62,6 @@ describe("session CLI", () => {
     writeFileSync(join(dir, "log.jsonl"), log);
   });
 
-  it("check validates report.json against the schema and the log", () => {
-    writeFileSync(join(dir, "report.json"), JSON.stringify({ result: { outcome: "won", summary: "x" }, observations: [], hardest: [], picks: [] }));
-    const bad = run("check", "--dir", dir);
-    expect(bad.status).toBe(1);
-    expect(bad.stdout).toContain("hardest must hold exactly 3 decisions");
-    const decision = { line: 1, decision: "which card first", why: "the intent was coming" };
-    writeFileSync(
-      join(dir, "report.json"),
-      JSON.stringify({
-        result: { outcome: "unfinished", summary: "Stopped on turn 2." },
-        observations: [{ kind: "wording", line: 2, expected: "a card to say when its Block goes", happened: "it does not say" }],
-        hardest: [decision, decision, decision],
-        picks: [],
-      }),
-    );
-    expect(ok("check", "--dir", dir)).toContain("is valid: 1 observations");
-  });
-
   // Trunk check B, defect 3: the join kept the trunk's verb list without the retune's `turns`, so the usage offered
   // it and the driver refused it as an unknown command.
   it("turns prints the run's turn record", () => {

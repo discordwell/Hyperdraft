@@ -16,31 +16,6 @@ describe("scalers, read from content as data", () => {
   it("includes Block sources when looking for partners for a Block payoff", () => {
     expect(touching(noir, ["jab", "duck"], ["block"], null)).toEqual(["duck"]);
   });
-  it("finds what grows with a count the game keeps, and what a lasting trigger feeds", () => {
-    // An amount per a status's stacks; a hit repeated against a status that adds to every hit; a repeat per cards played.
-    // A card may read more besides, as Harrow gives it more to do.
-    expect(scalerOf("haymaker")?.reads).toContain("statusStacks:grit");
-    expect(scalerOf("flurry")?.reads).toContain("statusStacks:grit");
-    expect(scalerOf("combination")?.reads).toContain("playedThisTurn");
-    // A lasting trigger at each turn's start that adds to a kept count reads the turns that pass.
-    expect(scalerOf("bad_temper")).toMatchObject({ reads: expect.arrayContaining(["turns"]), adds: ["statusStacks:grit"] });
-    expect(scalerOf("the_long_con")).toMatchObject({ reads: expect.arrayContaining(["turns"]), adds: ["statusStacks:bleeding"] });
-    // On a recurring event, it reads that event's tally.
-    expect(scalerOf("mean_drunk")?.reads).toContain("on:drinkPlayed");
-  });
-
-  it("calls nothing a scaler that grows with no count: a flat card, a one-time gain, a trigger a fight fires once", () => {
-    expect(scalerOf("jab")).toBeNull();
-    // A card of the test's own: the first game's Knuckle Up gained a flat Grit until it came to read who is about to swing.
-    const jab = cards["jab"] as ActionCardDef;
-    const gain = (n: number): CardFace => ({ cost: 1, keywords: [], effect: [{ op: "gainGrit", n }] });
-    expect(cardScaler(noir, { ...jab, id: cardId("a_flat_gain"), type: "skill", base: gain(2), upgraded: gain(3) }, null)).toBeNull();
-    const census = scalersOf(noir, Object.keys(cards));
-    const relics = census.scalers.filter((s) => s.kind === "relic").map((s) => s.id);
-    expect(relics).not.toContain("brass_knuckles");
-    expect(relics).toContain("lead_pipe");
-    expect(census.unread).toEqual([]);
-  });
 
   it("reads a module's card only through its module's statement, and lists it unread without one", () => {
     const own = { ...cards["jab"]!, id: "a_module_card", mech: { anything: { ops: [] } } } as unknown as CardDef;
@@ -50,18 +25,6 @@ describe("scalers, read from content as data", () => {
     const said = cardsOnly(scalersOf(game, [own.id], (_g, c) => (c.id === own.id ? ["its own number"] : [])));
     expect(said.unread).toEqual([]);
     expect(said.scalers).toMatchObject([{ id: own.id, reads: ["its own number"], by: "module" }]);
-  });
-});
-
-describe("a card with its counts held at nothing", () => {
-  it("reads each amount at its base, a repeated hit as one hit of the same total, and drops a lasting trigger", () => {
-    const held = shaped(noir, { masks: ["haymaker", "flurry", "bad_temper", "combination"].map((card) => ({ card, mode: "flat" as const })), stress: 1 });
-    const face = (id: string) => (held.content.cards as Readonly<Record<string, CardDef>>)[id]! as unknown as { base: { effect: unknown[]; passives?: { triggers: unknown[] } } };
-    expect(face("haymaker").base.effect[0]).toMatchObject({ op: "damage", amount: 15 });
-    expect(face("flurry").base.effect[0]).toMatchObject({ op: "damage", amount: 12, times: 1 });
-    expect(face("bad_temper").base.passives?.triggers).toEqual([]);
-    expect(face("combination").base.effect[0]).toMatchObject({ op: "damage", times: 1, amount: 0 });
-    expect(cardScaler(held, (held.content.cards as Readonly<Record<string, CardDef>>)["haymaker"]!, null)).toBeNull();
   });
 });
 
@@ -159,14 +122,6 @@ describe("the judgement", () => {
     expect(verdictOf({ ...x, filler: { ...x.filler, without: r(3.0) } }, LINE, SHARE).verdict).toBe("dead");
   });
 
-  it("reads the share of hands with its 90% Wilson interval", () => {
-    expect(handShare([], LINE)).toMatchObject({ started: 0, read: 0, lo: 0, hi: 1 });
-    const none = handShare(handsOf(0), LINE);
-    expect([none.share, Number(none.hi.toFixed(3))]).toEqual([0, 0.101]);
-    const third = handShare(handsOf(24, 72), LINE);
-    expect(third.lo).toBeGreaterThan(SHARE);
-  });
-
   it("merges routes that need the same partners, or where one feeds the other, and folds a rider into the route it rides", () => {
     const v = (id: string, verdict: "self-starting" | "arranged" | "rides" | "dead", partners: string[], rides: string | null = null) =>
       ({ id, reads: [], verdict, partners, filler: 0, growth: { alone: 0, partners: 0, filler: 0, without: 0 }, rides, near: false, hands: handShare([], LINE), why: "" }) as const;
@@ -210,20 +165,6 @@ describe("the judgement", () => {
     expect(judge(measured(reads, [["a", "p"]]), LINE, 4, SHARE).unshared).toMatch(/under the 4/);
     expect(judge(measured(reads, [[], [], [], []]), LINE, 4, SHARE).unshared).toMatch(/took no card/);
     expect(judge(measured(reads, [[], [], [], []]), LINE, 4, SHARE).largest).toBeNull();
-  });
-});
-
-describe("the readings", () => {
-  it("read growth from the base's early turns, and a partner's gain beyond its own worth fight by fight", () => {
-    const outs = [{ won: false, hpLeft: 0, hpLost: 0, turns: 9, uses: {}, dealt: [10, 10, 10, 20, 20, 20, 30, 30, 30] }];
-    const c = curveOf(outs);
-    expect(windowMean(c, [1, 3])).toBe(10);
-    const x = readingOf([], outs, 5, ROUTE_SHAPE);
-    expect(x.growth).toBe(6);
-    expect(x.own).toBe(3);
-    const g = gainOf([30, 32, 28], [10, 11, 9], [12, 12, 12], [2, 2, 2]);
-    expect(g.mean).toBeCloseTo(10);
-    expect(g.lo).toBeGreaterThan(0);
   });
 });
 

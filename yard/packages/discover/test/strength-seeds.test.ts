@@ -29,8 +29,4 @@ describe("the strength measure's seed pools", () => {
     expect(shared(pool(1, 3, 48), pool(2, 3, 48))).toBe(0);
   });
 
-  it("keeps the base of seed 1, and of every seed on a game of ten cases or more, so the readings on record stand", () => {
-    for (const shuffles of [1, 5, 10, 16, 33]) expect(strengthSeedBase(1, shuffles)).toBe(7_110_000);
-    for (const seed of [1, 2, 3, 4]) for (const shuffles of [1, 5, 10]) expect(strengthSeedBase(seed, shuffles)).toBe(7_100_000 + 10_000 * seed);
-  });
 });

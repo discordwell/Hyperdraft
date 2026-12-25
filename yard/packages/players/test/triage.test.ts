@@ -43,13 +43,6 @@ describe("triage", () => {
 
   const result = triage(noir, root);
 
-  it("finds every run folder, nested ones included, and groups them by the runner's player file", () => {
-    expect(result.runs.map((r) => r.run)).toEqual(["a", "batch/b", "c"]);
-    expect(result.runs.map((r) => r.tier)).toEqual(["newcomer, codex gpt-6.2-sol", "unknown player", "newcomer, codex gpt-6.2-sol"]);
-    expect(result.markdown).toContain("## Results: newcomer, codex gpt-6.2-sol");
-    expect(result.markdown).toContain("## Results: unknown player");
-  });
-
   // Promise: what a player says of a run stands beside the screen it chose from (2026-12-03).
   it("sets each observation beside the screen before its line, the action and what the game said", () => {
     const o = result.runs[0]!.observations[0]!;

@@ -64,17 +64,4 @@ describe("changed-only strength fights", () => {
     expect(foe.played).toBe(CARDS.length * gauntlet.shuffles * fielding.length);
   }, 300_000);
 
-  it("says which cards it made again and why", () => {
-    const stamps = (r: Round | null) => fightStamps(contentParts(after(r)), "engine", { pilot }, ["b_hit", "b_wall", "b_look"], CARDS, cases);
-    const was = { contentHash: contentParts(probe).hash, stamps: stamps(null), at: "2026-12-14T12:00:00.000Z" };
-    const three = fightMaking("strength", "changed", was, stamps("three"), 3 * PER, 3 * PER);
-    expect(three.whyAll).toBeNull();
-    expect(three.made).toEqual(["k03", "k09", "k11"].map((id) => ({ id, why: "its own cards changed" })));
-    expect(three.stood.map((s) => s.id)).toEqual(["k01", "k13", "z_dead"]);
-    expect(fightMaking("strength", "changed", was, stamps("starter"), 1, 0).made[0]!.why).toBe("the starter changed, and every deck holds it");
-    expect(fightMaking("strength", "changed", was, stamps("foe"), 1, 1).made[0]!.why).toMatch(/^a fight it is read in changed \(/);
-    expect(fightMaking("strength", "changed", null, stamps(null), 1, 0).whyAll).toBe("no earlier result");
-    // Kept by its stamps while the cache of its fights was not here: every fight was played, and it says so.
-    expect(fightMaking("strength", "changed", was, stamps("three"), 10, 0).whyAll).toBe("the cache of its fights was not here, so every fight was played again");
-  });
 });

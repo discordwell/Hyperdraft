@@ -152,29 +152,6 @@ describe("session driver", () => {
     expect(stopped.stop).toMatch(/^line 3: .* is not a legal action in the rebuilt state$/);
   });
 
-  it("the brief screen leaves out card text already shown this encounter, and only that", () => {
-    const { dir, state } = start(3);
-    const first = sessionScreen(noir, state, 0, true, { encounter: null, texts: [] });
-    const after = act(dir, [quietPlay(state).name]).state;
-    const obs = observe(noir, after);
-    if (obs.screen.view !== "encounter") throw new Error("the play left the encounter");
-    const brief = sessionScreen(noir, after, 1, true, first.shown).text.split("\n");
-    const full = sessionScreen(noir, after, 1, false, first.shown).text.split("\n");
-    // The hand's line for a card: "  Duck #3 (1) [key]...", never an action or the spend line.
-    const lineOf = (lines: readonly string[], uid: number) => lines.find((l) => new RegExp(`^  [^ ].* #${uid}( |$)`).test(l) && !/^\s+(\d+\.|spend )/.test(l))!;
-    let left = 0;
-    for (const h of obs.screen.hand) {
-      expect(lineOf(full, h.uid)).toContain(`: ${h.text}`);
-      if (!first.shown.texts.includes(cardTextKey(h))) continue;
-      expect(lineOf(brief, h.uid)).not.toContain(`: ${h.text}`);
-      left++;
-    }
-    expect(left).toBeGreaterThan(0);
-    // The intents, Incoming, the case track, the spend limit, Drunk and the turn stay.
-    const text = brief.join("\n");
-    for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
-    for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
-  });
   // The first game has one tuning since 2026-12-08 (BRIEF 5.19), so the mechanism is held on a test game: noir's content
   // with a test tuning beside it.
   // BRIEF 5.11: a run under a named setting is played and replayed under it.

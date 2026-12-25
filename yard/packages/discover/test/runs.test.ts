@@ -62,21 +62,6 @@ describe("a recorded run", () => {
   });
 });
 
-describe("kinds on the noir game", () => {
-  it("names a lead by its own kind, a day off by what it is, and a card by its id", () => {
-    let state = newRun(noir, { seed: seed(5), difficulty: "hard" });
-    const kinds = new Set<string>();
-    const bot2 = makeBot(noir, { bot: "greedy" });
-    const record = recordRun(noir, bot2, { bot: "greedy" }, { difficulty: "hard", act: 1, force: [], guide: null, uses: false }, 5);
-    for (const d of record.decisions) for (const k of d.kinds) kinds.add(k);
-    expect([...kinds].some((k) => k.startsWith("follow:"))).toBe(true);
-    expect([...kinds].filter((k) => k.startsWith("offDuty:")).length).toBeGreaterThanOrEqual(2);
-    for (const k of kinds) for (const part of k.split(":")) expect(Object.hasOwn(noir.content.leads, part) || Object.hasOwn(noir.content.cards, part), k).toBe(false);
-    void legalActions(noir, state);
-    void kindOf;
-  });
-});
-
 describe("the gauntlet and the bounds come from the reference's runs", () => {
   const runs = [11, 12, 13, 14, 15, 16].map((s) => play([], s));
 

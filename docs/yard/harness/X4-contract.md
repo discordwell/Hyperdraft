@@ -292,8 +292,7 @@ Each is optional. Absent, it says what the first game said, so the first game re
   read).
 
 Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
-`packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
-chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+`packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
 
 ## What HJ added (BRIEF 5.24: how the game scales)
 

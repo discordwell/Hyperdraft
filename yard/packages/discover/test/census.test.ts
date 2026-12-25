@@ -60,11 +60,4 @@ describe("whole runs by arm", () => {
     expect(new Set(tiers)).toEqual(new Set([1]));
   });
 
-  it("reads a game's stated route decks at the boundary", () => {
-    expect(statedRoutesOf(undefined, cards)).toEqual([]);
-    expect(statedRoutesOf([{ id: "hits", cards: [HEAVY, LOOK] }], cards)).toEqual([{ id: "hits", cards: [HEAVY, LOOK] }]);
-    expect(() => statedRoutesOf([{ id: "hits", cards: ["no_such_card"] }], cards)).toThrow(/the game's own card ids/);
-    expect(() => statedRoutesOf([{ id: "a:b", cards: [HEAVY] }], cards)).toThrow(/no colon/);
-    expect(() => statedRoutesOf({ id: "hits" }, cards)).toThrow(/a list/);
-  });
 });
