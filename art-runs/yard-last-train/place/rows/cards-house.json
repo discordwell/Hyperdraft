@@ -89,15 +89,15 @@
   ],
   "place": "a bare pass of the high range and one far ridge",
   "card": "Her train hides itself in its own steam. The black locomotive, large and side-on, runs to the left, and from its cylinders, low at the front, it blows out steam so thick that it stands on the ground like a wall: one high wall of {colour} steam in a few broad, soft, upright billows, from the left third of the picture to its right edge, its foot rolling along the rail. It has swallowed the wheels, the boiler and the cab. Only the tall flared stack, the two domes and the cab's roof still show, gliding along above its upper edge, and the cowcatcher at its front end. Before the wall, small, with his back to us, stands one of the Devil's imps, who had her in front of him a moment ago: his branding iron is still raised to strike, his hat has blown off, and there is nothing there to hit but white. Nobody else is in the picture.",
-  "car": "A steam car: a flatcar carrying the works of a wall of steam: at the back, toward screen-right, one squat round-topped upright boiler with a small round lid; and from its foot one very thick pipe, level along the deck toward screen-left, with five short, fat, upright nozzles on it, all of one height, wide at the mouth.",
+  "car": "A steam car: a flatcar carrying the works of a wall of steam: at the back, toward screen-right, one tall square iron tank with a flat riveted top and straight sides, higher than it is wide, with one great spoked hand wheel, as wide as the tank, flat on its near face; and from its foot one very thick pipe, level along the deck toward screen-left, with five short, fat, upright nozzles on it, all of one height, wide at the mouth.",
   "foot": [
-   "boiler",
+   "tank",
    "pipe"
   ],
   "high": 1,
   "long": "three quarters",
-  "painted": "The boiler, the pipe and the nozzles are freshly painted {paint}, with pale steel bands.",
-  "work": "thick white steam stands up out of all the nozzles at once and has closed into one solid upright wall, as long as the pipe and half as high again as the boiler, in a few broad soft billows; the boiler's lid has jumped a little way into the air"
+  "painted": "The tank, the pipe and the nozzles are freshly painted {paint}, with pale steel bands; the hand wheel is pale steel.",
+  "work": "thick white steam stands up out of all the nozzles at once and has closed into one solid upright wall, as long as the pipe and half as high again as the tank, in a few broad soft billows; the great hand wheel is spun wide open, turned an eighth of the way round from where it stood"
  },
  {
   "kind": "card",
