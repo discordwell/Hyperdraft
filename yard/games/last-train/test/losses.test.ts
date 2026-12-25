@@ -18,7 +18,7 @@ const COWLOSSUS: Setting = { cars: ["headbutt", "cowlossus"] };
 
 // 23 December, a look on Hard: a hook, a fire and her own crane took it whole, and the Devil's reach never moved it.
 describe("Cowlossus isn't destroyed until it has taken its number", () => {
-  it.each(["pull", "kick", "tip", "cut"])("a foe's %s wears it down, and then takes it", (ev) => {
+  it.each(["pull", "kick", "tip", "cut"] as const)("a foe's %s wears it down, and then takes it", (ev) => {
     const aboard = ev === "kick" || ev === "tip" ? { 2: 0 } : {};
     // The saw is for a train that Highballs.
     const turns = [1, 2, 3, 4].reduce((all) => [...all, all.at(-1)!.change({ energy: 9 }).end({ lever: ev === "cut" ? "highball" : "end" })], [scene({ ...COWLOSSUS, foes: [foe([[word(ev, 40)]])], aboard })]);
