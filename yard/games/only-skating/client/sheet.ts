@@ -4,6 +4,8 @@
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { asText, sheetAsText } from "../../../packages/shell/src/theme/text.ts";
+import { FILLS } from "../../../packages/shell/src/ui/press-fill.ts";
+import { DOWN } from "../../../packages/shell/src/ui/pressed.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
 import { KIND_WORD } from "../mechanics/line/say.ts";
@@ -34,7 +36,7 @@ const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
 /** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
 const LINE = `max(${asText(18)}, calc(${asText(13)} / var(--k, 1)))`;
-const LAST = `${TITLE} [data-region="last-runs"]`, WAIT = `${TITLE} [data-region="boards-wait"]`;
+const LAST = `${TITLE} [data-region="last-runs"]`, STREAK = `${TITLE} [data-region="streak"]`, WAIT = `${TITLE} [data-region="boards-wait"]`;
 const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
 
 /**
@@ -71,6 +73,7 @@ ${LAST} > [data-past-run] { display: inline-flex; align-items: center; gap: 10px
 ${LAST} > [data-past-run] > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
 /* The run he kept: its frame stands clear of the mark, which stays where it was, and all of it takes the press, a finger's height on a phone. */
 ${LAST} > button { position: relative; flex: none; min-width: 0; min-height: 0; margin: 0; padding: 0; ${OUTLINE}; background: none; box-shadow: none; }
+${STREAK}:has(+ [data-region="last-runs"] > button) { margin-bottom: 8px !important; }
 ${LAST} > button::before { content: ""; position: absolute; inset: -7px -10px; border: 2px solid var(--game-bone-dim); border-radius: 6px; }
 @media (hover: hover) { ${LAST} > button:hover::before { border-color: var(--game-bone); } }
 ${LAST} > button:focus-visible { outline: none; }
@@ -101,11 +104,14 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* What she has done stands beside the last row of a phone. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 12px; }
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 18px; }
 [data-form="phone"] ${LAST} > span { gap: 7px; }
+[data-form="phone"] ${LAST} > button::before { inset: -4px -7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
 [data-form="phone"] ${LAST} b { font-size: ${gothic(24)}; }
-[data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+[data-form="phone"] ${STREAK} { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+/* With "+3" between them there is no room for it in one line: THE STORY ends where it would begin. */
+[data-form="phone"] ${STREAK}:has(+ [data-region="last-runs"] > button) { max-width: 96px !important; margin: 0 8px 0 0 !important; }
 /* A phone has the line of the story over HARD's edge: there they stand on its plate, beside the word. */
 [data-form="phone"] ${WAIT} { inset: 7px 4px 0 auto; width: 36px; height: auto; }
 [data-form="phone"] ${WAYS} button:has([data-region="boards-wait"]) { padding-right: 28px; }
@@ -150,6 +156,8 @@ const letters = `
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
 const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
 
+/** Under the hand, and from then on until what the press began is seen: let go, it stood lit up as if nobody had pressed it while the next page came. */
+const HELD = `:is(:active, [${DOWN}])`;
 /** A picture of the story comes slowly nearer while it stands. The way on is the page's tail (story-page.tsx), where the opening's is the shell's own button with its word; over it lie strips of paper, SKIP and the rules. */
 const px = (n: number): string => `calc(var(--u, 1px) * ${n})`;
 const GO = '[data-region="tail"] > [data-control="intro-continue"]', LEAVES = '[data-region="intro-leave"] button';
@@ -159,6 +167,8 @@ ${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0
 ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 0 ${px(20)} !important; border: none; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); font-family: var(--font-display); font-size: ${px(33.6)} !important; letter-spacing: 0; line-height: 1; opacity: 1; transition: transform .12s ease-out; }
 [data-form="phone"] ${LEAVES} { height: 44px; min-width: 40px; padding: 0 ${px(9)} !important; font-size: ${px(23)} !important; }
 @media (hover: hover) { ${WENT_THERE} ${LEAVES}:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
+${LEAVES}${HELD}:not(:disabled) { transform: translateY(2px); filter: brightness(.8); transition-duration: 0s; }
+${LEAVES}[${FILLS}]:not(:disabled) { filter: none; }
 [data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
 :is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
 @keyframes skate-nearer { to { scale: 1.04; } }
@@ -193,7 +203,7 @@ ${SET} fieldset button[data-selected="true"] { background: #171b25; color: #f1eb
 ${SET} fieldset button:focus-visible { outline: 3px solid #171b25; outline-offset: 2px; }
 `;
 
-/** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
+/** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame, and as bright as it is while it fills. A card and a thing on a shelf answer in their own way. */
 const PLAIN = 'button:not(:disabled, [data-hand-card] *, [data-own-touch], [data-region="tail"] *, [data-region="over-tail"] *, :has([data-card]))';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
@@ -215,7 +225,11 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 [data-raises] > button:not(:focus-visible) { outline: none; }
 [data-raises] > button:focus-visible { filter: brightness(1.15); }
 @keyframes skate-sticks { from { scale: 1.3; opacity: 0; } }
-${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
+${PLAIN}${HELD} { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
+${PLAIN}[${FILLS}] { filter: none; }
+/* What she pressed is the one lit thing until the next page stands: while it fills, every other button steps back, as on the title, and so they stand in the browser's picture of the page that goes (packages/shell/src/app/turn.ts). */
+:root:is([data-waits]:has([${FILLS}]), [data-goes-to]:has([${DOWN}])) button:not([${FILLS}], [${DOWN}], :has([${DOWN}])) { filter: brightness(.6) saturate(.8); transition: filter 200ms linear; }
+:root[data-goes-to] button[${DOWN}]:not(:disabled) { filter: none; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
@@ -290,7 +304,7 @@ ${ON}:disabled { opacity: 1 !important; border: none; background: var(--tail) 0 
 ${OVER} { pointer-events: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: none; transition: transform .12s ease-out; }
 [data-form="phone"] ${OVER} { min-height: 44px; }
 @media (hover: hover) { ${WENT_THERE} ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }
-${OVER}:active { transform: translateY(2px); }
+${OVER}${HELD} { transform: translateY(2px); }
 /* The question is a line of ink on the rules' paper, in the page's own letters. */
 [data-wiki-ask] [data-wiki-question] { font: inherit; font-size: 18px !important; border: none; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
 [data-form="phone"] [data-wiki-ask] [data-wiki-question] { font-size: 16px !important; }
@@ -326,14 +340,14 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
 ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); transition: bottom var(--short) var(--ride-ease); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }
 @media (hover: hover) { ${WENT_THERE} ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } ${WENT_THERE} :is([data-land], [data-answer]):hover > * { translate: 0 -5px; } }
 [data-land][data-points] > * { translate: 0 -5px; }
-${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
-:is([data-land], [data-answer]):active > * { translate: 0 2px; transition-duration: 0s; }
+${RIDES}${HELD} { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
+:is([data-land], [data-answer])${HELD} > *, [data-region="fight"]:has([data-control="land-at"]${HELD}) [data-land][data-points] > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
 [data-undo] button { ${UNDO_PAPER} }
 [data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
@@ -342,7 +356,7 @@ ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 
 [data-undo="row"] [data-way-arrow] { position: static !important; }
 [data-undo="over"] [data-way-arrow] { inset: auto !important; translate: calc(var(--sign) * .95) calc(var(--sign) * -.55); }
 @media (hover: hover) { [data-undo] button:not(:disabled):hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
-[data-undo] button:not(:disabled):active { transform: translateY(2px); }
+[data-undo] button:not(:disabled)${HELD} { transform: translateY(2px); }
 /* Its list is a stack of such strips (way-back.tsx), the one she stands on in ink; what it ends with is written on the ink under them. */
 ${LIST} { padding: 0 6px !important; border: none !important; background: none !important; box-shadow: none !important; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .75)); scrollbar-width: none; }
 ${LIST} > [data-way] { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
@@ -352,7 +366,7 @@ ${LIST} > [data-way-where="ahead"] > [data-way-strip] { filter: brightness(.66);
 ${LIST} > :nth-child(even) > [data-way-strip] { clip-path: polygon(1% 0,100% 6%,99% 100%,0 95%); }
 ${LIST} > [data-way-where="here"] > [data-way-strip] { background: #11151d !important; color: #f1ebd8; }
 @media (hover: hover) { ${LIST} > [data-way]:hover > [data-way-strip] { transform: translateX(5px) rotate(-.6deg); } }
-${LIST} > [data-way]:active > [data-way-strip] { transform: translateY(2px); }
+${LIST} > [data-way]${HELD} > [data-way-strip] { transform: translateY(2px); }
 ${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; background: #11151d; color: #f1ebd8; opacity: 1 !important; clip-path: polygon(.6% 0,100% 3%,99.4% 100%,0 96%); }
 `;
 
@@ -380,8 +394,8 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
 .tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
-/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
-${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts), and so it is struck out or under a net. */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) :is([data-glyph="${k}"], [data-glyph="no-${k}"], [data-glyph="net-${k}"]) path[fill="${PALETTE[k]}"] { fill: ${STICKER.ink[k]}; }`).join("\n")}
 `;
 
 /**

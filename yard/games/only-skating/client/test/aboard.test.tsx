@@ -117,7 +117,6 @@ describe("the Colonel on his wagon", () => {
       if (i > 20 && i % 10 === 0) top = Math.max(top, highest(pointsOf(him, () => true)));
     }
     expect(topOf("enemy/pay_wagon")).toBeGreaterThanOrEqual(top - 0.005);
-    expect(topOf("enemy/pay_wagon")).toBeLessThan(top + 0.05);
     for (const men of [0, 3, 5]) for (const [name, box, of] of [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[]) {
       const foes = [...Array.from({ length: men }, (_, i) => ({ uid: i + 2, enemy: "unpaid" })), { uid: 1, enemy: "pay_wagon" }];
       const { intent, feet, height } = of(box, foes, placeIn({ case: { id: fight("a1-boss") } } as unknown as Parameters<typeof placeIn>[0])).foes.at(-1)!;

@@ -47,7 +47,7 @@ import { StopBarred } from "./barred.tsx";
 import { Deed, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
-import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
+import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -69,11 +69,12 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
   return Object.fromEntries(legal.flatMap((l) => (l.action.t === "travel" ? [[l.action.stop, l.key] as const] : [])));
 }
 
-/** The way into the last act's one fight, where the board holds nothing else to walk to: the pump room's door, not a page of the map. */
-export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: string } | null {
+/** The way into the last act's one fight, where the board holds nothing else to walk to: the pump room's door, not a page of the map. `who` waits there, by the name her fight shows, where the map says it. */
+export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: string; readonly who: string | null } | null {
   const act = pageObs(m)?.run.act ?? 0;
   const ways = Object.values(stopsOpen(m.legal));
-  return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: pageObs(m)?.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? "" } : null;
+  const last = pageObs(m)?.run.map?.stops.find((s) => s.kind === LAST_STOP), foe = last?.case === undefined ? null : bossFoe(String(last.case));
+  return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: last?.name ?? "", who: foe === null ? null : nameOfFoe(foe) } : null;
 }
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 
@@ -455,6 +456,8 @@ export type ZineMapProps = {
   readonly bound?: string | null;
   /** Only looked at, over another page: the stops she may go to next are lit as ever, and no press goes to one. */
   readonly looked?: boolean;
+  /** She fell where she stands: her base is red, as at the end of a lost run's whole road (road.tsx). */
+  readonly fell?: boolean;
   /** How far down the wall it hangs on goes, where something stands under the map (the gods' offer); as far as the map with none. */
   readonly wall?: number;
 };
@@ -568,7 +571,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, isOpen(s.id));
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} leads={ahead.stops.has(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} shade={shadeOf(s.id)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} fell={props.fell === true} planned={course.includes(s.id)} leads={ahead.stops.has(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} shade={shadeOf(s.id)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
       <AtTheEnd map={map} geo={geo} w={w} paper={paper} reads={reads} shade={shadeOf} />
       {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
@@ -964,6 +967,8 @@ function ZineStop(props: {
   /** She is off to it. */
   readonly bound: boolean;
   readonly here: boolean;
+  /** She fell where she is (`ZineMapProps.fell`). */
+  readonly fell: boolean;
   readonly planned: boolean;
   readonly plot: (id: string) => void;
   /** The next place on her road, whether or not she may go there on this page. */
@@ -1015,7 +1020,7 @@ function ZineStop(props: {
     isolation: "isolate",
     ...(props.finger === "up" && (open || ahead) ? { transform: `scale(${LIFTED})`, filter: `drop-shadow(0 6px 6px rgba(${MAP.shade}, .6))` } : {}),
   };
-  const rim = props.here ? "her" : props.lit ? "open" : s.been === "taken" ? "been" : props.hard || end ? "hard" : "plain";
+  const rim = props.here ? (props.fell ? "hard" : "her") : props.lit ? "open" : s.been === "taken" ? "been" : props.hard || end ? "hard" : "plain";
   // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
   const attrs: Record<string, string> = { ...props.shade, ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(off ? { "data-off": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
   // A finger needs more than a small ring: all the room up to the next stop is this one's.

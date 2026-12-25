@@ -10,7 +10,7 @@
 // the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
 // what any one trick is.
 
-import type { ActionId, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
@@ -19,7 +19,7 @@ import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -118,6 +118,8 @@ export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): S
 
 /** How whoever is next comes in, where the place has its own way, or null for as the room is cleared. */
 export const spotComes = (es: EncSim, s: LineState): string | null => here(es, s)?.row.comes ?? null;
+/** Whether what he then does goes by his place among them. */
+export const spotByPlace = (es: EncSim, s: LineState): boolean => here(es, s)?.row.byPlace === true;
 
 /** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
 export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
@@ -225,7 +227,7 @@ export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, 
     finish(at, end, end.landing.trick);
     if (at.now.state === "gone") saysLost(at);
   }
-  else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
+  else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end, leavesNobody(at.es, at.s, end.landing));
 }
 
 /** The open trick as it stands, to be handed back once the blow is dealt. */
@@ -238,7 +240,7 @@ export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
   if (did !== null) {
     if (at.row.alone === true) callOff(es);
     finish(at, { t: "ride" }, did);
-  } else at.row.ended?.(at, { t: "ride" });
+  } else at.row.ended?.(at, { t: "ride" }, false);
 }
 
 // ---- the place's own moments -------------------------------------------------------------------------------------------------
@@ -295,6 +297,12 @@ export function spotTurnEnds(es: EncSim, s: LineState): void {
   if (at !== null && did !== null) finish(at, { t: "ride" }, did);
 }
 
+/** The cards of her hand the place leaves there as her turn ends. */
+export function spotStays(es: EncSim, s: LineState): readonly CardUid[] {
+  const at = openAt(es, s);
+  return at?.row.stays?.(at) ?? [];
+}
+
 /** The kind of trick whose next one the place stops from scoring, or null. */
 export function spotStops(es: EncSim, s: LineState): Kind | null {
   const at = openAt(es, s);
@@ -316,10 +324,17 @@ export function spotPlayed(es: EncSim, s: LineState): void {
 
 /** A trick has joined the line; which of its turn's it was is kept on it where the place counts them. */
 export const spotNumbers = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.counts !== undefined;
-export function spotJoined(es: EncSim, s: LineState): void {
+export function spotJoined(es: EncSim, s: LineState, hers: boolean): void {
   const at = openAt(es, s);
-  at?.row.joined?.(at);
+  at?.row.joined?.(at, hers);
 }
+
+/** The net the place holds over one kind of her tricks, or null. */
+export function spotNet(es: EncSim, s: LineState): SpotNet | null {
+  const at = openAt(es, s);
+  return at?.row.net?.(at) ?? null;
+}
+
 
 /** How many times over the points of a trick count here in a landing on this foe, or on nobody yet. */
 export function spotCounts(es: EncSim, s: LineState, foe: number | null): (card: LineCard) => number {
@@ -366,10 +381,10 @@ export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | nul
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
-/** Whether what is left of a landing here never goes on into him. */
-export const spotRestSkips = (es: EncSim, s: LineState, uid: number): boolean => {
+/** Whether what is left of a landing on `on` here never goes on into him. */
+export const spotRestSkips = (es: EncSim, s: LineState, uid: number, on: number): boolean => {
   const at = openAt(es, s);
-  return at?.row.restSkips?.(at, uid) === true;
+  return at?.row.restSkips?.(at, uid, on) === true;
 };
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
@@ -508,7 +523,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   const own = open ? row.now?.(at) : still === null ? undefined : { says: still, rule: still };
   return {
     key: now.key,
-    here: row.foes === true ? "foes" : row.place === true && row.does === undefined && row.good === undefined ? "place" : "trick",
+    here: row.foes === true ? "foes" : row.place === true && (row.does === undefined || row.byItself === true) && row.good === undefined ? "place" : "trick",
     state: now.state,
     n: now.n,
     on: [...now.on],
@@ -520,6 +535,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
     still: still !== null,
     pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
+    ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
     sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
