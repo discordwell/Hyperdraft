@@ -182,11 +182,11 @@ On a turn 1 that wins already, she puts down what else she has first. It takes n
 
 ## What stays, and why
 
-- **Lunch Money.** One stay in 338 won fights, at the boss of Act 1, for 80 coin. Most of its coin came at The Teeming, Grown, where tricks woke more and more of them. Since 25 December tricks wake nobody there, and those who come are counted.
+- **Lunch Money.** One stay in 338 won fights, at the boss of Act 1, for 80 coin. Most of its coin came at The Teeming, Grown, where tricks woke more and more of them. Since 25 December tricks wake nobody there, and those who come are counted. It still pays to wait for it where more come, or where one landing fells several (25 December): 100 coin, the golden hand's with it, for two turns and 2 health at The Teeming, Grown; 60 for a turn and no health with a deck of Act 3 that has Block to spare.
 - **Debts.** A goal with an end, which she took on herself, gone once it is paid. It asks for a better line, and staying stops the moment it is done. Of 174 won fights that end with a god still owed, the strongest player stays in 19, most for one or two turns, and wins no more runs for it.
 - **The golden hand's 20 coin.** Each one asks for a longer line than the last. Going for it brought 3 to 5 coin a turn, and a turn costs 50.
 - **What a place asks for** (a Fix, a card out, a tip). Once a fight, said as the fight begins, and what the places are for.
-- **Salad Grind.** Once a fight, at most 12 health, now and then for one turn.
+- **Salad Grind.** Once a fight, at most 12 health a go, now and then for one turn. With what does a trick again it is more: a deck of Act 3 that no hit got through to had 27 for one turn longer (25 December).
 - **One of These Days, fixed.** A fall costs the line, an energy and about 12 health, for about 10 points on one card, once a fight.
 - **High Five and Crumple Zone** are being changed by an order of their own: High Five fixes there and then and is gone.
 

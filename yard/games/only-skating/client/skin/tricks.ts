@@ -38,11 +38,11 @@ export type Grab = 'tail' | 'nose' | 'toe' | 'heel' | 'back' | 'both' | 'foot';
 export type Grind = 'fifty' | 'nose' | 'tail' | 'board' | 'crook' | 'smith' | 'feeble' | 'dark';
 
 /**
- * What the blow that ends her does to her, by where it comes from (../bodies.ts `downsHer`): something in her body, that she
- * doubles up over; something level at her, that takes her head and shoulders with it and leaves her feet; something from above,
- * that beats her down on the spot; or somebody's whole weight, that has her off her feet.
+ * What the blow that ends her does to her, by where it comes from (../bodies.ts `downsHer`): something level at her, that
+ * lays her on her back in one, her feet out before her; something from above, that beats her down on the spot; or somebody's
+ * whole weight, that has her off her feet.
  */
-export type Downed = 'folds' | 'back' | 'under' | 'thrown';
+export type Downed = 'back' | 'under' | 'thrown';
 
 /** What a card puts on the bar. */
 export type Print = { readonly spin: number; readonly flip: number; readonly hands: number; readonly grind: number };
@@ -200,8 +200,6 @@ const forms = {
   struck: [[-25, 36, 0], .82, -.32, [10, ROLLING, 0], .46, -.1, [-66, 52, -10], [9, 92, 14]],
   // Hardly anything left of her: down over bent knees, one hand to her ribs and the other hanging, her board as ever.
   sore: [[-9, 33, 0], -.7, .3, [0, ROLLING, 0], 0, 0, [-27, 27, 9], [6, 39, 15]],
-  // Her legs gone from under her, still doubled up over what was in her, both hands to it.
-  doubled: [[-15, 13, 0], -.62, .7, [0, ROLLING, 0], 0, 0, [0, 22, 17], [9, 18, 14]],
   // Going over backwards with her seat all but down, what her arms were at left before her.
   tipped: [[-21, 14, 0], .74, -.24, [0, ROLLING, 0], 0, 0, [-58, 24, -8], [14, 38, 15]],
   // Beaten down on to her seat, her face on her knees and both arms over her head.
@@ -266,7 +264,7 @@ export function under(t: Trick, room: number): Trick {
 export function stanceOf(t: Trick, at: number): Stance {
   if (t.act === 'slam') return stomp(t, clamp(at));
   if (t.act === 'over') return ROLL;
-  if (t.act === 'falls') return knocked(ROLL, t.downs ?? 'folds', clamp(at));
+  if (t.act === 'falls') return knocked(ROLL, t.downs ?? 'back', clamp(at));
   if (t.act === 'lap' && !t.inLine) return roundAgain(clamp(at));
   if (t.act === 'guard') return guards(clamp(at)*t.ms, t.ms);
   if (t.act === 'golden_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
@@ -282,7 +280,7 @@ function body(t: Trick, u: number): Stance {
     case 'trick': return t.grind === null ? inTheAir(t, u) : onTheRail(t, t.grind, u);
     case 'plant': return onOneHand(t, u);
     case 'bail': return offTheBoard(u);
-    case 'falls': return knocked(ROLL, t.downs ?? 'folds', u);
+    case 'falls': return knocked(ROLL, t.downs ?? 'back', u);
     case 'guard': return guards(u*t.ms, t.ms);
     case 'push': return pushes(u);
     case 'lap': return cheers(u);
@@ -564,7 +562,7 @@ const LIES = .32;
 export const INTO = .11;
 /** By when in that she is in the first of it, how she is then, and how far her head is back (below 0 it is down), for each blow that has her down where she stands. */
 const DOWN_BY: Readonly<Record<Exclude<Downed, 'thrown'>, { readonly at: number; readonly form: Form; readonly look: number }>> = {
-  folds: { at: .5, form: 'doubled', look: -1.5 }, back: { at: .5, form: 'tipped', look: 1.1 }, under: { at: .36, form: 'beaten', look: -1.6 },
+  back: { at: .5, form: 'tipped', look: 1.1 }, under: { at: .36, form: 'beaten', look: -1.6 },
 };
 export const fallOf = (downs: Downed): Trick => ({ ...PLAIN, act: 'falls', downs });
 
@@ -603,7 +601,7 @@ function thrownUp(u: number): Stance {
 
 /** She lies where her fall left her, and breathes: a run is lost, and she is whole. */
 export function lies(time: number): Stance {
-  const s = knocked(ROLL, 'folds', 1), ride = copy(s.ride), breath = Math.sin(time*1.9);
+  const s = knocked(ROLL, 'back', 1), ride = copy(s.ride), breath = Math.sin(time*1.9);
   ride[0][1] += .7*breath; ride[1] += .012*breath;
   return { ...s, ride, thud: 0 };
 }

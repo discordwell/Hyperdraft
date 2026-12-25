@@ -955,9 +955,10 @@ export type Beat =
    * the attack's from when that leaves it (`flies`).
    * `sends`: what goes over to the one it strikes from a sweep, which is struck from where it stands: a word of the game's own
    * for the stage that draws it (cinema/scene.tsx `Shots`). It leaves as the swing comes round, lands with the blow, and
-   * takes no time of its own.
-   * `raises`: it draws back on its own spot this long before it sets out, ms at Normal, and the attack takes that much
-   * longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
+   * takes no time of its own. With `flies` it is there from the wind-up on, and the swing is over that long before it
+   * lands: what the swing lets go, that or a thing of the scene's own, falls on whom it is for, and who swung stands in that until it has.
+   * `raises`: it draws back on its own spot this long before it sets out, or before an act that strikes nobody, ms at
+   * Normal, and the attack takes that much longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
    * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
    * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.
@@ -985,10 +986,11 @@ export type Beat =
    * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    * `ends`: it is the last blow `who` takes, who goes down from it in a pose that `stays`: as hard on the body as a blow can
    * be, however little it took, its number gone as they are thrown, and they do not come back from where it throws them.
-   * Whoever struck it does not go home: on legs of his own he comes up and stands over them where they lie. `striker`: who
-   * that was, said by the replay (stage/timeline.ts), and by the game for a blow no attack brings.
+   * Whoever struck it does not go home: he comes up and stands over them where they lie, but for one built into its place
+   * (EnterLook `stands`). `striker`: who that was, said by the replay (stage/timeline.ts), and by the game for a blow no
+   * attack brings. `clear`: how far from them his middle is then, a share of his height, for one broader than most.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly on?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly on?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId; readonly clear?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
@@ -2595,9 +2597,9 @@ export type GameClient<G extends GameShape> = {
    * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
-   * to it (null); null where that says nothing of it.
+   * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null };
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

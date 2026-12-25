@@ -188,12 +188,12 @@ function walksIn(es: EncSim): void {
   callWave(es);
   for (const e of [...es.enc.enemies]) if (e.justIn && e.intent !== null) rouse(es, e.uid, e.intent.action);
 }
-/** Whoever comes in and strikes at once, and what it will hit her for as she stands now. `k`: how many come before it. */
-function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
+/** Whoever comes in and strikes at once, and what it will hit her for as she stands now, with so much of Cracked left on her by then. `k`: how many come before it. */
+function strikesIn(es: EncSim, s: S, { enemy, opensOn }: EnemySlot, k: number, cracked: number): { readonly comer: Comer; readonly blows: readonly (Blow & { readonly past: boolean })[] } {
   const def = enemyDef(es.game.content, enemy), hp = enemyMaxHp(es.game, es.run, def, caseDef(es.game.content, es.enc.caseId)), none = Object.fromEntries(Object.keys(es.enc.player.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"];
   const e = { uid: 0 as EnemyUid, enemy, hp, maxHp: hp, block: 0, statuses: none, cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null } as unknown as EnemyState;
-  const move = put(seen(es, s, e), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
-  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move).each.map((b) => ({ ...b, past })) };
+  const move = put(seen(es, s, e, cracked), (opensOn as string | undefined) ?? ordered(def.pattern, e, 0)), past = def.pattern.actions.find((x) => (x.id as string) === move)!.effect.some((o) => o.op === "attack" && o.flags?.includes(PAST) === true);
+  return { comer: { uid: enemyUid(es.enc.arrived.length + 1 + k), enemy, name: def.name, hp, move }, blows: hitsOf(es, s, e, move, cracked).each.map((b) => ({ ...b, past })) };
 }
 /** Who is still to come in, for the sign at the picture's edge: how many, at the end of which turn, what they strike for as they come, and that in words. */
 function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
@@ -202,7 +202,8 @@ function moreOnTheWay(es: EncSim, s: S): BeastsView["more"] {
   const turn = due - 1, when = turn <= es.enc.turn ? "this turn ends" : turn === es.enc.turn + 1 ? "your next turn ends" : `turn ${turn} ends`;
   const here = caseDef(es.game.content, es.enc.caseId).enemies.map((e) => e.enemy), kinds = [...new Set(who.map((w) => w.enemy))];
   const said = kinds.map((id) => several(who.filter((w) => w.enemy === id).length, nameOf(es, { enemy: id }), here.includes(id))).join(" and ");
-  const coming = roomOf(es).late?.strikes === true ? who.map((w, k) => strikesIn(es, s, w, k)) : [], blows = coming.flatMap((x) => x.blows);
+  const cracked = Math.max(0, es.enc.player.statuses.exposed - (turn - es.enc.turn) - (yourTurn(es) ? 1 : 0));
+  const coming = roomOf(es).late?.strikes === true ? who.map((w, k) => strikesIn(es, s, w, k, cracked)) : [], blows = coming.flatMap((x) => x.blows);
   const hits = blows.map(({ n, times, past }) => `${times > 1 ? `${times} times ` : ""}for ${n}${past ? " past Shell" : ""}`).join(" and ");
   return { n: who.length, turn, blows, comers: coming.map((x) => x.comer), says: `${said[0]!.toUpperCase()}${said.slice(1)} ${who.length === 1 ? "comes" : "come"} in when ${when}${hits === "" ? "" : ` and ${who.length === 1 ? "hits" : "hit"} ${hits}`}, even if everything else is dead.` };
 }
@@ -260,12 +261,13 @@ function shown(es: EncSim, s: S): void {
  * thirds as much then. 2026-12-24: a good deck lost nothing in most rooms of that act, with its foes half as strong again too. What it answers
  * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
  * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
- * At the fifth it ended 7 of the 40 who go by habit, and the strongest hardly noticed: from the seventh now, where company comes in too (`DEEP`).
+ * From the seventh it wore out whoever goes by habit, whichever room they were in: of 96, 26 reached Loy. From the tenth 39 do, and neither they nor
+ * the strongest win more for it (2026-12-25). Up to there company is what the act asks (`DEEP`).
  * Loy hits as often again and once more, `loy` more at the most. With once more for every blow the strongest player's decks lost to them 11 times in 75
  * and half of all its runs were won; with this they lose 26 times in 75 (2026-12-25). The last fight is where that player is to be stopped: whoever
  * goes by habit seldom gets there.
  */
-export const HITS_MORE = { act: 3, from: [7, 10], loy: 4 } as const;
+export const HITS_MORE = { act: 3, from: [10, 13], loy: 4 } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
 function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {

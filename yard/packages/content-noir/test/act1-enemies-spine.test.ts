@@ -376,10 +376,10 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
       return o.screen.beats[0]!.steps[0]!.onFill;
     };
     let s = begin(THE_LEDGER_CAGE, { hp: 200 });
-    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman swings his hook instead of calling more.");
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     // Turn 4 shows Call in a Debt, his last hiding action: the swap still changes it.
-    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman's Call Another Debtor becomes Two Hooks.");
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman swings his hook instead of calling more.");
     s = endTurn(s);
     expect(onFill(s)).toBe("When it fills, every Debtor flees.");
   });
@@ -615,7 +615,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     // Rule 43 (act1-tuned, 2026-12-07; the rule read "happens at once", break-multi measured otherwise): the flag is set
     // at once, but the card it gives waits for the case to close, after the case's own card (rule 96).
     if (r.state.screen.screen !== "encounter") throw new Error("the case should still be open");
-    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal" }]);
+    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal", beside: true }]);
   });
 });
 

@@ -18,7 +18,7 @@ import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
-import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
+import type { CallerGift, CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
 import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -56,6 +56,7 @@ import { caseSlots, caseSteps, endsWith, faceSymbols, firstStep, onHimself, open
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import type { Bps } from "./math.ts";
 import { idiv } from "./math.ts";
+import { canGoFirst } from "./engine/enemy-turn.ts";
 import { endTurn, energyCarryCap, pastLimit, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
@@ -375,7 +376,7 @@ function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
   const tc = { game, combat: null };
-  return { favor, name: def.name, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, []) };
+  return { favor, name: def.name, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, card.type === "junk" ? [] : card.symbols) };
 }
 
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
@@ -457,6 +458,8 @@ export type DrinkingView = {
   readonly free: number;
   /** Rule 81: at this Drunk you refuse another drink, and nothing takes Drunk above it (10). */
   readonly cap: number;
+  /** It never drops below this (content `DealRules` drunkAtLeast); absent where it drops to 0. */
+  readonly least?: number;
   /** Rule 81: your Drunk is at the cap, so no Drink card can be played. */
   readonly refuses: boolean;
   /**
@@ -509,7 +512,7 @@ export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; reado
 export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number; /** What has him up with your next turn, in words that end a sentence, whether it does as things are now, and the turn he stands on without it; absent, he keeps his own time. */ readonly soon?: { readonly when: string; readonly now: boolean; readonly else: number } };
 
 /** Whether one card more can be spent beside so many, as the limit goes: it is not reached, or can be passed (`pastLimit`). */
-export const takesMore = (enc: Pick<EncounterView, "spendLimit" | "pastLimit">, staged: number): boolean => staged < enc.spendLimit || enc.pastLimit === true;
+export const takesMore = (enc: Pick<EncounterView, "spendLimit" | "pastLimit">, staged: number): boolean => staged < enc.spendLimit || enc.pastLimit !== undefined;
 
 export type EncounterView = {
   readonly view: "encounter";
@@ -535,8 +538,12 @@ export type EncounterView = {
   /** Rules 81, 165-172: what your Drunk does: its chances, the debuff, the refusal at the cap, and the next turn's. */
   readonly drinking: DrinkingView;
   readonly spendLimit: number;
-  /** You may spend more than that: for each card more the first of them who has not moved goes first (content `DealRules` oneGoesFirst, engine/turn.ts `pastLimit`). Absent where you may not. */
-  readonly pastLimit?: true;
+  /**
+   * You may spend more than that: for each card more the first of these goes first, whoever has not moved yet, in their order
+   * (content `DealRules` oneGoesFirst, engine/turn.ts `pastLimit`). Empty: nobody is left to, and more cards cost nothing.
+   * Absent where you may not.
+   */
+  readonly pastLimit?: readonly EnemyUid[];
   readonly block: number;
   readonly statuses: Statuses;
   readonly hand: readonly HandCardView[];
@@ -566,8 +573,11 @@ export type EncounterView = {
   readonly caged?: readonly CagedView[];
   /** Those lying beaten who will get up (engine/down.ts), left to right in the row. Absent when none is. */
   readonly down?: readonly DownView[];
-  /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
+  /**
+   * Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in
+   * particular. `next`: what a room that hurts you will do in your second turn, on your first, which it sits out.
+   */
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -746,7 +756,7 @@ export type ReadyView = {
   readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
-export type DoorView = { readonly name: string; readonly by: string; readonly says?: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"] };
+export type DoorView = { readonly name: string; readonly by: string; readonly says?: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"]; /** Who owes you one for it: what he does is told before it is paid for. */ readonly owes?: FavorView };
 
 /** What a won fight heals, and the share of max HP a Rest does. */
 export type HealsView = { readonly afterCase: number; readonly rest: Bps };
@@ -785,7 +795,7 @@ export type BoardView = {
    */
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
-  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; /** Who owes you one for it. */ readonly owes?: FavorView; readonly key: ActionKey | null }[] };
   /**
    * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
    * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
@@ -899,7 +909,7 @@ export type RewardView = {
      * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
      * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; /** A page of the draft a run opens with, and how many pages come after it. */ readonly draft?: { readonly after: number }; /** One take takes them all. */ readonly all?: true; /** They are the run's own: the one taken stays and the rest go, and it cannot be passed. */ readonly own?: true; readonly pass?: PassPay }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; /** A page of the draft a run opens with, and how many pages come after it. */ readonly draft?: { readonly after: number }; /** One take takes them all. */ readonly all?: true; /** The optional step paid them, beside the case's own. */ readonly beside?: true; /** They are the run's own: the one taken stays and the rest go, and it cannot be passed. */ readonly own?: true; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize). Each may be left (`leaveRelic`).
@@ -1374,20 +1384,24 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   const comes: ArrivalView[] = [];
   const up: ArrivalView[] = [];
   const fell = new Set<EnemyUid>();
+  let last: IfClearedView["wave"], wave: IfClearedView["wave"];
   for (const e of events) {
     if (e.e === "defeated") fell.add(e.enemy);
+    if (e.e === "waveIn") last = { i: e.wave, from: e.from };
     if (e.e !== "arrived") continue;
     // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
     const who = fell.has(e.enemy) ? up : comes;
+    // Regression (a newcomer on Hard, 2026-12-25): the wave of the first who comes, never one with nobody in it that is passed
+    // over on the way. In the Jungle the same three bulls had two signs, and were counted as six.
+    if (who === comes && comes.length === 0) wave = last;
     const at = who.findIndex((a) => a.enemy === e.def);
     if (at === -1) who.push(arrivalOf(game, e.def, 1, e.cast));
     else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
   const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
   if (comes.length === 0) return rises.length === 0 ? null : { then: "up", comes, text: rises[0]! };
-  const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
-  const again = waves.some((e) => e.why === "again");
-  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
+  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
+  return { then: again ? "again" : "next", comes, ...(wave === undefined ? {} : { wave }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1502,6 +1516,9 @@ function lastSwingsView(es: EncSim): EncounterView["lastSwings"] {
   const acts = LAST_SWINGS.get(content) ?? new Set(Object.values(content.cases).flatMap((c) => (c.lastBlows === true ? [c.act] : [])));
   LAST_SWINGS.set(content, acts);
   const kase = caseHere(es);
+  // With nobody here or to come there is no swing to speak of: a room's own blow never lands once the case closes.
+  // Regression (played on Hard, 2026-12-25): "a swing that's coming still lands" on the last step of Section Four, under a roof.
+  if (es.enc.enemies.length === 0 && kase.waves.length === 0) return undefined;
   return !acts.has(kase.act) ? undefined : kase.lastBlows === true ? "land" : "stop";
 }
 
@@ -1567,9 +1584,11 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
   const mayRise = hidden && pourer;
   const chances = drunkChances(drunk, tuning);
   const read = es.enc.turnState.drunkRead;
+  const least = dealRule(es.game, "drunkAtLeast");
   const base = {
     free,
     cap: tuning.drunkCap,
+    ...(least === undefined ? {} : { least }),
     refuses: drunk >= tuning.drunkCap,
     chances,
     debuff: chances.miss === 0 && chances.dead === 0 ? null : readText(drunk, chances),
@@ -1646,7 +1665,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(bribe === null ? {} : { bribe }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
-  const scene = plan.actors[plan.actors.length - 1]!.intent;
+  const { intent: scene, next: sceneNext } = plan.actors[plan.actors.length - 1]!;
 
   const kase = caseHere(es);
   const open = openBeatIndex(enc.progress.beats);
@@ -1658,7 +1677,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
       if (pattern === null) return;
-      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to, ...(sw.says === undefined ? {} : { says: sw.says }) });
     };
     add({ actor: "scene" }, kase.scene.pattern);
     const coming = [
@@ -1751,7 +1770,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
     spendLimit: spendLimit(es),
-    ...(pastLimit(es) ? { pastLimit: true as const } : {}),
+    ...(pastLimit(es) ? { pastLimit: canGoFirst(es) } : {}),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
     hand: enc.piles.hand.map((h) => {
@@ -1786,7 +1805,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
-    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
+    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
@@ -2035,7 +2054,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
-        return { view: "reward", ...opening, ...giverView(game, run, screen), choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(choice?.all === true ? { all: true as const } : {}), ...(choice?.own === undefined ? {} : { own: true as const }), ...draftView(choice, screen), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
+        return { view: "reward", ...opening, ...giverView(game, run, screen), choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(choice?.all === true ? { all: true as const } : {}), ...(choice?.beside === true ? { beside: true as const } : {}), ...(choice?.own === undefined ? {} : { own: true as const }), ...draftView(choice, screen), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
       }
       if (choice.choice === "thing") {
         const options = choice.options.map((o): ThingView => thingView(game, state, o, wilds));
@@ -2179,6 +2198,12 @@ function hubView(game: Game, state: GameState): { readonly hub?: readonly HubVie
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 
+/** Who will owe you one for such gifts, as a field to spread, where it is certain who. */
+function owingView(game: Game, run: RunState, gifts: readonly CallerGift[]): { readonly owes?: FavorView } {
+  const who = gifts.flatMap((g) => ("favors" in g && g.favors.length === 1 ? g.favors : []))[0];
+  return who === undefined ? {} : { owes: favorView(game, run, who) };
+}
+
 /** Who is in the office this morning, as a field to spread: none when nobody is. */
 function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   const c = callerNow(game, run);
@@ -2186,7 +2211,7 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   const offers = hubOffers(game, run);
   const ways = c.ways.map((w) => {
     const act = offers.find((h) => h.offer.payload === callerAct(c, w))?.action;
-    return { label: w.label, ...wayWords(game, run, w), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
+    return { label: w.label, ...wayWords(game, run, w), ...owingView(game, run, w.gets), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
   });
   return { caller: { name: c.name, by: c.by, ...(c.at === undefined ? {} : { at: c.at }), ...(c.says === undefined ? {} : { says: c.says }), ways } };
 }
@@ -2205,6 +2230,7 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
       ...("relic" in gift ? { relic: relicView(game, gift.relic, run) } : {}),
       ...(who.shows === undefined ? {} : { shows: who.shows }),
+      ...owingView(game, run, [gift]),
     },
   };
 }

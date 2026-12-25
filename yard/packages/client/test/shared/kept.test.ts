@@ -3,7 +3,7 @@
 // the build that played it. The shelf's own rules (a full browser, a shut one) are the shell's (packages/shell/test/kept.test.ts).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { GameState, Observation } from "@yard/core";
 import { newRun, seed, step } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
 import { greedyPolicy, rand } from "@yard/sim";
@@ -11,6 +11,7 @@ import { textOfRun } from "../../../shell/src/kept/shelf.ts";
 import type { FightTold, KeptStory, OfferTold } from "../../../shell/src/kept/story.ts";
 import { storyOf } from "../../../shell/src/kept/story.ts";
 import { tellKept } from "../../../shell/src/kept/telling.ts";
+import { didOf } from "../../../shell/src/session/did.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -26,19 +27,32 @@ function open(storage: KeyValueStore, record = true): Store {
   return store;
 }
 
-/** A run on `store`, played to its end. */
-function played(store: Store, runSeed: number, difficulty: "regular" | "hard"): GameState {
+/** An answer to whoever sits in his office that changes nothing he could count, where there is one. */
+function quietAnswer({ screen, legal }: Observation, at: GameState): string | undefined {
+  const has = ({ run }: GameState): string => [run.hp, run.maxHp, run.gold, Object.keys(run.deck).length, run.relics.length].join();
+  const ways = screen.view === "board" ? (screen.caller?.ways ?? []) : [];
+  return ways.flatMap((w) => legal.filter((l) => l.key === w.key)).find((l) => ((r) => r.ok && has(r.state) === has(at))(step(noir, at, l.action)))?.key;
+}
+
+/** A run on `store`, played to its end: how it stood then, whether money changed hands inside one of its fights, and whether an answer he gave changed nothing he could count (`quiet`: he looks for one), and how many he fought. */
+function played(store: Store, runSeed: number, difficulty: "regular" | "hard", quiet = false): { readonly end: GameState; readonly inside: boolean; readonly quiet: boolean; readonly foes: number } {
   store.newRun(difficulty, { seed: runSeed });
   expect(store.endedRun()).toBeNull();
   const s = store.currentSession()!, r = rand(runSeed);
-  let mirror = newRun(noir, { seed: seed(runSeed), difficulty, profile: NEW_CLIENT_PROFILE });
+  let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty, profile: NEW_CLIENT_PROFILE }), inside = false, said = false;
+  const foes = new Set<string>();
   for (let i = 0; i < 4000 && s.obs().screen.view !== "over"; i++) {
-    const c = s.act(greedyPolicy(r, s.obs().legal, mirror, noir).key);
+    const { run, screen } = s.obs();
+    if (screen.view === "encounter") for (const e of screen.enemies) foes.add(`${run.act}.${run.day}.${e.uid}`);
+    const answer = quiet ? quietAnswer(s.obs(), mirror) : undefined;
+    said ||= answer !== undefined;
+    const c = s.act(answer ?? greedyPolicy(r, s.obs().legal, mirror, noir).key);
     const m = c.ok ? step(noir, mirror, c.action) : null;
     if (m?.ok !== true) throw new Error("refused");
+    inside ||= mirror.screen.screen === "encounter" && m.state.screen.screen === "encounter" && mirror.run.gold !== m.state.run.gold;
     mirror = m.state;
   }
-  return mirror;
+  return { end: mirror, inside, quiet: said, foes: foes.size };
 }
 
 describe("a run he keeps", () => {
@@ -60,6 +74,44 @@ describe("a run he keeps", () => {
     expect(story).toEqual(storyOf(JSON.stringify(told!.story)));
 
     tells(story, store);
+  });
+
+  // Regression (somebody new who counted it, 2026-12-25): what changed hands inside a fight was on none of its days, and a fight that
+  // took $54 in tolls stood there with +43.
+  it("tells all the money that came and went", async () => {
+    let n = 0, store: Store;
+    do store = open(memoryStore());
+    while (!played(store, ++n, "regular").inside && n < 60);
+    const { keeps } = store, ended = store.endedRun()!;
+    keeps.shelf.keep(ended.lines);
+    const { stops, end } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
+    const began = newRun(noir, { seed: seed(n), difficulty: "regular", profile: NEW_CLIENT_PROFILE }).run.gold;
+    expect(stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.got?.gold ?? 0), began)).toBe(end!.gold);
+  });
+
+  // Regression (the same, 2026-12-25): of those who called at his office the page told only what changed a number.
+  it("tells what he answered everybody who called", async () => {
+    let n = 0, store: Store, run: ReturnType<typeof played>;
+    do run = played((store = open(memoryStore())), ++n, "regular", true);
+    while (!run.quiet && n < 60);
+    const { keeps } = store, ended = store.endedRun()!, { list } = noir.content.callers!;
+    keeps.shelf.keep(ended.lines);
+    const { stops } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
+    for (const m of run.end.run.called!) {
+      const { name, ways } = list.find((c) => c.id === m.id)!, { label } = ways.find((w) => w.id === m.way)!, { did } = didOf(label);
+      const said = `${name}: ${did.startsWith("chose ") ? label : did.charAt(0).toUpperCase() + did.slice(1)}`;
+      const day = stops.find((s) => s.act === m.act && s.day === m.day)!;
+      expect(day.parts.some((p) => p.t === "deed" && p.name.startsWith(said)), said).toBe(true);
+    }
+  });
+
+  // Regression (the same, 2026-12-25): it showed only those who stood there as a fight began.
+  it("shows everybody he fought", async () => {
+    const store = open(memoryStore()), { foes } = played(store, 3, "hard");
+    const { keeps } = store, ended = store.endedRun()!;
+    keeps.shelf.keep(ended.lines);
+    const { stops } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
+    expect(stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.t === "fight" ? p.foes.reduce((n, f) => n + f.n, 0) : 0), 0)).toBe(foes);
   });
 
   it("is recorded with RECORD RUNS off, for this browser alone", () => {

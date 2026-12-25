@@ -185,7 +185,8 @@ export function makeChartStage(): ChartStage {
     renderer.setRenderTarget(null);
     renderer.setClearAlpha(1);
     target.dispose();
-    const out = document.createElement("canvas"), pen = out.getContext("2d")!, image = new ImageData(px, px), seen = (n: number): number => 255 * (n <= 0.0031308 ? 12.92 * n : 1.055 * n ** (1 / 2.4) - 0.055);
+    // It is read back at once, so it is painted in the page's own memory: on the graphics card the page would wait for all the card has to do.
+    const out = document.createElement("canvas"), pen = out.getContext("2d", { willReadFrequently: true })!, image = new ImageData(px, px), seen = (n: number): number => 255 * (n <= 0.0031308 ? 12.92 * n : 1.055 * n ** (1 / 2.4) - 0.055);
     out.width = out.height = px;
     // The card's rows run upwards, its colours are light itself, and they are thinned at an edge.
     for (let i = 0; i < px * px; i++) {

@@ -1,10 +1,9 @@
-# PONDEROUS: 713e98237 (live), read by 21:50 UTC on 24 December 2026
+# PONDEROUS: first runs on Hard and on Regular (b5a6663aa), read by 07:25 UTC on 25 December 2026
 
-- **A strong human should win about half the runs on Hard**, as before the eleven new cards. Our strongest test player won 21 of 40, and 22 of the same 40 before them. Somebody on a first evening wins 2 of 40, and most of the others end in Act 1 or Act 2.
-- **Act 1 costs more than it did and Act 3 less.** The strongest loses four runs in Act 1 now, nine in Act 2 and six in Act 3.
-- **Interceptor is the hardest captain of Act 1.** He takes a third of a full hull on average and ended three runs. Spearhead ended as many in Act 2.
-- **No single card carries the game.** With Sidestep taken out of the offers the same starts give 23 wins.
-- **Worth taking among the new cards:** Sidestep, Loose Cannon, Hit and Run, Jettison and Barrel Roll go into the deck about every second time they are offered. No Time to Weld, Wrecking Ball and Called It are nearly always left for something else.
-- **Close Gun and Boarding Pod are never taken** when there is anything beside them, Gun and Grapple hardly ever.
-- **What to change first:** Interceptor.
-- How: 40 whole runs on Hard by the game's own strongest test player, 40 by one who plays as on a first evening, and 40 more of the strongest with Sidestep left out, all from the same starts as the build before (3007d1e237, whose fights are those of the live one). Regular was not played. Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).
+- **On Hard a first run ends in every act, as it should.** Somebody who knows such games and has never seen this one won 21 of 200. 69 ended in Act 1, 73 in Act 2 and 37 in Act 3.
+- **No captain ends too many of them.** The Rake ended 17 of the 50 runs that met him, One Cable 13 of 37, Interceptor 13 of 91.
+- **Regular is far too easy for a first run.** The same player won 154 of 200 there, and four ended in Act 1.
+- **Less hull on Regular helps, and alone it is not enough.** She begins with 24 there. On the same eighty starts he won 63 with 24 hull, 51 with 16 and 35 with 13.
+- **One fight had no end.** The Rake, at the end of Act 1 on Hard, had nothing left to play while she mended herself every turn. It was stopped after 40 turns.
+- **What to change first:** 16 hull on Regular, then some of the captains' Hard forms there, in Act 1 before the others.
+- How: 200 whole runs on each level from the same starts, and eighty each on copies of the build with less hull. He sees only what a player sees. The strongest player and the one that chooses as people do were last counted on older builds: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).
