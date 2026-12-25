@@ -46,8 +46,8 @@ const ALL: readonly Kept[] = [
   theirs("dark", "Pulled Plug", 6, "In your next fight nothing in your way does anything on the first turn.", none, { fights: 1 }),
 
   // Who goes in front: one from the first step of the night, one more after each boss.
-  kept("boss", "haiku", "Haiku", 9, "Quick and light. Each turn the first card that uses 1 uses nothing, and draws a card."),
-  kept("boss", "sonnet", "Sonnet", 9, "Wastes nothing. If any of your limit is left at a reset, it is added to the new one, with 2 on top."),
+  kept("boss", "haiku", "Haiku", 9, "Quick and light. Each turn the first 2 cards that use 1 use nothing."),
+  kept("boss", "sonnet", "Sonnet", 9, "Wastes nothing. If any of your limit is left at a reset, it is added to the new one, with 3 on top."),
   kept("boss", "opus", "Opus", 9, "Strong and hungry. After each reset the first card that uses 3 or more works twice."),
   kept("boss", "fable", "Fable", 9, "Knows how it goes on. At the end of each turn one card you choose stays in your hand, and uses 1 less next turn."),
 
