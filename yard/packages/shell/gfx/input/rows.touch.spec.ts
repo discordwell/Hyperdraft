@@ -1,17 +1,12 @@
 // The arrow under a list (src/ui/ScrollMore.tsx) under a finger, on a planted page (rows-page.tsx): a press goes on by whole rows,
-// and a second quick press goes on from where the first was heading. How a list is cut at its foot is scroll-more.touch.spec.ts's.
+// and a second quick press goes on from where the first was heading. How a list is cut at its foot is test/scroll-more.test.ts's.
 
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { build } from "vite";
+import { bundled } from "./part.ts";
 
 type Win = { Rows: typeof import("./rows-page.tsx") };
 let code = "";
-test.beforeAll(async () => {
-  const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry: join(import.meta.dirname, "rows-page.tsx"), formats: ["iife"], name: "Rows" } } });
-  const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
-  code = out.output.find((o) => o.type === "chunk")!.code!;
-});
+test.beforeAll(async () => void (code = await bundled("rows-page.tsx", "Rows")));
 test.use({ viewport: { width: 750, height: 340 } });
 
 // Regression (somebody new on a phone, 2026-12-24): the second tap took the list no further than the first, or to the middle of a row.
