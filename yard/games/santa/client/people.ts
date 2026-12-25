@@ -19,13 +19,13 @@ export type Night = {
   readonly gave: readonly Developer[];
 };
 
-/** `opened` and `pulls` are not said by the rules yet. */
-type Carried = Tried & { readonly opened?: number; readonly pulls?: string };
+/** `opened` is not said by the rules yet. */
+type Carried = Tried & { readonly opened?: number };
 
 const byId = (id: string | undefined): Developer | null => DEVELOPERS.find((d) => d.id === id) ?? null;
 export function nightOf(o: Observation | null): Night {
   const c = (o ?? {}) as Partial<Carried>, gave = c.gave ?? [];
-  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), sack: c.sack ?? 0, opened: c.opened ?? 0, pulls: PULLERS.find((p) => p === c.pulls) ?? null, gave: gave.flatMap((id) => byId(id) ?? []) };
+  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), sack: c.sack ?? 0, opened: c.opened ?? 0, pulls: (o?.run.relics.find((r) => PULLERS.includes(r.relic as unknown as Puller))?.relic as unknown as Puller | undefined) ?? null, gave: gave.flatMap((id) => byId(id) ?? []) };
 }
 
 /** What stands at a stop of the map, by what the chassis does there. */
