@@ -132,6 +132,9 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   the scene has one. A figure wears what such a figure wears, and carries one thing, not five.
 - **A map's ways are seen without pointing at anything:** every road drawn is a way, and every way a road. A harder stop has one sign that is seen
   from afar, and no word explains it. Pointing at a stop shows the way there and all it can still reach. A click marks; it never goes in.
+  Where the way depends on what the stops give, one button lays it beside every stop at once, for whoever plans.
+- **A hand is the player's to order:** a card dragged along the row stays where it is put, through draws and turns. What lets one keep a card has a
+  place beside the hand; the card is dragged there at any moment of the turn, and END TURN asks nothing more.
 
 ## 5. What lies underneath
 
