@@ -16,12 +16,24 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 export const trait = (id: string, name: string, says: string): TraitDef => ({ id, name, says });
 
 type Role = "regular" | "elite" | "boss";
+/** What Hard makes of a foe's health and of its blows, act by act. The first act is the same one on both, but for a little health: whoever loses there has seen nothing yet. */
+const HARD: readonly { readonly health: number; readonly blows: number }[] = [{ health: 1.15, blows: 1 }, { health: 1.4, blows: 1.2 }, { health: 1.6, blows: 1.25 }, { health: 1.35, blows: 1.25 }];
+const hardOf = (act: ActNo) => HARD[act - 1]!;
+/** A move as Hard makes it: its blows harder, whatever they count, and the rest of it as it is. */
+function harder(m: ActionDef, by: number): ActionDef {
+  const more = (n: number): number => Math.round(n * by), blow = (op: Op): Op => {
+    if (op.op !== "attack") return op;
+    const { amount } = op;
+    return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
+  };
+  return by === 1 || !m.effect.some((op) => op.op === "attack") ? m : { ...m, hardEffect: m.effect.map(blow) };
+}
 /** The two kinds of foe there are, for those who stand in these acts. */
 export function foesOf(...acts: readonly ActNo[]) {
   /** One that goes through its moves in order, then round again. */
   const foe = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], ...moves: readonly [ActionDef, ...ActionDef[]]): EnemyDef => {
-    const [first, ...rest] = moves;
-    return { id: enemyId(id), name, acts, role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
+    const { health, blows } = hardOf(acts[0]!), [first, ...rest] = moves.map((m) => harder(m, blows)) as [ActionDef, ...ActionDef[]];
+    return { id: enemyId(id), name, acts, role, hp, hardBaseHp: Math.round(hp * health), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
   };
   /** One that goes by his clock: its three moves are for the full, the middle and the dry turn, wherever those fall. */
   const byTheClock = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], full: ActionDef, middle: ActionDef, dry: ActionDef): EnemyDef => ({ ...foe(id, name, role, hp, traits, full, middle, dry), mech: { limit: { clock: true } } });
@@ -29,13 +41,13 @@ export function foesOf(...acts: readonly ActNo[]) {
 }
 
 /** The same foe with a move that is not in its order: its own rule puts it in (its way's `move`). */
-export const aside = (def: EnemyDef, ...more: readonly ActionDef[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: [...def.pattern.actions, ...more] as never } });
+export const aside = (def: EnemyDef, ...more: readonly ActionDef[]): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: [...def.pattern.actions, ...more.map((m) => harder(m, hardOf(def.acts[0]!).blows))] as never } });
 
-/** A fight of an act: who stands in it, from left to right; `["cron", 80]`: with that much health in this room. */
+/** A fight of an act: who stands in it, from left to right; `["cron", 80]`: with that much health in this room. Those were set on Hard as it was once, a seventh more than plain. */
 export const inAct = (act: ActNo) => (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly (string | readonly [string, number])[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => ({ enemy: enemyId(typeof f === "string" ? f : f[0]), cast: null, ownStep: null, ...(typeof f === "string" ? {} : { hp: f[1] }) })),
+  enemies: foes.map((f) => ({ enemy: enemyId(typeof f === "string" ? f : f[0]), cast: null, ownStep: null, ...(typeof f === "string" ? {} : { hp: f[1], ...(act === 1 ? {} : { hardHp: Math.round(f[1] * hardOf(act).health / 1.15) }) }) })),
   // The rest of a case is the first game's; a plain fight has none of it.
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
