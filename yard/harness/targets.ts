@@ -145,7 +145,7 @@ export const LIMITS = {
   // The phone (the YARD kit, DESIGN 1.1; LN472, the owner, 2026-12-19: "I'm growing rather fond of my roguelikes and I
   // want to play them on my phone."). Read on the pages of a game whose client lays out the phone form, at each size of
   // PHONE_GRID, in CSS px: the phone box is drawn at scale 1, so a design px is a CSS px. The shell's own copies
-  // (packages/shell/src/theme/css.ts PHONE, stage/resolution.ts STAGE_CAPS) are held to these by packages/shell/test/phone-limits.test.ts.
+  // are packages/shell/src/theme/css.ts PHONE and stage/resolution.ts STAGE_CAPS: change both.
   // A finger's least target: a control's (or a tooltip anchor's) smaller side, padding counted, words inline in a sentence exempt.
   "screen.phone-press": { what: "The least side of anything a finger presses on a phone page: a control, or an anchor of words", value: 44, unit: "CSS px" },
   // The stage's buffer pixels per CSS px on the phone form, the 2D stage's and the 3D stage's.

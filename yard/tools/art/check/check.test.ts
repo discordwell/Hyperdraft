@@ -10,7 +10,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
-import { plantedBatch } from "../built/plant.ts";
+import { exampleBatch } from "../built/plant.ts";
 import { parseName, readBatch } from "./batch.ts";
 import { artCheck, defaultParts, referencesFor } from "./check.ts";
 import type { GameArt, Wanted } from "./game.ts";
@@ -148,6 +148,6 @@ it("every line that is recorded for a game was read by the measure as it is now"
 
 // 2026-12-22: the script that reads a built style's figures was taken out as one that nothing used, and every built batch failed.
 it("figures that are built, not painted, are read, and pass when they stand and move and are not each other's twin", async () => {
-  const batch = readBatch(await plantedBatch("clean", () => undefined)), r = artCheck({ batch, refs: null, margin: 0.05, wanted: null, parts: ["built"] }).parts.built!;
+  const batch = readBatch(await exampleBatch()), r = artCheck({ batch, refs: null, margin: 0.05, wanted: null, parts: ["built"] }).parts.built!;
   expect([defaultParts(batch, false).includes("built"), r.state, r.faults]).toEqual([true, "pass", []]);
 });

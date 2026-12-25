@@ -120,7 +120,7 @@ const MANY_PICTURES = 6;
 /** The share of a scene's window its picture takes on a phone, at the window's left: the widest (`PHONE_SCENE_SHARES`). */
 export const PHONE_PICTURE = 0.58;
 /** The shares a scene's picture steps down through on a phone, the first that leaves its words whole beside it. */
-export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
+const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
 /** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
 export const ONE_ROW = 1300;

@@ -32,7 +32,7 @@ that go round for a minute, is made by `node tools/audio/lean.ts <the built trac
 
 - **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
   slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
-  little of it; `ambient-horror` is the other choice. Two games never share one: `tools/audio/shared.test.ts` fails.
+  little of it; `ambient-horror` is the other choice. Two games never share one.
 - **What the nine hear:** the game's own beats. A `card` beat must name its piles `hand`, `draw`, `discard`, `exhausted`
   and `deck`; any other zone is a place in play. `hit`, `guard`, `heal`, `status` and `defeat` need nothing. A mechanic
   told only by a `pose`, a `stamp` or a `hold` is silent.

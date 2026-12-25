@@ -11,7 +11,7 @@ import type { Content, Game } from "../../packages/core/src/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import type { GameArt } from "./catalog.ts";
 import { COUNTING_RECIPE, tablesFromData } from "./catalog.ts";
-import { DETECTIVE_HEIGHT, SPRITE_PX_PER_UNIT, makeFinals, tableFromArt } from "./finals.ts";
+import { SPRITE_PX_PER_UNIT, STAGE, makeFinals, tableFromArt } from "./finals.ts";
 
 const bite = { op: "damage", amount: 4, times: 1, target: { sel: "player" } };
 const content = {
@@ -96,7 +96,7 @@ it("every picture the game's tables ask for is made of its raw image, and one wi
 it("a figure keeps its feet where they are and its size when its pose changes, as tall as the game says", () => {
   for (const [id, share, poses] of [["eel", 0.5, ["idle", "attack", "hit"]], ["wren", 1, ["idle", "attack", "lens"]]] as const) {
     const c = manifest.characters[id]!, idle = shown[`char.${id}.idle`]!;
-    expect(Math.abs(tall(idle) - share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT), id).toBeLessThanOrEqual(1);
+    expect(Math.abs(tall(idle) - share * (STAGE.feet - STAGE.head) * SPRITE_PX_PER_UNIT), id).toBeLessThanOrEqual(1);
     for (const pose of poses) {
       const s = shown[`char.${id}.${pose}`]!;
       expect([s.size, s.floor], `${id} ${pose}`).toEqual([c.canvas, c.baseline]);

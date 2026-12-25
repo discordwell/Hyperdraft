@@ -394,7 +394,7 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
 }
 
 /** With how many words the list opens where all of them at once are slow to draw: twice what any page shows. */
-export const WORDS_FIRST = 24;
+const WORDS_FIRST = 24;
 /** The others come once what opens it has come to rest, or as it is first scrolled. */
 const OTHERS_MS = 500;
 

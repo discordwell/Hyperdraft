@@ -103,7 +103,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * move on sometimes was clipped."): a viewport wider than 1440 and shorter than 768 (1920 by 720) took its height as the
  * box's, shorter than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than
  * 700 (a laptop's browser, or one at 125%) showed only the landscape ask. The desk box is what it always was, to the
- * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
+ * bit.
  *
  * `fills` is a game's that asks for its window whole (game.ts `GameClient.fillsWindow`): where a window is wider than the
  * desk box's shape, the box is widened to it, up to `WIDEST` (or the width it names, `Fills`), its height and scale as they were, so nothing but the

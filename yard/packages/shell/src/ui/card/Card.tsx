@@ -182,7 +182,7 @@ const rowParts = (row: readonly CardMark[]) => {
  * width; where the height does not hold them so, they keep their rows; where the width does not either, they stand under
  * it in one row, or in theirs where the height is there, a little smaller where that saves the picture.
  */
-export function spineLay(rows: readonly (readonly CardMark[])[], room: number, tall: number): SpineLay | null {
+function spineLay(rows: readonly (readonly CardMark[])[], room: number, tall: number): SpineLay | null {
   const all = rows.map(rowParts);
   return (room < SPINE_PICTURE.from ? null : layBeside(all, room, tall)) ?? layAbove(all, room, tall);
 }

@@ -347,7 +347,7 @@ const FIGHT_ALONE: readonly PageKind[] = ["fight"];
  * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
  * introduction's pictures and were standing there when it closed.
  */
-export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
 
 /** How long the introduction's first picture stands alone before the stage of the page under it is built, in ms: a picture's own coming in, and a frame. */
 const FIRST_ALONE_MS = 400;

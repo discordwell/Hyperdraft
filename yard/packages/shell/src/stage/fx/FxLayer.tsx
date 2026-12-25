@@ -31,7 +31,7 @@ const LOOSE = 20;
  * How far a number has gone with the figure it is on, which stood at `was` as it landed. Regression (filmed, 2026-12-23): he
  * leapt back from the door, and what it had taken of him hung in the empty air for half a second.
  */
-export function goneWith(was: Spot, now: Spot): Spot {
+function goneWith(was: Spot, now: Spot): Spot {
   const x = now.x - was.x, y = now.y - was.y, far = Math.hypot(x, y), k = far <= LOOSE ? 0 : 1 - LOOSE / far;
   return { x: x * k, y: y * k };
 }
@@ -43,8 +43,6 @@ type Pop = Extract<Item, { kind: "pop" }>;
 const popSign = (it: Pop): string => (it.of === "hit" || it.of === "blocked" ? "-" : "+");
 /** A number as it is written, a comma at each thousand. */
 const popNumber = (it: Pop): string => it.n.toLocaleString("en-US");
-/** A pop's text: a blow's number taken, by health or by Block, and Block or health gained with its sign. */
-export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 
 /**
  * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
