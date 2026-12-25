@@ -41,3 +41,9 @@ player stumbles over it. One line each, the most-met first.
 - In Dot's run a spend limit of 5 and not 6 (25 December).
 - A card that blocks and also does something to a man can't be played while nobody can be reached (Hush Money at the Toll): let it be
   played for its Block alone (25 December).
+- The Mayor's three clappers mend him 8 each on their turn and nothing in the picture says when: their clap could swell, and the 8s
+  come up off him with it.
+- A card played to answer somebody's move is gone from the stage in one picture and shows again 0.4 s later over its neighbour in the
+  hand: let it go to the pile from where it lay.
+- With The Big Picture on three men an opening hand's draws put fifteen small 3s over them: one fist, and two of the three flash with
+  nobody at them.
