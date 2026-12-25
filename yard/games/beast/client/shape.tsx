@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Action, CaseId, Difficulty, EncounterView, EnemyView, Game, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -27,6 +27,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import type { Beside, CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import { BLAST } from "../mechanics/cage/foes/penguin.ts";
+import type { FieldAhead } from "../mechanics/cage/field.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
@@ -34,13 +35,10 @@ import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
-/**
- * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
- * going in (A4 r3, the act-three author; mechanics/cage/gate.ts `GATE_ENTER`, LN697).
- */
-export type EndPayload = DoorPayload | "enter";
-/** The page's ends in the order it lays them: the press first, then the held door, then going in. */
-export const END_PAYLOADS: readonly EndPayload[] = ["press", "hold", "enter"];
+/** An end of the turn the page offers: the cage's door ends (`press`, `hold`). */
+export type EndPayload = DoorPayload;
+/** The page's ends in the order it lays them: the press first, then the held door. */
+export const END_PAYLOADS: readonly EndPayload[] = ["press", "hold"];
 
 // ---- the state, the actions and the events (engine.tsx) ---------------------------------------------------------------
 
@@ -71,9 +69,11 @@ export type EndOffer = {
   readonly does: "none" | "shut" | "burst" | "holds" | "open";
   /** The Fright a cage that bursts at this end gives everything (Stampede, 2026-12-24); absent with none. */
   readonly tramples?: number;
+  /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
+  readonly stuns?: true;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
   readonly footOut?: true;
-  /** After it nobody is left to move: all there is waits in the cage, or got out of it under Stampede. */
+  /** After it nobody is left to move: all there is waits in the cage, or got out of it and is stopped (`stuns`). */
   readonly still?: true;
   /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
@@ -98,8 +98,6 @@ export type EndOffer = {
   readonly slips: number;
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
-  /** The health this end gives him back before anybody moves: going into SCP-3125's room, all he lacks (mechanics/cage/gate.ts; 2026-12-24, as asked). Absent with none. */
-  readonly heals?: number;
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
@@ -301,8 +299,8 @@ export type CageTurn = {
   readonly chalk: number;
   /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
   readonly signs: readonly FoeSign[];
-  /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand, and the Block a card it takes is worth to him; null with none (cage/field.ts `fieldAhead`). */
-  readonly field: { readonly by: number; readonly next: boolean; readonly block: number } | null;
+  /** The antimemetic field that takes his cards (cage/field.ts `fieldAhead`): the thing that has it, by its uid, or null where it is the room's; how many it takes at a time, and how many as the next card he plays is done; how many he draws in their place; and the Block a card it takes is worth to him. Null with none. */
+  readonly field: FieldAhead | null;
   /** The Fright a Sound Man's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
   /** The Fright Monster in the Vents would give each thing as the turn ends, by uid: whatever no card of his has frightened (mechanics/cage/ops/dread.ts `strikeAlone`). None without one. */
@@ -425,7 +423,9 @@ export type WasCut = { readonly card: number; readonly n: number };
  * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
  * back, higher the faster it runs, and halts (rewind.tsx). `hatch`: a lamp of the Shop's machine goes down (trays.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | "hatch" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | "hatch" | AfterHeard | ScriptHeard; readonly step?: number };
+/** What is heard in the scene after the Doorman as it is seen (after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks. */
+export type AfterHeard = "doorsGo" | "doorsMeet" | "redLamp" | "sparks";
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -443,6 +443,10 @@ export type Local = {
   readonly aim: number | null;
   /** The newest of what the page itself makes heard. */
   readonly heard?: Heard | null;
+  /** One of SCP-3125's two fights has just begun with this step, by its case: its own page stands before it (content/act3 `BEFORE_LAST`). Absent: none, or a reload. */
+  readonly before?: CaseId;
+  /** How far the music is gone in the scene after the Doorman (after.tsx): cut off, with nothing to hear; then the room's hum. Absent: it plays. */
+  readonly after?: "cut" | "hum";
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
   readonly over?: Over | null;
   /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
@@ -579,8 +583,8 @@ export type CageTold = {
   /** When the last of those was told, and that what follows it is on: SCP-1471 is far away again (from-far.ts `blowOn`; 2026-12-24). */
   readonly struckAt?: number;
   readonly blowOver?: true;
-  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`; or he `leaves` that door open and walks away. */
-  readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands" | "leaves";
+  /** What the front gate's fight has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place. */
+  readonly gate?: "open" | "changes" | "free";
   readonly gateAt?: number;
   /** The act is over (`actEnded`): what he did last in it has been told, and its closing may come over the page (views.tsx `overOf`). */
   readonly actOver?: true;
@@ -615,6 +619,8 @@ export type Msg =
   | { readonly t: "named" }
   /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
   | { readonly t: "counted" }
+  /** The music of the scene after the Doorman is cut off, or the room's hum is there (after.tsx). */
+  | { readonly t: "after"; readonly part: "cut" | "hum" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -681,6 +687,10 @@ export type Model = {
   readonly lost?: LostRoom | null;
   /** The plans of the acts the run has left (`Local.plans`). */
   readonly plans?: readonly KeptPlan[];
+  /** `Local.before`, or null. */
+  readonly before?: CaseId | null;
+  /** `Local.after`. */
+  readonly after?: "cut" | "hum" | null;
   /** The script's turn that came up on this page (`Local.script`), or null. */
   readonly script?: number | null;
 };
@@ -758,10 +768,6 @@ export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" }
 export const CONTROL = {
   endTurn: "end-turn",
   holdDoor: "hold-door",
-  /** A4 r3: at the open door of SCP-3125's room, the end that goes in (LN697). */
-  goIn: "go-in",
-  /** That door itself, which goes in too when it is pressed (2026-12-23). */
-  openDoor: "open-door",
   deck: "deck",
   /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
   tapes: "tapes",
@@ -889,6 +895,8 @@ export const GLYPHS = [
   "seen",
   // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
   "takes", "takesNone",
+  // 2026-12-25: Beast Mode, over his own head (SCP-3125's second fight)
+  "beastMode",
   // 2026-12-24: the steps SCP-1471 still has to go, a card each
   "steps",
   // 2026-12-24: SCP-3199 lays an egg, and an egg of it hatches
@@ -897,7 +905,7 @@ export const GLYPHS = [
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for
   "winds",
-  // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
+  // A4 r3 (LN715): a limb's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
   "dare", "forfeit",
@@ -1068,7 +1076,7 @@ export const SCENE_TAG = "scene";
 export const COMPOSED = ["cells", "eyes", "caged", "boss", "run"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
-export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3", "act1-close"] as const;
+export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3", "intro-4", "act1-close"] as const;
 export type SceneShown = (typeof SCENES_SHOWN)[number];
 export const sceneTag = (name: SceneShown): string => `${SCENE_TAG}:${name}`;
 
@@ -1220,7 +1228,7 @@ export type Look = {
   /** `StageFigure.art` of a thing by its content id (`beast_moth`): `enemy/<THING_ART id>`. */
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
-  backdrop(caseId: string, stage?: GateStage): string;
+  backdrop(caseId: string): string;
   /** The corridor of an act's floor, by the act: what stands behind a stop with no place of its own. */
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */

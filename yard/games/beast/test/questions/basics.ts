@@ -418,7 +418,7 @@ export const PROOFS: Proofs = {
       // Some have a longer one that no room asks of them now: it is a wind-up all the same (content/things.ts `windUpIds`, `waitIds`).
       const winds = (e: EnemyDef) => e.pattern.actions.flatMap((a) => (/_(long|wind|blow|wait)$/.test(a.id) ? [a.id] : []));
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...winds(e), ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "SCP-914", "SCP-3199", "SCP-8647", "SCP-023", "SCP-682", "Spider Entity"]);
+      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "SCP-914", "SCP-3199", "SCP-8647", "SCP-023", "SCP-682", "Giant Limb"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);

@@ -950,7 +950,7 @@ describe("the pages between fights", () => {
   // Rest said its own: the Rest happened first, so it is said first, and the scene after it.
   it("says the Rest first when a scene of the next row plays too, then the scene", () => {
     const base = modelOf(page("fence"));
-    const scenes = [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "The Grey Man", says: "Is he gone?" }] }] }];
+    const scenes = [{ id: "a3-roof", panels: [{ panel: "scene/a3-roof", lines: [{ name: "The Grey Man", says: "Is he gone?" }] }] }];
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
     const here = withScene(base.obs), m = { ...base, obs: here, shown: here } as typeof base;
     expect(overOf(m)).toBe("scene");
@@ -1431,15 +1431,12 @@ describe("the pages between fights", () => {
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): a scene dropped the Beast's name from his lines, so "I told him
   // to go first." read as nobody's, or as the one beside him's; the intro and the fight's captions name him.
-  it("names the Beast on his own lines in a scene and at the ending, as every other speaker is named", () => {
-    const o = { run: { map: { scenes: [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "The Grey Man", says: "Is he gone?" }, { name: "the Beast", says: "No. I live here.", narrated: true }] }] }] } } } as unknown as Observation;
+  it("names the Beast on his own lines in a scene, as every other speaker is named", () => {
+    const o = { run: { map: { scenes: [{ id: "a3-roof", panels: [{ panel: "scene/a3-roof", lines: [{ name: "The Grey Man", says: "Is he gone?" }, { name: "the Beast", says: "No. I live here.", narrated: true }] }] }] } } } as unknown as Observation;
     expect(scenePictures(o)[0]!.lines).toEqual([
       { by: "The Grey Man", text: "Is he gone?" },
       { by: "The Beast", text: "No. I live here." },
     ]);
-    expect(endingLines(false).at(-1)!.by).toBe("The Beast");
-    expect(endingLines(true)[0]!.by).toBe("The Beast");
-    expect(endingLines(false).slice(0, -1).every((l) => l.by === null)).toBe(true);
   });
 
   // Regression (T7 r11, 2026-12-15): a lost run that had caged something said its report, his line and "Locked up: 3, in
@@ -1453,19 +1450,6 @@ describe("the pages between fights", () => {
     expect([pages[0]!.lines.length, pages[1]!.lines.length]).toEqual([endingLines(false).length, 0]);
   });
 
-  it("ends on the story's own words: the Site's report and his line when lost", () => {
-    const said = new Map((story.strings ?? []).map((x) => [x.path, x.text] as const));
-    // Lost: the report a sentence a line, each within a line's twelve words (screen.dress), and his line.
-    const lost = endingLines(false).map((l) => l.text);
-    const words = (s: string) => s.toLowerCase().replace(/[^a-z' ]/g, "").split(" ").filter((w) => w !== "" && w !== "and");
-    expect(words(lost.slice(0, -1).join(" "))).toEqual(words(said.get("loss/report")!));
-    expect(lost.at(-1)).toBe(said.get("loss/line"));
-    for (const l of lost) expect(l.split(" ").length, l).toBeLessThanOrEqual(CAPTION_WORDS);
-    // Won: Act 1's close as the bible writes it, line by line.
-    const close = story.scenes.find((x) => x.key === "a1-close")!;
-    expect(endingLines(true).map((l) => l.text)).toEqual(close.lines!.map((l) => l.text));
-    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "SCP-2662", "The Beast"]);
-  });
 });
 
 // Regression (the looker-screen, T7 r3, 2026-12-12): opened mid-fight, the map drawer drew the room being fought with

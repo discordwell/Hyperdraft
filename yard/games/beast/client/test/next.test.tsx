@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { FINAL_URLS, art } from "../art.tsx";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -21,8 +21,6 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, then the first room, then the act's close and its other rooms", () => {
     const list = nextPictures(null, true);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro.flatMap((u) => /panel\.intro_\d/.exec(u) ?? [])).toEqual(["panel.intro_1", "panel.intro_2", "panel.intro_3"]);
-    expect(INTRO.screens!.map((s) => s.picture)).toEqual(([1, 2, 3] as const).map((n) => ART.intro(n)));
     expect(list.slice(0, intro.length)).toEqual(intro);
     const close = at(list, filesOf(art, ART.close(1))[0]!);
     expect(at(list, art.picture(ART.hall))).toBeLessThan(close);

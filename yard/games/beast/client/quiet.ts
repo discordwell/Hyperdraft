@@ -1,7 +1,7 @@
 // The quiet before a boss (2026-12-23, as asked: "Find your own length"). The Beast films, so what is left of the sound is
 // his camera's own: the tape's hiss and its little motor, in an empty room. It stops dead as the boss's name comes up over
 // the door, and that is how long nothing at all is heard, for each boss his own. The Grey Man has the dark (all-along.ts)
-// and SCP-3125 its light (room-door.ts) instead.
+// instead, and SCP-3125 none: he has gone in to it.
 
 import type { FigureId } from "../../../packages/shell/src/game.ts";
 import { useArrived } from "../../../packages/shell/src/ui/presence.ts";
