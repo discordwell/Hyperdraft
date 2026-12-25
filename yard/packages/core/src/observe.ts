@@ -573,8 +573,11 @@ export type EncounterView = {
   readonly caged?: readonly CagedView[];
   /** Those lying beaten who will get up (engine/down.ts), left to right in the row. Absent when none is. */
   readonly down?: readonly DownView[];
-  /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
+  /**
+   * Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in
+   * particular. `next`: what a room that hurts you will do in your second turn, on your first, which it sits out.
+   */
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly next?: IntentView; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -1513,6 +1516,9 @@ function lastSwingsView(es: EncSim): EncounterView["lastSwings"] {
   const acts = LAST_SWINGS.get(content) ?? new Set(Object.values(content.cases).flatMap((c) => (c.lastBlows === true ? [c.act] : [])));
   LAST_SWINGS.set(content, acts);
   const kase = caseHere(es);
+  // With nobody here or to come there is no swing to speak of: a room's own blow never lands once the case closes.
+  // Regression (played on Hard, 2026-12-25): "a swing that's coming still lands" on the last step of Section Four, under a roof.
+  if (es.enc.enemies.length === 0 && kase.waves.length === 0) return undefined;
   return !acts.has(kase.act) ? undefined : kase.lastBlows === true ? "land" : "stop";
 }
 
@@ -1659,7 +1665,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(bribe === null ? {} : { bribe }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
-  const scene = plan.actors[plan.actors.length - 1]!.intent;
+  const { intent: scene, next: sceneNext } = plan.actors[plan.actors.length - 1]!;
 
   const kase = caseHere(es);
   const open = openBeatIndex(enc.progress.beats);
@@ -1799,7 +1805,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
-    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
+    scene: { name: kase.scene.name, intent: scene, ...(sceneNext === undefined ? {} : { next: sceneNext }), tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
