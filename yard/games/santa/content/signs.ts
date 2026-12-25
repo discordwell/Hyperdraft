@@ -9,6 +9,7 @@ import { WINDOW, type Fight } from "./night.ts";
 
 /** A sign's words: what it is called, with its number, and what it says. */
 export type Sign = { readonly title: string; readonly line: string };
+export const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 
 // ---- the limit -----------------------------------------------------------------------------------------------------------
 

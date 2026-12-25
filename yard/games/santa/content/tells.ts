@@ -8,14 +8,13 @@ import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
 import { lastClock, lastSeen, nameOf, onHisList, stillOut, thingIs, windowSays, windowsLit, type LastSeen } from "./last.ts";
 import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
-import { ASLEEP, atStake, clockIs, halvesOut, homeOf, laterOf, limitIs, outOf, partsShown, paysFor, presentsIn, stands, type Sign } from "./signs.ts";
+import { ASLEEP, atStake, clockIs, halvesOut, homeOf, laterOf, limitIs, outOf, partsShown, paysFor, presentsIn, said, stands } from "./signs.ts";
 import { fullOf, has } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
 /** A foe's sign as the text takes it (views.ts `Mark`): one with the id of a trait stands for it. */
 type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
 
-const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 const all = (names: readonly string[]): string => names.join(", ");
 
 function lastLines(last: LastSeen, gave: readonly string[], name: (card: number) => string): string[] {

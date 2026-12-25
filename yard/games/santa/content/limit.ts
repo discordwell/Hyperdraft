@@ -17,6 +17,7 @@ import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, 
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import * as red from "./red.ts";
 import { WORTH } from "./relics.ts";
+import { roads } from "./roads.ts";
 import { presentsLeft } from "./signs.ts";
 import { tells, told } from "./tells.ts";
 import * as things from "./things.ts";
@@ -180,6 +181,7 @@ export const own: Mechanic<Fight, Night> = {
   },
   hub: {
     ...events,
+    owes: roads,
     menu: (game, run, r, at) => (r === null || (at !== undefined && at.screen !== "board") ? null : deskMenu(game, run, r)) ?? events.menu(game, run, r as never, at),
     apply: (sim, r, payload) => {
       if (!payload.startsWith("desk:")) return { ...r!, ...(events.apply(sim, r as never, payload) as Partial<Night>) };
