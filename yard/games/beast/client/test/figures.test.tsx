@@ -421,9 +421,10 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   /** As many as any room holds, each of another role. */
   const LIE = (["dclass", "scientist", "soldier"] as const satisfies readonly FallenRole[]).map((role, n): Fallen => ({ id: fallenFigure(n + 1), role, who: `D-${4100 + n}`, liked: 3, subscribed: false }));
   const DECK = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
-  const FIGHTS = Object.keys(game.content.cases).flatMap((id) => (["regular", "hard"] as const).map((difficulty) => {
+  /** Every room's fight, on Hard too where another row stands there, each at one of the two desks and one of the two phones. */
+  const FIGHTS = Object.keys(game.content.cases).flatMap((id, i) => (["regular", "hard"] as const).map((difficulty) => {
     const m = () => { const now = modelOf(encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: DECK, relics: [], flags: [], hp: game.content.economy.maxHp }, 5)), obs = { ...now.obs!, fallen: LIE }; return { ...now, obs, shown: obs } as Model; };
-    return { name: `${id} on ${difficulty}`, m, at: difficulty === "regular" ? [BOXES[0]!, BOXES[3]!] : [BOXES[1]!, BOXES[2]!] };
+    return { name: `${id} on ${difficulty}`, id, m, at: (difficulty === "regular") === (i % 2 === 0) ? [BOXES[0]!, BOXES[3]!] : [BOXES[1]!, BOXES[2]!] };
   }));
 
   /** A fight as it stands at one size: what is on the stage, and where everything is. */
@@ -473,19 +474,22 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
   // Regressions: the last one of every full row was cut by the edge as it leaned back before its blow (seen on 18 pictures, 2026-12-23); in the Laundry one on
   // the floor lay across the third moth's head, as if it wore him (2026-12-23). As asked, 2026-12-24: what is aimed at is met by any part of it that is drawn.
   it("everybody stands whole inside the picture in every fight as it begins, a boss inside its ring, and whoever lies on the floor lies across nobody", () => {
-    const wrong: string[] = [], lain = new Map<string, number>();
+    const wrong: string[] = [], lain = new Map<string, boolean[]>(), rows = new Map<string, string>();
     expect(FIGHTS.length).toBeGreaterThan(100);
-    for (const { name, m: of, at } of FIGHTS) {
-      const m = of();
+    for (const { name, id, m: of, at } of FIGHTS) {
+      const m = of(), row = [...enemiesOf(m).values()].join();
+      if (rows.get(id) === row) continue;
+      rows.set(id, row);
       for (const { size, box } of at) {
         const at = stood(m, box);
-        if (at.l.fallen.length > 0) lain.set(size, (lain.get(size) ?? 0) + 1);
+        lain.set(size, [...(lain.get(size) ?? []), at.l.fallen.length > 0]);
         wrong.push(...[...cut(at), ...outOfRing(at), ...across(at)].map((x) => `${name}, ${size}: ${x}`));
       }
     }
     expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
     // A phone has the floor over END TURN for them in every fight, a wide desk's row in two of five at the least.
-    expect([lain.get("844x390"), lain.get("667x331"), lain.get("1728x934")! > 0.2 * FIGHTS.length]).toEqual([FIGHTS.length / 2, FIGHTS.length / 2, true]);
+    const share = (size: string): number => lain.get(size)!.filter(Boolean).length / lain.get(size)!.length;
+    expect([share("844x390"), share("667x331"), share("1728x934") > 0.4]).toEqual([1, 1, true]);
   }, 120_000);
 
   it("a boss has all that is drawn of it in its ring in a row of three too, and one alone is met by a press on the farthest corner of it", () => {

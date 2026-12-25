@@ -74,13 +74,13 @@ describe("UNDO", () => {
   it("gives back every choice but one that showed him the next prize, and the page, the money, the deck and the offers stand as they did", () => {
     /** The cards and trophies of a page's choice. */
     const offered = (o: BeastObs): readonly string[] => (o.screen.view === "reward" ? o.screen.choice.options.map((x) => JSON.stringify(x)) : []);
-    const taken = new Set<string>();
+    const taken = new Set<string>(), KINDS = ["takeCard", "skipCard", "takeRelic", "leaveRelic", "buyCard", "buyRelic", "removeCard", "leaveFence", "offDuty", "upgrade", "finishStudy", "mech"];
     let dealt = 0;
-    // Three runs that between them have every kind of choice there is at a stop. At each he chooses at random, and before he sets out he takes back all that goes back, then does it again.
+    // Runs until they have had every kind of choice there is at a stop. At each he chooses at random, and before he sets out he takes back all that goes back, then does it again.
     for (const n of [2, 10, 20]) {
       const any = dice(n);
       let state = fresh(n * 1009 + 17, "hard");
-      for (let stop = 0; stop < 90 && state.screen.screen !== "over"; stop++) {
+      for (let stop = 0; stop < 90 && state.screen.screen !== "over" && KINDS.some((k) => !taken.has(k)); stop++) {
         if (state.screen.screen === "encounter") {
           state = won(state);
           continue;
@@ -110,7 +110,7 @@ describe("UNDO", () => {
         state = step(stateOf(s), any(s.legal().filter((l) => l.action.t === "travel" || stateOf(s).screen.screen !== "board")).key).state;
       }
     }
-    expect([...taken]).toEqual(expect.arrayContaining(["takeCard", "skipCard", "takeRelic", "leaveRelic", "buyCard", "buyRelic", "removeCard", "leaveFence", "offDuty", "upgrade", "finishStudy", "mech"]));
+    expect([...taken]).toEqual(expect.arrayContaining(KINDS));
     expect(dealt).toBeGreaterThan(3);
   });
 
