@@ -201,6 +201,8 @@ export type TitleFacts = {
   readonly pressed?: string | null;
   /** What a save that cannot be continued says, and how many rows of the menu it takes. */
   readonly note?: { readonly node: ReactNode; readonly rows: number } | null;
+  /** His last runs, once the game has come. */
+  readonly runs?: ReactNode;
 };
 
 /** Whether a run waits to be gone on with. */
@@ -218,9 +220,12 @@ export function usePhoneTitleSize(facts: Pick<TitleFacts, "run" | "note" | "reco
 
 export function TitlePage(props: TitleFacts & { readonly still: boolean; readonly behind: ReactNode }) {
   const size = usePhoneTitleSize(props);
+  // At a desk they lie in the strip under the menu; on a phone, whose menu has no room, over the picture beside it.
+  const phone = useFrameNow()?.form === "phone";
   return (
-    <TitleBackdrop still={props.still} behind={props.behind} size={size}>
+    <TitleBackdrop still={props.still} behind={phone ? <>{props.behind}{props.runs}</> : props.behind} size={size}>
       <TitleMenu {...props} />
+      {!phone && props.runs}
     </TitleBackdrop>
   );
 }

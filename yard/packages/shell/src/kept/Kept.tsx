@@ -30,12 +30,12 @@ import { ScrollMore } from "../ui/ScrollMore.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
 import { fileName, saveFile } from "./file.ts";
-import { KEEP_WORDS } from "./Keep.tsx";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "./story.ts";
 import { logOf, tellKept, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
+import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
 type Room = { readonly w: number; readonly h: number };
 type Page = Store<GameShape>;
@@ -49,13 +49,7 @@ export function runWords(run: KeptRun): { readonly how: string; readonly when: s
   return { how: `${RESULT[run.result]}${on === undefined ? "" : ` on ${DIFFICULTY_NAME[on]}`}`, when: whenOf(run.endedAt ?? run.startedAt) };
 }
 
-const DELETE = { ask: { title: "Delete", line: "Take this run out of this browser. It asks once more." }, sure: { title: "Delete this run?", line: "It is gone for good." } } as const;
 const CLOSE = { title: "Close", line: "Back to the page under this one." } as const;
-const COMING = "Reading the run";
-const OLD = "The game has changed since. How this run went, step by step, can't be told any more.";
-const NO_LINES = "This browser had no room for the steps of this run. Only how it ended is known.";
-const PART = "The game has changed since. This run can be told only as far as this.";
-
 
 export function KeptRunPage(props: { readonly runId: string; readonly room: Room; readonly phone: boolean }) {
   const store = useShell(), { shelf } = store;
@@ -75,13 +69,13 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const act = picked ?? (run.result === "lost" ? acts.at(-1) : acts[0]) ?? "deck";
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
-  const note = told === undefined ? null : told === null ? NO_LINES : told.from === "summed" ? OLD : told.story.whole ? null : PART;
+  const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
       {told === undefined ? (
         <div role="status" style={{ margin: "auto" }}>
-          <Looking>{COMING}</Looking>
+          <Looking>{TOLD_WORDS.coming}</Looking>
         </div>
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
@@ -132,7 +126,7 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
           {phone ? "SAVE" : "SAVE AS A FILE"}
         </TipButton>
       )}
-      <TipButton words={asked === null ? DELETE.ask : DELETE.sure} data-control="kept-delete" data-asking={asked === null ? undefined : ""} style={control} onClick={remove} onBlur={() => ask(null)}>
+      <TipButton words={asked === null ? DELETE_WORDS.ask : DELETE_WORDS.sure} data-control="kept-delete" data-asking={asked === null ? undefined : ""} style={control} onClick={remove} onBlur={() => ask(null)}>
         {/* Both words have their room, so the button that asks stands where the press was. */}
         <span style={{ display: "grid" }}>
           {["DELETE", "SURE?"].map((word, i) => (

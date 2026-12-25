@@ -41,6 +41,11 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
 A game with an observation of its own has its fights there and no offers.
 
+**A client of a game's own** (Harrow's, `packages/client`) has the same shelf, story and file and draws them itself:
+`src/shared/session/kept.ts` gives the shell's `Keeps` (the shelf, and what a run is told by), `src/run/kept/` is the button, the row
+and the page. Its run travels on no map of stops, so it says of a stop itself where it is, on which day, and what else was to be had
+that day (`Told.stop` in `src/kept/tell.ts`); it begins a run from more than its seed (`Told.begins`).
+
 **A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
 measures of its own, and one game's rule for a drawer at the side stretched it.
 
