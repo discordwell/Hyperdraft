@@ -155,6 +155,8 @@ test("a press made as the pointer comes picks up the card it is on, with none up
   }
   // Each again while another is up, for which the others stand aside or behind it.
   for (const uid of can) {
+    // In a hand with one card to play it is that one which is up, and a press puts it back.
+    if ((await up(page)) === uid) continue;
     await leaves(page);
     const at = await seen(page, uid);
     if (at === null) continue;

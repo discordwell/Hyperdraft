@@ -12,7 +12,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { stageReach } from "../../stage/reach.ts";
+import type { Snapshot } from "../../shared/app/store.ts";
+import { ownStage } from "../../../../shell/src/cinema/available.ts";
+import { stageReach, stageStands } from "../../stage/reach.ts";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, NoteSizes, OFFERED, PRESSES, RULE, SIGNS, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
@@ -59,6 +61,18 @@ type Placed = { /** The thing's own box, and the note's size, as it was put ther
 const same = (a: Placed, b: Placed) =>
   a.n.id === b.n.id && a.el === b.el && [a.note.x - b.note.x, a.note.y - b.note.y, a.note.w - b.note.w, a.from.x - b.from.x, a.from.y - b.from.y, a.to.x - b.to.x, a.to.y - b.to.y].every((d) => Math.abs(d) < 0.5);
 
+/** Whether the page is free for a note. `people`: a fight's stand there, or no stage of ours draws them. */
+export function free(snap: Snapshot, people: boolean): boolean {
+  // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
+  // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
+  if (snap.seam !== null || snap.cutscene !== null) return false;
+  // Nor before a fight's people stand there. Regression (a stranger with a phone, 2026-12-24): the kit's note came up in the
+  // middle of the last case's empty stage, before its arrow.
+  if (snap.screen === "encounter" && !people) return false;
+  // Nor over the case's name, nor while Augie says the run's hook (encounter/hook.ts): one line over the picture at a time.
+  return snap.mode === "run" && snap.prologue === null && snap.caseName === null && !snap.hook && snap.drawer === null;
+}
+
 export function Margin() {
   const store = useStore();
   const snap = useSnap();
@@ -69,11 +83,9 @@ export function Margin() {
   // A note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
   const [sizes] = useState(() => new NoteSizes());
-  // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
-  // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
-  const away = snap.seam !== null || snap.cutscene !== null;
-  // Nor over the case's name, nor while Augie says the run's hook (encounter/hook.ts): one line over the picture at a time.
-  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.hook || snap.drawer !== null || !notesWanted();
+  const people = stageStands(store);
+  useEffect(() => people.heard(() => look((k) => k + 1)), [people]);
+  const off = !free(snap, !ownStage() || people.get()) || !notesWanted();
   useLayoutEffect(() => {
     if (off) {
       setPlaced(null);

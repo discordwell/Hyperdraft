@@ -155,14 +155,24 @@ export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor):
   return a.unknown ? 1 : move === null ? 0 : intentChips(move, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
 }
 
-/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip. */
-export function rowsAt(m: EncounterModel): Rect[] {
+/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip.
+ *
+ * `file`: the case's file as it is drawn. A big head's row that it hangs over goes beside the head (IntentChips.tsx
+ * `placeRow`), and that place is given too. Regression (seen on a phone, 2026-12-24): at Box Forty-One the first digger's
+ * stood there, on the rule's "Nine".
+ */
+export function rowsAt(m: EncounterModel, file?: Rect): Rect[] {
   const u = m.layout.u;
-  return m.layout.chips.map((c, i) => {
-    const e = m.enc.enemies[i], one = chipBox(c, u);
+  return m.layout.chips.flatMap((slot, i) => {
+    const e = m.enc.enemies[i];
     const n = e?.intent === null || e === undefined ? 1 : intentChips(e.intent, { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
-    const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
-    return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
+    const at = (c: ChipSlot): Rect => {
+      const one = chipBox(c, u);
+      const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
+      return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
+    };
+    const over = at(slot);
+    return slot.beside !== undefined && file !== undefined && overlaps(file, over) ? [over, at(slot.beside)] : [over];
   });
 }
 

@@ -68,7 +68,7 @@ export type Trait =
   /** `by`: the ones it lies behind, and how many of them there were. */
   | { readonly is: "caged"; readonly by: EnemyId; readonly n: number; readonly name: string }
   /** `apart`: of several alike who come together, each is one move further in than the one before it. */
-  | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string; /** What stands beside it from the start, in a few words. */ readonly line: string; readonly apart?: true };
+  | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string; readonly apart?: true };
 
 /**
  * What a room does to the foes in it, under `mech.foes` of the fight: the Flame each comes with while the lantern is
@@ -186,7 +186,7 @@ export function traitDef(t: Trait, foe: string): TraitDef {
 
 /** One mark on a foe's plate: its name, its number where it counts something, and its rule. */
 /** `adds`: what one more hit adds, where that is the number to know and what has come of it stands in its blow. */
-export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string; readonly adds?: number; readonly or?: Or; /** A few words that stand beside the foe itself, for a rule that decides the fight. */ readonly line?: string };
+export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string; readonly adds?: number; readonly or?: Or };
 /** The move a foe would make instead of the one it shows: were your last card an attack, or were it none. */
 export type Or = { readonly last: "attack" | "other"; readonly move: IntentView };
 /** `locked`: the cards of the hand that are locked now; `opens`: how many more cards open them. */
@@ -457,12 +457,8 @@ function nextWords(es: EncSim, s: Fight): string | null {
   return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} at once, and only Bleeding hurts ${many ? "them" : "it"} until your next hand.${opening(es, s, next!)}`;
 }
 
-/** Who comes after the shape of a keeper that stands alone, in a few words beside it. */
-function nextLine(es: EncSim, s: Fight): { readonly line?: string } {
-  if (es.enc.enemies.length !== 1 || es.game.content.cases[es.enc.caseId]?.tier !== "boss") return {};
-  const [id] = rises(s.next[0]!, light(es, s) > 0);
-  return id === undefined ? {} : { line: `${nameOf(es, id)} comes next` };
-}
+/** How many foes are still to come: the number by the sign that says some do. */
+const stillToCome = (es: EncSim, s: Fight, waves: readonly Rise[]): number => waves.reduce((n, r) => n + rises(r, light(es, s) > 0).length, 0);
 
 /**
  * The rules of those who come and can be struck at once: a test player threw Fireflies at an Urchin just in and paid for
@@ -592,11 +588,11 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return whole === undefined ? [] : mark(t, null, `${says(t)} ${whole.intent!.hesitate ? "It makes no move." : `It uses ${moveText(at, whole, whole.intent!.action)}.`}`);
       }
       case "splits":
-        return mark(t, Math.floor(e.maxHp / 2)).map((m) => ({ ...m, line: `Splits at ${m.n} and loses its move` }));
+        return mark(t, Math.floor(e.maxHp / 2));
       case "shoal":
         return mark(t, t.n * others(es, e).length);
       case "returns":
-        return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!, t.apart)).map((m) => ({ ...m, line: t.line }));
+        return mark(t, stillToCome(es, s, t.then), traitDef(t, "").says + opening(es, s, t.then[0]!, t.apart));
       case "swallows": {
         const down = heldBy(es, e.uid), left = Math.max(0, e.hp - Math.max(0, mine.n));
         return [...mark(t, left), ...(down.length === 0 ? [] : [{ id: "belly", title: "In its belly", n: down.length, says: `${down.map((c) => cardName(es, c)).join(", ")}. It hits ${t.hits * down.length} harder for them. They come up once it has lost ${left} more health.` }])];
@@ -658,7 +654,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   if (shown?.effect.some((op) => op.op === "attack" && op.flags?.includes(PLANKS)) === true)
     marks.push({ id: "planks", title: shown.name, n: Math.floor((asItActs(es, e).enc.enemies.find((x) => x.uid === e.uid)?.block ?? e.block) / 2), says: "Hits 1 harder for every 2 Block it has." });
   const then = nextWords(es, s);
-  if (then !== null) marks.push({ id: "next", title: "More to come", n: null, says: then, ...nextLine(es, s) });
+  if (then !== null) marks.push({ id: "next", title: "More to come", n: stillToCome(es, s, s.next), says: then });
   if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: risingWords }, ...marks];
   return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
 }

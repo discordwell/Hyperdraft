@@ -27,6 +27,8 @@ Today a room has one `line`, and whatever it has to say stands in it, so some li
 - `observe` may give a `more` in place of the case's own, as it may give a `line`.
 - Test: a room with `more` shows `line` alone on the slip, and both when its sign is pointed at.
 
+**Built** on 2026-12-25: `says([line, more], …)` in `dsl.ts`, and `wholeRule` wherever both are said.
+
 Paths below are inside `yard/`. "Printed" is the number in the fight's file, which Regular shows. On Hard `packages/content-noir/src/level.ts` raises it.
 
 ## 1. Down Number Nine
@@ -71,6 +73,13 @@ It stands in the place of the man a turn and of the cage's flat 4. With everybod
 **Measured.** Fourteen boards, the quick player, Hard: 18.8 health and 2.9 turns before, 20.8 and 2.6 after; two fell before and three after. On another sixteen boards 12.6 and 14.4, and 2.2 men home in a won fight where it was 1.4. The strongest on four boards: 14.8 and one fell before, 5.3 and none after, every time on turn 2. On these he makes the rule pay, so do not count on it to make the run harder; the number below is the first to raise.
 
 **The next number.** Dig at 22 on Hard: `deep_shift: { hit: 1.8 }` in `MEN`. That one has not been counted; at 24 the fourteen boards lost 26.4 a fight and three fell. He stands at Sluice Gate Nine too, so that fight is counted with it. More health for him is no answer: at 22 with a third more health the room took 30.3 and four fell.
+
+**Built** on 2026-12-25, with Dig at 22 on Hard from the start. Two things are otherwise than above.
+
+- The last wave, and whoever stands up again, come after the enemies' turn, where `foes.came` is not told. So the cage's size is set as your turn starts, too.
+- `MEN.deep_shift` reaches The Long Drift as well: two of its men are Deep Shift.
+
+Counted with the quick player on Hard, before and after. Sluice Gate Nine, 14 fights: 17.8 health in 4.9 turns and five fell; 19.5 in 5.2 and four. The Long Drift, 8 fights: 14.1 and 18.6 in five turns, and nobody fell. The room itself, 14 fights: 18.8 health in 2.9 turns and two fell; 25.4 in 2.7 and three. The strongest on four boards: 18.8 in 2.5 turns and one fell.
 
 ## 2. Yes or No, Mr. Sloane
 
@@ -163,6 +172,14 @@ Today the Torpedoes lengthen the speech too. From now on only those who clap do.
 **Measured.** The quick player, Hard. Ten boards of careful runs: 13.0 health, 4.8 turns and two fell before; with 7 for each who claps 11.8, 4.3 and none, with 10 for each 12.2, 4.5 and none. Ten boards of a person's habits, 9 for each: 6.5 in 4.9 turns and one fell before, 7.3 in 4.5 and one after. The strongest on five boards, 9 for each: 11.6 before and 15.0 after, and the same two fell, which had walked in with 16 and 13 health. The case ended on turn 4 each time, where it had taken 4 to 6. A deck that hits everybody lost 7 before and 41 after, and was never beaten: it is the deck the room asks something of.
 
 **The next numbers.** Down: 5 for each who claps, then 273 health on Hard. Up: his ribbon and his strikes, not his health. With 363 health he took 14 to 17 and the fight went to turn 5 and 6, which is too long.
+
+**Built** on 2026-12-25. Three things are otherwise than above.
+
+- The crowd turns from what the step does as it fills (`{ op: "mech", id: "case", ev: "turns", n }`, 40, and 50 in `hardOnFill`), and not from `stepFilled`. So the step's tab, its words and the wiki say it.
+- Each who turns acts in a block of his own, and the log's block says whose it is (core `EventBlock.actor`). So the page shows him do it out of his turn.
+- Hale stands at 301 on Hard, for his health is rounded up. His hint in the wiki says "for 40, or 50 on Hard", since it has to be true on both.
+
+Counted again with the quick player on Hard, 9 for each: ten boards of careful runs 13.0 health in 4.8 turns and two fell; 11.6 in 4.4 and none. Ten of a person's habits 6.5 in 4.9 and one fell; 7.3 in 4.5 and one.
 
 ## 4. The last man in Every Death in Harrow and The Quiet House
 

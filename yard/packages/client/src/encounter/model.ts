@@ -19,6 +19,7 @@ import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
+import { photoOnPhone } from "../shared/ui/photo.ts";
 import { artManifest, newcomer, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
@@ -29,6 +30,8 @@ import { payLines } from "./pays.ts";
 import { ruleWords } from "./RuleSign.tsx";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
+import type { Telling } from "./telling.tsx";
+import { tellerWords, tellingOf } from "./telling.tsx";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -88,6 +91,8 @@ export type EncounterModel = {
   readonly idle?: ReadonlySet<number>;
   /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */
   readonly laid?: readonly LaidCard[];
+  /** What a run told by somebody else says before its first card (telling.tsx); null in any other fight. */
+  readonly telling: Telling | null;
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
   readonly kindOf: (uid: number) => string | null;
@@ -206,7 +211,11 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const row = rowOf(pv);
   const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
   const room = enc.mech?.["case"] as CaseView | undefined;
-  const says = room?.says?.line;
+  const telling = tellingOf(obs.run);
+  // One of the two lies out at a time.
+  // Both lie on the one slip, one after the other: there is room for the longer.
+  const [rule, tells] = [room?.says === undefined ? "" : ruleWords(room, room.says.line), telling === null ? "" : tellerWords(telling.line)];
+  const says = rule.length < tells.length ? tells : rule;
   const { near, tune } = (room?.now ?? {}) as { readonly near?: number; readonly tune?: string };
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
@@ -221,8 +230,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     floor: Math.max(0, ...row.map((e) => snap.knownEnemies.get(e.uid)?.floor ?? 0)),
     kit: obs.run.kit !== undefined,
     purse: room?.sale?.pays === "gold",
+    photo: photoOnPhone(obs.run) === "beside",
     pays: payLines(enc),
-    ...(says === undefined || enc.turn > 1 ? {} : { says: ruleWords(room, says), text: snap.settings.text }),
+    ...(says === "" || enc.turn > 1 ? {} : { says, text: snap.settings.text }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
@@ -243,6 +253,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     enc,
     pv,
     act: obs.run.act,
+    telling,
     layout,
     lying,
     faceOf,

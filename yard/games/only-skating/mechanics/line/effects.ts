@@ -13,7 +13,7 @@ import { SCREEN_SEED, addBlock, andList, beginModuleChoice, capitalize, cardId, 
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
-import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
+import type { ActKey, BarRead, Clause, CountKey, Do, Gives, Idle, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, countFlips, holds, ridesOf, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
@@ -819,7 +819,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says);
       return true;
     },
-    say: (n) => `it fixes the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
+    say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
     worth: (n, p) => 50 * n * p.coin,
     terms: [],
     reads: ["trick"],
@@ -1020,12 +1020,14 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
 };
 
 /** The condition of a card that asks for the golden hand: what the next one asks for stands after it, in her hand (cardop.ts `readerNow`). */
-export const HAND_COMES = "if the golden hand comes";
+export const HAND_COMES = "if it's your longest line yet";
+/** The last trick of a turn that an `early` clause still answers. */
+export const EARLY = 9;
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
 export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (s: LineState, by: By, brings: Brings) => boolean; readonly often: number; /** It is said before the moment: "once a fight as you wipe out, ...". */ readonly first?: true }>> = {
   untouched: { said: "if no hit got through last turn, ", so: (s) => !s.scratched, often: 0.6 },
   // What gives cards and energy for tricks played has an end, or a small deck plays its turn for ever.
-  early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= 9, often: 1 },
+  early: { said: "up to the ninth, ", so: (s) => s.tricksThisTurn <= EARLY, often: 1 },
   hand: { said: `${HAND_COMES}, `, so: (_s, _by, brings) => brings.hand === true, often: 0.1 },
   once: { said: "once a fight ", so: (s, by) => s.learned?.includes(by as number) !== true, often: 1, first: true },
 };
@@ -1116,7 +1118,7 @@ export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; r
   return null;
 }
 /** That number, for the card that is asked about while it is played on a copy (`countedAs`). */
-let asked: { readonly by: CardUid; n: number | null } | null = null;
+let asked: { readonly by: CardUid; n: number | null; /** Its clauses that did something as it was played, by their place in its words. */ readonly did: Set<number> } | null = null;
 function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
   const first = asked === null || asked.n !== null ? null : countsFirst(clauses);
   if (first === null || first.c !== c) return;
@@ -1126,14 +1128,40 @@ function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): vo
 }
 /** What a card's words count to as `play` plays it, all that comes before its own clause done by then: 0 where that clause does not happen. */
 export function countedAs(by: CardUid, play: () => void): number {
-  const before = asked, now = { by, n: null as number | null };
+  return askedOf(by, play).n ?? 0;
+}
+function askedOf(by: CardUid, play: () => void): NonNullable<typeof asked> {
+  const before = asked, now = { by, n: null as number | null, did: new Set<number>() };
   asked = now;
   try {
     play();
   } finally {
     asked = before;
   }
-  return now.n ?? 0;
+  return now;
+}
+/**
+ * What of a card's words would not happen, were it played now (`play`, on a copy): each sentence, and why. A price she can't pay, a trick
+ * before it that isn't there, a hit that got through last turn, a thing it does once a fight and has done.
+ * Regression (2026-12-24, somebody new to it): High Five lay in the line for turns, and nothing said that what it promises stays away.
+ */
+export function idleIn(es: EncSim, s: LineState, by: CardUid, play: () => void): readonly Idle[] {
+  const all = clausesOf(es, by), asks = (c: Clause): boolean => c.on === "play" && (c.if !== undefined || c.spend !== undefined || readsBefore(c));
+  const did = all.some(asks) ? askedOf(by, play).did : null;
+  return all.flatMap((c, i): readonly Idle[] => {
+    const says = clauseWords(c, false), acts = c.do.map((d) => d.act);
+    if (c.do.some((d) => d.act === "deathGrip")) return s.deathGrip.spent ? [{ says, acts, why: "You have fallen off in this fight already." }] : [];
+    if (c.if === "once") return IFS.once.so(s, by, {}) ? [] : [{ says, acts, why: "It has done that in this fight." }];
+    return !asks(c) || did?.has(i) === true ? [] : [{ says, acts, why: whyIdle(s, c) }];
+  });
+}
+function whyIdle(s: LineState, c: Clause): string {
+  if (c.if === "untouched" && s.scratched) return "A hit got through last turn.";
+  if (readsBefore(c) && !s.cards.some((x) => !x.plain)) return "There is no trick before it.";
+  if (c.do.some((d) => d.per === "styles")) return "You have no Style in play.";
+  if (c.spend === undefined) return "";
+  const least = c.spend === "all" ? Math.max(1, ...c.do.map((d) => d.every ?? 1)) : c.spend;
+  return c.purse === "hand" ? "There is no other card in your hand." : `It takes ${least} ${purseOf(c).none}.`;
 }
 
 function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
@@ -1162,6 +1190,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
+    if (did > 0 && on === "play" && asked?.by === by) asked.did.add(clauses.indexOf(c));
     if (did > 0) heard(es, by, c, mine === null, did);
     if (did > 0) partDid(es, "best_trick_medal", medal);
   }

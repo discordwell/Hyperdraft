@@ -274,9 +274,11 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
+  // One who lies beaten has his plate in the row too. Regression (a phone at 667 by 375, 2026-12-24): a deputy's face and the
+  // turns till he stands lay over two of Rooke's marks and their numbers.
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
-  const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
+  const room = Math.max(40, marksRoom([...layout.enemyPlates, ...m.lying.map((d) => d.plate)], layout.backdrop.w, u) - beside);
   const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} {...(laid?.open === true ? { extra: <LaidSign laid={laid} u={u} reduced={props.reduced} />, extras: `${laid.toGo}>${laid.then?.toGo ?? ""}` } : {})} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
