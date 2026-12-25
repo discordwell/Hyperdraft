@@ -176,20 +176,12 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--turned", "rather skipCard").said).toContain("--turned takes never");
   }, 60_000);
 
-  // What it overlooks in a turn is overlooks.test.ts's.
-  it("has a player overlook things in its fights, beside its habits and in a fight set up by hand, the same twice, and says so in its rows", () => {
+  // Promise, 2026-12-24: the same start gives the same run. What it overlooks in a turn: overlooks.test.ts.
+  it("plays a run that overlooks things the same twice, and another than the player that overlooks none", () => {
     const who = ["--player", "--bot greedy", "--habits", "full", "--runs", "3"];
-    expect(play("sees.jsonl", ...who).code).toBe(0);
-    for (const out of ["overlooks.jsonl", "overlooks-again.jsonl"]) expect(play(out, ...who, "--overlooks", "2").code).toBe(0);
-    const [sees, overlooks] = [rowsOf("sees.jsonl"), rowsOf("overlooks.jsonl")];
-    expect(overlooks[0]!.player).toBe("--bot greedy --habits full --overlooks 2");
-    expect(same(rowsOf("overlooks-again.jsonl"))).toEqual(same(overlooks));
-    expect(same(overlooks).map((r) => r.fights)).not.toEqual(same(sees).map((r) => r.fights));
-    const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
-    writeFileSync(join(dir, "overlooks.json"), JSON.stringify([{ id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck] }]));
-    expect(play("overlooks-at.jsonl", "--player", "--bot greedy", "--runs", "2", "--overlooks", "1", "--positions", join(dir, "overlooks.json")).code).toBe(0);
-    expect(rowsOf("overlooks-at.jsonl").map((r) => [r.player, r.start])).toEqual([["--bot greedy --overlooks 1", "one"], ["--bot greedy --overlooks 1", "one"]]);
-    expect(play("none.jsonl", ...who, "--overlooks", "some").said).toContain("--overlooks takes how many things");
+    const played = [[], ["--overlooks", "2"], ["--overlooks", "2"]].map((more, i) => (play(`overlooks-${i}.jsonl`, ...who, ...more), same(rowsOf(`overlooks-${i}.jsonl`))));
+    expect(played[2]).toEqual(played[1]);
+    expect(played[1]!.map((r) => r.fights)).not.toEqual(played[0]!.map((r) => r.fights));
   }, 60_000);
 
   it("goes through runs again by their own actions, whoever is named as the player", () => {

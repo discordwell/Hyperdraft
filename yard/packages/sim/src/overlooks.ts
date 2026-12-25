@@ -52,7 +52,7 @@ export function overlooksOf(said: string): number | null {
 const buttonOf = (key: string): string => /^act:\S+(?: \w+)?/.exec(key)?.[0] ?? key;
 
 /** The things in front of a player on a screen of a fight, each once. */
-export function inFront({ screen, legal }: Observation): readonly Thing[] {
+function inFront({ screen, legal }: Observation): readonly Thing[] {
   if (screen.view !== "encounter") return [];
   const buttons = new Set(legal.flatMap(({ action }) => (action.t === "mech" ? [buttonOf(buttonKey(action))] : [])));
   const moves = new Map<string, Thing>();
