@@ -44,12 +44,27 @@ function roll(below: number, ...of: readonly number[]): number {
 const plays = (d: FightDoor<S>, keys: readonly Key[]): Key[] => keys.filter((k) => !d.ends(k));
 const one = <T>(of: readonly T[], ...by: readonly number[]): T | undefined => (of.length === 0 ? undefined : of[roll(of.length, ...by)]);
 
+/** Where a turn's end can be made longer (`longer`), how often one is. */
+const LONGER = 4;
+
+/** An end of the turn from among those that may be made: one of `ends`, made longer a few times where the game has longer ones. */
+function anEnd(s: S, ends: readonly Key[], by: number): Key | undefined {
+  let key = one(ends, by);
+  for (let i = 0; i < LONGER && key !== undefined && door.longer !== undefined; i++) {
+    const more = one(door.longer(s, key), by, i);
+    if (more === undefined) break;
+    key = more;
+  }
+  return key;
+}
+const endsAmong = (keys: readonly Key[]): Key[] => keys.filter((k) => door.ends(k));
+
 /** The turn's end from here: a choice that stands open is answered first. */
 function endOf(s: S, by: number): { readonly s: S; readonly key: Key } | null {
   let at = s;
   for (let i = 0; i < 12 && door.over(at) === null; i++) {
     const keys = door.legal(at);
-    const end = one(keys.filter((k) => door.ends(k)), by, i, 1);
+    const end = anEnd(at, endsAmong(keys), by + i);
     if (end !== undefined) return { s: at, key: end };
     const key = one(keys, by, i, 2);
     if (key === undefined) return null;
@@ -157,7 +172,7 @@ function round(n: number, keep: boolean): void {
     const cards = deals.flatMap((s, i) => ((key) => (key === undefined ? [] : [{ s, key }]))(one(plays(door, keys[i]!), n, i)));
     const [c, after] = timed(() => cards.map((x) => door.play(x.s, x.key)));
     put("play", c, cards.length);
-    const ends = deals.flatMap((s, i) => ((key) => (key === undefined ? [] : [{ s, key }]))(one(keys[i]!.filter((k) => door.ends(k)), n, i)));
+    const ends = deals.flatMap((s, i) => ((key) => (key === undefined ? [] : [{ s, key }]))(anEnd(s, endsAmong(keys[i]!), n * 31 + i)));
     const [e] = timed(() => ends.map((x) => door.play(x.s, x.key)));
     put("end of turn", e, ends.length);
     const [a] = timed(() => after.map((s) => door.alike(s)));
@@ -176,7 +191,7 @@ for (let n = 0; n < ROUNDS; n++) round(n, true);
 
 const at = (xs: readonly number[], share: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(share * xs.length))]!;
 const say = (n: number): string => (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n.toFixed(0));
-const spread = (xs: readonly number[]): string => `${say(at(xs, 0.5)).padStart(6)}  (${say(at(xs, 0.1))} to ${say(at(xs, 0.9))})`;
+const spread = (xs: readonly number[]): string => xs.length === 0 ? "  none" : `${say(at(xs, 0.5)).padStart(6)}  (${say(at(xs, 0.1))} to ${say(at(xs, 0.9))})`;
 console.log(`${ROUNDS} rounds after ${warm} to warm up; CPU microseconds each, the middle round (a tenth from either end):`);
 if (ONLY !== "turns") for (const name of NAMES) console.log(`  ${name.padEnd(12)} ${spread(each[name])}`);
 console.log(`whole next turns a second: ${spread(turnsEach)}, each ${(steps / (ROUNDS * kept.length)).toFixed(1)} keys played`);

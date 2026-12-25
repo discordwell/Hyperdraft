@@ -3,7 +3,7 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, EncSim, Game, GameState } from "@yard/core";
-import { cardUid, clearLine, cloneState, createLog, dealBeside, encSim, endTurn, enemyUid, finishEndedEncounters, legalAction, legalActions, newRun, observe, passRowScenes, publicSample, seed, settle, step, stepKey, uncompared } from "@yard/core";
+import { cardUid, clearLine, cloneState, createLog, dealBeside, encSim, endTurn, enemyUid, finishEndedEncounters, legalAction, legalActions, newRun, observe, passRowScenes, payloadsOf, publicSample, seed, settle, step, stepKey, uncompared } from "@yard/core";
 import type { Bot } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
 import type { FightDoor, Key, Over } from "../fight-door.ts";
@@ -48,6 +48,9 @@ function make(game: Game, state: GameState, action: Action): void {
   dealBeside(game, state.run);
 }
 
+const longer = (game: Game, s: GameState, end: Key): readonly Key[] =>
+  s.screen.screen !== "encounter" ? [] : uncompared(() => payloadsOf(game).search.grow!(fightOf(game, s), end.slice(END.length))).map((payload) => END + payload);
+
 export function coreDoor(game: Game, id: string): FightDoor<GameState> {
   const legal = (s: GameState): readonly Key[] => (s.screen.screen !== "encounter" ? [] : uncompared(() => legalActions(game, s)).map((l) => l.key));
   const over = (s: GameState): Over => {
@@ -59,6 +62,7 @@ export function coreDoor(game: Game, id: string): FightDoor<GameState> {
     game: id,
     might: (s, n) => publicSample(game, s, seed(n >>> 0)),
     legal,
+    ...(payloadsOf(game).search.grow === undefined ? {} : { longer: (s: GameState, end: Key) => longer(game, s, end) }),
     play: (s, key) => {
       const next = cloneState(s, game);
       uncompared(() => make(game, next, actionOf(key)));

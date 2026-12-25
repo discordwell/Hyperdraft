@@ -49,6 +49,11 @@ export type FightDoor<S> = {
   might(s: S, n: number): S;
   /** What may be done now, the turn's end among it; none when the fight is over. In the page's order. */
   legal(s: S): readonly Key[];
+  /**
+   * The ends of the turn one step longer than this one, where `legal` lists only the short ones: Delve!'s turn is the row of
+   * cards laid as it ends, and there are thousands of rows. `play` takes every one. Absent: `legal` has them all.
+   */
+  longer?(s: S, end: Key): readonly Key[];
   /** The position after it. `s` stays as it was. A turn's end plays the foes' turn and gives the next one's hand. */
   play(s: S, key: Key): S;
   /** Whether this key ends the turn. */
