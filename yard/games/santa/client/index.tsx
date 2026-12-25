@@ -24,6 +24,7 @@ import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
 import { heardIn } from "./music/heard.ts";
+import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
@@ -97,6 +98,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   frames,
   facts,
   audio,
+  numbers,
   hooks: null,
 };
 

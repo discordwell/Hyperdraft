@@ -3,7 +3,7 @@
 // colours by name, so that the skin can draw a cost with it.
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 const LIMIT = 10, WINDOW = 3;
 const c = (name: string): string => `var(--game-${name})`;
@@ -27,10 +27,13 @@ function Pane({ is, h, late }: { readonly is: Lit; readonly h: number; readonly 
  * alone names it by `label`.
  */
 export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, style }: { readonly left: number; readonly of?: number; readonly h?: number; readonly cost?: number; readonly label?: string; readonly style?: CSSProperties }) {
-  const was = useRef(left), before = was.current;
-  useEffect(() => void (was.current = left), [left]);
+  // What stood before the last change, for as long as nothing else changes: a delay that changed under a light just lit put it out again.
+  const was = useRef({ left, before: left });
+  if (was.current.left !== left) was.current = { left, before: was.current.left };
+  const { before } = was.current;
   const n = Math.max(of, left), gap = Math.max(2, Math.round(h / 5)), pad = Math.max(2, Math.round(h / 6));
-  const late = (i: number): number => (left > before ? Math.max(0, i - before) * 55 : Math.max(0, before - 1 - i) * 60);
+  // As they are heard (music/heard.ts `lights`).
+  const late = (i: number): number => (left > before ? Math.max(0, i - before) * 38 : Math.max(0, before - 1 - i) * 62);
   return (
     <span {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })} style={{ display: "inline-flex", gap, padding: pad, background: c("ink"), ...style }}>
       {Array.from({ length: n }, (_, i) => <Pane key={i} h={h} late={late(i)} is={i >= left ? "off" : i >= left - cost ? "going" : "on"} />)}

@@ -37,8 +37,8 @@ export type Layout = {
   readonly limit: { readonly x: number; readonly y: number; readonly h: number };
   /** The open sack: its left side, its foot and its width. */
   readonly sack: { readonly x: number; readonly foot: number; readonly w: number };
-  /** Where a present that is taken up is held. */
-  readonly held: Point;
+  /** Where a present that is taken up is held, and how wide it is there. */
+  readonly held: Point & { readonly w: number };
   /** How wide the column of UNDO and END TURN is, and how high a pile's button. */
   readonly end: number;
   readonly pile: number;
@@ -91,7 +91,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     figures: [hero, ...standing(enemies, { from: heroX + D.reach, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
-    held: phone ? { x: heroX + 34, y: win.y + 6 } : { x: heroX + 50, y: win.y + 80 },
+    held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
     end: D.right - (phone ? 18 : 40),
     pile: D.pile,
     signs: D.signs,
