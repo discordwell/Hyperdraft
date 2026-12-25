@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { actionId, addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
+import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -255,7 +255,7 @@ it.each([["about to make it", false], ["who had lost it", true]])("a save whose 
   drive(es);
   const old = { ...cloneState(es.state), contentHash: "an-earlier-build" }, was = es.enc.enemies[0]!.intent!;
   if (old.screen.screen !== "encounter") throw new Error("no fight");
-  old.screen.enc.enemies[0]!.intent = { action: actionId("gone"), hesitate };
+  old.screen.enc.enemies[0]!.intent = { action: "gone" as typeof was.action, hesitate };
   const on = continueRetired({ ...game, anyBuild: true }, old);
   expect(on?.screen.screen === "encounter" && on.screen.enc.enemies[0]!.intent).toEqual({ ...was, hesitate });
 });
