@@ -8,7 +8,6 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { HOLDS_MS } from "../../src/app/newest.ts";
 import type { Difficulty } from "../../src/game.ts";
 
 /** What stands on a title and nowhere else: the first press on the way to a run (src/app/starts.ts). */
@@ -24,13 +23,15 @@ const NEWER = "bbbbbbbb";
 type Site = {
   /** The build that stands at the page's address. */
   live: "older" | "newer";
+  /** How often a page has asked which build that is. */
+  asks: number;
   /** Scripts wait for this. */
   held?: Promise<void>;
 };
 
 /** Opens the older build, and gives what stands there from then on. */
 async function opened(page: Page): Promise<Site> {
-  const site: Site = { live: "older" };
+  const site: Site = { live: "older", asks: 0 };
   const script = /<(?:script type="module"[^>]* src|link [^>]*data-early-script href)="\.\/([^"]+)"/.exec(await (await page.request.get("index.html")).text())![1]!;
   const name = script.replace("assets/", ""), was = (text: string): string => text.replaceAll(name, `was-${name}`);
   await page.route(/\/index\.html$/, async (r) => {
@@ -45,23 +46,20 @@ async function opened(page: Page): Promise<Site> {
     await site.held;
     await r.continue();
   });
-  let asks = 0;
   await page.route("**/build.json", async (r) => {
-    asks++;
     await r.fulfill({ json: site.live === "older" ? { commit: OLDER, page: `older/was-${name}` } : { commit: NEWER, page: script } });
+    site.asks++;
   });
   await page.goto("index.html");
   await expect(page.locator(TITLE).first()).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(OLDER));
   // It asks again as it is shown. On a slow machine the test's newer build was up by then, and the title went for it under the first press.
   const quiet = async (): Promise<boolean> => {
-    const was = asks;
+    const was = site.asks;
     await page.waitForTimeout(1500);
-    return was === asks;
+    return was === site.asks;
   };
   await expect.poll(quiet, { timeout: 20_000 }).toBe(true);
-  // He left it open: its last answer holds for a press no longer.
-  await page.waitForTimeout(HOLDS_MS);
   await page.evaluate(() => Object.assign(globalThis, { was: true }));
   return site;
 }
@@ -91,13 +89,14 @@ async function press(page: Page, ...controls: readonly string[]): Promise<void> 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served");
 
 test("a run begun in a tab left open is on the build that is live now, as he asked for it: that page stands with his choice pressed until its script is here", async ({ page }) => {
-  const site = await opened(page);
-  site.live = "newer";
+  const site = await opened(page), asked = site.asks;
   let come = (): void => {};
   const ways = await waysTo(page, "hard"), last = ways.at(-1)!;
-  await press(page, ...ways.slice(0, -1));
   site.held = new Promise<void>((on) => (come = on));
-  await press(page, last);
+  site.live = "newer";
+  await back(page);
+  await expect.poll(() => site.asks).toBeGreaterThan(asked);
+  await press(page, ...ways);
   await expect.poll(() => same(page)).toBe(false);
   if ((await page.locator("[data-early]").count()) > 0) {
     await expect(page.locator(last)).toHaveAttribute("data-kept-press", "");
@@ -112,13 +111,15 @@ test("a run begun in a tab left open is on the build that is live now, as he ask
 });
 
 test("the title left open is the newer build's as he comes back to it", async ({ page }) => {
+  // It has the newer build whole before it goes: eight files, a second each where the processor draws the page.
+  test.setTimeout(90_000);
   const site = await opened(page);
   await back(page);
   await page.waitForTimeout(500);
   expect(await same(page)).toBe(true);
   site.live = "newer";
   await back(page);
-  await expect.poll(() => same(page), { timeout: 15_000 }).toBe(false);
+  await expect.poll(() => same(page), { timeout: 45_000 }).toBe(false);
   await expect(page).toHaveTitle(new RegExp(NEWER));
   await expect(page.locator(TITLE).first()).toBeVisible();
 });
