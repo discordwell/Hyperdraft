@@ -62,7 +62,7 @@ export const hints: Hints = {
   mistakes: [
     "Ending the turn with cards you could have spent. The rest of your hand is discarded anyway, so spend as many as you may, unless the case's rule makes you pay for it.",
     "Waiting several turns for a Hunch. The four different symbols must all be spent in the same turn, and a wild is not one of them.",
-    "Spending nothing because no card fits. Spend two cards that fit no open step, and you get a wild on the case.",
+    "Spending nothing because no card fits. Spend two or more, and if none of them fits an open step, you get a wild on the case.",
     "Blocking on turn 1. In nearly every case nothing hits you until turn 2, and that Block is gone by then. Play your Habits and work on the case instead.",
     "Hitting a man who already has his Block up. Many swing one turn and take cover the next: hit them on the turn they show the Block, before they have it.",
     "Beating the last man in the room too early. If more men are to come, they come in at once, though they don't swing that same turn. So look first whether you can finish the steps instead.",
