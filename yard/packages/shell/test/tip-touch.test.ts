@@ -4,9 +4,11 @@
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CardFace } from "../src/game.ts";
 import type { Press } from "../src/ui/Tip.tsx";
-import { LONG_TOUCH_MS, TIP_PRESS_MS, Tips } from "../src/ui/Tip.tsx";
+import { LONG_TOUCH_MS, TAP_WHOLE, TIP_PRESS_MS, Tips, actsOf } from "../src/ui/Tip.tsx";
 import { ActionButton, whyLine } from "../src/ui/Button.tsx";
+import { setCardFace } from "../src/ui/card/faces.ts";
 import { swallowAgain } from "../src/ui/click.ts";
 import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -58,6 +60,12 @@ describe("a finger on a thing with words", () => {
     p.hold(end);
     end.click();
     expect([p.open(), end.said.presses]).toEqual(["End turn", 1]);
+  });
+
+  // The Beast's shop by finger, 2026-12-22: a tap on a word of a card in the opened deck read the word, and the card was not picked.
+  it("presses what stands round a word where that is pressed whole", () => {
+    const on = (within: string) => ({ matches: () => false, getAttribute: () => null, closest: (sel: string) => (sel === `[${within}]` ? {} : null) }) as unknown as Element;
+    expect([TAP_WHOLE, "data-card"].map((within) => actsOf(on(within)))).toEqual([true, false]);
   });
 
   // Until 2026-12-19 each thing on the finger's way kept its own time, and the outermost told last.
@@ -115,20 +123,22 @@ describe("a finger on a thing with words", () => {
     }
   });
 
-  // 2026-12-23: a card put down on a place with a slow press was not put down: the place's name opened instead.
-  it("presses, once, a place with no more to say than its name, whether or not the browser sends its own click", () => {
+  // 2026-12-23: a card put down on a place with a slow press was not put down: the place's name opened instead. 2026-12-24: a
+  // card that lies in such a place was taken back by the hold that asked what it says.
+  it("presses, once, a place with no more to say than its name, whether or not the browser sends its own click; one that holds a card is read", () => {
     vi.stubGlobal("MouseEvent", Event);
     vi.stubGlobal("window", undefined);
-    for (const sends of [false, true]) {
+    for (const [sends, holds] of [[false, false], [true, false], [false, true]]) {
       const p = page();
       p.tips.setPutsDown((key) => key.startsWith("play:"));
       let presses = 0;
       const click = (e: Event = new Event("click", { cancelable: true })) => (p.win.dispatchEvent(e), !e.defaultPrevented && presses++, true);
-      const block = p.thing("Block 2", true, { getAttribute: (n: string) => (n === "data-action-key" ? "play:1" : null), dispatchEvent: () => click() });
+      const block = p.thing("Block 2", true, { getAttribute: (n: string) => (n === "data-action-key" ? "play:1" : null), dispatchEvent: () => click(), querySelectorAll: () => [] });
+      if (holds) setCardFace(block.el, { title: "Strike" } as CardFace);
       p.hold({ ...block, press: { ...block.press, words: () => ({ title: "Block 2", line: "" }) } });
       if (sends) click();
       vi.advanceTimersByTime(1);
-      expect([p.open(), presses], `sends ${sends}`).toEqual([null, 1]);
+      expect([p.open(), presses], `sends ${sends}, holds ${holds}`).toEqual(holds ? ["Block 2", 0] : [null, 1]);
     }
     vi.unstubAllGlobals();
   });
@@ -180,6 +190,24 @@ describe("a press with words open", () => {
       p.up();
       expect(p.open()).toBe(holds ? "End turn" : null);
     }
+  });
+
+  // By finger, 2026-12-24: UNDO held with other words open only shut them, and its own list did not come.
+  it("on UNDO shuts them and goes on to it, whose hold is its own", () => {
+    const p = page(), undo = p.thing("Undo", true);
+    p.tap(p.thing("Weak", false));
+    const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" || sel === '[data-control="undo"]' ? undo.el : null) } });
+    expect([e.defaultPrevented, p.open(), p.send(p.win, "click").defaultPrevented]).toEqual([false, null, true]);
+  });
+
+  // Only Skating by finger, 2026-12-24: LAND held to read it, a tap beside its words, and the page went on showing that landing.
+  it("elsewhere leaves the control they were of", () => {
+    const p = page(), focused = { blur: vi.fn() }, land = p.thing("Land", true, { closest: () => ({ contains: (x: unknown) => x === focused }) });
+    Object.assign(p.doc, { activeElement: focused });
+    p.hold(land);
+    expect(focused.blur).not.toHaveBeenCalled();
+    p.send(p.doc, "pointerdown", { target: { closest: () => null } });
+    expect(focused.blur).toHaveBeenCalledOnce();
   });
 
   // 2026-12-22: with one card's explanation held open, a drag of another card did nothing at all.
