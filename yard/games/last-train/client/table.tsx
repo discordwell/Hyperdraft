@@ -314,19 +314,25 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
-  // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it.
+  // It moves before the Highball the lever stands at, or before the turn as it is laid out fells it; or its song gives back
+  // some of what that takes of it.
   const first = turn?.acts.some((a) => a.foe === uid && a.during !== undefined) === true;
+  const sung = turn?.acts.some((a) => a.foe === uid && a.sung !== undefined) === true;
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...((t === "quick" || t === "parting") && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(((t === "quick" || t === "parting") && first) || (t === "sings" && sung) ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /**
  * A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the
  * turn plays (shape.tsx `LtView`). `owes`: it is one that moves before it falls this turn (view.ts `TrainView.parting`); one
- * that began the turn with half its health or less has nothing of that.
+ * that began the turn with half its health or less has nothing of that. `sings`: it has a song still to sing (`TrainView.songs`).
  */
-export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null, owes = false): FoeData | null {
+export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null, owes = false, sings = false): FoeData | null {
   if (data == null) return null;
+  if (data.sings !== undefined && !sings) {
+    const { sings: _sung, ...rest } = data;
+    return rest;
+  }
   if (data.parting !== undefined && !owes) {
     const { parting: _done, ...rest } = data;
     return rest;

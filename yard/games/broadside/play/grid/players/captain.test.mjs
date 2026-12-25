@@ -17,6 +17,11 @@ test('he counts on the flights that Scramble will bring, and on no others', () =
   assert.ok(brought, 'he never laid a card that Scramble brought')
 })
 
+test('with Sealed and a Hauler in one hand he gives his orders', () => { // sealed, the Hauler stays in its bay: he asked what the ship that had not gone out could take along, and a count of 34 minutes died of it (2026-12-24)
+  const s = rules.step(rules.step(rules.start(1, 'match.twice'), 'his').state, 'end').state; s.him.ships = []; s.him.hand = ['seal', 'hauler'].map((id, i) => ({ uid: `2.${i}`, id }))
+  const keys = rules.minds.captain(rules.veiled(rules.turned(s))); rules.step(s, `his:${keys.join(';')}`)
+})
+
 test('whoever comes for her does not leave over the edge of the match', () => { // 24 spaces off on turn seven and nearly whole, Mine Belt swung away and was gone on turn ten: a match that was over cost him nothing, and every space she was off did (played by hand, 2026-12-23)
   for (const seed of [1, 2, 3]) {
     let s = rules.start(seed, 'match.belt'); s.captain.temper = s.captain.then.temper; s.turn = 6; s.rubble = []; Object.assign(s, { x: 10, y: 20, face: 1 }); Object.assign(s.him, { x: 34, y: 17, face: 1 })

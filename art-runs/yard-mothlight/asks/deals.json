@@ -1,0 +1,15 @@
+{
+ "about": "The six deals are the last flat drawings a player meets: a deal is offered on the page after a run and changes the whole next run. 2 by 1, in the hand of the cards' paintings. Each is shown twice: 520 wide over the deal's words, and as a round mark of 64 px cut out of the middle, so what tells it stands in the middle circle. In the order a player meets them: the first three are on the page of the first win.",
+ "who": "As in cards.json. No kettle, teapot or spouted can.",
+ "deals": [
+  {"key": "all-to-ash", "name": "All to Ash", "says": "Every card you play burns, except Powers. You draw 2 more cards each turn, and each win gives you 2 cards.", "see": "Pip throws a whole fan of cards into the air over a fire, and each one is burning by the time it is at its highest."},
+  {"key": "stolen-light", "name": "Stolen Light", "says": "Every foe starts with 2 more Flame, except at a beacon. When one falls, you gain all its Flame. Win, and you carry 3 Flame into your next fight.", "see": "Pip flies off with a ball of light in both arms, and the big anglerfish it hung in front of looks at the bare end of its rod."},
+  {"key": "the-long-night", "name": "The Long Night", "says": "Start with 3 extra relics. Every foe has 50% more health.", "see": "Pip rows a very small lit boat with three finds in it under a night sky whose stars are drawn out into long circles."},
+  {"key": "nothing-overboard", "name": "Nothing Overboard", "says": "Your hand stays when your turn ends. After the first turn of a fight you draw 2 fewer cards.", "see": "A rowing boat piled so high with crates, barrels and cards that the water stands at its edge, and Pip sits on top and holds the last card on."},
+  {"key": "two-moons", "name": "Two Moons", "says": "Every card you play happens twice, and costs 1 more.", "see": "Two moons, one far larger than the other, and Pip on a post between them with two shadows on the water."},
+  {"key": "keep-it-lit", "name": "Keep It Lit", "says": "Every win adds a light to your lantern. End a turn without exactly 1 energy, and it goes out, with all your Flame.", "see": "A storm blows everything sideways, rain, scarf and wings, and Pip bends round his lantern, whose one small flame stands straight up."}
+ ],
+ "again": [
+  {"key": "dusk", "name": "Dusk Oil", "says": "Gain 7 Block. Next turn, gain 2 energy. Burns.", "see": "The sun going down stands in a round glass flask of golden oil in Pip's arms.", "why": "The lamp with a round body and a handle beside the flask read as a teapot. The game shows the left part of the painting, without it. A new take may leave the lamp out."}
+ ]
+}

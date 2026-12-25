@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 // "there are way too many teakettles in these games. I have no idea why but it doesn't need to be a thing"
 // (the owner, 2026-12-24). A thing in Harrow is one this very place would have and somebody there uses, or one that
 // tells the rule. Nor what is taken for one at a glance: a round lidded pot with a spout, or a handle over it.
-const KETTLE = /kettle|tea-?\s?pot|coffee-?\s?pot|percolator|samovar|\b(?:coffee|tea|tin|steel)\s+urn|oil-?\s?can\b|long-spouted/i;
+const KETTLE = /kettle|tea-?\s?pot|coffee-?\s?pot|percolator|samovar|\b(?:coffee|tea|tin|steel)\s+urn|oil-?\s?can\b|long-spouted|(?<!\bno |\bwithout a )\bspout/i;
 
 const yard = fileURLToPath(new URL("../../../", import.meta.url));
 const asks = join(yard, "../art-runs/yard-noir/asks");

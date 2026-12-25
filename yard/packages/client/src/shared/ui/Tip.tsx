@@ -496,6 +496,7 @@ export class Tips {
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!again && (open?.words.through === true || (anchor !== null && !actsOf(anchor)))) return;
     if (mouse && t?.closest("[data-hand-uid]") != null) return;
+    if (!mouse && anchor?.hasAttribute("data-tip-tells") === true) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
@@ -855,6 +856,8 @@ export type TipProps = TipHandlers & {
   readonly "data-tip-line": string;
   /** Whether it acts when tapped, where the anchor says (`useTip`'s `acts`); absent, its kind says (`actsOf`). */
   readonly "data-tip-acts"?: "true" | "false";
+  /** Whether a finger's tap opens its words and goes through open ones (`TipOpts.tells`). */
+  readonly "data-tip-tells"?: "";
   /** The wiki page of what it explains. */
   readonly "data-thing"?: string;
   /** Inside a held explanation: how deep it stands, its page, and whether it opened the one beside it. */
@@ -886,6 +889,11 @@ export type TipOpts = {
    * 2026-12-19: "right clicking on a card selection should show upgrades".
    */
   readonly word?: boolean;
+  /**
+   * It acts when tapped, and a finger's tap opens its words too, for there the first tap asks and the next one acts (who
+   * tells the next run, on the title). A tap on it goes through whatever words are open.
+   */
+  readonly tells?: boolean;
 };
 
 /**
@@ -960,6 +968,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     "data-tip": words.title,
     "data-tip-line": words.line,
     ...(opts.acts === undefined ? {} : { "data-tip-acts": opts.acts ? "true" : "false" }),
+    ...(opts.tells === true ? { "data-tip-tells": "" as const } : {}),
     ...(page === null || opts.word === true ? {} : { "data-thing": page }),
     ...(chain[0]?.id === id.current ? { "aria-describedby": TIP_ID } : {}),
     onPointerEnter: (e) => {
@@ -1007,6 +1016,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
         e.preventDefault();
         return;
       }
+      if (opts.tells === true && by.current !== "" && by.current !== "mouse" && e.detail > 0) tips.hold(held(e.currentTarget), "touch");
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
       // Changed for him 2026-12-24: the first click shows the words where they stand, and the page is the second press, on those
       // words (TipLayer.tsx). Regression: a click on the +1 under a slot threw the player out of the fight into the wiki.

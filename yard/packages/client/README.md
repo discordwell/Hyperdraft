@@ -76,7 +76,9 @@ continue only a run the game will load.
   `store.press(key)`. The store re-reads the key against the legal actions,
   steps, starts the replay, cuts screens as cues land (SPEC §3.4), turns a
   press during a replay the player did not start into a skip, and holds
-  commit buttons for 300 ms after one. It also holds the client's own state:
+  commit buttons for 300 ms after one. Once his own turn begins in that
+  replay the controls are his, while the hand is still dealt; END TURN then
+  only hurries the deal. It also holds the client's own state:
   staging, selection, aiming, drawers.
 - **Screens draw labels from the newest observation and numbers from the
   presented View.** `encounter/model.ts` builds the encounter's view of one

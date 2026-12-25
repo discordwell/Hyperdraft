@@ -401,6 +401,13 @@ describe("the Rail Gang's hit on her, with a carriage that meets it", () => {
     expect(named(events, "soak", "saved", "loose")).toEqual([]);
   });
 
+  // Regression (filmed, 2026-12-25): nothing was told of it, so whoever threw it was never seen to land it, nor to come back from it.
+  it("that comes to nothing, tells it as one stopped whole", () => {
+    const { n, events } = blow([{ do: "while", what: "softer", n: 99 }]);
+    expect(events[0]).toMatchObject({ e: "hit", amount: n, absorbed: n, taken: 0 });
+    expect(named(events, "soak", "saved", "loose", "through", "hp")).toEqual([]);
+  });
+
   it("that a carriage takes whole, tells what the carriage takes, then its going, and nothing on her", () => {
     const { n, events } = blow([{ do: "while", what: "saves" }]);
     expect(events.filter((e) => e.e === "soak")).toEqual([{ e: "soak", flatcar: 1, n }]);

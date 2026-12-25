@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
+import { aspectOf } from "../art.tsx";
 import { weightOf } from "../blow.ts";
+import { trainLayout } from "../layout.tsx";
 import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import { Drives } from "../rail/drives.ts";
@@ -22,6 +24,8 @@ import { inPainting } from "../rail/scenery.ts";
 import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
 import { Trip } from "../rail/trip.ts";
+import { reachOf, roomAhead, worksTo } from "../reach.ts";
+import { figuresOf } from "../scene.tsx";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
@@ -397,6 +401,28 @@ describe("a crane that throws its hook", () => {
     expect(Math.min(...film(Infinity).map((s) => s.dx))).toBeLessThan(-40);
     expect(Math.min(...film(20).map((s) => s.dx))).toBeGreaterThanOrEqual(-20);
     expect(Math.min(...film(-30).map((s) => s.dx))).toBeGreaterThanOrEqual(0);
+  });
+});
+
+// Regression (a stranger's look, 2026-12-24): each Slag Ladle rolled on until its picture at rest met the other, and the slag its
+// picture at work pours before it lay over the other's wheels.
+describe("two machines that face each other over Daisy's plate", () => {
+  it("strike from where nothing in their pictures at work lies over the other, at every size of window", () => {
+    for (const kind of ["slag_ladle", "town_model"])
+      for (const [w, h] of [[1280, 720], [1440, 900], [1728, 934], [1920, 1080]] as const) {
+        const foes = [1, 2].map((uid) => ({ uid, kind, place: { at: "ahead" as const } }));
+        const pair = figuresOf(trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: {}, foes }, aspectOf), foes).filter((f) => f.art === ART.foe(kind));
+        const at = (f: StageFigure): Standing => ({ id: f.id, art: f.art, x: f.feet.x, y: f.feet.y, w: f.height * aspectOf(f.art), h: f.height, turn: 0 });
+        expect(pair.map((f) => f.faces)).toEqual(["right", "left"]);
+        for (const [f, o] of [pair, [...pair].reverse()] as [StageFigure, StageFigure][]) {
+          const drives = new Drives({ add: () => undefined } as unknown as Marks);
+          const dir = f.faces === "right" ? 1 : -1;
+          drives.strikes(f, { lands: 1000, pace: 1, first: true, size: 1, at: () => at(f), hangs: () => null, to: () => ({ x: 600, y: 200 }), room: 200, ahead: roomAhead({ ...at(f), faces: f.faces }, [{ ...at(o), faces: o.faces }]), k: 1 });
+          const on = Math.max(...Array.from({ length: 200 }, (_, i) => dir * drives.carry(f, { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 }, 600 + i * 5).dx));
+          const ends = f.feet.x + dir * (on + worksTo(f.art) * f.height), begins = o.feet.x - dir * reachOf(o.art, o.faces)[o.faces] * at(o).w;
+          expect(dir * (begins - ends), `${kind} ${f.faces} ${w}x${h}, on by ${Math.round(on)}`).toBeGreaterThanOrEqual(-1);
+        }
+      }
   });
 });
 

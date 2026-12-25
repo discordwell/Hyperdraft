@@ -893,6 +893,10 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.walks(this.driver.time.now());
   }
 
+  leaves(): readonly { readonly ms: number; readonly less: number }[] {
+    return this.destroyed ? [] : this.driver.director.leaves(this.driver.time.now());
+  }
+
   enters(uid: number): void {
     if (this.destroyed) return;
     this.driver.director.arrive(uid, null, this.driver.time.now());

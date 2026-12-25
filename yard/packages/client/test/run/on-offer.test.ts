@@ -65,7 +65,7 @@ describe("what he is choosing from, beside the open map", () => {
       }
     }
     expect(new Set(kinds.map((k) => k.replace(/[:,].*/, "")))).toEqual(new Set(["reward", "fence", "caller"]));
-  }, 120_000);
+  });
 
   it("is the shop's wares where the shop is only looked at, before the day is spent on it", async () => {
     const { store } = testStore();
