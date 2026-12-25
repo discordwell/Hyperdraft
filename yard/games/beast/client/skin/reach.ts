@@ -27,6 +27,7 @@ export const FIRST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_monitor": 0.227,
   "enemy/beast_moth": 0.777,
   "enemy/beast_rats": 1.212,
+  "enemy/beast_scp_173": 0.512,
 };
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
