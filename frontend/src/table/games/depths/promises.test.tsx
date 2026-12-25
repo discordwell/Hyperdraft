@@ -485,13 +485,14 @@ it('no boat ends past an edge of the page, and the row leaves water between them
 
 // A new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched (24).
 it('the sea is laid anew when the strip of the lesson over it goes, though the window stays as it is', async () => {
-  let tell = () => {}, high = 700;
-  vi.stubGlobal('ResizeObserver', class { constructor(of: () => void) { tell = of; } observe() {} disconnect() {} });
+  const told: (() => void)[] = []; // who watches the sea itself
+  let high = 700;
+  vi.stubGlobal('ResizeObserver', class { constructor(readonly of: () => void) {} observe(el: Element) { if (el.querySelector('[data-place]')) told.push(this.of); } disconnect() {} });
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => high);
   open(among(), [end]);
   await screen.findByLabelText('Drone');
   const was = height(4);
   high = 764;
-  act(() => tell());
+  act(() => told.forEach((tell) => tell()));
   expect(height(4)).toBeGreaterThan(was + 20);
 });
