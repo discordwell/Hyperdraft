@@ -486,7 +486,7 @@ const sitTight = [play("DuckA"), play("DuckB"), play("DuckC"), endTurn()];
 
 /**
  * A Rewrite that comes too late: the paymaster's book is read before the water is up to it. Mayor Hale opens the gate
- * every third turn, so the water takes seven; he starts with 100 HP, more than a run gives him, to be standing by then.
+ * every third turn, so the water takes seven; he starts with 200 HP, more than a run gives him, to be standing by then.
  */
 export const rewriteTooLate: RunExample = {
   kind: "run",
@@ -494,7 +494,7 @@ export const rewriteTooLate: RunExample = {
   title: "A Rewrite that comes too late",
   teaches: [45],
   setup: inCase("sluice_gate_nine", {
-    act: 2, day: 12, hp: 100,
+    act: 2, day: 12, hp: 200,
     deck: [card("CrossRef", "cross_reference"), card("CaseFile", "case_file"), card("DuckA", "duck", true), card("DuckB", "duck", true), card("DuckC", "duck", true)],
     shuffles: Array.from({ length: 7 }, () => WATER),
     enemies: { Hale: 1, DiverA: 2, DiverB: 3 },
