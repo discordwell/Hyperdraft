@@ -1652,6 +1652,8 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
+  /** With `one`, for a player who has the text larger: the size of a name that its row is as high as. A larger name stands over the row, above and below, so it takes nothing from the picture. */
+  readonly row?: number | undefined;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */

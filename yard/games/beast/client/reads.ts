@@ -87,7 +87,7 @@ const KEEPS = { full: 0.25, few: 0.19 } as const, FULL = 7;
 /** What a card's words are read at, at the least, and on a face narrower than this: a phone's, and a hand's in a window up to 1440 wide. */
 const READ = { words: 16, under: 140, small: 13 } as const;
 /** What a card's name and its words are read at. */
-export type Sizes = { readonly name: number; readonly words: number };
+export type Sizes = { readonly name: number; readonly words: number; /** The size of a name its row is as high as, where the name is larger than that (the shell's `FaceReads`). */ readonly row?: number };
 const found = new Map<string, Sizes>();
 /**
  * The size all cards' names have on faces `w` by `h`, and all their words, in a hand of `places` or on a face by itself, at the
@@ -141,26 +141,26 @@ export function pictureHigh(card: Said, w: number, h: number, px: number, name: 
 /**
  * What cards that stand together are read at by a player who has the text `larger` than normal (as asked, 2026-12-25): the words
  * as much larger than at the `normal` size as he asks for, as long as every card's stand whole and its picture keeps half of the
- * height it has at normal, and the mark it wears there; else as much as that allows, half a px at a time. Then the names, as
- * far as each one's line holds it.
+ * height it has at normal, and the mark it wears there; else as much as that allows, half a px at a time. The names are as
+ * large as each one's line holds it, over a row as high as at normal, so that they take nothing from the pictures.
  */
 function largerRow(cards: readonly Said[], w: number, h: number, normal: Sizes, larger: number): Sizes {
   const { name } = normal, worded = cards.filter((c) => c.text !== "");
   // With no line's hundredth spared, so that a picture that just stands today is one to keep.
   const before = worded.map((c) => pictureHigh(c, w, h, normal.words, name, 1) ?? 0);
-  const holds = (words: number, named: number): boolean =>
+  const holds = (words: number): boolean =>
     worded.every((c, i) => {
-      const high = pictureHigh(c, w, h, words, named) ?? -1;
+      const high = pictureHigh(c, w, h, words, name) ?? -1;
       return high >= before[i]! / 2 && (c.whole === undefined || !marks(before[i]!) || marks(high));
     });
   const most = (from: number, stands: (px: number) => boolean): number => {
     for (let px = Math.floor(2 * from * larger) / 2; px > from; px -= 0.5) if (stands(px)) return px;
     return from;
   };
-  const words = most(normal.words, (px) => holds(px, name));
+  const words = most(normal.words, holds);
   // A name too long for its row's size is smaller by itself, and has its whole line already.
   const stands = (c: Said, px: number): boolean => nameIn(c.name, w - NAME.sides, px).px === px, named = cards.filter((c) => stands(c, name));
-  return { words, name: most(name, (px) => named.every((c) => stands(c, px)) && holds(words, px)) };
+  return { words, name: most(name, (px) => named.every((c) => stands(c, px))), row: name };
 }
 /** Cards that stand together, a row, a list or a hand of `places`, or one by itself, on faces `w` by `h`: every one is read at the same. */
 export const readTogether = (cards: readonly Said[], w: number, h: number, larger: number, places = 1): Sizes => (larger <= 1 ? sizesAt(w, h, places) : largerRow(cards, w, h, sizesAt(w, h, places), larger));
@@ -168,4 +168,4 @@ export const readTogether = (cards: readonly Said[], w: number, h: number, large
 /** What a hand is read at while `of` lasts, a turn at one size of its cards. */
 export type HandRead = { readonly of: string; readonly sizes: Sizes };
 /** The same through a turn: as the wordiest card of a hand is played, the others' letters do not grow, for one hand has one size. One drawn with more to say makes them smaller. */
-export const throughTurn = (was: HandRead | null, of: string, { name, words }: Sizes): HandRead => ({ of, sizes: was?.of !== of ? { name, words } : { name: Math.min(was.sizes.name, name), words: Math.min(was.sizes.words, words) } });
+export const throughTurn = (was: HandRead | null, of: string, now: Sizes): HandRead => ({ of, sizes: was?.of !== of ? now : { ...now, name: Math.min(was.sizes.name, now.name), words: Math.min(was.sizes.words, now.words) } });

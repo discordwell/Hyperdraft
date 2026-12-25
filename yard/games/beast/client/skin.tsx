@@ -322,7 +322,7 @@ export function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceRead
   return { ...readTogether([saidBy(f)], w, h, larger), text: saidOn(f), one: true };
 }
 /** A card's words as its face says them: without what the mark over its picture says, where they say anything else. */
-export function saidOn(f: CardFace): string {
+function saidOn(f: CardFace): string {
   const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
   return rest === "" ? f.text : rest;
 }
