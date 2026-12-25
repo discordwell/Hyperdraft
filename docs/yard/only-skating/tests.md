@@ -7,21 +7,21 @@ named here is what stands after it.
 
 ## The suite as it stands
 
-On a rented machine of 8 cores that others used too, before at `d4b6292e13` (load 2 to 10, four files at a time) and after (load 2 to 7):
+On a rented machine of 8 cores that others used too, before at `d4b6292e13` (load 2 to 10, four files at a time) and after (on an idle one, six files at a time):
 
 | part | | files | tests as run | lines | minutes |
 |---|---|---|---|---|---|
 | the page (`client/test`) | before | 131 | 1,635 | 23,294 | 23.4 |
-| | after | 60 | 418 | 4,994 | 1.5 |
+| | after | 60 | 418 | 4,994 | 1.0 |
 | the rules (`test`) | before | 88 | 1,815 | 21,868 | 5.3 |
-| | after | 30 | 385 | 1,886 | 1.1 |
+| | after | 30 | 390 | 1,933 | 0.2 |
 | the sweeps, run by themselves | before | 1 more | 34 | in the above | 15.4 |
 | | after | none | | | |
 | `art/spans`, which are tools | both | 3 | 3 | 94 | 0.3 |
 
 Of the page's tests 97 are `c/planted`'s, which ask the page for what thirty of the rules' old files asked their insides. Nothing is red.
 
-The page's minutes are six files at a time (1.3 to 1.8; 3.5 on a machine whose host took two fifths of its processor away). They are few
+The page takes 1.3 to 3 minutes and the rules half a minute to one where others work too (3.5 on a machine whose host took two fifths of its processor away). They are few
 because the pages the client scripts, half a minute's work, are made once for a whole run (`client/test/page.tsx` `scripted`), and because the files
 share a worker (`client/vitest.config.ts`): a test leaves nothing behind it, and one that mocks a module or loads one anew has a worker of its own.
 
