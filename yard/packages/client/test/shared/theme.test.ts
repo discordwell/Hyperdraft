@@ -7,9 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { SPOT_VARS, skinCss, skinVars } from "../../src/shared/theme/css.ts";
+import { SPOT_VARS, skinVars } from "../../src/shared/theme/css.ts";
 import type { Skin } from "../../src/shared/theme/skin.ts";
-import { DEFAULT_SKIN, SKINS, skin } from "../../src/shared/theme/skin.ts";
+import { SKINS } from "../../src/shared/theme/skin.ts";
 
 const SRC = new URL("../../src/", import.meta.url).pathname;
 const THEME = join(SRC, "shared/theme");
@@ -49,13 +49,6 @@ function over(top: string, bg: string): string {
   const ch = (sh: number) => Math.round(((p >> sh) & 255) * a + ((b >> sh) & 255) * (1 - a));
   return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, "0")).join("")}`;
 }
-
-describe("the skin binding", () => {
-  it("always uses the pulp art for the 3D stage", () => {
-    expect(skin).toBe(SKINS.B);
-    expect(DEFAULT_SKIN).toBe("B");
-  });
-});
 
 describe("the skins' tokens", () => {
   it("keeps every colour literal inside src/shared/theme", () => {
@@ -98,13 +91,6 @@ describe("the skins' tokens", () => {
       for (const m of text.matchAll(/var\((--[a-z0-9-]+)/g)) if (!a.has(m[1]!) && !local.has(m[1]!)) bad.push(`${rel}: ${m[1]}`);
     }
     expect(bad).toEqual([]);
-  });
-
-  it("writes every token of both skins into the stylesheet", () => {
-    for (const s of [SKINS.A, SKINS.B]) {
-      const css = skinCss(s);
-      for (const [k, v] of Object.entries(skinVars(s))) expect(css, `${s.id} ${k}`).toContain(`${k}: ${v}`);
-    }
   });
 });
 

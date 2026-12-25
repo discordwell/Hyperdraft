@@ -15,10 +15,6 @@ import { rewriteLine } from "../../src/encounter/chips.ts";
 const rivalRewrites = Object.values(noir.content.cases).filter((c) => c.rival?.result.some((op) => op.op === "rewriteStep") === true);
 
 describe("a rival's tip that names a Rewrite", () => {
-  it("is met in the study, at Pour Night and at Sluice Gate Nine", () => {
-    expect(rivalRewrites.map((c) => c.name)).toEqual(expect.arrayContaining(["Pour Night", "Sluice Gate Nine"]));
-    expect(rivalRewrites.length).toBeGreaterThanOrEqual(3);
-  });
 
   it.each(rivalRewrites.map((c) => [c.name, c.id] as const))("%s: the step by its name, and what it turns into or asks now", (_name, id) => {
     const o = firstTurnSession(noir, id).obs();

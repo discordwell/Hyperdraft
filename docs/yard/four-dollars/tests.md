@@ -52,7 +52,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R19.** 5.99: a card is picked up by a click and can be put back; it is played only by carrying it out or by a second press on its target. `client/encounter/raised-play`, `client/encounter/drag`.
 - **R20.** 5.99: the odd rule of a room is explained as it begins. `client/encounter/rule-slip`, `client/encounter/icons`.
 - **R21.** 5.148: what is picked up shows every place that takes it, and its own middle decides where it lies. `client/encounter/places`, `client/encounter/carry`.
-- **R22.** Of every game: the page never chooses for the player. Where a symbol goes is his to say. **These words stand only in the head of `client/encounter/first-step`**; they go into `docs/yard/HIS-WORDS.md` or the code before that file is touched.
+- **R22.** Of every game: the page never chooses for the player. Where a symbol goes is his to say. The words stand in `src/shared/session/first.ts`. `client/encounter/first-step`.
 - **R23.** 5.138: "sometimes when you're taking a card, you have to decide on the map." The same four signs in the corner of every page; the map can be opened while one chooses. `client/run/corner`, `client/run/on-offer`, `noir/ahead-hints`.
 
 **Words and signs**
@@ -65,7 +65,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R29.** 5.1: "It doesn't need to say 'The CASE'"; "I like the more stylised End Turn banner and 3/3". `client/encounter/skin-b`.
 - **R30.** 5.63: the title is "Harrow, 1931", and 1931 is the only year spoken; the hook is told in every run in one line. `game/title`, `client/run/hook`, `client/run/her-mark`, `client/run/intro-version`.
 - **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of the story's tests are gone with them; `client/run/set-words` can go.
-- **R32.** 24 December: three sizes of text in Settings, and at the largest nothing lies over a number. That it is his **stands only in `client/shared/text` and `client/encounter/rule-slip`**; it goes into the code with its date.
+- **R32.** 24 December: three sizes of text in Settings, and at the largest nothing lies over a number. The words stand in `src/shared/theme/text.ts`. `client/shared/text`.
 - **R33.** 24 December: a sign is found in the wiki by how it looks. `client/shared/wiki-looks`. The words also stand in `games/four-dollars/wiki/looks.ts`.
 
 **The run, the stage, the page**
@@ -81,7 +81,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R42.** 5.147: Regular, Hard and Tutorial on the title, one press each; runs are kept "locally but only on demand". `client/run/title`, `client/shared/kept`.
 - **R43.** 5.1: rain "for scenes where it's raining", not all the time. `client/audio/files`.
 - **R44.** 5.159: no kettles. `game/no-kettles`; what waits for a new painting is held back by `client/assets/held`.
-- **R45.** 24 December: each boss can be opened by a door of his own, and the saved run is untouched. That it is his **stands only in the head of `client/run/boss-doors`**; it goes into `src/run/boss-doors.ts` with its date.
+- **R45.** 24 December: each boss can be opened by a door of his own, and the saved run is untouched. The words stand in `src/run/boss-doors.ts`. `client/run/boss-doors`.
 - **R46.** 5.144: "the leash look is a bit too annoying". A plain arrow, and nobody meets an older drawing while the new one loads. `client/stage/outline`.
 - **R47.** 22 December: "UNDO as a word" and "Command+Z". Both stand in the code. `client/encounter/undo-keys`.
 
@@ -196,7 +196,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 - `noir/last-blows` and `client/encounter/told-true`: whether a man still swings as the case closes. The fault that cost the most trust.
 - `sim/tier0` and `sim/never-changed` play Harrow and hold P2, P3 and half of P5. They belong to another package; whoever cleans that one has to know it.
 
-Every sentence of the owner's that a test quotes was looked up by a script: all stand in `docs/yard` too. Three of his rulings are told in a test in other words, and nowhere else with his name and the date: R22, R32 and R45. Move them before their files go.
+Every sentence of the owner's that a test quotes was looked up by a script: all stand in `docs/yard` too. Three of his rulings (R22, R32, R45) stood in a test in other words and nowhere else with his name; they stand in the code now.
 
 ## 5. One test for a class
 
@@ -221,7 +221,7 @@ Two that stand and only have to get shorter: `client/encounter/announced` for wh
 - `games/four-dollars/bible/told.test.ts` is in no project of `vitest.config.ts`, so no run of the suite takes it in.
 - `games/four-dollars/art/art.test.ts` (1,605 lines) and `asks.test.ts` run only when asked for by their own config. They hold how pictures were ordered in the first week of December.
 - `noir/summons` (R6), the word scans (R31), `noir/odds`, and the figures of health and damage in `noir/content` and `noir/verify-4a/enemies` hold numbers that are tuned.
-- `client/shared/facts`, `client/stage/resolution`, `turn-length`, `title-night` hold how something was built.
+- `client/stage/resolution`, `turn-length`, `title-night` hold how something was built. (`client/shared/facts`, `client/shared/reference` and the tests of the painting tools are gone.)
 
 ## 7. Red as it stands
 
@@ -251,6 +251,16 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
 - `noir/act1-b2-cases`: the same men have one sign (B11). `noir/forecast`: a room that hurts says so a turn before (B8). `noir/witnesses`: who moves for one card more; Big Sal's dollars.
 - `noir/act2-fights`, `act3-fights`, `relics-b`, `content`, `client/run/seam`: the second round on Hard (`hard-round-2.md`).
 - Gone in the same hours: `client/encounter/closes-better`.
+- After 08:00, the page's half. Each is a fault met in play, on film or by a reader, and keeps a test:
+  - A room hurt him and nothing was seen or heard of it, or nothing marked him where he lay. B60, `client/stage/room-blows`.
+  - What took a boss's last health was not seen to be a blow: he stood 400 px off and the boss sank. Between two blows he turned round half of the way home. B60, `client/stage/his-blows`.
+  - A beat's painting covered the end of the turn, and a blow of 14 behind it was heard and never seen; on a phone a line came up over the man who struck. B63, `client/encounter/beat-paintings`.
+  - From END TURN on the fire at Tar Street said 4, and 8 came off him. B8, `client/encounter/sign-as-ends`.
+  - By thumb the next quick drag took the neighbour, for the hand and a scry's row closed up under it. B27, `client/encounter/thumb-row`.
+  - The second of two taps picked up what lay under the finger on the page the first had opened. B26, `client/shared/aim`.
+  - What a move takes off a step read as so much less to pay. B21, `client/encounter/chips`.
+  - The Night Exchange's receipt said +12 and the purse had risen by 56. B18, `client/run/receipt-optional`.
+  - A Rest heals 45 in 100, and from Act 2 on a closed case heals nothing: the act's card, the cot and the title say so. R34, `client/run/seam`, `client/run/rest-tile`, `client/run/title`.
 - After 08:12, the rules' half. Each is a fault met in play or by the players' reading, and the test beside it stays:
   - Five cases gave more to whoever stayed in them once they were won: The Pot ($10 a turn), Dunphy's back room, The Funhouse, Around the Block, Five Chairs. With them a Quiet Job, whose whole fee came back once the man put down had got up again, and Down Number Nine, whose last men brought more health up with them. R8, `noir/staying`.
   - Kick Him When He's Down lost its two further hits when the first felled the man (R7), and a relic's damage was Soldier Dace's one hit of the turn, for a hit is an attack's in every fight. `noir/verify/break`.

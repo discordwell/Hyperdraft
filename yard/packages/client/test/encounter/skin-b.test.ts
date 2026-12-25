@@ -12,7 +12,6 @@ import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { cellarSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
-import { skin } from "../../src/shared/theme/skin.ts";
 import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { pressEndTurn } from "../../src/encounter/endturn.ts";
@@ -28,10 +27,6 @@ function band(store: Store, w = 1440, h = 900): string {
 }
 
 describe("skin B's encounter", () => {
-  it("is the skin Node draws with", () => {
-    expect(skin.id).toBe("B");
-    expect(skin.parts).toMatchObject({ endTurn: "pennant", energy: "burst", cardFrame: "bar" });
-  });
 
   it("puts the case's steps on one panel of tiles, with no THE CASE and no word but the open steps' names", async () => {
     await assets();

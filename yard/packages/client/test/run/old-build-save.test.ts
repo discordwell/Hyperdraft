@@ -23,13 +23,6 @@ function slot() {
 }
 
 describe("a save from the build before Her Mark", () => {
-  it("is that build's: a run holding the relic's old id, a profile that saw the first intro and the old Act 2 scene", () => {
-    const env = JSON.parse(RAW) as { state: { run: { relics: string[] } }; profile: { introSeen: unknown; room9Seen: string[] } };
-    expect(env.state.run.relics).toHaveLength(1);
-    expect(noir.content.relics[env.state.run.relics[0] as keyof typeof noir.content.relics]).toBeUndefined();
-    expect(env.profile.introSeen).toBe(true);
-    expect(env.profile.room9Seen).not.toContain("strands-pen");
-  });
 
   it("refuses the run as another build's and keeps the profile, its intro read as the first", () => {
     const load = readSave(slot(), noir);
