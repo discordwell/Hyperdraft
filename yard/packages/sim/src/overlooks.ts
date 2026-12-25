@@ -32,7 +32,7 @@
 
 import * as core from "@yard/core";
 import type { Action, ActionId, CardUid, Effect, EnemyDef, EnemyId, Game, GameState, LegalAction, Observation, Op } from "@yard/core";
-import { legalAction, step } from "@yard/core";
+import { legalAction } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, simIn, unit } from "../src/model.ts";
@@ -195,7 +195,7 @@ export class Overlooks implements Bot {
 
   /** Whether the turn ended so is the last of the run, as the screen tells it. */
   private dies(model: PublicModel, action: Action): boolean {
-    const next = step(this.game, model.sample(0), action, { events: false });
+    const next = core.step(this.game, model.sample(0), action, { events: false });
     return next.ok && next.state.screen.screen === "over" && next.state.screen.result === "lost";
   }
 
