@@ -4,9 +4,9 @@ import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
-import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { castKind, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
-import { dressedAs, nthOf } from "./prisoners.ts";
+import { casting } from "./prisoners.ts";
 import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
@@ -32,17 +32,21 @@ import { aimed, startled, startles, winks, type Place as Spotted } from "./body/
 import { looksRound, type Seen } from "./body/heeds.ts";
 import { LANDS_HARD, hopAt, thuds } from "./thud.ts";
 import { hasActed } from "./aped.ts";
+import { foesAhead } from "./body/foe-files.ts";
+import { foeOf, type FoeId } from "./body/foes.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
 export { trophies } from "./trophies.ts";
+/** Has the bodies of these figures fetched, by their art's keys, the next first. */
+export const foesSoon = (arts: readonly string[]): void => foesAhead([...new Set(arts.map((art) => foeOf(castKind(art) ?? "")).filter((id): id is FoeId => id !== null))]);
 export { Corridor } from "./corridor.tsx";
 export { TapeGround } from "./tape-ground.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
-export const cast = (key: string) => {
+export const cast = (key: string, small = false) => {
   const figure = figureOf(key);
-  const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
+  const built = figure === "fallen" ? makeFallen(key) : makeCast(key, false, false, false, small);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
   // Behind the Beast too, who goes about behind everything else (places.ts), and behind the spiders' back rank (foe-acts.ts `farBack`).
   if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
@@ -62,7 +66,7 @@ const TITLE_ACROSS = .389;
 export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
 
 const show = {
-  makeWorld, makeCast: cast, ...LAMPS, accent: 0xff526c,
+  makeWorld, makeCast: (key: string) => cast(key), ...LAMPS, accent: 0xff526c,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
@@ -186,7 +190,7 @@ export function Theatre(props: StageProps) {
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.
-  const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedAs(f.art, nthOf(f.id)) })) }), [props.scene]);
+  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const seen = useRef<Seen | null>(null);
@@ -201,4 +205,4 @@ export function Theatre(props: StageProps) {
   );
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
-export const stills = makeStills(show);
+export const stills = makeStills({ ...show, makeCast: (key) => cast(key, true) });
