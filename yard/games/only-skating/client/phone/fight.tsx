@@ -359,7 +359,7 @@ const AIM_RING = 46;
 
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
-  const underStory = useStrips(m.shell.intro, box.size.h);
+  const underStory = useStrips(m.shell.intro, box.size.w);
   const on = useHandOn(), text = useTextFactor();
   /** The card the last press of a finger was on. */
   const pressed = useRef<number | null>(null);

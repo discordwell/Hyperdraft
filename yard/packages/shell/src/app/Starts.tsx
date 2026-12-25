@@ -88,10 +88,11 @@ export function useStarts(own: OwnStarts = {}): Starts {
   const begins = (on: Difficulty) => (e: MouseEvent<HTMLButtonElement>) => {
     const next = pressOn(asking, on, e.timeStamp, question !== null, held(e));
     if (next !== "begin") return setAsking(next);
-    takeBack();
     const begin = () => beginOn(store, on);
-    if (own.goes === undefined || dealsFirst(store, on)) begin();
-    else own.goes(begin);
+    // On its way out of a title's picture what he pressed stays the lit one: the light went back to CONTINUE.
+    if (own.goes !== undefined && !dealsFirst(store, on)) return own.goes(begin);
+    takeBack();
+    begin();
   };
   const line = own.under === false ? difficultyLine : beside, under = (d: Difficulty): string | null => (own.under === false ? null : underIt(words, d));
   const tips: Readonly<Record<StartId, ReturnType<typeof useTip>>> = {
