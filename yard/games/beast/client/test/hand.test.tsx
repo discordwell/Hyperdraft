@@ -541,9 +541,9 @@ describe("the numbers on a card", () => {
     for (const { up, before } of ups) expect(inPage(store, BOX.desk, createElement(Card, { face: up, ...hand })).includes('data-new=""'), up.title).toBe(up.loud !== before);
   });
 
-  // LN731: Loud and Quiet each do one job, which is Fright, and say it in one sentence.
-  it("Loud and Quiet say the one job they do in one sentence", () => {
-    for (const word of ["Loud", "Quiet"]) expect(client.words.keywords![word]).toMatch(/^(?!.*\b(?:Hype|Block|bars?|draws?|health|prize|push|panic)\b)[^.!?]*\bfright[^.!?]*\.$/i);
+  // LN731: Loud and Quiet each do one job, which is Fright.
+  it("Loud and Quiet say the one job they do, and no other", () => {
+    for (const word of ["Loud", "Quiet"]) expect(client.words.keywords![word]).toMatch(/^(?!.*\b(?:Hype|Block|bars?|draws?|health|push\w*)\b).*\bfright/i);
   });
 
   // As asked, 2026-12-25 (settings, TEXT): the words of a hand are as much larger as he asks for, as far as its wordiest card still

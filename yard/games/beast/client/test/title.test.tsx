@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEALS_OFFERED, type GameEvent, type GameState, NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
+import { DEALS_OFFERED, type GameEvent, type GameState, NEW_PROFILE, newRun, seed, stateUnder } from "../../../../packages/core/src/index.ts";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
@@ -24,14 +24,16 @@ import { DEALS } from "../../deals/index.ts";
 import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
-import { atAct, gameOf, packRun } from "../acts.ts";
+import { atAct, BOSSES_LATER, gameOf, packRun } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { TERMS } from "../deals.tsx";
 import { beatsOf, CAPTION_LINES, CARRIED, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
+import { lostAtGate } from "../facts.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import { phoneTitleLayout } from "../phone/pages.tsx";
+import { TAP } from "../phone/rect.tsx";
 import { goesOn, LOST_DARE, runSaid } from "../ran.tsx";
 import { type BeastObs, type BeastState, type BlockCell, CONTROL, type Model, type Shape } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
@@ -39,7 +41,7 @@ import { slice } from "../slice.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
 import { Ways } from "../title-ways.tsx";
 import { AGAIN_WORDS, atTheScene, ENDING_TIPS, endingPagesOf, scenesNow, usePurseWaits, viewsOf, WON_WORDS } from "../views.tsx";
-import { boxAt, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
+import { boxAt, type Form, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
 import { stand } from "./stand.tsx";
 
 type Seen = TutorialSeen<Shape>;
@@ -54,6 +56,16 @@ const press = (store: Store<Shape>, key: string): void => {
   expect(store.press(key as never), key).toBeNull();
   store.settleNow();
 };
+const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
+/** A browser that has seen these runs end and, where given, holds a save. */
+function kept(runs: string, save: Envelope<Shape> | null = null, clock = new ManualClock()): Store<Shape> {
+  const storage = memoryStore();
+  writePast(storage, client.ns, past(runs));
+  if (save !== null) storage.setItem(storageKey(client.ns, KEY.save), JSON.stringify(save));
+  return onDevice(storage, { clock });
+}
+/** The save of a run that was won on Hard, four in a row. */
+const wonSave = (): Envelope<Shape> => ({ v: ENVELOPE_VERSION, game: client.ns, schema: engine.schema, contentHash: engine.contentHash(null)!, variant: null, state: frame("ending-won").save, profile: engine.profiles.fresh, kept: null, rec: null, undo: null, won: true, run: { difficulty: "hard", fought: true, end: { won: true, difficulty: "hard", row: 4, best: 4, wins: 9, record: true } } }) as unknown as Envelope<Shape>;
 const controls = (page: string): readonly string[] => tagged(page, "data-control").map((t) => t.v);
 const modelOf = (store: Store<Shape>): Model => store.getSnapshot().model as unknown as Model;
 const DESK = boxAt("desk");
@@ -109,6 +121,13 @@ describe("the ways to begin on the title", () => {
     expect(page.having("data-asking")[0]!.textContent).toContain("Press again to give it up");
   });
 
+  // Regression (2026-12-22): over a run that was won the big disc said CONTINUE, and all it did was play the ending again.
+  it("are lit over a run that is won, whose ending is seen from a quiet key", () => {
+    const store = kept("W", wonSave()), page = pageOf(store), ending = tagged(page, "data-control").find((t) => t.v === "continue")!.tag;
+    expect([store.getSnapshot().shell.save.kind, lit(page).length, lit(page).includes("continue")]).toEqual(["ok", 1, false]);
+    expect(words(page.slice(page.indexOf(ending), page.indexOf("</button>", page.indexOf(ending))))).toBe("SEE THE ENDING");
+  });
+
   // In these words, as asked 2026-12-24.
   it("say at which stop of how many a run stands, and his health of how much, and say that place so before they give it up", () => {
     const o = engine.observe(start()), map = o.run.map!, rows = Math.max(...map.stops.map((s) => s.row)) + 1;
@@ -161,6 +180,14 @@ describe("the ways to begin on the title", () => {
       const page = pageOf(store, form), deals = engine.deals!.list.slice(0, DEALS_OFFERED).map((d) => `deal-${d.id}`);
       expect(controls(page).toSorted()).toEqual(["back", "start", ...deals].toSorted());
       expect(["gives", "takes"].map((side) => tagged(page, "data-side").filter((t) => t.v === side).length)).toEqual([DEALS_OFFERED, DEALS_OFFERED]);
+      // As asked, 2026-12-23: a run lost in Act 3 on Hard brings one of them, on both pages of its ending, beside the way on with none; on Regular it brings none.
+      for (const difficulty of ["hard", "regular"] as const) for (const at of [0, 1]) {
+        const lost = storeAt(stateUnder(game, lostAtGate(null), null, difficulty));
+        lost.openDeals("lost");
+        for (let i = 0; i < at; i++) local(lost, { t: "scene" });
+        const ways = controls(pageOf(lost, form));
+        expect([ways.filter((c) => c.startsWith("deal-")), ways.includes("again")], `${difficulty}, page ${at}`).toEqual([difficulty === "hard" ? deals.slice(0, 1) : [], true]);
+      }
       // Every contract there is, in signs and one short line each.
       expect(Object.keys(TERMS)).toEqual(Object.keys(DEALS));
       for (const [id, terms] of Object.entries(TERMS)) for (const { signs, line } of [terms.gives, terms.takes]) expect([signs.length > 1, line.length <= 32], `${id}: ${line}`).toEqual([true, true]);
@@ -178,15 +205,6 @@ it("a sentence too long for the captions that stand at once is said in runs of i
 
 // As asked, 2026-12-22: his wins in a row.
 describe("how his runs went", () => {
-  const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
-  /** A browser that holds `kept` and, where given, a save. */
-  function kept(runs: string, save: Envelope<Shape> | null = null, clock = new ManualClock()): Store<Shape> {
-    const storage = memoryStore();
-    writePast(storage, client.ns, past(runs));
-    if (save !== null) storage.setItem(storageKey(client.ns, KEY.save), JSON.stringify(save));
-    return onDevice(storage, { clock });
-  }
-
   // Regression (2026-12-12): a lost run's pages did not say what beat him.
   it("a lost run shows what beat him, by its picture and its name, and what it did to his wins in a row, over the picture of its first page", () => {
     const clock = new ManualClock(), store = kept("WWWWWLWWW", null, clock);
@@ -208,10 +226,9 @@ describe("how his runs went", () => {
   });
 
   it("a won run says under it what it made of his wins in a row", () => {
-    const state = frame("ending-won").save;
-    const store = kept("WWWW", { v: ENVELOPE_VERSION, game: client.ns, schema: engine.schema, contentHash: engine.contentHash(null)!, variant: null, state, profile: engine.profiles.fresh, kept: null, rec: null, undo: null, won: true, run: { difficulty: "hard", fought: true, end: { won: true, difficulty: "hard", row: 4, best: 4, wins: 9, record: true } } } as unknown as Envelope<Shape>);
+    const store = kept("WWWW", wonSave());
     store.continueRun();
-    for (let i = 1; i < endingPagesOf(engine.observe(state)).length; i++) local(store, { t: "scene" });
+    for (let i = 1; i < endingPagesOf(store.obs()!).length; i++) local(store, { t: "scene" });
     for (const form of FORMS) {
       const [, lines] = pageOf(store, form).split("data-scene-lines=");
       expect([lines!.includes(WON_WORDS), lines!.indexOf("4 in a row on Hard. Your best yet.") > lines!.indexOf(WON_WORDS)], form).toEqual([true, true]);
@@ -363,14 +380,17 @@ describe("between two acts", () => {
       expect(store.obs()!.run.act).toBe(2);
       return store;
     };
+    const story = (store: Store<Shape>) => [...new Set(client.storySince!(modelOf(store) as never).map((x) => x.picture))], chapter = (store: Store<Shape>) => /data-chapter-wide="">(Act \d)/.exec(pageOf(store))?.[1];
     const first = ends(null), pictures = scenesNow(modelOf(first) as never), closing = pictures[0]!.picture!.replace("scene/", "");
     expect(over(first)).toBe("scene:1");
     for (let i = 1; i < pictures.length; i++) local(first, { t: "scene" });
+    // Regression (2026-12-17): the bar said Act 2 over the pictures that close Act 1.
+    expect(chapter(ends(null))).toBe("Act 1");
     // Not seen until its last picture is gone on from.
-    expect(modelOf(first).history?.scenes).toBeUndefined();
+    expect([modelOf(first).history?.scenes, story(first)]).toEqual([undefined, []]);
     local(first, { t: "scene" });
     const { history } = modelOf(first);
-    expect([over(first).startsWith("scene"), history!.scenes]).toEqual([false, [closing]]);
+    expect([over(first).startsWith("scene"), history!.scenes, story(first), chapter(first)]).toEqual([false, [closing], [`scene/${closing}`], "Act 2"]);
     const again = ends(history!);
     expect([scenesNow(modelOf(again) as never), over(again).startsWith("scene")]).toEqual([[], false]);
   });
@@ -425,9 +445,9 @@ describe("a won run's last page", () => {
     { panel: "scene/a3-end", lines: [{ name: "the Beast", says: "Everybody, this is SCP-3125.", narrated: true }] },
     { panel: "scene/a3-end-2", lines: [{ name: "SCP-3125", says: "Stop looking at me." }, { name: "the Beast", says: "Congratulations! You're famous.", narrated: true }] },
   ];
-  const draw = (block: readonly BlockCell[], scene?: number) => {
-    const obs = { ...model.obs, screen: { view: "over", result: "won", ending: PANELS }, block, inCells: block.reduce((a, c) => a + c.heads, 0), legal: [] } as unknown as BeastObs, Ending = viewsOf(DRESS).ending!;
-    return plain(inPage(store, DESK, <Ending box={DESK} model={{ ...model, obs, shown: obs, legal: [], scene: scene ?? endingPagesOf(obs).length - 1 } as never} send={() => {}} />));
+  const draw = (block: readonly BlockCell[], scene?: number, more: { readonly flags?: readonly string[]; readonly form?: Form } = {}) => {
+    const box = boxAt(more.form ?? "desk"), obs = { ...model.obs, bosses: [...model.obs!.bosses!.slice(0, -1), BOSSES_LATER.cases.gates.queue], run: { ...model.obs!.run, flags: more.flags ?? [] }, screen: { view: "over", result: "won", ending: PANELS }, block, inCells: block.reduce((a, c) => a + c.heads, 0), legal: [] } as unknown as BeastObs, Ending = viewsOf(DRESS).ending!;
+    return plain(inPage(store, box, <Ending box={box} model={{ ...model, obs, shown: obs, legal: [], scene: scene ?? endingPagesOf(obs).length - 1 } as never} send={() => {}} />));
   };
 
   // Regression (2026-12-17): what the run was stood small at the card's foot under an empty band; it stands in the band, once.
@@ -437,6 +457,16 @@ describe("a won run's last page", () => {
     expect([tips("again").includes(`data-tip="${AGAIN_WORDS.won}"`), tips(CONTROL.toTitle).includes(`data-tip-line="${ENDING_TIPS.title.line}"`)]).toEqual([true, true]);
     expect([controls(card).includes("new-hard"), controls(card).includes("ending-continue"), tagged(card, "data-block-cell").length]).toEqual([true, false, BLOCK.length]);
     expect(card).toContain(`data-value-of="cell-days:1">${BLOCK[1]!.days}<`);
+  });
+
+  // Regression (2026-12-17): the mark drew nothing, and no page of a won run ever showed them.
+  it("says who of the Hard rooms he walked past was caught at the gate, and nothing where he walked past none", () => {
+    const [rooms, flags] = [Object.keys, Object.values].map((of) => of(game.content.map!.passed!).slice(0, 2) as string[]), names = rooms!.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
+    for (const form of FORMS) {
+      const [mark, ...more] = tagged(draw(BLOCK, undefined, { flags: flags!, form }), "data-gate-caught");
+      expect([mark!.v, more, names.every((name) => mark!.tag.includes(name)), tagged(draw(BLOCK, undefined, { form }), "data-gate-caught")], form).toEqual(["2", [], true, []]);
+      if (form === "phone") expect(mark!.tag).toContain(`min-height:${TAP}px`);
+    }
   });
 
   // As asked, 2026-12-23: the very things he shut in, each cell theirs, and not a picture that is the same for every run.

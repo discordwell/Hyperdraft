@@ -14,8 +14,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, Beat, Block, GameShape, Log, MotionLevel, Replayer, ReplayerDeps } from "../../../../packages/shell/src/game.ts";
 import { createReplayer, type Laid, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
+import { TIP_PRESS_MS } from "../../../../packages/shell/src/ui/hold.ts";
 import { fakeReplayer, ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { type Knot, mounted } from "../../../../packages/shell/test/mounted.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { PACK_BOSSES, soundOf } from "../../audio/cues.ts";
 import { game } from "../../content/index.ts";
@@ -34,10 +35,11 @@ import client from "../index.tsx";
 import { LAST_DOOR } from "../last-door.ts";
 import { OPENS } from "../last-opens.ts";
 import { awaited, nameOver } from "../quiet.ts";
-import { openRaised, raisedOf } from "../raised.tsx";
+import { PhoneSheet } from "../phone/parts.tsx";
+import { openRaised } from "../raised.tsx";
 import { wonModel } from "../room-behind.tsx";
 import { type BeastEvent, type BeastObs, type BeastState, type CageTold, HERO, type Model, RUTH_FIGURE, type Shape, thingFigure } from "../shape.tsx";
-import { CHASE, staying } from "../skin/acts.ts";
+import { CHASE, FALLS, staying } from "../skin/acts.ts";
 import type { Brush, Pen } from "../skin/brush.ts";
 import { FLEES, POUNCE, POUNCES } from "../skin/foe-acts.ts";
 import { ROOM_ACTS, ruthAt, ruthWorks, SITS_FROM } from "../skin/room-acts.ts";
@@ -45,6 +47,7 @@ import { toldAfter } from "../slice.tsx";
 import { lastShut, sceneOf, sceneWith } from "../table.tsx";
 import { route } from "../views.tsx";
 import { boxAt, type Form, inPage, local, pageOf, storeAt, tagged, words } from "./page.tsx";
+import { finger, mouse, stand } from "./stand.tsx";
 
 /** A pen that draws nowhere: any call of it, or of what it makes, is taken. A painting is made in an effect, which markup never runs, so here it is made as its page is drawn. */
 const nowhere: unknown = new Proxy(function () {}, { get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : nowhere), apply: () => nowhere, construct: () => nowhere as object, set: () => true });
@@ -221,6 +224,14 @@ it("has every boss heard as it comes in, by a sound of its own before the common
 });
 
 describe("what the things do", () => {
+  // Regression (2026-12-23): at the blow that ended the run he stood there grinning at 0 health for a second, and then the page came.
+  it("lays him out by the blow that ends his run, once it has landed and before the page comes, and by no other", () => {
+    for (const health of [1, 60]) {
+      const { laid, after } = step(foeFight(["bear"], [], { hp: health }).s, "endTurn:press", "lively"), blow = all(laid, "hit").findLast((x) => x.b.who === HERO)!, falls = all(laid, "pose").filter((x) => x.b.pose === FALLS), cut = all(laid, "cut")[0];
+      expect([after.screen.view, falls.map((x) => [x.b.who, x.at > blow.c.at, x.at < cut!.c.at])]).toEqual(health === 1 ? ["over", [[HERO, true, true]]] : ["encounter", []]);
+    }
+  });
+
   // As asked, 2026-12-24: "a bit easy because they all politely waited their turn / they should all attack at once".
   it("every loose limb of SCP-3125 leaps at him in the same moment, and they land on him one close behind the other", () => {
     const f = foeFight([{ key: "spider", in: true }, "spider", "spider", "spider"], ["duck"], { bars: 60, hp: 200 }), loose = f.things.slice(1).map(thingFigure), { laid } = step(f.s, "endTurn:press");
@@ -421,7 +432,7 @@ it.each([false, true])("bars drop in one after another as they are put up, and s
 });
 
 describe("a card made better, looked at in the hand", () => {
-  afterEach(() => openRaised(null));
+  afterEach(() => (openRaised(null), vi.useRealTimers()));
   const { s, hand } = foeFight(["moth", "moth"], ["surprise", "duck"]);
 
   // As asked, 2026-12-24: under the words on such a card the shell said that a right click keeps them open.
@@ -432,13 +443,27 @@ describe("a card made better, looked at in the hand", () => {
     expect(room()).toBe(true);
   });
 
-  it("opens over it, takes no action and moves no card", () => {
-    const store = storeAt(s), obs = engine.observe(s as BeastState), card = obs.screen.view === "encounter" ? obs.screen.hand.find((c) => c.uid === hand[0])! : null, was = store.getSnapshot(), open = () => tagged(pageOf(store), "data-raised-of").map((t) => t.v);
-    expect([raisedOf(card as never, hand[0] as never, obs) === null, open()]).toEqual([false, []]);
-    openRaised(hand[0] as never);
-    expect(open()).toEqual([`${hand[0]}`]);
-    expect(words(pageOf(store))).toContain((card as unknown as { upgrade: { to: { text: string } } }).upgrade.to.text.split(".")[0]!);
+  it("opens over it by a right click and by a finger's hold, and shuts by Escape and by a press beside it; it takes no action and moves no card", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const store = storeAt(s), box = boxAt("desk"), was = store.getSnapshot(), page = await stand(store, box), id = `${hand[0]}`, open = () => page.having("data-raised-of").map((k) => k.attrs.get("data-raised-of")), at = { x: 0, y: 0 };
+    const root = document.body as unknown as Knot, card = () => page.having("data-raisable", id)[0]!, better = (engine.observe(s as BeastState).screen as unknown as { hand: { uid: number; upgrade: { to: { text: string } } }[] }).hand.find((c) => c.uid === hand[0])!.upgrade.to.text.split(".")[0]!;
+    const rightClick = async () => (await page.press("data-raisable", id, mouse(at, { button: 2 })), await page.after(() => root.hears.get("contextmenu")!.forEach((on) => on({ type: "contextmenu", target: card(), bubbles: true, preventDefault() {}, stopPropagation() {}, ...mouse(at, { button: 2 }) }))));
+    const hold = async () => (await page.press("data-raisable", id, finger(at, { timeStamp: performance.now() })), await page.after(() => vi.advanceTimersByTime(TIP_PRESS_MS + 50)));
+    const escape = () => page.key("Escape", () => {}), beside = () => page.pressOn(page.having("data-region", "fight")[0]!, "mouse");
+    expect(open()).toEqual([]);
+    for (const [opens, shuts] of [[rightClick, escape], [hold, beside], [rightClick, rightClick]] as const) {
+      await opens();
+      expect([open(), words(page.having("data-raised-of")[0]!.textContent).includes(better)]).toEqual([[id], true]);
+      await shuts();
+      expect(open()).toEqual([]);
+    }
     expect([store.getSnapshot().shell.revision, store.getSnapshot().model.aim]).toEqual([was.shell.revision, was.model.aim]);
+  });
+
+  // The phone's own way to it: the card made better stands under the card on the sheet a hold opens.
+  it("stands on the card's sheet on a phone", () => {
+    const o = engine.observe(s as BeastState), card = (o.screen as unknown as { hand: { uid: number }[] }).hand.find((c) => c.uid === hand[0])!, { size } = boxAt("phone");
+    expect(tagged(inPage(storeAt(s), boxAt("phone"), createElement(PhoneSheet, { size, card, uid: card.uid, o, close: () => {} } as never)), "data-card-zone").map((t) => t.v)).toContain("peek");
   });
 });
 
