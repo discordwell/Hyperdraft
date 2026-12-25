@@ -2,7 +2,7 @@
 pushing off, stretched, landing), as art-runs/yard-last-train/place/runs.jobs-1.json asks for it.
 
     python art/strides.py <id> <sheet.png> [<id> <sheet.png> ...]
-    python art/strides.py --rope outrider <sheet.png>
+    python art/strides.py --rope <id> <sheet.png> [<id> <sheet.png> ...]
 
 It writes gear/stride-<id>.webp (the four drawings and their pale rims) and that figure's row of client/rail/strides.json:
 each cut's place in the sheet, and where it lies in the px of the figure's idle painting, `px` of them to one of the
@@ -30,11 +30,12 @@ SMALL = 4  # heads are looked for in pictures this many times smaller
 # px of the idle painting to one of the sheet, by the brim of his hat (188 to 139): his idle painting is a wide step on longer legs.
 LARGE = {"repo_man": 1.35}
 # Where his hand is in each of the four drawings, px of the cut, and how far right of it the tip of his far horn, over
-# which the loop hangs; the loop's outline from the hand; and what of his attack painting, px of it, is rope, each a box.
+# which the loop hangs; and the loop's outline from the hand.
 HANDS = [(216, 85, 116), (245, 80, 116), (330, 78, 80), (270, 80, 80)]
 LOOP = [(28, -200), (28, -8), (40, -2), (0, -2), (6, 10), (480, 10), (480, -200)]
-ROPE = [(0, 0, 431, 362), (0, 0, 236, 490)]
-FIST = [434, 332]  # where the rope leaves his hand there
+# In his attack painting, px of it from his tail's end and from the ground: how high the rope he holds out runs, a place on it,
+# the row its lower line ends on; and the loop at its end, how far right it reaches and how far down.
+ROPE = {"runs": 463, "from": 1300, "under": 451, "loop": (1395, 263)}
 
 
 def box(alpha):
@@ -110,16 +111,20 @@ def part_loop(im, i):
 
 
 def thrown(key, edge):
-    """His attack painting without its rope, at the sheet's scale, and where it lies in that painting."""
+    """His attack painting without its rope, at the sheet's scale, where it lies in that painting, and where the rope leaves his hand there."""
     a = np.asarray(Image.open(ART / f"char.{key}.attack.webp").convert("RGBA")).copy()
-    for x, y, w, h in ROPE:
-        a[y:y + h, x:x + w, 3] = 0
+    _, _, tail, ground = box(a[..., 3])
+    runs, along = ground - ROPE["runs"], tail - ROPE["from"]
+    # The rope is pale, and ends at the contour of his fist.
+    fist = along + int((a[runs, along:, :3].mean(axis=1) < 110).argmax())
+    a[:ground - ROPE["under"], :fist, 3] = 0
+    a[:ground - ROPE["loop"][1], :tail - ROPE["loop"][0], 3] = 0
     l, t, r, b = box(a[..., 3])
     pad = 8
     whole = np.pad(a, ((pad, pad), (pad, pad), (0, 0)))[t:b + 2 * pad, l:r + 2 * pad]
     im = Image.fromarray(whole)
     im = im.resize((round(im.width * KEEP), round(im.height * KEEP)), Image.LANCZOS)
-    return (*with_rim(im, edge), (l - pad, t - pad))
+    return (*with_rim(im, edge), (l - pad, t - pad)), [int(fist) + 3, int(runs)]
 
 
 def cut(key, sheet, rope=False):
@@ -152,7 +157,8 @@ def cut(key, sheet, rope=False):
                 hand = [round(at[0] + (HANDS[0][0] + LOOP[0][0]) / KEEP), round(at[1] + (HANDS[0][1] - 20) / KEEP)]
         pieces.append((*with_rim(im, edge), at))
     if rope:
-        pieces += [ring, thrown(key, edge)]
+        threw, fist = thrown(key, edge)
+        pieces += [ring, threw]
         key = f"{key}-rope"
     width = max(im.width for im, _, _ in pieces) * 2 + 6
     out = Image.new("RGBA", (width, sum(im.height + 4 for im, _, _ in pieces)))
@@ -166,7 +172,7 @@ def cut(key, sheet, rope=False):
     table = json.loads(ROWS.read_text())
     table[key] = {"of": [idle.shape[1], idle.shape[0]], "wide": int(ir - il), "tall": int(ib - it), "px": 1 / KEEP, "cuts": rows[:4]}
     if rope:
-        table[key] |= {"loop": rows[4], "hand": hand, "throw": rows[5], "fist": FIST}
+        table[key] |= {"loop": rows[4], "hand": hand, "throw": rows[5], "fist": fist}
     ROWS.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(table.items())) + "\n}\n")
     print(key, out.size, rows)
 

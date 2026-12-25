@@ -8,7 +8,7 @@
 //   activate once. While an answer is under way its listener is deaf, so nothing it sets off comes round to it.
 // - An answer of a carriage that dealt damage is itself heard, as damage a carriage dealt.
 
-import type { Act, Hears, Lasting, Listen, TrainCtx } from "../types.ts";
+import type { Act, Bolted, Hears, Lasting, Listen, TrainCtx } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
 import type { ActAt, Doing } from "./acts.ts";
 import { doActs, holdsTrue } from "./acts.ts";
@@ -18,8 +18,10 @@ import { newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
-/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. */
-export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell };
+/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. `spoken`: as a fight starts, the places and the cards that something else has already. */
+export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell; readonly spoken?: Spoken };
+/** What is spoken for as a fight starts: the Berth's place and its card, which couples there once the hand is drawn, and a card promised to the first hand. */
+export type Spoken = { readonly places: readonly number[]; readonly cards: readonly number[] };
 
 /** Which time this is that it has happened, from the turn's start and from the fight's. */
 export type Nth = { readonly turn: number; readonly fight: number };
@@ -38,16 +40,13 @@ export function happens(ctx: TrainCtx, what: Hears, about: About, chain: Chain):
   hear(ctx, what, about, tallied(ctx, what), chain);
 }
 
-/** Whether nothing is heard any more: the fight is over. The fall that wins it is still heard, for what it pays (rows.ts `outlives`). */
-const silent = (ctx: TrainCtx, what: Hears): boolean => ctx.port.over() && !(what === "felled" && ctx.port.health() > 0);
-
 /** Every listener of a thing answers it, the `nth` time it happened. */
 export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: Chain): void {
   const { s, port } = ctx;
   if (!port.uses(what)) return;
   // By its card, as it stood when the thing happened: what one car does as it hears can move or take off the next.
   for (const uid of coupledFlatcars(ctx).map((f) => s.cars[at(f)]!)) {
-    if (silent(ctx, what)) return;
+    if (port.over()) return;
     const f = flatcarOf(ctx, uid);
     if (f === null || (sitsOut(ctx, f, chain.how) && !(what === "boarded" && about.card === uid))) continue;
     const side = sideOf(ctx, uid);
@@ -56,15 +55,18 @@ export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: 
     if (dealt > 0 && what !== "dealt") happens(ctx, "dealt", { card: uid, flatcar: flatcarOf(ctx, uid), n: dealt }, chain);
   }
   for (const l of [...s.lasting]) if (l.rule.do === "on" && s.lasting.includes(l) && l.left !== 0) answerLasting(ctx, l, l.rule, what, about, nth, chain);
-  for (const b of port.bolted()) answer(ctx, b.rules, { face: "bolted", key: b.key }, b.key, what, about, nth, chain);
+  for (const b of port.bolted()) answer(ctx, b.rules, boltedAt(b), b.key, what, about, nth, chain);
 }
 
-/** The fight is won: what is bolted on hears it, though every act of the fight has stopped. */
+/** Where a rule of what the run carries is done. */
+const boltedAt = ({ key, card }: Bolted): ActAt => ({ face: "bolted", key, ...(card === undefined ? {} : { card }) });
+
+/** The fight is won: what the run carries hears it, though every act of the fight has stopped. */
 export function hearWon(ctx: TrainCtx): void {
   if (!ctx.port.uses("won")) return;
   const after: TrainCtx = { ...ctx, port: { ...ctx.port, over: () => false } };
   const nth = tallied(after, "won");
-  for (const b of after.port.bolted()) answer(after, b.rules, { face: "bolted", key: b.key }, b.key, "won", {}, nth, newChain("hand"));
+  for (const b of after.port.bolted()) answer(after, b.rules, boltedAt(b), b.key, "won", {}, nth, newChain("hand"));
 }
 
 /** Whether anything hears a thing now: a carriage, what a card played left, or what is bolted on. */
@@ -78,7 +80,7 @@ export function listens(ctx: TrainCtx, what: Hears): boolean {
 export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: string, what: Hears, about: About, nth: Nth, chain: Chain): number {
   let dealt = 0;
   side.forEach((a, i) => {
-    if (a.do !== "on" || silent(ctx, what) || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
+    if (a.do !== "on" || ctx.port.over() || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
     dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about);
   });
   return dealt;
@@ -87,7 +89,7 @@ export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: str
 /** A listener a card played has left answers, and has an answer less. */
 function answerLasting(ctx: TrainCtx, l: Lasting, rule: Listen, what: Hears, about: About, nth: Nth, chain: Chain): void {
   const here: ActAt = { face: "played", card: l.by, target: null };
-  if (silent(ctx, what) || !answers(ctx, rule, l.key, here, what, about, nth, chain)) return;
+  if (ctx.port.over() || !answers(ctx, rule, l.key, here, what, about, nth, chain)) return;
   if (l.left !== undefined) l.left -= 1;
   doActs(ctx, rule.then, here, answering(chain, l.key), about);
 }

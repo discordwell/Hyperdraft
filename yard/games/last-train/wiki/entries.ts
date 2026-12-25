@@ -176,15 +176,15 @@ const FOES: OwnEntries["foes"] = {
     looks: "bone press screw clamp vice stamp",
   },
   outrider: {
-    rule: "On turns 2, 4 and 6 it shoots your first blue carriage. If you have none, it shoots you.",
+    rule: "On turns 2, 4 and 6 it hits your first blue carriage. If you have none, it hits you.",
     looks: "cowboy lasso horse rider rope",
   },
   outrider_white: {
-    rule: "On turns 1, 3 and 5 it shoots your first white carriage. If you have none, it shoots you.",
+    rule: "On turns 1, 3 and 5 it hits your first white carriage. If you have none, it hits you.",
     looks: "cowboy lasso horse rider rope",
   },
   outrider_yellow: {
-    rule: "On turns 2, 4 and 6 it shoots your first yellow carriage. If you have none, it shoots you.",
+    rule: "On turns 2, 4 and 6 it hits your first yellow carriage. If you have none, it hits you.",
     looks: "cowboy lasso horse rider rope",
   },
   tie_burner: {

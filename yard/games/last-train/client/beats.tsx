@@ -291,9 +291,10 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const shot = shotAt(who, foesHit(own));
   const cars = carsBeside(b, within);
   const [line, fires] = [isPlayLine(b), endOf(b)?.ev === "fire"];
-  // One with nothing to do nods and is passed over. One whose act is told outside its block is seen at work as it nods.
+  // One with nothing to do nods and is passed over. One whose act is told outside its block, or whose rule holds all along, is
+  // seen at work as it nods.
   const idle = b.children.length <= (line ? 2 : fires ? 1 : 0);
-  const works: Beat = idle ? { ...pose, quick: true, ...(kind !== null && (draws(kind) || didBefore(b, card, within)) ? atWork : {}) } : { ...pose, ms: MOVES_MS, ...atWork };
+  const works: Beat = idle ? { ...pose, quick: true, ...(kind !== null && (draws(kind) || (fires && holds(kind)) || didBefore(b, card, within)) ? atWork : {}) } : { ...pose, ms: MOVES_MS, ...atWork };
   const next = cars[cars.indexOf(b) + 1];
   return [paceBeat(b, within, at), ...(cars[0] === b && fires ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shotsNext(b, 0, at), ...(cars[0] === b && fires ? [heard("train.chuff")] : []), works, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
 }
@@ -347,6 +348,11 @@ const cardOfKind = (kind: string) => (CARDS as Readonly<Record<string, (typeof C
 const runsTrain = (kind: string): boolean => cardOfKind(kind)?.played[0]?.some((a) => a.do === "highball") ?? false;
 /** Whether a carriage draws each time it activates (the Mail Car): its card is dealt before its block, or as the turn ends promised for the whole train at once. */
 const draws = (kind: string): boolean => cardOfKind(kind)?.coupled[0]?.some((a) => a.do === "draw") ?? false;
+/** Whether all a carriage does is hold a rule for as long as it is coupled (Beef Up): nothing of that is told in its turn. */
+const holds = (kind: string): boolean => {
+  const does = cardOfKind(kind)?.coupled[0] ?? [];
+  return does.length > 0 && does.every((a) => a.do === "while");
+};
 /** Whether what a carriage did is told before its block and not in it: another it set off (Double Shift), two that changed places, one it took off. */
 function didBefore(b: Block<LtEvent>, card: number | undefined, within: readonly Block<LtEvent>[]): boolean {
   const all = within.at(-1)?.children ?? [];
@@ -837,7 +843,10 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const last = !after.some((x) => isTrain(x) && x.ev === "couple");
       // A foe that joins the train comes from no hand: it stands there itself.
       const joins = before.some((x) => isTrain(x) && x.ev === "hire" && x.about?.card === card);
-      return [...(joins ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
+      // One that couples by itself (Carry On as a fight starts, Yardmaster) comes out of its pile, as the move before tells.
+      const moved = before.find((x) => x.e === "cardMoved" && (x.card as number) === card);
+      const from = (moved?.e === "cardMoved" ? PILE[moved.from] : undefined) ?? (inTurn ? ZONE.hand : ZONE.lay(n));
+      return [...(joins ? [] : [{ beat: "card", uid: card, from, to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
     }
     case "loose":
     case "saved":
@@ -908,11 +917,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // Moved by hand it comes down there as one coupled does, and what it does there comes next.
     case "moved":
       return n === null ? [] : [{ beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), { beat: "hold", ms: 60 }];
-    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker. Carry On ties its label on.
+    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker.
     case "tuned":
       return [heard("hand.better", { rate: 1.25, gain: -2 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
-    case "carried":
-      return [heard("card.slide", { rate: 0.8 }), heard("hand.latch", { after: 90 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
     // The first to move before her Highball is seen to start, with a crack; those after it follow on its heels.
     case "quick": {
       const foe = e.about?.foe as number | undefined;

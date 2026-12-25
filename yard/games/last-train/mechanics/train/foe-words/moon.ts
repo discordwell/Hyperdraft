@@ -19,6 +19,7 @@
 //   train takes all of it under one full moon.
 
 import type { FoeData, TrainCtx } from "../../types.ts";
+import { holdsNow } from "../holds.ts";
 import { halfOf } from "./beside.ts";
 import type { FoeTrait, FoeTraitRow } from "./rows.ts";
 
@@ -68,9 +69,12 @@ export function alreadyDark(ctx: TrainCtx): void {
 /** Whether what she does not use this turn is hers in the next: while a foe with the moon behind it stands. */
 export const keepsAll = (ctx: TrainCtx): boolean => ctx.port.foes().some((f) => ctx.foe(f.key)?.moon !== undefined);
 
+/** Whether the energy she has left as her turn ends is hers in the next: by him, or by what holds (`keepEnergy`). */
+export const energyStays = (ctx: TrainCtx): boolean => keepsAll(ctx) || holdsNow(ctx, "keepEnergy");
+
 /** As her turn ends, the energy she has left waits for the next one. */
 export function keepsEnergy(ctx: TrainCtx): void {
-  if (keepsAll(ctx)) ctx.s.next.energy += ctx.port.energy();
+  if (energyStays(ctx)) ctx.s.next.energy += ctx.port.energy();
 }
 
 /** The cards she would keep as her hand is now. */

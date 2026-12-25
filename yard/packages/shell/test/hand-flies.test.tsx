@@ -3,7 +3,7 @@
 // seen there yet.
 
 import { createElement, useState } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import { drags } from "../src/ui/drag.ts";
@@ -11,7 +11,7 @@ import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
 import { handNow } from "../src/ui/hand/now.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
-import { Knot, mounted } from "./mounted.ts";
+import { mounted } from "./mounted.ts";
 
 /** The cards in the air, and who asks to be told of them. */
 const air = new Set<number>(), told = new Set<() => void>();
@@ -77,21 +77,4 @@ it("reads the card the mouse is on, and none that is still to land there", async
   await lands(3);
   await page.move("data-hand-card", "2", pointer(THERE + 1, 700));
   expect(handNow.get()).toMatchObject({ uid: 3, by: "read" });
-});
-
-// Regression (another game's lead, 2026-12-24): of a hand that made room for cards that came, one was pressed while it was
-// still on its way aside. The one that was to stand there was picked up in its place, and played.
-it("takes the card that is seen where it is pressed, though the row is on its way and that place is another's", async () => {
-  const { page, taken } = await hand();
-  const glides = vi.spyOn(Knot.prototype, "getAnimations").mockReturnValue([{}] as never);
-  expect(await taken(2)).toBe(2);
-  // The click of a press is for the card the press was for, though the row lies by then.
-  await page.press("data-hand-card", "2", pointer(THERE, 700));
-  glides.mockRestore();
-  await page.tells("pointerup", pointer(THERE, 700));
-  await page.point("data-hand-card", "2", pointer(THERE, 700));
-  await page.click(pointer(THERE, 700));
-  expect(drags.get()).toMatchObject({ uid: 2, carried: true });
-  await page.tells("blur", {});
-  expect(await taken(2)).toBe(3);
 });

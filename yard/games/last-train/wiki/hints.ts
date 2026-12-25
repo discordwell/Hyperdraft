@@ -51,7 +51,7 @@ type Told = Omit<Hints, "ways" | "helps" | "pairs"> & {
 
 /** Said of both of two that are one kind to a player. */
 const BRAND_HANDS = "One climbs onto your front carriage and one onto the back. Put your best card between two you can spare, and fell them one at a time.";
-const OUTRIDERS = `Each Outrider shoots the first carriage of its own colour, and shoots you if there is none. Most carriages that hit are blue, so fell the ${FOES.outrider.name} first.`;
+const OUTRIDERS = `Each Outrider goes for the first carriage of its own colour, and for you if there is none. Most carriages that hit are blue, so fell the ${FOES.outrider.name} first.`;
 /** What a Cinder thrown with a Slingshot deals. */
 const THROWN = (actOn("slingshot", "played", "while") as { readonly n?: number }).n;
 /** How often a coupled Buckshot hits. */
@@ -237,7 +237,7 @@ export const hints = {
     scrap_heap: { cards: ["rolling_blaze"], line: `After a ${c("rolling_blaze")}, or after going Wide open, every carriage that burned up counts for the rest of the fight, so a ${c("scrap_heap")} you draw later hits for all of them.` },
     twice_cooked: { cards: ["rolling_blaze"], line: `Couple ${c("twice_cooked")} at the back and play ${c("rolling_blaze")}. Your train burns up from the front, and every card ahead of it comes back upgraded and costs nothing to couple.` },
     all_change: { cards: ["dead_mans_switch"], line: `Stand a ${c("dead_mans_switch")} in front and play ${c("all_change")}: it comes off first, so every other carriage activates once more before it is back in your hand.` },
-    carry_on: { cards: ["mail_car"], line: `Couple ${c("carry_on")} right behind a ${c("mail_car")}: both start the next fight coupled, and the ${c("mail_car")} draws a card on your first turn.` },
+    carry_on: { cards: ["till_the_cows_come_home"], line: `With ${c("carry_on")} coupled, energy you don't use is there next turn. Save it up, and ${c("till_the_cows_come_home")} makes one more pass for each.` },
     fire_drill: { cards: ["rolling_blaze"], line: `With ${c("fire_drill")} coupled, a train set alight by ${c("rolling_blaze")} or Wide open burns up a turn later, so you get one more pass with everything activating twice.` },
     go_down_swinging: { cards: ["straw_cow"], line: `A hit that destroys a ${c("straw_cow")} stops there. With ${c("go_down_swinging")} coupled it does its Play line as it goes, and you gain ${STRAW} Block against the hits that follow.` },
     moove_over: { cards: ["straw_cow"], line: `With ${c("moove_over")} coupled, move a ${c("straw_cow")} to the place a foe is going for: the hit that destroys it goes no further.` },
