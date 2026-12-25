@@ -2478,7 +2478,7 @@ export class Director {
     const off = front(r.rest) - front(r.pose.at(t));
     if (r.looks.leaps === "drops") {
       const drops = t + DROPS_HOME.air * way;
-      // A blow painted as it lands is seen for as long as it stands, on his way already.
+      // A blow drawn as it lands is seen for as long as it stands, on his way already.
       const lets = Math.min(drops, Math.max(t, (r.landed?.t ?? t) + (r.looks.bursts ?? 0)));
       r.lunge.to(t, way, off, ease.smooth);
       const from = r.lunge.at(lets) - off, them = this.pastThem(r, from), left = t + way - lets;
