@@ -69,9 +69,10 @@ const by = (stage: Board, s: State, id: string | null): Spot[] => { const a = s.
 const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) => ({ x: at.x + r * Math.cos((i * Math.PI) / 4), y: at.y + r * Math.sin((i * Math.PI) / 4) }));
 /** Takes this up and brings it to where the board says that letting go does `m`, by a pull or by a press here and a press there; whether there was such a place. */
 function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boolean {
+  /* there is a picture before a player takes hold of anything, and one before it is anywhere else */ draw();
   for (const from of grips(stage, s, id)) {
     stage.down(from); /* a tap on an icon explains it; pulled from there it takes up the hand */ if (!pull) { stage.up(from); if (!stage.holding) stage.down(from); }
-    const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))], at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
+    draw(); const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))], at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
     if (at === undefined) { stage.cancel(); continue; } if (stage.grab?.stuck === true) stage.down(at); stage.up(at); return true;
   }
   return false;
@@ -87,8 +88,6 @@ const FIGHTS = Object.entries(GROUPS).map(([group, { foes }], i) => {
 
 /** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
-  { what: "of two blows on one bay only the first can be grabbed", by: ["hand"], is: (key, s) => { const all = s.foes.flatMap((f) => f.acts.map((a, n) => ({ id: `x${f.id}.${n}`, rib: "rib" in a ? a.rib : null }))), its = all.findIndex((q) => key.endsWith(`:${q.id}`)); return its >= 0 && all.slice(0, its).some((q) => q.rib !== null && q.rib === all[its]!.rib); } },
-  { what: "a caught ship is set before a bay", by: ["key"], is: (key) => /^put:f/.test(key) },
   { what: "a hand goes to a place of hers that is empty", by: ["hand", "key"], is: (key, s) => key.startsWith("sit:") && !s.arms.some((a) => a.at === Number(key.split(":")[2])) },
   { what: "the Cradle holds somebody aboard", by: ["hand", "key"], is: (key) => /^grab:\w+:q/.test(key) },
   { what: "a finger meets a hand that lies on Everything in its place: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => f.kind === "everythingInItsPlace") },
@@ -123,8 +122,8 @@ it.each(FIGHTS)("$group: every act that is allowed is done by hand and by key, a
   stage.dispose(); expect(wrong).toEqual([]);
 });
 
-// Found 2026-12-25: a hand on a wreck went from one side of it to the other with every picture. The mend takes out `.fails`.
-it.fails.each([["a mouse", false], ["a finger", true]] as const)("while nothing moves a hand stays where it holds, with %s", async (_, phone) => {
+// Found 2026-12-25: a hand on a wreck went from one side of it to the other with every picture.
+it.each([["a mouse", false], ["a finger", true]] as const)("while nothing moves a hand stays where it holds, with %s", async (_, phone) => {
   const hops: string[] = [];
   for (let n = 0; n < 5; n++) {
     const [one, two] = [0, 1, 2, 3, 4].filter((i) => i !== n), s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["picket"], wounds: { 4: 9 }, things: [{ kind: "wreck", in: `a${n}` }], on: { [`a${one}`]: "w4", [`a${two}`]: "w4" }, turn: 2 });

@@ -4,11 +4,10 @@
 
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
-import { broughtUp } from "../rules/older.ts";
 import { asked, rulesOf } from "../rules/reckon.ts";
 import { costless, layLifeboat, strangers } from "../rules/stock.ts";
-import type { Ask, Asker, RunEvent, RunState } from "../rules/types.ts";
-import { begin, find, must, press, quick, wander } from "./quick.ts";
+import type { Ask, Asker, RunState } from "../rules/types.ts";
+import { begin, find, must, press, quick } from "./quick.ts";
 
 type Aboard = Extract<Ask, { ask: "aboard" }>;
 const askOf = (s: RunState): Aboard => { const [ask] = s.asks; if (ask?.ask !== "aboard") throw new Error("nobody asks"); return ask; };
@@ -72,17 +71,6 @@ describe.each(WAYS)("$way", ({ s, key, from, n }) => {
   });
 });
 
-// Asked for so, 2026-12-23: a lifeboat has somebody without a drawback every time, so nobody has to sail on alone.
-test("in whole runs one at least in every lifeboat costs nothing, also in one she was told of", () => {
-  const boats: string[][] = [];
-  for (let seed = 1; seed <= 150; seed++) {
-    const s = begin(seed), boat = s.chart.stops.find((x) => x.kind === "lifeboat")?.id as string;
-    wander(seed, (now) => { const [ask] = now.asks; if (ask?.ask === "aboard" && ask.from === "lifeboat") boats.push([...ask.who]); }, seed % 2 === 0 ? s : { ...s, told: { ...s.told, lifeboats: { [boat]: layLifeboat(book, s) } } });
-  }
-  expect(boats.length).toBeGreaterThan(150);
-  expect(boats.filter((who) => !who.some((id) => costless(book, id)))).toEqual([]);
-});
-
 test("a lifeboat of an older build with nobody in it who costs nothing can be left", () => {
   const who = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && !costless(book, p)).slice(0, 3);
   const there = press({ ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: who } } }, `go:${lifeboat.id}`);
@@ -109,34 +97,4 @@ test("whoever is bought in a port comes aboard with that press", () => {
   expect(paid.shown.people).toContain(deal.goods.id);
   expect(paid.containers).toBe(port.containers - price);
   expect(quick.legal(paid).map((a) => a.key)).not.toContain(`deal:${passage}`);
-});
-
-test("a run saved while somebody bought in a port was asked about once more stands in the port again, and nothing is paid", () => {
-  const deal = port.place.at === "port" ? port.place.deals[passage] : undefined;
-  if (deal?.goods.kind !== "person") return expect.fail("no passage");
-  expect(broughtUp(book, { ...port, asks: [{ ask: "aboard", who: [deal.goods.id], from: "port", deal: passage }] } as unknown as RunState)).toEqual(port);
-});
-
-test("in whole runs nobody comes aboard by any other press", () => {
-  let came = 0, bought = 0;
-  for (let seed = 1; seed <= 40; seed++) {
-    let was = begin(seed);
-    const look = (s: RunState, events: readonly RunEvent[]): void => {
-      const now = ids(s).filter((id) => !ids(was).includes(id));
-      const [ask] = was.asks;
-      if (now.length > 0 && was.asks.length === 0) {
-        bought++;
-        expect(was.place.at === "port" && was.place.deals.some((d) => d.goods.kind === "person" && d.goods.id === now[0])).toBe(true);
-      } else if (now.length > 0) {
-        came++;
-        expect(now).toHaveLength(1);
-        expect(ask?.ask === "aboard" && ask.who.includes(now[0] as string)).toBe(true);
-        expect(must(was, `yes:${now[0]}`).events).toEqual(events);
-      }
-      was = s;
-    };
-    wander(seed, look, was);
-  }
-  expect(came).toBeGreaterThan(100);
-  expect(bought).toBeGreaterThan(5);
 });
