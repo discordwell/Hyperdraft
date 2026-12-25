@@ -139,7 +139,9 @@ export type RuleKit = {
   /** A loose thing leaves the fight, to wait for him in the next, `caged`: in the cage there (You Won a House!). */
   readonly moveOut: (uid: number, caged: boolean) => void;
   /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it counts in no turn's Loud. */
-  readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
+  readonly noise: (n: { readonly landed: number; readonly rough: number; /** Who does not hear it, by uid: the one that makes it. */ readonly but?: number }) => readonly number[];
+  /** These things are out of the fight with no cell to be in, by uid: nothing is paid for them, and no cell counts them (cage/foes/king.ts). */
+  readonly fall: (uids: readonly number[]) => void;
   /**
    * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
    * looked at, SCP-096's count, Star Power, every family's `aim`), after the families' `again`.

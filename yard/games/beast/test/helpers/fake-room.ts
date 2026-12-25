@@ -294,6 +294,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     pay: () => undefined,
     places: () => 8,
     bringIn: () => [],
+    earn: () => undefined,
+    bring: () => -1,
+    fall: () => undefined,
     layEgg: () => undefined,
   };
   const hits = (uid: number): number => {

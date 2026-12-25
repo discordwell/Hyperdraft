@@ -179,7 +179,10 @@ describe("the sign over a thing", () => {
       for (let t = 1; t <= 6 && s.screen.screen === "encounter"; t++) {
         const now = over();
         s = act(s, "endTurn:press", pack).state as FoeFight["s"];
-        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds") {
+        if (s.screen.screen !== "encounter") break;
+        // One that somebody else's explosion got into the cage (SCP-7598) strikes from in there or not at all.
+        const caged = new Set(viewOf(asFight(s)).things.flatMap((x) => (x.inCage ? [x.uid] : [])));
+        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && !caged.has(uid)) {
           held += 1;
           expect(x.later, c.id).toBe(true);
           expect(chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), `${c.id}, ${difficulty}, turn ${t}`).toContain(x.n);

@@ -47,6 +47,7 @@ import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
 import { lockToThrow, throwLock } from "./foes/scp_2317.ts";
 import { bitesSay } from "./foes/scp_939.ts";
+import { keepsReach, progressOf } from "./progress.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
@@ -301,7 +302,7 @@ function call(es: EncSim, s: CageState, n: number): void {
   if (data.queue === true) return open(es, s, OPEN_MOST, null);
   const enemy = (data.calls ?? [])[n];
   if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
-  if (data.again === true) s.written++;
+  if (data.again === true) (keepsReach(s), s.written++);
   if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
@@ -826,13 +827,7 @@ export const cage: Mechanic = {
     return e !== undefined && hidersIn(es.game, es.enc.caseId).has(e.enemy) && !(s === null ? [] : cageOf(s).found).includes(enemy);
   },
   // Promise 23: the things caged over those the fight writes, counted from its start; a burst takes back no cell.
-  progress: (es: EncSim, s: Json): number => {
-    const st = cageOf(s);
-    // The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never in progress. One
-    // that was in a cell and is in the room again (a burned cell's, Group Photo's) has been caged all the same.
-    const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0) + (st.opened?.length ?? 0);
-    return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
-  },
+  progress: (es: EncSim, s: Json): number => progressOf(cageOf(s)) ?? (es.enc.enemies.length === 0 ? 1 : 0),
   // A4 r1 (the fixer): the room's optional step at the leaf (steps.ts `stepValue`), so a searching player plays for it.
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth, oneHandWorth(es, cageOf(s))) + stepValue(es, cageOf(s), runWorth),
   // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).

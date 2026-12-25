@@ -21,6 +21,7 @@ import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
+import { keepsReach } from "./progress.ts";
 import { ringAhead } from "./ring.ts";
 import { inTurnsToCome, leavesAlone } from "./this-turn.ts";
 import { SIGN, signText } from "./foes/words.ts";
@@ -345,6 +346,9 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     playedOut: real.playedOut,
     purse: real.purse,
     pay: (n) => touch(n > 0),
+    earn: (n) => touch(n > 0),
+    bring: () => (touch(true), -1),
+    fall: (uids) => touch(uids.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
@@ -391,6 +395,7 @@ function layEgg(es: EncSim, by: EnemyUid): void {
   const half = e.maxHp / 2;
   const left = Math.floor(e.hp / 2);
   me.halved = (me.halved ?? 0) + 1;
+  keepsReach(s);
   s.written++;
   const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
   s.arrived[String(egg)] = es.enc.turn;
@@ -552,6 +557,25 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     pay: (n) => {
       if (n > 0) gainGold(es, -n);
     },
+    earn: (n) => {
+      if (n > 0) gainGold(es, n);
+    },
+    bring: (kind) => {
+      const id = enemyId(kind), s = cage()!;
+      keepsReach(s);
+      s.written++;
+      const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      s.arrived[key(uid)] = es.enc.turn;
+      return uid;
+    },
+    // None of them will ever be shut in, so the fight has as many fewer to shut in, and `progress` never falls.
+    fall: (uids) => {
+      const s = cage()!, gone = uids.flatMap((uid) => find(uid) ?? []);
+      if (gone.length === 0) return;
+      s.written -= gone.length;
+      s.fell = [...(s.fell ?? []), ...gone.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string }))];
+      defeatEnemies(es, gone.map((e) => e.uid), "killed");
+    },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {
       const last = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
@@ -563,6 +587,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     places: () => placesLeft(es, cage() ?? { cells: [] }),
     bringIn: (n) => {
       const s = cage()!;
+      keepsReach(s);
       return Array.from({ length: Math.min(n, placesLeft(es, s)) }, () => {
         const uid = addEnemy(es, COMES, { origin: arrivalOrigin(es, COMES), cast: null, ownStep: null, from: null });
         s.arrived[String(uid)] = es.enc.turn;

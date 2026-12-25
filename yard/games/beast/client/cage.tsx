@@ -22,12 +22,14 @@
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { eaten, givesBack } from "../mechanics/cage/foes/lizard.ts";
+import { barRules } from "./bar-rules.ts";
 import { foePage, signThing, thingPage } from "./wiki.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
+import type { FigureId, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -397,6 +399,9 @@ export function CagePlate(props: CagePlateProps) {
       {askedOfBars(c, pv).map((a) => (
         <Count key={a.key} glyph="bars" chip tone={a.met || a.loose ? "plain" : "warn"} pale={a.loose} n={a.words} size={14} attrs={{ "data-asked": a.key, ...(a.loose ? { "data-loose": "" } : { "data-met": String(a.met) }) }} tip={a.tip} />
       ))}
+      {barRules(c, pv).map((r) => (
+        <Count key={r.key} glyph={r.glyph} chip tone={r.held ? "warn" : "plain"} n={phone ? r.short : r.words} size={14} attrs={{ ...r.attrs, ...(r.held ? { "data-preview": "" } : {}) }} tip={r.tip} />
+      ))}
       {missing !== null && <Count glyph="push" chip pale={c.stampede !== true} n={`+${missing}`} size={14} attrs={{ "data-to-burst": String(missing), ...(c.stampede === true ? {} : { "data-preview": "" }) }} tip={{ title: `${missing} more push`, line: "Then the cage bursts as your turn ends, and frightens everything." }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
@@ -470,8 +475,8 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for; and by the slip in its hand (slip.tsx). */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "throws", "ticks", "blots", "fills", "lays", "hatches"];
+/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for; by the slip in its hand (slip.tsx); and by what it has eaten (`belly`). */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["coughsUp", "swells", "copies", "winds", "windsLong", "throws", "ticks", "blots", "fills", "lays", "hatches"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
@@ -485,7 +490,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
   const caged = pv?.things[uid]?.inCage ?? turn?.cage.things.find((x) => x.uid === uid)?.inCage ?? false;
-  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : "thing" in s.on && s.on.thing === uid);
+  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : s.kind === "explodes" ? s.to?.includes(uid) === true : "thing" in s.on && s.on.thing === uid);
   const seen = new Map<string, number>();
   const keyOf = (s: FoeSign): string => {
     const key = `sign-${s.kind}-${s.foe}`;
@@ -496,7 +501,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: SHUT_IN } }] : [];
   // One that flies in behind another has its tick already (`breakPreview`, "Runs in too"): a second one stood beside it until 2026-12-23.
   const told = (s: FoeSign, i: number): boolean => s.kind === "follows" && pv !== null && i < pv.does.length;
-  const ruled = signs.flatMap((s, i) => (here(s) && !told(s, i) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.kind === "blots" ? 0 : (s.n ?? null), tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  const ruled = signs.flatMap((s, i) => (here(s) && !told(s, i) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.kind === "blots" ? 0 : s.kind === "eatsMoney" ? `−${s.n ?? 0}` : (s.n ?? null), tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
   return [...ruled, ...shut];
 }
 
@@ -879,6 +884,12 @@ function useStood(arrived: boolean, box: Rect): boolean {
 
 /** How wide a sign stands with no card held (`Count`), before the page has drawn it: on the plate itself, or in a ground of its own where it has one. */
 const chipWide = ({ n, tone, glyph }: Pick<SignChip, "n" | "tone" | "glyph">, px: number, tight: boolean): number => px + 2 + (tone === undefined && glyph !== "winds" ? 0 : tight ? 7 : 13) + (n === null ? 0 : (tight ? 1 : 2) + widthOf(String(n), px, "loud"));
+/**
+ * What SCP-1779 has eaten of his money, as what he gets back for it, loose and in the cage alike (2026-12-24). Regression (played, 2026-12-24): the chip of
+ * what it takes from him and that of what it gives back were the same yellow one, `$2` and `$4`, and what it had eaten stood nowhere.
+ */
+export const belly = (fig: FigureId, foe: NonNullable<CageThing["foe"]>): SignChip => ({ key: "belly", now: true, tone: "exact", glyph: "prize", n: `+${givesBack(foe)}`, attrs: { "data-gives-back": String(givesBack(foe)), "data-gives-back-of": fig }, tip: { title: `${givesBack(foe)} back`, line: `It has eaten ${eaten(foe).money} prize money. Shut a door on it, and you get ${givesBack(foe)} at once.` } });
+
 /** Between two chips of a plate that folds some, in px. */
 const FOLDED_GAP = 2;
 
@@ -908,6 +919,7 @@ export function ThingLine(props: ThingLineProps) {
   const own: SignChip[] = [
     ...(props.signs ?? []).map((m) => ({ key: m.key, now: true, tone: "warn" as const, glyph: m.glyph, n: m.n, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tip: m.tip })),
     { key: "push", glyph: "push", n: x.push, ghost: ghostOf(x.push, pv?.push), struck: idleNow(x, pv), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
+    ...(x.foe !== undefined && givesBack(x.foe) > 0 ? [belly(fig, x.foe)] : []),
     ...(x.inCage ? [{ key: "in-cage", tone: "his" as const, glyph: "cage" as const, n: null, attrs: { "data-line-in-cage": fig }, tip: tipOf(x.name, IN_CAGE_TIP) }] : []),
     ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, tip: tipOf(x.name, corneredTip(x.out)) }] : []),
     ...plateMarks(x, pv, props.onBody).map((m) => {

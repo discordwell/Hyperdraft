@@ -115,6 +115,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
+  // What a won fight pays is counted on its own page (views.tsx `usePurseWaits`).
+  if (e.e === "gold" && !d.cue.within.some((b) => b.block === "encounterEnd")) return { ...(told ?? { ran: [], burst: false }), purse: e.after };
   if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
   // Out of a cell again by a card of his, it stands in the open cage at once (Group Photo, 2026-12-24).
   const back = backIn(e as unknown as GameEvent);
@@ -134,6 +136,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
+  if (sign?.kind === "eatsMoney" || sign?.kind === "coughsUp") return { ...was, coins: { foe: sign.foe, n: (sign.kind === "eatsMoney" ? -1 : 1) * (sign.n ?? 0), nth: (was.coins?.nth ?? 0) + 1 } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.

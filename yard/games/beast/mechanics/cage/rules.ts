@@ -25,12 +25,13 @@
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
+import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { ajarNow, bracedNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesTook, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
@@ -619,11 +620,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { r
  * A noise lands on everything not shut in: once more on a Jumpy thing for each Jumpy on it, once more in the cage
  * under Feedback Loop (its price), not in a cage that does not hear it (`cageHears`), a card's own only on what hears his cards
  * this turn (this-turn.ts `hearsCards`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
- * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. Returns who heard it, by uid.
+ * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. `but`: who does not hear it, the one that makes it. Returns who heard it, by uid.
  */
-function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean }): readonly number[] {
+function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false, but }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean; readonly but?: number }): readonly number[] {
   const who: number[] = [];
   for (const { uid } of port.things()) {
+    if (uid === but) continue;
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
     const caged = inCage(s, th.uid);
@@ -694,6 +696,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
  * this turn. Returns the place the cell had, or null with none to open.
  */
 function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
+  keepsReach(s);
   const cells = [...s.cells], cell = s.cells.pop();
   if (cell === undefined) return null;
   s.opening = true;
@@ -948,9 +951,9 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
   const card = put > 0 && acts("barsPut") ? port.card() : null;
   const up = card === null ? put : at.barsPut({ s, ctx, card }, put);
-  if (up < put && s.foes !== undefined) {
+  if (card !== null && s.foes !== undefined) {
     const whole = wholeOf(s);
-    whole.unbuilt = (whole.unbuilt ?? 0) + put - up;
+    for (const { uid, n } of foesTook()) whole.unbuilt = { ...whole.unbuilt, [uid]: (whole.unbuilt?.[uid] ?? 0) + n };
   }
   raiseBars(s, port, up);
 }
@@ -1097,6 +1100,10 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     stepBack: () => stepBack(s, port, ctx),
     moveOut: (uid, caged) => moveOut(s, port, uid, caged),
     noise: (n) => landNoise(s, port, ctx, { ...n, stray: true }),
+    fall: (uids) => {
+      forget(s, uids);
+      port.fall(uids);
+    },
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, own: null }, ctx),
     aimAgain: (uid) => {
       const th = loose(s, port).find((x) => x.uid === uid);
