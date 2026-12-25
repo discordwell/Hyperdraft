@@ -1,11 +1,11 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { light as shines, shown, spell, steam, swing, type Part } from "../moves.ts";
+import { light as shines, spell, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 import { sky } from "./yard.ts";
 
 // The Old Watchtower (2026-12-23): it stands by itself against the first of the morning, on four legs and none of them straight.
-// Its searchlight is dark, since its plug hangs out of the window: whoever is on watch has needed the socket for the kettle.
+// Its searchlight is dark, since its plug hangs out of the window: whoever is on watch has needed the socket for a television.
 
 const { deep, light, signal } = ROOM_INKS.watchtower;
 
@@ -39,19 +39,58 @@ function tower(b: Brush, pen: Pen): void {
   b.shape(ink, [x - half - 56, top + 14], [x - 40, 122], [x + 52, 116], [x + half + 52, top + 6]); b.shape("#3a4c48", [x - half - 38, top + 5], [x - 34, 132], [x + 48, 126], [x + half + 34, top - 2]);
   for (let k = 1; k < 9; k++) b.stroke("#22302e", 4, [x - 30 + k * 8, 134], [x - half - 38 + k * ((half * 2 + 72) / 9), top + 3]);
 }
-/** The window: warm, with steam in it, a kettle, two mugs, somebody's hat on its nail; and a plug out over the sill. */
+/** The hat on its nail, by the window's middle. */
+const hat = (b: Brush, color: string | CanvasGradient): void => b.form(color, "M-34 0H34V-6H18C18 -30 10 -34 0 -34C-10 -34 -18 -30 -18 -6H-34Z", PANE.x + 74, PANE.top + 42, 1);
+/** The boards behind it all, by the gaps between them. */
+function gaps(b: Brush, color: string): void { for (let dx = -90; dx < PANE.half; dx += 29) b.rect(PANE.x + dx, PANE.top, 3, PANE.foot - PANE.top, color); }
+/** What stands on the sill, dark against the light: a small television, seen from behind and turned to the hat, and two mugs. */
+function onSill(b: Brush, pen: Pen): void {
+  const { x, foot } = PANE, tv = x - 34, ink = "#4a2014";
+  for (const s of [-1, 1]) b.stroke(ink, 4, [tv + 10 + s * 4, foot - 60], [tv + 10 + s * 30, foot - 94]);
+  for (const dx of [-36, 30]) b.rect(tv + dx, foot - 8, 10, 8, ink);
+  b.round(tv - 44, foot - 60, 72, 53, 8, ink);
+  b.round(tv - 37, foot - 53, 50, 39, 6, "#6e3620");
+  for (const dy of [-46, -38, -30]) b.rect(tv - 29, foot + dy, 34, 4, "#32140c");
+  // The front of its case, and past it the edge of what it shows.
+  b.form("#eafaff", "M46 -63Q59 -36 46 -10Z", tv, foot, 1);
+  b.form(ink, "M16 -65L43 -70Q49 -71 49 -65V-8Q49 -3 43 -3L16 -6Z", tv, foot, 1);
+  // Its cable, to the one socket there is.
+  pen.strokeStyle = ink; pen.lineWidth = 5; pen.beginPath(); pen.moveTo(tv - 30, foot - 18); pen.bezierCurveTo(tv - 48, foot + 4, x - 101, foot + 6, x - 101, foot - 34); pen.stroke();
+  b.round(x - 111, foot - 50, 20, 24, 3, "#f4e8c8"); b.round(x - 107, foot - 45, 12, 14, 3, ink);
+  for (const dx of [54, 88]) { b.rect(x + dx - 11, foot - 25, 22, 25, ink); pen.lineWidth = 5; pen.beginPath(); pen.arc(x + dx + 12, foot - 13, 8, -1.4, 1.4); pen.stroke(); }
+}
+/** The window: warm, with a television in it, two mugs, somebody's hat on its nail; and a plug out over the sill. */
 function pane(b: Brush, pen: Pen): void {
   const { x, half, top, foot } = PANE, ink = "#0c1a1c";
   b.rect(x - half - 10, top - 10, half * 2 + 20, foot - top + 20, ink);
-  b.rect(x - half, top, half * 2, foot - top, b.shade(top, foot, "#ffe08a", "#ffc058", "#f08a3c"));
+  b.rect(x - half, top, half * 2, foot - top, b.shade(top, foot, "#ffd67c", "#f5ae4e", "#c86a34"));
   b.within(new Path2D(`M${x - half} ${top}H${x + half}V${foot}H${x - half}Z`), () => {
-    b.glow(x - 20, top + 30, 120, 80, "#fff4c0a0");
-    b.form("#5c2c18", "M-34 0H34V-6H18C18 -30 10 -34 0 -34C-10 -34 -18 -30 -18 -6H-34Z", x + 74, top + 42, 1);
-    b.form("#4a2014", "M-34 0C-42 -30 -28 -56 0 -56C28 -56 42 -30 34 0ZM-8 -56H8V-66H-8ZM32 -20L58 -46L64 -40L38 -6Z", x - 34, foot, 1); pen.strokeStyle = "#4a2014"; pen.lineWidth = 7; pen.beginPath(); pen.arc(x - 34, foot - 48, 27, Math.PI, 0); pen.stroke();
-    for (const dx of [54, 88]) { b.rect(x + dx - 11, foot - 25, 22, 25, "#4a2014"); pen.lineWidth = 5; pen.beginPath(); pen.arc(x + dx + 12, foot - 13, 8, -1.4, 1.4); pen.stroke(); }
+    b.glow(x - 20, top + 10, 120, 60, "#fff4c0a0");
+    gaps(b, "#8a401c60");
+    hat(b, "#5c2c18");
+    onSill(b, pen);
   });
   b.rect(x - half - 22, foot + 2, half * 2 + 44, 13, ink); b.rect(x - half - 17, foot + 4, half * 2 + 34, 6, "#c8b88a");
 }
+/** What the television throws on the boards before it and on the hat; what stands between keeps its dark. */
+const thrown = (color: string, seen: number, by: number, late: number): Part => {
+  const { x, half, top, foot } = PANE, left = x - 30, w = x + half - left, from = { x: x + 18, y: foot - 36 };
+  return {
+    w, h: foot - top, at: [left + w / 2, (top + foot) / 2],
+    does: spell({ every: 17, from: 8.4, to: 17 }, shines({ seen, by, every: 4.3, late })),
+    paint(pen) {
+      const b = brush(pen, ROOM_INKS.watchtower), g = pen.createRadialGradient(from.x, from.y, 10, from.x, from.y, 150);
+      pen.translate(-left, -top);
+      for (const [at, a] of [[0, 1], [0.35, 0.85], [0.7, 0.4], [1, 0]] as const) g.addColorStop(at, `rgb(${color} / ${a})`);
+      b.rect(left, top, w, foot - top, g);
+      gaps(b, "#0c2a4470");
+      hat(b, b.across(-34, 30, `rgb(${color})`, "#5c2c18"));
+      pen.globalCompositeOperation = "destination-out";
+      b.rect(left, top, 50, foot - top, b.across(left, left + 50, "#000", "#0000"));
+      onSill(b, pen);
+    },
+  };
+};
 /** The searchlight: its yoke on the end of the arm, its dish turned to the field, black; the cable from it goes nowhere. */
 function searchlight(b: Brush, pen: Pen): void {
   const { x, y } = DISH, ink = "#0c1a1c";
@@ -92,8 +131,8 @@ export const watchtower: Room = {
   }`,
   moves: [
     { w: 60, h: 90, at: [DISH.x + 74, DISH.y + 226], hold: [30, 4], fine: 2, does: spell({ every: 17, from: 0.4, to: 8.4 }, swing({ by: 0.12, every: 4 })), paint: (pen) => placed(pen, 30, 4, 0, 1, () => plug(brush(pen, ROOM_INKS.watchtower))) },
-    // Out of its spout, along under the lintel, and away by the window's top.
-    ...[0, 1, 2].map((k): Part => ({ w: 36, h: 36, at: [PANE.x + 28, PANE.foot - 48], color: "#fff4d8", does: shown({ every: 17, from: 8.4, to: 17 }, steam({ up: 130, sways: 24, every: 4.2, late: k / 3, seen: 0.5, grows: 2.4 })) })),
+    thrown("150 220 255", 0.55, 0.35, 0),
+    thrown("96 112 230", 0.45, 0.35, 0.5),
     { w: 600, h: 400, at: [PANE.x, PANE.top + 50], color: signal, lit: true, does: shines({ seen: 0.14, by: 0.02, every: 5.7 }) },
   ],
 };

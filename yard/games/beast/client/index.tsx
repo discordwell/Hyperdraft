@@ -24,7 +24,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { mapGlyphs } from "./grid.tsx";
+import { mapGlyphs, opened } from "./grid.tsx";
 import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
@@ -35,6 +35,7 @@ import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
+import type { BeastFace } from "./table.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { coached } from "./lesson.ts";
@@ -47,6 +48,8 @@ import { wearTurns } from "./skin/turns.ts";
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 // The makers' page of his body (skin/body/try.ts): in a page server or a build made with `--mode makers`, and in no player's.
 if ((import.meta.env.DEV || import.meta.env.MODE === "makers") && typeof location !== "undefined" && new URLSearchParams(location.search).has("him")) void import("./skin/body/try.ts").then((m) => m.tryHim());
+// And the page of whoever comes for him in a body out of a painting (skin/body/try-foes.ts).
+if ((import.meta.env.DEV || import.meta.env.MODE === "makers") && typeof location !== "undefined" && new URLSearchParams(location.search).has("foe")) void import("./skin/body/try-foes.ts").then((m) => m.tryFoes());
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "beast";
 
@@ -152,7 +155,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
-  stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o),
+  stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o.run.map === undefined ? o : { ...o, run: { ...o.run, map: opened(o.run.map) } }),
   slice,
   cues,
   stage,
@@ -170,7 +173,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
-  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
+  sort: { face: (c, o): BeastFace => ({ ...faceOf(c as unknown as CardView, c.uid, o), looked: true }), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
   storySince: (m) => storySince(m.history?.scenes),
   sent,

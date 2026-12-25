@@ -34,7 +34,7 @@ import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
 import { studyAction, studyActions } from "../run/off-duty.ts";
-import { passRowScenes, settleEvent } from "../run/map.ts";
+import { dealBeside, passRowScenes, settleEvent } from "../run/map.ts";
 import { clearLine } from "./staging.ts";
 
 export type StepOptions = {
@@ -122,6 +122,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
       applySetting(sim, action.id, action.payload);
       settleEvent(sim);
     });
+    dealBeside(game, sim.state.run);
     return { ok: true, state: sim.state, events: sim.log.take() };
   }
   switch (screen) {
@@ -142,6 +143,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
       break;
   }
   finishEndedEncounters(sim);
+  dealBeside(game, sim.state.run);
   return { ok: true, state: sim.state, events: sim.log.take() };
 }
 

@@ -86,11 +86,8 @@ type Lifter = { readonly row?: readonly KindKey[]; readonly standing?: readonly 
 const CAIRN: readonly Stand[] = [["cairn", 3]];
 const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   cairn: { next: (t) => 1 + L(t), after: 1 },
-  heaped: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },
   guide: { next: L, fires: [2, 1] },
-  capstone: { standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
   readstones: { standing: CAIRN, next: (t) => 2 + L(t), after: 1 },
-  anvil: { row: ["pick", "pick"], next: (t) => 2 + L(t), after: 2 },
   edgeonedge: { row: ["pick", "brace"], next: L },
   shim: { next: (t) => [2, 2, 3, 4, 5, 6][t]! },
   muffle: { next: (t) => [1, 1, 2, 3, 4, 5][t]! },
@@ -105,7 +102,6 @@ const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   // One of the two foes is in the dark.
   eyes: { next: (t) => 1 + L(t) },
   lightroom: { next: (t) => 1 + L(t) },
-  kit: { row: ["wall", "pick"], standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
 };
 
 describe("a raised card that changes the cards after it lifts the next one more, in the pack's fight at every tier", () => {

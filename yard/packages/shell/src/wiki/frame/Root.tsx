@@ -204,8 +204,8 @@ export function WikiRoot(props: WikiRootProps) {
   // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
   const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - railOf(form) - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, reasons: lit.reasons ?? [], home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, lit.reasons, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {

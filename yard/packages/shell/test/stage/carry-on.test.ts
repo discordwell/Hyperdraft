@@ -132,6 +132,20 @@ describe("one who stays as a row closes up", () => {
     expect(e2.slot.at(6000)).toBe(840);
   });
 
+  // Regression (filmed in one game, 2026-12-24): a man set for a blow (the words behind a `+` in his art's key) stood so no
+  // more as he ran for the cage, which is lower than he is, and he was a third of his size from the first frame of his run.
+  it("comes to it on the way there where it stands another way than before, as it did where nothing of it changed", () => {
+    const d = new Director(tableEnv()), one = (x: number, height: number, art: string): StageScene => { const s = scene([{ id: "e1", x, height }]); return { ...s, figures: s.figures.map((f) => ({ ...f, art })) }; };
+    d.place(one(1120, 300, "figure/guard+braced"), 0);
+    for (let t = 0; t <= 1000; t += 16) d.present(t);
+    d.place(one(560, 150, "figure/guard"), 1000, true);
+    expect(tall(d, "e1", 1001)).toBeGreaterThan(290);
+    const half = Array.from({ length: 300 }, (_, i) => 1000 + 16 * i).find((t) => d.rigs.get("e1")!.slot.at(t) <= 840)!;
+    expect(tall(d, "e1", half)).toBeLessThan(260);
+    expect(tall(d, "e1", half)).toBeGreaterThan(190);
+    expect(tall(d, "e1", 6000)).toBeCloseTo(150, 3);
+  });
+
   it("takes the parts of one that keeps its place along as it grows, and the page does not rest before", () => {
     const d = three();
     expect([tall(d, "e3", 3016), d.away(3016).get("e3")]).toEqual([300, { x: 0, y: -20, left: 1 }]);

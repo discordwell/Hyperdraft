@@ -188,6 +188,21 @@ describe("what a player types", () => {
     expect(["what is the hammer", "what does hammer do", "what is a chief"].map(of)).toEqual(["c:hammer", "c:hammer", "t:boss"]);
   });
 
+  // Regressions (2026-12-24): "what is the boss" missed "The boss", and of two cards named in one question the second was often left out.
+  it("takes a name with its article or without, and leaves out no card that is named whole", () => {
+    const card = (name: string, text: string) => ({ id: name.toLowerCase(), name, kind: "Skill", tiers: [{ cost: "1", text: [{ text }] }] as const });
+    const town = indexOf({
+      ...noEntries({ id: "town", title: "Town" }),
+      words: [{ id: "boss", name: "The boss", short: "The last one." }, { id: "case", name: "A hard case", short: "Two at once." }, { id: "end", name: "End", short: "The boss stands there, a hard case before him." }],
+      foes: [{ id: "bailout", name: "Bailout", act: 1, role: "plain", health: { regular: "30" }, rule: "It pays nobody.", fights: [] }],
+      cards: [card("Bailout", "Pay for a card."), card("Loan", "Pay for a card later."), card("Tab", "Pay for a card twice."), card("Unicorn", "It flies."), card("Unicorn Horn", "It is sharp.")],
+    });
+    const of = (line: string) => shownOf(find(town, line)!).groups.flatMap((g) => g.hits.map((h) => h.doc.to));
+    expect(["what is the boss", "what is a hard case", "hard case"].map((line) => of(line)[0])).toEqual(["t:boss", "t:case", "t:case"]);
+    expect(["what does bailout do", "who is bailout"].map((line) => of(line)[0])).toEqual(["e:bailout", "e:bailout"]);
+    expect([of("does bailout pay for unicorn").includes("c:unicorn"), of("does bailout pay for unicorn horn").includes("c:unicorn")]).toEqual([true, false]);
+  });
+
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {
     expect(shown("zeppelin")).toEqual({ asks: [], asksFirst: false, groups: [], many: 0 });
     expect([find(index, ""), find(index, " ?! ")]).toEqual([null, null]);

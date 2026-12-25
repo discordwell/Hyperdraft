@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { blowsOf } from "../skin/cast.ts";
 import { BLOW, BOSS_BLOWS, FOE_BLOWS, Foes, OWN_MOVES, REELS, RING, STILL, fallsBy, passes, takesBlow, type Blow } from "../skin/foes.ts";
+import { Gap } from "../skin/gap.ts";
 import { poseAt } from "../skin/motions.ts";
+import { FALLS_FOR } from "../foe-looks.ts";
 
 const foes = Object.keys(game.content.enemies);
 
@@ -92,5 +94,33 @@ describe("a foe that goes by another", () => {
   });
   it("of two on their way, only the one further from its place steps", () => {
     expect([...passes([at("a", 400, 430), at("b", 410, 600)]).steps.keys()]).toEqual(["b"]);
+  });
+});
+
+// 2026-12-24 (Burn That Bridge): a foe that ran over the gap at her stood beside her for the rest of the fight, since nothing sent him home.
+describe("a foe that falls into a burnt block's gap", () => {
+  const into = (blows: number) => {
+    const gap = new Gap();
+    gap.lights(2, 400, 120, 0);
+    gap.runs("e2", 2, 900, 500, 540);
+    gap.drops("e2", 1040);
+    let t = 1040+FALLS_FOR;
+    for (let i = 1; i < blows; i++, t += 440) gap.again("e2", t, 440);
+    return { gap, t };
+  };
+  it("stands over it as his first blow falls in, is under as each does, and is home in his own place after the last", () => {
+    for (const blows of [1, 3]) {
+      const { gap, t } = into(blows);
+      expect([gap.off("e2", t, 200)!.x, gap.under("e2", t)], `${blows}`).toEqual([-500, 1]);
+      gap.prune(t+2000, () => true);
+      expect([gap.off("e2", t+2000, 200), gap.has("e2")], `${blows}`).toEqual([null, false]);
+    }
+    expect([into(1).gap.off("e2", 1030, 200)!.x, into(1).gap.under("e2", 1030)]).toEqual([-500, 0]);
+  });
+  it("does not come up where the fall fells him", () => {
+    const { gap, t } = into(1);
+    gap.keeps("e2");
+    gap.prune(t+2000, () => true);
+    expect(gap.under("e2", t+2000)).toBe(1);
   });
 });

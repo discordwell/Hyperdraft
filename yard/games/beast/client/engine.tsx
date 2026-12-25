@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { runRow } from "../mechanics/cage/data.ts";
+import { roomOf, runRow } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { firstPick } from "../mechanics/cage/ops/picks.ts";
@@ -134,11 +134,12 @@ function inCellsOf(state: GameState, o: Observation, block: readonly BlockCell[]
 }
 
 /**
- * The heads of each cell shut in this fight, in the order shut (the cage's fight state, `cells`): the things a door shut
- * together stand in one cell (table.tsx `cellGroups`). Empty off a fight.
+ * How many things each cell shut in this fight holds, in the order shut (the cage's fight state, `cells`): the things a door
+ * shut together stand in one cell (table.tsx `cellGroups`). Empty off a fight. Regression (2026-12-24): it was their heads,
+ * and a Special Guest counts as two or three, so everybody shut in after one stood in the guest's cell.
  */
-function cellHeadsOf(state: GameState): readonly number[] {
-  return (cageIn(state)?.cells ?? []).map((c) => c.heads);
+function cellSizesOf(state: GameState): readonly number[] {
+  return (cageIn(state)?.cells ?? []).map((c) => c.kinds.length);
 }
 
 /** The cage's fight state, or null off a fight. */
@@ -260,6 +261,16 @@ export function pagesNext(o: BeastObs): readonly (() => BeastObs | null)[] {
   });
 }
 
+/** Whoever stands in the room he is in, those who run in later among them, then whoever stands in the rooms he can go to next, by their ids: whose bodies are fetched before he meets them (skin/body/foe-files.ts). Before a run, whoever a first day may open on. */
+export function foesNext(o: BeastObs | null): readonly string[] {
+  const state = o === null ? undefined : seen.get(o);
+  if (state === undefined) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  const g = played(state), { screen, run: { map } } = state, stops = map?.stops ?? [], at = stops.find((s) => s.id === map?.at);
+  const ahead = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
+  const rooms = [screen.screen === "encounter" ? screen.enc.caseId : null, ...ahead.map((s) => map?.dealt?.[s.id] ?? s.case)];
+  return [...new Set(rooms.flatMap((id) => (id === null || g.content.cases[id] === undefined ? [] : roomOf(g, g.content.cases[id]!))))];
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /**
@@ -286,7 +297,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }

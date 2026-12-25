@@ -5,6 +5,7 @@
 import type { EnemyState, FallenFoe } from "../../../../../packages/core/src/index.ts";
 import { raiseFallen } from "../../../../../packages/core/src/index.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { ranOff } from "./foe.ts";
 
 const MENDERS: readonly string[] = ["delve_tender", "delve_tender2"];
 
@@ -41,6 +42,8 @@ export const tender: Foe = {
   has: (me) => (!me.lying?.length ? null : me.lying.length === 1 ? "One lies fallen for him to get up." : `${me.lying.length} lie fallen for him to get up.`),
   readies: (x) => keep(x, own(x)),
   sees: (x, fallen) => {
+    // One that left lies nowhere (See You Downstairs, 2026-12-24).
+    if (ranOff(x.es)) return;
     if (his(x, fallen.was)) keep(x, { lying: [...lying(x), fallen], raised: own(x).raised });
   },
   acts: (x) => {
@@ -62,7 +65,7 @@ export const elder: Foe = {
   says: (hard) => (hard ? "He gets a fallen foe up again at once, in your Work, as good as new, once each, and strikes as well." : tender.says(hard)),
   more: [...tender.more!, "On Hard this one is quicker: a foe that falls in your Work he gets up at once, if he still stands himself, and your next hit meets it whole. It makes no move that turn."],
   sees: (x, fallen) => {
-    if (!x.hard || x.es.enc.phase !== "player" || !his(x, fallen.was)) return tender.sees!(x, fallen);
+    if (!x.hard || ranOff(x.es) || x.es.enc.phase !== "player" || !his(x, fallen.was)) return tender.sees!(x, fallen);
     raise(x, fallen);
     keep(x, { lying: lying(x), raised: [...own(x).raised, fallen.was.uid] });
   },
