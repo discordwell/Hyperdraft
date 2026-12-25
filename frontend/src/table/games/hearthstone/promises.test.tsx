@@ -116,6 +116,13 @@ it('what a trap of theirs may be names none that would have sprung, and speaks t
   expect(said).not.toMatch(/Snare|to them/);
 });
 
+// Their Old Fox said "Your other Beasts have +1 Attack" and meant theirs (2026-12-23).
+it('a card of theirs, and what burns over there, speaks to you', () => {
+  const card = { name: 'x', kind: 'spell', class: 'Mage', text: 'to them', ember: 'burnt to them', across: 'to you', ember_across: 'burnt to you' };
+  const told = game.about!(card as never, '2', { you: { hearth: [] }, foe: { hearth: ['2'] } } as unknown as Hearthstone);
+  expect([told.text, told.announced]).toEqual(['to you', 'burnt to you']);
+});
+
 // The last blow was told as the life that had been left (2026-12-22).
 it('a blow is told whole, also the one that takes more than was left', () => {
   const at = (turn: number, life: number, armor: number, damage_this_turn: number) => ({ turn, active: 'you', you: {}, foe: { life, armor, damage_this_turn } }) as unknown as Hearthstone;
