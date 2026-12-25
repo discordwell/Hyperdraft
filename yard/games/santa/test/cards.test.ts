@@ -270,6 +270,15 @@ describe("a card of the second half", () => {
     expect(said(play(late, "reboot"))).toEqual(said(into("clock")));
   });
 
+  // Regression (an agent playing it as a stranger, 25 December 2026): the bank said 50% more, and no blow ever was.
+  it("deals half as much again on the dry turn of a crunch, and says so", () => {
+    const dry = after(play(into("boathouse", ["crunch", "fix", "launch"]), "crunch"), END, END);
+    for (const [card, deals] of [["fix", 9], ["launch", 39]] as const) {
+      expect(health(dry) - health(play(dry, card))).toBe(deals);
+      expect(JSON.stringify(observe(game, dry))).toContain(`Deal ${deals} damage`);
+    }
+  });
+
   it("is taken out of the discard pile once a turn", () => {
     const s = play(into("clock", fill(5, "cherry", "cherry", "check")), "check"), first = play(s, "cherry"), took = after(first, { t: "chooseCard", card: enc(first).piles.discard[0]! } as Action);
     const again = play(play(took, "check"), "cherry");
