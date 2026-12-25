@@ -9,7 +9,8 @@ import { KINDS } from "../content/foes.ts";
 import { CARRIES, mayShow, PLACED, RESTS, rests } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
-import { layWrecks, shownAt } from "../rules/stock.ts";
+import { stopOf } from "../rules/chart.ts";
+import { costless, layWrecks, shownAt } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
 import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
@@ -69,8 +70,24 @@ describe.each(["regular", "hard"] as const)("a run on %s", (difficulty) => {
 
 describe("a run", () => {
   test("never gets stuck, whatever is pressed, always fits in her cubicles, and every way costs the days, the lights and the blood that the chart says", () => {
-    for (const seed of seeds(12)) {
-      const s = wander(seed, (now) => {
+    const met = { boats: 0, came: 0, bought: 0, signals: 0, back: 0 };
+    for (const seed of seeds(20)) {
+      let was: RunState | null = null;
+      const s = wander(seed, (now, events) => {
+        const [ask] = now.asks, aboard = (of: RunState): string[] => of.people.map((p) => p.id);
+        // Asked for so, 2026-12-23: a lifeboat has somebody who costs nothing every time.
+        if (ask?.ask === "aboard" && ask.from === "lifeboat") { met.boats++; expect(ask.who.some((id) => costless(book, id)), ask.who.join()).toBe(true); }
+        // Nobody comes aboard without a yes, but who was bought in a port (2026-12-22, 2026-12-23).
+        for (const id of was === null ? [] : aboard(now).filter((x) => !aboard(was!).includes(x))) {
+          const [asked] = was!.asks;
+          if (asked === undefined) { met.bought++; expect(was!.place.at === "port" && was!.place.deals.some((d) => d.goods.kind === "person" && d.goods.id === id), id).toBe(true); }
+          else { met.came++; expect(asked.ask === "aboard" && asked.who.includes(id), id).toBe(true); }
+        }
+        // Whoever comes back stands at a stop of their own and never where a signal is, and a signal is always a new one (asked for so, 2026-12-24).
+        const stands = now.returns.map((r) => r.stop);
+        expect([new Set(stands).size, stands.filter((id) => ["gate", "signal", "boss"].includes(stopOf(now.chart, id).kind))]).toEqual([stands.length, []]);
+        if (now.place.at === "signal" && events.some((e) => e.e === "stop")) { const at = stopOf(now.chart, now.at).kind === "signal"; met[at ? "signals" : "back"]++; expect(book.signals[now.place.id]?.after === undefined, now.place.id).toBe(at); }
+        was = now;
         const keys = quick.legal(now).map((a) => a.key);
         if (quick.ended(now) === null) expect(keys.length).toBeGreaterThan(0);
         expect([now.blood > 0, now.blood <= now.bloodMax, now.containers >= 0, now.lights >= 0]).toEqual([true, true, true, true]);
@@ -78,7 +95,9 @@ describe("a run", () => {
         if (now.asks[0]?.ask !== "room" || now.asks[0].card !== null) expect(grafted(now) + now.containers).toBeLessThanOrEqual(now.racks);
         if (now.place.at === "chart" && now.asks.length === 0) for (const lights of [now.lights, 1]) {
           const from = { ...now, lights };
-          for (const stop of quick.observe(from).chart.stops) if (stop.open) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood]); }
+          // A hand that comes back on the way may bring lights or blood of its own, which the chart leaves out (told to the lead, 2026-12-25).
+          const gives = (days: number): boolean => (now.out ?? []).some((o) => o.gives.length > 0 && o.back <= now.day + days);
+          for (const stop of quick.observe(from).chart.stops) if (stop.open && !gives(stop.days)) { const { state } = must(from, `go:${stop.id}`); expect([state.day - now.day, state.lights, state.blood], stop.id).toEqual([stop.days, stop.after.lights, stop.after.blood]); }
         }
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");
@@ -86,6 +105,7 @@ describe("a run", () => {
       const { road } = quick.observe(s), lies = passed(road, 3, true).map((x) => x.at);
       expect(lies.every((x, i) => x > (lies[i - 1] ?? 0)) && lies.at(-1) === 1).toBe(true);
     }
+    expect(Object.entries(met).filter(([, n]) => n < 2)).toEqual([]);
   });
 
   test("a press that may be taken back showed nothing: with other dice it does the same", () => {
