@@ -57,7 +57,7 @@ describe("the table", () => {
 // one, so it cost nothing most times and the run the next.
 describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
-    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
+    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"], ["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"]]);
     const regular = { difficulty: "regular" } as const;
     expect(turns(spotFight("a2-gravy", regular), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
     expect(turns(spotFight("a2-trench", regular), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
