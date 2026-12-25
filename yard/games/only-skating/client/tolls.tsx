@@ -39,7 +39,7 @@ function Give(props: { readonly toll: TollPrice & { readonly key: string }; read
     <ActionButton actionKey={t.key} tip={tip} control={`give:${t.toll}`} attrs={{ "data-answer": "", ...TIP_OFFER }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={name} w={props.w} f={z.name} words={z.n} middle>
         <span data-on-paper="" style={{ display: "flex", flexDirection: props.beside ? "row" : "column", alignItems: "center", gap: u(z.n * (props.beside ? 0.6 : 0.35)) }}>
-          <Price comes={{ n: t.n, fatal: t.fatal }} h={props.beside ? z.n * 2 : z.sign * 0.8} paper star={props.i * 2 + 1} />
+          <Price comes={t.stands === undefined ? { n: t.n, fatal: t.fatal } : { stands: t.stands }} h={props.beside ? z.n * 2 : z.sign * 0.8} paper star={props.i * 2 + 1} />
           {(t.toll !== "flat" || !props.beside) && <GoesBy toll={t} px={z.n} />}
         </span>
       </Slip>

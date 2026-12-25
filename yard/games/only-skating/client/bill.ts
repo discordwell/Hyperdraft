@@ -20,7 +20,7 @@ import type { Kind, Wants } from "../mechanics/types.ts";
  */
 export type PartWhy = "blow" | "hits" | "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "enters" | "asks" | "mends" | "block" | "bares" | "line" | "learns" | "wants" | "energy";
 /** `n` of it, before her Block. `through`: her Block does not stop it. `usual`: of energy, what every turn begins with. `spares`: how much of their hits the points of her line keep off her. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +; `foe`: one of theirs who has his price; `says`: a hit back that is the place's own rule, in its sentence, which stands in bone, as what somebody does. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly usual?: number; readonly spares?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true; readonly says?: string; /** It is all she would have then. */ readonly fatal?: true };
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly usual?: number; readonly spares?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true; readonly says?: string; /** It is all she would have then. */ readonly fatal?: true; /** So it is, and Bail Money has her stand up at so much. */ readonly stands?: number };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };
@@ -103,7 +103,7 @@ export const withFall = (b: Bill, falls: boolean): Bill => (!falls || b.parts.so
 export const withEnergy = (b: Bill, begins: number, usual: number): Bill => (begins >= usual ? b : { ...b, parts: [...b.parts, { why: "energy", n: begins, usual, through: true }] });
 
 /** The same with what the Receiver asks for as her next turn starts. */
-export const withWants = (b: Bill, wants: Wants | undefined): Bill => (wants === undefined ? b : { ...b, parts: [...b.parts, { why: "wants", n: wants.n, through: true, ...(wants.fatal ? { fatal: true as const } : {}) }] });
+export const withWants = (b: Bill, wants: Wants | undefined): Bill => (wants === undefined ? b : { ...b, parts: [...b.parts, { why: "wants", n: wants.n, through: true, ...(wants.fatal ? { fatal: true as const } : {}), ...(wants.stands === undefined ? {} : { stands: wants.stands }) }] });
 
 /** The blows of a plan's foes, by uid, in the order they act. */
 export const blowsOf = (actors: readonly { readonly uid: EnemyUid | null; readonly hits: number; readonly unknown: boolean; readonly justIn: boolean }[]): readonly Blow[] =>

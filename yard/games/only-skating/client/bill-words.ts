@@ -34,7 +34,7 @@ export function partLine(p: BillPart): string {
     case "bares": return `You lose ${n} Block first.`;
     case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
     case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
-    case "wants": return wantsWords({ n, fatal: p.fatal === true });
+    case "wants": return wantsWords({ n, fatal: p.fatal === true, ...(p.stands === undefined ? {} : { stands: p.stands }) });
   }
 }
 
