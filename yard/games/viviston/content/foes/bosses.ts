@@ -105,15 +105,20 @@ const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === 
 function along<W extends { readonly id: string; readonly slot: number }>(c: C, all: readonly W[], from: number, k: number): readonly W[] {
   return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
 }
-/** The shutters as the next turn finds them: one more, if one is brought round as this turn ends. It may open in place of another that was to (found 2026-12-22). */
+/** The shutters as the next turn finds them, with those that are brought round as this turn ends. One of them may open in place of another that was to (found 2026-12-22). */
 function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; readonly slot: number }[] {
-  const all = windows(c);
-  if (f.still > 0 || all.length >= most || !f.acts.some((a) => a.t === "call")) return all;
-  let slot = 0;
-  while (c.s.foes.some((x) => x.slot === slot)) slot++;
-  return [...all, { id: "opens", slot }].sort((p, q) => p.slot - q.slot);
+  const all = windows(c), comes = f.still > 0 ? 0 : Math.min(most - all.length, f.acts.filter((a) => a.t === "call").length);
+  if (comes <= 0) return all;
+  const free = Array.from({ length: c.s.foes.length + comes }, (_, slot) => slot).filter((slot) => !c.s.foes.some((x) => x.slot === slot));
+  return [...all, ...free.slice(0, comes).map((slot, i) => ({ id: `opens${i}`, slot }))].sort((p, q) => p.slot - q.slot);
 }
-const brings = (turn: number, n: { readonly most: number }): Act => (turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" });
+const round = (n: { readonly most: number }): Act => ({ t: "call", of: "station", most: n.most, always: true });
+const brings = (turn: number, n: { readonly most: number }): Act => (turn % 2 === 0 ? round(n) : { t: "none" });
+/** On Hard it brings as many as are missing, and shows it as soon as one is broken. One every second turn left none or one of them for whoever broke them, and half of the fights that the strongest won there cost nothing (counted, asked for so, 2026-12-25). */
+function fills(c: C, f: SeenFoe, n: { readonly most: number }): void {
+  const missing = Math.max(0, n.most - windows(c).length);
+  if (f.acts.filter((a) => a.t === "call").length !== missing) c.setActs(f, [...Array.from({ length: missing }, () => round(n)), ...f.acts.filter((a) => a.t !== "call")]);
+}
 const SHUTTERS = {
   // Forty kilometres of it: nothing holds that.
   caught: () => false,
@@ -145,16 +150,17 @@ export const everythingInItsPlace = foe({
   // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
   hard: {
     pieces: 5,
-    n: { shuts: 2, turns: 2 },
-    // These words (asked for so, 2026-12-24); what it shuts in, 2026-12-25.
-    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
-    plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n), ...Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true }))],
+    n: { both: 2, most: 3, shuts: 2, turns: 2 },
+    // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
+    text: "The {lit:word} open shutters strike, even if you break them. Then the next ones open, but never one a hand holds shut. If fewer than {most:word} are left, others come as the turn ends. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
+    plan: (_f, _turn, _roll, n): readonly Act[] => Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true })),
     // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
     does: { shutsIn: { text: "Shuts in one of the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },
     on: {
       ...SHUTTERS,
       // What is marked is what is shut in.
       look: (c, f, n) => {
+        fills(c, f, n);
         SHUTTERS.look(c, f, n);
         // One that was made to let go is no longer in it.
         for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
@@ -168,6 +174,11 @@ export const everythingInItsPlace = foe({
   plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n)],
   on: SHUTTERS,
 });
+const HELD = {
+  // Counted before the hands tire, as the Capstan's chain does it.
+  after: (c, f) => c.memo(f, "held", c.holders(f.id).length > 0 ? Number(f.memo["held"] ?? 0) + 1 : 0),
+  pull: (_c, f, n, p) => p * n.times ** Number(f.memo["held"] ?? 0),
+} satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */
 export const station = foe({
   act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 12, times: 1 }, meek: true,
@@ -175,14 +186,16 @@ export const station = foe({
   text: "Strikes when it's open. A hand on a shut one holds it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
   hard: {
-    n: { times: 2 },
-    // These words (asked for so, 2026-12-24).
-    text: "Strikes when it's open. A hand on a shut one keeps it shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
+    n: { hit: 6, times: 2 },
+    // These words (asked for so, 2026-12-24); that it strikes even if it is broken, 2026-12-25.
+    text: "Strikes when it's open, even if you break it. A hand on a shut one keeps it shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
+    plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, sure: true }],
+    // Whoever broke them all was never struck at all. The blow is the wall's from then on, and stays where it was shown (asked for so, 2026-12-25).
+    on: { ...HELD, broke: (c, f) => {
+      const wall = c.s.foes.find((x) => x.kind === "everythingInItsPlace"), blows = f.acts.filter((a) => a.sure === true);
+      if (wall && blows.length > 0) c.setActs(wall, [...wall.acts, ...blows.map((a): Act => ({ ...a, blunt: true, always: true, counts: true }))]);
+    } },
   },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
-  on: {
-    // Counted before the hands tire, as the Capstan's chain does it.
-    after: (c, f) => c.memo(f, "held", c.holders(f.id).length > 0 ? Number(f.memo["held"] ?? 0) + 1 : 0),
-    pull: (_c, f, n, p) => p * n.times ** Number(f.memo["held"] ?? 0),
-  },
+  on: HELD,
 });

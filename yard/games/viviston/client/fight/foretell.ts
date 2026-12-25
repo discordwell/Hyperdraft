@@ -31,6 +31,7 @@ export const idles = (f: Foe, a: Act): boolean => (f.still ?? 0) > (a.in ?? 1);
  * An act that only gets ready is done unless the foe is broken, or held and not one that goes on even so, or kept still for longer than it takes.
  */
 export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean): boolean {
+  if (a.sure === true && end.state.over !== "won" && foeOf(end.state, f.id) === undefined) return true;
   if (caught(f.id) && a.always !== true) return false;
   if (a.if !== undefined && (caught(a.if) || foeOf(end.state, a.if) === undefined)) return false;
   if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return !idles(f, a) && (a.always === true || !caught(f.id)) && foeOf(end.state, f.id) !== undefined;
