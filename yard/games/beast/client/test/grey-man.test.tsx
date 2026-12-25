@@ -260,5 +260,8 @@ describe("Wipe It Clean", () => {
     expect([at(199), at(WIPES.home)]).toEqual([{}, {}]);
     expect(Math.abs(at(WIPES.hit).across!), "pressed further onto him as it lands").toBeLessThan(Math.abs(him.across));
     expect(Math.abs(at(WIPES.hit).across!)).toBeGreaterThan(Math.abs(at(WIPES.on).across!));
+    // Regression (filmed, 2026-12-25): the blow throws his face off to the left, and the hand stayed in the air where that had been.
+    expect(at(WIPES.on).across! - at(WIPES.hit + 50).across!, "and goes after his face").toBeGreaterThan(0.15);
+    expect(at(WIPES.off).across, "and is back before it goes").toBeCloseTo(at(WIPES.on).across!);
   });
 });
