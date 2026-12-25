@@ -56,7 +56,7 @@ export async function playGameOf(id: string): Promise<PlayGame> {
 
 /** What a play copy's folder says it holds (`play.json`, written as the copy was built), or null for a build with none. */
 export const PLAY_FILE = "play.json";
-export function copyGameOf(dir: string): PlayGame | null {
+function copyGameOf(dir: string): PlayGame | null {
   try {
     const x = JSON.parse(readFileSync(join(resolve(dir), PLAY_FILE), "utf8")) as PlayGame;
     return typeof x.name === "string" && Array.isArray(x.variants) ? x : null;
@@ -71,7 +71,7 @@ export function copyGameOf(dir: string): PlayGame | null {
  * the first game, whose own build names none. Regression (HL, 2026-12-10): a copy of a shell build in a folder of any
  * other name was served as the first game, and the banner said "opens Her Mark".
  */
-export function gameOfDir(dir: string): string {
+function gameOfDir(dir: string): string {
   const named = namedGame(resolve(dir));
   if (named !== null) {
     if (!gameIds().includes(named)) throw new Error(`${join(resolve(dir), "save-format.json")} names game '${named}', which is not in this checkout; the games are ${gameIds().join(", ")}`);
@@ -95,7 +95,7 @@ function namedGame(root: string): string | null {
  * Where `/` goes when the game leaves nothing to choose: the game itself, with no variant, one, or a game not in tuning
  * (its default variant). Null: the play page is shown.
  */
-export function straightIn(game: PlayGame): string | null {
+function straightIn(game: PlayGame): string | null {
   if (game.variants.length === 0) return "index.html";
   if (game.variants.length === 1) return `index.html?variant=${encodeURIComponent(game.variants[0]!.name)}`;
   if (game.inTuning !== true) return `index.html?variant=${encodeURIComponent((game.variants.find((v) => v.isDefault === true) ?? game.variants[0]!).name)}`;
@@ -103,7 +103,7 @@ export function straightIn(game: PlayGame): string | null {
 }
 
 /** The play page: the game's variants side by side, each a link to the game under it; a game with none links to itself. */
-export function playPage(game: PlayGame): string {
+function playPage(game: PlayGame): string {
   const name = game.name;
   const card = (href: string, v: { readonly name: string; readonly title: string; readonly about: string | null }) => `    <a class="v" href="${href}" data-variant="${esc(v.name)}">
       <span class="t">${esc(v.title)}</span>${v.about === null ? "" : `\n      <span class="a">${esc(v.about)}</span>`}

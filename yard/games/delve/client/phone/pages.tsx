@@ -119,9 +119,7 @@ export const COL_W = 156;
 export const TILE = { w: 140, h: 52 } as const;
 export const ROW_TILE = 60;
 /** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
-const BESIDE = 124;
-/** The most a won fight gives, one mark each: health, gold and three ores. */
-const GAINS_MOST = 5;
+export const BESIDE = 124;
 /** The forge's head: its mark and what a raise takes. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
@@ -480,8 +478,9 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    // It stands as high whatever the fight gave: over it is room for the way out, and for what may stand in the column.
-    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (down < GAINS_MOST ? 2 : 1) * (TAP + GAP)));
+    // Its foot stands in one place whatever the fight gave; over it is room for the way out, and for a mark that stands in the column.
+    // Regression (2026-12-24): a mark's room was kept where none stood, and at 712 by 300 no card of it was whole.
+    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (inColumn ? 2 : 1) * (TAP + GAP)));
     forge = { x: col.x, y: foot - h, w: col.w, h };
     foot -= h + GAP;
   }
@@ -540,7 +539,10 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
 /** A row of `n` pairs across `room`, scrolling where two readable faces a pair do not fit it, and their parts. */
 function pairParts(room: Rect, n: number, more: number): { readonly parts: Part[]; readonly pair: PairBox; readonly scrolls: boolean } {
   const w = Math.max(SLAB.least + 2 * SLAB.pad, Math.min(2 * READ_FACE_MOST.w, Math.floor((room.w - (n - 1) * GAP) / n)));
-  const pair = phonePair(w, room.h, more);
+  // The line under a pair is larger as far as its cards stay as high as at the normal size: on a low phone their words came out
+  // smaller for a player who asked for the largest (looked at on 712 by 300, 2026-12-25).
+  const high = phonePair(w, room.h, 0).front.h, says = mostPx(SLAB.says, more, (px) => phonePair(w, room.h, px / SLAB.says - 1).front.h >= high) ?? SLAB.says;
+  const pair = phonePair(w, room.h, says / SLAB.says - 1);
   const span = n * w + (n - 1) * GAP;
   const scrolls = span > room.w + 0.5;
   const x0 = scrolls ? room.x : Math.round(room.x + (room.w - span) / 2);

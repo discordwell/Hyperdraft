@@ -5,10 +5,9 @@ player stumbles over it. One line each, the most-met first.
 
 - The thread to Dot breaks on days 6 to 8 (no lead about her just after the clipping), and on day 9, when she is taken, none of
   the three leads lets one act on it.
-- On a phone UNDO lies over the last row of the shop's and the Study's list: a place of its own beside them.
 - A third of the steps are done to nobody (he reads, he searches a floor): a thing for each in the case's data, a ledger, a
   board, a coat.
-- On Hard some rooms ask a strong deck nothing: The Bailiff Calls, The Undertaker, The Steward's Report. The Recorder's page is
+- On Hard some rooms ask a strong deck nothing: The Undertaker, The Steward's Report. The Recorder's page is
   always let be: it wants another kind of price.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
@@ -33,3 +32,9 @@ player stumbles over it. One line each, the most-met first.
 - A man's signs in two lines have the turn after over this one, so the eye reads the later one first.
 - At the Roxy on a phone the rule's slip lies over the detective until the first press.
 - At Captain Royce's, felled before a first card with the Mayor's Rates in Print, "2 come in again" counts one who is gone again at once.
+- Energy lays a further card on the case, two for each: the one use for the energy left in a closing turn that keeps nobody waiting
+  (`staying.md`). Every step would have to grow.
+- Under Big Sal's telling a drink pays $2 each time it comes round, in a room that is won as well: let it pay once a case.
+- Air, below the trunk: the energy sign takes the next turn's 3 off as things stand, and doesn't yet count that the cards laid now fill
+  the trunk's step and take you down there.
+- Air's pin on the map has room for one keepsake of the strongroom's two; the lead's card shows both.

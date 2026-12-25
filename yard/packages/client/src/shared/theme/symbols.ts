@@ -350,8 +350,8 @@ export const SYMBOLS = {
     family: "board",
     // A man in stride toward you, his turn not waited for (core `DealRules` oneGoesFirst).
     svg: `<circle cx="9.4" cy="3.8" r="3"/><path d="M12.6 8.6 8.8 13.6l4.6 2.6-.8 5.6" ${S} stroke-width="3"/><path d="M12.2 9 6 9.6 3.6 13.4" ${S} stroke-width="2.4"/><path d="M8.4 14.6 5 20.6" ${S} stroke-width="3"/><path d="M17.4 7.4h4.8M16.8 12.4h5.4M17.4 17.4h4.8" ${S} stroke-width="2.2"/>`,
-    name: "Goes first",
-    title: "Goes first",
+    name: "Moves early",
+    title: "Moves early",
     line: "He makes his move before your cards land.",
   },
   // --- the case

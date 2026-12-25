@@ -13,7 +13,7 @@ const TIERS = ["base", "upgraded"] as const;
 type Tier = (typeof TIERS)[number];
 
 /** Every calm he finds. */
-const FOUND: readonly KindKey[] = ["hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
+const FOUND: readonly KindKey[] = ["hold_still", "quiet_set", "mosh_pit", "mic_drop"];
 
 /** A thing in the cage at its nerve of 8, with `panic` past it. */
 const caged = (panic: number): ThingSpec => ({ nerve: 8, push: 4, fright: 8 + panic });

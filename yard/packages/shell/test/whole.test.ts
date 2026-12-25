@@ -156,6 +156,18 @@ describe("what a page still lacks", () => {
     expect(awaited()).toEqual(["assets/engine.webp"]);
   });
 
+  // Regression (a first visit filmed on a slow line, 2026-12-24): a story whose pictures a part of the script draws stood for three
+  // seconds as bare lines over an empty window.
+  it("is, of the opening story, the part of the script that draws its picture", () => {
+    vi.stubGlobal("Image", class {});
+    let draws = false;
+    vi.stubGlobal("document", { images: [], querySelector: (what: string) => (what.includes('[data-region="intro"] [data-art-status="coming"]') && !draws ? {} : null) });
+    const lacks = lacking(stage({}), false);
+    expect(lacks().files).toEqual(["the script"]);
+    draws = true;
+    expect(lacks()).toEqual(LACKS_NOTHING);
+  });
+
   it("is a picture by its file's name; what has no ending the machine makes itself", () => {
     vi.stubGlobal("Image", class {});
     askFor("assets/foe-1a2b.webp");

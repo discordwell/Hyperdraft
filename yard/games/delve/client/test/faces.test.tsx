@@ -14,7 +14,7 @@ import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { rowFace } from "../course.tsx";
 import { cardsRead } from "../reads.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { pinnedOf, tierPinned } from "../skin.tsx";
+import { pinnedOf, tierPinned } from "../pins.ts";
 import { turnOf } from "../turn.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 

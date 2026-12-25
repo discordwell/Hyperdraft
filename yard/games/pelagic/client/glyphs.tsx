@@ -24,6 +24,8 @@ function glyph(id: GlyphName) {
 export const glyphs: GlyphSet = {
   ...Object.fromEntries(GLYPHS.map(id => [id, glyph(id)])),
   unread: glyph("dark"),
+  // The shell's name for the money of a run (kept/Kept.tsx).
+  gold: glyph("catch"),
   left: { svg: marks.left, title: "Left behind" },
   waits: { svg: marks.waits, title: "Waiting" },
 };

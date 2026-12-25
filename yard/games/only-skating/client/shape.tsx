@@ -116,8 +116,8 @@ export type End = {
   readonly name: string;
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
-  /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
-  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
+  /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, how much of it is done (`SpotDid.n`), what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
+  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly n?: number; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
   /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
@@ -126,8 +126,8 @@ export type End = {
   readonly goesOn?: boolean;
   /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
   readonly longest?: number;
-  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`). */
-  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number };
+  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`), and what goes on into one of them once the last has gone (`Landing.rest`): with that nothing of the line is lost. */
+  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number; readonly rest?: number };
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
@@ -137,6 +137,8 @@ export type End = {
   readonly cards?: HitCards;
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
   readonly arrives?: SpotArrival;
+  /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
+  readonly beside?: string;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
@@ -171,12 +173,14 @@ export type End = {
   } | null;
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
-  /** A landing that the golden hand comes for: the tricks it makes better for good (High Five), by uid, and what it says of them; absent, none. */
+  /** The tricks a landing makes better for good (High Five), by uid, and what it says of them; absent, none. */
   readonly fixes?: { readonly of: readonly number[]; readonly says: string };
+  /** What a landing does with its cards by one that puts them back on her draw pile (From the Top), a sentence (`LandPrice.pile`). */
+  readonly pile?: string;
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
-  readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
-  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `decays`: what Decay then takes off the bar, where it takes any. */
-  readonly rides?: { readonly more: readonly string[]; readonly decays?: string };
+  readonly door?: { readonly shuts: number; readonly says: string };
+  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `onLine`: the one of what becomes of the line itself (`EndPrice.onLine`); `decays`: what Decay then takes off the bar, where it takes any. */
+  readonly rides?: { readonly more: readonly string[]; readonly onLine?: string; readonly decays?: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
@@ -195,6 +199,8 @@ export type LineTurn = {
   readonly noRide: string | null;
   /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
+  /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
+  readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -484,6 +490,8 @@ export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOT
  */
 export const FEET_DROP = 0.07;
 export const DRAWN_SHARE = 0.92;
+/** How high a blow's splash is over a foe at a desk, in px of the page as drawn. */
+export const BLOW_H = 68;
 
 /** The still of her on the title, which is the first frame of its live picture with her alone in it: how wide and high it is, in her heights there, and where her middle and her wheels are in it, as shares of that. */
 export const TITLE_STILL = { pose: "title", wide: 1.68, high: 1.24, x: 0.44, wheels: 0.94 } as const;
@@ -648,7 +656,9 @@ export const GLYPHS = [
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
-  "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate", "cleared",
+  "whistle", "armour", "mend", "cue", "fee", "sign", "heave", "aim", "collect", "plate", "cleared",
+  // the Huntsman's net over each kind of trick
+  "net-spin", "net-grind", "net-hands", "net-flip",
   // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
   "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

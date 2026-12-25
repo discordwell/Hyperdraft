@@ -11,8 +11,9 @@ import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
+import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
+import { act, cageIn, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
@@ -28,11 +29,14 @@ const view = (s: GameState): EncounterView => {
 const kindOf = (id: string) => game.content.enemies[id as keyof typeof game.content.enemies]!;
 /**
  * What each thing's sign says: what it hits for this turn, and what it winds up for. A hider's is read off its move, as a
- * card aimed at it would show it. `own`: without what Hard adds from turn two on (test/hard.test.ts).
+ * card aimed at it would show it. `own`: without what Hard adds from turn two on (test/hard.test.ts). One whose move is for
+ * the one in front of it hits him for nothing, whatever it shows (SCP-3198).
  */
 function signs(s: GameState, own = false): readonly { readonly name: string; readonly hits: number; readonly winds: number | null }[] {
   const enc = s.screen.screen === "encounter" ? s.screen.enc : null;
+  const others = (view(s).mech![CAGE] as unknown as CageView).things.flatMap((x) => (x.foe?.shoots === undefined ? [] : [x.uid]));
   return enc!.enemies.map((e, i) => {
+    if (others.includes(e.uid)) return { name: "", hits: 0, winds: null };
     const move = kindOf(e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)!;
     const more = (times: number): number => (s.run.difficulty === "hard" && !own ? hardBlowIn(game, game.content.cases[enc!.caseId]!, e.enemy, times, enc!.turn) : 0);
     const told = own ? undefined : / hits for (\d+) next turn/.exec(view(s).enemies[i]!.intent?.text ?? "")?.[1];
@@ -82,7 +86,8 @@ describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four 
     expect(early.map((p) => p.key)).toEqual(expect.arrayContaining(["guards", "drain", "chairs", "moths", "showers"]));
     for (const p of early) {
       let s = enter(p.key, difficulty, 400);
-      for (let t = 1; t <= 4 && s.screen.screen === "encounter"; t++) {
+      // One that walks into the cage by itself (SCP-3092) is out of a burst cage again, and hits harder for it.
+      for (let t = 1; t <= 4 && s.screen.screen === "encounter" && cageIn(s, game).inCage.length === 0; t++) {
         const hp = s.run.hp;
         s = endTurn(s);
         expect(hp - s.run.hp, `${p.key}, turn ${t}`).toBeLessThanOrEqual(26);

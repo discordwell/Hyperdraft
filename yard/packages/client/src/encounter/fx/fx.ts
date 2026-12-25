@@ -961,7 +961,8 @@ export class EncounterFx {
           }
         }
         const at = this.locate(req.target);
-        if (at === null) return;
+        // Nothing comes up over him once he is out of the room: what the case gives back to his health is seen on his leaf (run/Reward.tsx).
+        if (at === null || (req.target === "[data-region=player-plate]" && (stageReach(this.store).get()?.foot("augie") ?? null) !== null)) return;
         this.pop(req.target, req.text, { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, t0, t0 + Math.max(dur, req.hold ?? POP_MS), req.dir);
         return;
       }

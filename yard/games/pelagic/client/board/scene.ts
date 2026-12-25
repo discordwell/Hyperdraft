@@ -43,7 +43,7 @@ import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
 import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
+import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, rowFoot, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
@@ -60,7 +60,7 @@ import type { Size } from "./size.ts";
 import type { ShieldHeld, ShieldNow, ShieldSpot } from "./shield.ts";
 import { shieldR, shieldsAt, standsBefore, stepShields } from "./shield.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextSeen, nextWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, tallOf, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextSeen, nextWays, openSpot, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, tallOf, waves, guardAt } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -931,7 +931,7 @@ export class Scene {
   over(): Over {
     const px = Math.max(34, 22 / this.m.k);
     // On a phone that writes a rule along the top of the water, none goes up behind that.
-    return { px, wide: this.m.W, top: folds(this.board, this.m) ? 58 + px * 0.5 + 24 / this.m.k : 0, written: writtenNow(this) };
+    return { px, wide: this.m.W, top: folds(this.board, this.m) ? rowFoot(this.m) / this.m.k + px * 0.5 : 0, written: writtenNow(this) };
   }
   /** A number comes up, and those there make room for it. */
   tells(now: Drop): void {
@@ -2815,7 +2815,7 @@ export class Scene {
       if (post !== null) {
         const l = this.lanes.get(post.ref);
         if (l !== undefined) {
-          const s = guardSpot(l.way, post.j, post.n, m);
+          const s = guardAt(b, f, post, l.way, m);
           // One that he will eat stops nothing: it hangs there, and what it stood against goes by.
           const comes = (l.way.lane.comes || l.way.lane.hidden) && f.eaten === null;
           Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: (this.lanes.size > 1 || post.n > 1) && !overHer(b, m, f, s) });
@@ -3691,8 +3691,7 @@ export class Scene {
       { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: shield === null && may({ kind: "e" }), over: on?.kind === "e" },
     ];
     for (const [ref, l] of this.lanes) {
-      const n = b.fish.filter((x) => x.id !== who && (x.pulled ?? x.order.guards ?? null) === ref).length;
-      const q = guardSpot(l.way, n, n + 1, m);
+      const q = openSpot(b.fish, l.way, m, who);
       list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
     }
     // Each part of a hunter that is several bodies, while a fish is held that may strike it.

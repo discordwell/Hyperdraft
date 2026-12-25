@@ -40,14 +40,14 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     expect(r.fright(1) - before).toBe(5 * 3);
   });
 
-  // B3, and the cards round (2026-12-22): copies of Louder! add, so two make a Loud land three times and not four.
-  it("two Louder! this turn: Hello, Everybody!'s Loud 2 lands three times over, its own Fright once", () => {
+  // B3, and the cards round (2026-12-22): copies of Louder! on one thing add, so two make a Loud land five times and not nine.
+  it("two Louder! on it this turn: Hello, Everybody!'s Loud 2 lands five times over, its own Fright once", () => {
     const r = fakeRoom([BIG]);
-    playKind(r, "louder", null);
-    playKind(r, "louder", null);
+    playKind(r, "louder", 1);
+    playKind(r, "louder", 1);
     const before = r.fright(1);
     playKind(r, "hello", null);
-    expect(r.fright(1) - before).toBe(2 + 2 * 3);
+    expect(r.fright(1) - before).toBe(2 + 2 * 5);
   });
 
   // B4: an aimed card frightens its target the copies of Star Power played this turn times his Hype more.
@@ -109,7 +109,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   // B4 and B3: Star Power and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
   it("F4: every probe power and this turn's switch counts its copies", () => {
     const r = fakeRoom([BIG]);
-    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, ev === "amp" ? 0 : 1, null, r.ctx);
+    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, ev === "amp" ? 0 : 1, ev === "louder" ? 1 : null, r.ctx);
     expect([r.s.powers.amp, r.s.powers.scaffold, r.s.megaphone, r.s.louder]).toEqual([3, 3, 3, 3]);
   });
 
@@ -150,9 +150,9 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
     expect(v.fight.join(" | ")).toMatch(/cards put up half again as many bars/);
     expect(v.fight.join(" | ")).toMatch(/each loose thing gives 1 Hype a turn/);
-    expect(v.fight.length).toBe(3);
-    expect(v.turn.join(" | ")).toMatch(/bars a door does not need stay up/);
-    expect(v.turn.length).toBe(2);
+    expect(v.fight.join(" | ")).toMatch(/if your next door needs every bar that is up, it takes none/);
+    expect(v.fight.length).toBe(4);
+    expect(v.turn.length).toBe(1);
     for (const line of [...v.fight, ...v.turn]) expect(line).not.toMatch(/^(?:for the rest of the fight|this turn),/);
   });
 

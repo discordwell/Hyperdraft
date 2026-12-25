@@ -16,7 +16,7 @@ export function healthLost(c: Range, to = " to "): string {
 /** The Shell she wakes with: "9", or "9–14". */
 export const wakesWith = (shell: Range): string => healthLost(shell, "\u2013");
 /** "you wake with 9 Shell and lose 12 health", and the Might that goes with it. */
-export function costsHer(c: EndCost): string {
+function costsHer(c: EndCost): string {
   if (c.dies !== null) return c.dies === "yes" ? "you die" : "you may die";
   const wakes = c.shell === undefined ? [] : [`wake with ${c.shell.most === 0 ? "no" : healthLost(c.shell)} Shell`], might = c.might === undefined ? [] : [`${healthLost(c.might)} Might`];
   const lost = [...(c.most > 0 || (might.length === 0 && wakes.length === 0) ? [`${healthLost(c)} health`] : []), ...might];
@@ -24,12 +24,12 @@ export function costsHer(c: EndCost): string {
 }
 
 /** On the control itself, by her heart, or by the glyph of Might; null where it costs none. As short as can be: the corner of the leaf has room for seven letters. */
-export function onEndTurn(c: EndCost): string | null {
+function onEndTurn(c: EndCost): string | null {
   if (c.dies !== null) return c.dies === "yes" ? "You die" : "May die";
   return less(c);
 }
 /** What her turn's end does to her, on pointing at End turn; null where there is nothing to tell, and the control needs no words. */
-export const endNote = (c: EndCost | null): string | null => (c === null || (c.dies === null && c.shell === undefined && less(c) === null && (c.might === undefined || less(c.might) === null)) ? null : `Press it now and ${costsHer(c)}.`);
+const endNote = (c: EndCost | null): string | null => (c === null || (c.dies === null && c.shell === undefined && less(c) === null && (c.might === undefined || less(c.might) === null)) ? null : `Press it now and ${costsHer(c)}.`);
 /** `onPeek`: while it is pointed at, held by a finger or has the focus, she stands on the page as she will when she wakes, as the moult's control shows what a moult does. */
 export function EndButton(props: { readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; readonly actionKey: ActionKey | null; readonly className?: string; readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties; readonly children: ReactNode }): ReactNode {
   const { cost, onPeek, ...rest } = props, line = endNote(cost), tip = useTip({ title: "End turn", line: line ?? "" }), can = props.actionKey !== null, on = () => onPeek(can), off = () => onPeek(false);

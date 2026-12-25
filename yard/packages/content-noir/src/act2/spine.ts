@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@ya
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, onHard, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, RELOAD, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -21,7 +21,9 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 // The cold open (day 1): Section Four
 
 // First pass: 9 then 5 (section 8's 7 then 4 sat under Act 2's floor of 9, lint 8).
-const fall = action("the_fall", "Rockfall", [damage(9, { target: player })], "earth");
+const fall = onHard([damage(18, { target: player })], action("the_fall", "Rockfall", [damage(9, { target: player })], "earth"));
+/** The same once the set is shored up. */
+const settling = onHard([damage(10, { target: player })], action("settling", "Loose Stones", [damage(5, { target: player })], "earth"));
 
 /**
  * Story v2 C3: Act 2's cold open, its rules and numbers as built when it was a pool lead (A2-9). The owner, 2026-12-04
@@ -39,7 +41,7 @@ export const sectionFour: CaseDef = {
   people: [{ who: COMPANY_GUARD, at: 0.04 }, { who: STRAND, at: 0.11 }, { who: TRAPPED_SANDHOG, at: 0.72 }],
   enemies: [],
   waves: [],
-  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: action("settling", "Loose Stones", [damage(5, { target: player })], "earth") }]), at: { x: 0.6, lift: 0.3 } },
+  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: settling }]), at: { x: 0.6, lift: 0.3 } },
   // Together, then in order: shoring and listening are two jobs in one heading; the digging needs both.
   beats: [
     together(

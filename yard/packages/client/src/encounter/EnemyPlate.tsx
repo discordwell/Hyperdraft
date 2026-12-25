@@ -433,7 +433,7 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
 }
 
 /** Said of a man who moves before your cards land. 2026-12-24, room-turns.md 9: these words. */
-const GOES_FIRST = "He goes first: you're past your limit.";
+const GOES_FIRST = "He moves early: you're past your limit.";
 const goesFirst = (plan: ScreenPlan | null, uid: number): boolean => plan !== null && firstOf(plan.plan).includes(uid);
 
 /** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */

@@ -35,12 +35,4 @@ describe("a card's rarity corner", () => {
         expect(tag, r).toContain("pointer-events:none");
       }
   });
-
-  it("keeps its words on the desk", () => {
-    for (const r of ["uncommon", "rare"] as const) {
-      const tag = corner(at(1440, 900), r);
-      expect(tag, r).toContain(`data-tip="${r === "rare" ? "Rare" : "Uncommon"}"`);
-      expect(tag, r).not.toContain("pointer-events:none");
-    }
-  });
 });

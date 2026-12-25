@@ -196,7 +196,6 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      {/* What lies there is this case's: into another one straight from it, the slip on its way back asked a room without a rule for its sign, and the page was gone. */}
       <UnderFile key={m.enc.case.id} m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>

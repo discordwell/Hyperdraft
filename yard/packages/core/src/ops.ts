@@ -355,6 +355,8 @@ export type AttackOp = {
   readonly sized?: true;
   /** The engine's own too (`SizedAttack.counting`): with no hits yet, it still says what each would be. */
   readonly counting?: true;
+  /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
+  readonly landed?: true;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
@@ -741,7 +743,7 @@ export type StaticMod =
  * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

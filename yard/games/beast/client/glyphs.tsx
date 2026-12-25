@@ -71,13 +71,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // One card less in his deck, for good (2026-12-23): it wore the used up pile's cross in one place and the discard pile's arrow in another.
   gone: { svg: line("M4.5 6h10v14.5h-10ZM8.5 3h10v8.5") + line("M16.4 17h6", 2.8), title: "Out of your deck" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
-  // Cardboard Box: the box with its flaps open.
+  // Wait For It's box with its flaps open.
   box: { svg: inked("M4.6 10h14.8v10.6H4.6Z", PALETTE.cream) + line("M4.6 10L2.4 6.2h7.4L12 10l2.2-3.8h7.4L19.4 10M12 10v3.4"), title: "In the box" },
 
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----
   watching: { svg: line("M2 12s4-6.6 10-6.6S22 12 22 12s-4 6.6-10 6.6S2 12 2 12Z") + dot(12, 12, 3.2), title: "Watching" },
   liked: {
-    svg: inked("M3.5 10.6h4.2v9.6H3.5Z", PALETTE.plumLight, 1.4) + inked("M8.6 5.6a2 2 0 0 1 4 0v5H8.6Z", PALETTE.plum, 1.4) + solid("M9.2 6.6V5.6a1.4 1.4 0 0 1 2.8 0v1Z", PALETTE.pink) + inked("M7.7 10.6h9.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H7.7Z", PALETTE.plum, 1.4),
+    svg: inked("M3.5 10.6h4.2v9.6H3.5Z", PALETTE.hoodie, 1.4) + inked("M8.6 5.6a2 2 0 0 1 4 0v5H8.6Z", PALETTE.fur, 1.4) + solid("M9.2 6.6V5.6a1.4 1.4 0 0 1 2.8 0v1Z", PALETTE.pad) + inked("M7.7 10.6h9.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H7.7Z", PALETTE.fur, 1.4),
     title: "Likes",
   },
   subscribed: { svg: line("M12 3.2a6 6 0 0 0-6 6v4.4L4 17.2h16l-2-3.6V9.2a6 6 0 0 0-6-6Z") + dot(12, 19.6, 1.8), title: "Subscribed" },
@@ -105,7 +105,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A power down: a card stood up for the rest of the fight, pinned.
   power: { svg: inked("M6 5h12v15.5H6Z", PALETTE.paper) + dot(12, 5, 2.2, PALETTE.steel) + line("M9 10.4h6M9 13.6h6M9 16.8h4", 1.4, PALETTE.ink), title: "Power" },
   // Hold the door: the door shut, his palm flat on it.
-  hold: { svg: inked("M3 3h11v18H3Z", PALETTE.door) + dot(11.4, 12.4, 1.1, PALETTE.steel) + inked("M14 9.6V6.8a1.2 1.2 0 0 1 2.4 0v2.4V5.6a1.2 1.2 0 0 1 2.4 0v3.6V6.6a1.2 1.2 0 0 1 2.4 0v7.6c0 3.4-2 5.8-5 5.8H14Z", PALETTE.plumLight, 1.2), title: "Hold the door" },
+  hold: { svg: inked("M3 3h11v18H3Z", PALETTE.door) + dot(11.4, 12.4, 1.1, PALETTE.steel) + inked("M14 9.6V6.8a1.2 1.2 0 0 1 2.4 0v2.4V5.6a1.2 1.2 0 0 1 2.4 0v3.6V6.6a1.2 1.2 0 0 1 2.4 0v7.6c0 3.4-2 5.8-5 5.8H14Z", PALETTE.furLight, 1.2), title: "Hold the door" },
   shut: { svg: inked(DOOR, PALETTE.door) + dot(16, 13, 1.3, PALETTE.steel) + chalk("M8 11l2.4 2.6L15 7.6", 1.6), title: "Shut" },
   runEnds: { svg: inked("M12 2.6c-5 0-8.6 3.4-8.6 8 0 2.8 1.3 4.9 3.4 6.2v4.4h10.4v-4.4c2.1-1.3 3.4-3.4 3.4-6.2 0-4.6-3.6-8-8.6-8Z", PALETTE.paper) + dot(8.7, 11, 2.2, PALETTE.ink) + dot(15.3, 11, 2.2, PALETTE.ink) + line("M10.2 17.6v3.2M13.8 17.6v3.2", 1.6, PALETTE.ink), title: "The run ends" },
   burst: { svg: line("M3 3.5h7v17H3Z") + inked("M10 3.5l6.6-2v21l-6.6-2Z", PALETTE.door, 1.4) + line("M19 6l3-2M19.6 12H23M19 18l3 2", 2), title: "Burst" },
@@ -153,6 +153,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // Starstruck: its next hit lands softer.
   starstruck: { svg: inked("M11 2.6l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L3 8.4l5.6-.6Z", PALETTE.lemon, 1.4) + line("M19.4 15.4v5M16.9 17.9h5", 1.6), title: "Starstruck" },
   // A prize he gave it, which it holds instead of its move: a wrapped box in his ribbon.
+  house: { svg: inked("M5 10.6h14v10H5Z", PALETTE.cream) + inked("M12 2.8l10 8.6H2Z", PALETTE.pink, 1.6) + inked("M9.9 14h4.2v6.6H9.9Z", PALETTE.deep, 1.2), title: "Moves out" },
   gift: { svg: inked("M4 10h16v10.5H4Z", PALETTE.cream) + inked("M3 7h18v3H3Z", PALETTE.cream, 1.4) + inked("M10.8 7h2.4v13.5h-2.4Z", PALETTE.pink, 1) + line("M12 7c-1.6-3.6-6-3.2-4.4-.2M12 7c1.6-3.6 6-3.2 4.4-.2", 1.6), title: "Prize" },
   // Asleep, in a room one hand long: three Zs, each bigger as they rise.
   asleep: { svg: line("M3 15.4h4.4L3 20.6h4.6", 2) + line("M8.6 8.6h5.6l-5.6 6.8h5.9", 2.3) + line("M14.8 2.6h6.4l-6.4 7.6h6.8", 2.6), title: "Asleep" },
@@ -207,6 +208,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   fight: { svg: grease(CROSS.a) + grease(CROSS.b), title: "Fight" },
   hard: { svg: grease(CROSS.a, 2.2) + grease(CROSS.b, 2.2) + `<path d="M12.6 2.4c5.4.2 9.2 4 9 9.4-.2 5.4-4.6 9.4-10 9.4-5.2 0-9-4-9-9.2 0-5.4 4.2-9.4 9.6-9.6" fill="none" stroke="${PALETTE.greaseRed}" stroke-width="2.2" stroke-linecap="round"/>`, title: "Hard fight" },
   unknown: { svg: grease(QUESTION, 2.8) + dot(12.4, 18, 1.7), title: "Unknown" },
+  // An Unknown one hand long, seen from the room before it (as asked, 2026-12-24): a sleeper's lid, and no letter Z. One and
+  // large: a pair with lashes read as two letters at a phone's size.
+  lids: { svg: grease("M2.2 7.4c3.6 8.6 16 8.6 19.6 0", 2.8) + grease("M5.9 12.6l-2.3 3.1M12 14.6v4M18.1 12.6l2.3 3.1", 2.1), title: "Everything asleep" },
   stores: { svg: grease("M3.4 3.8h17.2v16.4H3.4ZM9.1 3.8v16.4M14.9 3.8v16.4", 2) + grease("M5.4 8h1.8M11.1 8h1.8M16.8 8h1.8", 1.8), title: "Lockers" },
   rest: { svg: grease("M4 8.4h16M4 15.8h16M4 4.6v15.2M20 4.6v15.2", 2.2) + grease("M5.8 7.6V6h3.2M5.8 15V13.4h3.2", 1.6), title: "Rest" },
   page: { svg: grease("M3 6.2c3-1.2 6-1.2 9 1 3-2.2 6-2.2 9-1v12c-3-1.2-6-1.2-9 1-3-2.2-6-2.2-9-1ZM12 7.2v12", 2), title: "Read" },

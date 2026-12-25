@@ -70,7 +70,7 @@ const nameOf = (file: string): string => basename(file, extname(file));
  * The picture a painting's row measures: a figure's idle (`char.<id>.idle`) for every pose of it, since the stage stands
  * all of a figure's poses at its idle's scale and a pose sent at another would jump; any other picture, itself.
  */
-export function measuredBy(file: string): string {
+function measuredBy(file: string): string {
   const parts = nameOf(file).split(".");
   if (parts[0] !== "char" || parts.length !== 3) return file;
   const idle = [".webp", ".png"].map((ext) => join(dirname(file), `char.${parts[1]!}.idle${ext}`)).find((f) => existsSync(f));

@@ -85,7 +85,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`); one that covers somebody else flies there first.
   block: (e) => (e.from === undefined || e.delta <= 0 ? null : { fx: "shield", from: e.from, to: e.unit, n: e.delta }),
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
-  energy: null,
+  // A turn begins by adding; what takes some as it begins (the dive below the trunk) is seen to.
+  energy: (e, d) => (e.delta < 0 && d.cue.t === "event" && d.cue.within.includes("turnStart") ? { fx: "pop", target: "[data-energy-burst]", text: `\u2212${-e.delta} ENERGY`, dir: "up" } : null),
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
   spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down", ...(e.lasts === "turn" ? { trades: e.delta } : {}) }),
   arrived: null,

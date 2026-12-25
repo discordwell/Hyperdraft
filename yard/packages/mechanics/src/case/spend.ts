@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, EnemyUid, GameEvent, HandCard, SentTo, StepKey, StepState, SymbolsGoal, Payroll, Sym, Tuning } from "@yard/core";
-import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, firstStep, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, oneGoesFirst, openSteps, progressSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
+import { SCREEN_SEED, activeTriggers, callWave, choosable, cloneState, createLog, deadSpendable, defeatEnemy, defOf, effectiveSymbols, encSim, faceOf, firstSeen, firstStep, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, oneGoesFirst, openSteps, progressSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticsOf, staticTotal, stepSize, takeAway, takersOf, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, shared, spareTake, symbolGoalOf, takeSize, withMade } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { layGiven } from "./given.ts";
@@ -10,6 +10,21 @@ import { defeatDoneKeys } from "./progress.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 import type { RoomRule } from "./rooms/rule.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
+
+/**
+ * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
+ * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
+ * under Rosa's Tab (rule 168, V34c).
+ */
+export function spendableCards(es: EncSim): CardUid[] {
+  const { piles } = es.enc;
+  const front = piles.window[0];
+  const deadOk = deadSpendable(es);
+  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
+  for (const r of es.enc.rack ?? []) cards.push(r.card);
+  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
+  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
+}
 
 /**
  * Rule 26: wilds from a turn's spent symbols (Both cards included); wilds
@@ -119,7 +134,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  *
  * Returns the symbols that were spent this turn, as they counted, those of a card spent in the middle of it too.
  */
-export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}, put: readonly CardUid[] = spend): readonly CardSymbol[] {
+export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): readonly CardSymbol[] {
   const { enc, log } = es;
   const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
   const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
@@ -131,8 +146,6 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     .filter((c) => deadWild || !c.dead);
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
-  // The last one put in closes it; one that can get no better (a coffee, a card with its plus) leaves that to the one before.
-  if (put.length > 0) enc.closer = put.findLast((uid) => canPractise(es.game, es.run, uid)) ?? put.at(-1)!;
 
   const limit = spendLimit(es);
   // Step 2. A trigger may count what is being spent, so it is noted first.
@@ -306,7 +319,6 @@ export function pitchNow(es: EncSim, uid: CardUid, own?: { readonly on: StepKey 
   } else {
     noteSpent(es, [uid]);
     es.enc.turnState.early = [...(es.enc.turnState.early ?? []), shows];
-    if (canPractise(es.game, es.run, uid)) es.enc.closer = uid;
     const goes: ReturnType<typeof triedOn> = shows.length > 0 ? triedOn(es, pool) : pool;
     const wishes = own.on === null ? [] : wishesOf(es, { [uid]: own.on }, () => shows, null);
     const went = goes.symbols.length + goes.wilds > 0 ? placePool(es, goes, shows.length, wishes) : NONE;

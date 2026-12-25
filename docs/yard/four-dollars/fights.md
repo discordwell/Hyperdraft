@@ -266,15 +266,15 @@ The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch
 #### 14. Ring the Bell
 Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
 
-*One blow of 18 rings the bell, and a better blow has a better prize.*
+*One blow of 18 rings the bell.*
 
-- **Says:** "One blow of 18 rings the bell. A better blow, a better prize: 26, then 34."
+- **Says:** "One blow of 18 rings the bell."
 - **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A Goon on T4 and another on T6.
 - **Asks:** one blow of 18 on Magnus, or *Ring the bell*, key or boot 7.
-- **Pays:** at 18, or by the symbols, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
+- **Pays:** 20 to 30 gold and a card, whichever way the bell is rung.
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
-- **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
-- **Cost** 8 to 16, for the size of the prize · its own pay · Built
+- **Best:** the big blow as soon as it is in the hand. **Wrong:** seven symbols while it lies there.
+- **Cost** 8 to 16 · its own pay · Built
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, a person's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
@@ -310,7 +310,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 
 *Two men with flowers have come to finish a patient, and they need the ward asleep.*
 
-- **Says:** "Every card you play puts 1 on Wake the ward." Pointed at: "Play more in a turn than there are of them, and they stand still." Beside End Turn it counts down: "2 more cards, and they stop".
+- **Says:** "Play more cards in a turn than there are of them, and they stand still." The sign at its head counts these down: "2 more cards, and they stop". Pointed at: "Every card you play puts 1 on Wake the ward." too.
 - **Who:** two visitors, 24 each, and a third on T3. On a noisy turn each stands still with 6 Block; on a quiet one, 7 each and 1 Grit.
 - **Asks:** *Wake the ward*, lips or boot 14, and every card played is 1 on it, whatever it is and wherever his symbols are marked to go first. Optional *What Frankie saw*, lens or book 3: a hot tip.
 - **Pays:** 14 to 20 gold and a card.
@@ -546,8 +546,8 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 
 *Five turns at the switchboard. Every call you catch pays, and you can't catch them all.*
 
-- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8."
-- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, from T2 to the end of T5, and Block stops it.
+- **Says:** "Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for 8." On Hard: 12.
+- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. The board itself is what hurts: 8 for each line of the turn left ringing, on Hard 12, from T2 to the end of T5, and Block stops it.
 - **Lines:** three a turn for five turns, each a step that lasts one turn and pays there and then: 12 gold from Rosa, 2 max health from Nell, a card out of your deck, an upgrade, a favor, 1 of 3 rare cards for the line that was cut off in 1921. Most ask 2 symbols, the small ones 1, the one from 1921 3. **Crown Hill** rings on T2 and T4: let it ring, and there is one more man at the act's midpoint, then one beside its boss.
 - **Asks:** nothing has to be filled. It closes as T5 ends.
 - **Pays:** what you caught, and a card.
@@ -555,6 +555,7 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 - **Best:** two cards that show four symbols between them: their Hunch answers the third line. A Block for whatever still rings. **Wrong:** Rosa's gold every time, while Crown Hill rings, and nothing held up against the bells.
 - **Cost** what you missed, and 8 for each of them you did not block: 6 played carefully, 7 blind · Built (rule `lines`)
 - **Built** 2026-12-22. At one symbol a line, and nothing for one left ringing, it left everybody 4 health better off and asked nothing. Played by hand with the mouse, on a deck of day 1: 13 of the 15 and 9 health, against 39 health and one more man at the act's boss for the wrong line.
+- **Built** 2026-12-25, 12 a line on Hard. The same boards before and after, the quick player: sixteen strong decks lost 0.4, now 1.8; thirteen middling ones lost 2.5, now 17.9, and one fell. At 10 a line it is 0.6 and 11.1, and none falls. The careful player on six strong decks: 4.3, now 8.8. About 5 of what middling decks pay is the last turn (eight boards counted with it and without): on Hard the room used to close before its bells, and now they ring there as on every turn.
 
 ### Midpoint
 
@@ -631,6 +632,7 @@ Kessler's Gym, the same ring · a room of its own, `case/soldier_dace`
 - **Who:** Soldier Dace, heavyweight, 80 (105 on Hard by day 2, 210 from day 9, like the other hard cases). T1 he touches gloves. T2 8 twice. T3 the right hand, 22. T4 he ties you up: 12 Block and 3 Grit. Round again. Bleeding still bites him. Sweets Malloy, his manager, 27: sponges him for 8 a turn from T2.
 - **Asks:** *What's in the water bottle*, lens or book 3, then *Tell him so*, lips or boot 4: from then on he feels every hit, and any symbol goes on him too (rule 4). Beat him.
 - **Pays:** an elite's prize.
+- **On Hard** your Block counts half against him: 10 Block stops 5. It says so on him from T1, and after he has been told too.
 - **Breaks:** many small hits.
 - **Best:** one Exposed Haymaker a turn, the rest into Block and talk, and Flurry once he can feel it. **Wrong:** Flurry on T1. Four hits for the price of one.
 - **Cost** 18 · Built (rule `one_blow`)
@@ -828,7 +830,7 @@ The last ferry out of the Cut · plate `district/cut`, the dock going away behin
 - **Says:** "From turn 2 the river hits you for what the boat weighs. Every card you exhaust is 2 less."
 - **Who:** Captain Peg Toomey at the wheel. The boat weighs 24, by END TURN and over the river. Two Bootleggers (24) sit on a crate that weighs 4 and hurt nobody till you hit them; it goes over when both are down. **Over the Side** comes back to your hand every turn (0: exhaust up to 2 cards).
 - **Asks:** *Hold her straight*, key or boot 5. *Talk the families aft*, lips or book 3: 3 less. Beating the two on the crate does not get you across.
-- **Pays:** 10 to 16 gold, and a card out of your deck for good. At 4 or less, Captain Toomey owes you one.
+- **Pays:** 10 to 16 gold, and a card out of your deck for good.
 - **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
 - **Best:** throw two of your worst every turn. **Wrong:** keep everything, and block 20 a turn.
 - **Cost** 9 played carefully, 10 blind · its own pay · Built (rule `weight`)
@@ -853,15 +855,17 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 
 *Ten energy for the whole dive, and none of it comes back.*
 
-- **Says:** "10 energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn."
+- **On the lead,** before the first card, two routes: *To the trunk*, the dive below, or *To the strongroom*, one deck further, where every turn takes 3 energy. Two cases, `air` and `air_to_the_strongroom`, made by one function (`room-turns.md`, sheet 5).
+- **Says:** To the trunk: "You have 10 energy for the whole dive, and it doesn't refill." Pointed at: "From turn 8, every turn takes some too. Going up takes a turn." To the strongroom: "You have 10 energy for the whole dive, and below the trunk every turn takes 3 of it." Pointed at: "Short of the strongroom there's no relic. Going up takes a turn."
 - **Who:** one of Hale's Divers (42), after the same trunk: 8, then 5 and 8 Block. Another on T3, a third on T5.
 - **Look:** Augie in a brass helmet with his face at the front glass and a hose up out of the picture. His bubbles thin out as the ten go down; at the last two the glass fogs.
-- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 4. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
-- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
+- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 3 (4 on Hard). To the strongroom, one more: *The strongroom*, key or boot 6 (8 on Hard), and every turn takes 3 energy from the one after the trunk is done; where there is not that much left he is hauled up with what he has. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
+- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a relic as well. To the strongroom, the trunk pays the slab and no relic; the strongroom pays 35 to 45 gold, the card, the slab and two relics.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
 - **Cost** 9 played carefully, 14 blind · Comes as its own pay · Built (rule `tank`)
 - **Built** 2026-12-22. While going up was free, whoever took the first deck and left paid nothing. Played by hand to the hold: 11 with the air kept for Block, 45 with it spent on the first diver. A dive takes six turns; from the eighth on the turn itself takes air (1, then 2, then 3), and where there is not that much left he is hauled up with what he has: with everybody down there, a player with energy to spare stood in the wreck without end.
+- **The two routes, counted** 2026-12-25 on Hard, on boards of Act 2, by a player who looks one turn on: the trunk costs 12 health and is reached 26 times of 29; the strongroom costs 18 and is reached 7 times of 32. It was reached by 7 of the 13 who had 6 energy or more left on the turn the trunk came up (turn 2 or 3, mostly), and by none of the 19 who had less. For one relic, as the sheet had it, the trunk was the better bet for every one of these decks, so the strongroom pays two.
 
 #### 48. One of Each
 Registration day, the school in the Ninth Ward · a room of its own, `case/one_of_each`
@@ -961,6 +965,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 - **Cost** 12 · **Needs** places dealt; silences; gets up; a picture under a towel for each
 - **Built** 2026-12-22, twice. First the chairs were a guess and the rest went home once you had him: any card found him on T1, and on Hard it cost a careful player 1. Now the shoes tell the truth (the lead's wish) and the others keep getting up: 6 played carefully or one turn ahead (4 fights, the razor 2 lighter than it is) and 6 blind (6, the razor as it is), in four or five turns, always by the steps. Every chair shows its own man's picture; Ashworth's is the judge's chair in other cloth, with spats on it, until his is painted.
 - **Built again** 2026-12-24. On Hard it cost the strongest player 20 in ten meetings and ended two healthy runs, while four of the ten cost nothing: a cliff. Lindauer's look left you 2 Exposed, so the turn after it razor, gavel and valet all hit half harder: a room nobody has touched went from 25 to 96 between two turns. And the razor grew by 5 every turn, whatever you did. Now his look shakes you, and the razor counts his friends on their feet. The same room, over every order of the chairs, swings for 16, 26, 36 and 46 on turns 2 to 5 (it was 23, 40, 55 and 73), and at worst for 54 on T3 and 76 on T4 (88 and 121).
+- **On Hard** (2026-12-25, `hard-round-2.md`, 1). The bishop heals nobody: while he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting. The razor takes 14, and 7 more for each friend.
 
 ### Midpoint (with The Reading Room)
 
@@ -1087,7 +1092,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
-- **On Hard** each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
+- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 22 with nothing in writing. Each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money
@@ -1190,14 +1195,16 @@ The gates on the Hill Road, nobody to fight · plate `district/crown_hill`
 
 *At every gate he asks for something, and you pick what.*
 
-- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn".
+- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn". On Hard: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." Pointed at: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more."
 - **Who:** a man behind the bars with a lantern, not yours to hit. T1 is for nothing. T2 25, and 5 more every turn. Instead you may pay him 12 gold, 6 more each time you do, or the dearest card in your hand, which is his for good.
+- **On Hard** he has his eye on one card a turn: the best of the hand you begin it with (the rarest, then the better made, then the dearer, never a favor), marked in your hand from the moment it is drawn. With it played only money stops him. Before that whoever played the good card first paid him with a cheap one, and the last gates cost nothing.
 - **Asks:** five gates, any 2 each. What you spend opens one a turn; a Fill opens the next ones too.
 - **Pays:** 40 to 50 gold, and 1 of 3 cards already upgraded.
 - **Breaks:** thinking health is the only thing you spend.
-- **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
+- **Best:** Block while his blow is small, and money on the turn you need the card he wants; on Regular play the dear card first, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
 - **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
 - **Built** 2026-12-22. Four gates and a card back at the end of the act were two rules more than anybody would read, so there are five gates and he keeps it. On Hard: 8 played carefully (7 fights) and a payment or two; blind 11 (8 of 10 fights: in the other two that player gave him a card every turn until he had none).
+- **Built** 2026-12-25, his eye on one card on Hard. The same boards before and after, the quick player: twelve strong decks lost 4.8, now 6.8; eleven middling ones lost 2.5, now 3.5; nobody fell. Twenty of the 23 boards came out the same, two paid 25 and 30 more, one 18 less: it is felt where the best card is worth more played than kept, and seldom.
 
 #### 67. Grudge Night
 The Anchor, closing time · plate `case/closing_time_at_the_anchor`
@@ -1409,7 +1416,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Down Number Nine | *They're Nell's men.* | Each step you fill brings one more of the deep shift out of the dark, three in all, and the cage asks 1 for each man on his feet. Each of them on his feet when it goes up is 2 more max health. The one you put down stays there. A turn in which you fill none brings one as it ends. (Built 2026-12-22, rule `cage`; a man for each step, 2026-12-25) |
 | The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (2 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it fills nothing. Keep it, and they are all the angrier: 2 Grit each, and you are Shaken. The hymn-singer, an Usher and a Lamplighter are on the car when you get on. (Built 2026-12-22, rule `hat`) |
 | The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
-| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. On Hard one card is all it wants: every other you keep costs you 8 as your turn ends, and Block takes it. (Built 2026-12-22, rule `fire`; the 8 since 2026-12-24. Since then too, on Hard, whoever comes in later only comes in, and those who came on turn 2 come on turn 3) |
+| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, and is back when the case is closed. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. It pays a card out of your deck too. On Hard one card is all it wants: every other you keep costs you 8 as your turn ends, and Block takes it. (Built 2026-12-22, rule `fire`; the 8 since 2026-12-24. Since then too, on Hard, whoever comes in later only comes in, and those who came on turn 2 come on turn 3) |
 
 **What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
 
@@ -1513,8 +1520,8 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### A Lesson
 *Somebody better than you wants to see it done properly.*
-- **Pays:** 8 to 12 gold, no new card, and the card that closes the case, by the last symbol or the last blow, is upgraded for good. **Risks:** you wait a turn for the right card. **Changes:** that card.
-- **Best:** with one card your deck lives on. **Wrong:** closing in a hurry with a Duck.
+- **Pays:** 8 to 12 gold, no new card, and one card of yours upgraded for good, the one you pick. **Risks:** none of its own. **Changes:** that card.
+- **Best:** with one card your deck lives on. **Wrong:** when the deck wants a new card more.
 
 #### A Grudge
 *He wants you, and the lead says what about you he can't stand.*
@@ -1558,7 +1565,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Sparrow Quinn | The Man on the Flagpole | Scry 8, then draw 2 | lens |
 | Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
-| Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
+| Captain Toomey | Lot Thirty-One, Dot's files | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
 | Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |
