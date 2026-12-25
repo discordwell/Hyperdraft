@@ -89,3 +89,9 @@ const growsIn = (tier: "normal" | "elite"): { readonly acts: string; readonly un
 /** Where the man of a hard case has less health the earlier you go, and where everybody in an ordinary case does. */
 export const ELITES_GROW = growsIn("elite");
 export const CASES_GROW = growsIn("normal");
+
+/** Whom your Block only half stops, on Hard: the men their cases' rules name (mechanics case/rooms/half-block.ts). */
+export const HALF_STOPPED = Object.values(noir.content.cases).flatMap((c) => {
+  const who = (c.mech?.["case"] as { readonly hard?: { readonly rule?: { readonly halves?: string } } } | undefined)?.hard?.rule?.halves;
+  return who === undefined ? [] : [noir.content.enemies[who as never]!.name];
+}).join(" and ");
