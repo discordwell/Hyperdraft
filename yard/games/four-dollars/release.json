@@ -1,14 +1,14 @@
 {
- "commit": "59cd0eeb3ae34fa7ea676c8750e656502510591b",
+ "commit": "e609708e33220726bc3ecacd436962e478dc898c",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T01:01:52Z",
+ "moved": "2026-12-25T01:19:01Z",
  "news": {
-  "said": "He strikes every blow himself",
-  "at": "2026-12-25T01:01:52Z"
+  "said": "Rooke counts your symbols",
+  "at": "2026-12-25T01:19:01Z"
  }
 }
