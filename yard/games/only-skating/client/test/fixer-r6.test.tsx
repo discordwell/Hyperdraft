@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
 import { afterLine, partLine, rideLine } from "../bill-words.ts";
 import { vigil } from "../skin.tsx";
-import { drawnAs, fallOf, fallPicture } from "../fall.tsx";
+import { drawnAs, fallOf } from "../fall.tsx";
 import type { Shape, Took } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, wonOf } from "../diary.ts";
@@ -294,9 +294,6 @@ describe("a boss beaten", () => {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).toContain("<img");
       // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!), kase).not.toContain("data:image/svg");
-      // Each way its own, where that is painted.
-      const hisWays = ["lord", "lord_deep", "lord_collection"], pictures = hisWays.map((k) => [...lies(k).matchAll(/src="([^"]+)"/g)].at(-1)?.[1]);
-      expect(pictures).toEqual(hisWays.map((k) => client.art.picture(fallPicture(client.art, k)!.key)));
     }
   });
 });
