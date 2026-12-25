@@ -20,6 +20,7 @@ import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/pl
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
@@ -44,8 +45,13 @@ import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
 
-/** The card a slid tab carries, small, and how far over the finger's point its foot stands. */
-const GHOST = { w: 88, h: 128, over: 18 } as const;
+/**
+ * The card a slid tab carries, small, and how far over the finger's point its foot stands. Its middle says where it is
+ * (drag.ts), so it hangs no higher than it must: the field under the train is lower than a card is high.
+ * Regression (a player's look by finger, 2026-12-25): its middle was 82 px over the finger, and a Brace flicked up onto the
+ * field, or held on the foe, was coupled on the empty carriage over it.
+ */
+const GHOST = { w: 60, h: 88, over: 8 } as const;
 /**
  * Where that card stands as it is lifted: straight over the finger, wherever along the name that pressed, so that the finger
  * hides none of it. Regression (a player's look by finger, 2026-12-24): it stood over the name's middle, beside the finger.
@@ -236,7 +242,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
           <RulesText text={card.text} size={px} tips />
         </div>
       </div>
-      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={() => (reads && putsAway(), props.close())} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={closes(() => (reads && putsAway(), props.close()))} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
       <CardPage face={faceOf(card)} style={{ ...rel(s.page), fontSize: asText(14) }} />
