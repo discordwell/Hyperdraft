@@ -241,7 +241,7 @@ export const Wreck = ({ className = '' }: { className?: string }) => (
 );
 
 /** Every sign of the table by its name in the wiki (`{{head}}` in `src/wiki/depths.py`), with a number where it has one. A name is none of the
- * game's words, which the wiki makes links of. Tests hold that none is missing here (`signs.test.tsx`) or there (`tests/table/test_depths_wiki.py`). */
+ * game's words, which the wiki makes links of. Tests hold that none is missing here (`signs.test.tsx`) or there (`tests/table/test_depths_rules.py`). */
 export const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
   plate: (n = 12) => <Plate is="hull" max={20}>{n}</Plate>,
   head: (n = 3) => <Plate is="power">{n}</Plate>,

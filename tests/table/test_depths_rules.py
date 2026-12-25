@@ -10,9 +10,7 @@ from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Move
 from src.wiki import depths as wiki
 from src.wiki.checks import proof_faults
 from tests.client import client_source
-from tests.table.test_depths import fires, sea
-
-END = Move("end")
+from tests.table.depths_sea import END, fires, sea
 
 
 def kinds(s: C.Sea, id: str) -> set[str]:
