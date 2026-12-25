@@ -53,6 +53,7 @@ import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
+import { chipBox } from "./LineBubble.tsx";
 
 /**
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
@@ -147,7 +148,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} fit={fit} u={u} phone={phone} reduced={reduced} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} signs={m.layout.chips.map((c) => chipBox(c, u))} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"
