@@ -220,11 +220,12 @@ describe("Bodyguards: as much Block as each Hype he gains (the cards round, 2026
   it("gives as much Block as a card gives Hype, the Hype kept; a second copy as much again (F4)", () => {
     const r = room([BIG], { s: { hype: 4 } });
     expect(gave(r, () => playKind(r, "front_row"))).toEqual([0, 0]);
-    const hype = num("turn_it_up", "base", "hype");
+    const hype = num("turn_it_up", "base", "trend");
     expect(gave(r, () => playKind(r, "turn_it_up"))).toEqual([hype, hype]);
     playKind(r, "front_row");
-    expect(gave(r, () => playKind(r, "turn_it_up"))).toEqual([2 * hype, hype]);
-    expect(ownEvents(r).filter((e) => e.startsWith("show:front"))).toEqual([`show:front:${hype}`, `show:front:${2 * hype}`]);
+    // The second Trending gives twice the first.
+    expect(gave(r, () => playKind(r, "turn_it_up"))).toEqual([2 * 2 * hype, 2 * hype]);
+    expect(ownEvents(r).filter((e) => e.startsWith("show:front"))).toEqual([`show:front:${hype}`, `show:front:${2 * 2 * hype}`]);
   });
 
   it("the better face gives 1 more once a card, however often that card pays Hype: each thing that gives it pays", () => {
@@ -269,9 +270,9 @@ describe("Superfan: each card that gives Hype is Loud 1 more for each Hype it gi
     expect(r.fright(1) - f).toBe(num("surprise", "base", "scare") + loudOf("surprise"));
     playKind(r, "superfan");
     f = r.fright(1);
-    playKind(r, "reaction_shot");
-    expect(r.fright(1) - f).toBe(2 * num("reaction_shot", "base", "hype"));
-    expect(ownEvents(r)).toContain(`show:fan:${2 * num("reaction_shot", "base", "hype")}`);
+    playKind(r, "turn_it_up");
+    expect(r.fright(1) - f).toBe(loudOf("turn_it_up") + 2 * num("turn_it_up", "base", "trend"));
+    expect(ownEvents(r)).toContain(`show:fan:${2 * num("turn_it_up", "base", "trend")}`);
   });
 
   it("reads the Hype a card gave by its own operations, On Camera's among them", () => {
@@ -290,8 +291,8 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => playKind(r, "superfan", null, undefined, "upgraded"))).toBe(2 + 1);
     expect(r.fright(1)).toBe(loudOf("superfan", "upgraded") + 2 + 1);
     let f = r.fright(1);
-    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(4 + 1);
-    expect(r.fright(1) - f).toBe(4 + 1);
+    expect(hypeOf(r, () => playKind(r, "turn_it_up"))).toBe(2 + 1);
+    expect(r.fright(1) - f).toBe(loudOf("turn_it_up") + 2 + 1);
     // Two Hype words on one card are one card's.
     f = r.fright(1);
     expect(hypeOf(r, () => playKind(r, "hype_man"))).toBe(2 + 2 + 1);
@@ -307,7 +308,7 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(2);
     showOf(r).cam = {};
     playKind(r, "superfan", null, undefined, "upgraded");
-    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(4 + 2);
+    expect(hypeOf(r, () => playKind(r, "turn_it_up"))).toBe(2 + 2);
   });
 });
 
@@ -423,7 +424,6 @@ describe("the Show's words, as the cage renders them", () => {
     expect(text("like_sub", 1)).toBe("Every loose thing gives 1 Hype each time a card frightens it, and 1 at once. Loud 2.");
     expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype a turn, +1 for each loose thing. Gain 2 Hype. Used up. Loud 1.");
     expect(text("superfan", 1)).toBe("This fight, cards that give Hype give 1 more and are 1 louder for each. Gain 2 Hype. Used up. Loud 2.");
-    expect(text("reaction_shot", 1)).toBe("Calm the cage. Gain 4 Hype, plus 1½ times the push calmed. Quiet.");
     expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each. Loud 3.");
   });
 

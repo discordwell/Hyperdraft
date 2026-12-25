@@ -26,6 +26,7 @@ export const SIGN_ORDER: readonly string[] = [
   "mark-stopped",
   "mark-turn",
   "mark-halved",
+  "mark-still",
   "mark-keys",
   `status-${BAG}`,
   `status-${CORNERED}`,

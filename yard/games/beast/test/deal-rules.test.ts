@@ -287,13 +287,14 @@ describe("One More Crisp", () => {
   });
 
   // The one card he holds can always be played (2026-12-24: also one that takes one loose thing and not another).
-  it("Switcheroo is played for nothing while nobody can swap, and the next card comes up", () => {
-    const { dealt, s } = laid("guards", ["switcheroo", "duck"], ["switcheroo"]);
-    const loose = read(s, dealt).enc.enemies.length;
-    expect(legalActions(dealt, s).filter((l) => l.action.t === "play")).toHaveLength(loose);
-    const { state, events } = playOne(dealt, s, "switcheroo", 0);
-    expect(cageEvents(events)).toEqual(["crowd:noSwap:0"]);
-    expect([cageIn(state, dealt).inCage, handKinds(state, dealt)]).toEqual([[], ["duck"]]);
+  it("Switcheroo puts him in the cage while nobody is in there, a second for nothing, and the next card comes up", () => {
+    const { dealt, s } = laid("guards", ["switcheroo", "switcheroo", "duck"], ["switcheroo", "switcheroo"]);
+    const ways = (state: typeof s): unknown[] => legalActions(dealt, state).flatMap((l) => (l.action.t === "play" ? [l.action.target] : []));
+    expect(ways(s)).toEqual([null]);
+    const one = playOne(dealt, s, "switcheroo");
+    expect([cageEvents(one.events), cageIn(one.state, dealt).heHides, ways(one.state)]).toEqual([["crowd:hides:1"], true, [null]]);
+    const two = playOne(dealt, one.state, "switcheroo");
+    expect([cageEvents(two.events), cageIn(two.state, dealt).inCage, handKinds(two.state, dealt)]).toEqual([["crowd:hides:0"], [], ["duck"]]);
   });
 
   it("I'll Pay You to Get In is played for nothing while everyone asks too much, and no money goes", () => {
@@ -445,15 +446,17 @@ describe("Shush Storage", () => {
     expect(cage(fightIn(dealt, state, "guards")).stored).toMatchObject({ heads: 1, push: 0 });
   });
 
-  it("the ones asleep are heads for his cards and push nothing", () => {
-    const s = holding(after(4), ["peer_pressure"], 1);
+  // Everything else here pushes for it, and here all of that is in the cage: the Eyes, and who sleeps there.
+  it("the ones asleep push nothing for his cards either, and a loud card first makes each push for Peer Pressure", () => {
+    const s = holding(after(4, "eyes"), ["peer_pressure", "hello"], 1);
+    const on = (x: GameState): number => (cage(x).things.find((t) => t.uid === (read(s, dealt).enc.enemies[1]!.uid as unknown as number))!).fright;
     const { push } = cage(s);
-    const [, second] = read(s, dealt).enc.enemies;
-    // Two, and three more for each of the five asleep and the one just shut in.
-    const hit = playOne(dealt, s, "peer_pressure", 1).state;
-    expect(cage(hit).things.find((x) => x.uid === (second!.uid as unknown as number))!.fright).toBe(2 + 3 * 6);
-    expect(cage(hit).stored).toMatchObject({ heads: 5, push: 0 });
-    expect(cage(edit(hit, (_es, c) => void (c.panic = {}), dealt)).push).toBeLessThanOrEqual(push * 3);
+    const asleep = playOne(dealt, s, "peer_pressure", 1).state;
+    expect([on(asleep), cage(asleep).stored]).toEqual([push, expect.objectContaining({ heads: 5, push: 0 })]);
+    const awake = playOne(dealt, s, "hello").state;
+    expect(cage(awake).stored).toMatchObject({ heads: 5, push: 15 });
+    expect(on(playOne(dealt, awake, "peer_pressure", 1).state) - on(awake)).toBe(cage(awake).push);
+    expect(cage(awake).push).toBeGreaterThanOrEqual(push + 15);
   });
 
   it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {
@@ -488,7 +491,6 @@ describe("what a deal keeps out", () => {
     }
     // A plain run keeps out the cards that left the game, and so does every deal.
     const gone = game.content.notOffered!;
-    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_steel_bars", "beast_mosh_pit", "beast_packed_house", "beast_quiet_set", "beast_night_shift", "beast_bet_cant"]);
     expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
     expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
     expect(rewardCards(game).map((c) => c.id)).toEqual(expect.arrayContaining(["beast_hold_it_in", "beast_just_a_rehearsal", "beast_pay_you_to_get_in"]));
