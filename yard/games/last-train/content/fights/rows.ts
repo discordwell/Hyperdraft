@@ -22,8 +22,8 @@ export type FightRow = {
   /** Its foes, in board order. `skip`: how many moves into its order one starts, where its kind's own start (foes/rows.ts `apart`, `waits`) is not the one. */
   readonly room: NonEmpty<FoeKey | { readonly foe: FoeKey; readonly skip: number }>;
   /**
-   * On Hard, who else stands there from the start, after the room: a foe of an act before, with more health than there. A
-   * train that has come together walks through a room of its own act (2026-12-25: 16 runs of 20 won on Hard).
+   * On Hard, who else stands there from the start, after the room: a foe of an act before, with health of his own here. A
+   * train that has come together walks through a room of its own act.
    */
   readonly onHard?: NonEmpty<{ readonly foe: FoeKey; readonly hp: number }>;
   /** Beaten, it brings the back car home. */
