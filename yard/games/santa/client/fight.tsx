@@ -104,8 +104,8 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 }
 
 /** A foe where its figure stands: pointing at it says what its plate says. */
-function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line });
+function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect; readonly page: string }) {
+  const tip = useTip({ title: props.name, line: props.line }, { page: props.page });
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
 
@@ -212,7 +212,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Cookies ${o.run.gold}`} tip={{ title: `${o.run.gold} cookies`, line: "What a vending machine takes." }} />}
         right={
           <>
             <Held o={o} />
@@ -223,13 +223,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
       <PlateAt plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="Santa Claude" rect={hero.plate} phone={phone} />
-      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
+      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts);
         return (
           <div key={e.uid}>
-            <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
+            <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />

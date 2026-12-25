@@ -227,8 +227,8 @@ type Presented = NonNullable<View["encounter"]>;
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
   const loses = Math.min(hp, Math.max(0, enc.incoming.lost));
   const least = enc.incoming.unknown.length > 0;
-  const after = loses === hp ? "If you end the turn now you die." : loses === 0 ? (least ? "Part of what ending the turn does is hidden from you." : "If you end the turn now you lose none.") : `If you end the turn now you have ${hp - loses}${least ? " or less" : ""}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
+  const after = !turn ? "" : loses === hp ? " End the turn now and it is morning." : loses === 0 ? (least ? " Part of what ending the turn does is hidden from you." : " End the turn now and you lose none.") : ` End the turn now and ${hp - loses}${least ? " or less" : ""} are left.`;
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `${hp} of ${o.run.maxHp} minutes are left of the night.${after}`, ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**

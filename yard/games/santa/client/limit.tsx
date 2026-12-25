@@ -8,8 +8,8 @@ import { Clock, LimitStrip, wholeIn } from "./light.tsx";
 /** `cost`: what the card pointed at would use, or null. `turn`: the fight's turn as presented, which the clock's hand goes on by. */
 export function LimitRow(props: { readonly left: number | null; readonly cost: number | null; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
   const { left, resetsIn, h } = props, n = left ?? 0, cost = props.cost === null ? 0 : Math.min(props.cost, n);
-  const lights = useTip({ title: `Your limit: ${n} of ${LIMIT}`, line: `Cards use it up. It does not come back as your turn ends, but whole every ${WINDOW} turns.` });
-  const clock = useTip({ title: `Whole again ${wholeIn(resetsIn)}`, line: "The clock makes your limit whole then, whatever is left of it." });
+  const lights = useTip({ title: `Your limit: ${n} of ${LIMIT}`, line: `Cards use it up. It does not come back as your turn ends, but whole every ${WINDOW} turns.` }, { page: "t:limit" });
+  const clock = useTip({ title: `Whole again ${wholeIn(resetsIn)}`, line: "The clock makes your limit whole then, whatever is left of it." }, { page: "t:reset" });
   const num = { fontSize: h * 0.98, lineHeight: 0.8, minWidth: h * 0.86, textAlign: "center" } as const;
   return (
     <div data-region="limit" className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: h * 0.24, height: h, padding: `0 ${h * 0.24}px`, background: "var(--night)" }}>

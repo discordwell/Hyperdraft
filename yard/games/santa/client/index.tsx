@@ -24,6 +24,7 @@ import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
 import { coached } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { heardIn } from "./music/heard.ts";
 import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
@@ -70,7 +71,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   forms: ["desk", "phone"],
   upgradesOf,
-  wiki: { cardFace },
+  wiki: { cardFace, meant: meantBy },
   coached,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
