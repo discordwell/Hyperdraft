@@ -6,6 +6,7 @@
 
 import { cardTextAt, topTier } from "../../../packages/core/src/index.ts";
 import { textParts } from "../../../packages/shell/src/ui/card/keywords.ts";
+import { TALL_STEPS } from "../../../packages/shell/src/ui/card/tall.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
@@ -42,8 +43,8 @@ export const setW = (s: NameSet): number => nameW(s.name, s.px, s.track) + nameW
 
 /** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
 export const SAYS_LOUD = /\s*\b(?:Loud \d+(?: so far)?(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;
-/** A card as a face says it: its name, its words, and whether it was made better. */
-export type Said = { readonly name: string; readonly text: string; readonly better: boolean };
+/** A card as a face says it: its name, its words, and whether it was made better. `whole`: its words with what the mark over its picture says for them, which they say themselves where that has no room for the mark. */
+export type Said = { readonly name: string; readonly text: string; readonly better: boolean; readonly whole?: string | undefined };
 /** Every card in each of its tiers. */
 const SAID = CARDS.flatMap((c) => Array.from({ length: topTier(game) + 1 }, (_, tier): Said => {
   const text = cardTextAt({ game, combat: null }, c, tier);
@@ -107,30 +108,51 @@ export const NAME = { most: 30, sides: 18 } as const;
 /**
  * How the shell draws a card's picture over its words (its ui/card/Card.tsx `fitText`): the heights it steps down by, as shares
  * of its own; the lowest that is drawn; what stays blank over and under the words; the gap between them; a name's line, and one
- * of the words under a picture at its whole height, of their letters; and what the words of a card made better keep clear of its inner frame.
+ * of the words under a picture at its whole height, of their letters; what a taller one leaves them blank; and what the words of a card made better keep clear of its inner frame.
  */
-const DRAWN = { steps: [1, 0.75, 0.5, 0.43, 0.25], least: 26, blank: 12, gap: 6, name: 1.45, lead: 1.22, clear: { w: 6, h: 2 } } as const;
-/** The share of its own height a card's picture is drawn at, its words at `px` and its name at `name`: 0 with no room for one, null where its words do not stand whole. */
-export function pictureShare(card: Said, w: number, h: number, px: number, name: number, spare?: number): number | null {
-  const [pad, bar, gaps] = w < 136 ? [5, 22, 4] : [7, 26, 6], clear = card.better ? DRAWN.clear : { w: 0, h: 0 };
-  const box = h - 2 * pad - Math.max(bar, name * DRAWN.name) - gaps, lines = linesOf(runsOf(card.text), w - 2 * pad - clear.w, px, spare);
-  if (lines * px * LEAD > box - clear.h) return null;
-  const whole = Math.min(w - 2 * pad, h * 0.75 - 2 * pad) / 2, shown = DRAWN.steps.filter((s) => Math.round(whole * s) >= DRAWN.least);
-  const stands = (blank: number): number | undefined => shown.find((s) => box - lines * px * (s === 1 ? DRAWN.lead : LEAD) - Math.round(whole * s) - DRAWN.gap >= blank);
-  // With less than that blank even under no picture, the first height the words stand under is drawn.
-  return stands(DRAWN.blank) ?? (box - lines * px * LEAD >= DRAWN.blank ? 0 : (stands(clear.h) ?? 0));
+const DRAWN = { steps: [1, 0.75, 0.5, 0.43, 0.25], least: 26, blank: 12, gap: 6, name: 1.45, lead: 1.22, air: 8, clear: { w: 6, h: 2 } } as const;
+/** The room a card's Loud mark takes over its picture (skin.tsx `loudOver`): the chip's height with a hair over it and under. */
+export const LOUD_ROOM = 26;
+const padOn = (w: number): number => (w < 136 ? 5 : 7);
+/** Whether a picture drawn so high has room for the mark, inside its two lines. */
+const marks = (high: number): boolean => high - 3 >= LOUD_ROOM;
+/**
+ * How high a card's picture is drawn, in px, its words at `px` and its name at `name`: 0 with no room for one, null where its
+ * words do not stand whole. One drawn whole is taller by a few steps where the words leave it room (the shell's ui/card/tall.ts).
+ */
+export function pictureHigh(card: Said, w: number, h: number, px: number, name: number, spare?: number): number | null {
+  const pad = padOn(w), [bar, gaps] = w < 136 ? [22, 4] : [26, 6], clear = card.better ? DRAWN.clear : { w: 0, h: 0 };
+  const across = Math.min(w - 2 * pad, h * 0.75 - 2 * pad), high = (share: number): number => Math.round(across * share);
+  const box = h - 2 * pad - Math.max(bar, name * DRAWN.name) - gaps, shown = DRAWN.steps.map((s) => high(s / 2)).filter((x) => x >= DRAWN.least);
+  const over = (text: string): number | null => {
+    const lines = linesOf(runsOf(text), w - 2 * pad - clear.w, px, spare), tall = lines * px * LEAD;
+    if (tall > box - clear.h) return null;
+    /** What the words leave blank under a picture so high. */
+    const blank = (x: number): number => box - (x === shown[0] ? lines * px * DRAWN.lead : tall) - x - DRAWN.gap;
+    const stands = (least: number): number | undefined => shown.find((x) => blank(x) >= least);
+    // With less than that blank even under no picture, the first height the words stand under is drawn.
+    const at = stands(DRAWN.blank) ?? (box - tall >= DRAWN.blank ? 0 : (stands(clear.h) ?? 0));
+    return at !== 0 && at === high(0.5) ? Math.max(at, ...TALL_STEPS.map(high).filter((x) => x <= at + blank(at) - DRAWN.air)) : at;
+  };
+  const at = over(card.text);
+  return at === null || card.whole === undefined || marks(at) ? at : over(card.whole);
 }
 
 /**
  * What cards that stand together are read at by a player who has the text `larger` than normal (as asked, 2026-12-25): the words
  * as much larger than at the `normal` size as he asks for, as long as every card's stand whole and its picture keeps half of the
- * height it has at normal; else as much as that allows, half a px at a time. Then the names, as far as each one's line holds it.
+ * height it has at normal, and the mark it wears there; else as much as that allows, half a px at a time. Then the names, as
+ * far as each one's line holds it.
  */
 function largerRow(cards: readonly Said[], w: number, h: number, normal: Sizes, larger: number): Sizes {
   const { name } = normal, worded = cards.filter((c) => c.text !== "");
   // With no line's hundredth spared, so that a picture that just stands today is one to keep.
-  const before = worded.map((c) => pictureShare(c, w, h, normal.words, name, 1) ?? 0);
-  const holds = (words: number, named: number): boolean => worded.every((c, i) => (pictureShare(c, w, h, words, named) ?? -1) >= before[i]! / 2);
+  const before = worded.map((c) => pictureHigh(c, w, h, normal.words, name, 1) ?? 0);
+  const holds = (words: number, named: number): boolean =>
+    worded.every((c, i) => {
+      const high = pictureHigh(c, w, h, words, named) ?? -1;
+      return high >= before[i]! / 2 && (c.whole === undefined || !marks(before[i]!) || marks(high));
+    });
   const most = (from: number, stands: (px: number) => boolean): number => {
     for (let px = Math.floor(2 * from * larger) / 2; px > from; px -= 0.5) if (stands(px)) return px;
     return from;

@@ -10,7 +10,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { CardFace, GameShape } from "../../../../packages/shell/src/game.ts";
 import { textFactor } from "../../../../packages/shell/src/theme/text.ts";
-import { ART_STEPS, PICTURE_LEAST, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { ART_STEPS, PICTURE_LEAST, tallWindow, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { inLocker } from "../in-locker.ts";
@@ -18,7 +19,8 @@ import client from "../index.tsx";
 import { tabName, tabNamePx } from "../phone/fight.tsx";
 import { Card, Together } from "../pictured.tsx";
 import type { HandRead, Said } from "../reads.ts";
-import { NAME, nameIn, pictureShare, readTogether, setW, sizesAt, throughTurn } from "../reads.ts";
+import { LOUD_ROOM, NAME, nameIn, pictureHigh, readTogether, setW, sizesAt, throughTurn } from "../reads.ts";
+import { saidBy } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { trophyFace } from "../trays.tsx";
 import { cardFace } from "../wiki.tsx";
@@ -42,7 +44,7 @@ describe("the cards of a player with the text at normal", () => {
 describe("the cards of a player with the text larger", () => {
   /** Whether each of `cards` stands whole at these sizes with half of the picture it has at normal. */
   const stands = (cards: readonly Said[], w: number, h: number, at: { readonly name: number; readonly words: number }, normal: { readonly name: number; readonly words: number }): boolean =>
-    cards.every((c) => (pictureShare(c, w, h, at.words, at.name) ?? -1) >= (pictureShare(c, w, h, normal.words, normal.name) ?? 0) / 2);
+    cards.every((c) => (pictureHigh(c, w, h, at.words, at.name) ?? -1) >= (pictureHigh(c, w, h, normal.words, normal.name) ?? 0) / 2);
 
   it("have their words as much larger as he asks for, or as the wordiest one lets them", () => {
     for (const [w, h] of BEFORE) for (const larger of LARGER) {
@@ -60,6 +62,18 @@ describe("the cards of a player with the text larger", () => {
         }
       }
     }
+  });
+
+  // Regression (looked at in a window of 1440 by 900, 2026-12-25): over Star Power's words, larger, the picture had no room for
+  // its Loud mark, so they said "Loud 1." themselves, a line more, and it had no picture at all.
+  it("have the mark on their picture that says how loud they are, where it stands there at normal", () => {
+    const loud = saidBy(FACES.find((f) => f.title === "Star Power")!), [w, h] = [120, 170];
+    expect(loud.whole).toMatch(/Loud 1\.$/);
+    expect(loud.text).not.toMatch(/Loud/);
+    const drawn = (c: Said, larger: number) => { const { name, words } = readTogether([c], w, h, larger); return pictureHigh(c, w, h, words, name)!; };
+    const all = FACES.map(saidBy).filter((c) => c.whole !== undefined);
+    expect(all.length).toBeGreaterThan(20);
+    for (const larger of LARGER) for (const c of all) if (drawn(c, 1) - 3 >= LOUD_ROOM) expect(drawn(c, larger) - 3, c.name).toBeGreaterThanOrEqual(LOUD_ROOM);
   });
 
   it("have a hand at one size through a turn, by its own wordiest card, whichever of them are played", () => {
@@ -80,14 +94,16 @@ describe("the cards of a player with the text larger", () => {
   });
 });
 
-// `pictureShare` says beforehand what the shell draws: by its own steps of a picture's window.
-it("the steps a picture gives way by are the shell's", () => {
-  const at = (px: number): number => pictureShare({ name: "", text: "Word.", better: false }, 170, px, 16, 0) ?? 0;
-  const shares = Array.from({ length: 200 }, (_, i) => at(60 + i)).filter((x, i, all) => all.indexOf(x) === i).sort((a, b) => b - a);
-  expect(shares).toEqual([...ART_STEPS.filter((s) => shares.includes(s))]);
-  for (let h = 60; h < 260; h++) {
-    const share = at(h), high = windowHeight(170 - 14, h, 7, ART_STEPS.indexOf(share as 1), PICTURE_LEAST);
-    if (share > 0) expect(high, `${h}`).toBeGreaterThanOrEqual(PICTURE_LEAST);
+// `pictureHigh` says beforehand what the shell draws: by its own steps of a picture's window, the taller ones of a card with
+// few words among them. Regression (the deck looked at, 2026-12-25): without those a Duck+ of 129 px kept 56 of them.
+it("the heights a picture is drawn at are the shell's", () => {
+  for (const [w, h, pad] of [[120, 170, 5], [170, 218, 7], [241, 342, 7]] as const) {
+    const artW = w - 2 * pad, whole = ART_STEPS.map((_, i) => windowHeight(artW, h, pad, i, PICTURE_LEAST)), all = new Set([...whole, ...TALL_STEPS.map((_, i) => tallWindow(artW, h, pad, i)), 0]);
+    const at = (lines: number): number | null => pictureHigh({ name: "", text: Array.from({ length: lines }, () => "Mmmmmmmm").join(" "), better: false }, w, h, w / 9, 0), seen = [1, 2, 3, 4, 5, 6, 7, 8].map(at);
+    for (const x of seen) if (x !== null) expect(all.has(x), `${x} on ${w} by ${h}`).toBe(true);
+    expect(seen[0], `${w} by ${h}`).toBeGreaterThan(whole[0]!);
+    const drawn = seen.filter((x) => x !== null);
+    expect(drawn).toEqual([...drawn].sort((a, b) => b - a));
   }
 });
 

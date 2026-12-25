@@ -16,7 +16,7 @@ import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { FACES, STAND_INS, loadType } from "./faces.ts";
 import { LOUD_FS, TRACK } from "./letters.ts";
 import type { Said } from "./reads.ts";
-import { NAME, SAYS_LOUD, nameSize, readTogether } from "./reads.ts";
+import { LOUD_ROOM, NAME, SAYS_LOUD, nameSize, readTogether } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
@@ -236,8 +236,7 @@ function termMark(id: string) {
   return id === "loud" ? <LoudMark n={3} aria-hidden="true" data-term-mark={id} /> : null;
 }
 
-/** The Loud chip's height, with a hair's room over it and under; and its name's under it, with NAMES on. */
-const LOUD_ROOM = 26;
+/** The room the Loud chip has over a picture with its name under it, with NAMES on. */
 const LOUD_NAMED_ROOM = 38;
 
 /**
@@ -328,7 +327,7 @@ export function saidOn(f: CardFace): string {
   return rest === "" ? f.text : rest;
 }
 /** A card by what it is fitted by (reads.ts). */
-export const saidBy = (f: CardFace): Said => ({ name: titleOf(f), text: saidOn(f), better: f.upgraded });
+export const saidBy = (f: CardFace): Said => ({ name: titleOf(f), text: saidOn(f), better: f.upgraded, whole: hornOf(f) === null || saidOn(f) === f.text ? undefined : f.text });
 
 const RARITY_SAID: Readonly<Record<CardFace["rarity"], { readonly title: string; readonly line: string }>> = {
   starter: { title: "Starter", line: "Every run starts with it. It is never offered." },
