@@ -406,6 +406,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.shuffled = false;
   s.windUps = 0;
   s.landedOn = [];
+  s.landedWith = null;
   if (es.enc.turn === 1 && holds(es, "long_ride_home")) partDid(es, "long_ride_home", barSize(s.bar));
   // The sponsor is paid as the fight opens, by whoever has it.
   if (es.enc.turn === 1 && holds(es, "sponsors_sticker") && es.run.gold >= t.parts.stickerCoin) {

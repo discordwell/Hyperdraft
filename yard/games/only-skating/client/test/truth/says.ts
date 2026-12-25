@@ -253,7 +253,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if ((m = /^Who steps in hits you for (\d+)\.$/.exec(x)) !== null) {
       const hits = afterWave(d);
       if (hits !== Number(m[1]) && !dead) out("land/steps-in", `"${x}", and they hit for ${hits}`);
-    } else if ((m = /^(\d+) coin in the hat\.$/.exec(x)) !== null) {
+    } else if (BESIDE.test(x)) beside("land", x, d, out);
+    else if ((m = /^(\d+) coin in the hat\.$/.exec(x)) !== null) {
       if (!own.some((y) => y.e.e === "gold" && y.e.delta === Number(m![1]))) out("land/hat", `"${x}", and the coin was ${own.flatMap((y) => (y.e.e === "gold" ? [y.e.delta] : []))}`);
     } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) {
       collects("land", x, m, d, out);
@@ -346,6 +347,13 @@ function afterWave(d: Did): number {
   return at < 0 ? 0 : sum((ends < 0 ? on : on.slice(0, ends)).flatMap((x) => (x.e.e === "hit" && x.e.target.unit === "player" ? [x.e.amount] : [])));
 }
 
+/** One of them is left, and the next steps in beside him: it is so, and that is what those who come hit her for. */
+function beside(kind: string, x: string, d: Did, out: Out): void {
+  const n = Number(/(\d+)\.$/.exec(x)?.[1]), hits = afterWave(d);
+  if (d.to.run.hp > 0 && (line(d, LINE_EV.beside).length !== 1 || hits !== n)) out(`${kind}/beside`, `"${x}", and they hit for ${hits}`);
+}
+const BESIDE = /^One is left: the next (?:steps in and hits|\w+ step in and hit) you for \d+\.$/;
+
 /** The hits that stand in the signs over them: how hard and how often, by uid. */
 const shownBy = (o: SkateObs): readonly { readonly uid: number; readonly n: number; readonly times: number; readonly waits: boolean }[] =>
   o.screen.view !== "encounter" ? [] : o.screen.enemies.flatMap((f) => (f.intentHidden === true || f.intent?.hesitate === true ? [] : (f.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [{ uid: f.uid as number, n: p.perHit, times: p.hits, waits: f.justIn }] : []))));
@@ -426,7 +434,8 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^Decay takes (.+)\.$/.exec(x)) !== null) {
       const n = sum(line(d, LINE_EV.decayed).map((y) => y.n));
       if (n !== sum(Object.values(p.decay))) out("ride/decay", `"${x}", and ${n} went`);
-    } else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
+    } else if (BESIDE.test(x)) beside("ride", x, d, out);
+    else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1])) out("ride/hanging", `"${x}"`);
     } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) collects("ride", x, m, d, out);
     else if ((m = /^Every foe takes (\d+)\.$/.exec(x)) !== null) {
