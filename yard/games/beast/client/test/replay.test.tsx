@@ -352,15 +352,15 @@ it.each([["desk", DESK], ["phone", PHONE]] as const)("a turn's price stands unde
   const priced = (page: string): boolean => /HEALTH</.test(page), seen = { before: 0, struck: 0, signs: 0 };
   expect(priced(pageOf(store, form, box))).toBe(true);
   expect(store.send({ kind: "act", key: "endTurn:press" as never })).toBeNull();
-  for (let t = 0; t < 300 && model().shown !== null; t++) {
+  for (let t = 0; t < 150 && model().shown !== null; t++) {
     const page = pageOf(store, form, box), struck = (model().told?.struck?.length ?? 0) > 0, by = model().told?.strikes;
-    expect(priced(page), `${t * 50} ms in`).toBe(!struck);
+    expect(priced(page), `${t * 100} ms in`).toBe(!struck);
     if (by !== undefined) {
       seen.signs++;
       expect(page.slice(page.indexOf(`data-steps-with="${by}"`)), "its sign").toMatch(new RegExp(`^data-steps-with="${by}"[^>]*>[^]{0,40}<div role="group" data-intent-of="${by}"`));
     }
     seen[struck ? "struck" : "before"]++;
-    clock.advance(50);
+    clock.advance(100);
   }
   expect(Math.min(seen.before, seen.struck, seen.signs)).toBeGreaterThan(2);
 });

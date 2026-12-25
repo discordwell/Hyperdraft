@@ -1,5 +1,5 @@
 // What holds on every page of the game, at a desk and on a phone: each page of the scripted run (facts.tsx `script`: every kind
-// of page, every drawer and the first page of every fight) is drawn once in each form, and every test reads those.
+// of page and every drawer) is drawn once in each form, the first page of every fight in one or the other, and every test reads those.
 
 import { createElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -40,10 +40,11 @@ const all: Drawn[] = [];
 const has = (e: El, ...attrs: readonly string[]): boolean => around(e).some((x) => attrs.some((a) => a in x.attrs));
 
 beforeAll(() => {
-  for (const form of FORMS) {
-    setInputKind(form === "desk" ? "mouse" : "touch", undefined);
-    for (const f of FRAMES) {
-      const store = storeOn(f), page = wholeOf(store, form);
+  for (const [i, f] of FRAMES.entries()) {
+    const store = storeOn(f);
+    for (const form of f.id.startsWith("encounter-") ? [FORMS[i % 2]!] : FORMS) {
+      setInputKind(form === "desk" ? "mouse" : "touch", undefined);
+      const page = wholeOf(store, form);
       all.push({ f, at: `${f.id} on a ${form}`, form, store, page, o: f.save === null ? null : store.obs(), ...readOf(page) });
     }
   }

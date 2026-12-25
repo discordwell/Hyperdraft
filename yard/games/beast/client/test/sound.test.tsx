@@ -118,7 +118,8 @@ describe("the bars' sound", () => {
 // reward, the map, a shop, a boss and the end, played once on the page and kept as the calls its sound was given
 // (audio/session.json). 2026-12-23, as asked: "One loudness for all games: a whole session at -20 LUFS, give or take 1.5,
 // its peak under -1 dB". What moves it is the master gain (client/audio.ts `mix`).
-describe("how loud it is", () => {
+// All at once: the sounds are drawn beside the page, and each test would wait for its own.
+describe.concurrent("how loud it is", () => {
   const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
   const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
