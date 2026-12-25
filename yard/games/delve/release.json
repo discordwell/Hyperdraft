@@ -1,14 +1,14 @@
 {
- "commit": "980cf3cf39e3517b3aaf456d5f621dfc36722aac",
+ "commit": "92738123a396fba63345a92781db82548bcca5c6",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-25T21:15:19Z",
+ "moved": "2026-12-25T22:18:56Z",
  "news": {
-  "said": "The map shows every way",
-  "at": "2026-12-25T21:15:19Z"
+  "said": "Flag any stop, on a phone too",
+  "at": "2026-12-25T22:18:56Z"
  }
 }
