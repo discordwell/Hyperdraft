@@ -101,3 +101,54 @@ export function behindTip(n: number, ahead: boolean, names: readonly string[] = 
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
   return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}${names.length === 0 ? "" : `, ${WORN}: ${nameList(names)}`}.` : `${what}.` };
 }
+
+// ---- what a way walks past ---------------------------------------------------------------------------------------------
+
+/** What a Hard room open now says on its own door. */
+export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
+
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room is such a one itself, so its own `WALK_PAST` is in these words too. */
+export function walksPastLine(n: number, word: string, after = false): string {
+  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
+  const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
+  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
+}
+
+/** What an open way says of the rooms it walks past, `n` of them: `itself` where it leads to such a room. Empty where it leaves none behind. */
+export const wayPastLine = (n: number, word: string, itself: boolean): string => (n > 0 ? walksPastLine(n, word, itself) : itself ? WALK_PAST : "");
+
+/** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
+export function leavingKinds(g: Game): ReadonlySet<string> {
+  const passed: Readonly<Record<string, unknown>> = g.content.map?.passed ?? {};
+  const kinds = g.content.map?.kinds ?? {};
+  return new Set(Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && (d.does.cases ?? []).some((c) => passed[c as string] !== undefined) ? [k] : [])));
+}
+
+/** A map's ways, each from one stop to the next. */
+type Ways = readonly (readonly [from: string, to: string])[];
+
+/** The stops reachable from `from` along the map's ways, `from` left out. */
+function reachFrom(ways: Ways, from: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  const todo = [from];
+  while (todo.length > 0) {
+    const at = todo.pop()!;
+    for (const [a, b] of ways)
+      if (a === at && !out.has(b)) {
+        out.add(b);
+        todo.push(b);
+      }
+  }
+  return out;
+}
+
+/**
+ * Which of `stops` going from `at` to `to` puts out of reach: each is reachable from where he stands and no longer from
+ * `to`, so the choice walks past it. Regression (G2 r1 p1, the first-timer, 2026-12-17): choosing the shop at row 7 walked
+ * past two Hard rooms, and only the bar said so, after.
+ */
+export function putPast(ways: Ways, at: string, to: string, stops: readonly string[]): readonly string[] {
+  const now = reachFrom(ways, at);
+  const then = reachFrom(ways, to);
+  return stops.filter((id) => id !== to && now.has(id) && !then.has(id));
+}

@@ -33,10 +33,27 @@ const SLEEPS_ON = "Noise doesn't wake it.";
 export const ASLEEP_LINE = `It hits nobody unless a card of yours frightens it. ${SLEEPS_ON}`;
 export const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 
-/** What of these the text game does not say with the thing's rule: a new slip, what the furnace has burned, what is got back, and that noise wakes nobody here. */
+/** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
+export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && x.fright >= x.nerve;
+
+/** Over one with its hand up (`handUp`), or that the card held would leave so. */
+export const keptTip = (x: Pick<CageThing, "keptBy">, now: boolean): SignWords => ({ title: now ? "It's waiting" : "It will wait", line: `It has broken, and ${x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is extra push.` });
+
+/** Who keeps a thing out of the cage that has not broken; empty where nobody does. */
+export const keptOut = (x: Pick<CageThing, "waits" | "keptBy">): string => (x.keptBy === undefined || x.waits !== true ? "" : `${x.keptBy} keeps it out of the cage.`);
+
+/** The day a thing waits for by its own rule (foes/squonk.ts, white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
+export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (!["squonk", "white", "kennel_dog"].includes(x.foe?.ask ?? "") || x.foe?.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+
+/** Over a thing that waits a day (`dueOf`): when it runs in, and what it pushes with then. */
+export const dueTip = (due: "tomorrow" | "next", push: number): SignWords => ({ title: due === "tomorrow" ? "It waits for your next turn" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage this turn, and runs in with your next turn's first card. It will push with ${push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${push}.` });
+
+/** What of these the text game does not say with the thing's rule: who keeps it out, when it runs in, a new slip, what the furnace has burned, what is got back, and that noise wakes nobody here. */
 export function signsNow(x: CageThing, asleep: boolean): readonly string[] {
-  const { foe } = x;
+  const { foe } = x, due = x.inCage ? null : dueOf(x), kept = x.inCage ? "" : handUp(x) ? keptTip(x, true).line : keptOut(x);
   return [
+    ...(kept === "" ? [] : [kept]),
+    ...(due === null ? [] : [dueTip(due, x.push).line]),
     ...(foe?.slip === undefined || foe.slip.filled === foe.slip.signs.length ? [] : [NEW_SLIP]),
     ...(foe?.fire === undefined ? [] : [signSaid(furnaceTip(foe.fire))]),
     ...(foe === undefined || givesBack(foe) === 0 ? [] : [paysBack(foe)]),

@@ -31,6 +31,7 @@ import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
+import { fieldCosts, fieldGives } from "../mechanics/cage/field-words.ts";
 import { keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { FETCH } from "../mechanics/cage/foes/corgi.ts";
@@ -2275,11 +2276,9 @@ const strikesNobody = (c: IntentChip): boolean => (c.glyph === "hit" || c.glyph 
  * beside it (SCP-3125, 2026-12-22), and its words say that he draws as many in their place where he does (Beast Mode).
  */
 export function fieldChips(field: NonNullable<CageTurn["field"]>, pv: Pick<PlayPreview, "takes"> | null): readonly IntentChip[] {
-  const n = pv === null ? field.next : pv.takes, block = field.block * n;
-  const anew = field.anew && n > 0 ? `, and you draw ${n === 1 ? "one" : n} in ${n === 1 ? "its" : "their"} place` : "";
-  const costs = `${pv === null ? "The next card you play" : "This card"} costs you ${n === 0 ? "no other card" : `${n === 1 ? "a card" : `${n} cards`} from your hand`}${anew}.`;
+  const n = pv === null ? field.next : pv.takes, block = field.block * n, costs = fieldCosts(n, field.anew, pv !== null);
   const chip = n === 0 ? { glyph: "takesNone", n: null, times: 1, tip: costs } : { glyph: "takes", n, times: 1, tip: costs };
-  return [chip, ...(block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `${n === 1 ? "The card it takes gives" : "The cards it takes give"} you ${block} Block.` }])];
+  return [chip, ...(block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: fieldGives(n, block) }])];
 }
 
 /** The sign over a thing, with its field's beside its move where it has one (`fieldChips`); the room's own field stands elsewhere (last-signs.tsx). */

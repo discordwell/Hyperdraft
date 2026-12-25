@@ -63,9 +63,6 @@ export type EndOffer = TurnEnd & {
   readonly name: string;
 };
 
-/** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
-export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && x.fright >= x.nerve;
-
 /** What holds the door beside the bars that stand: what is loose under Tug of War, and his Block after Brace Yourself (`Beside`, 2026-12-24). */
 export const besides = (c: Beside): number => (c.pull ?? 0) + (c.braced ?? 0);
 
@@ -82,12 +79,11 @@ export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null):
   wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
 });
 
-/** The day a thing waits for by its own rule (mechanics/cage/foes/squonk.ts, white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
-export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (!["squonk", "white", "kennel_dog"].includes(x.foe?.ask ?? "") || x.foe?.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : (x.foe?.ask === "squonk" || x.foe?.ask === "white") && !x.inCage ? "lost" : null);
 
 export { lostBy } from "../mechanics/cage/moves.ts";
+export { dueOf, handUp } from "../mechanics/cage/sign-tips.ts";
 export type { LostBy } from "../mechanics/cage/moves.ts";
 /**
  * The marks a thing's plate draws: all but the small house over its own head (signs.tsx `Houses`). With a card held, whether it

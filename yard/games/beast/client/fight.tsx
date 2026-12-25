@@ -63,6 +63,7 @@ import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { UNPAID_ONE } from "../mechanics/cage/pay-words.ts";
 import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
+import { keptOut } from "../mechanics/cage/sign-tips.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -1087,7 +1088,7 @@ function standLine(stand: ThingStand, x: CageThing | null): string {
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
   if (stand === "cage") return `${asksOf(x)}Almost no card can aim at it in the cage.`;
   // Its Fright is its bar's to say (cage.tsx `frightLine`), and that it's in the cage its sign's (table.tsx `CAUGHT_TIP`).
-  return `${asksOf(x)}${x?.keptBy === undefined || x.waits !== true ? "" : `${x.keptBy} keeps it out of the cage.`}`.trim();
+  return `${asksOf(x)}${x === null ? "" : keptOut(x)}`.trim();
 }
 
 /**

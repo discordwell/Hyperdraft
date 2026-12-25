@@ -25,7 +25,7 @@
 import type { CaseDef, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, bossesOf } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
-import { CLIMBS, byFlags, comesAlone, lastActOf, readsFlag } from "../mechanics/cage/last-fight.ts";
+import { CLIMBS, byFlags, comesAlone, lastActOf, leavingKinds, putPast, readsFlag } from "../mechanics/cage/last-fight.ts";
 
 export { behindTip, byFlags, lastActOf } from "../mechanics/cage/last-fight.ts";
 
@@ -103,9 +103,6 @@ export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
  */
 export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past, and what was in it ${CLIMBS}.` : `Walked past, so it ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
 
-/** What a Hard room open now says on its own door (grid.tsx `RoomOf`). */
-export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
-
 /** What waits behind the Doorman's doors: every Hard room's thing the run walked past, in any act, in line (`queueOf`). */
 export function behindHisDoors(g: Game, o: Dealt | null): readonly string[] {
   const gate = o === null ? undefined : lastCaseOf(g, o, lastActOf(g));
@@ -157,45 +154,12 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
   return map === undefined || map.stops.some((s) => s.kind === LAST_STOP && s.been !== "taken");
 }
 
-/** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
-export function leavingKinds(g: Game, map: MapFacts): ReadonlySet<string> {
-  if (LEAVE_NOTHING.has(map)) return new Set();
-  const passed: Readonly<Record<string, unknown>> = g.content.map?.passed ?? {};
-  const kinds = g.content.map?.kinds ?? {};
-  return new Set(Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && (d.does.cases ?? []).some((c) => passed[c as string] !== undefined) ? [k] : [])));
-}
+/** The kinds of stop whose fights leave something behind on this plan when walked past (last-fight.ts `leavingKinds`). */
+export const leavingOn = (g: Game, map: MapFacts): ReadonlySet<string> => (LEAVE_NOTHING.has(map) ? new Set() : leavingKinds(g));
 
-/** The stops reachable from `from` along the map's paths, `from` left out. */
-function reachFrom(map: Pick<MapFacts, "paths">, from: string): ReadonlySet<string> {
-  const out = new Set<string>();
-  const todo = [from];
-  while (todo.length > 0) {
-    const at = todo.pop()!;
-    for (const [a, b] of map.paths)
-      if (a === at && !out.has(b)) {
-        out.add(b);
-        todo.push(b);
-      }
-  }
-  return out;
-}
-
-/**
- * The stops ahead whose fight leaves something walked past (`leavingKinds`) that going to `to` puts out of reach: each is
- * reachable from where he stands and no longer from `to`, so the choice walks past it. Regression (G2 r1 p1, the
- * first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, and only the bar said so, after.
- */
+/** The stops ahead whose fight leaves something walked past that going to `to` puts out of reach (last-fight.ts `putPast`). */
 export function walksPast(g: Game, map: MapFacts, to: string): readonly string[] {
-  if (map.at === null) return [];
-  const kinds = leavingKinds(g, map);
-  const now = reachFrom(map, map.at);
-  const then = reachFrom(map, to);
-  return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
+  const kinds = leavingOn(g, map);
+  return map.at === null ? [] : putPast(map.paths, map.at, to, map.stops.filter((s) => kinds.has(s.kind) && s.been === undefined).map((s) => s.id));
 }
 
-/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room is such a one itself, so its own `WALK_PAST` is in these words too. */
-export function walksPastLine(n: number, word: string, after = false): string {
-  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
-  const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
-  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
-}
