@@ -1,6 +1,5 @@
 // What a fight's place pays for its trick stands on every page the fight pays, by the place's name, and on no other
-// fight's; the coin beside it is the fight's own; and the map keeps where the trick came off.
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/pays-later.test.ts
+// fight's; and the coin beside it is the fight's own.
 
 import { expect, it } from "vitest";
 import type { ActionKey, GameState } from "../../../../packages/core/src/index.ts";

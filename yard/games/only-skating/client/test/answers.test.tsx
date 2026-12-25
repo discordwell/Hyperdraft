@@ -5,55 +5,37 @@
 // Regressions: Long Game asked to sort the draw pile in the middle of the foes' turn and nothing on the page answered; RIDE
 // ON could be pressed while the Last Park's crowd asked, and their turn was played behind the question (2026-12-23).
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import type { GameState, LegalAction } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
-import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { edit, fightOf, holding } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
-import { owing, plantHand } from "./pack.tsx";
+import { plantHand } from "./pack.tsx";
+import type { El, Form } from "./page.tsx";
+import { FORMS, boxAt, elements, markup, storeAt } from "./page.tsx";
 
-const FORMS = { desk: [1728, 934], phone: [844, 390] } as const;
-
-/** The page of this save as it stands. */
-function pageOf(save: GameState, form: keyof typeof FORMS): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), [w, h] = FORMS[form], at = boxFor({ w, h }, form);
-  if (!at.ok) throw new Error(`no box for a ${form}`);
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(save as Shape["state"]);
-  store.settleNow();
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
-}
-/** Whether a control of the page answers a selector: every `[name="value"]` of it on one tag, and it is not off. */
-function draws(html: string, selector: string): boolean {
-  const wants = [...selector.matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map(([, k, v]) => ` ${k}="${v!.replaceAll("&", "&amp;")}"`);
-  return [...html.matchAll(/<[a-zA-Z][^>]*>/g)].some(([tag]) => wants.every((a) => tag.includes(a)) && !/ disabled(=|>| )/.test(tag));
+/** Whether a control of the page answers a selector: every `[name="value"]` of it on one element, and it is not off. */
+function draws(page: readonly El[], selector: string): boolean {
+  const wants = [...selector.matchAll(/\[([\w-]+)="([^"]*)"\]/g)];
+  return page.some(({ attrs }) => !("disabled" in attrs) && wants.every(([, k, v]) => attrs[k!] === v));
 }
 /** What the page of a state has no control for: of each legal action the first thing it is made with, and what it is dragged onto. */
-function unanswered(s: GameState, form: keyof typeof FORMS): readonly string[] {
-  const g = gameForRun(game, s.run), html = pageOf(s, form), o = observe(g, s), legal = legalActions(g, s), ends = legal.some((l) => l.action.t === "endTurn");
+function unanswered(s: GameState, form: Form): readonly string[] {
+  const g = gameForRun(game, s.run), page = elements(markup(storeAt(s), boxAt(form))), o = observe(g, s), legal = legalActions(g, s), ends = legal.some((l) => l.action.t === "endTurn");
   const lacks = (l: LegalAction): boolean => {
     const how = gestures(l as never, o as never);
-    return !(how.kind === "drag" ? [how.from, how.to] : how.kind === "click" ? [how.via?.[0] ?? how.at] : []).every((x) => draws(html, x));
+    return !(how.kind === "drag" ? [how.from, how.to] : how.kind === "click" ? [how.via?.[0] ?? how.at] : []).every((x) => draws(page, x));
   };
   // The draw pile is sorted by hand, and one button takes it as it then lies.
   const sorts = legal.filter((l) => l.action.t === "scryPlace"), sorted = sorts.length > 0 && !sorts.every(lacks);
-  return [...legal.filter((l) => lacks(l) && !(sorted && sorts.includes(l))).map((l) => `${form}: ${l.key} has no control`), ...(!ends && draws(html, '[data-control="end-turn"]') ? [`${form}: the turn can be ended`] : [])];
+  return [...legal.filter((l) => lacks(l) && !(sorted && sorts.includes(l))).map((l) => `${form}: ${l.key} has no control`), ...(!ends && draws(page, '[data-control="end-turn"]') ? [`${form}: the turn can be ended`] : [])];
 }
-const both = (s: GameState): readonly string[] => (Object.keys(FORMS) as (keyof typeof FORMS)[]).flatMap((form) => unanswered(s, form));
+const both = (s: GameState): readonly string[] => FORMS.flatMap((form) => unanswered(s, form));
 
 it("draws a control for every legal action of every scripted page", () => {
   // One of each kind: the page, and what can be done there.
@@ -96,7 +78,7 @@ it("draws an answer to everything a card, a part or a gift asks, as it is played
     ends(goes(s, legalActions(game, s).find((l) => l.action.t === "play" && (s.run.deck as unknown as Record<number, { readonly card: string }>)[l.action.card as number]!.card === k), k), k);
   }
   for (const part of Object.keys(game.content.relics)) ends(opens([...STARTER, ...STARTER], { parts: [part] }), part);
-  for (const gift of BLESSINGS) ends(opens([...STARTER, ...STARTER], { debt: (d: never) => owing(d, [gift]) }), gift);
+  for (const gift of BLESSINGS) ends(opens([...STARTER, ...STARTER], { debt: holding([gift]) }), gift);
   // The Last Park's crowd as the fight opens, and on Hard what the Receiver asks for getting up out of Velvet.
   const crowd = fightOf(game, fight("a4-park"), STARTER, { act: 4, asks: true });
   expect(legalActions(game, crowd).map((l) => l.action.t)).not.toContain("endTurn");
