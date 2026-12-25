@@ -58,6 +58,20 @@ describe("a stop", () => {
     expect(legalActions(g, press(g, s, "mech").s).map((l) => l.action.t)).not.toContain("mech");
   });
 
+  // A way that no road leads to (Moult, Pelagic): the module is told of the press before anything there begins, and takes its price.
+  it("that no road leads to costs what its module takes for the way, and one on the road nothing", () => {
+    const g = withModule(onMap, { run: { init: () => 0, close: (_es, _s, r) => r, setsOut: (sim, r, to) => {
+      const { stops, taken } = sim.state.run.map!, from = stops.find((x) => x.id === taken.at(-2));
+      return from === undefined || from.to.includes(to.id) ? r : ((sim.state.run.hp -= 3), (r as number) + 1);
+    } } });
+    const ways = (x: GameState) => keys(g, x).filter((k) => k.startsWith("travel:")), all = (x: GameState) => changed(x, (y) => void (y.run.map!.open = true));
+    const s = first(g, (x) => onBoard(x) && ways(x).length > 0 && ways(all(x)).length > ways(x).length);
+    for (const way of ways(all(s))) {
+      const { run } = press(g, all(s), way).s;
+      expect([s.run.hp - run.hp, run.mech?.[g.rules.mechanics.defining.id]]).toEqual(ways(s).includes(way) ? [0, 0] : [3, 1]);
+    }
+  });
+
   // 2026-12-24: undo took back nothing outside a fight.
   it("lets what was chosen there be taken back, and not the setting out for the next", () => {
     const back: Record<string, Set<boolean>> = {};

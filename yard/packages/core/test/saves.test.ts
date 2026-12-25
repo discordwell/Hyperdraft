@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, Json, RelicId } from "../src/index.ts";
 import { continueRetired, migrateSave } from "../src/index.ts";
 import { game as onMap } from "../../../games/stub-map/content/index.ts";
-import { changed, first, keys, press, start, withModule } from "./play.ts";
+import { changed, first, keys, press, withModule } from "./play.ts";
 
 const g = withModule({ ...onMap, anyBuild: true } as Game, { init: (): Json => ({ heat: 2, soot: 0 }), hitBonus: (_es, s) => (s as { heat: number }).heat });
 const ID = g.rules.mechanics.defining.id;
@@ -34,13 +34,14 @@ describe("a run of an earlier build", () => {
   });
 });
 
-it("a save of the schema before reads as one of this", () => {
-  const s = start(g, 3), { schema } = s;
-  const was = JSON.parse(JSON.stringify({ ...s, schema: schema - 1 })) as { run: { deck: Record<string, { tier?: number; upgraded?: boolean }> } };
-  for (const c of Object.values(was.run.deck)) {
-    c.upgraded = c.tier === 1;
-    delete c.tier;
-  }
+it.each(["encounter", "reward", "fence"])("a save of the schema before, left on the page %s, reads as one of this", (page) => {
+  const s = first(onMap, ({ screen }) => screen.screen === page && (screen.screen !== "reward" || screen.queue[0]?.choice === "card"));
+  /** A card was raised or not, before it had a tier. */
+  const was: unknown = JSON.parse(JSON.stringify({ ...s, schema: s.schema - 1 }), (_key, x) => {
+    if (typeof x?.tier !== "number") return x;
+    const { tier, ...card } = x;
+    return { ...card, upgraded: tier === 1 };
+  });
   expect(migrateSave(was)).toEqual(s);
   expect(() => migrateSave({ ...s, schema: 3 })).toThrow("schema 3");
 });

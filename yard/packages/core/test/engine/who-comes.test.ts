@@ -20,8 +20,8 @@ function game(waves: readonly Partial<WaveDef>[], defining: Mechanic = noir.rule
   const kase = { ...some, id: ROOM, enemies: [slot], waves: waves.map((w) => ({ enemies: [slot, slot], turn: null, ...w })) };
   return { ...noir, rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining } }, content: { ...noir.content, tuning, cards: { ...noir.content.cards, [WIPE.id]: WIPE }, relics: { ...noir.content.relics, [FELLS.id]: FELLS }, cases: { ...noir.content.cases, [ROOM]: kase } } } as Game;
 }
-const fight = (g: Game, kase = "room", relics: RelicDef["id"][] = []): GameState =>
-  buildExampleState(g, { case: caseId(kase), difficulty: "regular", hp: 70, gold: 0, deck: Array.from({ length: 10 }, (_x, i) => ({ label: `c${i}`, card: WIPE.id, upgraded: false })), relics, flags: [], shuffles: [], picks: [], enemies: {} });
+const fight = (g: Game, kase = "room", relics: RelicDef["id"][] = [], difficulty: "regular" | "hard" = "regular"): GameState =>
+  buildExampleState(g, { case: caseId(kase), difficulty, hp: 70, gold: 0, deck: Array.from({ length: 10 }, (_x, i) => ({ label: `c${i}`, card: WIPE.id, upgraded: false })), relics, flags: [], shuffles: [], picks: [], enemies: {} });
 const standing = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies : []);
 
 // BRIEF 5.8: who came in when others fell struck at once.
@@ -32,6 +32,16 @@ it("who comes in as others fall shows his move, sits the coming turn out, and ma
   const next = press(g, came, "endTurn:");
   expect([next.s.run.hp, next.told.some((e) => e.e === "hit" && e.target.unit === "player"), standing(next.s).map((e) => e.intent?.action)]).toEqual([70, false, shown]);
   expect(press(g, next.s, "endTurn:").told.some((e) => e.e === "hit" && e.target.unit === "player")).toBe(true);
+});
+
+// 2026-12-24, as asked: on Hard one who joins later, there a turn sooner, never strikes in the turn he comes.
+it("who joins on Hard a turn sooner, and is told to wait, stands there for a turn first", () => {
+  const waits = (more: Partial<WaveDef>): boolean[] => {
+    const g = game([{ enemies: [slot], turn: 4, hardTurn: 3, ...more }]), came: boolean[] = [];
+    for (let s = fight(g, "room", [], "hard"), n = 1; n <= 5; n++, s = changed(press(g, s, "endTurn:").s, (x) => void (x.run.hp = 70))) came.push(...standing(s).filter((e) => e.origin.startsWith("w0")).map((e) => e.justIn));
+    return came;
+  };
+  expect([waits({ hardLate: true })[0], waits({})[0], waits({ hardLate: true })[1]]).toEqual([true, false, false]);
 });
 
 // 2026-12-22: a second wave came in between two blows of a turn's end, and the rest of them struck it.

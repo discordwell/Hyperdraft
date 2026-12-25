@@ -71,6 +71,7 @@
 | 15 | The map tells who waits at the end of an act, and it is one of several. | 2026-12-24 | `run/map-says` "names whom this run was dealt" |
 | 16 | A deal is laid out for a run won on Hard, or lost late in it. | 2026-12-23 | `deals` "%s", "are told by the wall" |
 | 17 | A game says in one sentence what it is. | LN12 | `manifest` "keeps the sentence of what the game is" |
+| 18 | On Hard one who joins later never strikes in the turn he comes. | 2026-12-24 | `engine/who-comes` "who joins on Hard a turn sooner" |
 
 ## Promises
 
@@ -86,6 +87,7 @@
 | 8 | On a map every stop can be reached and leads to the last fight, no two paths cross, and each way has real choices. | 2026-12-08 | `run/map` "keeps every promise", "reaches every stop", "draws with no two paths crossing", "%s: on every map where it is asked" |
 | 9 | A pack that cannot be played is refused as a run starts, with every reason. | 2026-12-08 | `run/gold` "money no fight could pay"; `manifest` "a table of statuses"; `run/offered` "that only makes a thing no card uses" |
 | 10 | An example of a rule that no longer agrees with the game is found. | 2026-12-08 | `examples`, all |
+| 11 | What a module takes comes when it was said and is as much: health for a card dearer than her energy, the price of a way no road leads to, what follows the foes' moves. | 2026-12-23 | `engine/aim-card` "a card her module lets her pay for"; `run/stops` "that no road leads to"; `end-of-turn` "END TURN's number" |
 
 ## Marked, and not kept
 
@@ -95,7 +97,7 @@
   are named above.
 - **What one game alone asks for.** The game shows it, or finds it missing when it is played:
   Only Skating (`run/act-road`, `run/map-detours`, `run/map-things`, `run/first-run`), The Beast
-  (`run/fence-trays`, `run/map-some`, `run/fight-offer`, `run/copy-of`, `run/relic-of`), Delve! (`run/fence-trade`, `engine/waves-hard-late`,
+  (`run/fence-trays`, `run/map-some`, `run/fight-offer`, `run/copy-of`, `run/relic-of`), Delve! (`run/fence-trade`,
   `engine/tick-credit` but for bug 1), Pelagic (`run/settings`, `run/one-form`, `run/fence-acts`), Mothlight
   (`run/map-sees`, `run/map-opens-fork`).
 - **Words, tables and figures:** `text/render` but for bug 31, `text/as-clause`, `run/map-money-words`, `run/narration`, `damage`,
