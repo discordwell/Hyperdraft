@@ -183,7 +183,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Somebody's Birthday, which two now: each heap that pops frightens the rest, and the cats go in by twos.
   { key: "a2_birthday", scene: "a2-birthday", kind: "fight", things: ["balloons", "brass", "brass"], waits: [0, 0, 1] },
   // Front Desk, whom to leave alone: the squads shoot the copy for him, and every card he aims at them makes it push harder.
-  { key: "a2_front_desk", scene: "a2-front-desk", kind: "fight", things: ["copy", "scout", "scout"], waits: [0, 0, 1] },
+  { key: "a2_front_desk", scene: "a2-front-desk", kind: "fight", things: ["copy", "scout", "scout"] },
   // The Waiting Room, just enough and no more: in the cage a patient pushes with its panic alone, and every second card misses the one
   // between them.
   { key: "a2_waiting", scene: "a2-waiting", kind: "fight", things: ["patient", "shoes", "patient"], waits: [0, 1, 0] },

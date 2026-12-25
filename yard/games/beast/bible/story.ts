@@ -621,7 +621,7 @@ const act3: Scene[] = [
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   fight("a3-parts", 3, 2, "Spare Parts", host("Something's been at the helicopter on the pad. There's half of it left, and the other half's flying round the lamp with an eye in it."), host("They're all shut in, and I've got some screws left over.")),
   find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog as big as a van asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
-  find("a3-kept", 3, 2, "Left at the Gate", host("Two things are asleep on what the gate took off people, and there's a statue with a goat's skull standing over the rest of it, snoring. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
+  find("a3-kept", 3, 2, "Left at the Gate", host("Two things are asleep on what the gate took off people, and there's an alligator lying across the rest of it. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
   fight("a3-floodlights", 3, 3, "The Floodlights", host("They've put the floodlights on to look for me, and two of them aren't floodlights. They're idling."), host("They're all shut in, and I've got the keys to the truck."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
   fight("a3-assembly", 3, 3, "Some Assembly Required", host("Somebody's put a statue up in the motor pool, and it's just looked at my cage."), host("They're all shut in, and nobody's touched the bars since.")),

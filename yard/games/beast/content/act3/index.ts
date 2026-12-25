@@ -201,7 +201,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
   { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["squid", "corgi", "gator", "fence_walker"], people: [RUTH_BEHIND] },
   // Row 2, one hand long: three asleep on what the gate took off people.
-  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["squid", "corgi", "goat"], sizes: { goat: { nerve: 23, hard: 35, push: 10 } }, people: [RUTH_BEHIND] },
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["squid", "corgi", "gator"], sizes: { gator: { nerve: 23, hard: 35, push: 10 } }, people: [RUTH_BEHIND] },
 
   // Row 3. The Floodlights, which to put away first: two of the lamps are a truck's, which leans on every bar, and what flies round them
   // takes half of each.

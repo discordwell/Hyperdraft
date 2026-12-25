@@ -3,7 +3,7 @@
 // (`says`, `faceOf`), and the rest are the fight's own.
 //
 // Rooms: The Thing with a Thousand Eyes and a Hall Moth (`EYES`: nerve 29 and 8, push 11 and 4), one Hall Moth (`MOTH`),
-// three that fly in together (`MOTHS`), The Same Thing twice (`PAIR`: nerve 18, push 7), two Office Chairs (`CHAIRS`:
+// three that fly in together (`MOTHS`), two SCP-3008-2 (`PAIR`, with nerve enough for anything here), two Office Chairs (`CHAIRS`:
 // nerve 8, push 3), SCP-096 and two Night Guards (`SOBBING`: 34 and 14).
 
 import { expect } from "vitest";
@@ -33,7 +33,7 @@ const inRoom = (key: string, enemies: Readonly<Record<string, number>>) => (deck
 const EYES = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): ExampleSetup => fight(fightId("eyes"), { Eyes: 1, Moth: 2 }, deck, more);
 const MOTHS = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): ExampleSetup => fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, deck, more);
 const MOTH = inRoom("tenant", { Moth: 1 });
-const PAIR = inRoom("pair", { A: 1, B: 2 });
+const PAIR = inRoom("a3_fence", { A: 1, B: 2 });
 const CHAIRS = inRoom("wheels", { A: 1, B: 2 });
 const SOBBING = inRoom("room_096", { Sob: 1, G1: 2, G2: 3 });
 const held = (...ks: TrophyKey[]): Partial<ExampleSetup> => ({ relics: ks.map(trophyId) });
@@ -433,7 +433,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "4 Chills and Lights Flicker first: 12 Fright and its Loud 1. With a Duck first the Chills frighten 4, and then Lights Flicker the 12 and 1.",
     plays: [
-      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker", "panicked:1/Flicker", "ran:1/Flicker"))] },
+      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker"))] },
       { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("More1"), now(...fright(6 + 4, 0)), ...plays("Flicker"), now(...fright(10 + 12 + 1, 1))] },
     ],
   },

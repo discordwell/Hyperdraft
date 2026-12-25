@@ -16,7 +16,7 @@ import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
 import type { Foe } from "../content/act1/index.ts";
 import { ACT_ONE, SHUT_IN, foeId } from "../content/act1/index.ts";
 import { RUTH_HELD, SHUT_IN as SHUT_IN_TWO } from "../content/act2/index.ts";
-import { CASES, FLAGS, FOLLOWS, HARD, HOST, KINDS, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
+import { CASES, FLAGS, FOLLOWS, HARD, HOST, KINDS, LOOSE, ONE_HAND, ONLY_ONES, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
 import { ONE_HAND_SAYS } from "../content/said.ts";
 import { PEOPLE, PLAN, SCENES } from "../content/map.ts";
@@ -120,7 +120,9 @@ describe("what is behind a question mark", () => {
     for (const [i, road] of [...ROADS, ...MOST].entries()) {
       const met = new Set<CaseId>();
       for (const [k, { act, row, holds }] of road.entries()) {
-        const left = rooms.filter((c) => game.content.cases[c]!.act === act && !met.has(c) && (OWN_ROWS[c] ?? 0) <= row);
+        // One with somebody in it whom he has met behind another question mark is no room for him any more (2026-12-25).
+        const known = [...met].flatMap((c) => ONLY_ONES[c] ?? []);
+        const left = rooms.filter((c) => game.content.cases[c]!.act === act && !met.has(c) && !(ONLY_ONES[c] ?? []).some((x) => known.includes(x)) && (OWN_ROWS[c] ?? 0) <= row);
         // Where an act had no Unknown room left that he could still meet, a Fight stood there (2026-12-25), and the next act does not know it.
         const last = road[k - 1], lent = last !== undefined && last.act !== act && !KINDS.odd.includes(last.holds);
         if (left.length > 0 && !lent && (last === undefined || !rooms.includes(last.holds))) expect(rooms, `road ${i}, question mark ${k + 1}`).toContain(holds);
