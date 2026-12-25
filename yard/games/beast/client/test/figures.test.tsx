@@ -15,6 +15,7 @@ import { open } from "../../../../packages/shell/node/figures.ts";
 import { figureOf as readFigure, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
+import { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { RISEN } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
@@ -60,7 +61,6 @@ import { MIDDLE, UNIT, drawnOf, pointsOf } from "./drawn.ts";
 import { caughtPart, press } from "./last-room.ts";
 import { FINE, alike, covered, maskOf } from "./outline-of.ts";
 import { boxAt, storeAt } from "./page.tsx";
-import { openDocument } from "./small-dom.ts";
 import { BY_RULE, COMMAND, KEYS, writeTables } from "./tables.ts";
 
 const WRITES = process.env["TABLES"] === "write";
@@ -81,7 +81,7 @@ const said = (x: unknown): string => (x instanceof Path ? x.d : typeof x === "ob
 /** The canvases another was painted with. */
 const laid = new Set<HTMLCanvasElement>();
 
-function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: string): string | undefined } }): HTMLCanvasElement {
+function keepsCanvas(el: HTMLCanvasElement & Pick<Knot, "attrs">): HTMLCanvasElement {
   const done: string[] = [], events = new EventTarget();
   const state = new Map<string | symbol, unknown>();
   const gradient = (...of: unknown[]) => {
@@ -101,7 +101,7 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
       return true;
     },
   });
-  const side = (name: string, first: number) => ({ get: () => Number(el.attributes.get(name) ?? first), set: (to: number) => el.setAttribute(name, String(to)) });
+  const side = (name: string, first: number) => ({ get: () => Number(el.attrs.get(name) ?? first), set: (to: number) => el.setAttribute(name, String(to)) });
   Object.defineProperties(el, { width: side("width", 300), height: side("height", 150) });
   Object.assign(el, {
     getContext: (kind: string) => (kind === "2d" ? pen : null),
@@ -119,13 +119,14 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
   return el;
 }
 
-let page!: ReturnType<typeof openDocument>;
-beforeAll(() => {
-  page = openDocument();
-  const plain = document.createElement.bind(document);
-  Object.assign(document, { createElement: (tag: string) => (tag === "canvas" ? keepsCanvas(plain("canvas") as never) : plain(tag)) });
-  Object.assign(globalThis, { Path2D: Path });
+/** The page all of this file's canvases are made on; React, loaded after it, draws in it too. */
+const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
+  createElement: (tag: string) => { const el = new Knot(doc, 1, tag); return tag === "canvas" ? keepsCanvas(el as never) : el; },
+  createElementNS: (_: string, tag: string) => new Knot(doc, 1, tag), createTextNode: (text: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: text }),
+  getElementById: () => null, activeElement: null, defaultView: globalThis,
 });
+const page = new Knot(doc, 1, "div");
+beforeAll(() => void Object.assign(globalThis, { document: Object.assign(doc, { head: new Knot(doc, 1, "head") }), window: globalThis, HTMLIFrameElement: class {}, IS_REACT_ACT_ENVIRONMENT: true, Path2D: Path }));
 beforeEach(() => {
   made = [];
 });
@@ -245,8 +246,6 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
   });
 });
 
-// Regression (reported by a first-time player, 2026-12-23: every fight of the act looked to stand in one place): the rooms
-// had their names, and the 3D stage built the hall for every one of them, with DEEP CELLS over its door.
 describe.skipIf(WRITES)("a fight's own room", () => {
   const wallOf = (place: string): string => {
     made = [];

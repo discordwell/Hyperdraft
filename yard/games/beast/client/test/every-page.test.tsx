@@ -172,7 +172,7 @@ describe("the words of a sign (R8, B19)", () => {
     expect(some(stands)).toEqual([]);
   });
 
-  // 2026-12-24: he pointed at the bars' number to learn whether they stay, and learned nothing.
+  // Regression (2026-12-24): the bars' number did not say whether they stay.
   it("stand behind every number on the page of a fight, and say of the bars whether they stay", () => {
     const fights = signs().filter((d) => d.page.includes('data-region="fight"'));
     const mute = fights.flatMap((d) => d.texts.filter(({ text, el }) => /\d/.test(text) && !around(el).some((a) => ((a.attrs["data-tip"] ?? "") !== "" && (a.attrs["data-tip-line"] ?? "") !== "") || a.tag === "style" || /visibility:\s*hidden/.test(a.attrs["style"] ?? "") || ["data-card-uid", "data-card-zone", "data-hand-card", "data-caption"].some((k) => k in a.attrs))).map((t) => `${d.at}: ${t.text}`));
