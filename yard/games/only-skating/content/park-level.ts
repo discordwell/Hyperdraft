@@ -6,7 +6,7 @@
 // first than it was on 2026-12-23 at noon, when decks that had lost nothing before died on turn 3. `card` is what each
 // card she has out as it stands up costs, whatever her Block: 2 is twice the bill, and too much for a full hand. On Hard it
 // is nothing, and `tolls` are asked in its place (mechanics/line/tolls.ts; docs/yard/only-skating/hard-round-3.md): `flat`
-// first, to make the fight dearer or cheaper; 'share' and `hit` are one part in so many. `turn` is
+// first, to make the fight dearer, and `hit` at 2 to make it a good deal cheaper; `share` and `hit` are one part in so many. `turn` is
 // the most it does to her in one turn, those cards and every hit of its move together, before her Block: `first`
 // while it is in her, on the turn it comes out and on its first turn out, then `more` on each turn, up to `most`. Without
 // it the Block she had kept as she let it out came back as its very first blow: eight of fourteen runs of our strongest
@@ -30,8 +30,8 @@ export type ParkLevel = {
   readonly block: number;
 };
 
-/** What the Receiver takes of her for getting up, on Hard: `flat` health, `trick` for each trick of the line that put it down, one part in `share` of the health she has, and one in `hit` of the hit it shows. */
-const TOLLS = { flat: 10, trick: 2, share: 4, hit: 2 } as const;
+/** What the Receiver takes of her for getting up, on Hard: `flat` health, `trick` for each trick of the line that put it down, one part in `share` of the health she has, and one in `hit` of the hit it shows: at 1 all of it. */
+const TOLLS = { flat: 10, trick: 2, share: 4, hit: 1 } as const;
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
   regular: { velvet: 60, arm: 10, parts: [300, 400, 550, 750], card: 1, grows: 3, turn: { first: 26, more: 7, most: 45 }, reach: 11, hooks: 2, fast: 9, block: 25 },
   hard: { velvet: 60, arm: 14, parts: [600, 900, 1300, 1900], card: 0, tolls: TOLLS, grows: 4, turn: { first: 35, more: 10, most: 60 }, reach: 14, hooks: 3, fast: 11, block: 40 },

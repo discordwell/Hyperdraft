@@ -1498,7 +1498,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-to-give",
       q: "What do I give it when it gets up?",
-      a: `On Hard you give it each of the four things once, so all you choose is when. The price by the trick is small after a short line, and the quarter is small once you have little health. If you give it half its hit, it makes no move that turn. On Regular it asks for nothing.`,
+      a: `On Hard you give it each of the four things once, so all you choose is when. The price by the trick is small after a short line, and the quarter is small once you have little health. If you give it its hit, it makes no move that turn, but the hit grows each turn you wait. On Regular it asks for nothing.`,
       also: ["What does it want from me?", "What should I give the last boss?", "Which of the four things should I give it first?", "It asks for my health each time it gets up", "Can I get out of giving it anything?"],
     },
     {

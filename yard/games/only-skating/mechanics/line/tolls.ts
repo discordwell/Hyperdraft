@@ -1,6 +1,6 @@
 // On Hard the Receiver takes one of four things each time it has got up, and none of them twice (docs/yard/only-skating/hard-round-3.md):
-// a fixed price, so much for each trick of the line that put it down, a share of the health she has, or half the hit it shows,
-// after which it makes no move that turn. It gets up as often as there are things, so she gives it all four in the end: what
+// a fixed price, so much for each trick of the line that put it down, a share of the health she has, or the hit it shows, after
+// which it makes no move that turn. It gets up as often as there are things, so she gives it all four in the end: what
 // is hers to choose is when. It asks as her next turn starts, with her new hand in sight: until she has answered, no card is
 // played and no turn ends (as with the crowd, `crowd.ts`). Block stops none of it.
 //
@@ -46,22 +46,25 @@ function prices(es: EncSim, s: LineState, tricks: number, hp: number): readonly 
   return t === undefined ? [] : tollsLeft(es, s).map((toll) => ((x) => ({ toll, n: x[0], of: x[1], fatal: x[0] >= hp, says: SAYS[toll](t, x[1]) }))(of(toll, t)));
 }
 
+/** So much of a hit of its in words: "its hit", "half its hit". */
+export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
+const first = (says: string): string => says.replace(/^./, (c) => c.toUpperCase());
 /** Each of the four in a sentence or two, for `n` tricks, so much health, such a hit. */
 const SAYS: Readonly<Record<Toll, (t: Terms, n: number) => string>> = {
   flat: (t) => `${t.flat} health, whatever you do.`,
   tricks: (t, n) => `${t.trick} health for each trick of the line that put it down: ${n === 0 ? "there was none" : n === 1 ? "one" : numberWord(n)}.`,
-  share: (t, n) => `${shareWord(1 / t.share).replace(/^./, (c) => c.toUpperCase())} of the ${n} health you have. It never takes the last of it.`,
-  hit: (t, n) => `${shareWord(1 / t.hit).replace(/^./, (c) => c.toUpperCase())} the ${n} it's about to hit you for. Then it makes no move this turn.`,
+  share: (t, n) => `${first(shareWord(1 / t.share))} of the ${n} health you have. It never takes the last of it.`,
+  hit: (t, n) => `${first(ofHit(t, `the ${n} it's about to hit you for`))}, and then it makes no move this turn. Its hits grow each turn you wait.`,
 };
 /** The same before it asks: by the line as it stands, and the health she has now. Its hit is the one it shows by then, which nobody knows yet. */
 const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => string>> = {
   flat: SAYS.flat,
   tricks: (t, tricks) => `${t.trick} health for each trick of the line that puts it down${tricks === 0 ? "" : `: ${numberWord(tricks)} so far`}.`,
-  share: (t, _, hp) => `${shareWord(1 / t.share).replace(/^./, (c) => c.toUpperCase())} of the health you have then, and you have ${hp}.`,
-  hit: (t) => `${shareWord(1 / t.hit).replace(/^./, (c) => c.toUpperCase())} its next hit. Then it makes no move that turn.`,
+  share: (t, _, hp) => `${first(shareWord(1 / t.share))} of the health you have then, and you have ${hp}.`,
+  hit: (t) => `${first(ofHit(t, "its next hit"))}, and then it makes no move that turn. Its hits grow each turn.`,
 };
-/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or half its hit". */
-export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${shareWord(1 / t.hit)} its hit`;
+/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
+export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;
 /** Its name on the slip she presses. */
 export const TOLL_NAME: Readonly<Record<Toll, string>> = { flat: "A fixed price", tricks: "By the trick", share: "A share of you", hit: "Its own hit" };
 

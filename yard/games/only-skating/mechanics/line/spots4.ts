@@ -6,13 +6,13 @@ import { PARK_LEVEL } from "../../content/park-level.ts";
 import { atHer, hitsWith, isRising, turnsTop } from "./park.ts";
 import { numberWord, shareWord } from "./say.ts";
 import { type SpotRow, costs, figure, isHard } from "./spot-verbs.ts";
-import { tollView, tollsSaid } from "./tolls.ts";
+import { ofHit, tollView, tollsSaid } from "./tolls.ts";
 
 const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
 /** The four things it takes on Hard. */
 const FOUR = PARK_LEVEL.hard.tolls!;
 
-const hardRule = `It stands up ${numberWord(at(true).parts.length)} times: as you bring it out of her, and each time you put it down. No landing reaches it before your next turn, and it keeps the cards of that landing for a turn. As your next turn starts, with your new cards in hand, you give it one of four things, and each of them only once: ${FOUR.flat} health; ${FOUR.trick} health for each trick in the line that put it down; ${shareWord(1 / FOUR.share)} of the health you have; or ${shareWord(1 / FOUR.hit)} the hit it shows, and then it makes no move that turn. Block stops none of it. The landing that wins the fight costs nothing.`;
+const hardRule = `It stands up ${numberWord(at(true).parts.length)} times: as you bring it out of her, and each time you put it down. No landing reaches it before your next turn, and it keeps the cards of that landing for a turn. As your next turn starts, with your new cards in hand, you give it one of four things, and each of them only once: ${FOUR.flat} health; ${FOUR.trick} health for each trick in the line that put it down; ${shareWord(1 / FOUR.share)} of the health you have; or ${ofHit(FOUR, "the hit it shows")}, and then it makes no move that turn. Block stops none of it. The landing that wins the fight costs nothing.`;
 
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {

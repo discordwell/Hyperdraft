@@ -582,7 +582,7 @@ export const PROOFS: Proofs = {
   },
   "what-to-give": {
     says: "fact",
-    shows: "on Hard it asks as many times as there are things, and has had each once; by the trick it takes twice as much for two tricks as for one, the quarter less of less health; after its hit it makes no move; on Regular it asks for nothing",
+    shows: "on Hard it asks as many times as there are things, and has had each once; by the trick it takes twice as much for two tricks as for one, the quarter less of less health; its hit takes more each turn it isn't given, and after it it makes no move; on Regular it asks for nothing",
     run: () => {
       const asks = (s: GameState) => viewOf(s).tolls?.asks ?? [];
       const n = (s: GameState, toll: string): number => asks(s).find((t) => t.toll === toll)!.n;
@@ -592,11 +592,13 @@ export const PROOFS: Proofs = {
       expect(n(edit(game, one, (es) => void (es.run.hp = 20)), "share")).toBeLessThan(n(edit(game, one, (es) => void (es.run.hp = 80)), "share"));
       expect([give(one, "hit"), give(one, "flat")].map((s) => his(s, "receiver").intent!.hesitate === true)).toEqual([true, false]);
       let s = one;
-      const had: string[] = [];
+      const had: string[] = [], hits: number[] = [];
       for (let turn = 0; turn < 9 && on(s); turn++) {
+        hits.push(n(s, "hit"));
         had.push(asks(s)[0]!.toll);
         s = lands(lined(give(s, had.at(-1)!), HUGE));
       }
+      expect([had.at(-1), hits]).toEqual(["hit", [...new Set(hits)].sort((a, b) => a - b)]);
       expect([on(s), new Set(had).size, had.length]).toEqual([false, asks(one).length, asks(one).length]);
       expect(asks(receiverOut())).toEqual([]);
     },

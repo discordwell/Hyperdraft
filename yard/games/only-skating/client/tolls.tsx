@@ -21,12 +21,12 @@ export const TOLL_FOOT = "Each only once: what you don't give now, it asks for l
 export const TOLL_LAST = "That's the last thing it wants.";
 
 const T = PARK_LEVEL.hard.tolls!;
-/** What a price goes by, in signs: so much for each trick, a part of the health she has, a part of its hit, for which it loses its turn. */
+/** What a price goes by, in signs: so much for each trick, a part of the health she has, a part of its hit, for which it loses its turn. All of its hit is the price itself. */
 function GoesBy(props: { readonly toll: TollPrice; readonly px: number }) {
   const { toll, of } = props.toll, sign = (name: string): ReactNode => <Glyph name={name} style={{ width: "1.05em", height: "1.05em" }} />;
   return (
     <span className="display" data-goes-by={toll} style={{ display: "inline-flex", alignItems: "center", gap: u(props.px * 0.24), height: "1.2em", fontSize: u(props.px), lineHeight: 1, whiteSpace: "nowrap" }}>
-      {toll === "tricks" ? <>{of}{sign("trick")}× {T.trick}</> : toll === "share" ? <>1/{T.share} × <Plaster h={props.px * 1.05} />{of}</> : toll === "hit" ? <>1/{T.hit} × {sign("hit")}{of}<span style={{ width: u(props.px * 0.2) }} />{sign("spares")}</> : null}
+      {toll === "tricks" ? <>{of}{sign("trick")}× {T.trick}</> : toll === "share" ? <>1/{T.share} × <Plaster h={props.px * 1.05} />{of}</> : toll === "hit" ? <>{T.hit > 1 && <>1/{T.hit} × {sign("hit")}{of}<span style={{ width: u(props.px * 0.2) }} /></>}{sign("spares")}</> : null}
     </span>
   );
 }
@@ -66,7 +66,7 @@ export function tollsMean({ left }: TollView): { readonly key: string; readonly 
       <span data-tolls-left="" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "4px 14px", justifyContent: "start", alignItems: "center", marginTop: 6 }}>
         {left.map((t, i) => (
           <span key={t.toll} style={{ display: "contents" }}>
-            {t.n === null ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 18, lineHeight: 1 }}>1/{T.hit}<Glyph name="hit" size={18} /></span> : <Price comes={{ n: t.n, fatal: false }} h={22} star={i * 2 + 1} />}
+            {t.n === null ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 18, lineHeight: 1 }}>{T.hit > 1 && <>1/{T.hit}</>}<Glyph name="hit" size={T.hit > 1 ? 18 : 22} /></span> : <Price comes={{ n: t.n, fatal: false }} h={22} star={i * 2 + 1} />}
             <span>{t.says}</span>
           </span>
         ))}
