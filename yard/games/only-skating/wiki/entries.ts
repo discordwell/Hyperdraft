@@ -363,7 +363,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
-    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which."],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */
