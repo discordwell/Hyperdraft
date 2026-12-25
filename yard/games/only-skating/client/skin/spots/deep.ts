@@ -3,13 +3,14 @@
 // the mark she is on has the lamp. His cart hangs over her on its chains all the way down.
 
 import * as T from 'three';
-import { box, cord, loft, mesh, plate, rgb, rod, type Paint, type XY } from '../materials.ts';
+import { box, cord, loft, mesh, plate, rgb, type Paint, type XY } from '../materials.ts';
 import { CONE, across, flat, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 import { DEEP, downFrom } from '../../../mechanics/line/deep-pool.ts';
 import { SAND_CART } from '../../hung-at.ts';
-import { SAND, brink, cart, falling } from './pool.ts';
+import { SAND, cart, falling, hanging, heaped } from '../carts.ts';
+import { brink } from './pool.ts';
 
 /** How many of its steps are built: she is never seen under the last, and the wall goes on. */
 const BUILT = 14;
@@ -17,8 +18,6 @@ const BUILT = 14;
 const RISE = 120, TREAD = 100, NEAR = 480;
 /** How many of those over her a stage has room for. */
 const SEEN = 5;
-/** The share of the cart's move at which its sand is on her. */
-const ON_HER = SAND_CART.strikes/SAND_CART.ms;
 /** How a tile off the wall falls, in the wall's own thousandths a second and a second. */
 const FALLS = 900;
 /** The tiles off it, each in its own dye and lit from over it: many in one draw. */
@@ -81,9 +80,7 @@ const set: SpotSet = {
     for (const u of [.3, .47, .75, .97]) { const c = new T.Group(); rim.add(c); c.position.set(across(u)*.56, RISE+42, -28); c.scale.setScalar(.46); cart(c, 0, true); }
 
     // ---- his cart, on a beam that goes down with them ----
-    const rig = k.pin(.262, .2, 2.3), body = k.part(rig); cart(body, 0, false); const load = k.part(body); loft(load, SAND, [[70, 82, 42], [88, 60, 34], [104, 30, 20], [110, 6, 6]], .9, .05, 0, 9);
-    for (const s of [-1, 1]) for (const d of [-34, 34]) rod(rig, P.iron, [s*70, -22, d], [s*46, 460, d], 3);
-    for (const s of [-1, 1]) box(rig, P.iron, s*76, -30, 0, 12, 12, 96);
+    const rig = k.pin(.262, .2, 2.3), body = k.part(rig), load = k.part(body); hanging(rig, body); heaped(load);
     // The sand of it, coming down on her, and what lies there after.
     const down = k.pin(.181, .37, 2.62), fall = falling(150, 500, clock, 92); fall.renderOrder = 6; down.add(fall); fall.visible = false;
     const lies = k.pin(.17, k.hero.y+.004, 2.9), pile = k.part(lies); loft(pile, SAND, [[-10, 170, 70, 0], [14, 146, 62, 2], [44, 96, 44, 5], [70, 42, 22, 8], [80, 6, 6, 9]], 1, .045, 0, 10); pile.visible = false;
@@ -144,13 +141,14 @@ const set: SpotSet = {
           ring.material.uniforms['push']!.value = (.3+.28*by)*over(t, 0, .06)*(1-over(t, .2, 1)); ring.scale.setScalar((.4+.2*by)*(.45+.75*Math.sqrt(t)));
           swing.by = .05*by*(1-t);
         },
-        // It goes over, it is on her at `ON_HER`, and it comes level again; what it brought lies there till her next turn.
+        // His rod has it over (beats.tsx `TIPS_IT`), its sand is on her as her health goes, and it stays over while he has the
+        // rest of it out (skin/crosses.ts `load`); then it comes level again. What it brought lies there till her next turn.
         cart: (t) => {
-          const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big);
-          body.rotation.z = 1.05*(over(t, 0, .2)-over(t, .8, 1)); load.visible = t<.42; load.scale.y = 1-over(t, .1, .42);
-          fall.visible = t>.1 && t<.97; fall.material.uniforms['to']!.value = (t-.1)/(ON_HER-.1); fall.material.uniforms['from']!.value = (t-.6)/.36-.1; fall.scale.x = .8*n;
-          const lying = over(t, ON_HER, .8); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
-          const puff = over(t, ON_HER-.01, ON_HER+.08)*(1-over(t, .56, 1)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
+          const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big), ms = t*SAND_CART.ms, on = SAND_CART.strikes;
+          body.rotation.z = 1.05*(over(ms, 110, 400)-over(ms, SAND_CART.ms-420, SAND_CART.ms)); load.visible = ms<800; load.scale.y = 1-over(ms, 220, 800);
+          fall.visible = ms>210 && ms<1840; fall.material.uniforms['to']!.value = (ms-210)/(on-210); fall.material.uniforms['from']!.value = (ms-1140)/690-.1; fall.scale.x = .8*n;
+          const lying = over(ms, on, 1520); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
+          const puff = over(ms, on-20, on+150)*(1-over(ms, 1060, 1900)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
         },
       },
       idle(time) {

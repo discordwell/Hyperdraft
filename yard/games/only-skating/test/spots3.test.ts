@@ -8,9 +8,9 @@ import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { bailiffsStanding, debtsOwed } from "../mechanics/state.ts";
-import type { Kind, SpotDone } from "../mechanics/types.ts";
+import type { DebtRun, Kind, SpotDone } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { fight } from "../content/keys.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, toCome, trickNow, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
@@ -229,6 +229,21 @@ describe("The Ditch", () => {
     const s = holding(400), after = endTurn(game, quiet(lineFor(s, 50)), "ride").state;
     expect([uids(after), sign(after).n, sign(lineFor(after, 0)).n]).toEqual([[att], "450/500", "400/500"]);
   });
+});
+
+// Regression (2026-12-25, somebody at the Ditch): with only a debt's Bailiff left standing the sign stood at 0 under a landing that flooded it.
+it.each(["a3-ditch", "a3-private"])("the sign lights under the landing the place takes health for, with only a Bailiff left standing too (%s)", (key) => {
+  const owes = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god: "grind", act: 1, debt: 1 }], owed: [{ id: 1, god: "grind", blessing: "regrowth", act: 1, from: "stash" }], nextId: 2 });
+  const all = unhurt(spotFight(key, { debt: owes })), his = debtIn(game, all).standing[0]!.uid;
+  const alone = edit(game, all, (es) => {
+    es.enc.enemies = es.enc.enemies.filter((e) => (e.uid as number) === his);
+    if (es.enc.enemies[0]!.intent !== null) es.enc.enemies[0]!.intent.hesitate = true;
+  });
+  const lit = (s: GameState): boolean => ((x) => x.awake === true || x.bad === true)(viewOf(s).spot.trick!.sign);
+  for (const [points, costs] of [[1, false], [900, true]] as const) {
+    const s = lineFor(alone, points);
+    expect([lit(s), endTurn(game, s, `land:${his}`).state.run.hp < s.run.hp], `landing for ${points}`).toEqual([costs, costs]);
+  }
 });
 
 describe("The Bailiffs", () => {

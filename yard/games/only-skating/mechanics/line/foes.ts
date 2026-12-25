@@ -240,7 +240,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "rope":
         return "stops you playing grinds next turn";
       case "grab":
-        return "holds you: you can land on no other foe, and to ride on you tear loose";
+        return "holds you, whatever Block you have: you can land on no other foe, and to ride on you tear loose";
       case "whistle":
         return "stops you riding next turn";
       case "fee":
