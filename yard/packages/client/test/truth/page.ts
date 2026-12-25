@@ -24,6 +24,8 @@ export type Told = {
   readonly tell: { readonly who: string; readonly comes: string } | null;
   /** What the room's own count comes to. */
   readonly count: number | null;
+  /** The health each foe's bar says he has once the turn is over, by his number: whose bar says so. */
+  readonly foes: ReadonlyMap<number, number>;
   /** All its words, those under the pointer too. */
   readonly words: readonly string[];
 };
@@ -40,8 +42,8 @@ export function holds(door: string, who: string): boolean {
 
 export function told(page: string): Told {
   const markup = page.replace(/<style>[^]*?<\/style>/g, "");
-  const rows: Row[] = [], steps = new Map<string, { then: number; of: number }>(), doors: string[] = [], planned: string[] = [];
-  let step = "", loss = 0, least = false, unknown: string | null = null, tell: Told["tell"] = null, count: number | null = null;
+  const rows: Row[] = [], steps = new Map<string, { then: number; of: number }>(), doors: string[] = [], planned: string[] = [], foes = new Map<number, number>();
+  let foe = 0, step = "", loss = 0, least = false, unknown: string | null = null, tell: Told["tell"] = null, count: number | null = null;
   let row: Row | null = null, meter: Told["meter"] = null;
   for (const t of markup.match(/<[a-z]+\s[^>]*>/g) ?? []) {
     const arrival = attr(t, "data-arrival-of"), next = attr(t, "data-ahead-of");
@@ -59,13 +61,16 @@ export function told(page: string): Told {
     if (placed !== undefined && !steps.has(step)) steps.set(step, { then: placed + Number(attr(t, "data-ghost") ?? 0), of: size! });
     const [filled, boxes] = attr(t, "data-meter")?.split("/").map(Number) ?? [];
     if (filled !== undefined) meter = { filled, next: Number(attr(t, "data-meter-next")), size: boxes!, ends: attr(t, "data-meter-end") !== null };
+    foe = Number(attr(t, "data-enemy-uid") ?? foe);
+    const cut = attr(t, "data-hp-cut");
+    if (cut !== null && cut !== "flees") foes.set(foe, Number(cut));
     if (attr(t, "data-heart-tag") !== null) [loss, least, unknown] = [Number(attr(t, "data-heart-tag")), attr(t, "data-heart-least") !== null, attr(t, "data-heart-unknown")];
     const comes = attr(t, "data-tell-comes");
     if (comes !== null) tell = { who: sorted(brings!.split(" ")), comes };
     if (attr(t, "data-sign-then") !== null) count = Number(attr(t, "data-sign-then"));
   }
   const words = [...markup.matchAll(/ (?:aria-label|data-tip|data-tip-line)="([^"]+)"|>([^<]*[A-Za-z][^<]*)</g)].map((m) => (m[1] ?? m[2])!);
-  return { rows, loss, least, unknown, closes: markup.includes(">CLOSE THE CASE<"), meter, steps, doors, planned: counted(planned), tell, count, words };
+  return { rows, loss, least, unknown, closes: markup.includes(">CLOSE THE CASE<"), meter, steps, doors, planned: counted(planned), tell, count, foes, words };
 }
 
 const inBlock = (x: LogEntry): x is EventBlock => "block" in x;
@@ -94,6 +99,15 @@ export function landed(events: readonly LogEntry[]): { readonly hits: readonly n
     }
   }
   return { hits, lost: Math.max(0, lost) };
+}
+
+/** The bars that said what the turn's end leaves a foe, and were wrong: his health after his last loss, or after what mended him then. */
+export function barsWrong(p: Told, events: readonly LogEntry[]): string[] {
+  const all = before(events).flatMap((e) => (e.e === "hp" && e.unit.unit === "enemy" ? [{ uid: e.unit.uid as number, after: e.after, loss: e.delta < 0 }] : []));
+  return [...p.foes].flatMap(([uid, n]) => {
+    const his = all.filter((x) => x.uid === uid), left = [his.at(-1), his.findLast((x) => x.loss)].map((x) => x?.after);
+    return left.includes(n) ? [] : [`the bar of ${uid} says ${n} are left him, and ${left[0] ?? "nothing came off"}${left[0] === undefined ? "" : " are"}`];
+  });
 }
 
 /** What may stand between two who come in together: the move each shows, and what a relic gives or does to him. */
