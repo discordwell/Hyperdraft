@@ -8,4 +8,4 @@ What does not:
    red button on its lid and a shining seam; a lamp throws a cone over it. Wanted: the same three pictures, the same size and the same places of the
    hands, the screen and the present; a red sleeve with white fur; the small cream box with the dark green ribbon tied in a bow; the desk lamp off or
    without a cone. The page takes his arm with the present off `hands-2` along a line of its own (art/pictures.py ARM) and will be fitted again.
-2. The three offices without their cones are known.
+2. The offices of 20:37 UTC are in as well.
