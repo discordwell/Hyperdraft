@@ -79,7 +79,7 @@ describe("whatever has a price can be left", () => {
   it("a Chalked Palm comes only with a blow that gets through your Block, and the moves show which it will be", () => {
     const at = end(noir, end(noir, start(noir, { case: "every_death_in_harrow", deck: Array<string>(12).fill("duck") })));
     const palms = (block: number) => {
-      const s = edit(at, (x) => { enc(x).player.block = block; });
+      const s = edit(at, (x) => { enc(x).player.block = block; x.run.hp = x.run.maxHp = 200; });
       const shown = enemiesOf(s).flatMap((e) => e.intent === null ? [] : [{ lands: e.intent.parts.filter((x) => x.part === "junk").length, stopped: e.intent.stopped?.length ?? 0 }]);
       const after = end(noir, s);
       return { shown, deck: Object.values(after.run.deck).filter((c) => c.card === "chalked_palm").length };

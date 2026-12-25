@@ -1267,12 +1267,12 @@ Cable Street, ten past three · plate `case/the_paddy_wagon_act1`
 
 *The street starts over every fourth turn, and only the case remembers.*
 
-- **Says:** "Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older."
+- **Says:** "You leave with the health you came with. Every third turn the street starts over, all but the case, and every lead is a day older."
 - **Who:** four men in gray, 60 each, *get up*. A lap is three turns: on the first they only walk, on the second 5 each, on the third 8 each. Then the street is as it was when you came in: their health, yours, your Habits, your Drunk, every pile, the same five cards in your hand. Each new lap they have 2 more Grit, and every lead on your board is a day older. Three dots count the lap by END TURN.
 - **Asks:** together *Which window*, lens or lips 5, *Which door*, boot or key 5, and *What's the number*, book or lens 5. Or all four on the floor at once.
 - **Pays:** 32 to 56 gold and a card.
 - **Breaks:** looking after your health, and setting up. Neither lasts here.
-- **Best:** Block only what would kill you, take the rest on the chin, and dig for symbols. The health comes back, and they don't go away. **Wrong:** play your Habits on the first turn of every lap.
+- **Best:** Block only what would kill you, take the rest on the chin, and dig for symbols: however little is left of you, every card goes on the door, for the health comes back with the case closed as with the lap, and they don't go away. On Hard their last blows land first, so keep enough for those. **Wrong:** play your Habits on the first turn of every lap.
 - **Cost** days, not health · Comes as Walk-in, Old File · **Needs** own rule (put the room back)
 - **Built** 2026-12-22. Hard, days 9 to 11: 3 health played carefully (14 fights), 2 one turn ahead, 3 blind (8 each), in about four turns, so one lap and a day off every lead. Four in ten closed with fists by the careful one, one in eight blind.
 

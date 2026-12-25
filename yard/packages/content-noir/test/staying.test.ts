@@ -78,6 +78,7 @@ describe("a case that is won", () => {
   // The rooms that give health. He is nearly dead: one turn more was worth 55 of it.
   it.each([
     "the_funhouse",
+    "around_the_block",
   ])("leaves him no more health three turns later than now: %s", (id) => {
     const now = edit(won({ case: id }), (s) => { s.run.hp = 5; });
     expect(closes(stayed({ case: id }, now), OTHER).run.hp).toBeLessThanOrEqual(closes(now, ONE).run.hp);
