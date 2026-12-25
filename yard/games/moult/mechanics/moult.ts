@@ -490,10 +490,16 @@ const willDo = (es: EncSim, s: Fight, card: CardUid, foe: EnemyUid): boolean => 
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
-/** Whether the first hit of this foe's move is one that nothing but her Shell stops (beasts/loy.ts `knows`). */
-export const findsHer = (es: EncSim, foe: EnemyUid): boolean => {
+/**
+ * Loy's hits of a turn that nothing but her Shell stops (beasts/loy.ts `knows`). On Hard three: with one, a good deck lived by misses, and neither
+ * more hits nor twice the health changed that: he ended 26 of 75 of them, with three 36, with all of them 55 (2026-12-25).
+ */
+export const FINDS = { regular: 1, hard: 3 } as const;
+export const findsOf = (es: EncSim): number => (es.run.difficulty === "hard" ? FINDS.hard : FINDS.regular);
+/** How many hits of this foe's move are of that kind: the first so many. */
+export const findsHer = (es: EncSim, foe: EnemyUid): number => {
   const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string; readonly but?: readonly string[] }[] } | undefined);
-  return of?.rules?.some((r) => r.is === "knows" && (e?.intent == null || r.but?.includes(e.intent.action as string) !== true)) === true;
+  return of?.rules?.some((r) => r.is === "knows" && (e?.intent == null || r.but?.includes(e.intent.action as string) !== true)) === true ? findsOf(es) : 0;
 };
 /** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. `past`: without those that no cast in front of her stops. */
 function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies, past = false): number[] {
@@ -503,7 +509,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
     const shut = shutOf(s, e.uid) !== null, elsewhere = s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
     if (elsewhere || e.intent === null || !(aboutToAttack(es, e) || alsoNext(s, e))) return [];
     const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
-    const { pattern } = enemyDef(es.game.content, e.enemy), makes = [e.intent.action, ...(alsoNext(s, e) ? [ordered(pattern, e, 1) as ActionId] : [])];
+    const { pattern } = enemyDef(es.game.content, e.enemy), finds = findsHer(es, e.uid), makes = [e.intent.action, ...(alsoNext(s, e) ? [ordered(pattern, e, 1) as ActionId] : [])];
     return makes.flatMap((move) => attacksOf(es, actionDef(pattern, move, es.run.difficulty).effect, ctx)).flatMap((op) => {
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
@@ -511,7 +517,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
       // Whom she has shut in hits that shell and nothing else, as the card says, and Loy too: his first hit came out of it, more than
       // half of what the last fight cost a hand who had read the card (2026-12-24, by hand).
       if (shut) return false;
-      if (i === 0 && findsHer(es, e.uid)) return !past;
+      if (i < finds) return !past;
       const misses = slip > 0;
       slip = Math.max(0, slip - 1);
       return !misses;

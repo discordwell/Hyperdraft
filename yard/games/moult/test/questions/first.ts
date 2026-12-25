@@ -6,6 +6,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { DRAGS, HITS_MORE } from "../../mechanics/beasts.ts";
 import { endCost } from "../../mechanics/ends.ts";
+import { FINDS } from "../../mechanics/moult.ts";
 import { N, blowOf, hitOf, mightFor, ruleOf } from "../../wiki/reads.ts";
 import type { Proofs } from "../wiki.test.ts";
 import type { Setup } from "../helpers/fight.ts";
@@ -454,6 +455,9 @@ export const PROOFS: Proofs = {
     const hits = (room: string, stop?: number): number => sum(page(fight(room, "", stop === undefined ? {} : { hard: true, stop })).enemies[0]!.intent!.parts.map((x) => (x.part === "hit" ? x.hits : 0))), [once, twice] = HITS_MORE.from;
     expect([undefined, once - 1, once, twice - 1, twice].map((stop) => hits("a3_seam", stop))).toEqual([1, 1, 2, 2, 3]);
     expect([hits("a2_men", twice) - hits("a2_men"), hits("a3_loy_you", 15) - hits("a3_loy_you")]).toEqual([0, HITS_MORE.loy - 1]);
+    const slips = fight("a3_loy_you", "", { hard: true, stop: 15, hp: 9000 }), [blow] = page(slips).enemies[0]!.intent!.parts;
+    her(slips).slip = 9;
+    expect(costs(slips)).toBe(FINDS.hard * (blow?.part === "hit" ? blow.perHit : 0));
     expect(await Promise.all(both.map(async (hard) => depths(await onPage(opens("a1_trapjaw", FULL, { hard })), "endTurn")))).toEqual([[1], [0]]);
   }],
   // ---- cards of 2026-12-24 ----------------------------------------------------------------------------------------------------------
