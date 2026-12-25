@@ -312,7 +312,7 @@ const signs: readonly SignEntry[] = [
   { sign: "kept", name: "Keeps a card", line: "It takes the top trick of your discard pile. You get it back when it falls." },
   { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
-  { sign: "grabbed", name: "Grabs you", line: "You can land on no other foe until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
+  { sign: "grabbed", name: "Grabs you", line: "Block doesn't stop it. You can land on no other foe until he falls, and to ride on you have to tear loose.", to: "t:grabbed" },
   { sign: "marked", name: "Marks you", line: "Your next landing is a fifth smaller.", to: "t:marked" },
   { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },

@@ -114,7 +114,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore();
   const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
-  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
+  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him), ...(him.tall === undefined ? {} : { tall: him.tall }) }, dawns = comes && last.him === null && his !== null;
   // The part of the fight's picture that filled the page before, and how far from there to this page's the stage has drawn it.
   const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0), follows = useRef((_far: number): void => {});
   // Half a page more on every side, and beyond that it is as dark as it gets.

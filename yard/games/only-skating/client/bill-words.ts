@@ -25,7 +25,7 @@ export function partLine(p: BillPart): string {
     case "grip": return `You lose ${n} Grip and stay on.`;
     case "hangs": return `What was hanging over you lands: ${n}.`;
     case "place": return `This place takes ${n}.`;
-    case "strikes": return `You're hit at once for ${n}.`;
+    case "strikes": return p.says ?? `You're hit at once for ${n}.`;
     case "enters": return `Hits you at once for ${n}.`;
     case "asks": return `It takes ${n} health.`;
     case "mends": return `You get ${n} back.`;

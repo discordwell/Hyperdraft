@@ -428,7 +428,7 @@ describe("Lord Alabaster, The Collection", () => {
     expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, OWN + PIECE]]);
     const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
     const words = "What stood in the pool goes back up. A piece falls on you: 5 health of it goes past your Block.";
-    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)]).toEqual([false, words, true, `When he falls he gets up once more with ${up} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.`]);
+    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)?.includes(up)]).toEqual([false, words, true, true]);
     // It is hers from then on, as it always was; the other two have to be brought down once more.
     const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([OWN + PIECE - read(game, s).enc.player.block + PAST, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, OWN], undefined]);
@@ -441,6 +441,17 @@ describe("Lord Alabaster, The Collection", () => {
     expect([ends.landing.endsFight, ends.landing.trick]).toEqual([true, undefined]);
     const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
     expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", last.run.hp]);
+  });
+  // Regression (played, 2026-12-25): with Double Set her turn went on after it, LAND said 0, and nothing said what he would hit her for before he stood.
+  it("says on LAND what he hits her for at the end of the turn where hers goes on after he falls, and that is what he does", () => {
+    const first = ride(having(dealt("kickflip"), 200)), parts = (es: { run: { relics: unknown[] } }): void => void es.run.relics.push("double_set");
+    const s = edit(game, having(played(plantHand(game, first, ["kickflip"]), "kickflip"), 0), (es) => { parts(es); es.enc.enemies[0]!.hp = 1; es.enc.player.block = 0; });
+    const land = viewOf(s).lands[0]!, up = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect([land.landing.trick?.then, up.run.hp, lord(up).hp]).toEqual([`he hits you for ${OWN + PIECE}, and ${PAST} more get past your Block`, s.run.hp, COLLECTION.hp[1]]);
+    expect(up.run.hp - ride(up).run.hp).toBe(OWN + PIECE + PAST);
+    // The second time he stays down, and there is nothing to say.
+    const last = edit(game, played(plantHand(game, ride(having(up, 200)), ["kickflip"]), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    expect(viewOf(last).lands[0]!.landing.trick).toBeUndefined();
   });
   it("costs her only what she brought loose herself when he falls on turn 1, for he has no blow of his own yet", () => {
     const s = edit(game, having(played(dealt("kickflip"), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));

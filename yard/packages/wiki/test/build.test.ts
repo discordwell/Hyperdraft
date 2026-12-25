@@ -91,5 +91,5 @@ it("says how a fight is reached, and what a flag is set by and changes, a move o
 it("says all that a way of ending a case gives, not its money alone", () => {
   const giving = Object.values(noir.content.cases).filter((c) => c.pays?.some((w) => w.gives?.some((g) => g.grant !== "more")));
   expect(giving.length).toBeGreaterThan(0);
-  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) }));
+  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) as unknown as NonNullable<typeof c.pays> }));
 });

@@ -35,15 +35,14 @@ export function pieceLies(on: { readonly left: number; readonly right: number; r
   const most = holds(right - left, foot - top);
   let px = most;
   while (px > on.least && over(px).length > 0) px -= 0.5;
-  const hit = over(px);
-  if (hit.length === 0) return { left: right - w * px, top, px };
-  const marks = hit.filter((o) => o !== wheel);
-  if (marks.length === 0) return { left: right - w * px, top, px };
+  // Beside what else lies there, as on a card of two signs, whose plate lies at the picture's foot.
+  const by = Math.min(...others.map((o) => o.left)) - 3, wide = others.length === 0 ? 0 : holds(by - left, foot - top), at = { left: by - w * wide, top, px: wide };
+  const beside = wide < on.least || (wheel !== null && wheel.right > at.left && wheel.left < by && wheel.top < top + h * wide && wheel.bottom > top) ? null : at;
+  const hit = over(px), marks = hit.filter((o) => o !== wheel);
+  if (marks.length === 0) return beside !== null && beside.px > px * 1.2 ? beside : { left: right - w * px, top, px };
   const under = Math.max(...marks.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
   if (small * h >= 8) return { left: right - w * small, top: foot - h * small, px: small };
-  // Nor under them: beside them, as on a card of two signs, whose plate lies at the picture's foot.
-  const by = Math.min(...marks.map((o) => o.left)) - 3, beside = holds(by - left, foot - top), at = { left: by - w * beside, top, px: beside };
-  return beside < on.least || (wheel !== null && wheel.right > at.left && wheel.left < by && wheel.top < top + h * beside && wheel.bottom > top) ? null : at;
+  return beside;
 }
 
 const OUTLINE = "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)";

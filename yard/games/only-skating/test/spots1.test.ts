@@ -280,6 +280,16 @@ describe("Wanted", () => {
       expect(waitsNow(next, provost), key).toBe(true);
     }
   });
+  // Regression (2026-12-25, somebody new to it): the landing let her debt go, so its Bailiff left with health to spare and
+  // the fight was won unseen, and the next Provost made his first move all the same.
+  it("is won unseen too where the last one leaves with his paid debt", () => {
+    const owed = unhurt(spotFight("a1-poster", { debt: (r) => ({ ...r, blessings: [{ id: "afterglow", god: "flip", act: 1, debt: 1 }], owed: [{ id: 1, god: "flip", blessing: "afterglow", act: 1, from: "stash" }], nextId: 2 }) }));
+    const s = edit(game, tricksFor(owed, many(4, "flip")), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { block: 0, hp: e.enemy.startsWith("bailiff") ? 9000 : 1 })));
+    const out = endTurn(game, s, `land:${him}`).state;
+    expect(over(out), "the Bailiff left").toBe(true);
+    const next = nextFight(game, out, fight("a1-curfew"));
+    expect(waitsNow(next, standing(next).find((e) => e.enemy === "provost")!.uid)).toBe(true);
+  });
 });
 
 describe("The Bells", () => {

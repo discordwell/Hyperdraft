@@ -208,6 +208,8 @@ ${SET} fieldset button:focus-visible { outline: 3px solid #171b25; outline-offse
 const PLAIN = 'button:not(:disabled, [data-hand-card] *, [data-own-touch], [data-region="tail"] *, [data-region="over-tail"] *, :has([data-card]))';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
+/* The light goes from one way to begin to another with its word: the plate under it is another at once, and a word whose colour ran after it was not to be seen meanwhile. */
+[data-row="ways"] button { transition-property: translate, filter, opacity; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }

@@ -10,6 +10,7 @@ import type { Kind, Landing, SpotDid, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
+import { landsFree } from "./payload.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
@@ -175,7 +176,7 @@ function hammerHits(at: SpotAt, h: Hammer): number {
   }
 }
 /** What a landing says of the blow that comes back after it, on LAND: the number its whole fight is about. */
-const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
+const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, name: "Hits back", then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
 
 /** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
 export const writtenAt = (n: number): number => n / (n + 1);
@@ -433,7 +434,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a2-boss": {
     says: COOKS,
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
-    more: (hard) => `What is over goes on into the next pot, and after the last one into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, and Block stops neither.`,
+    more: (hard) => `What is over tips the next pot too or is lost, and after the last it goes into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, past your Block.`,
     now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: COOKS }),
     name: "Over it goes",
     thing: "pot",
@@ -678,7 +679,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn. What you brought loose in it still falls on you.`,
     more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he gets up once and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",
@@ -709,6 +710,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (uid !== collectorOf(at)) return null;
       const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * (pieceHits(isHard(at.es)) - piecePast(isHard(at.es)));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
+    },
+    // Where her turn goes on after the landing that fells him (Double Set) he is up again in it, and LAND says what he hits her for at the end of it.
+    does: (at, end) => {
+      const he = collectorOf(at);
+      if (he === null || end.t === "ride" || !end.landing.up.includes(he) || !landsFree(at.es, at.s)) return null;
+      const n = blowsOf(at.es, enemyByUid(at.es, he as EnemyUid)!).reduce((all, x) => all + x, 0), past = piecesAt(at, LOOSE).length * piecePast(isHard(at.es));
+      const then = `he hits you for ${n}${past === 0 ? "" : `, and ${past} more get past your Block`}`;
+      return n === 0 ? null : { ...hitsBack("he", n), later: "falls", then, says: `At the end of this turn ${then}.` };
     },
     hears: (at, heard, landing) => {
       // Of a landing that fells him it stands with his getting up (`rises`), whether or not her turn ends with it.
@@ -743,7 +752,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       at.now.on = at.now.on.map((x) => (x === DOWN ? UP : x));
       if (down > 0) moved(at.es, down, 1, () => HAULED, uid, HAULS);
     },
-    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.` }]),
+    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn. What you brought loose this turn still falls on you, and what stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
     now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: `${piecePast(isHard(at.es))} of each piece gets past your Block, and he hits you himself as well. He won't get up again.` }) }),
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
@@ -762,7 +771,7 @@ const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone 
 const splash = (heat: number): number => Math.floor(heat / 100);
 /** What he does to whoever rides on under a pot: its name and what stands on him for it (content/act2.ts), and the name it goes by on the stage. */
 export const DIP = "Into the Pot";
-export const dipSays = (hard: boolean): string => `Ride on while a pot hangs, and he dips you in it: ${POT.dip[+hard]!} health for each 100 of its heat, past your Block.`;
+export const dipSays = (hard: boolean): string => `Ride on while a pot hangs, and he dips you in it: ${POT.dip[+hard]!} health for each 100 of its heat, past your Block. Even held, you can land on the pot.`;
 export const DIPPED = "dips";
 /** The move he hits her with. */
 export const CLEAVER = "Cleaver";

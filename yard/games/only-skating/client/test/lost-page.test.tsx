@@ -8,11 +8,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
+import type { RunLog } from "../../../../packages/protocol/src/index.ts";
+import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { tellRun } from "../../../../packages/shell/src/kept/tell.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
@@ -31,6 +34,7 @@ import { NextUp } from "../next-up.tsx";
 import { sheetOf } from "../paper-map.tsx";
 import { roadLay } from "../road.tsx";
 import type { Shape, SkateState } from "../shape.tsx";
+import { offerOf, readHub } from "../shape.tsx";
 import { bossFoe } from "../stop-figure.tsx";
 
 /** Every page the tests know. */
@@ -98,6 +102,21 @@ describe("KEEP THIS RUN", () => {
     await page.point("data-control", "kept-open");
     await page.click();
     expect(store.getSnapshot().shell.drawer).toBe(`kept:${run!.runId}`);
+  });
+
+  // Regression (somebody new to it, 2026-12-25): of eight gifts of the gods taken in a run only the one that heals was told.
+  it("tells every gift she takes where she took it, and among what she ended with", () => {
+    const first = scripted.find((f) => f.id === "rest-offer")!.save as SkateState, gifts = offerOf(engine.observe(first)).filter((h) => readHub(h.key as string)?.t === "take");
+    expect(gifts.length).toBeGreaterThan(1);
+    for (const { key, name } of gifts) {
+      const header = { game: client.id, build: { schema: engine.schema, contentHash: engine.contentHash(null) }, setup: { seed: 1, difficulty: "hard" }, start: stateHash(first) };
+      const steps = tellRun({ ...client, begins: () => first }, { header, actions: [{ t: "act", key: key as string }], footer: null } as unknown as RunLog, null);
+      let told = steps.next();
+      while (told.done !== true) told = steps.next();
+      const { stops, relics, end } = told.value!.story, named = (ids: readonly string[] = []) => ids.map((r) => relics[r]!.name);
+      expect(stops.flatMap((s) => s.parts).flatMap((p) => named(p.got?.relics))).toEqual([name]);
+      expect(named(end!.relics)).toContain(name);
+    }
   });
 });
 

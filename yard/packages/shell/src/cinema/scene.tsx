@@ -112,8 +112,8 @@ export interface Shot {
   readonly ms:number;
   readonly flight:number;
   readonly lasts:number;
-  /** What goes over in place of a shot (game.ts Beat "attack" `sends`), and the ground under who sent it and under whom it is for. */
-  readonly sent?:{readonly what:string; readonly ground:readonly [from:number,to:number]};
+  /** What goes over in place of a shot (game.ts Beat "attack" `sends`), how long before it lands the swing lets it go where that is not as it leaves, ms, and the ground under who sent it and under whom it is for. */
+  readonly sent?:{readonly what:string; readonly falls?:number; readonly ground:readonly [from:number,to:number]};
 }
 /** How a game's shots are drawn: what leaves the gun, what hangs before it, and what is on its way (game.ts Beat "attack" `flies`). */
 export interface Shots { readonly root:THREE.Object3D; draw(shots:readonly Shot[]):void }

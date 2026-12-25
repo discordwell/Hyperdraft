@@ -87,7 +87,7 @@ describe("Scuff in the body out of her file", () => {
 
   it("has both feet level on the ground where she is off her board: behind it in a Block, knocked down, raising it", () => {
     const { bones, draw, at } = her();
-    for (const [slug, u] of [["guards/900", 0.5], ["falls/folds", 1], ["raise", 0.5]] as const) {
+    for (const [slug, u] of [["guards/900", 0.5], ["falls/back", 1], ["raise", 0.5]] as const) {
       draw(stanceOf(trickFor(slug), u));
       expect(Math.abs(at(bones, "shoe1").y - at(bones, "shoe-1").y), slug).toBeLessThan(0.015);
     }
@@ -140,7 +140,7 @@ describe("Scuff in the body out of her file", () => {
 
   // Regression (the owner's watcher, 2026-12-23): off whom she had struck she was down in the air beside him, sparks and all.
   it("throws up what lies on the ground only once she is down on it", () => {
-    const early = [...Object.keys(POOL), "falls/folds", "falls/back", "falls/under", "falls/thrown", slam(false, 0.2), slam(false, 1), slam(true, 1)].flatMap((slug) => {
+    const early = [...Object.keys(POOL), "falls/back", "falls/under", "falls/thrown", slam(false, 0.2), slam(false, 1), slam(true, 1)].flatMap((slug) => {
       const at = Array.from({ length: 101 }, (_, i) => stanceOf(trickFor(slug), i / 100)), first = at.findIndex((s) => s.thud > 0);
       return first < 0 || at[first]!.at[1] < 4 ? [] : [`${slug} at ${first}: ${at[first]!.at[1].toFixed(1)} up`];
     });
