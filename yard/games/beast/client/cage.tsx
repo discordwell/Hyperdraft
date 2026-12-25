@@ -461,7 +461,7 @@ export function pushOfLine(x: CageThing): string {
   const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} extra for the Fright past ${x.nerve}`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`])), ...less];
   // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone; nor is none at all (Trick or Treat).
   const half = x.marks.find((m) => m.id === "halved" || m.id === "still");
-  const why = x.pair !== undefined ? `.${pairSays(x)}` : half !== undefined ? `. ${half.tip}` : parts.length > 1 ? `: ${andList(parts)}.` : ".";
+  const why = x.pair !== undefined ? `.${pairSays(x)}` : half !== undefined ? `: ${half.tip.replace(/^It /, "it ")}` : parts.length > 1 ? `: ${andList(parts)}.` : ".";
   const where = `${x.inCage ? "It pushes" : "In your cage it pushes"} on the bars with ${x.push}${why}${x.idle === true ? " It does not count this turn." : ""}`;
   // As asked, 2026-12-23: its push and the cage's are one thing and wear one sign, the arrow at the wall, and its class is
   // said here alone. It had worn its class's box, and a first-time player read a parcel.

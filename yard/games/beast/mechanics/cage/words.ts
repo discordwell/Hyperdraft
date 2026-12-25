@@ -56,7 +56,7 @@ import type { AmountNow, ClauseAt } from "./now.ts";
 import { isLetIn } from "./let-in.ts";
 import { landsNow, onCopy } from "./lands.ts";
 import { FRIGHTENS, countsNow } from "./now.ts";
-import { cagePort, comingBlows, comingLater, woundNow } from "./port.ts";
+import { cagePort, comingBlows, comingLater, dryPort, woundNow } from "./port.ts";
 import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
@@ -68,7 +68,7 @@ import type { NoHouse } from "./house.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import { walksOn } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, handAtDoor, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, hypeHeld, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf, besideBars, besideOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, handAtDoor, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, hypeHeld, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, onceIn, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf, besideBars, besideOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -1479,7 +1479,7 @@ export type CageThing = {
   /** Its Fright, panic included: the bar fills to its nerve and runs past it for panic. */
   readonly fright: number;
   readonly panic: number;
-  /** What it pushes the bars with in the cage: its push and its panic. */
+  /** What it pushes the bars with in the cage: its push and its panic. A loose one: once it has run in, as the cage stands (rules.ts `onceIn`). */
   readonly push: number;
   /** Where a push goes by the heads in the cage, how this one does now (rules.ts `pairOf`): absent in any other run. */
   readonly pair?: "paired" | "leftOver";
@@ -1670,6 +1670,8 @@ export function cageView(
   runs = 1,
   walked = 0,
   keyStep = 0,
+  /** The cage once a loose thing has run in (rules.ts `onceIn`). */
+  goneIn: (uid: number) => CageState = () => s,
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const hugged = halvedBy(s, port, ctx);
@@ -1678,6 +1680,7 @@ export function cageView(
   const waitsOf = (by: number | null, uid: number): Pick<CageThing, "waits" | "keptBy"> => (by === null ? {} : { waits: true, ...(by === uid ? {} : { keptBy: names.get(by) ?? "another thing" }) });
   const lines = things.map((th): CageThing => {
     const pair = pairOf(s, port, ctx, th);
+    const then = inCage(s, th.uid) ? s : goneIn(th.uid);
     const marks: ThingMark[] = pair !== null && inCage(s, th.uid) ? [MARKS[pair]] : [];
     const spooked = spookedOn(s, th.uid);
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked, tip: `Every Loud lands on it ${timesWord(1 + spooked)}, until a door shuts on it.` });
@@ -1688,6 +1691,7 @@ export function cageView(
     if (stillNow(s, th.uid)) marks.push(MARKS.still);
     else if (softNow(s, th.uid)) marks.push({ ...MARKS.halved, tip: "It pushes half as hard as long as it is in the cage." });
     else if (halvedNow(s, th.uid)) marks.push(MARKS.halved);
+    else if (then !== s && halvedBy(then, port, ctx)?.on === th.uid) marks.push({ ...MARKS.halved, tip: `${names.get(halvedBy(then, port, ctx)!.by) ?? "Another thing"} would hug it in there, so it pushes half as hard.` });
     else if (hugged?.on === th.uid) marks.push({ ...MARKS.halved, tip: `${names.get(hugged.by) ?? "Another thing"} is hugging it, so it pushes half as hard.` });
     // A4 (12.4): a thing that forgets says so on its plate before the turn ends, while no card has been aimed at it.
     const forgot = forgets.get(th.uid) ?? 0;
@@ -1699,7 +1703,9 @@ export function cageView(
     const ring = th.uid === doorman ? s.gate?.ring : undefined;
     if (ring !== undefined && ring.turned < ring.hung) marks.push(keysMark(keyStep, ring, s.gate?.stage === "two"));
     const pushed: { readonly by: string | null; readonly n: number }[] = [];
-    const push = pushOf(s, port, ctx, th, (by, n) => void pushed.push({ by: by === "rule" ? null : by === "cage_match" ? cardDefOf(by).name : TROPHIES[by].name, n }));
+    const push = pushOf(then, port, ctx, th, (by, n) => void pushed.push({ by: by === "rule" ? null : by === "cage_match" ? cardDefOf(by).name : TROPHIES[by].name, n }));
+    const calmed = (s.panic[key(th.uid)] ?? 0) - (then.panic[key(th.uid)] ?? 0);
+    if (calmed > 0) pushed.push({ by: TROPHIES.night_light.name, n: -calmed });
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -1808,7 +1814,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const past = queueOf(es.game, es.run.flags);
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
-  const seenNow = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
+  const seenNow = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId), (uid) => onceIn(s, dryPort(es).port, ruleCtx(es), uid));
   const view = { ...seenNow, things: seenNow.things.map((x) => ((still) => (still === null || x.inCage ? x : { ...x, still }))(blowStill(es, s, x.uid as unknown as EnemyUid))) };
   const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
