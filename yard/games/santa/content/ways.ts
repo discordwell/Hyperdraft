@@ -7,6 +7,7 @@ import { forGood } from "./deeds.ts";
 import { LETTER } from "./given.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
 import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
+import { sinceReset } from "./things.ts";
 
 const BY: EffectSource = { src: "module", id: "limit" };
 const YOU = { unit: "player" } as const;
@@ -61,7 +62,7 @@ const doorFor = (cost: number): Door => (cost <= 1 ? "small" : cost === 2 ? "mid
 function doors(es: EncSim): void {
   const list = [...(now(es).doors ?? [])].slice(1);
   while (list.length < 4) {
-    const turn = es.enc.turn + list.length, left = DOORS.filter((d) => !list.slice(list.length - ((turn - 1) % 3)).includes(d));
+    const turn = es.enc.turn + list.length, left = DOORS.filter((d) => !list.slice(list.length - sinceReset(es, turn)).includes(d));
     list.push(left[rollBelow(es.run.seed, `santa/door/${es.enc.key}/${turn}` as never, 0, left.length)]!);
   }
   set(es, { doors: list });

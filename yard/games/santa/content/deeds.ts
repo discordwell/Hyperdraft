@@ -3,9 +3,10 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, Game, GameState, Mechanic, Op, PlayWay } from "../../../packages/core/src/index.ts";
-import { addBlock, beginModuleChoice, cannotPlay, changeEnergy, changeStacks, createLog, defOf, effectText, encSim, enemyByUid, evalAmount, faceNow, faceOf, fireHook, handAtEndOfTurn, hesitate, loseHp, mechHitBonus, needsTarget, playCard, playsAlone, pushEffect, rollBelow, runEffect, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { addBlock, beginModuleChoice, cannotPlay, changeEnergy, changeStacks, createLog, defOf, effectText, encSim, enemyByUid, evalAmount, faceNow, faceOf, fireHook, handAtEndOfTurn, hesitate, loseHp, mechHitBonus, needsTarget, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import * as krampus from "./krampus.ts";
-import { LIMIT, now, set, turnNow, type Fight } from "./night.ts";
+import { now, set, turnNow, type Fight } from "./night.ts";
+import { cardsMore, fullOf, has, wedged } from "./things.ts";
 import { limit, type LimitWord } from "./words.ts";
 
 /**
@@ -15,7 +16,8 @@ import { limit, type LimitWord } from "./words.ts";
  * still cost nothing, `first`: the next one does, on whatever turn. `less`: how much less a card costs until it is played. `aside`: cards that wait beside the hand; `sent`: cards that
  * are away, and the foe each was sent to; `builds`: what comes down at the reset, and on whom; `fixed`: a build whose foe is gone, with
  * its number, back in the hand. `mine`: cards that are in his hand again next turn. `late`: foes put off since the reset. `paid`: how many
- * of each kind have paid for a closed ticket. The rest is of the card being played: `spent` of the limit on it, whom it `felled`, the foe
+ * of each kind have paid for a closed ticket. `kinds`: what he played this turn, in order; `gifts`: cards that came home by themselves, which cost nothing
+ * and use up nothing that makes others cheaper. The rest is of the card being played: `spent` of the limit on it, whom it `felled`, the foe
  * it is `for`, how many cards it has `thrown`, and `call`, that everybody is to come home behind it, with a card to draw for each or none.
  */
 export type Deeds = {
@@ -24,9 +26,10 @@ export type Deeds = {
   readonly less: Readonly<Record<string, number>>; readonly aside: readonly { readonly card: CardUid; readonly less: number }[];
   readonly sent: Readonly<Record<string, EnemyUid | null>>; readonly builds: readonly { readonly card: CardUid; readonly n: number; readonly foe: EnemyUid }[];
   readonly fixed: Readonly<Record<string, number>>; readonly mine: readonly CardUid[]; readonly late: readonly EnemyUid[]; readonly paid: Readonly<Record<string, number>>;
+  readonly kinds: readonly string[]; readonly gifts: readonly CardUid[];
   readonly spent: number; readonly felled: readonly string[]; readonly for: EnemyUid | null; readonly thrown: number; readonly call: number | null;
 };
-export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], paid: {}, spent: 0, felled: [], for: null, thrown: 0, call: null };
+export const NO_DEEDS: Deeds = { home: 0, opened: 0, back: [], alarm: 0, lights: false, times: {}, memo: [], had: [], free: 0, first: false, less: {}, aside: [], sent: {}, builds: [], fixed: {}, mine: [], late: [], paid: {}, kinds: [], gifts: [], spent: 0, felled: [], for: null, thrown: 0, call: null };
 
 const its = (es: EncSim): Deeds => now(es).deeds;
 const put = (es: EncSim, d: Partial<Deeds>): void => set(es, { deeds: { ...its(es), ...d } });
@@ -40,7 +43,9 @@ const says = (es: EncSim, uid: CardUid, ev: LimitWord): boolean => wordOn(faceOf
 const inForce = (es: EncSim, of: string): readonly number[] => staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === of).map((m) => m.n);
 const sum = (ns: readonly number[]): number => ns.reduce((a, b) => a + b, 0);
 
-const by = (es: EncSim, card: CardUid, target: EnemyUid | null = null): EffectCtx => ({ source: { src: "card", card, attack: defOf(es.game, es.run, card).type === "attack" }, target, subject: null, paired: false });
+/** What an artifact does is said without a card. */
+export const NOBODY = 0 as CardUid;
+const by = (es: EncSim, card: CardUid, target: EnemyUid | null = null): EffectCtx => ({ source: card === NOBODY ? { src: "relic", relic: relicId("walkie") } : { src: "card", card, attack: defOf(es.game, es.run, card).type === "attack" }, target, subject: null, paired: false });
 const blow = (amount: number): Op => ({ op: "damage", amount, times: 1, target: { sel: "chosen" } });
 const sweep = (amount: number): Op => ({ op: "damage", amount, times: 1, target: { sel: "allEnemies" } });
 /** Those a blow of his can get at: nobody behind the cookie banner, no Heisenbug that was looked at. */
@@ -49,13 +54,11 @@ const weakest = (es: EncSim): EnemyUid | null => there(es).reduce<EnemyState | n
 
 // ---- the limit as the cards see it ---------------------------------------------------------------------------------------
 
-/** The whole bar. */
-export const fullOf = (_es: EncSim): number => LIMIT;
 /** What the next reset by the clock still has to give. */
 const comes = (es: EncSim): number => Math.max(0, krampus.clockGives(es) - now(es).owed);
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
 /** The empty part of the bar, whoever emptied it. */
-const gone = (es: EncSim): number => Math.max(0, fullOf(es) - es.enc.player.energy);
+const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);
 const oneAndAHalf = (n: number): number => Math.floor(1.5 * n);
 
 /** What a card may count, by the words its text says it with. */
@@ -75,19 +78,25 @@ export const costs = (es: EncSim, uid: CardUid, face: CardFace): number => (take
 /** What makes this card cost nothing now, the thing that lasts before the thing that is used up by it. */
 function freeBy(es: EncSim, uid: CardUid, face: CardFace): "lasts" | "first" | "free" | "memo" | null {
   const d = its(es), kind = kindOf(es, uid);
-  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || (isDry(es) && wordOn(face, "dryFree") !== undefined) ? "lasts" : d.first ? "first" : d.free > 0 ? "free" : d.memo.includes(kind) && !d.had.includes(kind) ? "memo" : null;
+  const dry = isDry(es) && (wordOn(face, "dryFree") !== undefined || (d.kinds.length === 0 && has(es.run, "candle")));
+  return now(es).again.includes(kind) || d.fixed[uid] !== undefined || dry ? "lasts" : d.first ? "first" : d.free > 0 ? "free" : d.memo.includes(kind) && !d.had.includes(kind) ? "memo" : null;
 }
-/** How much less it costs; `also`: what the artifacts take off it. */
-export function less(es: EncSim, uid: CardUid, face: CardFace, also: number): number {
+/** How much less it costs by what the cards do, and Carbon Paper. */
+function cheaper(es: EncSim, uid: CardUid, face: CardFace): number {
   if (takesAll(face)) return 0;
   if (freeBy(es, uid, face) !== null) return costs(es, uid, face);
-  return also + (its(es).less[uid] ?? 0) + (isDry(es) && defOf(es.game, es.run, uid).type === "attack" ? inForce(es, "crunch").length : 0);
+  const d = its(es), kind = kindOf(es, uid), crunch = isDry(es) && defOf(es.game, es.run, uid).type === "attack" ? inForce(es, "crunch").length : 0;
+  return (d.less[uid] ?? 0) + crunch + (has(es.run, "carbon") && d.kinds.filter((k) => k === kind).length === 1 ? 1 : 0);
 }
-/** It is paid for: what was used up by its being cheaper. */
+/** The same with `also`, what the reindeer take off it. */
+export const less = (es: EncSim, uid: CardUid, face: CardFace, also: number): number => (takesAll(face) ? 0 : cheaper(es, uid, face) + also);
+/** It is paid for: what was used up by its being cheaper. Says whether it had cost nothing without a reindeer. */
 export function paidFor(es: EncSim, uid: CardUid): boolean {
-  const d = its(es), face = faceOf(es.game, es.run, uid)!, free = freeBy(es, uid, face), kind = kindOf(es, uid);
-  put(es, { less: without(d.less, uid), free: Math.max(0, d.free - 1), first: false, felled: [], ...(free === "memo" ? { had: [...d.had, kind] } : {}) });
-  return free !== null;
+  const d = its(es), face = faceOf(es.game, es.run, uid)!, kind = kindOf(es, uid);
+  if (d.gifts.includes(uid)) { put(es, { gifts: d.gifts.filter((c) => c !== uid), felled: [] }); return true; }
+  const by = freeBy(es, uid, face), free = !takesAll(face) && cheaper(es, uid, face) >= costs(es, uid, face);
+  put(es, { less: without(d.less, uid), free: Math.max(0, d.free - 1), first: false, felled: [], kinds: [...d.kinds, kind], ...(by === "memo" ? { had: [...d.had, kind] } : {}) });
+  return free;
 }
 /** The limit went from `before` to `after`. */
 export function moved(es: EncSim, before: number, after: number): void {
@@ -95,7 +104,7 @@ export function moved(es: EncSim, before: number, after: number): void {
   if (after === 0 && before > 0) fireHook(es, { on: "mech", id: "limit", ev: "empty" });
 }
 /** By a card it never goes above what a reset makes it. */
-const gains = (es: EncSim, n: number): void => { const { energy } = es.enc.player, to = Math.min(energy + n, Math.max(energy, fullOf(es))); if (to > energy) changeEnergy(es, to - energy); };
+const gains = (es: EncSim, n: number): void => { const { energy } = es.enc.player, to = Math.min(energy + n, Math.max(energy, fullOf(es.run))); if (to > energy) changeEnergy(es, to - energy); };
 
 // ---- what a card may be played at ----------------------------------------------------------------------------------------
 
@@ -138,6 +147,7 @@ function playsAtHome(es: EncSim, card: CardUid): void {
   // Another card is still being played only where the next turn is looked at from the middle of its choice.
   if (zoneOf(es.enc, card) !== "hand" || es.enc.piles.resolving !== null) return;
   if (cannotPlay(es, card) !== null) return toDiscard(es, card);
+  put(es, { gifts: [...its(es).gifts, card] });
   const ways = waysOf(es, card), at = ways.filter((w) => w.target === foe), way = ways.length === 1 ? ways[0]! : at.length === 1 ? at[0]! : null;
   if (way !== null) playCard(es, card, way.target, way.how === "" ? undefined : way.how);
 }
@@ -160,8 +170,8 @@ export function afterReset(es: EncSim): void {
 const stay = (es: EncSim, uid: CardUid): boolean => says(es, uid, "stays") || says(es, uid, "mine") || its(es).fixed[uid] !== undefined;
 const context = (es: EncSim): boolean => inForce(es, "context").length > 0;
 export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || stay(es, uid));
-/** How many of the new hand are in it already. */
-export const inHandAlready = (es: EncSim, reset: boolean): number => (reset && context(es) ? 0 : handOf(es, null, (uid) => stay(es, uid)).length);
+/** How many of the new hand are in it already, less what an artifact deals on top. */
+export const inHandAlready = (es: EncSim, reset: boolean): number => (reset && context(es) ? 0 : handOf(es, null, (uid) => stay(es, uid)).length) - cardsMore(es, reset);
 /** A present is opened: what goes out of the hand for the new one, unless all of it `stays`. */
 export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !says(es, uid, "stays") && its(es).fixed[uid] === undefined)); };
 
@@ -173,7 +183,7 @@ function thrown(es: EncSim, cards: readonly CardUid[]): void {
   }
 }
 function throws(es: EncSim, cards: readonly CardUid[]): void {
-  put(es, { mine: [...its(es).mine, ...cards.filter((c) => says(es, c, "mine"))] });
+  put(es, { mine: [...its(es).mine, ...cards.filter((c) => says(es, c, "mine"))], gifts: its(es).gifts.filter((c) => !cards.includes(c)) });
   for (const card of cards) toDiscard(es, card);
   thrown(es, cards);
 }
@@ -233,7 +243,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     put(es, { back: back.slice(0, -1) });
     set(es, last == null ? { sack: now(es).sack + 1 } : { back: (now(es).back ?? []).filter((id) => id !== last) });
   },
-  friday: (es, n) => { put(es, { free: its(es).free + n }); set(es, { owed: fullOf(es) }); },
+  friday: (es, n) => { put(es, { free: its(es).free + n }); set(es, { owed: fullOf(es.run) }); },
 };
 const again = (es: EncSim, card: CardUid): void => { const kind = kindOf(es, card), { again: was } = now(es); if (!was.includes(kind)) set(es, { again: [...was, kind] }); };
 const syncOf = (es: EncSim, uid: CardUid): number => { const def = defOf(es.game, es.run, uid), face = es.run.deck[uid]!.tier > 0 ? "upgraded" : "base"; return def.type !== "habit" ? 0 : sum(def[face].passives.statics.flatMap((m) => (m.mod === "mech" && m.of === "sync" ? [m.n] : []))); };
@@ -302,13 +312,13 @@ export const opens = (es: EncSim, from: string | null): void => { const d = its(
 
 export function turnStarts(es: EncSim): void {
   const { alarm, mine } = its(es), dry = isDry(es);
-  put(es, { home: 0, opened: 0, back: [], free: 0, had: [], mine: [], ...(dry ? { alarm: 0 } : {}) });
+  put(es, { home: 0, opened: 0, back: [], free: 0, had: [], kinds: [], mine: [], ...(dry ? { alarm: 0 } : {}) });
   if (dry && alarm > 0) addBlock(es, { unit: "player" }, alarm);
   for (const card of mine) if (["discard", "window", "unseen"].includes(zoneOf(es.enc, card))) toHandOrDiscard(es, card);
 }
 /** What the hand does as the turn ends, before it goes. */
 export const turnEnds = (es: EncSim): void => thrown(es, handAtEndOfTurn(es).thrown);
-export const keepsBlock = (es: EncSim): number => (its(es).lights && now(es).left > 1 ? es.enc.player.block : 0);
+export const keepsBlock = (es: EncSim): number => (its(es).lights && now(es).left > 1 ? es.enc.player.block : wedged(es));
 
 /** A card has done what it does. */
 export function done(es: EncSim, card: CardUid): void {
@@ -340,20 +350,21 @@ export const forGood = (es: EncSim): boolean => { const card = es.enc.piles.reso
 
 // ---- what is known beforehand --------------------------------------------------------------------------------------------
 
-/** Who or what comes back by itself: which card it is of, in how many turns (0: as soon as a present is opened, or at the reset in `turns`), and what happens then. */
-export type Away = { readonly card: CardUid; readonly turns: number; readonly says: string; /** It waits for a reset, so a present brings it at once. */ readonly reset?: true; /** The card itself is away or lies aside. */ readonly itself?: true };
+/** Who or what comes back by itself: which card it is of (null: an artifact), its name, in how many turns (0: as soon as a present is opened, or at the reset in `turns`), and what happens then. */
+export type Away = { readonly card: CardUid | null; readonly name: string; readonly turns: number; readonly says: string; /** It waits for a reset, so a present brings it at once. */ readonly reset?: true; /** The card itself is away or lies aside. */ readonly itself?: true };
 export function away(game: Game, state: GameState): readonly Away[] {
   if (state.screen.screen !== "encounter" || state.screen.enc.outcome !== null) return [];
   const es = encSim({ game, state, log: createLog(false) }), d = its(es), { left } = now(es);
   const name = (uid: EnemyUid | null): string => { const e = uid === null ? null : enemyByUid(es, uid); return e === null ? "a foe you choose" : game.content.enemies[e.enemy]!.name; };
+  const of = (card: CardUid): Pick<Away, "card" | "name"> => ({ card, name: defOf(game, es.run, card).name });
   return [
     ...es.enc.delayed.filter(isErrand).map((line): Away => {
-      const card = line.source.src === "card" ? line.source.card : (0 as CardUid), itself = d.sent[card] !== undefined;
-      return { card, turns: line.turn - es.enc.turn, says: itself ? (needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)}, at cost 0.` : "It is played, at cost 0.") : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
+      const { source } = line, card = source.src === "card" ? source.card : NOBODY, itself = d.sent[card] !== undefined;
+      return { ...(source.src === "relic" ? { card: null, name: relicDef(game.content, source.relic).name } : of(card)), turns: line.turn - es.enc.turn, says: itself ? (needsTarget(faceOf(game, es.run, card)!) ? `It is played on ${name(d.sent[card]!)}, at cost 0.` : "It is played, at cost 0.") : brings(es, line.effect), ...(itself ? { itself: true as const } : {}) };
     }),
-    ...d.builds.map(({ card, n, foe }): Away => ({ card, turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),
-    ...d.aside.map(({ card, less: n }): Away => ({ card, turns: left, says: `Back in your hand, and costs ${n} less.`, reset: true, itself: true })),
-    ...d.mine.map((card): Away => ({ card, turns: 1, says: "Back in your hand." })),
+    ...d.builds.map(({ card, n, foe }): Away => ({ ...of(card), turns: left, says: `${n} damage to ${name(foe)}.`, reset: true, itself: true })),
+    ...d.aside.map(({ card, less: n }): Away => ({ ...of(card), turns: left, says: `Back in your hand, and costs ${n} less.`, reset: true, itself: true })),
+    ...d.mine.map((card): Away => ({ ...of(card), turns: 1, says: "Back in your hand." })),
   ];
 }
 
