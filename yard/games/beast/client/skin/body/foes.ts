@@ -38,7 +38,7 @@ export const FOES = {
   captain: { unit: 0.018114 },
   a2_security: { unit: 0.018012 },
   // Ruth, whom nobody fights (ruth.ts): smaller than a man, and she has a face and fingers of her own (body/ruth.ts).
-  ruth: { unit: 0.0165 },
+  ruth: { unit: 0.0165, shown: "behind" },
   // The big ones (2026-12-24): each rests as its own builder says (big/), with measures of its own.
   scp_096: { unit: 0.018, shown: "sobs" },
   director: { unit: 0.018101, edge: 0.4 },

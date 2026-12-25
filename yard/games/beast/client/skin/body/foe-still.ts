@@ -9,6 +9,9 @@ import type { FoeId, Worn } from "./foes.ts";
 
 /** What of the room round him a picture shows, in the drawn one's heights from that one's middle, as art/foe-stills.ts takes it. */
 export const FRAME = { left: -0.86, right: 0.86, low: -0.55, high: 0.62 } as const;
+/** Ruth's: she is taller in hers and holds nothing out. */
+const HERS: { readonly [K in keyof typeof FRAME]: number } = { left: -0.3, right: 0.3, low: -0.55, high: 0.85 };
+export const frameOf = (name: string): { readonly [K in keyof typeof FRAME]: number } => (name === "ruth" ? HERS : FRAME);
 
 const PICTURES = import.meta.glob<string>("../figures/foes/*.webp", { query: "?url", import: "default", eager: true });
 /** His picture's file: a number behind the name for one of several people in the same clothes. */
@@ -40,7 +43,7 @@ function pictureOf(name: string): Picture | null {
 /** `root`: what the figure stands in, his feet half its height under its middle. `leans`: whether it leans as he does; one whose picture shows another stance than the one he was built in does not. */
 export function foeStill(him: Man, root: THREE.Object3D, name: string, leans = true): Worn & { /** Once the picture is drawn, for whoever takes one of it. */ readonly came: Promise<void> } {
   const picture = pictureOf(name), map = picture?.texture ?? null, material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(FRAME.right - FRAME.left, FRAME.high - FRAME.low).translate((FRAME.left + FRAME.right) / 2, (FRAME.low + FRAME.high) / 2 + 0.5, 0), material);
+  const { left, right, low, high } = frameOf(name), sheet = new THREE.Mesh(new THREE.PlaneGeometry(right - left, high - low).translate((left + right) / 2, (low + high) / 2 + 0.5, 0), material);
   // As large as the man it stands for, for whoever measures him.
   sheet.geometry.boundingBox = new THREE.Box3();
   sheet.position.y = -0.5;
