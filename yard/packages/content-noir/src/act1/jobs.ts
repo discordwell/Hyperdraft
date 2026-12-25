@@ -19,7 +19,8 @@ export const act1Jobs: Readonly<Record<string, readonly JobId[]>> = {
   wine_cellar: [RUSH_JOB],
   // No kind that brings a man: there is nobody in the fire but her.
   smoke_over_tar_street: [EVIDENCE, LESSON],
-  rats_in_the_coal_cellar_act1: [NEIGHBOR, LESSON],
+  // Never with a man more (2026-12-25): on day 2 the rats then bit for 32 to 50 in one turn.
+  rats_in_the_coal_cellar_act1: [LESSON],
   chalk_on_the_water_tower: [EVIDENCE, OLD_FILE],
   coffee_in_the_jungle_act1: [EVIDENCE, LESSON],
   the_ice_house: [EVIDENCE, QUIET_JOB, OLD_FILE],
