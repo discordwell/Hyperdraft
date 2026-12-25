@@ -395,9 +395,9 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
   for (const uid of es.enc.enemies.map((e) => e.uid)) {
     if (es.enc.outcome !== null) return;
     if (enemyByUid(es, uid) === null) continue;
-    const a = asked(es, c, uid);
-    const hook = a?.foe[k];
-    if (a !== null && hook !== undefined) ask(hook as NonNullable<Foe[K]>, a.x);
+    // What a hook is given is made only where there is one: most kinds have none of most of these.
+    const hook = foeOf(c.foes[uid])?.[k];
+    if (hook !== undefined) ask(hook as NonNullable<Foe[K]>, asked(es, c, uid)!.x);
   }
 }
 
