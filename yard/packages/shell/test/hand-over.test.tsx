@@ -11,6 +11,7 @@ import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
+import { drags } from "../src/ui/drag.ts";
 import { tips } from "../src/ui/Tip.tsx";
 
 /** The least of a store a hand asks for. */
@@ -37,6 +38,16 @@ it("lays what refuses a press on a shut place over the open table, which would p
   const [table, shut] = ['data-spot="stage"', 'data-refuses="fish"'];
   expect(html.indexOf(shut)).toBeGreaterThan(html.indexOf(table));
   expect(layer(shut)).toBe(layer(table));
+});
+
+// Regression (Pelagic, 2026-12-23): let go where nothing took it, a card was seen twice while it flew home.
+it("leaves a card's place faint until the card is home", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const faint = () => [...markup({ cards }).matchAll(/data-hand-card="(\d)"[^>]*style="([^"]*)"/g)].filter((m) => m[2]!.includes("opacity:0.35")).map((m) => m[1]);
+  const flying = vi.spyOn(drags, "getBack").mockReturnValue({ uid: 2, from: "hand", x: 0, y: 0, w: 156, h: 186, id: 1, refused: true, home: row } as unknown as ReturnType<typeof drags.getBack>);
+  const during = faint();
+  flying.mockRestore();
+  expect([during, faint()]).toEqual([["2"], []]);
 });
 
 // Regression (Mothlight, 2026-12-23): a tap on a card that could not be paid for said why, and the card itself was read nowhere.

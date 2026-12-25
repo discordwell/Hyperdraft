@@ -127,15 +127,15 @@ for (const level of ["off", "light"] as const)
     for (const f of fight) if (f.stage) expect(f.backdrop, `the backdrop at ${Math.round(f.t)} ms`).toBe(true);
     expect(fight[0]!.stage, "the stage from the fight's first frame").toBe(true);
 
-    // A figure's parts wait for it: first seen once it stands (or, at off, in the page's own drawing). They go with it from there on.
+    // A figure's parts wait for it: first seen once it stands (or, at off, in the page's own drawing), and not between two frames of one way, however few a slow machine draws. They go with it from there on.
     const seenOf = new Set<string>();
     for (const [i, f] of fight.entries())
       for (const p of f.parts) {
         if (seenOf.has(`${p.what} ${p.of}`)) continue;
         seenOf.add(`${p.what} ${p.of}`);
-        const now = f.probe?.figures.find((x) => x.id === p.of), was = fight[i - 1]?.probe?.figures.find((x) => x.id === p.of);
-        const stands = (now !== undefined && now.alpha > 0.9 && (was === undefined || Math.abs(now.x - was.x) < 2)) || f.underFigures.includes(p.of);
-        expect(stands, `${p.of}'s ${p.what} at ${Math.round(f.t)} ms, its figure ${now === undefined ? "not drawn" : `at x ${now.x}, alpha ${now.alpha.toFixed(2)}, from ${was?.x}`}`).toBe(true);
+        const [before, now, next] = [i - 1, i, i + 1].map((n) => fight[n]?.probe?.figures.find((x) => x.id === p.of));
+        const goes = now !== undefined && next !== undefined && Math.abs(next.x - now.x) >= 2 && (before === undefined || (next.x - now.x) * (now.x - before.x) > 0);
+        expect((now !== undefined && now.alpha > 0.9 && !goes) || f.underFigures.includes(p.of), `${p.of}'s ${p.what} at ${Math.round(f.t)} ms, its figure ${now === undefined ? "not drawn" : `at x ${before?.x}, ${now.x}, ${next?.x}, alpha ${now.alpha.toFixed(2)}`}`).toBe(true);
       }
 
     // No number reads 0 that is not 0 once still.

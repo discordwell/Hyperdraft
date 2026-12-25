@@ -16,6 +16,21 @@ const SAID = ["Somebody walks in.", "Nobody is at home.", "The door shuts."];
 
 const game: GameClient<TinyShape> = {
   ...tiny,
+  audio: {
+    sounds: {
+      tick: {
+        bus: "ui", variants: 1, ms: 60, level: 0,
+        draw: (ctx) => {
+          const tone = ctx.createOscillator();
+          tone.connect(ctx.destination);
+          tone.start(0);
+        },
+      },
+    },
+    beds: {},
+    bed: () => null,
+    touch: (what, on) => (what === "press" && on.kind === "control" ? { sound: "tick" } : null),
+  },
   art: { ...tiny.art, picture: (key) => (key.startsWith("panel/") ? addressOf(key.slice("panel/".length)) : null) },
   words: {
     ...tiny.words,

@@ -74,3 +74,10 @@ it("says on a foe's page what Hard changes of him, or that nothing but his healt
   expect(new Set(alone.filter((s) => s !== null))).toEqual(new Set(alone.includes("It is the same on Hard.") ? ["It is the same on Hard.", "On Hard only its health changes."] : ["On Hard only its health changes."]));
   expect(sameOnHard(delve, Object.values(delve.content.enemies).find((e) => sameOnHard(delve, e) !== null)!, [{ lines: ["On Hard: it wakes two."] }])).toBeNull();
 });
+
+// Skate, 2026-12-25: a fight's page gave what its room does on Regular alone, where a foe's gave both.
+it("says of a room that hits what it does on Hard", () => {
+  const rooms = caseFacts(noir).filter((c) => c.def.scene.pattern?.actions.some((a) => a.hardEffect !== undefined));
+  expect(rooms.length).toBeGreaterThan(0);
+  expect(rooms.filter((c) => !c.scene.behaviour!.sentences.some((s) => s[0] === "On Hard: ")).map((c) => c.def.name)).toEqual([]);
+});

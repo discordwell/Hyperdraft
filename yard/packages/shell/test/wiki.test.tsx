@@ -3,9 +3,13 @@
 // What the panel's box answers is search.test.ts.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import type { CardFace, GameShape, TutorialSeen, TutorialStep } from "../src/game.ts";
+import { BoxContext } from "../src/app/box.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import type { Store } from "../src/app/store.ts";
+import { boxFor } from "../src/layout/screens.ts";
 import { RulesText } from "../src/ui/card/Card.tsx";
 import { Words } from "../src/ui/Words.tsx";
 import { askFile, askModel, forgetAskFile, hostedPage, MOST_ASKED } from "../src/wiki/ask.ts";
@@ -15,6 +19,8 @@ import { openWhy, wiki } from "../src/wiki/store.ts";
 import { stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
+import type { Knot } from "./mounted.ts";
+import { mounted } from "./mounted.ts";
 
 /** Block, and a Grit whose word also stands in a thing's name. */
 const TERMS: GameTerms = {
@@ -120,6 +126,24 @@ describe("the panel of a game without the frame", () => {
     const m = (whole: boolean) => render(termed({ wiki: { page: () => ({ body: "Drawn by the game.", ...(whole ? { whole: true } : {}) }) } }), createElement(WikiBody, { tap: 44 }));
     for (const whole of [false, true]) expect([m(whole).includes("Drawn by the game."), m(whole).includes("data-wiki-questions")]).toEqual([true, !whole]);
   });
+});
+
+// Regression (a person on a phone, 2026-12-22): the phone's own keyboard stood over the answer, for the box had not let go of it.
+it.each([["lets go of the keys on a phone", "phone", false, false], ["lets go of them on a tablet", "desk", true, false], ["keeps them on a desk, where one types on", "desk", false, true]] as const)("the box a question was asked in %s", async (_, form, coarse, keeps) => {
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ v: 1, game: "tiny", title: "Tiny", build: "b", pages: termPages(TERMS) })));
+  vi.stubGlobal("matchMedia", () => ({ matches: coarse }));
+  onTestFinished(forgetAskFile);
+  const at = boxFor(form === "phone" ? { w: 844, h: 390 } : { w: 1440, h: 900 }, form);
+  if (!at.ok) throw new Error(at.reason);
+  wiki.open();
+  const page = await mounted(createElement(StoreContext.Provider, { value: termed() as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(WikiBody, { tap: 44 }))));
+  vi.stubGlobal("HTMLElement", Element);
+  await page.focus("data-wiki-question", "");
+  const box = document.activeElement as unknown as Knot;
+  await page.sent(box.up((k) => k.nodeName === "FORM")!);
+  const kept = document.activeElement === (box as unknown as Element);
+  await page.away();
+  expect([box.nodeName, kept]).toEqual(["INPUT", keeps]);
 });
 
 describe("the site's model", () => {

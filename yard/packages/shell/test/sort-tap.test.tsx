@@ -6,7 +6,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import { boxFor } from "../src/layout/screens.ts";
-import { SortPanel } from "../src/ui/Sort.tsx";
+import { SortPanel, sortLayout } from "../src/ui/Sort.tsx";
 import type { SortCardView } from "../src/ui/sort.ts";
 import { SORT } from "../src/ui/sort.ts";
 import { boxAt, testStore } from "./helpers.ts";
@@ -70,6 +70,18 @@ describe("a look sorted by taps", () => {
     await l.tap(3, 0);
     expect([l.order(), l.marks()]).toEqual(["scryPlace:3,7", 0]);
   });
+});
+
+// Regression (2026-12-24): from nine cards on, in the least window, the first of the row and the last stood off the page, out of reach.
+it("a look stands on the page with all of its cards, a finger's width each", () => {
+  for (const box of [boxAt(1024, 768), phoneBox(844, 390)])
+    for (const n of [9, 12, 18]) {
+      const l = sortLayout(box, n), each = Math.max(l.card.w, l.switchW), row = l.across * each + (l.across - 1) * l.gap, spare = (l.width - row) / 2;
+      expect(l.left + spare, `${n} cards`).toBeGreaterThanOrEqual(0);
+      expect(l.left + l.width - spare).toBeLessThanOrEqual(box.size.w);
+      expect(spare, "in their panel").toBeGreaterThan(0);
+      expect(each).toBeGreaterThanOrEqual(44);
+    }
 });
 
 describe("a look in two rows on a phone", () => {

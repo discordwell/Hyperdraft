@@ -141,7 +141,7 @@ export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<
  * where the game forks its opens (`MapRules.opens`) and the row's kind deals the act's cold opens, which holds one for
  * each of them, up to the widest row.
  */
-export function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: number): number {
+function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: number): number {
   if (rules.opens !== "fork" || row !== 0 || act === game.content.acts[0].act) return 1;
   const kind = spacingOf(rules, act).through[0];
   const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
@@ -495,7 +495,7 @@ const anyStop = (game: Game, run: RunState): boolean => economyValue(game, run, 
 export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, run.map.open === true || anyStop(game, run)));
 
 /** How the map's routes go: how many there are, the fewest forks and kind forks one meets. A route is a way from the start to the last fight. */
-export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
+function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const last = map.stops.reduce((a, b) => (b.row > a.row ? b : a));
   const memo = new Map<string, { routes: number; forks: number; kindForks: number }>();
@@ -1158,7 +1158,7 @@ export type MapView = {
  * What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card"; its stated
  * cards by name, one of which is taken: "a Cairn, a Drystone Wall or a Hone".
  */
-export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>): { readonly says: string; readonly pays: LeadPay } {
+function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>): { readonly says: string; readonly pays: LeadPay } {
   const relics = prize.relics ?? 0;
   const stated = (prize.cards ?? []).map((c) => article(cardDef(game.content, c).name));
   const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];

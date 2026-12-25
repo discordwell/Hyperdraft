@@ -137,6 +137,8 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
   let placing: Promise<void> | null = null, stood = (): void => {};
   /** The latest page asked for: an older one that is still waited for never comes. */
   let latest = 0;
+  /** Who hears that he leaves the story. */
+  const hear: (() => void)[] = [];
   Object.assign(early.stills, Object.fromEntries(data.pictures.map(({ still: copy }, n) => [addressOf(n), copy])));
 
   /** The box for this window, and how wide the window is that its page reaches to, in the box's px. */
@@ -320,6 +322,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
     stood();
     [turning, waits, goes, kept] = [null, false, true, null];
     lent.leaves();
+    hear.splice(0).forEach((on) => on());
     lent.keeps(by);
   };
   /** A press on this control of the page, or on the page itself (null), which goes on as CONTINUE does. */
@@ -356,6 +359,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
         latest++;
         stood();
         [turning, waits] = [null, false];
+        hear.splice(0).forEach((on) => on());
         return;
       }
       if (latest === 0) document.head.insertAdjacentHTML("beforeend", data.sheets.replace(/yard-file:/g, new URL(".", file).href));
@@ -366,6 +370,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
     },
     left: () => (at < 0 ? null : { hard, at, goes, kept, turned: turned === null ? null : { by: turned, drawn: drawnAt } }),
     turning: () => turning,
+    leaves: () => new Promise<void>((on) => hear.push(on)),
     placing: () => placing,
   };
 }

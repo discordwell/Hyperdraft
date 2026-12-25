@@ -3,14 +3,16 @@
 // and under the wiki it played on; either way the blows and the health they took were never seen.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { PageStands } from "../src/app/App.tsx";
-import { StoreContext } from "../src/app/context.tsx";
+import { App, PageStands } from "../src/app/App.tsx";
+import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import { SETTINGS_DRAWER, Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
+import { underWay } from "../src/ui/taken-away.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
+import { testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
 beforeEach(() => {
@@ -39,4 +41,17 @@ it.each(["map", SETTINGS_DRAWER, "the wiki"])("the foes' turn waits under %s, an
   await passes(20_000);
   expect(told).toBeGreaterThan(0);
   expect(store.getSnapshot().shell.busy).toBe(false);
+});
+
+// Regression (a player, 2026-12-23): a card dragged as the last foe fell was still in the air over the reward, and could be dropped there.
+it("what is carried is put down as its page goes", async () => {
+  const { store } = testStore({}), lost = vi.fn();
+  store.newRun("regular", { seed: 1, mode: "fixture" });
+  for (const none of ["Image", "MutationObserver"]) vi.stubGlobal(none, class { observe() {} disconnect() {} });
+  const page = await mounted(<StoreContext.Provider value={store as unknown as Store<GameShape>}><PartsContext.Provider value={{ Stage: () => null } as never}><App /></PartsContext.Provider></StoreContext.Provider>, { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), location: { search: "" } });
+  underWay.add(lost);
+  expect(lost).not.toHaveBeenCalled();
+  await page.after(() => store.toTitle());
+  underWay.delete(lost);
+  expect(lost).toHaveBeenCalledOnce();
 });

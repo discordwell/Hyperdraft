@@ -20,6 +20,7 @@ import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 import type { Take } from "./takes.ts";
 import { Takes } from "./takes.ts";
 import { sparing } from "../ui/spare.ts";
+import { playThroughRinger } from "./ringer.ts";
 import { spread } from "./spread.ts";
 
 /** A bed drawn in the page. */
@@ -87,25 +88,12 @@ export const roundOf = (drawn: AudioBuffer, seconds: number): number => Math.min
 /** A file's media type by its extension, for `canPlayType`. */
 const TYPES: Readonly<Record<string, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"', mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav" };
 
-/**
- * Sound plays as the page's media, not as a ringtone: on iOS (Safari's `navigator.audioSession`, 16.4 and later) the
- * ringer switch then does not mute the game, its beds included (they play through the context). Elsewhere a no-op.
- */
-function playThroughRinger(): void {
-  const session = (globalThis.navigator as { audioSession?: { type: string } | null } | undefined)?.audioSession;
-  if (session === undefined || session === null) return;
-  try {
-    session.type = "playback";
-  } catch {
-    // A browser that names the session and refuses the type plays as it did.
-  }
-}
-
-export function browserWorld(): AudioWorld {
+/** `left`: the context the page before the script was heard by, if it was (app/early-sound.ts): he pressed for it, and a second one would stand the page still again. */
+export function browserWorld(left: () => AudioContext | null = () => null): AudioWorld {
   return {
     context: () => {
       playThroughRinger();
-      return new AudioContext({ latencyHint: "interactive" });
+      return left() ?? new AudioContext({ latencyHint: "interactive" });
     },
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",

@@ -105,7 +105,7 @@ const thingInSight = (): (Point & { readonly id: string }) | null => {
 test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
   const file = await page.request.get("wiki/ask.json");
   test.skip(!file.ok(), "no wiki file stands beside the page");
-  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 50_000 });
+  const reads = page.waitForResponse((r) => /\/wiki\/(ask|entries)\.json$/.test(new URL(r.url()).pathname), { timeout: 50_000 });
   await opened(page);
   const thing = await fightWhere(page, thingInSight).catch(() => null);
   await reads;

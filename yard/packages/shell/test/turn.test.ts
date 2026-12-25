@@ -529,17 +529,18 @@ describe("the page that stood before the script", () => {
     expect(t.clock.stands).toBe(0);
   });
 
-  it("holds what the page under it begins to move at its first instant, and nothing of its own", async () => {
+  // Regression (filmed on a slow line, 2026-12-25): the script came just as the story's next page did, and the page before that stood still over it for five seconds.
+  it("holds what the page under it begins to move at its first instant, and nothing of its own, nor of a page of its own that gives way to it", async () => {
     for (const none of [false, true]) {
       const t = turning({}, { none }), { its, over } = stood();
-      const [hers, own] = [move({}), move(its)];
+      const [hers, own, last] = [move({}), move(its), move({ closest: () => ({}) })];
       t.line.lacks = { files: ["assets/road.webp"], made: false };
       t.atOnce.first(() => {
-        t.moves.push(hers, own);
+        t.moves.push(hers, own, last);
         t.atOnce(() => t.store.openNewRun());
       }, over);
       await t.pass(100);
-      expect([hers.playState, own.playState]).toEqual(["paused", "running"]);
+      expect([hers.playState, own.playState, last.playState]).toEqual(["paused", "running", "running"]);
       t.line.lacks = LACKS_NOTHING;
       await t.pass(48);
       if (!none) await t.change();
