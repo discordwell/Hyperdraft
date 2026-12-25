@@ -49,7 +49,7 @@ export function pieceIs(kind: Kind, aspect: number, aside: number): PieceIs {
  */
 export const overHer = (aspect: number): number => (aspect < 3 ? 0.283 : 0.33 - 0.022 * Math.max(0, aspect - 3.9));
 /** How wide a piece is, as a share of the stage's height. */
-const WIDE = 0.33;
+export const WIDE = 0.33;
 /**
  * How large they hang there, on a stage `aspect` times as wide as it is high: so that all four at once hang side by side.
  * Regression (2026-12-24): three of them over her were one dark heap at the page's edge, behind the sign.
