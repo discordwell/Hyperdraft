@@ -230,9 +230,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_cash", scene: "a3-cash", kind: "fight", things: ["lizard", "lizard", "scrap"], hitFirst: 1, hardDoor: ["scrap"], people: [RUTH_BEHIND] },
   // It's Been Raining, two doors in two turns: the alligators break together, and the puddle runs in with tomorrow's first card.
   { key: "a3_raining", scene: "a3-raining", kind: "odd", things: ["gator", "squonk", "gator"], hitFirst: 1, people: [RUTH_BEHIND] },
-  // Who got out (2026-12-25), as act one's. Nobody is at their doors on Hard.
+  // Who got out (2026-12-25), as act one's. SCP-173, the same in every act, has one more to look away for at its door on Hard; nobody is at the others'.
   // Not Where I Left It, whom to look at: what flies takes half of his bars, and it moves while he sees to that.
-  { key: "a3_out_173", scene: "a3-out-173", kind: "out", of: "room_173", things: ["scrap", "scp_173", "scrap"], waits: [0, 0, 1], people: [RUTH_BEHIND] },
+  { key: "a3_out_173", scene: "a3-out-173", kind: "out", of: "room_173", things: ["scrap", "scp_173", "scrap"], waits: [0, 0, 1], hardDoor: ["scrap"], people: [RUTH_BEHIND] },
   // No Photographs, the shield first and quietly: it can't run in before he does, and whatever frightens it too soon is extra push.
   { key: "a3_out_096", scene: "a3-out-096", kind: "out", of: "room_096", things: ["hands", "scp_096"], people: [RUTH_BEHIND] },
   // Jumble Sale, the family at once, and the house that eats the bars for it last.
