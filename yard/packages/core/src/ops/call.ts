@@ -10,9 +10,9 @@ import { clauses } from "../text/render.ts";
 
 /** Of a card that calls the last wave in once more: in a fight, how many are left to call and whether it is that last one's second time. */
 function againText(es: EncSim | undefined): string {
-  if (es === undefined) return "the next wave comes in now. With none left, the last one comes once more, once a case";
+  if (es === undefined) return "the next wave comes in now. With none left, the last one comes back, once a case";
   const left = wavesToCall(es);
-  return left > 1 ? `the next of ${left} waves comes in now` : left === 1 ? "the last wave comes in now" : calledWaves(es, { waves: 1, again: true }).length > 0 ? "the last wave comes in once more" : "the next wave comes in now";
+  return left > 1 ? `the next of ${left} waves comes in now` : left === 1 ? "the last wave comes in now" : calledWaves(es, { waves: 1, again: true }).length > 0 ? "the last wave comes back now" : "the next wave comes in now";
 }
 
 export const call: OpModule<"call"> = {
