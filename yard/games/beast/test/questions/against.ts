@@ -543,11 +543,11 @@ export const PROOFS: Proofs = {
   },
   "out-past-the-bars": {
     says: "fact",
-    shows: "It alone behind bars enough, a gorilla loose: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. Of the things of the first two acts that ask this in every room, it is the only one.",
+    shows: "It alone behind bars enough, another one loose: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
     run: () => {
       let s = room("pair", ["surprise"], 300);
       const [one, other] = inFight(s).enemies.map((e) => e.uid);
-      const doors = [one!, one!, one!].map((uid) => {
+      const doors = [other!, other!, one!, one!, one!].map((uid) => {
         s = press(edit(s, (es, cage) => {
           putIn(es, cage, uid);
           cage.bars = 20;
@@ -556,7 +556,7 @@ export const PROOFS: Proofs = {
         const e = inFight(s).enemies.find((x) => x.uid === uid);
         return { loose: e === undefined ? null : e.maxHp - e.hp, bars: cageOf(s).bars, cells: cageOf(s).cells.length };
       });
-      expect(doors).toEqual([...Array.from({ length: 2 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
+      expect(doors).toEqual([...Array.from({ length: 4 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
       expect(inFight(s).enemies.map((e) => e.uid)).toEqual([other]);
       // Both in at once, and both stay in.
       expect(cageOf(press(allIn(room("laundry", ["surprise"])))).cells.length).toBe(1);

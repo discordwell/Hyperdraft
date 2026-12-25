@@ -351,7 +351,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["balloons", "hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
+      const EYELESS = ["balloons", "goat", "hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {

@@ -242,9 +242,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Underpass Closed, bars that are up already: he rots them, and the statue smashes the new ones.
   { key: "a3_out_106", scene: "a3-out-106", kind: "out", of: "a2_rot", things: ["scp_106", "goat"], waits: [0, 1], people: [RUTH_BEHIND] },
   // Low Battery, how many cards: every fourth is worth three to it, and in the cage each costs a bar for a house.
-  { key: "a3_out_079", scene: "a3-out-079", kind: "out", of: "a3_machine_room", things: ["hut", "scp_079", "hut"], waits: [0, 0, 2], people: [RUTH_BEHIND] },
+  { key: "a3_out_079", scene: "a3-out-079", kind: "out", of: "a3_machine_room", things: ["hut", "scp_079", "hut"], waits: [1, 0, 2], people: [RUTH_BEHIND] },
   // Dress Rehearsal, one of them a turn: it falls off whoever runs in, and each of them shuts the door behind him.
-  { key: "a3_out_035", scene: "a3-out-035", kind: "out", of: "a3_mask", things: ["guard", "scp_035", "guard"], waits: [0, 0, 2], people: [RUTH_BEHIND] },
+  { key: "a3_out_035", scene: "a3-out-035", kind: "out", of: "a3_mask", things: ["guard", "scp_035", "guard"], waits: [1, 0, 2], people: [RUTH_BEHIND] },
   // Walkies, not too much at once: the dogs add to every card he aims at it, and past so much in a turn it grows back.
   { key: "a3_out_682", scene: "a3-out-682", kind: "out", of: "a3_reptile", things: ["corgi", "scp_682", "corgi"], waits: [0, 0, 2], people: [RUTH_BEHIND] },
 

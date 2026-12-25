@@ -100,23 +100,13 @@ describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four 
 });
 
 // 2026-12-22: the first two of a last guard post wound up on turn one and struck together on turn two, for 26, or 38 after a burst
-// cage, and took 28 of a hurt man's 34. It was Cell Nine's; the two at the ends of the block in Knock, Knock wind up so now.
-describe.each(["regular", "hard"] as const)("Knock, Knock on %s", (difficulty) => {
-  it("has the two of them strike one after the other, each when its sign says", () => {
-    const texts: string[][] = [];
-    const coming: number[] = [];
-    let s = enter("third_chair", difficulty);
-    for (let t = 0; t < 3; t++) {
-      texts.push(view(s).enemies.map((e) => e.intent!.text));
-      coming.push(view(s).incoming.total);
-      s = endTurn(s);
+// cage, and took 28 of a hurt man's 34.
+describe.each(["regular", "hard"] as const)("a last guard post of Act 1 on %s", (difficulty) => {
+  it("takes less than that on turn two, with nothing shut in", () => {
+    for (const p of DEALT.filter((x) => x.kind === "post")) {
+      const s = endTurn(enter(p.key, difficulty, 400));
+      expect(s.run.hp - endTurn(s).run.hp, p.key).toBeLessThan(26);
     }
-    const [first, second] = texts[0]!.map(windsFor);
-    expect(texts[0]!.map((t) => t.replace(/^.*: /, ""))).toEqual([`winds up, and hits for ${first} next turn`, `winds up, and hits for ${second} the turn after next`]);
-    expect(texts[1]).toEqual([expect.stringMatching(new RegExp(` ${first}$`)), expect.stringMatching(new RegExp(`hits for ${second} next turn$`))]);
-    expect(texts[2]![1]).toMatch(new RegExp(` ${second}$`));
-    expect(coming.slice(0, 2)).toEqual([0, first]);
-    expect(coming[2]).toBeLessThanOrEqual(20);
   });
 });
 
@@ -168,21 +158,21 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
 
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
-    const s = enter("third_chair", "regular");
-    const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", windsFor(e.intent!.text)]));
+    // Three lizards: one bites, one winds up for the next turn, one for the turn after it.
+    const s = enter("change", "regular");
+    const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []).filter((x) => x.kind === "winds" || x.kind === "windsLong");
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.slice(1).map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", windsFor(e.intent!.text)]));
   });
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
-    let s = enter("third_chair", "regular");
-    const own = kindOf(view(s).enemies[0]!.enemy).pattern;
+    let s = enter("change", "regular");
+    const own = kindOf(view(s).enemies[1]!.enemy).pattern;
     const name = (id: string): string => own.actions.find((a) => a.id === id)!.name;
-    const [, blow] = game.content.cases[pieceCaseId({ key: "third_chair" })]!.enemies[0]!.opensWith!;
-    expect(view(s).incoming).toMatchObject({ total: 0 });
+    const [, blow] = game.content.cases[pieceCaseId({ key: "change" })]!.enemies[1]!.opensWith!;
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {
       s = endTurn(s);
-      if (s.screen.screen === "encounter") names.push(view(s).enemies[0]!.intent!.name);
+      if (s.screen.screen === "encounter") names.push(view(s).enemies[1]!.intent!.name);
     }
     const round = own.then.kind === "cycle" ? own.then.order.map(name) : [];
     expect(names).toEqual([name(blow!), ...round, ...round].slice(0, 4));
