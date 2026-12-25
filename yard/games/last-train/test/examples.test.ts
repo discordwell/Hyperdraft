@@ -1,6 +1,5 @@
-// Every example the pack exports (examples/), played through the real `step` by core's `runExample`, each titled with
-// the rules of bible/rules.json it plays and the promises it shows. A rule's example failing here is that rule broken
-// as the game plays it. test/rules-file.test.ts holds that each rule and each promise has its examples.
+// The rules as they are played: every example of the pack through the real step, titled with the rules of bible/rules.json
+// it plays and the promises it shows. One that fails is that rule broken.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -9,7 +8,6 @@ import { runExample } from "../../../packages/core/src/index.ts";
 import { RULES_FILE } from "../bible/sync-rules.ts";
 import { examples, game } from "../content/index.ts";
 
-// Its shape is test/rules-file.test.ts's to hold.
 const file = JSON.parse(readFileSync(RULES_FILE, "utf8")) as RulesFile;
 
 /** "<id>: <title>; <rules>; promises <n, ...>", from the file. */

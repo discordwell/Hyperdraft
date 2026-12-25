@@ -704,10 +704,6 @@ export const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", 
  * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
-export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "reply", "replied", "works", "worked", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "leaps", "again", "hire", "noHand"] as const;
-/** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
-export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 

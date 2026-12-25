@@ -6,13 +6,14 @@
 import { expect } from "vitest";
 import type { Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../../packages/core/src/index.ts";
+import { flat } from "../../../../packages/sim/src/index.ts";
 import type { Falls, Gone, PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
 import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import type { AshState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { trainOf } from "../../players/record.ts";
 
-export const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+export { flat };
 export const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 const ashOf = (s: GameState): AshState | null => (encOf(s)?.mech?.[ASH] ?? null) as unknown as AshState | null;
 

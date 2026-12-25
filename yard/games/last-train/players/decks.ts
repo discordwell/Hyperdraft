@@ -59,7 +59,6 @@ export const DECKS = {
 } as const satisfies Readonly<Record<string, readonly CardKey[]>>;
 
 export type DeckName = keyof typeof DECKS;
-export const DECK_NAMES = Object.keys(DECKS) as DeckName[];
 
 /** The deck's cards at the starter's tier. */
 export const deckFor = (name: DeckName): readonly CardKey[] => DECKS[name];

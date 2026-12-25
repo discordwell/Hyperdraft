@@ -34,7 +34,7 @@ import { isBack } from "./lays.ts";
 import { closeUp, emptyPlaces } from "./places.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
 
-export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
+const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
 
 /** A fight's train as it starts: no car, no Heat, no Drag, the tallies fresh; the run's own cows in the cab. */
 export function freshTrain(flatcars: number, cows = 0): TrainState {

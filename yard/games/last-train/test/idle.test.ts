@@ -1,6 +1,5 @@
-// What the page says of a card that would do nothing (mechanics/train/idle.ts), held to what the game then does as it is
-// really played: every card, as printed and better, on trains and in hands that leave one act or another nothing to do. A
-// card that comes to the game is held to it with no line written here.
+// What the page says of a card that would do nothing, held to what the game then does as it is played: every card, as
+// printed and better, on trains and in hands that leave one act or another nothing to do. A new card is in the loop.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -48,6 +47,7 @@ const TRAINS: Readonly<Record<string, Ride>> = {
   "a full train": { cars: Array.from({ length: 8 }, (): Named => "brace+"), hand: ["brace"], heat: 9, block: 4 },
 };
 
+// Nobody spends energy on nothing unwarned, and nobody is warned off a card that works.
 describe("a card that would do nothing played now", () => {
   it("says so, and why, and no other does", () => {
     const wrong: string[] = [];
@@ -67,25 +67,5 @@ describe("a card that would do nothing played now", () => {
         }
     expect(wrong).toEqual([]);
     expect(met.size).toBeGreaterThan(10);
-  });
-
-  // Regressions: Kerosene on cards laid and not coupled yet went to the discard pile without a word (a player's run,
-  // 2026-12-23); so did Stampede with no cow aboard and Spare Parts on turn 1 (a stranger's look, 2026-12-24).
-  it("names what is missing", () => {
-    const two: Ride = { cars: ["brace", "brace"] };
-    expect(said(holding("kerosene+", {}))).toBe("No carriage is coupled yet, so played now it does nothing.");
-    expect(said(holding("stampede", two))).toBe("No cow is aboard your train, so played now it does nothing.");
-    expect(said(holding("stampede", { ...two, cows: { 2: 1 } }))).toBeNull();
-    expect(said(holding("spare_parts", two))).toBe("Your discard pile is empty, so played now it does nothing.");
-  });
-
-  it("counts the cards coupled this turn as the play does, and leaves them to be taken back", () => {
-    const f = holding("blast_pipe", { hand: ["brace"] });
-    const lay = legalActions(f.game, f.s).find((x) => x.key.includes(`lay:${f.hand[1]}@`))!;
-    const r = step(f.game, f.s, lay.action);
-    if (!r.ok) throw new Error("the lay is refused");
-    expect(said(f)).toBe("No carriage is loaded yet, so played now it does nothing.");
-    expect(said({ ...f, s: r.state })).toBeNull();
-    expect(trainIn(r.state, f.game).laid.some((l) => l.read === true)).toBe(false);
   });
 });

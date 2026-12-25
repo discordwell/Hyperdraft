@@ -27,8 +27,6 @@ export { BUILDS, CARDS, CARD_KEYS, buildOf } from "./cards/index.ts";
 
 /** The starter's two kinds (LN77). */
 export const STARTER_KEYS = ["headbutt", "brace"] as const satisfies readonly CardKey[];
-/** The owner's eight (LN216, LN217): their Couple sides are his words. */
-export const OWNER_KEYS = ["coal_shovel", "steam_hammer", "salvage_crew", "double_shift", "dead_mans_switch", "runaway_boiler", "dining_car", "coupling_rod"] as const satisfies readonly CardKey[];
 
 /** A card kind's id in the content. */
 export const card = (key: CardKey): CardId => cardId(key);

@@ -58,7 +58,7 @@ function fail(why: string): never {
 }
 
 /** bible/forks.json read at the boundary: T5's own reading (each fork's id, measure and direction), then each fork's arms. */
-export function readForks(raw: unknown): readonly ForkDef[] {
+function readForks(raw: unknown): readonly ForkDef[] {
   const { forks } = forksJob(raw, "bible/forks.json");
   const list = (raw as { forks: unknown[] }).forks;
   return forks.map((f, i) => {
@@ -97,7 +97,7 @@ export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name
 }
 
 /** The arm's game: the pack (or `base`) with the arm's sets. */
-export const armGame = (fork: ForkDef, arm: Arm, base: Game): Game => applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
+const armGame = (fork: ForkDef, arm: Arm, base: Game): Game => applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
 
 /** The probe pack, loaded when a chunk plays: the forks file, its arms and its populations are read without it. */
 export const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
@@ -123,7 +123,7 @@ export function botFor(game: Game, player: PlayerName, draft: DraftSpec | null):
 }
 
 /** The lift table the selective drafter reads: `--lift`, else the run folder's beside the job's chunks (`<runs>/<game>/jobs/...` to `<runs>/<game>/lab/lift.json`). */
-export function liftTableFor(out: string | undefined, lift: string | undefined): string | null {
+function liftTableFor(out: string | undefined, lift: string | undefined): string | null {
   if (lift !== undefined) return existsSync(lift) ? resolve(lift) : fail(`--lift ${lift} does not exist`);
   if (out === undefined) return null;
   const parts = resolve(out).split(sep);
@@ -148,15 +148,15 @@ export type Unit =
 export type Played = RunRecord | FightRecord | DummyRecord | PaybackRecord;
 
 /** The routes measure's fights (`pnpm discover:routes`): every boss and every hard fight. */
-export const ROUTES_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal");
+const ROUTES_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal");
 /** The nine plain fights of the chart, three an act, one of each trouble mark. */
 export const PLAIN_FIGHTS: readonly FightKey[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].tier === "normal");
 /** Payback's fights: Act 1's plain fights, one of each mark, in the routes measure's shape. */
-export const PAYBACK_FIGHTS: readonly FightKey[] = PLAIN_FIGHTS.filter((k) => FIGHTS[k].act === 1);
+const PAYBACK_FIGHTS: readonly FightKey[] = PLAIN_FIGHTS.filter((k) => FIGHTS[k].act === 1);
 /** Turns a payback read follows the card from the turn it is coupled or played (modes.mjs `payback`). */
 export const PAYBACK_TURNS = 8;
 /** The chunk's seeds LN280's four numbers' own reads (payback, every flatcar against half) are played on. */
-export const FOUR_SEEDS = 8;
+const FOUR_SEEDS = 8;
 
 const runs = (seeds: readonly number[], tag: string, plan: PlanName, loadouts: readonly (readonly FittingKey[])[] = [[]], player: PlayerName = "reference"): Unit[] =>
   seeds.flatMap((seed) => loadouts.map((loadout): Unit => ({ kind: "run", tag, plan, loadout, player, seed })));
@@ -169,7 +169,7 @@ const dummies = (seeds: readonly number[], deck: DeckName, tag: string, hand: (s
   seeds.flatMap((seed) => ROUTES_FIGHTS.flatMap((f) => players.map((player): Unit => ({ kind: "dummy", tag, deck, hand: hand(seed), player, fight: f, seed }))));
 
 /** LN280's four numbers' own reads: each example card coupled and played, and each act's reference deck at its hard fights and boss on every flatcar and on half. */
-export function fourUnits(seeds: readonly number[]): Unit[] {
+function fourUnits(seeds: readonly number[]): Unit[] {
   const first = seeds.slice(0, FOUR_SEEDS);
   const payback = first.flatMap((seed, i) => PAYBACK_CARDS.flatMap((card) => (["couple", "play"] as const).map((arm): Unit => ({ kind: "payback", card, arm, fight: PAYBACK_FIGHTS[i % PAYBACK_FIGHTS.length]!, seed }))));
   const spread = ([1, 2, 3] as const).flatMap((act) => {
@@ -200,7 +200,7 @@ const ladders = (arm: string): Readonly<Record<string, readonly [DeckName, DeckN
   arm === "with-payoff" ? { salvage_crew: ["plain-stop", "crew-1-stop", "crew-2-stop"], mail_car: ["plain-stop", "mail-1-stop", "mail-2-stop"] } : { salvage_crew: ["plain", "crew-1", "crew-2"], mail_car: ["plain", "mail-1", "mail-2"] };
 
 /** Each fork's population and measure, as forks.json words them. */
-export const POPULATIONS: Readonly<Record<string, Population>> = {
+const POPULATIONS: Readonly<Record<string, Population>> = {
   "first-fire": {
     about: "the starter, and the starter with three random cards that are no payoff (one hand a seed), each on every boss and hard fight in the routes measure's shape; whole runs of Act 1",
     units: (_arm, seeds, filler) => [...dummies(seeds, "starter", "starter"), ...dummies(seeds, "starter", "hand", filler), ...runs(seeds, "run", "act1")],
@@ -266,7 +266,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
 // ---- playing the units ------------------------------------------------------------------------------------------------
 
 /** A fight's run seed: the pool's seed, the case and the deck's size; never the arm or the player. */
-export const fightSeed = (seed: number, fightKey: string, deck: DeckName): number => mix(seed, mixString(fightKey), mixString(pairOf(deck)));
+const fightSeed = (seed: number, fightKey: string, deck: DeckName): number => mix(seed, mixString(fightKey), mixString(pairOf(deck)));
 
 /** The seats a thread plays from: a player on the arm's game, or on it in the routes measure's shape; each made when first asked for. */
 export class Seats {
@@ -296,7 +296,7 @@ const deckEntries = (cards: readonly CardKey[], tier: number) => cards.map((c) =
 const starterTierOf = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
 /** Plays one unit. */
-export function playUnit(seats: Seats, u: Unit): Played {
+function playUnit(seats: Seats, u: Unit): Played {
   switch (u.kind) {
     case "run": {
       const seat = seats.seat(u.player, false);

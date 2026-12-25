@@ -40,11 +40,8 @@ import { enemyOpApply } from "./foes.ts";
 import { emptyPlaces, takeAway } from "./places.ts";
 import { ctxOf, portOf } from "./port.ts";
 
-/** The core mechanics the train's counts belong to, by the names its counts give them (12.4). */
-export const CORE_MECHANICS = ["the boiler", "the train"] as const;
-
 /** The ids of the counts the train declares, in the order 12.4 and LN286 list them. */
-export const TRAIN_COUNT_IDS = ["heat", "drag", "free", "repeats", "drawn", "hook", "built"] as const;
+const TRAIN_COUNT_IDS = ["heat", "drag", "free", "repeats", "drawn", "hook", "built"] as const;
 export type TrainCountId = (typeof TRAIN_COUNT_IDS)[number];
 
 const whole = (n: number): number => Math.max(0, Math.round(n));
@@ -57,14 +54,14 @@ const coupled = (s: TrainState): number[] =>
     .sort((a, b) => a - b);
 
 /** The train's free flatcars: none coupled on it, and none laid on it this turn. */
-export const freeFlatcars = (s: TrainState): number => Math.max(0, emptyPlaces(s).length - s.laid.length);
+const freeFlatcars = (s: TrainState): number => Math.max(0, emptyPlaces(s).length - s.laid.length);
 
 /**
  * Free flatcars set to n: more are added behind the last, as a Pick-up adds them; fewer takes the free ones from the back
  * first, each car behind a flatcar taken moving up one, in order, with everything keyed by its flatcar (what is kept by a
  * car's card stays with it).
  */
-export function setFree(s: TrainState, n: number): void {
+function setFree(s: TrainState, n: number): void {
   const want = whole(n);
   const free = freeFlatcars(s);
   if (want >= free) {
