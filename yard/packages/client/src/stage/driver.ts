@@ -3,7 +3,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { Clock } from "../shared/timeline/clock.ts";
-import type { Delivered } from "../shared/timeline/cue.ts";
+import type { Cue, Delivered } from "../shared/timeline/cue.ts";
 import { runBlockCue, runEventCue, runMarkCue } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
@@ -16,6 +16,9 @@ import type { StageScene } from "./scene.ts";
 
 /** Blows closer than this, in ms at Normal, are one moment: he cannot strike two men in it. */
 const ONE_MOMENT = 90;
+
+/** Whether a blow is an enemy's own on another of its row. */
+const onItsOwn = (c: Cue): boolean => c.t === "event" && c.event.e === "hit" && c.event.target.unit === "enemy" && c.blow?.by === "actor" && c.event.target.uid !== c.actor;
 
 export class StageDriver {
   readonly director: Director;
@@ -83,7 +86,7 @@ export class StageDriver {
   private firstBlow(d: Delivered, block: "enemyAct" | "play"): { readonly t: number; readonly on: number | null; readonly points: number } | null {
     for (const c of this.timeline.pending()) {
       if (c.cue.t === "block" && c.cue.block === block && c.cue.edge === "end") return null;
-      if (c.cue.t === "event" && c.cue.event.e === "hit") {
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && (c.cue.event.target.unit === "player" || block === "play" || onItsOwn(c.cue))) {
         const target = c.cue.event.target;
         return { t: this.time.of({ ...c, snap: false, replay: d.replay }).t, on: target.unit === "enemy" ? target.uid : null, points: c.cue.event.amount };
       }
@@ -127,12 +130,12 @@ export class StageDriver {
     return n;
   }
 
-  /** How many of the enemy act now starting's hits strike Augie as an attack: what the act does, its intent shown or not. */
+  /** How many of the enemy act now starting's hits strike Augie as an attack, or one of its own row: what the act does, its intent shown or not. */
   private actHits(): number {
     let n = 0;
     for (const c of this.timeline.pending()) {
       if (c.cue.t === "block" && c.cue.block === "enemyAct" && c.cue.edge === "end") break;
-      if (c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.event.attack && c.cue.event.target.unit === "player") n++;
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && (c.cue.event.target.unit === "player" ? c.cue.event.attack : onItsOwn(c.cue))) n++;
     }
     return n;
   }

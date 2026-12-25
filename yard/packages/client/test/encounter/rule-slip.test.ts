@@ -436,6 +436,26 @@ it("the press that takes the opening's black page away leaves the odd rule out; 
   expect(out()).toBe(false);
 });
 
+// Regression (somebody who had won, 2026-12-25): what else there is to know of a rule was said only at the sign the slip folds
+// into, so whoever read the large words before his first card played that turn without it.
+it("out, the odd rule's slip says to whoever points at it what its large words leave out, in every case", async () => {
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("KeyboardEvent", class {});
+  const said: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, { hard: true }));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
+    const more = (m.enc.mech?.["case"] as CaseView | undefined)?.says?.more;
+    if (more === undefined) continue;
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(UnderFile, { m, tabs: false, fit: 1, reduced: true })));
+    expect(page.of("span").find((x) => x["class"] === "enc-says")?.["data-tip-line"], id).toBe(more);
+    said.push(id);
+  }
+  expect(said).toContain("visiting_hours");
+});
+
 // Regression (a stranger with a phone, 2026-12-24): whoever begins a run as Dot tells it learned in the fourth turn that a
 // beaten man gets up. What is different with the cards in one's hand is said in the run's first fight, before its own odd rule.
 it("a run somebody else tells says first what is different with the cards, and the case's own rule after it, one at a time", async () => {

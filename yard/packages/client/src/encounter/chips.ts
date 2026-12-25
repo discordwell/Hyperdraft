@@ -131,8 +131,9 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
   if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
-  for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
-  return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  const gone = p.byThen.filter((b) => b.stacks === 0).map((b) => `${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}`);
+  if (gone.length === 0) return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  return `These numbers ${out.length === 0 ? "" : `count ${and(out)}, and `}leave out ${and(gone)}, gone by then.`;
 }
 
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
@@ -527,8 +528,15 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts. */
-export const justInTip = (first: boolean): TipWords => (first ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." } : words("justIn"));
+/**
+ * Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts;
+ * `comes`, of one the end of this turn brings, who is not here yet. Regression (somebody who had won, 2026-12-25, Down
+ * Number Nine): "It came in during your turn" stood over an empty place on turn 1, and he took the blow behind it for Nell's.
+ */
+export const justInTip = (when: "first" | "comes" | "in"): TipWords =>
+  when === "first" ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." }
+  : when === "comes" ? { ...words("justIn"), title: "Comes in as this turn ends", line: "It does nothing this turn. What it does next turn stands behind this, small." }
+  : words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {

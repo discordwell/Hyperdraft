@@ -228,3 +228,41 @@ describe("his own blows", () => {
     expect(held).toBe("cue");
   });
 });
+
+// Regression (2026-12-25): strikers and special policemen went for each other by a leap in one picture, and those whose man
+// stood behind them struck at the air before them, with their back to him.
+describe("a blow of theirs on one of their own row", () => {
+  it("is struck by one who has run to him and has turned to him", () => {
+    const m = fight("both_sides_of_the_street", {}, (enc) => {
+      for (const e of enc.enemies) e.hp = e.maxHp = 200;
+    });
+    const d = m.driver()!.director;
+    endTurnEmpty(m);
+    m.settle();
+    m.run(600);
+    // On the second turn they have picked their men.
+    const ways = new Map<number, number[]>();
+    let seen = m.cues.length, struck = 0;
+    endTurnEmpty(m);
+    for (let i = 0; i < 2000 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      for (const r of d.rigs.values()) if (typeof r.who === "number") ways.set(r.who, [...(ways.get(r.who) ?? []), m.look(r.who, m.now())?.x ?? 0]);
+      for (; seen < m.cues.length; seen++) {
+        const { cue } = m.cues[seen]!.d;
+        if (cue.t !== "event" || cue.event.e !== "hit" || cue.event.target.unit !== "enemy" || cue.blow?.by !== "actor" || typeof cue.actor !== "number") continue;
+        struck++;
+        const [by, on] = [cue.actor, cue.event.target.uid];
+        const [a, v] = [m.look(by, m.now())!, m.look(on, m.now())!];
+        const side = d.rigs.get(by)!.side * (a.mirrored === true ? -1 : 1);
+        expect([by, on, Math.sign(v.x - a.x)]).toEqual([by, on, side]);
+        expect(Math.abs(v.x - a.x)).toBeLessThan(d.rigs.get(on)!.height);
+        const way = ways.get(by)!;
+        const from = way[0]!;
+        const under = way.filter((x) => Math.abs(x - from) > 0.15 * Math.abs(a.x - from) && Math.abs(x - from) < 0.85 * Math.abs(a.x - from) && Math.sign(x - from) === Math.sign(a.x - from));
+        expect([by, on, under.length > 2]).toEqual([by, on, true]);
+        ways.set(by, []);
+      }
+    }
+    expect(struck).toBeGreaterThan(1);
+  });
+});
