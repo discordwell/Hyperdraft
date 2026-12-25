@@ -23,6 +23,7 @@ import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
 import { Claim, ENDS_THROUGH, LAND, SKATE_WITH_HER, claimsOf } from "./line.tsx";
 import { whole } from "./sum.tsx";
+import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
 import { pointing } from "./pointed.ts";
@@ -292,7 +293,6 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   );
 }
 
-/** Whether something of the line is lost on the thing: it gives each of them less than she made, and nothing goes on into anybody. */
 /** What a landing on a place's thing does there: how many of them it hits, and what it gives them. */
 export type ThingLands = { readonly hit: number; readonly gives: End["gives"] };
 export const landsOn = (e: End): ThingLands => ({ hit: e.took.filter((t) => t.hp > 0 || t.falls).length, gives: e.gives });
@@ -311,6 +311,7 @@ export function ThingFace(props: { readonly thing: string; readonly n: N; readon
     </>
   );
 }
+/** Whether something of the line is lost on the thing: it gives each of them less than she made, and nothing goes on into anybody. */
 const loses = (g: { readonly n: unknown; readonly of: unknown; readonly rest?: unknown }): boolean => g.n !== g.of && g.rest === undefined;
 
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. Its price ends before the first of them, on whom his number stands. */
@@ -321,7 +322,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${now !== undefined && loses(now) ? ` of ${whole(now.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: `translateX(calc(-1 * max(60%, 100% - ${u(128)})))`, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: `translateX(calc(-1 * max(60%, 100% - ${u(112)})))`, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <ThingFace thing={props.thing} n={will?.pours ?? hit} gives={will !== undefined && loses(will) ? will : null} lit={{ n: will?.pours !== now?.pours, gives: will?.n !== now?.n || will?.of !== now?.of }} px={z.part * 0.86} />
