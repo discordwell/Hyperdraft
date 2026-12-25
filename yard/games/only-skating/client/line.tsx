@@ -195,16 +195,16 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   return (
     <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
       {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
-      <span data-stamp="" style={{ display: "flex" }}>{stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}</span>
-      {also !== undefined && <span data-stamp="" style={{ display: "flex", ...(brief ? { marginTop: -4 } : {}) }}><Board {...also} size={size} /></span>}
+      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
+      {also !== undefined && <Board {...also} size={size} under={brief} />}
     </span>
   );
 }
 /** A picture and what it says, on a little board. */
-function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief" }) {
+function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash, off what the card costs. */ readonly under?: boolean }) {
   const { glyph, says, size } = props, brief = size === "brief";
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.next) }}>
+    <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
       {props.next !== undefined && <Glyph name="turns" size={brief ? 12 : 16} />}
       {!(brief && says !== null && !/\d/.test(says)) && <Glyph name={glyph} size={STAMP.sign[size]} />}
       {brief && says === NOTHING ? null : says}
