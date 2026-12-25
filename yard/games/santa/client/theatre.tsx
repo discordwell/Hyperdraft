@@ -11,7 +11,7 @@ import { LastRoof, LightRuns } from "./lastroof.tsx";
 import { hisPose } from "./stand.ts";
 import { setStage, useNight } from "./told.ts";
 import { PICTURES } from "./painted.ts";
-import { Dark, type Lamp, litIn, RoomBehind } from "./room.tsx";
+import { Dark, type Lamp, LIT, RoomBehind } from "./room.tsx";
 import { WHOLES, wholeAt } from "./stand.ts";
 
 const PART = /^enemy\/([a-z_]+)~(\d)$/;
@@ -86,7 +86,7 @@ function Room(props: StageProps) {
     <>
       <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}>{isLastRoom(scene.backdrop) ? <LastRoof rect={rect} feet={feet} apron={apron} u={u} /> : <RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} />}</div>
       <StandardStage {...props} onApi={told} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} lit={isLastRoom(scene.backdrop) ? "rgb(58, 52, 38)" : litIn(scene.backdrop)} />{isLastRoom(scene.backdrop) && <LightRuns replay={replay} rect={rect} lamp={rests} u={u} />}{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} moves={moves} left={night.left} of={10} out={LAMP * tall} still={props.frozen} lit={isLastRoom(scene.backdrop) ? "rgb(58, 52, 38)" : LIT} />{isLastRoom(scene.backdrop) && <LightRuns replay={replay} rect={rect} lamp={rests} u={u} />}{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
     </>
   );
 }

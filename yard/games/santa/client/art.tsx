@@ -5,10 +5,9 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { pictured } from "./cutouts.ts";
 import { type Picture, PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
-import { HIS, pictureOf } from "./stand.ts";
+import { HIS, pictured, pictureOf } from "./stand.ts";
 import { REST_MS } from "./room.tsx";
 import { Theatre } from "./theatre.tsx";
 
