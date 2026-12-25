@@ -176,7 +176,7 @@ function hammerHits(at: SpotAt, h: Hammer): number {
   }
 }
 /** What a landing says of the blow that comes back after it, on LAND: the number its whole fight is about. */
-const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
+const hitsBack = (who: string, n: number): SpotDid => ({ n, later: true, name: "Hits back", then: `${who} hits you for ${n}`, says: `Then ${who} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } });
 
 /** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
 export const writtenAt = (n: number): number => n / (n + 1);
