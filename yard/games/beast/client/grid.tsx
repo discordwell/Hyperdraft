@@ -45,6 +45,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { struck } from "../../../packages/shell/src/ui/struck-out.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -335,7 +336,7 @@ function onItsPage(figure: string, at: { readonly w: number; readonly picture: n
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
  * 3D figure the player will meet, its outline until that is drawn (skin/outline.ts). Pointed at, it says who it is and
  * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
- * O-5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
+ * O5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
 export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined; /** The plan is read whole by one press, and the page tells nothing of itself. */ readonly whole?: boolean }) {
   const { g, kase, sheet } = props;
@@ -352,7 +353,7 @@ export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet;
     <div {...(props.whole === true ? {} : { ...tip, ...(thing === null ? {} : { "data-thing": thing }) })} data-boss-page={page.title} role="img" aria-label={says.title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: phone ? 1 : 2, width: phone ? 6 : 9, height: phone ? 6 : 9, marginLeft: phone ? -3 : -5, boxSizing: "border-box", borderRadius: "50%", background: PALETTE.tile, border: `1.5px solid ${PALETTE.ink}` }} />
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
-        {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
+        {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{struck(l)}</span>)}
       </span>
       {at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={typeof still === "object" ? "figure" : "outline"} src={pictureOr(still, drawn)} style={{ position: "absolute", ...onItsPage(drawn, at), objectFit: "contain" }} />}
     </div>
@@ -608,7 +609,7 @@ function CellPlate(props: { readonly says: string; readonly at: ReturnType<typeo
   const { at } = props;
   return (
     <span aria-hidden="true" data-stop-plate={props.says} className="display" style={{ position: "absolute", left: at.x - props.border, top: at.y - props.border, width: at.w, height: at.h, boxSizing: "border-box", display: "grid", placeItems: "center", whiteSpace: "nowrap", fontSize: at.px, lineHeight: 1, letterSpacing: 0, borderRadius: 2, background: props.shut ? INK.shut : INK.print, color: props.shut ? INK.faded : INK.sheet, border: props.shut ? `1px solid ${INK.faded}` : undefined, pointerEvents: "none", zIndex: 1 }}>
-      {props.says}
+      {struck(props.says)}
     </span>
   );
 }
@@ -649,7 +650,7 @@ function ToldName(props: { readonly name: string; readonly room: Room; readonly 
   const px = TOLD.px[useForm()], at = toldAt(props.name, props.room, props.rooms, props.sheet, px);
   return (
     <span aria-hidden="true" data-stop-told={props.room.id} className="display" style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", display: "grid", placeItems: "center", transform: "rotate(-1.5deg)", whiteSpace: "nowrap", fontSize: px, lineHeight: 1, letterSpacing: 0, background: props.shut ? INK.shut : INK.sheet, color: props.shut ? INK.faded : INK.pencil, border: `1px solid ${props.shut ? INK.faded : INK.print}`, boxShadow: props.shut ? undefined : `1px 2px 0 ${INK.faded}`, pointerEvents: "none", zIndex: 1 }}>
-      {props.name}
+      {struck(props.name)}
     </span>
   );
 }

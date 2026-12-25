@@ -24,11 +24,19 @@ player stumbles over it. One line each, the most-met first.
   his fist.
 - At a turn's start a keepsake that strikes several men at once is one blow of his, and the others reel with it: something that
   goes from him to each of them.
-- At Visiting Hours the sign under the ward's step still counts the cards that make them stand still, beside a sentence that is about the step.
-- Dot's first slip is nine lines on a desk: her catch in fewer words.
+- At Dunphy's the pot his hand is about to win is on the sign and in END TURN's words, but not pencilled on the step's own circles.
+- A man's signs in two lines have the turn after over this one, so the eye reads the later one first.
+- At the Roxy on a phone the rule's slip lies over the detective until the first press.
+- At Captain Royce's, felled before a first card with the Mayor's Rates in Print, "2 come in again" counts one who is gone again at once.
 - Energy lays a further card on the case, two for each: the one use for the energy left in a closing turn that keeps nobody waiting
   (`staying.md`). Every step would have to grow.
 - Under Big Sal's telling a drink pays $2 each time it comes round, in a room that is won as well: let it pay once a case.
 - Air, below the trunk: the energy sign takes the next turn's 3 off as things stand, and doesn't yet count that the cards laid now fill
   the trunk's step and take you down there.
 - Air's pin on the map has room for one keepsake of the strongroom's two; the lead's card shows both.
+- Air's lead says what each deck pays, and not how many symbols it asks: the strongroom's 8 stand nowhere before the choice.
+- At Yes or No a deck that spends one card a turn never hears Rooke's question: it costs him 10 whatever he lays, or lays not.
+- Judge Birdsall's first turns are the plain game with three free cards beside it, and somebody who began all eight tellers' runs would
+  begin his last (25 December): a reason to call somebody in on turn 1, or a price for waiting. Big Sal's pinch comes late, at the shop.
+- In Dot's run a last step that only hitting fills (Fingers, Big Sal, Hale, Coyle and a dozen more) goes against her page's "only steps
+  win": let any symbol go on whoever has to be beaten, once the rest is full, as on the Professor and on Royce (25 December).

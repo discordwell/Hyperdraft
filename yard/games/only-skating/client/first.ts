@@ -21,6 +21,7 @@ import type { SpotId } from "./spots.ts";
 import { overNeeds } from "./over.tsx";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
+import { stoodFor } from "./standing.ts";
 import { encounterOf, placeIn } from "./table.tsx";
 
 const spotsOf = (fights: readonly string[]): readonly SpotId[] => [...new Set(fights.map(spotOfFight).filter((s) => s !== null))];
@@ -126,7 +127,7 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   if (model !== undefined) return overNeeds(page, model);
   if (obs === null) return script;
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (enc === null) return [script, ...drawnWith(page, obs)];
+  if (enc === null) return stoodFor(obs) ? script : [script, ...drawnWith(page, obs)];
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));

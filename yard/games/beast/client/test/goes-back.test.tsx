@@ -134,10 +134,14 @@ describe("UNDO at a stop", () => {
           continue;
         }
         const s = at(quick(state));
-        for (let step = 0; step < 4000 && stateOf(s).screen.screen === "encounter"; step++) {
+        // The run's last fights are one stretch of it (BRIEF 5.168): from the Doorman's on, UNDO goes back through where he is
+        // asked whether he goes on, and from one fight with SCP-3125 into the other.
+        const fighting = (): boolean => stateOf(s).screen.screen === "encounter" || stateOf(s).run.onward !== undefined;
+        for (let step = 0; step < 4000 && fighting(); step++) {
           const legal = s.legal(), end = legal.find((l) => l.action.t === "endTurn"), plays = legal.filter((l) => l !== end);
-          s.act((end !== undefined && (plays.length === 0 || step % 6 === 5) ? end : any(plays)).key);
-          if (stateOf(s).screen.screen === "encounter") expect(s.undoDepth(), enc.caseId).toBeGreaterThan(0);
+          const goes = legal.find((l) => (l.key as string) === (n === 1 ? "mech:cage:enter" : "mech:cage:leave"));
+          s.act((goes ?? (end !== undefined && (plays.length === 0 || step % 6 === 5) ? end : any(plays))).key);
+          if (fighting()) expect(s.undoDepth(), enc.caseId).toBeGreaterThan(0);
         }
         const is = stateOf(s).screen, lost = is.screen === "over" && is.result === "lost";
         expect(s.undoDepth() === 0, `${enc.caseId}, ${lost ? "lost" : "won"}`).toBe(boss && !lost);

@@ -37,7 +37,7 @@ export function giftOf(m: Pick<Model, "legal">): Gift | null {
 }
 
 /** The way on from the page she is at, or null where it has none. Without a key it stands at rest: nothing can be left there now. */
-export function wayOn(m: Model): WayOn | null {
+function wayOn(m: Model): WayOn | null {
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const keyOf = (...ts: readonly string[]): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && ts.includes(l.action.action.t))?.key ?? null;

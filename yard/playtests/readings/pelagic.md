@@ -1,10 +1,9 @@
-# Pelagic: Hard on the live fights (b946005ba), read by 02:33 UTC on 25 December 2026
+# Pelagic: the live build (dde6eab09), read by 08:31 UTC on 25 December 2026
 
-- **A strong human should win about a third of the runs on Hard.** Our strongest test player won 14 of 40. The one that chooses as people do won 5 of 40.
-- **A first run ends in Act 2 now.** A beginner lost 6 of 40 runs in Act 1, 31 in Act 2 and 2 in Act 3, and won one. The beginner of our earlier pages left mana sources in hand, so those pages made Act 1 look darker than it was.
-- **Act 1 is kind enough.** No plain or hard hunt there ended one of the beginner's runs. Its last fights did, six times, Man o' War three of them.
-- **Carmine is the wall for somebody good.** He ended 9 of the strongest's 23 meetings with him.
-- **The hunts that used to ask nothing ask now.** Something in the Mud, Frozen Squid, Don't Wake It and Shell and Legs take the strongest 15 to 20 health.
-- **What to change first:** nothing. If one more hunt should ask something, They Can Smell It is the place: in 16 of 22 meetings the strongest paid 5 health or less.
-- How: whole runs on Hard, forty by each of the three players on the same starts. The players see only what a player sees.
-- The build 318bcad93, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.
+- **On Hard a strong human should win about a third of the runs, a first run about one in six.** Our strongest test player won 14 of 40, the one that chooses as people do 5 of 40, and one who knows such games and has never seen this one 7 of 40.
+- **A first run on Hard ends in Act 2 (13 of 40) or in Act 3 (20).** Nobody who knows such games fell in Act 1; a plain beginner lost 6 of 40 there.
+- **The deck makes the difference, not the fighting.** In the same rooms the first run pays as much health as the strongest, 12 a fight.
+- **Carmine is the wall for everybody.** He ended 8 of 15 meetings with a first run and 9 of 23 with the strongest. In Act 2 no last fight ends more than three.
+- **Regular asks nearly nothing until the last fight of Act 2.** A first run won 13 of 20 and paid no health in 79 of 91 plain hunts of Act 1 and in 60 of 95 of Act 2.
+- **What to change first: the plain hunts of Act 2 on Regular.** They take 2 health where Hard's take 13. Leave Hard as it is.
+- How: whole runs, on Hard forty by each player, on Regular twenty. First runs on dde6eab09, the others on b946005ba, which differs in one foe. Forty runs can be fifteen in a hundred off, twenty some twenty. The players see only what a player sees.

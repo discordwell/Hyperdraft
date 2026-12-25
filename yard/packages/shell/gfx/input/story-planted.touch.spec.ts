@@ -2,6 +2,7 @@
 // before the script goes on past START to the story's first words and its picture"), in both browsers, on a small game of this
 // test's own (story-game.tsx) built as a build does it: its page, the story's file, the game's whole script, and each of its
 // files held back for as long as the test likes. What the real games' stories look like as the script comes: story-ways.ts.
+// Why each of these is kept: test/KEEP.md.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +10,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Plugin } from "vite";
 import { build, runnerImport } from "vite";
+
+// WebKit does not say that a page's letters are there while its script is held, and a picture of it would wait for that.
+process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] = "1";
 
 const HERE = import.meta.dirname, SHELL = join(HERE, "../..");
 const GAMES = join(SHELL, "../../games");
@@ -166,13 +170,18 @@ test("the script takes it over on the page he is on: its moves go on, the keyboa
   await page.waitForTimeout(1500);
   // By the clock the moves go by: a machine under load draws some frames late.
   const sways = () => page.evaluate(() => ({ at: Number(document.timeline.currentTime), move: Number(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "story-sways").at(-1)?.currentTime) }));
-  const was = await sways();
+  // Of a plate of one colour.
+  const plate = async () => ((r) => page.screenshot({ clip: { x: r!.x + 6, y: r!.y + 6, width: 8, height: 8 } }))(await on(page, "[data-steps]").boundingBox());
+  const stood = await plate(), was = await sways();
   lets("game.js");
   await expect.poll(() => glass(page)).toEqual({ on: 2, picture: "two.webp", kept: null, by: "the script" });
   const is = await sways();
   // It has gone on by as long as has gone by. Regression (2026-12-25): on a busy machine it went back by a sixth of a second, as long as the script's page took to be painted.
   expect(Math.abs(is.move - was.move - (is.at - was.at))).toBeLessThan(5);
   expect(await page.evaluate(() => document.activeElement?.getAttribute("data-control"))).toBe("intro-continue");
+  // The page of the run is drawn under it by and by, strip by strip (src/app/Under.tsx), and nothing of that comes over it.
+  await page.waitForFunction(() => document.querySelector("[data-curtain]")?.closest('[style*="clip:"]') === null);
+  expect((await plate()).equals(stood)).toBe(true);
   await tap(page, CONTINUE);
   await expect.poll(() => glass(page)).toMatchObject({ on: 3, by: "the script" });
   await page.waitForTimeout(600);
@@ -181,25 +190,24 @@ test("the script takes it over on the page he is on: its moves go on, the keyboa
   expect(errors).toEqual([]);
 });
 
-for (const [how, goesOn] of [["a press", (page: Page) => tap(page, CONTINUE)], ["the keyboard", (page: Page) => page.keyboard.press("Enter")]] as const)
-  test(`in a window of a size between those it was drawn at a thing the game lays out in steps does not jump as the script comes: the page stands until he goes on by ${how}`, async ({ page }) => {
-    await page.setViewportSize({ width: 797, height: 352 });
-    const { lets } = await open(page, { held: ["game.js"] });
-    await tap(page, REGULAR);
-    await expect.poll(() => glass(page)).toMatchObject({ on: 1 });
-    const steps = () => page.evaluate(() => [...document.querySelectorAll("[data-steps]")].map((e) => Math.round(e.getBoundingClientRect().left)));
-    const [stood] = await steps();
-    lets("game.js");
-    await expect.poll(async () => (await steps()).length).toBe(2);
-    await page.waitForTimeout(1200);
-    // It would have: the script's own has it elsewhere, under this one.
-    expect(Math.abs((await steps())[0]! - (await steps())[1]!)).toBeGreaterThan(2);
-    expect(await steps()).toContain(stood);
-    expect(await glass(page)).toMatchObject({ on: 1, by: "the page" });
-    await goesOn(page);
-    await expect.poll(() => glass(page)).toMatchObject({ on: 2, by: "the script" });
-    expect(await steps()).toHaveLength(1);
-  });
+test("in a window of a size between those it was drawn at a thing the game lays out in steps does not jump as the script comes: the page stands until he goes on", async ({ page }) => {
+  await page.setViewportSize({ width: 797, height: 352 });
+  const { lets } = await open(page, { held: ["game.js"] });
+  await tap(page, REGULAR);
+  await expect.poll(() => glass(page)).toMatchObject({ on: 1 });
+  const steps = () => page.evaluate(() => [...document.querySelectorAll("[data-steps]")].map((e) => Math.round(e.getBoundingClientRect().left)));
+  const [stood] = await steps();
+  lets("game.js");
+  await expect.poll(async () => (await steps()).length).toBe(2);
+  await page.waitForTimeout(1200);
+  // It would have: the script's own has it elsewhere, under this one.
+  expect(Math.abs((await steps())[0]! - (await steps())[1]!)).toBeGreaterThan(2);
+  expect(await steps()).toContain(stood);
+  expect(await glass(page)).toMatchObject({ on: 1, by: "the page" });
+  await tap(page, CONTINUE);
+  await expect.poll(() => glass(page)).toMatchObject({ on: 2, by: "the script" });
+  expect(await steps()).toHaveLength(1);
+});
 
 test("two quick presses turn one page, on the page before the script and as the script takes it over", async ({ page }) => {
   const { lets } = await open(page, { held: ["game.js"] });

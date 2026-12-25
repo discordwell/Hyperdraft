@@ -20,6 +20,7 @@ import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 import type { Take } from "./takes.ts";
 import { Takes } from "./takes.ts";
 import { sparing } from "../ui/spare.ts";
+import { wakeSound } from "./awake.ts";
 import { playThroughRinger } from "./ringer.ts";
 import { spread } from "./spread.ts";
 
@@ -35,6 +36,8 @@ type FileBed = Extract<AudioBed, { readonly files: readonly string[] }>;
 export type AudioWorld = {
   /** A new context: on the first press, or before it for a game that draws early. */
   context(): AudioContext;
+  /** Has the machine asked for its sound beforehand, so that the page does not stand still for the context. Absent: nothing to ask. */
+  wakes?(): Promise<unknown>;
   /** Whether a context made before any press may wait for one with nothing said of it. Absent: it may. */
   waits?(): boolean;
   /** Whether the page was pressed before anything here could hear it: on the title that stands before the script. Absent: it was not. */
@@ -95,6 +98,7 @@ export function browserWorld(left: () => AudioContext | null = () => null): Audi
       playThroughRinger();
       return left() ?? new AudioContext({ latencyHint: "interactive" });
     },
+    wakes: wakeSound,
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
     pressed: () => navigator.userActivation?.hasBeenActive === true,
@@ -435,6 +439,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
    */
   private async drawEarly(): Promise<void> {
     if (this.audio.early === false || !this.settings.sound) return;
+    // Before the page has all its pictures: he may press sooner, and the press makes the context itself then.
+    await this.world.wakes?.();
     await this.world.calm?.();
     await this.world.spare?.();
     if (this.ctx === null && this.made === null && this.world.waits?.() !== false)

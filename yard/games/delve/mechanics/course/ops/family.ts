@@ -302,18 +302,6 @@ export function stub<K extends PoolOpName>(part: Part, op: K, fields: Fields<K>)
   };
 }
 
-/** Whether a handler is still the contract's stub: its Work throws "not built". */
-export function isStub(h: { readonly fire: (op: never, x: never) => void }): boolean {
-  try {
-    h.fire(undefined as never, undefined as never);
-    return false;
-  } catch (e) {
-    return e instanceof Error && e.message.includes("is not built yet");
-  }
-}
-
-// ---- the port's pool verbs ------------------------------------------------------------------------------------------
-
 /** A family's slice of the real port (port.ts joins them): the verbs `PoolPort` names for that family. */
 export type PortSlice<K extends keyof PoolPort> = { readonly [P in K]: PoolPort[P] };
 

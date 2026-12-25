@@ -155,7 +155,7 @@ describe("Hold It In", () => {
     expect([loud(g), cage(playIn(g, 1)).noise]).toEqual([loudOf("lights_out"), 4 + 2 * loudOf("lights_out")]);
   });
 
-  it("at its better face goes past a cage that would make it dearer: the Quiet Thing in there eats none of it, and Feedback Loop asks nothing for it", () => {
+  it("at its better face goes past a cage that would make it dearer: the Quiet Thing in there eats none of it, and The Loud Hawk asks nothing for it", () => {
     const out = (tier: 0 | 1, row: readonly ThingPut[], trophies: FoeFightOpts["trophies"] = []) => playIn(playIn(holding(["hello"], tier, { trophies: trophies ?? [] }, row), 1), 0);
     const eaten = (tier: 0 | 1): readonly string[] => out(tier, ["monitor", caged("quiet"), caged("moth")]).signs.map((x) => x.kind);
     expect([eaten(0), eaten(1)]).toEqual([["eatsInside"], []]);

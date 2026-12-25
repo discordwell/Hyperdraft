@@ -22,7 +22,7 @@ export const second = (enemies: readonly EnemySlot[], turn = 2): WaveDef => ({ e
 /**
  * On Hard a wave with a turn of its own comes a turn sooner and does nothing that turn, so it is seen first and its blows keep
  * their turns (2026-12-24, as asked: "one who joins later never strikes in the turn he comes"). For a wave of turn three or
- * later: who comes on turn two would come on turn one (test/comes-in.test.ts names those).
+ * later: who comes on turn two would come on turn one.
  */
 export const sooner = (turn: number): Pick<WaveDef, "hardTurn" | "hardLate"> => ({ hardTurn: turn - 1, hardLate: true });
 

@@ -22,7 +22,7 @@ export type EventCue = {
   /** The blocks around the event, outermost first. */
   readonly within: readonly BlockKind[];
   readonly actor: Actor;
-  /** Of a hit, and of the `defeated` it brings: what the blow comes to (blows.ts). */
+  /** Of a hit, of what a boss sinks to, and of the `defeated` they bring: what the blow comes to (blows.ts). */
   readonly blow?: Blow;
 };
 

@@ -194,6 +194,12 @@ export type RunState = {
   fenceVisits: number;
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
+  /**
+   * The run's last fight is won and leads on to this one, and he has not said yet whether he goes: the board lists the ways
+   * its module gives him and nothing else (`HubOffer.forced`). The fight begins with the one, and the run is won with any
+   * other. Absent at every other time.
+   */
+  onward?: CaseId;
   /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
   /**
@@ -747,6 +753,8 @@ export type EncounterState = {
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
+  /** Won, it leads on to the fight its case names (content CaseDef `leadsOn`): at once, or he is asked first (`RunState.onward`). Absent: it closes and pays. */
+  onward?: "now" | "asked";
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
@@ -828,7 +836,7 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
   /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly own?: readonly CardUid[]; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   /** `picks`: how many of them may still be taken, on a page of a draft (content `DealRules` opens). */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }
@@ -851,7 +859,7 @@ export type RewardRoll =
    * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
    * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
    */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly beside?: true; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }

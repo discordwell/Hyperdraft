@@ -169,7 +169,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
  * fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip, a
  * fitting and a card", where the bar and the reward say money.
  */
-export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean }, more: readonly string[] = [], gold: { readonly lo: number; readonly hi: number } | null = null): string | null {
+function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean }, more: readonly string[] = [], gold: { readonly lo: number; readonly hi: number } | null = null): string | null {
   // A tier whose gold is drawn from a range says the range, never its middle alone (LN540; core `rewardText`).
   const money = gold !== null && gold.lo < gold.hi ? `${gold.lo} to ${gold.hi}` : `${pay.gold}`;
   const parts = [...(pay.gold > 0 ? [money] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : []), ...more];
@@ -178,7 +178,7 @@ export function paysLine(pay: { readonly gold: number; readonly relic: boolean; 
 }
 
 /** The gold a fight stop pays, as its tier's range (core `goldRange`): the boss's at the end of the line; null for a stop that is no fight. */
-export function goldOfStop(kind: string): { readonly lo: number; readonly hi: number } | null {
+function goldOfStop(kind: string): { readonly lo: number; readonly hi: number } | null {
   if (kind === LAST_STOP) return goldRange(game.content.economy, "boss");
   const does = game.content.map?.kinds[kind]?.does;
   return does?.does === "fight" ? goldRange(game.content.economy, does.tier) : null;
@@ -191,13 +191,13 @@ const MONEY = new RegExp(`\\b${W.money ?? "gold"}\\b`, "g");
  * What a stop hidden on purpose says before it is reached. Regression (2026-12-22, the wiki's check at a desk): its
  * tooltip said only that a press marks it, and no page explained it.
  */
-export const UNKNOWN_SAYS = "you see what it is when you get there";
+const UNKNOWN_SAYS = "you see what it is when you get there";
 
 /**
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
-export function chartWords(map: MapFacts, act: number | null = null, bosses?: Bosses): MapFacts {
+function chartWords(map: MapFacts, act: number | null = null, bosses?: Bosses): MapFacts {
   // The last stop says who waits there, under its kind, which the chart's key explains. Regression (a player's look,
   // 2026-12-21): it said "End of the line" alone on the Devil's own chart, even when pointed at.
   const boss = act === null ? undefined : bossName(act, bosses);
@@ -218,7 +218,7 @@ export type Bosses = LtObs["bosses"];
 export const bossFight = (act: number, bosses?: Bosses): CaseDef | undefined => game.content.cases[(bosses?.[act - 1] ?? game.content.acts.find((x) => x.act === act)?.boss.fallback) as CaseId];
 
 /** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
-export const bossName = (act: number, bosses?: Bosses): string | undefined => bossFight(act, bosses)?.name;
+const bossName = (act: number, bosses?: Bosses): string | undefined => bossFight(act, bosses)?.name;
 
 /** The trouble marks a stop can carry (content/fights.ts, a case's `marks`: story strings chart/mark/*), by trouble. */
 const TROUBLES: readonly Trouble[] = ["ahead", "alongside", "aboard"];
@@ -396,14 +396,24 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   );
 }
 
+/** How long a fitting's sign is lit as it answers something, ms: the page's own time, which nothing waits for. */
+const LIT_MS = 900;
+/** The light round a sign, once: it flares and dies down, and with the motion off it is there and then it is not. */
+const LIGHTS = `
+@keyframes lt-sign-lights { 0% { opacity: 0; scale: .8 } 12% { opacity: 1; scale: 1.16 } 45% { opacity: 1; scale: 1 } 100% { opacity: 0; scale: 1 } }
+@keyframes lt-sign-lit { 0%, 99% { opacity: 1 } 100% { opacity: 0 } }
+.lt-sign-lights { position: absolute; left: 50%; top: 50%; width: ${FITTING}px; height: ${FITTING}px; margin: ${-FITTING / 2}px; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px ${INKS.white}, 0 0 14px 6px ${INKS.lemon}, inset 0 0 12px 3px ${INKS.lemon}; animation: lt-sign-lights ${LIT_MS}ms ease-out; }`;
+const Lights = (props: { readonly of: string; readonly still: boolean }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={props.still ? { animationName: "lt-sign-lit" } : undefined}><style>{LIGHTS}</style></span>;
+
 /** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
-export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
+export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][]; /** Those that have answered something, by their pictures, each with what told it last: its sign lights at each. */ readonly lit?: Readonly<Record<string, string>>; /** With the motion off. */ readonly still?: boolean }) {
   if (props.things.length === 0) return null;
   return (
     <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
       {props.things.map((thing) => (
-        <span key={thing.picture} style={{ display: "flex", flex: "0 1 auto", minWidth: 0 }}>
+        <span key={thing.picture} style={{ position: "relative", display: "flex", flex: "0 1 auto", minWidth: 0 }}>
           <ThingHeld thing={thing} size={FITTING} />
+          {props.lit?.[thing.picture] !== undefined && <Lights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
         </span>
       ))}
     </span>
@@ -563,8 +573,10 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   const count = pageObs(m)?.count;
   if (drink !== null) rows.push({ h: tall, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
   if (healed !== null) rows.push({ h: tall, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
-  if (lost && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
   if (m.picked !== undefined && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
+  // After the Pick-up, as he took it: the last count is what she has. Regression (a stranger's look, 2026-12-24): the two said
+  // "4 now" and then "5 now", and the train had 4.
+  if (lost && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: tall, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
@@ -603,7 +615,7 @@ function PlainActs(props: { readonly keys: readonly ActionKey[]; readonly style:
 }
 
 /** A Pick-up the last step made, said on the board beside her until the next step (shape.tsx `Local.picked`). */
-export function pickedWords(flatcars: number, count: TrainCount): TipWords {
+function pickedWords(flatcars: number, count: TrainCount): TipWords {
   return flatcars > 0 ? withCount({ title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." }, count) : { title: "No room for a carriage", line: fullWords(game, count, "you got") };
 }
 
@@ -657,10 +669,10 @@ export type BerthItem = { readonly key: string } & BerthAct;
 
 /**
  * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
- * title whole (test/faces.test.tsx), or down to the least one where there are more of them (`deckRow`), and as wide as the row lets them, up to the hand's, so that its words are read at their size. Regression (early
+ * title whole (test/hand.test.tsx), or down to the least one where there are more of them (`deckRow`), and as wide as the row lets them, up to the hand's, so that its words are read at their size. Regression (early
  * slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC" and its words ran out of the card.
  */
-export const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
+const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
 const BERTH_GAP = 8;
 /** The Berth's gap over its heading and under its cards. */
 const BERTH_AROUND = 16;
@@ -681,7 +693,7 @@ export type DeckRow = { readonly face: { readonly w: number; readonly h: number 
  * page too short for its rows scrolls them down. Regression (a player's look, 2026-12-21: "each card overlaps the next
  * and the last runs off the page"): one row held them all, each drawn over the one before.
  */
-export function deckRow(n: number, size: { readonly w: number; readonly h: number }): DeckRow {
+function deckRow(n: number, size: { readonly w: number; readonly h: number }): DeckRow {
   if (n === 0) return { face: BERTH_FACE, per: 0, scrolls: false, h: 0 };
   const width = size.w - 2 * PAD - 2 * SCROLLBAR;
   const most = Math.max(1, Math.floor((width + BERTH_GAP) / (FACE_LEAST.w + BERTH_GAP)));
@@ -951,7 +963,7 @@ export function nameOfStop(o: Observation): string {
 }
 
 /** What a fitting is, said where a stop ahead pays one (T7 r1 p1, first-timer 6: nothing said what a fitting is). */
-export const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
+const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
 
 /** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
 export function stripOf(m: Model, box: DesignBox): number {

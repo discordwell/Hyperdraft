@@ -1,7 +1,11 @@
 // The antimemetic field (A4 r3, the integrator, 2026-12-21; LN698, LN701, LN741): one rule with two strengths, read off a
 // thing's data (types.ts `ThingData.field`). While a thing with a field stands on the board (loose or in the open cage,
 // not yet shut in), every `field`-th card he plays in a turn discards one card from his hand at random once the card is
-// done: SCP-3125's part at 1, every card (LN698), and the Grey Man at 2, every second card (LN701).
+// done: SCP-3125 in its first fight at 1, every card (LN698), and the Grey Man at 2, every second card (LN701).
+//
+// In SCP-3125's second fight (2026-12-25, as asked, BRIEF 5.168) the field is the room's and on nobody who stands in it
+// (gate.ts `roomsField`): each card takes two, and Beast Mode draws as many in their place (beast-mode.ts): what is taken is
+// taken first, then the others are drawn, the pile shuffled anew where it is empty.
 //
 // The count is the turn's: the cards played this turn, the card being done among them (core `turnState.played` counts
 // the cards whose play has finished). So the first card of a turn never discards under the Grey Man and the second
@@ -12,40 +16,52 @@
 // The pick is a roll of its own (core `rngKeys.handPick`), one per card of the hand by its uid (core `rollFrom`), so the
 // hand's order never moves it, and an example can state it.
 //
-// 2026-12-22 (the coordinator): a card SCP-3125's part takes gives him Block (`ThingData.fieldBlock`), so playing a card
+// 2026-12-22 (the coordinator): a card SCP-3125 takes gives him Block (`ThingData.fieldBlock`), so playing a card
 // into the field is a choice and not only a price.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { addBlock, emitMech, rngKeys, rollFrom, toDiscard } from "../../../../packages/core/src/index.ts";
+import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { beastMode } from "./beast-mode.ts";
 import { thingDataOf } from "./data.ts";
 import { fieldLine } from "./field-words.ts";
+import { roomsField } from "./gate.ts";
 import { cardSaid } from "./named.ts";
+import { cagePort } from "./port.ts";
 
-/** A field on the board: the thing that has it, the cards played in a turn to each card it discards, and the Block each is worth to him. */
-type Field = { readonly every: number; readonly uid: number; readonly block: number };
+/** A field: the thing that has it, or null where it is the room's; the cards played in a turn to each time it takes; how many it takes then; and the Block each is worth to him. */
+type Field = { readonly every: number; readonly takes: number; readonly uid: number | null; readonly block: number };
 
-/** The strongest field on the board now: the fewest cards played in a turn to each card it discards; null where none stands. */
+/** The strongest field on him now: the room's, else the one that takes after the fewest cards played in a turn; null where none stands. */
 function fieldOn(es: EncSim): Field | null {
+  const room = roomsField(es);
+  if (room !== null) return { every: 1, takes: room.takes, uid: null, block: room.block };
   let on: Field | null = null;
   for (const e of es.enc.enemies) {
     const d = thingDataOf(es.game, e.enemy);
-    if (d?.field !== undefined && (on === null || d.field < on.every)) on = { every: d.field, uid: e.uid as number, block: d.fieldBlock ?? 0 };
+    if (d?.field !== undefined && (on === null || d.field < on.every)) on = { every: d.field, takes: 1, uid: e.uid as number, block: d.fieldBlock ?? 0 };
   }
   return on;
 }
 
-/** How often the strongest field on the board now takes a card (`fieldOn`); null where none stands. */
-export const fieldNow = (es: EncSim): number | null => fieldOn(es)?.every ?? null;
+/** Whether a field takes his cards now. */
+export const fieldStands = (es: EncSim): boolean => fieldOn(es) !== null;
+
+/** Whether what a foe takes from his hand is drawn anew. */
+const drawsAnew = (es: EncSim): boolean => beastMode((es.enc.mech?.[CAGE] as unknown as CageState | undefined) ?? null);
 
 /**
- * The thing whose field takes his cards, by its uid, and whether it takes one as the next card he plays is done: that
- * card's place in the turn is one of the field's, and the hand holds a card beside it (2026-12-22); and the Block a card
- * it takes is worth to him. Null with no field.
+ * The field as the page shows it: whose it is by its uid (null: the room's), how many cards it takes at a time, how many it
+ * takes as the next card he plays is done (none where that card's place in the turn is not one of the field's, and never
+ * more than the hand holds beside it), whether he draws as many in their place (`anew`), and the Block each is worth to him.
  */
-export function fieldAhead(es: EncSim): { readonly by: number; readonly next: boolean; readonly block: number } | null {
+export type FieldAhead = { readonly by: number | null; readonly takes: number; readonly next: number; readonly anew: boolean; readonly block: number };
+export function fieldAhead(es: EncSim): FieldAhead | null {
   const on = fieldOn(es);
-  return on === null ? null : { by: on.uid, block: on.block, next: (es.enc.turnState.played + 1) % on.every === 0 && es.enc.piles.hand.length > 1 };
+  if (on === null) return null;
+  const next = (es.enc.turnState.played + 1) % on.every === 0 ? Math.min(on.takes, Math.max(0, es.enc.piles.hand.length - 1)) : 0;
+  return { by: on.uid, takes: on.takes, next, anew: drawsAnew(es), block: on.block };
 }
 
 /**
@@ -57,18 +73,24 @@ export function fieldPick(es: EncSim, place: number): CardUid | null {
   return rollFrom(es.run, rngKeys.handPick(es.enc.key, es.enc.turn, place), hand, String) ?? null;
 }
 
-/** As a card is done: under a field of k, the k-th, 2k-th, ... card played this turn discards one card from his hand at random. The card, or null for none. */
-export function fieldAfterCard(es: EncSim): CardUid | null {
-  if (es.enc.outcome !== null) return null;
-  const on = fieldOn(es);
-  if (on === null) return null;
-  const place = es.enc.turnState.played + 1;
-  if (place % on.every !== 0) return null;
-  const pick = fieldPick(es, place);
-  if (pick === null) return null;
-  const name = cardSaid(es, pick);
-  toDiscard(es, pick);
-  emitMech(es, CAGE, "field", 1, () => fieldLine(name), { card: pick });
-  if (on.block > 0) addBlock(es, { unit: "player" }, on.block);
-  return pick;
+/** As a card is done: under a field of k, the k-th, 2k-th, ... card played this turn discards cards from his hand at random, and with Beast Mode as many are drawn then. The cards it took. */
+export function fieldAfterCard(es: EncSim): readonly CardUid[] {
+  const on = es.enc.outcome === null ? fieldOn(es) : null, place = es.enc.turnState.played + 1;
+  if (on === null || place % on.every !== 0) return [];
+  const taken: CardUid[] = [];
+  while (taken.length < on.takes) {
+    const pick = fieldPick(es, place);
+    if (pick === null) break;
+    const name = cardSaid(es, pick);
+    toDiscard(es, pick);
+    taken.push(pick);
+    emitMech(es, CAGE, "field", 1, () => fieldLine(name), { card: pick });
+    if (on.block > 0) addBlock(es, { unit: "player" }, on.block);
+  }
+  if (taken.length > 0 && drawsAnew(es)) {
+    const port = cagePort(es, null);
+    port.emit("replaced", taken.length);
+    port.replace(taken.length);
+  }
+  return taken;
 }

@@ -273,7 +273,7 @@ export function captionsOf(by: string, text: string): readonly Named[] {
   return sentencesOf(text).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
 }
 
-const sentencesOf = (text: string): readonly string[] => text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u);
+export const sentencesOf = (text: string): readonly string[] => text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u);
 
 /** How many captions stand stacked over the stage at once: a video's subtitles, two or three lines. */
 export const CAPTION_LINES = 3;
@@ -376,10 +376,7 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
   const settings = m.shell?.settings;
   if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
   if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
-  if (m.told?.gate === "in" || m.told?.gate === "there" || m.told?.gate === "stands") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
-  // What is said beside SCP-3125's part goes with it, as the door shuts on it (2026-12-23).
-  if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
 }
@@ -387,14 +384,14 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's lines by its chain's stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn, and Ruth's,
- * who comes along, on the first in SCP-3125's room. Nobody says another word there (2026-12-23, as asked).
+ * The gate's lines by its stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn. Nobody says another
+ * word there (2026-12-23, as asked).
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
   const l = scene.lines ?? [];
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { two: [...beats([l[3]]), []], part: [...beats([l[5]]), []] };
+  return { two: [...beats([l[3]]), []] };
 })();
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */

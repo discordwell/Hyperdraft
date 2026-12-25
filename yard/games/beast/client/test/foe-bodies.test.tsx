@@ -20,7 +20,7 @@ const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" &&
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
-  it("are the things' own: four feet, a heap, all ears, two feet, stone, O-5's, and the men's", () => {
+  it("are the things' own: four feet, a heap, all ears, two feet, stone, O5's, and the men's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
     expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("copy")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);

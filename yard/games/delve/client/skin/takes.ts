@@ -1,6 +1,6 @@
 // The cards' pictures, each a scene of its own and the place it is seen from (eye.ts); still.ts draws them. A hand is read at
 // 150 px wide and, when it is full, at 62 px high: one thing, large, its middle in the middle two thirds, and told in black
-// from what lies beside it. A new card gets its own here; until then it wears its sign, and takes.test.tsx names it.
+// from what lies beside it. A new card gets its own here; until then it wears its sign, and things.test.tsx names it.
 
 import { INK as I } from "../skin.tsx";
 import type { Eye, Light, Scene } from "./eye.ts";

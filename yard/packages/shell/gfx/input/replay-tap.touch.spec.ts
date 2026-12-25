@@ -22,7 +22,7 @@ const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("dat
 
 /** The fight at rest with its clock held, then END TURN pressed by the way given: the foe's turn plays until ended. */
 async function foesTurn(page: Page, press: (p: Point) => Promise<void>): Promise<{ readonly end: Point; readonly after: number }> {
-  await opened(page, "hooks=1&motion=light&frozen=1");
+  await opened(page, "hooks=1&motion=light&frozen=1&nowebgl=1");
   const end = await fightWhere(page, endTurn);
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
   const before = await revision(page);
@@ -88,7 +88,7 @@ test.describe("by mouse, as on the desk", () => {
  * it. `undo` is UNDO's centre, `played` the revision the play made.
  */
 async function ownPlay(page: Page): Promise<{ readonly undo: Point; readonly played: number }> {
-  await opened(page, "hooks=1&motion=light&frozen=1");
+  await opened(page, "hooks=1&motion=light&frozen=1&nowebgl=1");
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
   for (const save of saves) {
     const load = async () => {

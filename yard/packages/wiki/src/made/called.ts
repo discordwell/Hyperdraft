@@ -28,7 +28,7 @@ export function calledIn(game: Game, f: CaseDef, there: ReadonlySet<string>, onH
   const many = (slots: readonly EnemySlot[], foe: EnemyId): string => ((n) => (n > 1 ? `: ${n} of them` : ""))(slots.filter((s) => s.enemy === foe).length);
   for (const slot of f.enemies) add(slot.enemy, `${only(slot, null)}${many(f.enemies, slot.enemy)}`);
   for (const w of f.waves) for (const slot of w.enemies) add(slot.enemy, `${only(slot, at(w.turn))}${many(w.enemies, slot.enemy)}`, { more: w.turn === null });
-  for (const w of f.hardWaves ?? []) for (const slot of w.enemies) add(slot.enemy, `Only on Hard, ${at(w.turn, `${hard}${soon}`)}${many(w.enemies, slot.enemy)}`, { hard: true, more: !onHard.has(slot.enemy) });
+  for (const w of f.hardWaves ?? []) for (const slot of w.enemies) add(slot.enemy, `Only on Hard, ${w.hardFromTheStart === true ? "from the start" : at(w.turn, `${hard}${soon}`)}${many(w.enemies, slot.enemy)}`, { hard: true, more: !onHard.has(slot.enemy) });
   const brings = (effect: Parameters<typeof opsIn>[0]): readonly EnemyId[] => opsIn(effect).flatMap((op) => (op.op === "summon" ? [op.enemy] : []));
   for (const [i, b] of f.beats.entries()) {
     const before = f.beats[i - 1]?.steps.map((s) => `“${s.name}”`) ?? [];

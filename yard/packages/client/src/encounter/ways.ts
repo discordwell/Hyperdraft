@@ -18,7 +18,7 @@ import { standAt } from "../shared/layout/stand.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
-import { chipBox } from "./LineBubble.tsx";
+import { chipBox, faceBox } from "./LineBubble.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
@@ -86,6 +86,8 @@ export type WaySpec = {
   readonly coming: boolean;
   /** From off the picture's right edge: its tail, when it steps aside, runs level from it to the edge, over every head. */
   readonly edge?: boolean;
+  /** The heads of whom it is about: where there is no room over them it stands beside them (`offDrawn`). */
+  readonly heads?: readonly Rect[];
 };
 
 /** Where a row stands, the spot it is about, whether a tail runs down to it, and about how wide it is drawn. */
@@ -108,7 +110,8 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
   if (waiting.length > 0) {
     const x = waiting.reduce((s, e) => s + e.feet.x, 0) / waiting.length;
     const top = Math.min(...waiting.map((e) => e.box.y));
-    return { spot: { x, y: top }, foot: top - gap, w, tail: "aside", coming: true };
+    // Regression (a newcomer on Hard, 2026-12-25): under the buttons the Peacoat's own sign was his head.
+    return { spot: { x, y: top }, foot: top - gap, w, tail: "aside", coming: true, heads: waiting.map((e) => faceBox(e.feet.x, e.box.y, e.box.h)) };
   }
   if (at !== null) {
     const mark = standAt(l.picture, at);
@@ -205,7 +208,7 @@ export function payRect(m: EncounterModel): Rect | null {
  * lay on the slip's first words.
  */
 export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
-  const { at, intent, tell } = m.enc.scene;
+  const { at, tell } = m.enc.scene, intent = roomShows(m);
   const comes = arriving(plan), figures = figuresFor(m, comes);
   const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
   const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
@@ -218,9 +221,12 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
 /** The box of a row where it is placed. */
 const rowRect = (s: WaySlot, u: number): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u });
 
+/** What the room's sign shows: its move, or on your first turn, which a room that hurts you sits out, the one after. */
+const roomShows = (m: EncounterModel): IntentView | null => m.enc.scene.intent ?? m.enc.scene.next ?? null;
+
 /** The room's own sign, at what it acts by; null where it has none, or no such place. */
 export function roomSign(m: EncounterModel): Rect | null {
-  const { at, intent } = m.enc.scene;
+  const { at } = m.enc.scene, intent = roomShows(m);
   return at === null || intent === null ? null : rowRect(placeWays(m, [roomSpec(m, at)])[0]!, m.layout.u);
 }
 
@@ -229,8 +235,10 @@ export function roomSign(m: EncounterModel): Rect | null {
  * before it that it overlaps; where there is no room above that row under the run bar, beside it instead. `file`: the
  * case's file as the page draws it, with the tabs that hang from it: no row lies on them, whose circles one plans by.
  * Regression (a reader with a phone, 2026-12-24): at Down Number Nine the grey 18 of the man in the cage lay over "Talk the miner out".
+ * `drawn`: the men's rows and the rule's sign as the page draws them. A man's row in two lines is higher than it is
+ * reckoned here, and under the buttons there is no room over it: whatever would lie on one stands beside it.
  */
-export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = []): WaySlot[] {
+export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = [], drawn: readonly Rect[] = []): WaySlot[] {
   const placed: WaySlot[] = [];
   const pay = payRect(m), men = pay === null ? [] : rowsAt(m);
   const lies = (s: WaySlot): Rect => rowRect(s, m.layout.u);
@@ -246,11 +254,28 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
       const w = slot.rowW, over = pay.x - GAP * m.layout.u - w / 2;
       slot = [...men, ...placed.map(lies)].some((r) => overlaps(lies(under), r)) ? { ...slot, x: over - w / 2, w, over, tail: true } : under;
     }
+    slot = offDrawn(m, slot, [...drawn, ...(s.heads ?? [])], [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies), ...(s.heads === undefined ? [] : rowsAt(m))]);
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);
   }
   return placed;
+}
+
+/**
+ * The row where it lies on none of `drawn`: at its own height, the nearest place beside them that is clear of everything
+ * else there too, with a line back to its spot; where there is none, it stays.
+ */
+function offDrawn(m: EncounterModel, slot: WaySlot, drawn: readonly Rect[], others: readonly Rect[]): WaySlot {
+  const l = m.layout, u = l.u, gap = GAP * u, w = slot.rowW;
+  const at = (over: number): Rect => rowRect({ ...slot, over }, u);
+  if (!drawn.some((r) => overlaps(at(slot.over), r))) return slot;
+  const men = l.enemySlots.map((s, i): Rect => ({ x: s.x, y: l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0), w: s.w, h: l.enemyDrawn[i] ?? 0 }));
+  const augie: Rect = { x: l.augie.feet.x - l.augie.height * 0.2, y: l.augie.feet.y - l.augie.height, w: l.augie.height * 0.4, h: l.augie.height };
+  const all = [...drawn, ...others, ...men, augie, l.runBar, ...l.favors, ...(l.phone !== true ? habitsAt(m) : l.health !== undefined ? [l.health] : [])];
+  const places = all.flatMap((r) => [r.x - gap - w / 2, r.x + r.w + gap + w / 2]).filter((x) => x - w / 2 >= 4 && x + w / 2 <= l.backdrop.w - 4);
+  const over = places.filter((x) => !all.some((r) => overlaps(at(x), r))).sort((a, b) => Math.abs(a - slot.over) - Math.abs(b - slot.over))[0];
+  return over === undefined ? slot : { ...slot, x: over - w / 2, w, over, tail: true };
 }
 
 /** Where the names of the Habits in play stand on a desk: at most four and the "+N", in columns of as many as the rail is high (InPlayRail.tsx). Regression (a reader, 2026-12-24): the lamp's Exposed 2 lay on a Habit's name. */

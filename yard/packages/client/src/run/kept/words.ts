@@ -33,4 +33,4 @@ export function keptWords(run: KeptRun): { readonly how: string; readonly when: 
   return { how: `${RESULT[run.result]}${on === undefined ? "" : ` on ${DIFFICULTY_NAME[on]}`}`, when: whenOf(run.endedAt ?? run.startedAt) };
 }
 
-export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
+export const signed = (n: number): string => (n === 0 ? "0" : n < 0 ? `−${-n}` : `+${n}`);

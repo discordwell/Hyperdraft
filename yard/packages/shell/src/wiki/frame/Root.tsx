@@ -495,7 +495,7 @@ export function WikiRoot(props: WikiRootProps) {
         {table ? (
           <Table lit={lit} on={on} onPoint={(i) => i !== on && !pressed.current.lit && point(i)} />
         ) : (
-          <main ref={leaf} className="wk-leaf" tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
+          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
             {reads}
           </main>
         )}

@@ -7,6 +7,15 @@ The Stag ends 4. Tried on 2026-12-25, one on top of the other: health 250 in pla
 Shell in place of 55. It still ended 18. So its numbers are not the reason. Watch what those decks do while it is behind its door before
 anything else about it is changed.
 
+**A first run goes round shell and shed half as often as the strongest player.** Both moult first on the same turn. Then the first run moults 2.0
+times in 4.0 turns and loses 4.6 health in a fight of Act 1, the strongest 4.4 times in 5.8 turns and loses 1.7 (players, 2026-12-25). Something among
+the first cards, or on the page, has to show that the round goes on.
+
+**On Hard whoever goes by habit wins too seldom.** The aim is 10 to 20 runs of 100. Over 96 starts it was 4 on 2026-12-25. About two in five of those
+runs get to Loy, and their decks beat Loy one time in ten, whatever was tried: three hits less, half the health, a gentler start. Each of these gave the
+strongest player's decks half as many wins again. Both kinds of player fight equally well and differ in what they take between fights, so the next thing
+to look at is what the offers hold for a deck that is not planned.
+
 **Act 2 asks the strongest player nothing before its boss.** An ordinary fight there takes 2 to 5 health from that one. Whoever is let into a
 room costs a player who goes by habit three to six times as much, so more company is not the way. It wants a foe whose question a good hand
 does not answer in passing, and that would be a new foe with its pictures.

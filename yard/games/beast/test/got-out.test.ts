@@ -59,9 +59,10 @@ describe("a thing that winds up as it gets out of the cage", () => {
         for (let t = 1; t <= 2 && s.screen.screen === "encounter"; t++) {
           for (const e of s.screen.enc.enemies) {
             // The Doorman's furnace adds the card that burns as he hits, which nobody knows yet: his sign says so. And
-            // whether SCP-3198 shoots at him at all is up to who stands in front of it by then.
+            // whether SCP-3198 shoots at him at all is up to who stands in front of it by then. SCP-650 walks in by itself as a turn without a
+            // sound ends, so while none is made its sign says what it hits for out of one burst more; and SCP-2303 the same, for the cards he keeps.
             const f: FoeFight = { game, s, things: [e.uid as number], hand: [] };
-            if (["gate_fire", "scout"].includes(keyOf(e.enemy)) || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
+            if (["gate_fire", "scout", "tapper", "ink"].includes(keyOf(e.enemy)) || (winds(signOf(f)) ?? winds(signOf(f), "windsLong")) === null) continue;
             for (const [out, inside] of [[0, true], [1, true], [1, false]] as const) {
               const g = put(f, out, inside), at = `${c.id}, ${difficulty}, turn ${t}: ${e.enemy}, out ${out} times, ${inside ? "in the cage" : "loose"}`;
               const [soon, late] = [winds(signOf(g)), winds(signOf(g), "windsLong")], then = press(g).after;

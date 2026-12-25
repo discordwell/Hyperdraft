@@ -13,10 +13,12 @@ import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts'
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 import { mouthOf } from './saying.ts';
-import { STEPS_FAR } from '../room-door.ts';
 import { SIGNS, marks, type Built, type Drawn } from './body/pose.ts';
 import type { Heeds, Man } from './body/man.ts';
 import { since, type Place as Spotted } from './body/aims.ts';
+
+/** How far each step takes him as he walks, in his own heights. */
+const STEPS_FAR = .285;
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -509,17 +511,18 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const steps = creeps && goes ? max(4, round(length / .3)) : clamp(round(length / .55), 2, 6);
     const moving = length < .06 ? 0 : (goes ? over(.02, .1, u) : over(0, .12, u)) * (1 - over(.86, 1, u));
     if (chases) {
-      // Behind the thing as it runs, never ahead of it, and past the cage home; from home he only cheers it in.
-      const behind = act.to === null ? 0 : clamp(act.to.across + .5 * act.to.tall + .35, 0, max(0, left.x));
-      spot.x = mix(behind, 0, over(.62, .96, t));
-      spot.z = left.z * (1 - over(.86, 1, t));
-      const run = far < .06 ? 0 : (left.x - spot.x) / far;
-      const legs = over(.01, .08, run) * (1 - over(.9, 1, run));
-      if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - spot.x) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
-    } else if (motion.off !== undefined) {
-      const far = motion.off(t);
-      spot.x = -far;
-      s = blend(s, mirrored(walking(far / STEPS_FAR * PI)), over(0, .3, far));
+      // Behind the thing as it runs, never ahead of it, and no further than the cage's door: he looks on while it goes in
+      // alone, and walks home round the back of the cage (as asked, 2026-12-25). From home he only cheers it in.
+      const door = min(left.x, placeFor('door', act, room, false).x), walks = over(.42, .92, t), there = far < .06 ? 0 : 1;
+      const behind = act.to === null ? door : clamp(act.to.across + .5 * act.to.tall + .35, door, max(door, left.x));
+      spot.x = mix(behind, 0, walks);
+      spot.z = mix(left.z, mix(left.z, BACK, there), over(0, .06, t)) * (1 - over(.92, 1, t));
+      // Further back on the floor than those in the cage stand, so nobody sees him pass between them and its bars.
+      spot.up = .12 * there * over(.42, .57, t) * (1 - over(.81, .95, t));
+      s = blend(s, mirrored(s), there * over(0, .05, t) * (1 - over(.88, .96, t)));
+      const run = left.x - door < .06 ? 0 : (left.x - behind) / (left.x - door), legs = over(.01, .08, run) * (1 - over(.9, 1, run));
+      if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - behind) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
+      s = blend(s, mirrored(walking(walks * door / STEPS_FAR * PI)), there * over(.4, .46, t) * (1 - over(.88, .96, t)));
     } else if (moving > 0 && !(leaps && goes)) {
       let run = running(u * steps * PI, creeps && goes);
       if (way < 0) run = mirrored(run);
@@ -538,8 +541,6 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     stand(s, spot);
     const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
-    // No grin at that door, nor as he goes from it.
-    if (motion.off !== undefined) shuts(1);
     if (motion.lens === true) head.quaternion.copy(suit.getWorldQuaternion(straight).invert()).multiply(back.setFromEuler(euler.set(s.nod, 0, s.tilt)));
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);

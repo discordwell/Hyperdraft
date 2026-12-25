@@ -1,6 +1,6 @@
 // The player who knows the genre and not the game (BRIEF 5.171, 2026-12-25), on a game of the core: `--draft genre`. What
 // goes on in that head is genre.ts, for any game; here is what it is shown (the cards' words as the page prints them, the
-// boss the map names) and what it decides by it: which card it takes and which it passes, which starting card it has
+// sign the board shows of the boss) and what it decides by it: which card it takes and which it passes, which starting card it has
 // taken out, what it buys, which card it makes better, and, of relics laid side by side, the one that has to do with its
 // deck. Every other choice is the player's under it.
 //
@@ -10,7 +10,7 @@
 // A kit file (kit.ts): a name some build lacks is read off the whole module and looked for first.
 
 import * as core from "@yard/core";
-import type { Action, ActionKey, CardId, CaseId, Game, LegalAction, Observation } from "@yard/core";
+import type { Action, ActionKey, CardId, Game, LegalAction, Observation } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import * as policy from "../src/policy.ts";
@@ -20,7 +20,7 @@ import { type Face, Mind, Reading, type Whole } from "./genre.ts";
 type Shown = { readonly card: CardId; readonly text: string; readonly rarity: string; readonly tier: number; readonly head?: string; readonly symbols: readonly unknown[]; readonly type: string };
 
 /** How rare a card is says how strong it is, to somebody who knows such games; and what it adds up to, by so much for each step from the middle. */
-const RARE: Readonly<Record<string, number>> = { starter: 0.35, common: 1, uncommon: 1.3, rare: 1.7, special: 0.8 }, STEP = 0.3;
+const RARE: Readonly<Record<string, number>> = { starter: 0.6, common: 1, uncommon: 1.3, rare: 1.7, special: 0.8 }, STEP = 0.3;
 /** A card made better is worth so much more. */
 const BETTER = 0.5;
 /** Junk is worse than nothing. */
@@ -42,13 +42,6 @@ function adding(game: Game): (card: string, upgraded: boolean) => number {
     const its = middle.get(game.content.cards[card as CardId]?.rarity ?? "");
     return its === undefined || its.step < 1e-9 ? 0 : Math.max(-2, Math.min(2, (sum(card, upgraded) - its.mean) / its.step));
   };
-}
-
-/** Everything the page says of a foe in words: its traits, and what its moves say of themselves. */
-function saysOf(x: unknown, out: string[] = []): string[] {
-  if (Array.isArray(x)) for (const y of x) saysOf(y, out);
-  else if (typeof x === "object" && x !== null) for (const [k, y] of Object.entries(x)) if (typeof y === "string" ? /^(says|text|hint)$/.test(k) : true) typeof y === "string" ? out.push(y) : saysOf(y, out);
-  return out;
 }
 
 export class GenreDraft implements Bot {
@@ -108,14 +101,12 @@ export class GenreDraft implements Bot {
   }
   private deckOf(obs: Observation, but?: number): Face[] { return obs.run.deck.filter((c) => c.uid !== but).map((c) => this.face(c)); }
 
-  /** Who waits at the end of this act, once the map or the board says so. */
+  /** What the page shows of who waits at the end: in most games a name, which tells somebody new nothing; on Harrow's board also the symbol he asks for most. What a boss does is known once it was met, and that is too late to draft for. */
   private looksAhead(obs: Observation): void {
-    const map = obs.run.map, last = map?.stops.filter((s) => s.case !== undefined).at(-1)?.case ?? (obs.screen.view === "board" ? (obs.screen as { readonly ahead?: { readonly people?: { readonly boss?: { readonly case?: CaseId } } } }).ahead?.people?.boss?.case : undefined);
-    if (last === undefined || last === this.boss) return;
-    this.boss = last;
-    const its = this.game.content.cases[last] as unknown as { readonly waves?: readonly (readonly unknown[])[]; readonly enemies?: readonly unknown[] } | undefined;
-    const ids = [...new Set((JSON.stringify(its ?? {}).match(/"[\w-]+"/g) ?? []).map((x) => x.slice(1, -1)).filter((x) => Object.hasOwn(this.game.content.enemies, x)))];
-    this.head().faces(ids.flatMap((id) => saysOf(this.game.content.enemies[id as keyof typeof this.game.content.enemies])).join(" "), ids.length);
+    const boss = obs.screen.view === "board" ? (obs.screen as { readonly ahead?: { readonly people?: { readonly boss?: { readonly case: string; readonly hint: string | null } } } }).ahead?.people?.boss : undefined;
+    if (boss === undefined || boss.case === this.boss) return;
+    this.boss = boss.case;
+    this.head().faces("", 1, boss.hint === null ? [] : [boss.hint]);
   }
 
   decide(obs: Observation, model: PublicModel): Decision {

@@ -128,7 +128,8 @@ describe.each(SIZES)("SCP-3199's laying, told on %s", (_, w, h) => {
     expect(new Set(told.map(({ row }) => row[0]!.tall)).size).toBe(1);
     const block = { block: "encounterStart", label: "", children: flatOf(step) } as unknown as EventBlock;
     const comes = flatOf(step).filter((e) => e.e === "arrived").map((event) => cues.beats({ t: "event", event, within: [block] } as never, { obs: step.shown, before: null, level: "lively" } as never).filter((x) => x.beat === "arrive"));
-    expect(comes).toEqual([[{ beat: "arrive", who: thingFigure(1), from: "right" }], [{ beat: "arrive", who: thingFigure(2), from: "right", out: { of: thingFigure(1), laid: true } }]]);
+    // It comes out of the hall's great door itself (as asked, 2026-12-25).
+    expect(comes).toEqual([[{ beat: "arrive", who: thingFigure(1), from: "right", out: { at: [0.5, 0.656], looks: 0.463 } }], [{ beat: "arrive", who: thingFigure(2), from: "right", out: { of: thingFigure(1), laid: true } }]]);
   });
 });
 
@@ -171,6 +172,6 @@ describe("SCP-3199's brood", () => {
   });
 
   it("has all its pecks together on END TURN", () => {
-    expect([0, 1, 2, 3].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 16, 20, 40]);
+    expect([0, 1, 2, 3].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 18, 24, 48]);
   });
 });

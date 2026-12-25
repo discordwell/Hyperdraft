@@ -40,7 +40,7 @@ export function useListed(words: TipWords, page: string | null = null): TipProps
   return useSaid(words, useForm() === "phone" ? { page } : { page, hovers: false });
 }
 
-/** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture (test/face-room.test.tsx). */
+/** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture. */
 export const LISTED = { w: 160, h: 224 } as const satisfies Size;
 
 /** The least a strip is tall, and wide with its words beside its picture; its picture's width, a phone's sizes of its name and its words, the one size of both on a desk, and the frame and room beside its words, in px. As asked (2026-12-24): 16 px on the glass at least on a desk, at 1280 by 720 too, where the page is drawn at 15/16. */

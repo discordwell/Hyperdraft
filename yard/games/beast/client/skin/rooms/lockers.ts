@@ -4,7 +4,8 @@ import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
 // The night shift's lockers (2026-12-23): a yellow row from wall to wall, every door shut and hung with a padlock, and one
-// of them lit from inside. It knocks, and something goes to and fro behind its slats.
+// of them lit from inside. It knocks, and something goes to and fro behind its slats. On its door hangs a paper with a red
+// seal, a line at its foot to sign on, and a pen on a string (2026-12-24).
 
 const { deep, light, signal } = ROOM_INKS.lockers;
 
@@ -12,6 +13,17 @@ const WIDE = 176, TOP = 96, FOOT = 664;
 /** The one that knocks: its left side. */
 const HIS = -648;
 const SLATS = [150, 520] as const;
+
+/** What one only has to sign, by the middle of its upper edge; a clip holds it, the pen hangs beside it. */
+function contract(b: Brush, x: number, y: number): void {
+  b.shape("#3a250c80", [x - 44, y + 8], [x + 52, y + 4], [x + 56, y + 152], [x - 40, y + 156]);
+  b.shape("#fff9e6", [x - 50, y], [x + 46, y - 4], [x + 50, y + 144], [x - 46, y + 148]);
+  b.round(x - 20, y - 14, 36, 22, 5, "#4b5057"); b.round(x - 16, y - 11, 28, 7, 3, "#d8dde2");
+  for (const [k, long] of [[0, 62], [1, 74], [2, 70], [3, 76], [4, 48]] as const) b.stroke("#6b6250", 3.5, [x - 36, y + 26 + k * 13], [x - 36 + long, y + 25 + k * 13]);
+  b.stroke("#c23a34", 4.5, [x - 36, y + 106], [x - 24, y + 120]); b.stroke("#c23a34", 4.5, [x - 24, y + 106], [x - 37, y + 120]); b.stroke("#33291a", 3, [x - 16, y + 121], [x + 20, y + 120]);
+  b.oval(x + 34, y + 116, 14, 14, "#8c1f24"); b.oval(x + 33, y + 114, 10, 10, "#d8433a"); b.oval(x + 30, y + 111, 3.5, 3.5, "#ffb09a");
+  b.stroke("#f3ead0", 2.5, [x + 10, y - 2], [x + 60, y + 20], [x + 62, y + 92]); b.round(x + 57, y + 90, 10, 52, 5, "#17181f"); b.rect(x + 57, y + 100, 10, 5, "#f0c868"); b.form("#f0c868", "M-4 0H4L0 12Z", x + 62, y + 142, 1);
+}
 
 /** One locker; `lit`, a light is on in it. */
 function locker(b: Brush, pen: Pen, x: number, tone: number, lit: boolean, n: number): void {
@@ -37,6 +49,7 @@ function locker(b: Brush, pen: Pen, x: number, tone: number, lit: boolean, n: nu
   pen.arc(x + WIDE - 38, 434, 10, Math.PI, 0);
   pen.stroke();
   b.round(x + WIDE - 54, 434, 32, 28, 6, b.shade(434, 462, "#d8dde2", "#6d737a"));
+  if (lit) contract(b, x + WIDE / 2 - 8, 340);
   if (tone > 0) b.rect(x + 3, TOP + 3, WIDE - 6, h - 6, `rgb(60 38 10 / ${tone})`);
 }
 

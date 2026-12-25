@@ -62,11 +62,14 @@ describe("what is laid into a build", () => {
 // 2026-12-22: every hosted build's own search dropped plays as seen that were not, so each is mended as it is laid.
 /** The commit before the search's keys were put right, where this copy of the tree has it. */
 const THAT_MORNING = "d44889fc65^";
+/** And the one before a death a turn on was priced later than a death now, for the file that looks one turn on. */
+const BOTH_DEATHS_ALIKE = "c1d257baf4^";
 it.skipIf(spawnSync("git", ["cat-file", "-e", `${THAT_MORNING}:yard`], { cwd: SRC }).status !== 0)("a build of that morning is mended whole, twice the same, and one that is written otherwise is refused and left as it was", () => {
   const src = join(testDir("yard-mend-"), "packages/sim/src");
   mkdirSync(src, { recursive: true });
   const all = (): Record<string, string> => Object.fromEntries(readdirSync(src).map((f) => [f, readFileSync(join(src, f), "utf8")]));
   for (const f of ["model.ts", "eval.ts", "bots.ts", "turn-search.ts"]) writeFileSync(join(src, f), execFileSync("git", ["show", `${THAT_MORNING}:yard/packages/sim/src/${f}`], { cwd: SRC, encoding: "utf8" }));
+  writeFileSync(join(src, "next-turn.ts"), execFileSync("git", ["show", `${BOTH_DEATHS_ALIKE}:yard/packages/sim/src/next-turn.ts`], { cwd: SRC, encoding: "utf8" }));
   const yard = join(src, "../../..");
   const its = all();
   writeFileSync(join(src, "eval.ts"), "another build's\n");
@@ -75,7 +78,7 @@ it.skipIf(spawnSync("git", ["cat-file", "-e", `${THAT_MORNING}:yard`], { cwd: SR
   writeFileSync(join(src, "eval.ts"), its["eval.ts"]!);
   expect(mendBuild(yard)).toEqual({ clock: true });
   const mended = all();
-  for (const [f, call] of [["model.ts", "restKey(es, true)"], ["eval.ts", "aboveTheLoss("], ["eval.ts", "timeCost("], ["turn-search.ts", "clocked("]] as const) expect([f, its[f]!.includes(call), mended[f]!.includes(call)]).toEqual([f, false, true]);
+  for (const [f, call] of [["model.ts", "restKey(es, true)"], ["eval.ts", "aboveTheLoss("], ["eval.ts", "timeCost("], ["turn-search.ts", "clocked("], ["next-turn.ts", "const sooner"]] as const) expect([f, its[f]!.includes(call), mended[f]!.includes(call)]).toEqual([f, false, true]);
   mendBuild(yard);
   expect(all()).toEqual(mended);
 });

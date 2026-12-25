@@ -104,6 +104,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - ... and one build is one build, whichever place its files come from: newest
 - The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
 - Wins in a row (owner, 2026-12-22): past, past-parts
+- The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
@@ -137,6 +138,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 ## Round the page
 - An icon stands inside the circle a launcher cuts (2026-12-20); a game's own picture is its icon, and the letter stands where there is none; a link shows name, line and picture: home-screen
 - The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
+- The page does not wait for the graphics card to give a figure's picture back (after the owner's Mac stood still at the press on HARD, 2026-12-25): stage/read-back
 
 ## Only a browser shows it
 - A press still down as the page changes does nothing to the page that comes (2026-12-23): stands-still, drag, touch-page
@@ -150,4 +152,39 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
-- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker
+- The checks that read a page name a fault that is planted, words over words, a sign over what one reads or presses and what runs off the page among them (TESTS.md, 2026-12-25): gfx/readings, gfx/card-manners, gfx/explain-walker
+
+## Before the script, and how a page turns
+- The title and each page of the opening story stand before the script as the script then draws them, in the windows most play in and between (one title stood bare until it came, 2026-12-23): early, early-story, gfx/story
+- The title asks for nothing but its own pictures and letters first (one brought every picture behind it and stood after 10 s, 2026-12-24): early
+- A phone held upright shows the game's page there, no bare one (2026-12-23): early
+- The title offers what the store would: a run to go on with, none that was lost, a won one never as a run to give up (2026-12-22), Regular, Hard and the Tutorial in one press (owner, 2026-12-24), Hard where he played it last: early, gfx/early
+- A press before the script is kept, the last of two, and begins what it says (HARD was lost, 2026-12-23); one under way as the script comes too (3 of 3 lost, 2026-12-24): gfx/early, gfx/whole
+- Two quick presses give up no saved run, turn one page and press nothing on it: gfx/early, gfx/story-planted
+- "The pressed button fills from left to right" (the Mac, 2026-12-24), by what is still to come, the fight's stage too (full 6 to 10 s too soon, 2026-12-25), and never goes back: press-fill, turn, gfx/whole
+- A title's pictures and letters are asked for before the script (it stood in blurred copies until that ran, 2026-12-24); on a slow line the script's files come first (whoever pressed waited for both, 2026-12-24): early
+- With those files go the letters of the next pages, what a run's first page needs besides, and which build stands there, each asked for once (1.1 s, 0.9 s and a way there and back, 2026-12-24): early, first-files
+- A second visit's title answers a press: the import map is in the page before any file (2026-12-24): early
+- A word waits for its own letters and never changes under his eyes (2026-12-23, 24); a title its script alone draws says its name in them: early, waiting
+- A drawing keeps what its parts name of one another, and a game's own sheet its place (2026-12-23, 24): early, gfx/early
+- The page's own start loads no stage, no wiki and no 3D (a second of the owner's line, 2026-12-22): first-script
+- The story comes before the script, each page once its picture is here, and after five seconds in its small copy, never in an empty box (the Mac, 2026-12-24): gfx/story-planted
+- On a slow line neither the run nor the tutorial comes later for the story (up to 8 s, 2026-12-25): gfx/story-planted
+- The script takes the story over on the page he is on, and no pixel moves; not before it can draw the next one (four seconds of words under a dark window, 2026-12-25): early-story, turn, gfx/story, gfx/story-planted
+- A press made just as the script comes leads on from the page he was on, in a game too that has each picture seen first (lost on a phone, 2026-12-25): gfx/story, last-train/opening
+- The page before the script goes though something comes and goes on the script's alone (a cow that chews never did, every other visit, 2026-12-25): gfx/story-planted
+- Nothing of the run's page comes over the story that covers it (dark for half a second as the script came, 2026-12-25): gfx/story-planted
+- SKIP, Escape and the last CONTINUE are kept until the run is there; SKIP waits for no picture of a page he left (2026-12-25): gfx/story-planted
+- A press before the script is heard at once, by the game's sound for it, and never late (two games, 2026-12-25): gfx/story-planted
+- A story that is another one in another run waits for the script; who has begun a run before is told none: early-story, gfx/story-planted
+- "Nothing is shown half" (the Mac, 2026-12-24): the page he leaves stands until the next has its pictures, five seconds at most, and takes no press: whole, turn, gfx/whole
+- A page with nothing on it is never shown, and has its five seconds from when it has something (HOLD FAST, a first fight, 2026-12-24): whole, turn
+- Nobody waits for what he does not see: a covered stage, the pictures of blows to come, a page he has seen (2026-12-24): whole, turn, gfx/whole
+- UNDO waits for no picture (five seconds in a shop, 2026-12-25) and goes by a plain turn (2026-12-24): turn
+- What a game says a page needs is fetched in its order, and the page before stands meanwhile (START led to a bare page, 2026-12-23): turn, whole
+- A fight whose stage is on its way keeps the page he leaves alive, however long, and never a page that says it loads (2026-12-24): turn
+- The page that goes is seen going, whole, over the one that comes, which takes his press at once (2026-12-23): gfx/turn
+- A press made while a page turns is one of the page that comes; the second of two quick ones is not (2026-12-23): gfx/turn
+- A turn is heard, and the next page begins, when that page is on the glass (2026-12-23, twice): turn
+- A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
+- No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn

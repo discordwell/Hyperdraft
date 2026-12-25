@@ -93,6 +93,13 @@ describe("a run that has ended", () => {
     expect(again.past.last.map((r) => r.run)).toEqual([expect.not.stringContaining(run.runId), run.runId]);
   });
 
+  // 2026-12-25, from the lead of a game that cannot look back: lost on Hard, it was gone once the page was loaded anew.
+  it("can be kept after a reload too: the title still leads to its ending", () => {
+    const storage = memoryStore(), ended = played(storage).store.endedRun()!, again = testStore({ storage, runlog: box(tiny.ns, storage).box }).store;
+    again.send({ kind: "continue" });
+    expect(again.endedRun()).toEqual(ended);
+  });
+
   it("can be kept with the switch off, and nothing of it is ever queued or sent, though the switch goes on again", async () => {
     const storage = memoryStore(), { store, runlog, sent } = played(storage, false);
     const { run, lines: all } = store.endedRun()!;
@@ -182,9 +189,7 @@ describe("a kept run's story", async () => {
       expect(f.foes.length).toBeGreaterThan(0);
       expect(f.turns.map((t) => t.n)).toEqual(f.turns.map((_, i) => i + 1));
     }
-    // A fight costs what its turns did, but for what its end gives back.
-    const lost = fights(story).at(-1)!;
-    expect([lost.result, lost.turns.reduce((n, t) => n + t.cost, 0)]).toEqual(["lost", lost.cost]);
+    expect(fights(story).at(-1)!.result).toBe("lost");
     expect(story.end).toMatchObject({ hp: 0 });
     const offers = story.stops.flatMap((x) => x.parts.filter((p) => p.t === "offer"));
     expect(offers.length).toBeGreaterThan(0);
@@ -192,6 +197,12 @@ describe("a kept run's story", async () => {
     const named = [...offers.flatMap((o) => (o.t === "offer" ? [...o.cards, ...(o.got.cards ?? [])] : [])), ...story.end!.deck.map((d) => d.card)];
     expect(named.filter((c) => story.faces[c] === undefined)).toEqual([]);
     expect(story.end!.relics.filter((r) => story.relics[r] === undefined)).toEqual([]);
+  });
+
+  // Regression (somebody new to such pages, 2026-12-25): "−20" stood over turns of 12 and 2, for what came back as the fight ended was taken off its last turn.
+  it("has turns that add up to what the fight cost, and beside them what came back as it ended", () => {
+    expect(fights(story).map((f) => f.turns.reduce((n, t) => n + t.cost, 0))).toEqual(fights(story).map((f) => f.cost));
+    expect(fights(story).some((f) => (f.got?.hp ?? 0) > 0)).toBe(true);
   });
 
   it("goes as far as this build can step the run, and says that it stops there", () => {
@@ -220,6 +231,14 @@ describe("a kept run's story", async () => {
     let at = -1;
     const between = told(text, { ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ((at = Math.min(at + 1, 6)), { act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
     expect(between.stops.flatMap((s) => s.parts.map((p) => (p.t === "deed" ? p.got : p.t)))).toEqual([{ better: ["a+1"] }, { cards: ["c"] }, { gone: ["b"] }]);
+  });
+
+  // Regression (a look at one game's kept runs, 2026-12-25): two empty wagons ride behind the train in every fight, and stood at every stop as got on the way there and lost in the fight.
+  it("says nothing of a card that a game lays into the deck for a fight alone", () => {
+    const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 }), decks = [[c("a")], [c("a"), c("wagon")], [c("a")]], steps = [{ t: "fight", id: "x", name: "X", hp: 9 }, { t: "fought", result: "won", hp: 9, turns: 1 }] as const;
+    let at = -1, step = 0;
+    const alone = told(text, { ...strange, sort: "own", engine: { ...engine, opening: () => null, marks: () => steps.slice(step, ++step) }, kept: { look: () => ((at = Math.min(at + 1, 4)), { act: 1, day: Math.floor(at / 2), hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
+    expect(alone.stops.flatMap((s) => s.parts.map((p) => [p.t, p.got]))).toEqual([["fight", undefined]]);
   });
 
   // Regression (one game's lead, 2026-12-24): a fight of many turns stood there with one empty box, "1".
