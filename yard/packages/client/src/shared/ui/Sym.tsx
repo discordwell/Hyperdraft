@@ -262,6 +262,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shield with only half of it left solid.
   takes_half:
     '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 4.2 L5.8 6.4 V11.6 C5.8 15.4 8.2 18.4 12 19.9 Z"/>',
+  // A fist through a shield: your Block only half stops him. (The half-filled shield is the man's own.)
+  half_block:
+    '<path fill-rule="evenodd" d="M12 .6 22 4.2v7.4c0 5.6-4.1 10-10 12-5.9-2-10-6.4-10-12V4.2ZM12 2L15.0 5.1L19.3 5.5L18.7 9.8L21.1 13.4L17.4 15.6L16.0 19.7L12 18.2L8.0 19.7L6.6 15.6L2.9 13.4L5.3 9.8L4.7 5.5L9.0 5.1Z"/><g transform="translate(4.89 3.68) scale(0.56)"><path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M8.2 9.9v3.2M12.8 8.7v4.2M17.4 9.6v3.6" stroke="var(--cut)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>',
   // An ear against a safe's dial.
   listens:
     '<path d="M2 9.8C2 5 4.8 2 8.8 2c3.4 0 5.8 2 6 5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/><path d="M2 9.8c0 3 2 4.4 2.6 7 .6 2.8 1.8 5 4.2 5 1.6 0 2.6-.8 3-2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/><path d="M6.2 9.2c.2-1.8 1.2-2.9 2.8-2.9" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="16.8" cy="14" r="5.4"/><path d="M16.8 14l2.2-2.8" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.8" cy="14" r="1.2" fill="var(--cut)"/>',
