@@ -32,12 +32,12 @@ import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
-import { nextTags, restPins, seenAt } from "../board/pins.ts";
+import { nextTags, overHer, restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, giveSeat, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, openPlaces, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, giveSeat, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, openPlaces, pastAt, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -625,6 +625,31 @@ describe("where everyone stands", () => {
     }
     expect(stood).toBeGreaterThan(1000);
     expect(small).toBeGreaterThanOrEqual(0.6);
+    expect([...new Set(faults)]).toEqual([]);
+  });
+
+  // Regression (the lead's play on a phone, 2026-12-25): before Carmine's first strike the "−10" that gets past lay on half of a
+  // guard's "4/4", and the "−4" on all of a "2/3".
+  it("leaves a guard's own numbers to be read on a phone, beside what gets past it and what the strike is", () => {
+    const faults: string[] = [];
+    let stood = 0;
+    for (const [w, h] of PHONE_GRID) for (const [c, s] of crowds.entries()) {
+      const { b, u } = at(modelOf(s), boxOf(w, h, "phone"));
+      const [px, tag] = [letter(u, 20, 13), markSize(u)];
+      for (const { ref } of b.lanes) for (const f of b.fish) for (const then of [null, { ...f.plate, power: 11, toughness: 14 }]) {
+        const some: Board = { ...b, fish: b.fish.map((x) => (x === f ? { ...x, then, order: { kind: "g", guards: ref } } : { ...x, order: { kind: "w" } })), kin: b.kin.map((k) => ({ ...k, holds: null })) };
+        const rest = restOf(some, u, new Map());
+        const way = rest.ways.get(ref);
+        const plate = restPins(some, u, rest).get(`plate:${f.fig}`);
+        if (way === undefined || plate === undefined || overHer(some, u, f, rest.figures.get(f.fig)!)) continue;
+        stood++;
+        const half = plateWide(px, f.plate, then) / 2 / u.k;
+        const past = pastAt(way.way).x + (tag * 1.25) / u.k;
+        const where = `${w}x${h} crowd ${c}, before ${ref}: ${f.name}${then === null ? "" : ", which grows"}`;
+        if (plate.x - half < past) faults.push(`${where}, ${Math.round((past - plate.x + half) * u.k)} px under what gets past`);
+      }
+    }
+    expect(stood).toBeGreaterThan(200);
     expect([...new Set(faults)]).toEqual([]);
   });
 

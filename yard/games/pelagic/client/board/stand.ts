@@ -793,9 +793,32 @@ export function postOf(b: Board, f: Fish, struck = false): { readonly ref: Strik
   return ref === null ? null : { ref, ...placeIn(b, f, ref) };
 }
 
+/** Where Maren's end of a lane says what gets past its guards. */
+export const pastAt = (way: Way): ReturnType<typeof along> => along(way, way.len - 46);
+
+/**
+ * Where one of hers that guards stands. On a phone its numbers, which stand on Maren's side of it, end before what gets past
+ * it is said: the "−10" lay on half of a "4/4" (the lead's play, 2026-12-25).
+ */
+export function guardAt(b: Pick<Board, "hunter" | "lanes">, f: Fish, post: { readonly j: number; readonly n: number }, l: LaneWay, m: Measure): ReturnType<typeof guardSpot> {
+  const spot = guardSpot(l, post.j, post.n, m);
+  if (!m.phone) return spot;
+  const px = letter(m, 20, 13);
+  const half = (fishSize(f).w * fishScale(f)) / 2;
+  const past = pastAt(l.way).x + (letter(m, 16, 11.5) * 1.5 + 4) / m.k;
+  const numbers = (plateWide(px, f.plate, f.then) + (f.view.both ? px * 1.6 + 7 : 0)) / m.k;
+  const from = byHunter(l.lane.ref) ? along(l.way, hunterTag(b, m, l.lane)).x - (px * 1.2) / m.k : l.way.pts[0]!.x;
+  // Of several in a lane the nearest to her, and each before it as far on.
+  const x = Math.min(past + numbers / 2 + (px * 1.15) / m.k + half + (post.n - 1 - post.j) * 90, from - half - 24);
+  if (x <= spot.x) return spot;
+  const s = reachX(l.way, x);
+  const q = along(l.way, s);
+  return { x: q.x, y: q.y + spot.y - along(l.way, spot.s).y, s, rot: Math.atan2(-q.dy, -q.dx) };
+}
+
 function guarding(b: Board, ways: ReadonlyMap<StrikeRef, LaneWay>, id: number, m: Measure): Pt | null {
   const f = b.fish.find((x) => x.id === id);
   const post = f === undefined ? null : postOf(b, f);
   const way = post === null ? undefined : ways.get(post.ref);
-  return way === undefined || post === null ? null : guardSpot(way, post.j, post.n, m);
+  return f === undefined || way === undefined || post === null ? null : guardAt(b, f, post, way, m);
 }
