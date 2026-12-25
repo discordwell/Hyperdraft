@@ -458,7 +458,7 @@ export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void 
 }
 
 /** One trick off the line, with its points and what it put on the bar. */
-function offLine(s: LineState, c: LineCard): void {
+export function offLine(s: LineState, c: LineCard): void {
   s.cards.splice(s.cards.indexOf(c), 1);
   s.trickPoints = Math.max(0, s.trickPoints - c.points);
   for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);

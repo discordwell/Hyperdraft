@@ -395,8 +395,8 @@ const NO_CUT: readonly Kind[] = [];
 const FELLED = 240;
 /** One painted as he lies, cut out (fall.tsx `fallPicture`): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round him hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
-const PRINT = { tall: 0.84, up: 0.13 } as const;
+/** One painted with all that is round him hangs on the wall as a print, so high as a share of that, and so much of itself up from the row its name is in: whole on the page (2026-12-25: its top fifth was over the edge), and clear of the bolts of what is offered under it. */
+const PRINT = { tall: 0.64, up: 0.098 } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
