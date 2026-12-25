@@ -219,7 +219,7 @@ pot, and Block stopped it.
 | Under it | | "What is over goes on into the next pot, and after the last one into him. A dip costs 5 health for each 100 of heat and a splash 1, and Block stops neither." |
 | The sign | as it is | |
 | RIDE ON | `pot`, health −7 | "He dips you in the pot: you lose 7 health." |
-| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
+| LAND, on the pot | as it is, and where the last one goes over a pale number on him with all he loses, and no "of 1285": nothing is lost then | "Four go over, and 240 goes on into him." or "Over it goes, and 240 goes on into him." Then what is there now, about his cleaver |
 | His move "Into the Pot" | no longer over his head. What it does stands with him | "Ride on while a pot hangs, and he dips you in it: 5 health for each 100 of its heat, past your Block." |
 
 In the wiki: "Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each
