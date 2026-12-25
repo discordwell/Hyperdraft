@@ -18,6 +18,12 @@ export type Place = { readonly x: number; readonly z: number; readonly face: 1 |
 
 /** Behind everything that stands in the room, and what he reaches out with too. */
 export const BACK = -1.3;
+/**
+ * Before everything that stands in the room, where so much of him would be hidden behind something as tall as he is that
+ * his face and his paws are not seen; one of the men hides his belly and no more. Regression (seen, 2026-12-24): he struck the Wrong Copy from behind SCP-914,
+ * and at the blow one saw a paw and half his head over its gears.
+ */
+export const FRONT = 1.7, HIDES = 0.4, TALL = 0.95;
 /** Half his width as he strikes, his arms counted for what they are seen of; and with his lamp held out, as he leans to it. */
 const HALF = 0.4, LIT_HALF = 0.65;
 /** The open cage's door hangs this far out from its side. */
@@ -55,7 +61,12 @@ function beside(it: Body, side: 1 | -1, room: Room, before: boolean): Place {
       if (cost < best.cost - 1e-6) best = { cost, x };
     }
   }
-  return { x: best.x, z: BACK, face: best.x < middle ? 1 : -1 };
+  // Never before the one he frightens: that is what the card did.
+  const face = best.x < middle ? 1 : -1, x = face === 1 ? it.from - HALF : min(room.end, it.to + HALF);
+  const covers = max(0, min(x + HALF, it.to) - max(x - HALF, it.from)) > 0.3 * (it.to - it.from);
+  // Before the others nothing hides him, so he stands right beside it.
+  if (!before && x >= 0 && !covers && hiddenAt(best.x, (room.others ?? []).filter((b) => b !== it && b.tall >= TALL)) > HIDES) return { x, z: FRONT, face };
+  return { x: best.x, z: BACK, face };
 }
 
 /** The one the act goes to: as it stands in the room, or by the stage's word alone. */

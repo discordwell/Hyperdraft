@@ -14,7 +14,7 @@ import type { Stands } from "../../../../../packages/shell/src/cinema/figure/lim
 import { part, since, smooth } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
 import { cornerOf, holderOf, meshesOf, settle } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import NEEDS from "../figures/needs.json" with { type: "json" };
-import { MOUTHS, type Face as Shows } from "./faces.ts";
+import { MOUTHS, lipsOf, type Face as Shows } from "./faces.ts";
 import { sideOf, type Measure, type Pose, type Side } from "./pose.ts";
 
 const { abs, max, min, sqrt, PI } = Math;
@@ -33,6 +33,10 @@ const PALM = 0.8;
 const LATE = /^(hang-)?(belly|hood)/;
 /** How far his trunk gives as his belly comes after him, at the most, where the file has no belly of its own: as a share. */
 const WOBBLES = 0.045;
+/** What of his face is his mouth, and what of that his round lips lie on, turned away behind it (faces.ts `lipsOf`). */
+const MOUTH = /^face-(jaw|teeth|tongue|chin|lip|mouth)/, RING = "face-tongue";
+/** How wide and how high that ring is as it begins to open out of a line, of all of it. */
+const OPENS = { wide: 0.86, high: 0.09 } as const;
 /** How much of the turn of a hand about its arm the forearm goes along with. */
 const TWISTS = 0.55;
 
@@ -154,6 +158,8 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   const cloth = swinging(figure.hangs, bones, rest, now, { size, turned, tall: measure.tall, ground: 0 }), clear = elbows(now, measure.tall, { trunk: (0.75 * (measure.trunk.wide + measure.trunk.front)) / 2 / measure.tall, thigh: 0.1, arm: 0.045 });
   const looks = says.faces ?? {}, features = [...bones.keys()].filter((name) => name.startsWith("face-")), looksTall = says.tall ?? 1;
   const given = new Map<string, number>(), larger = [1, 1];
+  /** How far the ring of his "oh" is open, null while it waits. */
+  let round: number | null = null;
   // His belly and his hood come after him, by bones of their own where the file has them.
   const comes = [...bones.keys()].filter((name) => LATE.test(name)), onTrunk = comes.filter((name) => figure.hangs[name] === undefined);
   // What nothing here moves (a thing the painter gave him) is put away, or it would stand where it was painted while he goes on.
@@ -251,6 +257,7 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
       const hand = /^(fist|curl|thumb)/.test(name) ? larger[name.endsWith("-1") ? 0 : 1]! : 1;
       bone.scale.set(hand, (given.get(name) ?? 1) * hand, hand);
       if (name === "body") bone.scale.set(1 - 0.6 * gives, 1 + gives, 1 - 0.6 * gives);
+      if (name === RING && round !== null) bone.scale.set(OPENS.wide + (1 - OPENS.wide) * round, OPENS.high + (1 - OPENS.high) * round, 1);
     }
   }
   const lowerOf = (i: Side, fore: Stands): THREE.Quaternion => fore.turn.clone().multiply(rest.get(`fore${END[i]!}`)!.turn.clone().invert());
@@ -272,13 +279,14 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   /** His face, where the file has one: each feature from how it is painted, by how much of each of its faces he makes, his lids over that, and his eyes on what he looks at. */
   function feature(face: Shows): void {
     if (features.length === 0) return;
-    const crown = now.get("crown")!, by = since(rest.get("crown")!, crown), six = [0, 0, 0, 0, 0, 0];
+    const crown = now.get("crown")!, by = since(rest.get("crown")!, crown), six = [0, 0, 0, 0, 0, 0], lips = lipsOf(face);
+    const adds = (to: readonly number[] | undefined, w: number): void => { if (to !== undefined && w !== 0) for (let k = 0; k < 6; k++) six[k]! += w * to[k]!; };
+    round = lips.ring;
     for (const name of features) {
       six.fill(0);
-      for (const mouth of MOUTHS) {
-        const to = looks[mouth]?.[name], w = face[mouth];
-        if (to !== undefined && w !== 0) for (let k = 0; k < 6; k++) six[k]! += w * to[k]!;
-      }
+      const isMouth = MOUTH.test(name), out = name === RING && lips.ring !== null;
+      for (const mouth of MOUTHS) adds(looks[mouth]?.[name], !isMouth ? face[mouth] : mouth === "oh" ? (out ? 1 : lips.ring === null ? 0 : 1 - lips.line) : face[mouth] * lips.others);
+      if (isMouth && !out) adds((looks["line"] ?? looks["small"])?.[name], lips.line);
       for (const lids of ["blink", "wink"] as const) {
         const to = looks[lids]?.[name], w = face[lids];
         if (to !== undefined && w !== 0) for (let k = 0; k < 6; k++) six[k]! += w * (to[k]! - six[k]!);

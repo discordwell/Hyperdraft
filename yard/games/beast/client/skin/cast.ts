@@ -112,6 +112,9 @@ export type Figure = {
   readonly face?: THREE.Object3D;
   readonly shades?: Man['shades'];
   readonly makes?: Man['makes'];
+  /** The light of the room at his edge, and where his soles are (body/man.ts): asked and told by the fight's stage alone. */
+  readonly lit?: Man['lit'];
+  readonly shoes?: Man['shoes'];
 };
 
 /** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
@@ -427,7 +430,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       way.since ??= time;
       if (!way.on && into(way, time) === 0) ways.delete(so);
     }
-    const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to, act.blows) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
+    const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to, act.blows) : !measured || ape !== null ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
     // What a blow does to its body, over how it stood; in an act of its own only its limbs are thrown.
     const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
     const thrown = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
@@ -533,7 +536,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }) }), ...waits };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }), ...(man.lit === undefined ? {} : { lit: man.lit }), ...(man.shoes === undefined ? {} : { shoes: man.shoes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null ? {} : { planted: true as const }), ...waits };
 }

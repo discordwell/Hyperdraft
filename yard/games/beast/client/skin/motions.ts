@@ -121,7 +121,7 @@ const hopOf = (m: Moment): number => { const u = (m.t - 0.15) / 0.18; return u >
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
   | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears"
-  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "walksOff" | "sits";
+  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "walksOff" | "sits" | "dozes";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -329,6 +329,8 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   },
   // Back in his cell after a lost run he sits there, till the next one has him up.
   sits: { go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: FLOOR, hit: FLOOR, hold: FLOOR },
+  // Asleep where it sits, its chin on its chest: SCP-914's Wrong Copy until something wakes it (aped.ts).
+  dozes: { go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: FLOOR, hit: FLOOR, hold: FLOOR },
   // Won: back in his place he turns to his camera and out goes his thumb, with a hop as it is there, and there it stays.
   thumb: {
     go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: PROUD, hit: PROUD, hold: PROUD,

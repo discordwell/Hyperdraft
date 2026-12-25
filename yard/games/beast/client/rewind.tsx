@@ -7,8 +7,8 @@
 // hall with each stop's cage in it (run-tape.ts). What the page says and its buttons are there from the first moment; a
 // press on nothing ends the running back.
 
-import type { ReactNode, RefObject } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -44,7 +44,8 @@ import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
 import { TapeGround, trophies } from "./skin/site.tsx";
 import { fightLayout, pageObs, sceneOf } from "./table.tsx";
-import { SITS } from "./skin/acts.ts";
+import { HIS_BAR, SITS } from "./skin/acts.ts";
+import { bodyNow, onBody } from "./skin/body/man.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 
 // ---- what the stage shows ------------------------------------------------------------------------------------------------
@@ -207,10 +208,15 @@ function laid(stops: readonly TapeStop[], h: number, least: number) {
 }
 
 /** The bars of his own cell and its foot, from his feet, in his heights: his face, from -0.28 to 0.14, is free between the middle two. */
-const CELL = { bars: [-0.46, -0.32, 0.18, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
+const CELL = { bars: [-0.46, -0.32, HIS_BAR.across, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
+/** How high and how wide his fingers are before the bar he holds, in his heights: there the page's bar is left out, and they are seen round it. */
+const FINGERS = { high: 0.1, wide: 0.05 } as const;
+/** A picture with a piece left out of it. */
+const without = (x: number, y: number, w: number, h: number): CSSProperties => ({ maskImage: "linear-gradient(#000 0 0), linear-gradient(#000 0 0)", maskRepeat: "no-repeat", maskPosition: `0 0, ${x}px ${y}px`, maskSize: `100% 100%, ${w}px ${h}px`, maskComposite: "exclude" });
 /** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). `place`: the backdrop of the room he stands in. */
 function LockedUp(props: { readonly place: string; readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
+  const there = useSyncExternalStore(onBody, () => bodyNow() !== null);
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
   const left = bars[0]! - side, w = bars.at(-1)! + side - left, h = CELL.tall * tall;
   const own = useRef<HTMLDivElement>(null), store = useStore();
@@ -250,7 +256,7 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
   }, []);
   return (
     <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: `beast-cell-falls ${FALLS_IN}` }}>
-      <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0 }} />
+      <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0, ...(there ? without(bars[2]! - left - (FINGERS.wide * tall) / 2, h - (CELL.foot + HIS_BAR.paw + FINGERS.high / 2) * tall, FINGERS.wide * tall, FINGERS.high * tall) : {}) }} />
       <svg aria-hidden="true" viewBox="0 0 40 50" width={lock * 0.8} height={lock} style={{ position: "absolute", left: bars[2]! - left - lock * 0.4, top: h * 0.56 }}>
         <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke={PALETTE.ink} strokeWidth="9" />
         <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke="#c3ced6" strokeWidth="5" />

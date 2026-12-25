@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "react";
-import { Group, type Matrix4 } from "three";
+import { Color, Group, type Matrix4 } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
@@ -23,6 +23,8 @@ import { REARS, REARS_MS, SITS, actNamed, type Won } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
+import { lampsOf } from "./brush.ts";
+import { DUSK_OVER, duskBehind, floorUnder } from "./ground.ts";
 import { wantBody } from "./body/files.ts";
 import { bodyNow, hasBody, onBody, type Heeds } from "./body/man.ts";
 import { aimed, startled, startles, winks, type Place as Spotted } from "./body/aims.ts";
@@ -61,7 +63,7 @@ export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
 const show = {
   makeWorld, makeCast: cast, ...LAMPS, accent: 0xff526c,
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
-  dusk: "linear-gradient(to top,#071529a0,transparent 2%),radial-gradient(ellipse at center,transparent 57%,#01071666)",
+  dusk: DUSK_OVER,
   // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).
   glows: 1.7 - BACK,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
@@ -81,12 +83,12 @@ export function inFight(key: string) {
   if (key === HUGE_HAND) return makeFist(key);
   if (key === HUGE_ONE) return makeGiant(key, chainsNow);
   if (key !== "hero") return hops(cast(key), key);
-  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted } = makeCast(key, true);
+  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted, lit, shoes } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
-  const root = new Group();
+  const root = new Group(), { size, right } = IN_A_FIGHT, ground = shoes === undefined ? null : floorUnder(-0.5);
   root.add(him);
-  const { size, right } = IN_A_FIGHT;
+  if (ground !== null) root.add(ground.root);
   const mine = (across: number): number => (across - right) / size;
   let landed: number | null = null;
   return {
@@ -112,6 +114,12 @@ export function inFight(key: string) {
       }
       standsAt = root.matrixWorld;
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
+      lit?.(edge);
+      if (ground !== null) {
+        root.updateWorldMatrix(true, false);
+        const soles = shoes!().map((at) => root.worldToLocal(at));
+        ground.lies(soles.map((at) => ({ x: at.x, up: at.y + 0.5, wide: SHOE * size })), right + across * size, soles.reduce((far, at) => Math.min(far, at.z), Infinity), size);
+      }
       return [across * size, up * size];
     },
   };
@@ -123,6 +131,16 @@ function told_(stands: Room, mine: (across: number) => number, size: number): He
   const at = (who: string | null): Spotted | null => { const one = who === null ? undefined : (stands.others ?? []).find((b) => b.who === who); return one === undefined ? null : { across: mine((one.from + one.to) / 2), up: (one.tall / size) * 0.75 }; };
   const start = startled();
   return { aim: at(aimed()), starts: start === null ? null : { at: start.at, where: at(start.who) }, winks: winks() };
+}
+/** How wide one of his shoes is seen, in his heights. */
+const SHOE = 0.21;
+/** The light of the room that edges him (body/lamp.ts), by its backdrop: its lamps' own colour, no paler than a colour is, and how strong. */
+const EDGE = { pale: 0.7, much: 0.85 } as const;
+const edge = new Color(0);
+const hsl = { h: 0, s: 0, l: 0 };
+export function edgeOf(backdrop: string, into: Color): Color {
+  into.set(lampsOf(backdrop)).getHSL(hsl);
+  return into.setHSL(hsl.h, hsl.s, Math.min(EDGE.pale, hsl.l)).multiplyScalar(EDGE.much);
 }
 /** Where he stands on the stage, as he was drawn last. */
 let standsAt: Matrix4 | null = null;
@@ -151,7 +169,7 @@ export function Broadcast(props: ComponentProps<typeof Title>) {
   return here ? <Title {...props} /> : null;
 }
 void wantBody();
-const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, front: { on: frontNow, not: "hero" } });
+const Stage = makeStage({ ...show, makeWorld: (backdrop, title) => { const place = makeWorld(backdrop, title); place.root.add(duskBehind()); return place; }, makeCast: inFight, makeAhead: eachFly, front: { on: frontNow, not: "hero" } });
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
@@ -177,6 +195,7 @@ export function roomOf(scene: CagedScene): Room {
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
+  edgeOf(props.scene.backdrop, edge);
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
   chainsAre((props.scene as CagedScene).chains ?? null);

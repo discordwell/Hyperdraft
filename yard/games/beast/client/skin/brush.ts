@@ -118,8 +118,10 @@ export function floorOf(backdrop: string): { readonly near: string; readonly far
   return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
 }
 
+/** The colour of a place's lamps. */
+export const lampsOf = (backdrop: string): string => (backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light);
 /** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
-export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light });
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: lampsOf(backdrop) });
 
 export function brush(paint: Pen, inks: Inks) {
   const { deep, signal } = inks;

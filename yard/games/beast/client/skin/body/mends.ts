@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { smooth } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
+import { HIS_BAR } from "../acts.ts";
 import type { MotionName } from "../motions.ts";
 import type { Measure, Pose, Side } from "./pose.ts";
 
@@ -44,7 +45,28 @@ function toRoom(pose: Pose, m: Measure, i: Side, w: number, { drawn }: Moment, a
   void m;
 }
 
-/** He sits on the floor of his cell, his legs out before him and a paw on each knee, as a bear sits. */
+/** The bar he has a paw round as he sits in his cell and the lock on it, from the ground under him, in his own heights: across and up. As the page draws them (../acts.ts `HIS_BAR`): its heights are longer than his, and he sits a little left of its middle (measured, on a desk and on a phone). */
+const own = (across: number, up: number): readonly [number, number] => [across / 0.856 + 0.065, up / 0.856 - 0.07];
+export const IN_HIS_CELL = { bar: own(HIS_BAR.across, HIS_BAR.paw), lock: own(HIS_BAR.across, HIS_BAR.lock) } as const;
+/** He sits in his cell with a paw round one of its bars. */
+function locked(pose: Pose, m: Measure, now: Moment): void {
+  sits(pose, m, now);
+  const hand = pose.hands[1], chest = pose.chest.clone().invert(), long = m.arm[0] + m.arm[1] + m.arm[2];
+  // Its fingers are before the bar, its palm beside it.
+  hand.at.set(IN_HIS_CELL.bar[0] + 0.3 * m.arm[2] + 0.045, IN_HIS_CELL.bar[1], m.trunk.front + 0.14 * long).sub(new V(pose.hips.at.x, pose.hips.at.y, pose.hips.at.z)).applyQuaternion(chest);
+  hand.along.set(-0.95, 0.3, 0.12).normalize().applyQuaternion(chest);
+  hand.palm.set(0.1, 0.12, 1).normalize().applyQuaternion(chest);
+  hand.own = 1;
+  hand.shut.splice(0, 5, 0.7, 1.2, 1.25, 1.25, 1.3);
+  pose.elbows[1].set(0.9, -0.5, 0.1);
+}
+/** The same asleep, its chin down. */
+function dozes(pose: Pose, m: Measure, now: Moment): void {
+  sits(pose, m, now);
+  pose.head.multiply(new Q().setFromEuler(new THREE.Euler(0.42 + 0.02 * sin(now.time * 1.6), 0, 0.12)));
+  pose.nape = -0.02 * m.tall;
+}
+/** He sits on the floor, his legs out before him and a paw on each knee, as a bear sits. */
 function sits(pose: Pose, m: Measure, { time }: Moment): void {
   const { tall, leg } = m, sat = new Q().setFromAxisAngle(UP, 0.34);
   const lean = (bow: number, aside: number): THREE.Quaternion => new Q().setFromEuler(new THREE.Euler(bow, 0, aside));
@@ -123,8 +145,10 @@ export const MENDS: Readonly<Partial<Record<MotionName, Mend>>> = {
   leans: (pose, m, now) => { toRoom(pose, m, 1, during(now.at, 0.02, 0.15), now); pose.elbows[1].set(0.9, -0.2, -0.4); },
   // What he sets down stands on the floor, and what he leans on is a door.
   bars: (pose, m, now) => { for (const i of [0, 1] as const) toRoom(pose, m, i, during(now.at, 0.43, 0.5, 0.72, 0.9), now, false); },
-  slam: (pose, m, now) => { for (const i of [0, 1] as const) toRoom(pose, m, i, 0.6 * during(now.at, 0.43, 0.5, 0.72, 0.9), now, false); },
+  // Only while the door is under them: held on to it as he turned home, his arm went through his own chest (2026-12-24).
+  slam: (pose, m, now) => { for (const i of [0, 1] as const) toRoom(pose, m, i, 0.6 * during(now.at, 0.43, 0.5, 0.54, 0.62), now, false); },
   falls,
-  sits,
+  sits: locked,
+  dozes,
   thumb,
 };

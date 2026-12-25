@@ -228,6 +228,7 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
   "act:falls": { motion: "falls" },
   "act:sits": { motion: "sits" },
+  "act:dozes": { motion: "dozes" },
   "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
   "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
   // An ordinary fight won (2026-12-23, as asked: the thumb is for a boss alone).
@@ -260,6 +261,10 @@ export const WON = {
 export type Won = keyof typeof WON;
 /** Back in his cell after a lost run he sits on its floor, till the next run has him up (body/mends.ts `sits`); by what the page calls it, and the act. For the body out of the file alone. */
 export const SITS = "sits", SITS_THERE = "act:sits";
+/** Where he sits then: the bar of his cell he has a paw round, and how high, from his feet in the heights the page draws him in (../rewind.tsx `LockedUp`); its lock hangs under his paw, and he looks at it. */
+export const HIS_BAR = { across: 0.18, paw: 0.475, lock: 0.32 } as const;
+/** SCP-914's Wrong Copy asleep: down on the floor as he sits. */
+export const DOZES = "act:dozes";
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */

@@ -11,10 +11,10 @@ import { open, wanting } from "../../../../packages/shell/node/figures.ts";
 import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import { ACTS, FALLS, REARS, SITS, SITS_THERE, THUMB, WON, keyOf } from "../skin/acts.ts";
+import { ACTS, DOZES, FALLS, REARS, SITS, SITS_THERE, THUMB, WON, keyOf } from "../skin/acts.ts";
 import { since, startled, startles, winks, winksAt } from "../skin/body/aims.ts";
 import { BONES } from "../skin/body/bones.ts";
-import { FACES, HOLDS, MOUTHS, blinksAt, faceClock, type Does, type Face } from "../skin/body/faces.ts";
+import { FACES, HOLDS, MOUTHS, blinksAt, faceClock, lipsOf, type Does, type Face } from "../skin/body/faces.ts";
 import { MUCH, WINKS, looksRound, type Looked } from "../skin/body/heeds.ts";
 import { bodyIs } from "../skin/body/man.ts";
 import { makeOne, paws, type One } from "../skin/body/one.ts";
@@ -32,10 +32,12 @@ import { makeSet, pose } from "../skin/set.ts";
 import { shotOf } from "../skin/shots.ts";
 import { inFight } from "../skin/theatre.tsx";
 import { hopAt, thuds } from "../skin/thud.ts";
+import { placeFor, type Body } from "../skin/places.ts";
+import { signOf, takenOf, type Taken } from "../skin/plain/taken.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
 /** The act that has each of his motions. */
-const OWN: Partial<Record<MotionName, string>> = { falls: FALLS, sits: SITS_THERE, thumb: THUMB, rears: REARS, chase: "act:chase", walksOff: "act:walks-off", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+const OWN: Partial<Record<MotionName, string>> = { falls: FALLS, sits: SITS_THERE, thumb: THUMB, rears: REARS, chase: "act:chase", walksOff: "act:walks-off", dozes: DOZES, leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
 const nameOf = (motion: MotionName): string => OWN[motion] ?? `beast_${keyOf(Object.keys(ACTS).find((key) => ACTS[key]!.motion === motion)!)}`;
 
 type P = readonly [number, number, number];
@@ -180,6 +182,41 @@ describe("his body", () => {
     expect(at.x - hair).toBeGreaterThan(edge);
   });
 
+  it("takes what he holds from behind his back, in its full size and with his paw round it", () => {
+    // Regression (seen, 2026-12-24): a small door swelled on his belly with both his paws at his sides, and the popper after it hung out of him.
+    const { him: hero, one } = him(), at = new THREE.Vector3(), palm = new THREE.Vector3(), size = new THREE.Vector3();
+    for (const card of ["slam", "jump_scare", "put_up_bars"]) {
+      const sizes: number[] = [];
+      for (let k = 0; k < 60; k++) {
+        hero.animate(1 + k * 0.0107, 0, 0, act(`beast_${card}`, k / 120, 1, 0));
+        hero.root.updateMatrixWorld(true);
+        let thing: THREE.Object3D | null = null;
+        // What he holds hangs on his chest beside his head, all that is seen there: the drawn one's own shapes are not.
+        hero.root.getObjectByName("head")!.parent!.traverseVisible((n) => { if (n instanceof THREE.Mesh) thing ??= n; });
+        if (thing === null || (thing as THREE.Object3D).getWorldScale(size).y < 1e-4) continue;
+        if (sizes.length === 0) {
+          (thing as THREE.Object3D).parent!.getWorldPosition(at);
+          expect(Math.min(...([0, 1] as const).map((i) => one.palm(i, palm).distanceTo(at))), card).toBeLessThan(0.1);
+          expect(at.z, card).toBeLessThan(one.body.at("body").z - one.body.measure.trunk.back);
+        }
+        sizes.push(size.y);
+      }
+      expect(sizes.length, card).toBeGreaterThan(30);
+      // He is squashed a little as he crouches, and it with him.
+      expect(Math.max(...sizes) / Math.min(...sizes), card).toBeLessThan(1.15);
+    }
+  });
+
+  it("strikes from before what is as tall as he is, and from behind the others", () => {
+    // Regression (the same): SCP-914 stands between him and its Wrong Copy, and at the blow one saw a paw and half his head over its gears.
+    const machine = { from: 1.6, to: 2.9, tall: 1.05 }, copy = { from: 3.3, to: 4, tall: 0.8, who: "copy" }, to = { across: 3.65, up: 0, tall: 0.8, who: "copy" };
+    const from = (others: readonly Body[]): ReturnType<typeof placeFor> => placeFor("behind", { ...act("beast_surprise", 0.5, 1, 1), to }, { cage: [0.5, 1.3], end: 3.9, wide: 5, others }, false);
+    const before = from([machine, copy]), behind = from([{ from: 2.3, to: 3.4, tall: 0.72 }, copy]);
+    expect(before.z).toBeGreaterThan(0);
+    expect(before.x).toBeLessThan(copy.from);
+    expect(behind.z).toBeLessThan(0);
+  });
+
   it("stands in a lamp of his own, his skin and his shoes too", () => {
     // Regression (2026-12-24): the shell writes the lamps' part of a figure's surface out by itself, so a word put in where that part is named changed nothing, and nobody was told.
     const { one } = him(), { physical } = THREE.ShaderLib, seen: string[] = [];
@@ -289,6 +326,28 @@ describe("his face", () => {
     expect(left).toBeLessThan(-0.8);
   });
 
+  it("never has his irises in the corners of his eyes, whatever he does and wherever that is", () => {
+    // Regression (seen, 2026-12-24): bent over the cage, and as he began to hush it, he had two white balls for a quarter of a second. Up to half a radian to a side two thirds of an iris are seen, and up or down a little less than that.
+    const { him: hero, one } = him();
+    for (const motion of ["bars", "hush", "slam", "pounce", "weld", "tiptoe"] as const) for (const across of [0.6, 1.6, 3.4]) for (let k = 0; k <= 60; k++) {
+      const what = act(nameOf(motion), k / 60, 1, 0);
+      hero.animate(1 + k * 0.011, 0, 0, { ...what, to: what.to === null ? null : { ...what.to, across } });
+      const { aside, up } = one.shows();
+      expect(Math.hypot(aside / 0.5, up / 0.32), `${motion} at ${k / 60}, ${across} off`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("has one mouth at a time: what he made before is shut before his round one opens, and the other way round", () => {
+    // Regression (the same): half way between his grin and his "oh" he had both, side by side, and his teeth on his moustache.
+    for (let k = 0; k <= 100; k++) {
+      const { others, line, ring } = lipsOf({ oh: k / 100 });
+      expect(others > 0 && ring !== null, `${k} of 100`).toBe(false);
+      if (ring === null) expect(others * (1 - k / 100) + line).toBeCloseTo(1, 5);
+    }
+    expect(lipsOf({ oh: 0 })).toEqual({ others: 1, line: 0, ring: null });
+    expect(lipsOf({ oh: 1 })).toEqual({ others: 0, line: 0, ring: 1 });
+  });
+
   it("moves the features his file names, by the faces his file has", () => {
     const { him: hero, one } = him({ faces: { blink: { "face-lid1": [0, 0, 0, 80, 0, 0], "face-lid-1": [0, 0, 0, 80, 0, 0] } } }), lid = (): THREE.Quaternion => { let q = new THREE.Quaternion(); one.body.model.traverse((n) => { if (n.name === "face-lid1") q = n.quaternion.clone(); }); return q; };
     hero.animate(0, 0, 0);
@@ -378,6 +437,23 @@ describe("SCP-914's Wrong Copy, once his body is here", () => {
     expect(made.at(-1)!.blink).toBe(1);
   });
 
+  it("sits on the floor asleep, and stands on it awake", () => {
+    // Regression (seen, 2026-12-24): it hung tipped in the air, asleep and awake.
+    him_();
+    const it_ = makeCast(KEY), low = (): number => Math.max(joint(it_, "shoe1").y, joint(it_, "shoe-1").y), upright = (): number => new THREE.Vector3(0, 1, 0).applyQuaternion(it_.root.quaternion).y;
+    for (let t = 1; t < 2; t += 0.05) draws(it_, t);
+    const [stood, hips] = [low(), joint(it_, "body").y];
+    it_.becomes!(stanced(KEY, "sleeps"));
+    for (let t = 2; t < 4; t += 0.05) draws(it_, t);
+    expect(low()).toBeLessThan(stood + 0.03);
+    expect(upright()).toBeGreaterThan(0.999);
+    expect(joint(it_, "body").y).toBeLessThan(hips - 0.08);
+    it_.becomes!(KEY);
+    for (let t = 4; t < 7; t += 0.05) draws(it_, t);
+    expect(low()).toBeLessThan(stood + 0.03);
+    expect(upright()).toBeGreaterThan(0.999);
+  });
+
   it("is laid out of true, and he is not", () => {
     const file = body(), at = (f: Figure): number[] => { const all: number[] = []; f.scene.traverse((n) => { if (n instanceof THREE.Mesh && n.name === "head") all.push(...(n.geometry as THREE.BufferGeometry).getAttribute("position").array); }); return all; }, before = at(file), copy = printOf(file);
     expect(at(file)).toEqual(before);
@@ -447,6 +523,14 @@ describe("his fur as flat blades, for a page that draws no strands", () => {
 });
 
 describe("him on the wiki's cards", () => {
+  it("is as the game drew him, while the card and his body are as they were then", () => {
+    const taken: Taken = { of: "1-a", cards: { surprise: { sign: signOf("surprise"), url: "data:it" }, duck: { sign: "another", url: "data:old" } } };
+    expect(takenOf(taken, "1-a", "beast_surprise")).toBe("data:it");
+    // Another body, or another shot: it is drawn as the wiki is built, and is not shown as it was.
+    expect(takenOf(taken, "2-b", "beast_surprise")).toBeNull();
+    expect(takenOf(taken, "1-a", "beast_duck")).toBeNull();
+  });
+
   it("stops the wiki's build at colours that are another body's", async () => {
     await expect(plainBody({ glb: new TextEncoder().encode("one body"), paint: { of: markOf(new TextEncoder().encode("another")), paint: {} } })).rejects.toThrow("another body");
   });
