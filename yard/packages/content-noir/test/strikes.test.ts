@@ -106,7 +106,7 @@ describe("Benny's Envelope on Hard", () => {
 // asks you something first may cost less by your answer, and never more.
 describe.each<[Room, (s: GameState) => void]>([
   ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; }],
-  ["bennys_envelope", (s) => { enc(s).mech["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
+  ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
 ])("the price on a card in %s", (room, set) => {
   // The Umbrella gives its Block as the blow comes, and END TURN counts it.
   it.each([["no relic", []], ["the Umbrella", ["umbrella"]]] as const)("is what playing it takes, with %s", (_, relics) => {
@@ -145,15 +145,14 @@ describe("a sign that names a blow to come", () => {
   const ends = (s: GameState): string => view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")!.key;
   it.each<[Room, (s: GameState) => void, (s: GameState) => number, (s: GameState) => string]>([
     ["everybody_sit_down", (s) => {
-      const [talk, name] = enc(s).progress.beats;
-      for (const x of talk!.steps) (x as { filled: boolean }).filled = true;
-      const last = name!.steps[0]! as { placed: number; def: { goals: readonly { count?: number }[] } };
-      last.placed = last.def.goals[0]!.count! - 1;
+      const steps = enc(s).progress.beats.map((b) => b.steps as unknown as readonly { filled: boolean; placed: number; readonly def: { readonly goals: readonly { readonly count: number }[] } }[]);
+      for (const x of steps[0]!) x.filled = true;
+      steps[1]![0]!.placed = steps[1]![0]!.def.goals[0]!.count - 1;
       enc(s).enemies.find((e) => (e.enemy as string) === "julian_voorhees")!.statuses.shaken = 2;
     }, (s) => view(s).enemies.find((e) => (e.enemy as string) === "julian_voorhees")!.traits!.find((t) => t.n !== undefined)!.n!, (s) => view(s).legal.find((l) => l.action.t === "endTurn" && l.action.payload !== "")!.key],
     ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
-    ["bennys_envelope", (s) => { enc(s).mech["case"] = { shown: { turn: enc(s).turn, symbols: ["boot"] } }; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
-    ["crates_off_the_molly_b", (s) => { enc(s).mech["case"] = "you"; exposed(s); }, signOf, ends],
+    ["bennys_envelope", (s) => { enc(s).mech!["case"] = { shown: { turn: enc(s).turn, symbols: ["boot"] } }; exposed(s); }, signOf, (s) => keyOf(s, "jab")],
+    ["crates_off_the_molly_b", (s) => { enc(s).mech!["case"] = "you"; exposed(s); }, signOf, ends],
   ])("says what lands, before your Block, in %s", (room, set, says, deed) => {
     const s = begin(room, ["jab", "jab"]);
     enc(s).player.block = 10;
