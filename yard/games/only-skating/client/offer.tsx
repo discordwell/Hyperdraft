@@ -423,9 +423,11 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
 const BEST_SAYS = "The landing of this run that came nearest to it.";
 /** Under a feat too long for most landings, the one of this run that came nearest to it, in the same signs: whatever it was short of is in the colour of a loss. */
 function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar: BarRead; readonly px: number }) {
-  const { way, god, bar, px } = props, order = [god, ...KINDS.filter((k) => k !== god)];
+  const { way, god, bar } = props, order = [god, ...KINDS.filter((k) => k !== god)];
+  // It has the room of four figures; each more takes a little off all of them.
+  const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
   return (
-    <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.45em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
+    <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
       <span style={{ opacity: 0.85 }}>Your best so far:</span>
       {order.map((k) => {
         const short = bar[k] < way.needs[k];
