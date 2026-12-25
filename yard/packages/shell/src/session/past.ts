@@ -120,6 +120,9 @@ export function pastFromIndex(index: unknown): Past {
   }, NO_PAST);
 }
 
+/** The past with what beat him called as the game calls it now (game.ts `GameClient.renamed`). */
+export const calledNow = (past: Past, renamed: Readonly<Record<string, string>> = {}): Past => ({ ...past, last: past.last.map((r) => (r.by === null ? r : { ...r, by: renamed[r.by] ?? r.by })) });
+
 /** What a save keeps of its run, or null where it says nothing readable. */
 export function runKeptOf(x: unknown): RunKept | null {
   const difficulty = isObj(x) ? difficultyOf(x["difficulty"]) : null;

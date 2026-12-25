@@ -2505,6 +2505,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
   /**
+   * What the game calls by another name now, by the name it had: a browser and a kept run remember in words what beat a run
+   * and which fights were in it, and say it as it is called today.
+   */
+  readonly renamed?: Readonly<Record<string, string>>;
+  /**
    * Where a run stands, in a few words ("Act 1, stop 3, 41 health"), for the title to say under CONTINUE: the shell's own
    * title, and a game's by `GoingOn.at` (app/going-on.ts). Absent: the place of `runSaid`, else its act and stop, and his
    * health.

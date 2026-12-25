@@ -184,7 +184,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <>
           <h4>
             {x.it.sign !== undefined && <Gl name={x.it.sign} size={26} />}
-            {cap(x.it.name)}
+            <Plain text={cap(x.it.name)} />
           </h4>
           <p>
             <Plain text={says} />
@@ -199,7 +199,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       return (
         <>
           <h4>
-            {x.it.name}
+            <Plain text={x.it.name} />
             <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} {healthWord(w)}</small>
           </h4>
           {turns.length > 0 && (
@@ -247,7 +247,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
             <>
               {next && (
                 <h4>
-                  {x.it.name}
+                  <Plain text={x.it.name} />
                   <small>{w.e.say.upgraded ?? "Upgraded"}</small>
                 </h4>
               )}
@@ -256,7 +256,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
               </div>
             </>
           )}
-          {whole && !next && <h4>{x.it.name}</h4>}
+          {whole && !next && <h4><Plain text={x.it.name} /></h4>}
           {says !== null && <p className="wk-now">{says}</p>}
           {words.length > 0 && (
             <dl>
@@ -281,7 +281,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <div className="wk-pk-side">
           <Pic pic={picOf(w, x.to)} w={84} h={84} />
           <div>
-            <h4>{x.it.name}</h4>
+            <h4><Plain text={x.it.name} /></h4>
             <p>
               <Txt text={x.it.text} />
             </p>
@@ -294,7 +294,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <>
           <h4>
             {x.it.pic?.startsWith("glyph:") === true && <Gl name={x.it.pic.slice(6)} size={26} />}
-            {x.it.name}
+            <Plain text={x.it.name} />
           </h4>
           <p>
             <Plain text={x.it.line} />
@@ -310,14 +310,14 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     case "v":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           <WayLines of={x.it} first={thing?.way ?? null} />
         </>
       );
     case "d":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           <p>
             <Plain text={x.it.line} />
           </p>
@@ -326,7 +326,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     case "u":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           {x.it.text[0] !== undefined && (
             <p>
               <Txt text={x.it.text[0]} />
