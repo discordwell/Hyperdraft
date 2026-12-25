@@ -8,7 +8,8 @@
 //
 // The machine has other work on it, so it is never the clock that is read: `process.cpuUsage`, every thread of this
 // process, so what V8 collects and compiles beside it counts too. Every position is dealt anew for every round, so a door
-// that remembers what it answered of a position answers here as it does the first time.
+// that remembers what it answered of a position answers here as it does the first time. All but `might`, which is asked of
+// the same positions again, as a search does: what a door works out once for a position, at its first deal, is not in it.
 
 import { performance } from "node:perf_hooks";
 import type { FightDoor, Key } from "../src/fight-door.ts";
