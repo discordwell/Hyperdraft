@@ -26,19 +26,20 @@ function open(storage: KeyValueStore, record = true): Store {
   return store;
 }
 
-/** A run on `store`, played to its end. */
-function played(store: Store, runSeed: number, difficulty: "regular" | "hard"): GameState {
+/** A run on `store`, played to its end; whether money changed hands inside one of its fights. */
+function played(store: Store, runSeed: number, difficulty: "regular" | "hard"): boolean {
   store.newRun(difficulty, { seed: runSeed });
   expect(store.endedRun()).toBeNull();
   const s = store.currentSession()!, r = rand(runSeed);
-  let mirror = newRun(noir, { seed: seed(runSeed), difficulty, profile: NEW_CLIENT_PROFILE });
+  let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty, profile: NEW_CLIENT_PROFILE }), inside = false;
   for (let i = 0; i < 4000 && s.obs().screen.view !== "over"; i++) {
     const c = s.act(greedyPolicy(r, s.obs().legal, mirror, noir).key);
     const m = c.ok ? step(noir, mirror, c.action) : null;
     if (m?.ok !== true) throw new Error("refused");
+    inside ||= mirror.screen.screen === "encounter" && m.state.screen.screen === "encounter" && mirror.run.gold !== m.state.run.gold;
     mirror = m.state;
   }
-  return mirror;
+  return inside;
 }
 
 describe("a run he keeps", () => {
@@ -60,6 +61,19 @@ describe("a run he keeps", () => {
     expect(story).toEqual(storyOf(JSON.stringify(told!.story)));
 
     tells(story, store);
+  });
+
+  // Regression (somebody new who counted it, 2026-12-25): what changed hands inside a fight was on none of its days, and a fight that
+  // took $54 in tolls stood there with +43.
+  it("tells all the money that came and went", async () => {
+    let n = 0, store: Store;
+    do store = open(memoryStore());
+    while (!played(store, ++n, "regular") && n < 60);
+    const { keeps } = store, ended = store.endedRun()!;
+    keeps.shelf.keep(ended.lines);
+    const { stops, end } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
+    const began = newRun(noir, { seed: seed(n), difficulty: "regular", profile: NEW_CLIENT_PROFILE }).run.gold;
+    expect(stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.got?.gold ?? 0), began)).toBe(end!.gold);
   });
 
   it("is recorded with RECORD RUNS off, for this browser alone", () => {

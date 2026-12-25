@@ -5,7 +5,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, Game, GameState, LogEntry, PlayableCardDef } from "@yard/core";
-import { cardText, cardUid, continueRetired, contentHash, createLog, dealsOf, endTurnPlan, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, spendAction, spendPayload, step, withNamedTuning } from "@yard/core";
+import { cardText, cardUid, continueRetired, contentHash, createLog, dealsOf, endTurnPlan, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, relicText, rewardsOf, seed, spendAction, spendPayload, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
 import { DOT } from "../src/witnesses/dot.ts";
@@ -138,6 +138,7 @@ describe("Dot Pruitt", () => {
 
   // A promise of the game: what the page foretells is what happens (2026-12-24, room-turns.md 9). For each card past the limit
   // the page lights one more of them, and those and nobody else move before a symbol lands, once each, for what the number says.
+  // The next place names who moves for a card more, and nobody once all have (2026-12-25, a player: it was red all the same).
   it("past the limit whoever the page lights goes first, and takes what it says", () => {
     /** The game as it is played: nobody the case opens with swings on turn 1 (content `Tuning.firstInWait`). */
     const waits: Game = { ...game, content: { ...game.content, tuning: { ...game.content.tuning, firstInWait: true } } };
@@ -156,7 +157,7 @@ describe("Dot Pruitt", () => {
       ["the last blows on Hard", edit(second, (x) => { Object.assign(x.run, { difficulty: "hard" }); for (const st of enc(x).progress.beats[0]!.steps) st.placed = 21; }), 4],
     ];
     for (const [room, s, able] of rooms) {
-      const { spendLimit: limit } = observe(waits, s).screen as { readonly spendLimit: number };
+      const { spendLimit: limit, pastLimit: next } = observe(waits, s).screen as { readonly spendLimit: number; readonly pastLimit: readonly number[] };
       const hand = enc(s).piles.hand.map((h) => h.uid);
       for (let n = limit; n <= hand.length; n++) {
         const laid = hand.slice(0, n), plan = endTurnPlan(waits, s, spendPayload(laid, false))!;
@@ -173,6 +174,7 @@ describe("Dot Pruitt", () => {
         const said = `${room}, ${n} laid at a limit of ${limit}`;
         expect(before, said).toEqual(lit);
         expect(lit, said).toHaveLength(Math.min(n - limit, able));
+        expect(next.slice(0, n - limit), said).toEqual(lit);
         expect(new Set([...before, ...after]).size, said).toBe(before.length + after.length);
         if (r.state.screen.screen === "encounter") expect(s.run.hp - r.state.run.hp, said).toBe(plan.lost);
       }
@@ -418,6 +420,19 @@ describe("Big Sal", () => {
     expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
     s = end(game, s);
     expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
+  });
+
+  // The money is dollars everywhere, and there is no energy. Regression (2026-12-25): Shot of Rye said "Gain 2 gold."
+  it("no card or relic he can meet speaks of gold or energy, nor does what refuses a card", () => {
+    const g = gameOf(opened("big-sal"));
+    const tc = { game: g, combat: null };
+    const says = [
+      ...Object.values(g.content.cards).filter((c) => isOffered(g, c.id)).flatMap((c) => [false, true].map((up) => cardText(tc, c, up))),
+      ...Object.values(g.content.relics).filter((r) => isOffered(g, r.id)).map((r) => relicText(tc, r)),
+    ];
+    const poor = observe(game, rich(1)).screen;
+    if (poor.view === "encounter") says.push(...poor.hand.flatMap((c) => c.why ?? []));
+    expect(says.filter((x) => /\b(gold|energy)\b/.test(x))).toEqual([]);
   });
 
   it("with no gold the turn can still be ended and cards spent on the case", () => {

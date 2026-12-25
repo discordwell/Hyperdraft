@@ -131,6 +131,13 @@ export const rowsOf = (words: string, letters: number): number =>
     return rows;
   }, 0);
 
+/** The fewest letters a row has to hold for the words to stand in so many rows, none of them cut. */
+export function lettersIn(words: string, rows: number): number {
+  let letters = Math.max(...words.split(/\s/).map((w) => w.length));
+  while (letters < words.length && rowsOf(words, letters) > rows) letters++;
+  return letters;
+}
+
 /**
  * About how tall the slip is with its words at a width, `top` of it blank under the band's own tabs. Regression (2026-12-24, the pictures of
  * this change): reckoned by the count of its letters it came out a row taller in a narrow place, and at the Mayor's his men's signs lay on it.

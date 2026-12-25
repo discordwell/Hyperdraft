@@ -300,6 +300,11 @@ button.ware-remove { color: var(--paper); }
 .study-head .count-sym[data-on="false"] { filter: brightness(0.35); }
 .study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
+.study-head .receipt-facts { flex: none; padding: 5px 12px; border: 0; border-radius: 4px; background: var(--paper); }
+.study-head .receipt-facts:empty { display: none; }
+[data-form="desk"] .study-head .receipt-facts .fact { gap: 8px; }
+[data-form="desk"] .study-head .receipt-facts .fact-n { font-size: 36px !important; }
+[data-form="desk"] .study-head .receipt-facts .fact svg { width: 30px; height: 30px; }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
@@ -317,7 +322,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 @keyframes act-comes { from { opacity: 0; } }
 .act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
 @keyframes act-word { from { translate: -140% 0; } }
-.act-says { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; color: var(--paper); }
+.act-says { margin: 0; text-wrap: balance; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; color: var(--paper); }
 .act-word + .act-says { margin-top: 14px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
@@ -481,6 +486,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
 [data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
+[data-form="phone"] .study-head .receipt-facts { flex-direction: column; align-items: flex-start; gap: 6px; padding: 5px 9px; }
 [data-form="phone"] .remove-dialog > .card-room-list { grid-area: list; }
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }

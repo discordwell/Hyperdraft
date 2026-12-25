@@ -44,10 +44,13 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number, ha
   const named = (which: (h: (typeof hand)[number]) => boolean) => [...new Set(hand.filter(which).map(cardName))];
   const [misses, lost] = [named((h) => h.miss === "misses"), named((h) => h.deadSymbols.length > 0)];
   const now = [...(misses.length > 0 ? [`${and(misses)} ${misses.length === 1 ? "misses" : "miss"} this turn.`] : []), ...(lost.length > 0 ? [`${and(lost)} ${lost.length === 1 ? "has" : "have"} no symbols this turn.`] : [])].join(" ") || (chances === null ? "" : "Nothing in this hand misses.");
+  // Regression (Old Tuesday's telling, 2026-12-25): at the 7 it never drops below, the sign said it would drop by 1.
+  const { least } = drinking;
+  const drops = least === undefined ? "Then it drops by 1." : next !== null && next.drunk > least ? `Then it drops by 1, never below ${least}.` : `It never drops below ${least}.`;
   const later =
     next === null || chances === null
       ? `From ${drinking.free + 1}, the Attacks you draw as your turn starts may miss. It drops by 1 a turn.`
-      : `${nextHand(chances)} Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+      : `${nextHand(chances)} ${drops}${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
   const line = now === "" ? later : `${now} ${later}`;
   // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so".
   const math = drinking.refuses ? words("refused").line : chances === null ? undefined : `Cards you draw later in the turn come clean. At ${drinking.cap} you can't play a Drink card.`;

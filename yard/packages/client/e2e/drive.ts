@@ -79,7 +79,9 @@ export async function waitIdle(page: Page, timeout = 20_000): Promise<void> {
 }
 
 async function pressKey(page: Page, key: string): Promise<void> {
-  const enabled = page.locator(`${sel(key)}:not([disabled])`);
+  // A raised card's answer lies in two places, on its STOP and on the man: either is a finger's, and it takes the first.
+  const every = page.locator(`${sel(key)}:not([disabled])`);
+  const enabled = key.startsWith("answer:") ? every.first() : every;
   await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
   // What has just come up takes no press yet (client shared/ui/aim.ts).
   await waitIdle(page);

@@ -147,6 +147,9 @@ export function movesNow(es: EncSim, uid: EnemyUid): void {
 const canGo = (es: EncSim, e: EnemyState): boolean =>
   e.hp > 0 && e.intent !== null && !e.intent.hesitate && (!e.justIn || (es.enc.turn === 1 && openedWith(e.origin)));
 
+/** Whoever can still go first this turn, in the order they would: a card past your limit takes the first of them. */
+export const canGoFirst = (es: EncSim): readonly EnemyUid[] => es.enc.enemies.filter((e) => canGo(es, e)).map((e) => e.uid);
+
 /**
  * For a card spent past your limit (content `DealRules` oneGoesFirst) the first of the row who has not moved this turn
  * has his turn now, out of its place, and no other in it; with nobody left to move nothing happens. Your own turn goes on after him.
