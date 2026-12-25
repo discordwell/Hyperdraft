@@ -14,7 +14,7 @@ import { known, placeNumber, type Scp } from './types';
 import type { Looked } from './words';
 
 /** Where it hangs: over its cell, and whole on the page. */
-export function peekAt(s: Pick<Site, 'w' | 'h' | 'phone'>, over: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } {
+function peekAt(s: Pick<Site, 'w' | 'h' | 'phone'>, over: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } {
   const w = s.w * (s.phone ? 0.86 : 0.5), h = s.h * (s.phone ? 0.36 : 0.5), edge = s.phone ? 12 : 24;
   const within = (at: number, room: number) => Math.max(edge, Math.min(room - edge, at));
   return { x: within(over.x + over.w / 2 - w / 2, s.w - w), y: within(over.y + over.h / 2 - h / 2, s.h - h), w, h };

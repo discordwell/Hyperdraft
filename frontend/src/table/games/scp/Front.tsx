@@ -24,7 +24,7 @@ export const GUARDS: Record<string, Leader> = {
   nightshift: { src: front('rem'), right: true, tall: 436, over: 0.905, from: 70, voice: 'heat', gain: 2 },
   secondchance: { src: front('salt'), right: true, tall: 404, over: 0.985, from: 104, voice: 'coin', gain: 0 },
 };
-export const THIEVES: Record<string, Leader> = {
+const THIEVES: Record<string, Leader> = {
   graves: { src: thief('agent-felicity-graves'), tall: 280, up: 20, voice: 'taken', gain: -3 },
   redrite: { src: thief('sister-redline'), right: true, tall: 300, voice: 'rite', gain: 0 },
   wreckers: { src: thief('captain-ferro-kane'), tall: 300, voice: 'pry', gain: 0 },
