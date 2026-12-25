@@ -996,5 +996,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // The things that stand on her lifts, in the same way: a picture of the thing alone. Those of the hand are there before it is dealt
   const forms = new Map(Object.entries(cards).map(([id, w]) => [pic([id, w]), formed(id)]))
   api.things = faces({ draw: (id, later) => { const f = FORMS[forms.get(id)]; return f && sc.cards.stand(id, ...f.size.map((n) => Math.round(n * fine)), f.how, later) }, says: (id, url) => `[data-thing="${id}"]{--thing:${url}}`, all: [...forms.keys()], first: deals, may: () => S && shown && pictured && !busy && !plays && sc.still }); if (S && road?.state?.place !== 'stop') api.things.now(faced())
+  /** A card's or a part's picture, `card/<id>`, or a small foe from above, `enemy/<kind>`: its address, or null. */
+  api.pic = (key) => { const [what, id] = key.split('/'), w = cards[id] ?? words.parts?.[id]; return what === 'enemy' ? (kinds[id] ? api.smalls.of(`his:${id}:large`) : null) : w ? api.faces.of(pic([id, w])) : null }
   return api
 }

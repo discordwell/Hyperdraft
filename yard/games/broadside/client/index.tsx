@@ -6,7 +6,7 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { run } from "../content/run.ts";
 import type { Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
-import { glyphs, kept } from "./kept.ts";
+import { art, face, glyphs, kept } from "./kept.ts";
 import { Menu } from "./menu.tsx";
 import { Game } from "./play.tsx";
 import { placeOf } from "./saved.ts";
@@ -15,7 +15,6 @@ import { terms } from "../wiki/terms.ts";
 import { MENU, handAt } from "./window.ts";
 
 const { VITE_YARD_TITLE: title, VITE_YARD_HOOK: hook } = import.meta.env as { readonly VITE_YARD_TITLE?: string; readonly VITE_YARD_HOOK?: string | null };
-const nothing = () => () => "<svg xmlns='http://www.w3.org/2000/svg'/>";
 
 export default defineGame<Shape>({
   id: "broadside",
@@ -38,13 +37,13 @@ export default defineGame<Shape>({
   // What her first page cannot do without besides the shell's own files: the button pressed on the title counts it (packages/shell, firstFiles).
   firstFiles: () => import("./page.ts").then(({ pageUrl }) => [pageUrl]),
   goesOn: placeOf,
-  // The page of a kept run reads the run in the shell's own shape (kept.ts). Undo is our page's own, so the shell names no place it leads to.
-  sort: { observation: kept },
-  stood: () => null,
+  // The page of a run he keeps (kept.ts).
+  kept: { look: kept },
+  sort: { face },
   runSaid: (s) => ({ where: `in act ${s.act + 1}`, by: null }),
   // The seven lessons are the page's own (play/grid/shadow/page.js `led`); what lies under them is no run of the player's.
   guided: { begins: () => run.start(1, "regular"), own: true },
-  art: { picture: () => null, figure: () => null, standIn: nothing },
+  art,
   // Nothing stands on the shell's stage, and none is fetched.
   stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg xmlns='http://www.w3.org/2000/svg'/>" }), pool: null },
   slice: {

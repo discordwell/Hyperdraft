@@ -15,7 +15,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 /** What the shell keeps of a step: a fight begun, a fight ended, the run ended, and whether the step can be taken back. */
 export type Said =
   | { readonly e: "begun"; readonly id: string }
-  | { readonly e: "played"; readonly card: string }
+  | { readonly e: "played"; readonly card: string; readonly name: string }
   | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number; readonly act: boolean }
   | { readonly e: "end"; readonly won: boolean }
   | { readonly e: "now"; readonly back: boolean };
@@ -88,7 +88,9 @@ export const engine: Engine<Shape> = {
     const { state, events } = done;
     const log: Said[] = [];
     const [what, uid] = key.split(":"), card = what === "card" ? (s.fight as Stands | null)?.hand.find((c) => c.uid === uid) : undefined;
-    if (card !== undefined) log.push({ e: "played", card: card.id });
+    if (card !== undefined) log.push({ e: "played", card: card.id, name: fight.NAMES[card.id] ?? card.id });
+    // A swing is no card, but the page of a kept run tells it among what she did in a turn (packages/shell, docs kept-runs.md).
+    if (s.place === "fight" && /^(wheel|tugs)$/.test(what!)) log.push({ e: "played", card: "swing", name: named(s, key) });
     if (state.log.length > s.log.length && s.fight !== null) {
       const { id, left, away } = state.log.at(-1)!;
       log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn, act: state.act > s.act || state.end === "won" });
@@ -119,7 +121,7 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     said(log).flatMap((e): RunMark[] => {
       if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.hull }];
-      if (e.e === "played") return [{ t: "play", card: e.card, name: fight.NAMES[e.card] ?? e.card }];
+      if (e.e === "played") return [{ t: "play", card: e.card, name: e.name }];
       return e.e === "fought" ? [{ t: "fought", result: e.away ? "away" : e.won ? "won" : "lost", hp: e.left, turns: e.turns, ...(e.act ? { act: true as const } : {}) }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),

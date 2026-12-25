@@ -139,9 +139,9 @@ declare module "*/shadow/core.mjs" {
 }
 
 declare module "*/shadow/words.mjs" {
-  export type Card = { readonly name: string; readonly text: string; readonly goes: string; readonly cost: number };
-  type Said = { readonly name: string; readonly text: string };
-  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>>; readonly foes: Readonly<Record<string, Said>>; /** With so much of his hull left, or less, whoever breaks off is beaten. */ half(hull: number): number };
+  export type Card = { readonly name: string; readonly text: string; readonly brief?: string; readonly goes: string; readonly cost: number };
+  type Said = { readonly name: string; readonly text: string; readonly brief?: string };
+  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>>; /** With so much of his hull left, or less, whoever breaks off is beaten. */ half(hull: number): number };
 }
 
 declare module "*/run/chart.mjs" {
