@@ -16,6 +16,9 @@ import type { FightDoor, Key } from "./fight-door.ts";
 export type Where = "all" | "hard";
 export const isWhere = (s: string): s is Where => s === "all" || s === "hard";
 
+/** The games whose page tells a foe's moves in their order. In the others only the wiki does. */
+export const ORDER_TOLD: ReadonlySet<string> = new Set(["last-train", "delve", "beast"]);
+
 export class Looks implements Bot {
   readonly name = "look";
   private readonly game: Game;

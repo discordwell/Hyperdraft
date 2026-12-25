@@ -82,8 +82,8 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 
 type Lay = {
   readonly flag: keyof Laid;
-  /** `inner` with `value` of the flag on top. `id` is the game's; `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`, and `options` are the sim's own of the player asked for. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly id: string; readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot; readonly options: (game: Game) => BotOptions }) => Promise<Bot>;
+  /** `inner` with `value` of the flag on top. `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`, and `options` are the sim's own of the player asked for. */
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot; readonly options: (game: Game) => BotOptions }) => Promise<Bot>;
   /** `value` as a row says it; absent, as it is. */
   readonly said?: (value: string) => string;
 };
@@ -93,15 +93,6 @@ type Lay = {
  * own file as it is asked for, so a build that cannot load one still plays the players that do not need it.
  */
 const LAYS: readonly Lay[] = [
-  {
-    // Innermost: it plays the turns of a fight and nothing else, and whatever chooses between fights stays as it is.
-    flag: "look",
-    on: async (game, inner, where, { id }) => {
-      const { Looks, isWhere } = await import("./looks.ts");
-      if (!isWhere(where)) throw new NoSuchPlayer(`--look takes all or hard, not ${where}`);
-      return new Looks(game, id, inner, where);
-    },
-  },
   {
     flag: "cards",
     said: (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8),
@@ -197,6 +188,15 @@ async function overlookingOf(said: string): Promise<() => (game: Game, make: (ga
   };
 }
 
+/** What lays `--look` on each player made for a run, under all else: it plays the turns of a fight on the game as that player knows it. */
+async function lookingOf(id: string, { look, habits }: Laid): Promise<(game: Game, inner: Bot) => Bot> {
+  const { Looks, ORDER_TOLD, isWhere } = await import("./looks.ts");
+  if (look === undefined || !isWhere(look)) throw new NoSuchPlayer(`--look takes all or hard, not ${look}`);
+  // What is laid on a player with habits tells it of a foe what the run has shown (first-meeting.ts), but for the order of its moves.
+  if (habits !== undefined && !ORDER_TOLD.has(id)) throw new NoSuchPlayer(`--look on a player who finds the foes out needs a game whose page tells their moves in order: ${[...ORDER_TOLD].join(", ")}`);
+  return (game, inner) => new Looks(game, id, inner, look);
+}
+
 async function numbersOf(laid: Laid): Promise<RouteNumbers> {
   if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
   const { readRouteNumbers } = await import("./route-price.ts");
@@ -255,13 +255,14 @@ export async function playerOf(ask: Ask): Promise<Player> {
   if (Blind !== null && others.overlooks !== undefined) throw new NoSuchPlayer("the blind player thinks nothing through, so there is nothing for it to overlook");
   const its: Laid = name === "genre" ? genreOf(base) : name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
   const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
-  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks"]);
+  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks", "look"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
   for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
   const overlooking = laid.overlooks === undefined ? null : await overlookingOf(laid.overlooks);
+  const looking = laid.look === undefined ? null : await lookingOf(ask.game, laid);
   let signed: string[] | null = null;
   const make = async (game: Game, of: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
@@ -272,13 +273,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const under = (g: Game): Bot => lay?.(g, seesAll) ?? seesAll(g);
     const seesAll = (g: Game): Bot => {
       if (Blind !== null) return new Blind(g);
-      const held = makeBot(g, spec);
+      const plain = makeBot(g, spec), held = looking?.(g, plain) ?? plain;
       const { draft: drawn, ...own } = spec;
       const passes = (spec.omit ?? []).length > 0 || (drawn?.kind === "random" && drawn.take > 0);
       return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
     };
     let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { id: ask.game, salt, laid, make: under, options: (g) => botOptions(spec, g) });
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under, options: (g) => botOptions(spec, g) });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
@@ -290,7 +291,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     config = parse(ask.game, signed);
     await make(game, 0);
   }
-  const plays = [...(Blind === null ? flags : [name]), ...(laid.overlooks === undefined ? [] : ["--overlooks", laid.overlooks]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
+  const plays = [...(Blind === null ? flags : [name]), ...(laid.overlooks === undefined ? [] : ["--overlooks", laid.overlooks]), ...(laid.look === undefined ? [] : ["--look", laid.look]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
   return {
     plays,
     play: async (start, cut) => {
