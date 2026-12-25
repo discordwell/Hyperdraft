@@ -90,12 +90,14 @@ function falls(pose: Pose, m: Measure): void {
     foot.at.lerp(new V(s * 1.15 * Math.abs(m.thighs[i].x - m.hips.x), foot.at.y, ahead).applyAxisAngle(UP, ON_BACK), down);
     foot.turn.slerp(new Q().setFromEuler(new THREE.Euler(0.25, ON_BACK + s * 0.35, 0, "YXZ")), down);
     pose.knees[i].lerp(new V(s * 0.4, 0, 1).applyAxisAngle(UP, ON_BACK), down);
-    // One paw over his head, the other out beside him, both on the floor.
-    hand.at.lerp(new V(s * (i === 0 ? 0.2 : 0.62), i === 0 ? 0.86 : 0.5, 0.02).multiplyScalar(long).add(m.shoulders[i]).sub(m.hips), down);
+    // The paw behind him over his head, the one before him out on the floor beside his belly: it lay over his face (2026-12-24).
+    hand.at.lerp(new V(s * (i === 0 ? 0.6 : 0.2), i === 0 ? -0.62 : 0.86, 0.02).multiplyScalar(long).add(m.shoulders[i]).sub(m.hips), down);
     for (let k = 0; k < 5; k++) hand.shut[k] = mix(hand.shut[k]!, 0.18 + 0.05 * k, down);
   }
   // On his back, and not half in the floor or over it: as he lies, his back is under his middle.
   spot.up += (m.trunk.back - 0.44 * m.tall + 0.2) * down;
+  // And all of him in the window: he goes over away from the foes, and his face lay past its edge (2026-12-24).
+  spot.x += 0.24 * m.tall * down;
 }
 
 /** His thumb is beside his face and not on his own jumper, whose blue would hide it. */

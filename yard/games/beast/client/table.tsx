@@ -993,12 +993,14 @@ function pilesOver(money: Rect, bandTop: number): Pick<FightLayout, "piles" | "e
   };
 }
 
+/** How far his sneakers and the paw beside them reach from his middle, a share of his height. */
+const SHOE_OUT = 0.34;
 /**
  * His camera's place: on the floor at the window's left, its foot on the ground line, at most a quarter of his height and
- * no nearer him than a fifth of his height from his feet, so it stands clear of his legs and his plate.
+ * no nearer the middle of him than his own sneakers reach (`SHOE_OUT`), so it stands clear of his legs and his plate.
  */
 function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
-  const room = hero.feet.x - hero.height * 0.2 - (win.x + 12);
+  const room = hero.feet.x - hero.height * SHOE_OUT - (win.x + 12);
   const w = Math.max(0, Math.round(Math.min(hero.height * 0.26, room)));
   const h = Math.round((w * 88) / 120);
   return { x: win.x + 12, y: ground - h, w, h };
