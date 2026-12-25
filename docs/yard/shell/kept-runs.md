@@ -40,6 +40,7 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 **The page needs nothing of you** on `packages/core`: the run is stepped once more by the build that played it, and read from what the
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
 A map that runs down in your game runs down there too with `kept: { map: "down" }` in `defineGame`.
+Health and gold are called there what your signs for them are called (`glyphs.health.title`): a ship's page says hull.
 
 **A game with an observation of its own** has its fights there, each with its number of turns, and no map, offers or deck, till it says
 what a state of its run shows: `kept: { look: (obs) => ({ act, map, hp, most, gold, deck, relics, fight, offers }) }`. The shape is
