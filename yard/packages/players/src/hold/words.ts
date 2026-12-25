@@ -118,6 +118,14 @@ function runOffers(h: Hold, s: RunState, obs: Seen): Offer[] {
   });
 }
 
+/**
+ * A key as the page's data gives it out (page.ts `Act.id`): always with a ":" in it and never with a space or a ";", which no
+ * words of an act are, so that an id is only ever taken as that act and as no other.
+ */
+export const idOf = (key: string): string => (key.includes(":") ? key : `${key}:`);
+const IS_ID = /^[a-z]+:[^\s;]*$/;
+const keyOf = (id: string): string => (/^[a-z]+:$/.test(id) ? id.slice(0, -1) : id);
+
 /** All that can be done now, the listed ones in the order in which the screen numbers them. */
 export function offersOn(h: Hold, s: RunState, obs: Seen = h.run.observe(s)): readonly Offer[] {
   const f = inFight(s);
@@ -136,8 +144,9 @@ export function read(offers: readonly Offer[], typed: string, byNumber: boolean)
     if (!byNumber) return { ok: false, why: "a number is one of the last screen's list, so it can only be the first command of a call" };
     return offer === undefined ? { ok: false, why: `the list ends at ${listed.length}` } : { ok: true, offer };
   }
-  const by = offers.find((o) => o.key === text || o.key === `f:${text}`);
+  const key = keyOf(text), by = offers.find((o) => o.key === key || o.key === `f:${key}`);
   if (by !== undefined) return { ok: true, offer: by };
+  if (IS_ID.test(text)) return { ok: false, why: "that can't be done now" };
   const said = plain(text), exact = offers.filter((o) => plain(o.words) === said), hits = exact.length > 0 ? exact : offers.filter((o) => o.also.some((a) => plain(a) === said));
   if (hits.length === 1) return { ok: true, offer: hits[0]! };
   if (hits.length > 1) return { ok: false, why: `that could be ${some(hits)}` };
@@ -147,11 +156,15 @@ export function read(offers: readonly Offer[], typed: string, byNumber: boolean)
 }
 const some = (its: readonly Offer[]): string => `${its.slice(0, 5).map((o) => `"${o.words}"`).join(", ")}${its.length > 5 ? ` and ${its.length - 5} more` : ""}`;
 
-/** What `read` can't know of a command that it refused: that the hand it is for is done for this turn. */
+/** What `read` can't know of a command that it refused: that the hand it is for is done for this turn, or that something is no longer there. */
 export function whyNot(h: Hold, s: RunState, typed: string, why: string): string {
-  const f = inFight(s), said = plain(typed);
+  const f = inFight(s);
   if (f === null) return why;
-  const names = namesIn(h, f), called = calledIn(h, f, names), fits = (id: string): number => Math.max(0, ...called(id).filter((n) => said.startsWith(`${plain(n)} `)).map((n) => plain(n).length));
+  const names = namesIn(h, f), [verb = "", who = "", to = ""] = IS_ID.test(typed.trim()) ? typed.trim().replace(/^f:/, "").split(":") : [];
+  // An id has no words of its own: its reason is the one that its words would be given.
+  const gone = [who, to].find((id) => /^[a-z]\d+$/.test(id) && NUMBERED.has(id[0]!) && ![f.arms, f.foes, f.things].some((its) => its.some((x) => x.id === id)));
+  if (gone !== undefined) return `there is no ${gone} on the board now`;
+  const said = plain(verb === "" ? typed : saysOf(verb, to, "").map((form) => form.replace("WHO", () => names(who)).replace("TO", () => (to === "" || verb === "stow" || verb === "sit" ? to : names(verb === "put" ? `r${to}` : to))))[0]!), called = calledIn(h, f, names), fits = (id: string): number => Math.max(0, ...called(id).filter((n) => said.startsWith(`${plain(n)} `)).map((n) => plain(n).length));
   const most = Math.max(0, ...f.arms.map((a) => fits(a.id))), meant = f.arms.filter((a) => most > 0 && fits(a.id) === most);
   if (meant.length === 0) return why;
   if (meant.every((a) => a.acted || a.limp)) return `${meant.map((a) => names(a.id)).join(" and ")} can do no more this turn`;
