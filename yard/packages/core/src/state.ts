@@ -505,6 +505,8 @@ export type TurnState = {
   spendDelta: number;
   /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
   answered?: number;
+  /** The card somebody has his eye on this turn, and no other will do for him in place of his price (engine/answer.ts); null where the hand held none. Absent where he takes the dearest. */
+  eyed?: CardUid | null;
   /** A symbol was bought this turn (mechanics case/buy.ts). Absent while none was. */
   bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */

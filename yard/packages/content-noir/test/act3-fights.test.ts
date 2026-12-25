@@ -32,9 +32,11 @@ const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ o
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
 /** Shows you the next two cards. */
 const SCRIES = card("test_scries", ["lips"], { cost: 0, keywords: [], effect: [{ op: "scry", n: 2 }] } as unknown as ReturnType<typeof face>);
+/** The best card there is here, though it costs nothing: it draws one. */
+const PRIZE = { ...card("test_prize", ["key"], { cost: 0, keywords: [], effect: [{ op: "draw", n: 1 }] } as unknown as ReturnType<typeof face>), rarity: "rare" } as CardDef;
 /** Eight Block as the case opens. */
 const AWNING: RelicDef = { id: relicId("test_awning"), name: "test_awning", rarity: "common", passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "block", amount: 8 }] }], statics: [] } };
-const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES } } };
+const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES, [PRIZE.id]: PRIZE } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -956,6 +958,21 @@ describe("Act 3's rooms", () => {
     for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = pitch(s, 2);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(Object.keys(s.run.deck).length).toBe(cards - 1);
+  });
+
+  // The rule of Hard (2026-12-25): a cheap card kept back until the good one was played paid him, so the last gates cost nothing.
+  it("the Toll: on Hard he wants the best card the turn began with and no other, on Regular the dearest you hold", () => {
+    // On the first turn he asks for nothing: the second hand is the one he looks over.
+    const labels = ["a", "b", "c", "d", "e", "prize", "f", "g", "h", "i", "later"];
+    const at = (difficulty: "regular" | "hard"): GameState =>
+      act(buildExampleState(game, { case: caseId("the_toll_on_hill_road"), difficulty, act: 3, hp: 900, gold: 99, deck: labels.map((label) => ({ label, card: label === "prize" || label === "later" ? PRIZE.id : HEAVY.id, upgraded: false })), relics: [], flags: [], shuffles: [labels], picks: [], enemies: {} }), "endTurn:");
+    /** What he would take now: money, or a card by its name. */
+    const takes = (s: GameState): string[] => legalActions(game, s).flatMap(({ action: a }) => (a.t !== "answer" ? [] : [a.card === null ? "money" : seen(s).hand.find((h) => h.uid === a.card)!.card as string]));
+    const prizePlayed = (s: GameState): GameState => act(s, `play:${seen(s).hand.find((h) => h.card === PRIZE.id)!.uid}`);
+    const hard = at("hard"), regular = at("regular");
+    expect([takes(hard), takes(regular)]).toEqual([["money", PRIZE.id], ["money", HEAVY.id]]);
+    // The card it draws is as good, and is not the one he saw.
+    expect([takes(prizePlayed(hard)), takes(prizePlayed(regular))]).toEqual([["money"], ["money", HEAVY.id]]);
   });
 
   // Regression (2026-12-24): what a relic gives as the fight opens stayed in front of you.
