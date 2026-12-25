@@ -54,7 +54,7 @@ export const FIRE: Recipe = {
   } else if (kind == ${COAT} || kind == ${VEST} || kind == ${TIE} || kind == ${TAIL}) {
     // Cloth that is burning and does not burn up. It is lit from within: hardly anything of the room's own lamps is to be seen on
     // it, and its form is told by its glow, gold along every edge that turns away, deep red where it lies in folds.
-    float weave = lumps(p * vec3(.62, .12, .62) + vec3(0., -clock_ * .45, 0.), px * .62), heat = fire.z * (.86 + .70 * fire.x);
+    float weave = lumps(p * vec3(.62, .12, .62) + vec3(0., -clock_ * .45, 0.), px * .62), heat = fire.z * (1.12 + .62 * fire.x);
     float turns_ = 1. - facing_, rimmed = smoothstep(.42, .98, turns_), over = clamp(dot(seen, vec3(-.42, .55, .72)), 0., 1.), folds = mix(.34, 1.06, sunk.x), flickers = .82 + .36 * lump(vec3(p.x * .11, p.y * .09 - clock_ * 2.1, 3.));
     m.c = mix(vec3(.205, .185, .180) * (.70 + .6 * weave) * mix(.35, 1.05, sunk.x), vec3(.020, .003, .001), fire.z);
     m.rough = .8; m.high = fine * .35 + weave * .5; m.rim = .3 - 1.3 * step(.5, fire.z);

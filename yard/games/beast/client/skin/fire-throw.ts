@@ -45,7 +45,7 @@ void main(){
     halo=r+2.5*open;
   }
   // Gone before the sheet ends.
-  halo=pow(max(0.,1.-halo/2.4),2.)*smoothstep(-${SHEET.behind.toFixed(1)},-${(SHEET.behind * .4).toFixed(1)},at.x);
+  halo=pow(max(0.,1.-halo/2.3),3.4)*smoothstep(-${SHEET.behind.toFixed(1)},-${(SHEET.behind * .4).toFixed(1)},at.x);
   // The same fire as burns behind him (big/scp_457.ts): threads of gold in it, its edge soft, and no line round it.
   float threads=1.-abs(2.*lick(vec2(at.x*1.6+time*7.+seed,at.y*3.2+.6*sin(at.x*2.4+time*8.))*fine)-1.);
   float body=smoothstep(0.,.20,heat), hot=clamp(heat*1.15+.75*pow(threads,4.)-.30,0.,1.);
