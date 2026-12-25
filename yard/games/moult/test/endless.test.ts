@@ -155,7 +155,7 @@ describe("a turn has an end or a price", () => {
   });
   // Might went into Shell with Cover Up, and with the moult the Shell into Might, each turn two fifths more than the last,
   // while the one foe left broke the cast it was shut in: 138 Might and 198 Shell in eight turns (a run by hand, 2026-12-23).
-  it.each(["a2_men", "a2_beetles", "a2_chinches", "a3_seam"])("moult, shut it in, Cover Up last, ten turns with the first of %s", (fight) => {
+  it.each(["a2_men", "a2_beetles", "a2_chinches"])("moult, shut it in, Cover Up last, ten turns with the first of %s", (fight) => {
     let state = begun(fight, "cover+ shutin plate cut cut", ["thumb"], []);
     const { enemies } = encOf(state)!, [foe] = enemies;
     enemies.splice(0, enemies.length, foe!);

@@ -259,14 +259,17 @@ function shown(es: EncSim, s: S): void {
  * thirds as much then. 2026-12-24: a good deck lost nothing in most rooms of that act, with its foes half as strong again too. What it answers
  * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
  * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
- * Loy does it once: twice he ended 47 of 60 decks of a player who goes by habit, where it had been 36.
+ * Loy does it `loy` times, and with a blow that lands once or twice one time less. Once ended 11 of 75 of the strongest player's decks and
+ * half of all its runs were won; three times ends 23 of 69 (2026-12-25). The last fight is where that player is to be stopped: whoever goes by habit
+ * seldom gets there.
  */
-export const HITS_MORE = { act: 3, from: [5, 10] } as const;
+export const HITS_MORE = { act: 3, from: [5, 10], loy: 3 } as const;
 /** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
 const REACHES_ONCE = "takes_cast";
-function hitsMore({ es, e }: At, move: string, { flags }: Pick<FoeAttack, "flags">): number {
+function hitsMore({ es, e }: At, move: string, { flags, times }: Pick<FoeAttack, "flags" | "times">): number {
   if (es.run.difficulty !== "hard" || es.run.act < HITS_MORE.act || flags.length > 0 || move === REACHES_ONCE) return 0;
-  return Math.min(HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length, enemyDef(es.game.content, e.enemy).role === "boss" ? 1 : HITS_MORE.from.length);
+  if (enemyDef(es.game.content, e.enemy).role === "boss") return times > 2 ? HITS_MORE.loy : HITS_MORE.loy - 1;
+  return HITS_MORE.from.filter((stop) => stopOf(es) >= stop).length;
 }
 /** What one hit of this move comes to by the beast's own rules, before statuses. */
 function sized(a: At, move: string, as: FoeAttack): number {
