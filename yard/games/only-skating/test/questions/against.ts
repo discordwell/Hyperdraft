@@ -13,9 +13,8 @@ import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
 import { shareWord } from "../../mechanics/line/say.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
-import { plantHand } from "../helpers/fixture.ts";
 import type { FightOpts } from "../helpers/fight.ts";
-import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
+import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, plantHand, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 import type { Way } from "../helpers/stops.ts";
@@ -58,7 +57,6 @@ function pileOf(s: GameState, uid: number): string {
   const has = (xs: readonly unknown[]): boolean => (xs as readonly number[]).includes(uid);
   return has(piles.hand.map((h) => h.uid)) ? "hand" : has(piles.discard) ? "discard" : has(piles.exhausted) ? "away" : has([...piles.window, ...piles.unseen]) ? "draw" : "nowhere";
 }
-const inDeck = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}+${c.tier}`).sort();
 const trickOf = (s: GameState) => lineIn(game, s).spot.trick!;
 /** What of the line the ends of the turn take now: "ride", "land:3", "thing". */
 const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("endTurn:") ? [k.slice(8)] : []));

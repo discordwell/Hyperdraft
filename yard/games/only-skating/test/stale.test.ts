@@ -6,7 +6,6 @@ import type { CardUid, Game, GameState } from "../../../packages/core/src/index.
 import { cardId, gameForRun, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { LoopFinder } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, fight } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";

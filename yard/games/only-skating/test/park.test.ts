@@ -10,7 +10,7 @@ import { PARK, PARK_LEVEL } from "../content/park.ts";
 import type { Blessing, DebtRun, Kind } from "../mechanics/types.ts";
 import { BLESSINGS, KINDS } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { act, edit, endTurn, fightOf, lineIn, mechEvents, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, lineIn, mechEvents } from "./helpers/fight.ts";
 import { standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import { keysOf, until } from "./helpers/stops.ts";
 

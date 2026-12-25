@@ -2,7 +2,6 @@
 // landing to beat. The map says it before (mechanics/line/spots.ts `leftAt`), and the later fight opens with it.
 
 import { expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../content/keys.ts";
 import type { ActMark } from "../mechanics/types.ts";

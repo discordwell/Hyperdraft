@@ -15,8 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
-import { edit, fightOf, inHand, lineIn, play } from "../../test/helpers/fight.ts";
-import { plantHand } from "../../test/helpers/fixture.ts";
+import { edit, fightOf, inHand, lineIn, plantHand, play } from "../../test/helpers/fight.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { LineChip } from "../kerb-line.tsx";

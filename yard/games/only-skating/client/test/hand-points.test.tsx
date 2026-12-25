@@ -13,8 +13,7 @@ import { FIGHTS, fight } from "../../content/keys.ts";
 import { COLLECTION, DOWN } from "../../mechanics/line/spots-bosses.ts";
 import { KINDS } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
-import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { plantHand } from "../../test/helpers/fixture.ts";
+import { edit, fightOf, lineIn, plantHand, read } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import { done, named } from "./truth/hand.ts";
 

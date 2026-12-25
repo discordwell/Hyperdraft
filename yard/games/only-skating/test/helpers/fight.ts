@@ -1,7 +1,5 @@
-// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-13; round 4, 2026-12-20): a fresh fight of a
-// case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a step by an action's
-// key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
-// lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
+// Fights through the engine: a fresh fight of a case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a
+// hand that holds just these cards; a step by an action's key; the modules' states. The page's tests use these too.
 
 import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
