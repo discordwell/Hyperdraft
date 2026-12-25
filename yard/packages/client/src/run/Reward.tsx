@@ -156,7 +156,6 @@ function useBeforeTabs(): RefObject<HTMLDivElement | null> {
 export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const { game } = useStore();
-  const healing = fightHeal(game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   const favors = game.content.favors ?? {};
@@ -180,12 +179,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
-      {/* The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP. */}
-      <div className="receipt-facts">
-        {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
-        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
-        {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
-      </div>
+      <PaidFacts r={r} act={props.act} />
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
           receipt's edge, Her Mark 4c's look). */}
       {r.find !== undefined && (
@@ -271,6 +265,20 @@ const PAGE_ONE = { w: 220, h: 119 } as const;
 
 /** A kit piece's look: its picture, else its kind's. */
 const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string; readonly picture?: string | undefined }): PieceLook => ({ kind: p.kind, name: p.name, picture: p.picture ?? `piece/${p.kind}` });
+
+/** What the case gave on the spot: his health, the money, the optional step's. On its receipt, and at the head of a page where he picks the work it paid besides (PaidWork.tsx). */
+export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo }) {
+  const { r } = props;
+  const healing = fightHeal(useStore().game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
+  return (
+    // The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP.
+    <div className="receipt-facts">
+      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
+      {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
+    </div>
+  );
+}
 
 /** The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. */
 function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[] }) {
