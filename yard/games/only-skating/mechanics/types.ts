@@ -551,8 +551,10 @@ export type LineState = {
   bailed: boolean;
   /** The sponsor has been paid this fight: its energy comes every turn. */
   sponsored: boolean;
-  /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
+  /** The bar the landing that won the fight had; null until then. */
   wonWith: Bar | null;
+  /** The bar of the first line that could have won the fight, noted as that turn ends, which Long Ride Home keeps; absent until then. */
+  firstWin?: BarRead;
   /** How many times over the landing that won the fight could have won all of it, from the health they came with (`habits.ts` `wholeFight`); null until one has. */
   over: number | null;
   /** The points the Notched Deck has given each card for good (`LineRun`). */

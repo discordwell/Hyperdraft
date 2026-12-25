@@ -491,6 +491,13 @@ function guardsUp(es: EncSim, s: LineState): void {
   if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
 }
 
+/** Long Ride Home: the bar of the first line that could win the fight, noted as her turn ends, whichever way she ends it. */
+function notesFirstWin(es: EncSim, s: LineState): void {
+  if (s.firstWin !== undefined || !holds(es, "long_ride_home") || es.enc.outcome !== null || landRefusal(es, s) !== null) return;
+  const thing = landsOnThing(es, s);
+  if (landable(es, s).some((foe) => landingUntold(es, s, foe).endsFight) || (thing !== null && landingUntold(es, s, null, thing).endsFight)) s.firstWin = { ...s.bar };
+}
+
 /** Who a landing aimed at `foe` is on: him, or the first she may land on where that Block has just felled him (Gravel Rash); null with nobody left. */
 const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
 
@@ -536,6 +543,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.scratched = false;
   const p = payloadOf(end);
   guardsUp(es, s);
+  notesFirstWin(es, s);
   const aim = p?.t === "land" && holdsCard(s) ? aimed(es, s, p.foe as EnemyUid) : null;
   if (aim !== null || (p?.t === "thing" && holdsCard(s) && landsOnThing(es, s) !== null)) {
     if (aim !== null) landOn(es, s, aim);
