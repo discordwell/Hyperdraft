@@ -94,6 +94,7 @@ import { DROP, END, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
+import { useStrips } from "../under.ts";
 import type { HandCard } from "../table.tsx";
 import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, stylesRows, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
@@ -358,6 +359,7 @@ const AIM_RING = 46;
 
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
+  const underStory = useStrips(m.shell.intro, box.size.w);
   const on = useHandOn(), text = useTextFactor();
   /** The card the last press of a finger was on. */
   const pressed = useRef<number | null>(null);
@@ -491,7 +493,7 @@ export function PhoneFight(props: Props) {
   // How far down the place's sign reaches: its rule is on it, in two lines, until she has done something.
   const hangsTo = Math.max(TOP.foot, fresh && trick !== null ? saidOn(trick, box, l).foot : 0);
   return (
-    <div data-region="fight"
+    <div ref={underStory} data-region="fight"
       {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }} onClick={pressBeside(aim, send)}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>

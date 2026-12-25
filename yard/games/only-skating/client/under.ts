@@ -1,8 +1,8 @@
-// A page that stands where nobody sees it comes strip by strip: the story's first page, behind the title's picture. The
-// browser paints with programs of its own, one for each way a thing is painted (a round corner, a shadow, a slant, words
-// over a picture), and makes each the first time it is needed, on the thread every picture of the page waits for. The
-// fight's page under the story is brought so by the shell (its app/Under.tsx; intro.ts `paintedFrom`).
+// A page that stands where nobody sees it comes strip by strip. The browser paints with programs of its own, one for each
+// way a thing is painted (a round corner, a shadow, a slant, words over a picture), and makes each the first time it is
+// needed, on the thread every picture of the page waits for. A fight's page takes forty of them.
 // Regression (the owner's Mac, 2026-12-25): "At the press on HARD on the title: 2.3 seconds in which no picture is drawn."
+// The first fight's page was painted whole under the story that covered it, in the picture the story came with.
 
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
