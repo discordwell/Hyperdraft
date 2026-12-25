@@ -325,7 +325,7 @@ describe("the train's stage", () => {
   it("lets go and drops, and comes down past whoever stands between it and its place, over them till then", () => {
     const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: "drops" }), pictured: () => true, front: () => 100, back: () => 100 });
     const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
-    for (const [mate, home] of [[700, 1200], [700, 860], [1300, 1000]] as const) {
+    for (const [mate, home] of [[700, 1200], [700, 860], [320, 1000], [1300, 1000]] as const) {
       d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 350), f("car", home - 40, 350), f("dog", home, 700), f("mate", mate, 700)] }, 0);
       const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
       d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);

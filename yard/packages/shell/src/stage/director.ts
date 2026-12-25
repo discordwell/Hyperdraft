@@ -862,10 +862,10 @@ const PASSES_BY = { nearer: 0.14, ms: 160 } as const;
 const LEAPS_HOME = { air: 0.7, rise: 0.06 } as const;
 /**
  * One that `drops` from it: the same, and how it goes down on its feet as it lands, `ms`, and is up again in so long. Where
- * others stand between it and its place it comes down past the last of them, having risen `over` first, and runs on from
- * there; so near its own place, `runs` of its height, that is where it lands.
+ * others stand between it and its place it rises `over` first, and to `clear` of the tallest one's height at the least; it
+ * comes down past the last of them and runs on from there, or, so near its own place, `runs` of its height, it lands there.
  */
-const DROPS_HOME = { air: 0.42, rise: 0.02, over: 0.2, runs: 0.3, sinks: 0.08, ms: 50, up: 170 } as const;
+const DROPS_HOME = { air: 0.42, rise: 0.02, over: 0.2, clear: 1.15, runs: 0.3, sinks: 0.08, ms: 50, up: 170 } as const;
 
 /** Whether a figure goes up to a victim on higher ground on its wheels, its shadow under it, rather than in a leap. */
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
@@ -2481,17 +2481,18 @@ export class Director {
       // A blow painted as it lands is seen for as long as it stands, on his way already.
       const lets = Math.min(drops, Math.max(t, (r.landed?.t ?? t) + (r.looks.bursts ?? 0)));
       r.lunge.to(t, way, off, ease.smooth);
-      const from = r.lunge.at(lets) - off, past = this.pastThem(r, from), left = t + way - lets;
+      const from = r.lunge.at(lets) - off, them = this.pastThem(r, from), left = t + way - lets;
       r.lunge.set(lets, from);
       let lands = drops;
-      if (past === null) r.lunge.to(lets, left, 0, ease.smooth);
+      if (them === null) r.lunge.to(lets, left, 0, ease.smooth);
       else {
+        const { past } = them;
         // At one pace through the air, and from that slower and slower along the ground.
         lands = lets + (left * (from - past)) / (from + past);
         r.lunge.to(lets, lands - lets, past, ease.linear).to(lands, t + way - lands, 0, ease.soft);
       }
       r.pose.cut(lets, r.rest);
-      this.arc(r.leap, t, lands - t, 0, (past === null ? DROPS_HOME.rise : DROPS_HOME.over) * r.height);
+      this.arc(r.leap, t, lands - t, 0, them === null ? DROPS_HOME.rise * r.height : Math.max(DROPS_HOME.over * r.height, DROPS_HOME.clear * them.tall + r.leap.at(t)));
       this.home(r, t, lands - t);
       r.squash.to(lands, DROPS_HOME.ms, DROPS_HOME.sinks, ease.out).to(lands + DROPS_HOME.ms, DROPS_HOME.up, 0, ease.smooth);
       this.comesHome(r, t, Math.max(ends, t + way));
@@ -2508,21 +2509,23 @@ export class Director {
   }
 
   /**
-   * How far from its place, px toward its victim, one on its way home from `from` px off has all of them behind it who stand
-   * between on its ground; null where nobody does. Regression (a stranger's film, 2026-12-25): a dog came down where its mate ran, and for
-   * a tenth of a second they were one body with two heads.
+   * Who stands in the way of one going home, `from` px off its place, on its own ground, right under it too: how far from its
+   * place, px toward its victim, it is past all of them, and how tall the tallest is; null where nobody does. Regression (a stranger's
+   * film, 2026-12-25): a dog came down where its mate ran, and for a tenth of a second they were one body with two heads.
    */
-  private pastThem(r: Rig, from: number): number | null {
-    const reach = (this.env.front?.(r.who, r.rest) ?? 0.3 * r.height);
-    let past: number | null = null;
+  private pastThem(r: Rig, from: number): { readonly past: number; readonly tall: number } | null {
+    const reach = this.env.front?.(r.who, r.rest) ?? 0.3 * r.height;
+    let past = from, tall = 0;
     for (const o of this.rigs.values()) {
-      // On its own ground: what stands on other ground, a train beside it, is not in its way.
+      // A train beside it stands on other ground, and is not in its way.
       if (o === r || o.kind !== "fighter" || o.side !== r.side || o.rides !== null || o.leaveAt !== null || Math.abs(o.feetY - r.feetY) > r.height / 2) continue;
       const ahead = (o.slot.final() - r.slot.final()) * r.side;
-      if (ahead <= 0 || ahead >= from) continue;
-      past = Math.min(past ?? from, Math.max(DROPS_HOME.runs * r.height, ahead - reach - (this.env.back?.(o.who, o.rest) ?? 0.3 * o.height)));
+      const behind = ahead - reach - (this.env.back?.(o.who, o.rest) ?? 0.3 * o.height);
+      if (ahead <= 0 || behind >= from) continue;
+      past = Math.min(past, Math.max(DROPS_HOME.runs * r.height, behind));
+      tall = Math.max(tall, o.height);
     }
-    return past === null || past >= from ? null : past;
+    return past >= from ? null : { past, tall };
   }
 
   /** On its way home from a blow from `t` until `at`, and the move it struck in is home when it is. */
