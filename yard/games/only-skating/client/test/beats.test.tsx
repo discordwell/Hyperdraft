@@ -172,6 +172,12 @@ describe("a landing on Suet's pots", () => {
       expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(pots);
     }
   });
+  // Regression (the Field Kitchen, 2026-12-25): each Crawler wore the 36 health he had left, where a landing on a man writes the whole of its hit.
+  it("writes all that comes down on each of them, however little he has left, pointed at and as it falls", () => {
+    const s = lineFor(unhurt(spotFight("a2-pots")), 264), each = turnOf(s)!.ends.find((e) => e.kind === "thing")!;
+    const falls = take(s, "endTurn:thing").laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who !== FIG.hero ? [b.amount] : [])));
+    expect([each.over!.map((x) => x.n), falls]).toEqual([[132, 132], [132, 132]]);
+  });
   it("gives each its own number with motion off as well", () => {
     expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360, 80]);
   });

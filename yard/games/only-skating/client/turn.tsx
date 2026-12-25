@@ -268,7 +268,8 @@ function beginsWith(before: GameState, after: GameState, usual: number, hidden: 
 function goesOver(g: Game, state: GameState, blows: readonly Of<"hit">[], landing: Landing, thing: boolean): NonNullable<End["over"]> {
   const on = (e: Of<"hit">): number => (e.target.unit === "enemy" ? (e.target.uid as number) : -1), reached = new Set<number>([...landing.fells, ...Object.keys(landing.hurts).map(Number)]);
   const his = blows.filter((e) => reached.has(on(e))), first = his.filter((e, i) => his.findIndex((x) => on(x) === on(e)) === i), times = carries(g, state.run.relics);
-  return first.map((e, i) => ({ uid: on(e), n: thing ? his.filter((x) => on(x) === on(e)).reduce((n, x) => n + blowSays(x, null), 0) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
+  const allOf = (uid: number): Pick<Of<"hit">, "amount" | "absorbed" | "taken"> => his.filter((x) => on(x) === uid).reduce((n, x) => ({ amount: n.amount + x.amount, absorbed: n.absorbed + x.absorbed, taken: n.taken + (x.taken ?? 0) }), { amount: 0, absorbed: 0, taken: 0 });
+  return first.map((e, i) => ({ uid: on(e), n: thing ? blowSays(allOf(on(e)), landing.deals + (landing.rest?.foe === on(e) ? landing.rest.n : 0)) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
 }
 
 /** The tricks a landing makes better for good, and what it says of them: by a card of the line (High Five), and by what she skates on (the Notched Deck). */

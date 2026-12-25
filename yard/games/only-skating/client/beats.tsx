@@ -971,6 +971,7 @@ function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
   const pot = pouredBy(e, of);
   // Each pot comes down harder than the one before it, the last of them as hard as the whole landing.
   if (pot !== null && pot.at === 0) return forceOf(own!.landing.deals) * (0.4 + (0.6 * pot.n) / pot.pots);
+  if (own?.thing === true) return forceOf(landingReaches(e, cue, at) ?? e.amount);
   if (own !== null) return forceOf(own.all ? e.amount : own.landing.deals);
   const first = of.entries.find((x) => !isBlock(x) && isFoeHit(x));
   return forceOf(first === e ? (landingOn(at.before, landedOn(of.entries))?.deals ?? e.amount) : e.amount);
@@ -1024,6 +1025,9 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
   const of = landingAt(list, i);
   if (of === null || !isFoeHit(e)) return null;
   const own = cardLanding(of.landed);
+  // Out of the place's own thing as much comes down on each of them, and none of it goes on to the next.
+  const pot = pouredBy(e, of);
+  if (own?.thing === true) return pot === null ? own.landing.deals : ((pot.rest ? own.landing.rest?.n : own.landing.pours![pot.n - 1]) ?? null);
   if (own?.all === true) return null;
   const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
   const deals = (own?.landing ?? landingOn(at.before, landedOn(of.entries)))?.deals;
