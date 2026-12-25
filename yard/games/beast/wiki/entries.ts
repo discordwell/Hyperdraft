@@ -259,8 +259,6 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
-  // Nobody meets them any more (content/undealt.ts).
-  without: Object.fromEntries(UNDEALT.map((id) => [`e:${id}`, "no room deals it"])),
   // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
   beside: Object.fromEntries(
     MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`]),
@@ -297,6 +295,6 @@ export const entries: OwnEntries = {
   },
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
-  // A card that left the pool is kept for the runs that hold one; nobody finds it any more (as asked, 2026-12-25).
-  without: Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
+  // A card that left the pool is kept for the runs that hold one, and a foe no room deals (content/undealt.ts) for the fights saved with him; nobody finds them any more (as asked, 2026-12-25).
+  without: Object.fromEntries([...UNDEALT.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
 };

@@ -338,27 +338,6 @@ export const PROOFS: Proofs = {
       },
     ],
   },
-    ],
-  },
-    ],
-    run: () => {
-      const paid = (burned: boolean): number => {
-        let s = room("a2_burned", ["surprise"], 300);
-        const first = inFight(s).enemies[0]!.uid;
-        s = edit(s, (es, cage) => {
-          putIn(es, cage, first);
-          cage.bars = 99;
-          if (!burned) cage.foes![inFight(s).enemies[1]!.uid]!.spent = true;
-        }, game);
-        s = press(s);
-        expect(cageOf(s).cells.length).toBe(burned ? 0 : 1);
-        const before = s.run.gold;
-        return press(allIn(s)).run.gold - before;
-      };
-      // One cell of three; or the one that stands and a cell of two.
-      expect([paid(true), paid(false)]).toEqual([9, 1 + 4]);
-    },
-  },
   "dots-name": {
     says: "fact",
     shows: "The dots in the groups of its name, counted, are the number of the page its credit names; and no name or rule of a thing in the pack writes that number.",
