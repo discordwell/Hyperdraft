@@ -1097,15 +1097,16 @@ export function sightWay(s: Pick<Settings, "speed" | "motion">, fell: boolean): 
 /**
  * The foe the train's hits land on first as the page shows it, among `shown`, those in the fight as shown (null: as it
  * is): the one the fight has the sight on, and from the blow he falls to on the one it goes to by the same rule
- * (mechanics/train/aim.ts), for the fight is drawn as it stood before the step until that has played out.
+ * (mechanics/train/aim.ts), for the fight is drawn as it stood before the step until that has played out. `held`: it sings,
+ * with no more than 1 health left for a hit to take.
  */
-export function sightOn(aim: number | null, shown: readonly { readonly uid: number; readonly hp: number; readonly kind: EnemyId | undefined }[] | null): number | null {
+export function sightOn(aim: number | null, shown: readonly { readonly uid: number; readonly hp: number; readonly kind: EnemyId | undefined; readonly held?: boolean }[] | null): number | null {
   const up = shown?.filter((f) => f.hp > 0) ?? null;
-  if (aim === null || up === null || up.some((f) => f.uid === aim)) return aim;
+  if (aim === null || up === null || up.some((f) => f.uid === aim && f.held !== true)) return aim;
   return aimAmong(up.map((f) => {
     const data = f.kind === undefined ? null : foeDataOf(game, f.kind);
     return { uid: f.uid, hp: f.hp, role: data?.role ?? null, inWay: data?.inWay === true };
-  }), null);
+  }), null, up.flatMap((f) => (f.held === true ? [f.uid] : [])));
 }
 
 /** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */

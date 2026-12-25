@@ -12,6 +12,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import type { Show } from "./foe-words/bottles.ts";
 import { showsOn } from "./foe-words/bottles.ts";
+import { songsToCome } from "./foe-words/sings.ts";
 import { holderOf } from "./foes.ts";
 import { blowOf } from "./hire.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
@@ -90,6 +91,8 @@ export type TrainView = {
   readonly bets: readonly Bet[];
   /** The foes that move first if they fall this turn (`FoeData.parting`). */
   readonly parting: readonly number[];
+  /** Those with a song still to sing (`FoeData.sings`), by uid, and whether each sings this turn. */
+  readonly songs: Readonly<Record<string, boolean>>;
   /** The shows on (`FoeData.bottles`): how many times each foe does its act this turn, and the bottles of its left to drink. */
   readonly shows: readonly Show[];
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
@@ -233,6 +236,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     seesTwo,
     bets: ctx === null ? [] : betsOn(ctx),
     parting: s.turn.parting ?? [],
+    songs: ctx === null ? {} : songsToCome(ctx),
     shows: ctx === null ? [] : showsOn(ctx),
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
     starts: ctx === null ? AS_EVER : nextTurn(ctx),

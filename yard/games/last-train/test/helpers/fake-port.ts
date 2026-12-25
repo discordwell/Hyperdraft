@@ -298,9 +298,9 @@ export function fakePort(f: FakeFight): TrainPort {
       f.log.push({ e: "addFoe", key, hp, uid });
       return uid;
     },
-    mend: (foe) => {
+    mend: (foe, to) => {
       const x = f.foes.find((y) => y.uid === foe);
-      const n = x === undefined || x.hp <= 0 ? 0 : x.maxHp - x.hp;
+      const n = x === undefined || x.hp <= 0 ? 0 : (to ?? x.maxHp) - x.hp;
       if (n > 0) x!.hp += n;
       f.log.push({ e: "mend", foe, n });
       return n;

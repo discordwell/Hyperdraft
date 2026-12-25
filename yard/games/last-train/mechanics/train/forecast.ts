@@ -32,6 +32,7 @@ import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
 import { besideNow } from "./foe-words/beside.ts";
 import { energyStays, moonNow } from "./foe-words/moon.ts";
+import { songsToCome } from "./foe-words/sings.ts";
 import { holding, holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
@@ -105,11 +106,12 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * `comesBack`: its train comes back along hers in place of its move, and so many of her places are beside it then.
  * `during`: when in her turn it makes this move, for one that doesn't wait for the foes' turn: before her Highball (`first`,
  *   `FoeData.quick`), or as it falls there (`parting`), the pass her next turn opens with among them.
+ * `sung`: its song puts it back at so much health (`FoeData.sings`); absent where it had that.
  * `casts`: the cards it casts a copy of. `gives`: what each copy adds to its hit, by the card it is of.
  * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
  * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly comesBack?: number; readonly during?: When | "first"; readonly carHolds: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly comesBack?: number; readonly sung?: number; readonly during?: When | "first"; readonly carHolds: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -644,6 +646,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "bursts":
         if (act !== null) act.bursts = e.n;
         return;
+      case "sung":
+        if (act !== null) act.sung = e.n;
+        return;
       case "betMet":
       case "betMissed":
         if (act !== null) act.bet = betsOn(ctxOf(es, s)).find((b) => b.foe === act!.foe)!;
@@ -1059,7 +1064,8 @@ export function movesAgain(game: Game, state: GameState, act: string | null = nu
 
 function aheadOf(game: Game, state: GameState, payload: string, before: Before): TurnAhead | null {
   if (state.screen.screen !== "encounter") return null;
-  if (payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), payload) !== null) return null;
+  const es = encSim({ game, state, log: createLog(false) });
+  if (payloadsOf(game).problem(es, payload) !== null) return null;
   const r = readOn(game, state, payload, 0, before);
   const onDraw = r.drew && turnsOnTheDraw(game, state, payload);
   const all = onDraw || r.later?.onDraw === true ? [r, ...DRAWS.map((d) => readOn(game, state, payload, d, before))] : [r];
@@ -1068,9 +1074,14 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   const alike = (of: readonly Read[], f: (x: Read) => unknown): boolean => of.every((x) => f(x) === f(of[0]!));
   const chance = reads.length > 1 && reads.some((x) => x.mixed);
   const same = (f: (x: Read) => unknown): boolean => !chance && alike(reads, f);
-  /** The health each foe may be mended back to in the foes' turn (types.ts `mends`), by its uid: what it stood at before that is not the most it can have. */
+  /** The health each foe may be mended back to in the foes' turn (types.ts `mends`, `sings`), by its uid: what it stood at before that is not the most it can have. */
   const { enemies } = state.screen.enc;
-  const full = new Map(enemies.some((e) => foeDataOf(game, e.enemy)?.mends === true) ? enemies.flatMap((e) => (foeDataOf(game, e.enemy)?.role === "model" ? [[e.uid as number, e.maxHp] as const] : [])) : []);
+  const mends = enemies.some((e) => foeDataOf(game, e.enemy)?.mends === true);
+  const songs = songsToCome(ctxOf(es, trainOn(state)!));
+  const full = new Map(enemies.flatMap((e): (readonly [number, number])[] => {
+    const own = foeDataOf(game, e.enemy, state.run.difficulty);
+    return mends && own?.role === "model" ? [[e.uid as number, e.maxHp]] : songs[String(e.uid)] === true ? [[e.uid as number, own!.sings!.health]] : [];
+  }));
   /**
    * A foe's health in a reading: sure, or no more than it is as far as the foes' turn (a hidden act can change what the
    * pass then does), as far as the first card nobody knows coupled (it can fell a foe that a carriage then goes past, or
