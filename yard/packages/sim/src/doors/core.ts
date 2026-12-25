@@ -3,14 +3,16 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
-import { actionDef, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
+import { actionDef, actionKey, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
-import type { Bot } from "../bots.ts";
+import { type Bot, planActions } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
+import { EVAL_WEIGHTS, evaluate } from "../eval.ts";
 import type { Body, FightDoor, Key, Over, Seen } from "../fight-door.ts";
 import { Fingerprint } from "../fingerprint.ts";
-import { applyInPlace, publicModel } from "../model.ts";
+import { applyInPlace, publicModel, simIn, simOf } from "../model.ts";
 import { restKey } from "../rest-key.ts";
+import { pendingChoice, type SearchCounter, searchTurn, T2_DEFAULTS, takeChoice, takesOne, type T2Params } from "../turn-search.ts";
 
 export const GAMES = ["last-train", "delve", "pelagic", "mothlight", "only-skating", "four-dollars", "beast"] as const;
 
@@ -274,10 +276,64 @@ function seen(game: Game, s: GameState): Seen {
 }
 
 // ---------------------------------------------------------------------------
+// The quick player.
+
+/** The turn's search (../turn-search.ts) at its smallest: a line is played on by it some hundred times for one choice. */
+const QUICK: T2Params = { ...T2_DEFAULTS, beam: 3, maxNodes: 8, chanceSamples: 0, chanceBeam: 1, chanceNodes: 1, habitSamples: 0 };
+
+/**
+ * A plan as keys, up to the first that shows something new: a card off the pile, a choice, or luck that falls otherwise on
+ * another sample. Never held against the truth: how far it went would tell a move that the page hides.
+ */
+function keysOf(game: Game, sample: GameState, other: GameState, actions: readonly Action[]): readonly Key[] {
+  const keys: Key[] = [], both = [cloneState(sample, game), cloneState(other, game)];
+  for (const action of actions) {
+    keys.push(actionKey(action));
+    if (action.t === "endTurn") break;
+    const pile = (s: GameState): string => (inFight(s) ? s.screen.enc.piles.unseen.join() : "");
+    const [was] = both.map(pile);
+    for (const s of both) make(game, s, action);
+    const [s, o] = both as [GameState, GameState];
+    if (!inFight(s) || !inFight(o) || s.screen.enc.pending !== null || pile(s) !== was || handOf(s) !== handOf(o)) break;
+  }
+  return keys;
+}
+const handOf = (s: Encounter): string => `${s.screen.enc.piles.hand.map((c) => c.uid).join()}|${s.screen.enc.enemies.map((e) => `${e.uid}:${e.hp}`).join()}`;
+
+/** What it takes the hidden things for: a deal like any other, and never the one that `s` itself may be by the same `n`. */
+const guessOf = (game: Game, s: Encounter, deals: Deals, n: number): GameState => deal(game, s, deals, ~n);
+
+/** Its turn from here. */
+function quickTurn(game: Game, s: Encounter, deals: Deals, n: number): readonly Key[] {
+  const sample = guessOf(game, s, deals, n), es = simIn(game, sample), counter: SearchCounter = { steps: 0 };
+  if (es.enc.pending !== null) return [actionKey(takesOne(es) ? takeChoice(es, QUICK, counter).action : pendingChoice(es))];
+  return keysOf(game, sample, guessOf(game, s, deals, n + 1), planActions(searchTurn(game, sample, QUICK, counter).plans[0]!));
+}
+
+/** The turn's search as a player has it, but for the plays that show something new: those a look ahead tries on deals of its own. */
+const WHOLE: T2Params = { ...T2_DEFAULTS, chanceSamples: 0, habitSamples: 0 };
+
+function wholeTurns(game: Game, s: Encounter, deals: Deals, n: number, few: number): readonly (readonly Key[])[] {
+  const sample = guessOf(game, s, deals, n), other = guessOf(game, s, deals, n + 1);
+  if (simIn(game, sample).enc.pending !== null) return [];
+  const best = new Map<string, readonly Key[]>();
+  for (const plan of searchTurn(game, sample, WHOLE, { steps: 0 }).plans) {
+    if (best.size >= few) break;
+    if (!best.has(plan.kind)) best.set(plan.kind, keysOf(game, sample, other, planActions(plan)));
+  }
+  return [...best.values()];
+}
+
+// ---------------------------------------------------------------------------
 
 export function coreDoor(game: Game, id: string): FightDoor<GameState> {
   // A search deals one position many times over.
   const known = new WeakMap<GameState, Deals>();
+  const dealsFor = (s: Encounter): Deals => {
+    let deals = known.get(s);
+    if (deals === undefined) known.set(s, (deals = dealsOf(game, s)));
+    return deals;
+  };
   const over = (s: GameState): Over => {
     if (s.screen.screen === "encounter") return null;
     if (s.screen.screen === "over") return s.screen.result;
@@ -285,18 +341,19 @@ export function coreDoor(game: Game, id: string): FightDoor<GameState> {
   };
   return {
     game: id,
-    might: (s, n) => {
-      if (!inFight(s)) return s;
-      let deals = known.get(s);
-      if (deals === undefined) known.set(s, (deals = uncompared(() => dealsOf(game, s))));
-      return deal(game, s, deals, n);
-    },
+    might: (s, n) => (inFight(s) ? deal(game, s, uncompared(() => dealsFor(s)), n) : s),
     legal: (s) => (inFight(s) ? uncompared(() => legalActions(game, s)).map((l) => l.key) : []),
     ...(payloadsOf(game).search.grow === undefined ? {} : { longer: (s: GameState, end: Key) => longer(game, s, end) }),
     play: (s, key) => {
       const next = cloneState(s, game);
       uncompared(() => make(game, next, actionOf(key)));
       return next;
+    },
+    quick: (s, n) => (inFight(s) ? uncompared(() => quickTurn(game, s, dealsFor(s), n)) : []),
+    turns: (s, n, few) => (inFight(s) ? uncompared(() => wholeTurns(game, s, dealsFor(s), n, few)) : []),
+    worth: (s) => {
+      const o = over(s);
+      return (o === "lost" ? EVAL_WEIGHTS.loss : o === "won" ? EVAL_WEIGHTS.win + EVAL_WEIGHTS.hp * s.run.hp : uncompared(() => evaluate(simOf(game, s)))) / EVAL_WEIGHTS.hp;
     },
     ends: (key) => key.startsWith(END),
     over,
