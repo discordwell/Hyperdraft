@@ -12,7 +12,7 @@ import type { EncounterModel } from "../../src/encounter/model.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { PhoneHand } from "../../src/encounter/PhoneHand.tsx";
 import { ScryPanel } from "../../src/encounter/ScryPanel.tsx";
-import { arrangerOf, scryGeometry, slotRect, trayRect } from "../../src/encounter/scry.ts";
+import { arrangerOf, pick, scryGeometry, shift, slotRect, trayRect } from "../../src/encounter/scry.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { mounted } from "../../../shell/test/mounted.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -72,6 +72,10 @@ it("leaves the cards of a scry where they are as one goes to the tray, so the ne
   expect(arranger.of(p).kept).toEqual(rest);
   before.delete(first!);
   expect(lies(page, "data-scry-card")).toEqual(before);
-  await page.after(() => vi.advanceTimersByTime(3000));
-  expect([...lies(page, "data-scry-card").values()]).toEqual([...lies(page, "data-scry-card").keys()].map((_, i) => [`${slotRect(g, i).x}px`, `${slotRect(g, i).y - g.badge}px`].join()));
+  // However long the thumb takes, and with the next one picked by a tap; they stand in their order again once one has moved.
+  await page.after(() => vi.advanceTimersByTime(10_000));
+  await page.after(() => arranger.set(pick(arranger.of(p), rest[0]!)));
+  expect(lies(page, "data-scry-card")).toEqual(before);
+  await page.after(() => arranger.set(shift(arranger.of(p), rest[0]!, 1)));
+  expect([...lies(page, "data-scry-card").values()]).toEqual(rest.map((_, i) => [`${slotRect(g, i).x}px`, `${slotRect(g, i).y - g.badge}px`].join()));
 });

@@ -222,7 +222,7 @@ function dashMs(px: number, pace = 1): number {
 /**
  * Between two blows of his, in ms at Normal: with no more than `quick` he is under way from the one to the other all the time;
  * with more he stands by the man he has hit until it is time for the next, and with more than `stays` from when he is done with
- * that one he goes home first: he is not left standing among them. Two men closer than `near` px (at 1440 wide) he strikes from
+ * that one he goes home first, where he can be there before he sets out again (`staysFor`): he is not left standing among them. Two men closer than `near` px (at 1440 wide) he strikes from
  * one place.
  */
 const BETWEEN = { quick: 420, stays: 300, near: 40 } as const;
@@ -1507,7 +1507,7 @@ export class Director {
     const a = this.rigs.get("augie");
     if (a === undefined || a.leaveAt !== null || this.gone || this.after(a, t)) return;
     const v = next === null ? undefined : this.rigs.get(next.on);
-    if (this.waits !== null && t >= this.waits && (next === null || v === undefined || next.t - t > BETWEEN.stays)) {
+    if (this.waits !== null && t >= this.waits && (next === null || v === undefined || !this.staysFor(a, next, t))) {
       // Nothing for him to wait for after all: he goes home.
       this.waits = null;
       this.walksBack(a, t);
@@ -1557,6 +1557,14 @@ export class Director {
     else if (to !== 0) this.drawsBack(a, from, blow, to - way * this.lv(AGAIN.back) * this.scale(), to + way * COMES.share * this.stepIn());
     else this.augieWindUp(a, from);
     a.arm = { from: Math.max(from, blow - COCKS), blow, pose: this.strikePose(a, 1) };
+  }
+
+  /**
+   * Whether he stands by the man he has hit, done with him at `t`, until his `next` blow. Regression (2026-12-25): where nobody
+   * acted between two of his blows he turned round half of the way home, on the stairs to strike the same man again.
+   */
+  private staysFor(a: Rig, next: Coming, t: number): boolean {
+    return next.t - t <= Math.max(BETWEEN.stays, this.wayHome(a, t) + SETS_OUT);
   }
 
   /** Whether Augie can be at the man his `next` blow is on in time for it, from where he is at `t`. */
@@ -2714,7 +2722,7 @@ export class Director {
     this.nextBlow = null;
     const goesOn = a?.who === "augie" && (a.throws === "sweep" || a.throws === "blow") && coming !== null && !this.reduced;
     const onward = goesOn && coming.t - t - hs <= BETWEEN.quick && this.comesTo(a, coming, t + LEAVES * (coming.t - t)) ? coming : null;
-    const stands = goesOn && onward === null && a.approach !== 0 && coming.t - t - dur <= BETWEEN.stays;
+    const stands = goesOn && onward === null && a.approach !== 0 && this.staysFor(a, coming, t + dur);
     const last = coming === null || coming.extra === true;
     if (a?.who === "augie") this.waits = stands ? t + dur : null;
     if (a?.who === "augie") this.laid = onward === null ? null : { t: onward.t, from: t, on: onward.on };
