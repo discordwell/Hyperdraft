@@ -7,6 +7,7 @@ import type { CaseId, EncounterView, GameEvent, GameState, LogEntry, Observation
 import { createLog, legalActions, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { act3FightId } from "../../content/act3/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
 import { cardData } from "../../mechanics/course/data.ts";
@@ -281,6 +282,34 @@ it("the seam's face says before Work whether what lies on it will cover it: a li
     const { beside } = engine.observe({ inner: x.end, row: [] }).turn!.course;
     expect([says, beside.some((b) => b.uid === (uid as unknown as number))], x.where).toEqual([kind === "wall", kind !== "wall"]);
   }
+});
+
+describe("what a foe does next to the course", () => {
+  // As asked, 2026-12-25: on Hard the Gas Toad's gas takes two blocks a turn, and what it will do stands on the page a turn before.
+  it("left alone, the gas takes the blocks the page showed, and goes off for the number the page showed a turn before", () => {
+    const room = CASES.find((c) => c.tier === "boss" && c.enemies.some((e) => e.enemy === "delve_toad"))!.id;
+    for (const hard of [false, true]) {
+      let s: DelveState = { inner: foeFight([{ key: "toad" }], [], { hard, room, before: (es) => void (es.run.hp = es.run.maxHp = 999) }).s, row: [] }, told: number | null = null;
+      for (let turn = 1; told === null; turn++) {
+        const seen = (at: DelveState) => ((page) => ({ of: (cloud: string) => page.split(`data-gas="${cloud}"`).length - 1, flame: (whose: string) => ((n) => (n === undefined ? null : Number(n)))(new RegExp(`data-blast="${whose}" data-blast-n="(\\d+)"`).exec(page)?.[1]) }))(draw(at));
+        const was = seen(s), r = engine.step(s, KEY.work);
+        if (!r.ok || turn > 9) throw new Error("it never goes off");
+        s = r.state;
+        told = was.flame("later");
+        const is = seen(s);
+        expect(is.of("lies"), `turn ${turn}, hard: ${hard}`).toBe(was.of("lies") + was.of("next"));
+        if (told !== null) expect(is.flame("her")).toBe(told);
+      }
+      const went = engine.step(s, KEY.work);
+      expect(went.ok && s.inner.run.hp - went.state.inner.run.hp).toBe(told);
+    }
+  });
+
+  // 2026-12-25, The Low Gallery on Hard: a card laid on the block hid the stone that falls there once the card has gone.
+  it("a stone that will fall where a card lies is drawn over that card", () => {
+    const f = foeFight([{ key: "delver2" }, { key: "hod" }], ["pick", "pick", { stands: { kind: "wall", health: 90 } }, "pick"], { hard: true, lit: true, len: 6, room: act3FightId(307) });
+    for (const form of FORMS) expect([...draw({ inner: f.s, row: [...rowOf(f.payload)!] }, form).matchAll(/data-marks-at="(\d+)"[^>]*><span data-on-block="\1"/g)].map((m) => Number(m[1])).sort(), form).toEqual([0, 1]);
+  });
 });
 
 // 2026-12-23: the sign on the run bar, beside the deck's: the hand the next fight deals, before and after each card taken.

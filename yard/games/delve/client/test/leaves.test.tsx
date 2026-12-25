@@ -14,7 +14,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Snapshot } from "../../../../packages/shell/src/app/store.ts";
-import type { TurnWorld } from "../../../../packages/shell/src/app/turn.ts";
+import type { TurnWorld } from "../../../../packages/shell/src/app/turn-world.ts";
 import { installTurns, standing } from "../../../../packages/shell/src/app/turn.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";

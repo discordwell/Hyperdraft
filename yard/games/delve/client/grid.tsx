@@ -42,7 +42,7 @@ export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length,
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
 /** The run's map as the presented page's observation holds it, or null off a run on a map. */
-export const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
+const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
 
 /**
  * The run layer's state (game.ts `Views.layer`): the act's map as the engine shows it (core `MapView`, a superset of the

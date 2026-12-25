@@ -115,8 +115,8 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
       clears: end.clears,
       dare: end.dare,
     });
-    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit at the next turn's start.
-    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.costs]);
+    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit, at the next turn's start or owed at the next fight.
+    if (!end.hits.unknown) expect([end.key, did.lost + did.dare.owed.reduce((a, n) => a + n, 0)]).toEqual([end.key, end.costs]);
   }
   return ends;
 }
@@ -253,19 +253,19 @@ describe("each end's offer is what its press does", () => {
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
       return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
     };
-    // No Bar Wasted played under the Padlock, 8 bars to spare: every one stays, and the line says the cell took only what
-    // it needed.
+    // No Bar Wasted played under the Padlock, and the push at the number of the bars: every one stays, and the line says
+    // the cell took none. With 8 to spare the Padlock leaves its half, as it would without it.
     const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
     let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
     m = act(m, playKey(m, "surprise", thing(m, "chair", 1))).state;
     m = act(m, playKey(m, "hello")).state;
     m = act(m, playKey(m, "put_up_bars")).state;
     m = act(m, playKey(m, "measure")).state;
-    const measured = shut(m, 8);
-    expect(measured.spare).toBe(8);
-    expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
-    expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
-    expect(measured.line).not.toContain("Old Padlock");
+    const exact = shut(m), pushed = engine.observe(m).turn!.cage.push;
+    expect(exact).toMatchObject({ said: pushed, stood: pushed, spare: 0 });
+    expect(exact.line).toContain(`The cell takes no bar, so ${pushed} bars stay up`);
+    expect(exact.line).not.toContain("Old Padlock");
+    expect(shut(m, 8)).toMatchObject({ said: 4, stood: 4 });
     // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });
@@ -326,6 +326,8 @@ function afterPlay(a: Act, was: BeastObs) {
     does: [],
     signs: [],
     typed: {},
+    alone: {},
+    runs: [],
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).
@@ -345,8 +347,8 @@ function expectPreviewsKept(s: BeastState): void {
   for (const l of plays) {
     const played = act(s, l.key);
     // What the end of that turn would then do and what would stay in his hand are the turn's own after the play.
-    const { signs, typed, kept } = engine.observe(played.state).turn!;
-    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, kept })]);
+    const { signs, typed, alone, kept } = engine.observe(played.state).turn!;
+    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, alone, kept })]);
   }
 }
 
@@ -458,7 +460,10 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
     // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
     // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
     const duck = o.turn!.previews[playKey(s, "duck")]!;
-    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
+    // With the bars holding it, the sign over the cage says that it hits nobody.
+    const { move, ...rest } = duck.things[String(moth)]!;
+    expect(rest).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
+    expect(move?.intent?.nothing).toBe("falls");
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
 

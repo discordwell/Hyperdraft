@@ -1,7 +1,7 @@
 # What the page tests of Delve! have to keep
 
-The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 63 lines: 27 kinds of
-real bug, 26 rulings, 10 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
+The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 66 lines: 29 kinds of
+real bug, 27 rulings, 10 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
 rulings given, all in 2026; "G2" and the like are the rounds of that day. A file is named without `.test.tsx`, a test by words of
 its name. "Before" is how many tests showed the line in the 160 files of that commit.
 
@@ -10,7 +10,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). (2026-12-19, 12-22, 12-23, 12-24)
   Shown by `preview-is-the-fight` "each foe is as his tag said, she is as hers said". Before: 137 tests in 18 files.
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
-  Shown by `preview-is-the-fight` "whoever comes in stood on the page before". Before: 10 tests in 4 files.
+  Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before". Before: 10 tests in 4 files.
 - **B3** A card says one level and one number wherever it stands: hand, block, offer, forge tile, raised face, under every keepsake. (2026-12-19 (LN449, LN450, LN456), 12-22, 12-23)
   Shown by `shown-is-got` "in the hand as laid on an empty course" and "on an offer, on the forge's tile and on its raised face". Before: 22 tests in 5 files.
 - **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446))
@@ -61,6 +61,10 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `ending` "names the turn a wall was laid on the wrong block" and "can still be asked of a run lost before an update". Before: 5 tests in 1 file.
 - **B27** E works the row and W is the wiki's, and all of a turn can be played by keys. (2026-12-24)
   Shown by `pages` "E works the row". Before: 2 tests in 2 files.
+- **B28** A page does not come before its pictures: the one before it stands until those that the next one shows are there, and waits for no other. (2026-12-24)
+  Shown by `stills-queue` "waits for the pictures that the one that comes shows". Newer than that commit.
+- **B29** What a foe will do to the course is on the page before Work: the gas a turn before it comes, a stone also where a card lies. (2026-12-25)
+  Shown by `preview-is-the-fight` "the gas takes the blocks the page showed" and "a stone that will fall where a card lies". Newer than that commit.
 
 ## Rulings
 
@@ -116,6 +120,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `audio` "a session is as loud as every game's", "every event of a fight's Works" and "is heard once". Before: 16 tests in 5 files.
 - **R26** No picture is waited for longer than a blink. (2026-12-23)
   Shown by no test: `yard playable` names each page that changes in one frame (its part `sound`). Before: 48 tests in 6 files.
+- **R27** Settings, TEXT makes the words of a hand larger, all at one size, as far as the wordiest card still says all it says and keeps half its picture. (as asked, 2026-12-25)
+  Shown by `things` "at every step of TEXT". Newer than that commit.
 
 ## Promises
 

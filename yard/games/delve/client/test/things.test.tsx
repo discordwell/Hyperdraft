@@ -1,9 +1,10 @@
-// The things of the game over the whole pack (KEPT.md P9, P10, B18, B25, R16): each has all the page draws and says of it, no two
+// The things of the game over the whole pack (KEPT.md P9, P10, B18, B25, R16, R27): each has all the page draws and says of it, no two
 // are drawn alike, a card's words can be read wherever a face is drawn, a card named shows itself, and the wiki answers.
 
+import type { ComponentProps } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -16,9 +17,11 @@ import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
 import { MOUNTAIN } from "../../bible/story.ts";
 import { EVENTS } from "../../content/events.ts";
+import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
@@ -43,11 +46,12 @@ import { namedIn, takeWords } from "../named.tsx";
 import { POOL_LINES } from "../ops/index.tsx";
 import { phoneNightLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
-import { shared, titleOn } from "../reckon.ts";
+import { readsAt, type Reads } from "../reads.ts";
+import { drawnAs, shared, titleOn } from "../reckon.ts";
 import type { DelveState } from "../shape.tsx";
 import { FRAME, GLYPHS, keepsakeArt } from "../shape.tsx";
 import { SIGN, signsListed, type SignKind } from "../signs.tsx";
-import { readsAt, tone } from "../skin.tsx";
+import { tone } from "../skin.tsx";
 import { ACTS, SETS } from "../skin/acts.ts";
 import { hasHead } from "../skin/den.ts";
 import { construction } from "../skin/equipment.ts";
@@ -56,8 +60,16 @@ import { FOE_BLOWS } from "../skin/foes.ts";
 import { STAND_LOOKS } from "../skin/stands.ts";
 import { TAKES, framed, type Take } from "../skin/takes.ts";
 import { cellAt, fightLayout, handFull, handSlots, lookOfData } from "../table.tsx";
-import { FORMS, draw, frame, storeAt } from "./drawn.tsx";
+import { FORMS, boxOf, draw, frame, pageOf, storeAt } from "./drawn.tsx";
 import { eventAt } from "./event-at.ts";
+
+type Drawn = ComponentProps<typeof import("../../../../packages/shell/src/ui/card/Card.tsx").Card>;
+/** Every card a page has the shell draw, with the sizes its letters are asked for at. */
+const drawn = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../../packages/shell/src/ui/card/Card.tsx", async (real) => {
+  const was = await real<typeof import("../../../../packages/shell/src/ui/card/Card.tsx")>();
+  return { ...was, Card: (p: Drawn) => (drawn.push(p), was.Card(p)) };
+});
 
 const { cards, enemies, relics, cases, map } = game.content;
 const CARDS = Object.keys(cards), KEEPSAKES = [...Object.keys(relics), ...Object.values(KIT)];
@@ -206,6 +218,29 @@ describe("a card's words", () => {
     for (const s of PHONE_SIZES) for (const { face } of [phoneNightLayout(s, { cards: 1, picked: RAISE }), phoneNightLayout(s, { cards: 3 })]) wrong.push(...every.filter((c) => titleOn(c, face).px <= least).map((c) => `${says(c)} on ${face.w} by ${face.h}`));
     expect(wrong).toEqual([]);
   });
+});
+
+// As asked, 2026-12-25: Settings, TEXT makes the words of a hand larger, all of it at one size, as far as its wordiest card still says
+// all it says at the normal size and keeps half its picture. Every card, forged as far as it goes, dealt five at a time.
+it("at every step of TEXT the words of a hand are of one size, and its wordiest card stands whole", () => {
+  const forged = CARDS.filter((id) => cardData(game, id) !== null), broken: string[] = [];
+  const at = boxOf("desk", { w: 1728, h: 934 });
+  let grew = 0, hands = 0;
+  const handAt = (deck: readonly string[], text: "normal" | "large" | "largest") => {
+    const store = storeAt({ inner: encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: deck.map((card) => ({ card: card as never, upgraded: true, tier: game.content.tuning.topTier ?? 1 })), relics: [], flags: [], hp: 70 }, 7), row: [] });
+    store.setSettings({ text });
+    drawn.length = 0;
+    pageOf(store, "desk", at);
+    return (drawn as Drawn[]).filter((x) => x.zone === "hand").map((x) => ({ ...drawnAs(x, x.reads as Reads, false), name: x.face.title, asked: (x.reads as Reads).words }));
+  };
+  for (let i = 0; i < forged.length; i += 5, hands++) {
+    const deck = [0, 1, 2, 3, 4].map((k) => forged[(i + k) % forged.length]!), text = hands % 2 === 0 ? "largest" : "large", normal = handAt(deck, "normal"), hand = handAt(deck, text);
+    expect([normal.length, hand.length]).toEqual([5, 5]);
+    hand.forEach((x, k) => (x.px !== hand[0]!.asked || x.lines < normal[k]!.lines || x.past > 0 || 2 * x.high < normal[k]!.high) && broken.push(`${x.name}, ${text}: ${x.px} of ${hand[0]!.asked} px, ${normal[k]!.px} of ${normal[0]!.asked} at normal, ${x.lines} lines, ${x.past} past`));
+    if (hand[0]!.px > normal[0]!.px) grew++;
+  }
+  expect(broken).toEqual([]);
+  expect(grew).toBeGreaterThan(hands / 2);
 });
 
 describe("a card named by another thing", () => {

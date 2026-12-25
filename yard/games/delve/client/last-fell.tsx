@@ -21,7 +21,7 @@ const wins = (m: Model): boolean => m.shown?.inner.screen.view === "encounter" &
 
 const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesAt | null }>();
 /** Where he lies on the page after the fight, in the Work that wins it; null in any other, and where nobody lies there: a board of the lesson has no such page. */
-export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
+function liesAfter(m: Model, box: DesignBox): LiesAt | null {
   if (!wins(m) || lessonOf(m.obs!.inner.run) !== null) return null;
   const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}:${m.shell.settings.text}`, had = places.get(o);
   if (fell === null) return null;

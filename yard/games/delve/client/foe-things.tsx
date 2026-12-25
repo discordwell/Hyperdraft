@@ -269,7 +269,7 @@ export function WallStruck(props: { readonly how: WallHow | undefined; readonly 
 }
 
 /** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has set it; null while he has it down, and for any other foe. */
-export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
+function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
   if (f.ask !== "bearer") return null;
   const did = signs.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers")), on = did?.on;
   if (did?.kind === "lowers") return null;

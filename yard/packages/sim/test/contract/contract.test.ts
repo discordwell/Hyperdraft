@@ -760,8 +760,7 @@ describe("X4b 5: the small ones", () => {
   });
 });
 
-// X4b (findings 11 and 13): the nits. (12, one key for one spend in the first game, is the case module's: its test is
-// in packages/mechanics/test/case-track.test.ts.)
+// X4b (findings 11 and 13): the nits.
 describe("X4b 6: the nits", () => {
   it("an opening may order the draw pile, never change what is in it: an init that takes a card out stops the fight's start", () => {
     const thief: Mechanic = {

@@ -35,7 +35,8 @@ import { cardText, doesText, levelName, timesWord } from "../mechanics/course/wo
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
-import { NAMED_PX, pinnedOf } from "./skin.tsx";
+import { pinnedOf } from "./pins.ts";
+import { NAMED_PX } from "./skin.tsx";
 import { DIGIT_EM } from "./type.ts";
 import { KEEP, faceTiers, hitsMore, keepsakeId, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
@@ -1140,7 +1141,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
  * note opens with the status's name, for the chassis's text game; under its title that read "RISE / Rise: each point
  * adds..." with no stop (T7 r2 fixer, 2026-12-09, looker-rules 7).
  */
-export function statusWords(id: string): string {
+function statusWords(id: string): string {
   const def = (game.statuses ?? []).find((d) => d.id === id);
   const note = def?.note ?? def?.name ?? id;
   const bare = def !== undefined && note.toLowerCase().startsWith(`${def.name.toLowerCase()}: `) ? note.slice(def.name.length + 2) : note;
@@ -1151,7 +1152,7 @@ export function statusWords(id: string): string {
 const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** A status's chip, its words the game's own note on it (statusWords), never its id. */
-export function statusChips(s: Statuses): StatusChip[] {
+function statusChips(s: Statuses): StatusChip[] {
   const stacks = s as unknown as Readonly<Record<string, number>>;
   return Object.keys(stacks).flatMap((k) => {
     const n = stacks[k] ?? 0;

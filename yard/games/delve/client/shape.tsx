@@ -609,7 +609,7 @@ export type PaidNow = { readonly card: CardView | null; readonly crushed: boolea
 export type Took = { readonly cards: readonly number[]; readonly relic: string | null; readonly night?: true; readonly on?: true };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
-export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
+type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
@@ -925,7 +925,7 @@ export const COMPOSE_TAG = "compose";
 // is (B5.27-run-page): the voxel packet's three places (T7 architect, round 9, 2026-12-11; the print's fell, salt,
 // hall-6 and hall-8 before). G1 (2026-12-11): a fight of each foe the cast stage built, on its place, so each new
 // figure's outline and its screen's hues are read on its own ground.
-export const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run", "stair-watch", "stair-shore", "stair-serpent", "stair-mason", "old-country-eaters", "old-country-menders", "old-country-elders"] as const;
+const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run", "stair-watch", "stair-shore", "stair-serpent", "stair-mason", "old-country-eaters", "old-country-menders", "old-country-elders"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
 

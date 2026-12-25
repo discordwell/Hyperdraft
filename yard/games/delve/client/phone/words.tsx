@@ -11,7 +11,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 const BLOCK_LINE_TOUCH = "Tap a card, then this block, to lay it.";
 
 /** The desk's sentences that name a mouse's gesture, each with a finger's. */
-export const TOUCH_SAYS: readonly (readonly [mouse: string, touch: string])[] = [
+const TOUCH_SAYS: readonly (readonly [mouse: string, touch: string])[] = [
   ["Drag a card here to lay it.", BLOCK_LINE_TOUCH],
 ];
 

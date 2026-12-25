@@ -61,6 +61,8 @@ export function answers(press: Press): void {
     await only(page, ON_HARD);
     await by(page, ON_REGULAR);
     await expect(page.locator(ON_REGULAR)).toHaveAttribute("data-kept-press", "");
+    // It stays down, as every button does until what it began is seen. Regression (one game's lead, 2026-12-25): it came up between his finger's release and the filling.
+    await expect(page.locator("[data-down]")).toHaveAttribute("data-control", /regular/);
     await by(page, ON_HARD);
     await expect(page.locator("[data-kept-press]")).toHaveCount(1);
     await expect(page.locator(ON_HARD)).toHaveAttribute("data-kept-press", "");

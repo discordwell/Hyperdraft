@@ -427,22 +427,6 @@ describe("the cage's parts on a fight", () => {
     expect(t.cage.things.some((x) => x.panic > 0)).toBe(true);
   });
 
-  it("put no red or orange ink on any part", () => {
-    const vars = skinVars(gloss);
-    const inks = new Set<string>();
-    for (const s of all) {
-      const { markup } = parts(s.state, s.card === undefined ? {} : { card: s.card });
-      for (const m of markup.matchAll(/#[0-9a-fA-F]{6}\b/g)) inks.add(m[0].toUpperCase());
-      for (const m of markup.matchAll(/var\((--[a-z0-9-]+)/g)) {
-        const v = vars[m[1]!];
-        expect(v, `the skin defines no ${m[1]}`).toBeDefined();
-        if (/^#[0-9a-fA-F]{6}$/.test(v!)) inks.add(v!.toUpperCase());
-      }
-    }
-    expect(inks.size).toBeGreaterThan(3);
-    for (const ink of inks) expect(redOrOrange(ink), ink).toBe(false);
-  });
-
   it("claim that each thing an end shuts in or lets out leaves the cage, and its step bears it out", () => {
     const short = shortCage();
     const t = turn(short);

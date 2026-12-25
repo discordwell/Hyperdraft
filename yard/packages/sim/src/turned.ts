@@ -34,14 +34,22 @@ export function turnsOf(words: string): readonly Turn[] | string {
 /** The game with the buttons these turns name closed where they name them. */
 export function closing(game: Game, turns: readonly Turn[]): Game {
   const its = turns.filter((t) => t.how === "never" && t.what.startsWith("act:"));
-  if (its.length === 0) return game;
-  type Module = { readonly id: string; readonly acts?: { readonly menu: (es: EncSim, s: never) => readonly string[]; readonly problem: (es: EncSim, s: never, payload: string) => string | null } };
-  const shut = (m: Module, es: EncSim, payload: string): boolean => {
-    const key = buttonKey({ t: "mech", id: m.id, payload } as Extract<Action, { readonly t: "mech" }>);
-    return its.some((t) => key.startsWith(t.what) && (t.on === undefined || es.enc.turn === t.on) && (t.from === undefined || es.run.act >= t.from));
+  return its.length === 0 ? game : withoutButtons(game, (es, button) => its.some((t) => button.startsWith(t.what) && (t.on === undefined || es.enc.turn === t.on) && (t.from === undefined || es.run.act >= t.from)));
+}
+
+/** The game with every button of a fight closed that `isShut` holds of, by its key (acts.ts `buttonKey`): it is on no menu, and refused. */
+export function withoutButtons(game: Game, isShut: (es: EncSim, button: string) => boolean): Game {
+  type Menu = (es: EncSim, s: never) => readonly string[];
+  type Module = { readonly id: string; readonly acts?: { readonly menu: Menu; readonly problem: (es: EncSim, s: never, payload: string) => string | null; readonly play?: true | { readonly menu: Menu } } };
+  const without = (m: Module): Module => {
+    const { acts } = m ?? {};
+    if (acts === undefined) return m;
+    const { play } = acts;
+    const shut = (es: EncSim, payload: string): boolean => isShut(es, buttonKey({ t: "mech", id: m.id, payload } as Extract<Action, { readonly t: "mech" }>));
+    const open = (its: Menu): Menu => (es, s) => its(es, s).filter((p) => !shut(es, p));
+    // Some of a module's buttons may stand on a list of their own, those weighed with the plays (core Acts `play`).
+    return { ...m, acts: { ...acts, menu: open((es, s) => acts.menu(es, s)), problem: (es, s, p) => (shut(es, p) ? "Closed for this player." : acts.problem(es, s, p)), ...(typeof play === "object" ? { play: { ...play, menu: open((es, s) => play.menu(es, s)) } } : {}) } };
   };
-  const without = (m: Module): Module =>
-    m?.acts === undefined ? m : { ...m, acts: { ...m.acts, menu: (es, s) => m.acts!.menu(es, s).filter((p) => !shut(m, es, p)), problem: (es, s, p) => (shut(m, es, p) ? "Closed for this player." : m.acts!.problem(es, s, p)) } };
   const mechanics = Object.fromEntries(Object.entries(game.rules.mechanics).map(([k, m]) => [k, without(m as unknown as Module)]));
   return { ...game, rules: { ...game.rules, mechanics: mechanics as unknown as Game["rules"]["mechanics"] } };
 }

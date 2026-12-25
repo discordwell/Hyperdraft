@@ -120,7 +120,7 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * hand), it stands wholly above the card wherever any clear place there is, and beside it only where none is: beside a
  * card of the hand it stood in the hand's row, a card's size, and read as a card of the hand (G2 fixer, 2026-12-12).
  */
-export function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: PeekSide } {
+function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: PeekSide } {
   type At = { readonly x: number; readonly y: number };
   const lift = Math.round(size.h * PEEK_LIFT);
   const place = (s: PeekSide, raised = false) => (s === "right" ? { x: card.x + card.w + PEEK_GAP, y: card.y - (raised ? lift : 0) } : s === "left" ? { x: card.x - PEEK_GAP - size.w, y: card.y - (raised ? lift : 0) } : { x: card.x, y: card.y - PEEK_GAP - size.h });

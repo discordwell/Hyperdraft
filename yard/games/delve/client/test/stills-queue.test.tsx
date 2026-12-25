@@ -16,7 +16,7 @@ const at = { worker: null as null | { onmessage: (e: { data: unknown }) => void 
 beforeEach(async () => {
   vi.resetModules();
   let script: { onmessage?: (e: { data: unknown }) => void } | null = null;
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({}), toDataURL: () => "data:picture" }) });
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({}), toDataURL: () => "data:picture" }), images: [], querySelector: () => null, documentElement: { hasAttribute: () => false } });
   vi.stubGlobal("Image", class { src = ""; decode = async () => {}; });
   vi.stubGlobal("requestIdleCallback", () => 1);
   vi.stubGlobal("cancelIdleCallback", () => {});
@@ -57,4 +57,19 @@ it("a card that cannot be drawn does not keep the next from its picture", async 
   await vi.waitFor(() => expect(stillOf(name("whole"))).toMatch(/^blob:/));
   expect(wrongs.map(String)).toEqual([expect.stringContaining("no such act")]);
   expect(stillComes("torn")).toBe(false);
+});
+
+// Regression (a line of 130 KB a second, 2026-12-24): a phone's first page opened with three of its six cards in their signs.
+it("the page before waits for the pictures that the one that comes shows, and for no other", async () => {
+  const { askStill, stillOf } = await import("../skin/stills.ts"), { toCome } = await import("../../../../packages/shell/src/art/coming.ts");
+  await vi.waitFor(() => expect(stillOf(name("held"))).toMatch(/^blob:/));
+  askStill(name("deck"), "later");
+  askStill(name("offer"), "next");
+  expect(toCome()).toEqual([]);
+  for (const card of ["shown", "offer"]) askStill(name(card), "now");
+  expect(toCome()).toHaveLength(2);
+  await vi.waitFor(() => expect(toCome()).toEqual([]));
+  // It wears the last one made of it until it has its own size.
+  askStill("card/shown/20x9");
+  expect(toCome()).toEqual([]);
 });

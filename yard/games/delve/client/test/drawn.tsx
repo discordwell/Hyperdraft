@@ -15,8 +15,8 @@ import { script } from "./scripted.ts";
 
 export type Form = "desk" | "phone";
 export const FORMS = ["desk", "phone"] as const;
-export const boxOf = (form: Form) => {
-  const b = boxFor(form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 }, form, client.fillsWindow);
+export const boxOf = (form: Form, size = form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 }) => {
+  const b = boxFor(size, form, client.fillsWindow);
   if (!b.ok) throw new Error("no box");
   return b.box;
 };
@@ -31,8 +31,7 @@ export function storeAt(state: DelveState | null, storage: ConstructorParameters
   }
   return store;
 }
-export const pageOf = (store: Store<Shape>, form: Form = "desk"): string => {
-  const box = boxOf(form);
+export const pageOf = (store: Store<Shape>, form: Form = "desk", box = boxOf(form)): string => {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
 };
 export const draw = (state: DelveState | null, form: Form = "desk"): string => pageOf(storeAt(state), form);

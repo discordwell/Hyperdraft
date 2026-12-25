@@ -44,7 +44,7 @@ export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly a
 const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed", kinghouse: "shaded" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
-export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
+const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
   // A stone is the course's own: it outlasts the foe that left it, so it names none.
   ...course.blocks.flatMap((b): readonly Sign[] => (b.stone === true ? [{ foe: NOBODY, kind: "lies", on: { block: b.at } }] : [])),
   ...course.foes.flatMap((f): readonly Sign[] => {

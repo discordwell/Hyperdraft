@@ -75,7 +75,7 @@ describe("keep this run", () => {
         expect(opens.parentNode === place).toBe(true);
         expect(opens.textContent).toBe("OPEN THIS RUN");
         await page.pressOn(opens, by);
-        expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
+        expect(keptIn(store.getSnapshot().model.shell.drawer ?? "")).toBe(store.shelf.runs()[0]!.runId);
       });
 
   // On a desk it comes up where CONTINUE stood on the page before (seen 2026-12-24), and a run is kept only on demand.
@@ -101,7 +101,7 @@ describe("keep this run", () => {
         store.settleNow();
         const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
         await page.pressOn(one(page, mark), h < 500 ? "touch" : "mouse");
-        expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
+        expect(keptIn(store.getSnapshot().model.shell.drawer ?? "")).toBe(store.shelf.runs()[0]!.runId);
         await page.away();
       }
     });

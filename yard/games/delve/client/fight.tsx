@@ -31,6 +31,7 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusChip, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -49,7 +50,8 @@ import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import type { Ground as CarryGround, Taken } from "./carried.ts";
 import { ON_KEY, goesTo, groundIn, useCarried, useClicksTaken, useOnKey } from "./carried.ts";
-import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
+import { Together } from "./card.tsx";
+import { Chip, Course, HeldOver, HeldSmall, laidRow, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
 import { Gifts } from "./keeps.tsx";
@@ -61,7 +63,7 @@ import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
 import { Blast, blastListed, gasOn } from "./gas.tsx";
-import { HandFeet, HandRow, feetOf, handBlocks } from "./hand.tsx";
+import { HandFeet, HandRow, feetOf, handBlocks, useTurnHand } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { LastFell } from "./last-fell.tsx";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
@@ -97,7 +99,7 @@ import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagS
 import type { Names, Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
-import { SMALL, pickedAt, smallTall } from "./phone/small.tsx";
+import { SMALL, heldAt, pickedAt } from "./phone/small.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { enamel } from "./enamel.ts";
@@ -338,7 +340,7 @@ const NEXT_TITLE = "When your next turn starts";
  * more. As asked, 2026-12-24, in these words: "At least 9. What stands in the dark may add to it." A Work that ends the fight
  * says so, and never that the foes act (T7 r4 fixer, 2026-12-09, looker-rules 5).
  */
-export function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
+function nextLine(h: Outcome["hero"], won: boolean, dark = 0): string {
   const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? "A foe snaps back at you." : `Foes snap back at you ${h.snapped} times.`;
   const say = (...lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
   if (h.hp <= 0) return say("You fall as the cards activate.", snaps);
@@ -374,7 +376,7 @@ export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.t
  * the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8: "your row" on every tag). Wren's are
  * `nextLine`'s.
  */
-export function afterLine(a: After, won = false, justIn = false): string {
+function afterLine(a: After, won = false, justIn = false): string {
   // Guard is said as what it will be, never "left" of Guard the figure did not have (T7 r7 fixer, 2026-12-10,
   // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
   const bites = won || a.bite === undefined || a.bite === 0 ? "" : a.bite >= a.hp ? ` Its Cracks take the last ${a.bite} as its turn starts, so it falls before it moves.` : ` Its Cracks take ${a.bite} more (−${a.bite}) as its turn starts, before it moves.`;
@@ -448,7 +450,7 @@ export const afterDigits = (a: After): number =>
  * 86, 86 and 92 of 255 in bg.meadow.night, bg.caves.stair and bg.oldcountry.hall), so every place takes the page's own
  * pale ink (T7 r9 fight unit, 2026-12-11).
  */
-export const stageWordsInk = (_place: Place): string | undefined => undefined;
+const stageWordsInk = (_place: Place): string | undefined => undefined;
 
 /**
  * What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, the place's stage, how its
@@ -723,7 +725,7 @@ function PlateTip(props: { readonly figure: FigureId; readonly r: Rect; readonly
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands; or its body as it lies. */
-export const figureBox = (f: Pick<Placed, "feet" | "height" | "lies">, aspect: number): Rect => {
+const figureBox = (f: Pick<Placed, "feet" | "height" | "lies">, aspect: number): Rect => {
   const { over, under, wide } = f.lies ?? { over: 1, under: 0, wide: aspect }, w = f.height * wide;
   return { x: f.feet.x - w / 2, y: f.feet.y - over * f.height, w, h: (over + under) * f.height };
 };
@@ -1050,7 +1052,7 @@ const LINE_LEAST = 200;
  * Mason's and the King's lines stood across their own lower legs at every size). Where no stretch is `LINE_LEAST` wide,
  * the whole room.
  */
-export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
+function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
   const room = openingRoom(l), gap = widestGap(room, figures);
   const pad = OPENING_GAP;
   return gap.w - 2 * pad >= LINE_LEAST ? { x: gap.x + pad, y: room.y, w: gap.w - 2 * pad, h: room.h } : room;
@@ -1140,7 +1142,7 @@ export function costSays(o: DelveObs, uid: number): Says | null {
  * A press on a hand card: it picks the card up for a block's press, or lets go of it if it is held; a card no block takes
  * is not picked up, and the course's words say why (T7 r2 fixer, 2026-12-09, looker-first-timer F7).
  */
-export function pressCard(turn: CourseTurn | null, aim: number | null, uid: number): { readonly msg: { readonly t: "drop" } | { readonly t: "aim"; readonly card: number } } | { readonly why: string } {
+function pressCard(turn: CourseTurn | null, aim: number | null, uid: number): { readonly msg: { readonly t: "drop" } | { readonly t: "aim"; readonly card: number } } | { readonly why: string } {
   if (aim === uid) return { msg: { t: "drop" } };
   const why = laysNowhere(turn, uid);
   return why === null ? { msg: { t: "aim", card: uid } } : { why };
@@ -1150,7 +1152,7 @@ export function pressCard(turn: CourseTurn | null, aim: number | null, uid: numb
  * The shown line under the course when a block refuses a card: the course's own words. `point`: where a card let go away
  * from every block was let go, in design px, where its line stands instead (ADDENDUM-12 part 4, 2026-12-19).
  */
-export type Refusal = { readonly why: string; readonly at: number; readonly n: number; readonly point?: { readonly x: number; readonly y: number } };
+type Refusal = { readonly why: string; readonly at: number; readonly n: number; readonly point?: { readonly x: number; readonly y: number } };
 
 const REFUSAL_MS = 2600;
 const REFUSAL_W = 300;
@@ -1161,7 +1163,7 @@ const REFUSAL_W = 300;
  * block's tooltip, opened as the card was dragged over it and saying the same, stood over the line and left "...ock 1"
  * of it.
  */
-export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number, point?: { readonly x: number; readonly y: number }) => void {
+function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number, point?: { readonly x: number; readonly y: number }) => void {
   return (why, block, point) => {
     tips.clear();
     // A whole sentence, whatever words came (ask A1-refusal-stop): the course's are made whole where a turn reads them.
@@ -1340,7 +1342,7 @@ const ANSWERS = '[data-hand-card], [data-region="sheet"], [data-aimed]';
  * sheet each does its own; anywhere else it only puts the card back, so nothing is spent, WORK's turn neither (as asked,
  * 2026-12-23: "a tap on the same card or anywhere else puts it back; nothing is spent"). A hold still says what it is on.
  */
-export function putsBack(back: () => void): Pick<HTMLAttributes<HTMLElement>, "onPointerDownCapture" | "onClickCapture"> {
+function putsBack(back: () => void): Pick<HTMLAttributes<HTMLElement>, "onPointerDownCapture" | "onClickCapture"> {
   const own = (e: { readonly target: EventTarget }): boolean => (e.target as Partial<Element>).closest?.(ANSWERS) != null;
   return {
     onPointerDownCapture: (e) => void (own(e) || tips.holdOnly()),
@@ -1487,7 +1489,7 @@ export function Fight(props: Props) {
   const enc = encounterOf(o?.inner ?? null);
   // What the row, or the card in the air, would raise of the hand (hand-lifts.tsx); nothing while a Work plays.
   const raised = useRaises((m.view?.fired ?? 0) > 0 ? null : o, onKey ? null : (dragged ?? real.aim));
-  const l = layoutOfModel(m, box);
+  const l = layoutOfModel(m, box), textLarger = useTextFactor(), turnHand = useTurnHand(m), laidTogether = useMemo(() => laidRow(l, turnHand), [turnHand, box]);
   const frame = <Frame model={m} send={send} size={box.size} {...(isPhone(l) ? { depthTo: l.course.y - GAP } : {})} />;
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
@@ -1590,9 +1592,9 @@ export function Fight(props: Props) {
   const heldSize = (s: DragState) => {
     const on = dropKey !== null && s.over !== null;
     if (isPhone(l)) {
-      const w = Math.max(on ? cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
+      const wide = Math.max(on ? cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
       const finger = s.at?.y ?? s.y, foot = finger - (on ? overPlates(l, finger) : Math.max(0, finger - s.y - s.h / 2));
-      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: s.y - foot };
+      return { ...(face === null ? { w: wide, h: HELD_PHONE.h } : heldAt(face, wide, box.size.h, textLarger)), above: s.y - foot };
     }
     if (!on) return null;
     const { w, h } = cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
@@ -1789,10 +1791,10 @@ export function Fight(props: Props) {
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
       </UnderSheet>
-      <Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, onTake: takeLaid, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
+      <Together faces={laidTogether}><Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, onTake: takeLaid, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} /></Together>
       {refusal !== null && refusal.point === undefined && <BlockSaysNo key={refusal.n} at={refusal.at} />}
       {refusal !== null && (
-        <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const, display: "grid", alignContent: "center" }))(phoneRefusal(phone, refusal.at, refusal.point, picked === undefined ? null : pickedAt(phone, picked.faced.face, foesFrom))) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+        <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const, display: "grid", alignContent: "center" }))(phoneRefusal(phone, refusal.at, refusal.point, picked === undefined ? null : pickedAt(phone, picked.faced.face, foesFrom, textLarger))) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-flight)", pointerEvents: "none" }}>
           {refusal.why}
         </div>
       )}
@@ -1827,6 +1829,7 @@ export function Fight(props: Props) {
           ground={ground}
           o={o.inner}
           blocks={handBlocks(v.hand, widths)}
+          dealt={turnHand}
           items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, raised: h.raised, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: plays(h), why: laysNowhere(turnFor(h.uid), h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
           aim={m.aim}
           onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
@@ -1834,7 +1837,7 @@ export function Fight(props: Props) {
         />
         </>
       )}
-      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => titleOf(h.faced.face)), takes).slots, takes)} />}
+      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => titleOf(h.faced.face)), takes, textLarger).slots, takes)} />}
       <UndoButton style={{ ...at(l.undo), fontSize: "var(--fs-xs)", ...(l.undo.w > 2 * l.undo.h ? { flexDirection: "row", gap: 6 } : {}) }} />
       {others.length > 0 && (
         <div className="row" style={{ position: "absolute", right: 16, top: l.bandTop - 56, gap: 8, zIndex: "var(--z-live)" }}>
@@ -1852,7 +1855,7 @@ export function Fight(props: Props) {
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
       {/* On WORK, or another control, it is seen through: what the press does is read there, and it plays no card. */}
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} clear={(over) => (over === ON_KEY ? 0.2 : false)} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} clear={(over) => (over === ON_KEY ? 0.2 : false)} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <Together faces={laidTogether}><HeldOver m={m} o={o} face={face} w={w} h={h} /></Together> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
     </div>
     </SheetRoom.Provider>
   );

@@ -43,7 +43,7 @@ import { ROW_LETTERS, useRowFits } from "../../../packages/shell/src/ui/row-fits
 import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card, OFFERS, pixelsOf } from "./card.tsx";
+import { Card, OFFERS, Together } from "./card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -75,19 +75,19 @@ import { RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx";
+import { HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
 import { Plank } from "./plank.tsx";
-import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
-import { OfferedPair, deskPair } from "./pair.tsx";
+import { DrawnAhead, DrawnFirst, useFirstPictures } from "./offered.tsx";
+import { OfferedPair, deskPair, pairFaces, pairsRead } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
-import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { Climbs, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
-import type { Reads } from "./skin.tsx";
+import type { Reads } from "./reads.ts";
 import { BOARD, QUIET_STONE, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
@@ -783,9 +783,9 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   useWayOut(wonWay(places, room));
   const next = o.next ?? null, healed = m.healed ?? 0, gained = m.gained ?? null, ore = oreWon(gained, o.paid ?? null), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
-  const { to } = besideHer(props.box), lies = forgeLists(tiles, m.raised) ? onLedge(o, tiles, m.raised, to - 16) : null;
+  const { to } = besideHer(props.box), { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8;
+  const lies = forgeLists(tiles, m.raised) ? onLedge(o, tiles, m.raised, to - 16, 1 + more, room.h - clear - 16) : null;
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
-  const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8;
   const ledge = lies === null ? places.ledge : Math.max(clear, Math.min(places.ledge, room.h - lies.h - 16));
   const marks = { x: pit === null ? Math.max(places.from * places.unit, places.plate.x + places.plate.w + 24) : pit.x + pit.w + 24, y: pit?.y ?? places.plate.y };
   return (
@@ -826,14 +826,16 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       )}
       {cards.length > 0 && (
         <div data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "absolute", left: 0, top: 0 }}>
+          <Together faces={cards.map((c, i) => wareFace(faceOf(c.face, c.uid, o.inner).face, offeredAt(places.offers[i]!)))}>
           {cards.map(({ partner, ...c }, i) => {
             const r = places.offers[i]!;
             return (
               <Slab key={c.uid} r={r}>
-                {partner === null ? <SmallCard layout={offeredAt(r)} size={r}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(r)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} />}
+                {partner === null ? <SmallCard layout={offeredAt(r)} size={r}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(r)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} reads={pairsRead(pairBox, pairFaces(cards, o.inner), 1 + more, false)} />}
               </Slab>
             );
           })}
+          </Together>
         </div>
       )}
       {relics.length > 0 && (
@@ -873,7 +875,7 @@ function OpeningReward(props: Props) {
   useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
-  const pairBox = deskPair(w, TEXT_MORE[props.model.shell.settings.text]), first = firstOffer(h);
+  const more = TEXT_MORE[props.model.shell.settings.text], pairBox = deskPair(w, more), first = firstOffer(h);
   const { from, to } = besideHer(props.box), { offered, beside } = openingRow({ cards, relics }, props.box), sides = { from: beside ? from : PAD, to };
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;
@@ -882,7 +884,7 @@ function OpeningReward(props: Props) {
   // What the forge's rows may take: the page over the belt, less the heading, the cards or the relics, the skip, the
   // forge's mark and the gaps.
   const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
-  const lay = { ...onLedge(o, tiles, props.model.raised, sides.to - sides.from), maxH: h - BELT.desk - PAD - FORGE_HEAD - (PAD + over) };
+  const maxH = h - BELT.desk - PAD - FORGE_HEAD - (PAD + over), lay = { ...onLedge(o, tiles, props.model.raised, sides.to - sides.from, 1 + more, maxH), maxH };
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD, paddingLeft: sides.from, paddingRight: w - sides.to, justifyContent: "flex-start" }} her={beside ? { figure: ON_HER_WAY } : inCorner(hersIn(props.box), PAD)}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
@@ -907,9 +909,11 @@ function OpeningReward(props: Props) {
       </div>
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+          <Together faces={cards.map((c) => wareFace(faceOf(c.face, c.uid, o.inner).face, offeredAt(first)))}>
           {cards.map(({ partner, ...c }) =>
-            partner === null ? <SmallCard key={c.uid} layout={offeredAt(first)} size={first}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(first)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+            partner === null ? <SmallCard key={c.uid} layout={offeredAt(first)} size={first}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(first)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} reads={pairsRead(pairBox, pairFaces(cards, o.inner), 1 + more, false)} />,
           )}
+          </Together>
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
@@ -1605,11 +1609,7 @@ export const views: Views<Shape> = {
   settings: SettingsBench,
   route,
   over: () => null,
-  whole: (m, box) => {
-    if (!isGoneFromGate()) return false;
-    const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
-    return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
-  },
+  whole: () => isGoneFromGate(),
   stage: stageOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };

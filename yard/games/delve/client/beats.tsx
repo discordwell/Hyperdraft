@@ -1155,7 +1155,7 @@ const LANDS = 170;
  * deeper, and its feet one after the other, the first the loudest.
  */
 const FEET = { apart: 70, wide: [{ rate: 1, gain: 0 }, { rate: 0.9, gain: -1 }, { rate: 0.8, gain: -1 }], softer: [0, -5, -8] } as const;
-export function laidDown(wide: number, after: number): readonly Beat[] {
+function laidDown(wide: number, after: number): readonly Beat[] {
   const feet = Math.min(Math.max(wide, 1), 3), { rate, gain } = FEET.wide[feet - 1]!;
   return FEET.softer.slice(0, feet).map((softer, i) => ({ beat: "sound", sound: "row.lay", after: after + i * FEET.apart, ...(feet === 1 ? {} : { rate: rate * (1 - 0.06 * i), gain: gain + softer }) }) as const);
 }
@@ -1360,10 +1360,16 @@ function comesNext(cue: Cue<DelveEvent>): number | undefined {
   return hits.length === 0 ? undefined : Math.max(...hits);
 }
 
+/** Whether the gas spreads over a further block after this one: one puff is heard for them all, with the last. */
+function spreadsOn(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), spreads = (x: Log<DelveEvent>[number] | undefined): boolean => x !== undefined && !isBlock(x) && x.e === "mech" && signIn(x)?.kind === "spreads";
+  return spreads(cue.event) && spreads(list[i + 1]);
+}
+
 /** The sounds of a cue (blow-sounds.ts), read off what it is in. */
 function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   // The chime of a fight won is heard before its end is told, once he is down (`FIGHT_WON`).
-  const event = cue.t === "event" && !(cue.event.e === "encounterEnded" && at.level !== "off" && isWon(at) && !stands(at)) ? cue.event : null, met = [...(at.before?.foes ?? []), ...(at.obs?.foes ?? [])];
+  const event = cue.t === "event" && !(cue.event.e === "encounterEnded" && at.level !== "off" && isWon(at) && !stands(at)) && !spreadsOn(cue) ? cue.event : null, met = [...(at.before?.foes ?? []), ...(at.obs?.foes ?? [])];
   const hits = beats.some((b) => b.beat === "hit" || b.beat === "pose"), last = cue.t === "event" && event?.e === "mech" && event.ev === "walled" ? before(cue).find((e) => e.e === "hit" || e.e === "mech") : undefined;
   return heard(beats, {
     event: event !== null && placed(event) ? event : null,

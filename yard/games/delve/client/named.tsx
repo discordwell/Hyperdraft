@@ -48,7 +48,7 @@ type Which = { readonly card: string; readonly tier: number; readonly held?: rea
 export const heldBy = (o: DelveObs): readonly string[] => o.inner.run.relics.map((r) => r.relic);
 
 /** The cards `text` names, each where it does. */
-export const cardsIn = (text: string): readonly (Which & { readonly start: number; readonly end: number })[] =>
+const cardsIn = (text: string): readonly (Which & { readonly start: number; readonly end: number })[] =>
   findHits(NAMES, text).flatMap(({ term, start, end }) => (term.card === null ? [] : [{ card: term.card, tier: levelAt(text, start, end), start, end: end + plusesAt(text, end) }]));
 
 const nameOf = (card: string): string => cards[card as keyof typeof cards]!.name;

@@ -551,7 +551,7 @@ function playsOn(g: Game, inner: GameState): boolean {
  * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
  * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
  */
-export function benchBehind(inner: GameState): void {
+function benchBehind(inner: GameState): void {
   const map = inner.run.map;
   if (map === undefined) return;
   const benches = map.stops.filter((s) => s.kind === "bench" && (s.id === map.at || map.taken.includes(s.id)));

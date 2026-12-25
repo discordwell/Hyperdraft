@@ -46,7 +46,7 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
 const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { spendOpen: "Goes back to your turn, with no card spent." };
 
 /** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
-export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null, /** Between two hunts, where nothing draws a card. */ road = false): string {
+function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null, /** Between two hunts, where nothing draws a card. */ road = false): string {
   const shuts = key === null ? undefined : SHUTS[readKey(key)?.t ?? "order"];
   if (depth > 0 && shuts !== undefined) return shuts;
   if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. ${road ? "All you chose here can be taken back until you go on to the next stop." : "Anything that drew or showed a card stays."}`;
@@ -58,7 +58,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 const ENDS = /^endTurn\b/, GOES = /^travel:/;
 
 /** What UNDO's tooltip says on Regular, where a press goes back over anything: where it leads. */
-export function farWords(leads: Leads | null, key: string | null, why: Parameters<typeof undoLine>[1]): string {
+function farWords(leads: Leads | null, key: string | null, why: Parameters<typeof undoLine>[1]): string {
   if (leads !== null && key !== null && ENDS.test(key)) return `Back to ${turnOf(leads.to) ?? "your last turn"}, before you ended it.`;
   if (leads !== null && key !== null && GOES.test(key)) return "Back to the map, before you chose where to go.";
   return undoLine(leads, why);

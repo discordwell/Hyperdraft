@@ -43,7 +43,7 @@ const fromOf = (box: DesignBox): number => berthOf(box, false).w + 26, TILL = 14
 const startOf = (box: DesignBox): Point => ({ x: 26, y: (topOf(box) + box.size.h - FOOT) / 2 + 12 });
 
 /** Where each stop stands, never nearer to another than a finger is wide. */
-export function phoneSpots(map: MapView, box: DesignBox): Spots {
+function phoneSpots(map: MapView, box: DesignBox): Spots {
   const { w, h } = box.size, tap = pressOf(box);
   const seed = hashId(map.stops.map((s) => s.id).join());
   const count = new Map<number, number>();
@@ -69,7 +69,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
  * Where what Pip has just gained stands, from where he is: over him, under him, or at a side, the first that covers no
  * stop and no word under one; where each covers something, the one that covers least.
  */
-export function noteFrom(pip: Point, note: string, stops: readonly { readonly at: Point; readonly word: string }[], box: DesignBox): { readonly left: number; readonly top: number } {
+function noteFrom(pip: Point, note: string, stops: readonly { readonly at: Point; readonly word: string }[], box: DesignBox): { readonly left: number; readonly top: number } {
   const w = note.length * 9, h = 20, side = pressOf(box);
   const taken = stops.flatMap(({ at, word }) => [{ x: at.x - 18, y: at.y - 18, w: 36, h: 36 }, { x: at.x - word.length * 3.6, y: at.y + side / 2 - 4, w: word.length * 7.2, h: word === "" ? 0 : 18 }]);
   const covers = ({ left, top }: { readonly left: number; readonly top: number }): number => {

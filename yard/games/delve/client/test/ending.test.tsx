@@ -22,7 +22,7 @@ import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { Climbs, isClimbWhole, useClimb, useEndingAhead } from "../climb.tsx";
+import { Climbs, climbComes, useClimb, useEndingAhead } from "../climb.tsx";
 import { engine } from "../engine.tsx";
 import { besideHer } from "../frame/herself.tsx";
 import { overBelt } from "../frame/room.ts";
@@ -125,7 +125,7 @@ describe("the climb up to a lost run's page", () => {
     const doc = document as unknown as { createElement: (name: string) => object }, make = doc.createElement;
     doc.createElement = (name) => Object.assign(make(name), { getContext: () => ({}), getAnimations: () => [{ currentTime: 0 }] });
     for (let i = 0; i < idle.length; i++) idle.splice(i, 1, () => {})[0]!();
-    expect(isClimbWhole()).toBe(true);
+    expect(climbComes()).toBeNull();
     await page.after(() => turn());
     return { page, climbs: () => page.of("div").some((d) => "data-climbs" in d) };
   }

@@ -125,7 +125,7 @@ function findWords(b: DigBlock): { readonly title: string; readonly is: readonly
 }
 
 /** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
-export function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
+function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
   const find = findWords(b);
   return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
 }

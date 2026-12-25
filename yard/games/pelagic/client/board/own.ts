@@ -47,6 +47,9 @@ export type Own = {
   /** For how many rounds it does not count, for a card of hers that crossed it out, or that would from where it is held; 0 while it counts. */
   readonly hushed: number;
 };
+/** It sleeps, and nothing of the plan wakes it: it sleeps through this turn. */
+export const sleepsOn = (own: Own): boolean => own.word === "sleeps" && own.until !== null && own.wakes === null && own.hushed === 0;
+
 /** A boss's rule in one line: pointing at it, or a tap, says all of it. */
 function shortRule(own: Own): string {
   switch (own.word) {

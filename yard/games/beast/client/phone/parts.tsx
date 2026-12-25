@@ -17,6 +17,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "../raised.tsx";
 import { offeredFace } from "../in-deck.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { faceOf } from "../table.tsx";
 import { SHEET_BETWEEN, SHEET_OVER, phoneCardSheet, sheetNote, sheetRoom } from "./fight.tsx";
 import { groundPress } from "./press.ts";
@@ -52,7 +53,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
-        <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: 13, lineHeight: 1.3 }}>
+        <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: asText(13), lineHeight: 1.3 }}>
           <b className="display">{x.title}</b>
           {x.line === "" ? null : <> <Words text={x.line} /></>}
         </li>
@@ -124,6 +125,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
   const face = (props.offered === true ? offeredFace : faceOf)(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
   const s = phoneCardSheet(sheetRoom(props.size), props.act !== undefined, raised !== null, typeof props.note === "string");
+  const both = raised !== null && s.peek !== null ? [face, raised.face] : [face];
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -143,7 +145,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
       style={{ ...box(s.box), zIndex: SHEET_OVER[props.over ?? "page"], background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" style={rel(s.face)}>
-        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" tips />
+        <Card face={face} among={both} w={s.face.w} h={s.face.h} zone="sheet" tips />
       </div>
       {raised !== null && s.peek !== null && (
         <>
@@ -151,7 +153,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
             <Glyph name="raised" size={SHEET_BETWEEN - 10} style={{ transform: "rotate(90deg)" }} />
           </span>
           <div data-region="peek" data-peek-of={String(props.uid)} style={rel(s.peek)}>
-            <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
+            <Card face={raised.face} among={both} w={s.peek.w} h={s.peek.h} zone="peek" tips />
           </div>
         </>
       )}

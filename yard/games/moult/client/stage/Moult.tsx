@@ -53,7 +53,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
     // The grey button was the first to say so (player 10, 2026-12-24).
     v.moult.once === true && "Once a turn.",
     v.moult.health > 0 && `Costs ${v.moult.health} health.`,
-    `${v.shell} Shell off${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
+    `${v.shell + (v.moult.lent ?? 0)} Shell off${v.moult.hurt ? `, ${v.moult.hurt} more for lost health` : ""}${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
     v.idle > 0 && `${v.idle} of it gives none this turn.`,
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
@@ -62,7 +62,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
     ...[...new Set(eats.map((e) => e.name))].map((n) => `${eats.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it, stops eating and comes.`),
     hit !== undefined && `${hit.by} hits you for ${hit.n} at once.`,
     // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).
-    ...foes.filter((e) => e.intent?.action === ("blow" as string) && (e.traits ?? []).some((t) => t.id === "atFirst")).map(() => `Your next card brings the arm down on ${then!.block > 0 ? `${then!.block} Shell` : "a bare body"}.`),
+    ...foes.filter((e) => e.intent?.action === ("blow" as string) && (e.traits ?? []).some((t) => t.id === "atFirst")).map(() => `Your next card brings the arm down${then!.block > 0 ? ` on ${then!.block} Shell` : ""}.`),
   ].filter((x) => x !== false).join(" ");
 }
 
