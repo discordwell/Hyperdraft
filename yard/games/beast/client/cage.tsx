@@ -51,7 +51,9 @@ import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { MARKS, cageLine, harder, nameList, nextSaid, numberWord, storedSaid, takesHome, wanedSaid } from "../mechanics/cage/words.ts";
+import { countedWhy } from "../mechanics/cage/moves.ts";
+import { MONEY } from "../mechanics/cage/pay-words.ts";
+import { MARKS, cageLine, firstSentence, harder, nameList, nextSaid, numberWord, storedSaid, takesHome, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
 import { EMPTY_DOOR } from "../mechanics/dare/empty.ts";
@@ -64,7 +66,7 @@ import { glyphs } from "./glyphs.tsx";
 import { LOUD_FS, widthOf } from "./letters.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, useRead } from "./skin.tsx";
 import { holdReads } from "./phone/press.ts";
-import { ENDS, ENDS_UNDER, PILL_H, UNDER_ROOM, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
+import { ENDS, ENDS_UNDER, PILL_H, UNDER_ROOM, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, Free, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
@@ -79,12 +81,9 @@ import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
 import type { PlateSign, PlateUp } from "./plate-signs.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { firstSentence, foldSigns, plateUp, rowsOf } from "./plate-signs.ts";
+import { foldSigns, plateUp, rowsOf } from "./plate-signs.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
-
-/** The run's money in the game's words (content `words.money`, LN124). */
-const MONEY = game.words?.money ?? "prize money";
 
 /**
  * A count's sentence as the module declares it (core `CountDef.says`, synthesis 2.9's "what raises it, and what it does
@@ -903,7 +902,7 @@ export function ThingLine(props: ThingLineProps) {
       return { key: `mark-${m.id}`, changed: ghost !== null, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}), glyph: MARK_GLYPH[m.id], n: markN(m), ghost, attrs: { "data-mark": m.id, "data-mark-of": fig }, tip: tipOf(x.name, { title: m.name, line: m.tip }) };
     }),
     ...familyShown(x, pv).map((m) => ({ key: `mark-${m.id}`, now: m.lands, changed: m.ghost !== null, glyph: FAMILY_GLYPH[m.id], n: m.id === "guest" ? null : m.n, ghost: m.id === "guest" ? null : m.ghost, attrs: { "data-mark": m.id, "data-mark-of": fig, ...signThing(m.id), ...(m.n === null ? { "data-preview": "" } : {}) }, tip: tipOf(x.name, m.tip) })),
-    ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]!, ...signThing(id) }, tip: tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy))) })),
+    ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]!, ...signThing(id) }, tip: tipOf(x.name, statusWords(id, n, countedWhy(game, props.enemy?.enemy))) })),
   ];
   const px = read(chipSize);
   const gap = compact ? FOLDED_GAP : 7;

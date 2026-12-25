@@ -2228,7 +2228,7 @@ function payingView(es: EncSim): Pick<EncounterView, "paying"> {
 function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>; readonly mechLines?: readonly string[] } {
   const mech = observeMech(es);
   if (mech === undefined) return {};
-  const lines = modulesOf(es.game).flatMap((m) => (m.narrate === undefined || mech[m.id] === undefined ? [] : m.narrate(mech[m.id]!, wordsOf(es.game))));
+  const lines = modulesOf(es.game).flatMap((m) => (m.narrate === undefined || mech[m.id] === undefined ? [] : m.narrate(mech[m.id]!, wordsOf(es.game), es)));
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
 }
 

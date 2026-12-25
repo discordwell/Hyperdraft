@@ -6,15 +6,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { cageOffer } from "../mechanics/cage/pays.ts";
+import { offerTip } from "../mechanics/cage/pay-words.ts";
 import { ThingPicture } from "./history.tsx";
 import type { BeastObs, CageView, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 export type CageOffer = NonNullable<CageView["offer"]>;
-
-export const offerTip = (cards: number): { readonly title: string; readonly line: string } => ({ title: `Win, and choose from ${cards} cards`, line: cageOffer.says });
 
 /** A card of the fan, and the fan's most turn either way, in degrees. */
 const FAN = { desk: { w: 30, h: 42, disc: 28, px: 19 }, phone: { w: 14, h: 20, disc: 16, px: 12 } } as const;

@@ -22,11 +22,12 @@
 // that queues reads every Hard room's flag, and lets each thing in from the line, so it reads a flag as a slot that
 // stands there only by it does.
 
-import type { CaseDef, EnemySlot, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, bossesOf, caseSlots } from "../../../packages/core/src/index.ts";
+import type { CaseDef, Game, Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossesOf } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
-import { caseDataOf, queueOf } from "../mechanics/cage/data.ts";
-import { WORN } from "../mechanics/cage/words.ts";
+import { CLIMBS, byFlags, comesAlone, lastActOf, readsFlag } from "../mechanics/cage/last-fight.ts";
+
+export { behindTip, byFlags, lastActOf } from "../mechanics/cage/last-fight.ts";
 
 export type Behind = {
   /** The stops walked past that left something a later fight reads, or the game names, by id. */
@@ -45,30 +46,10 @@ export type Behind = {
 /** The act's last fight, where a thing walked past waits (`Behind.where`). */
 export const HERE = "here";
 
-/** A slot's thing by the name the fight gives it: its fixed cast name (core `CastRef`), else its enemy's. */
-const slotName = (g: Game, slot: EnemySlot): string => (slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? String(slot.enemy)));
-
-/** Whether a case reads a flag: an enemy slot there only by it (rule 105), or a queue that reads every Hard room's (the front gate). */
-const reads = (g: Game, c: CaseDef, flag: string): boolean =>
-  caseSlots(c).some((slot) => slot.ifFlag === flag) || (caseDataOf(g, c.id).queue === true && Object.values(g.content.map?.passed ?? {}).includes(flag as never));
-
-/**
- * The enemies a case brings only by one of `flags`, by name: each slot there only with a flag (rule 105), then the queue
- * at the front gate, first in line first (`queueOf`).
- */
-export function byFlags(g: Game, c: CaseDef, flags: ReadonlySet<string>): string[] {
-  const slots = caseSlots(c).flatMap((slot) => (slot.ifFlag !== undefined && flags.has(slot.ifFlag) ? [slotName(g, slot)] : []));
-  const queue = caseDataOf(g, c.id).queue === true ? queueOf(g, [...flags]).map((e) => g.content.enemies[e as never]?.name ?? e) : [];
-  return [...slots, ...queue];
-}
-
 const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0 };
 
 /** What is read of a page to know its run's last fights: one with no `bosses` (a test's) is dealt the first of each act. */
 type Dealt = { readonly run: { readonly act: number; readonly flags: readonly string[] }; readonly bosses?: readonly string[] };
-
-/** The run's last act, at whose end the Doorman stands. */
-export const lastActOf = (g: Game): number => Math.max(...g.content.acts.map((a) => a.act));
 
 /** The case of an act's last fight, his own by default, as the core picks it between fights: of the boss this run was dealt, the first variant whose flags it holds, else the fallback. */
 export function lastCaseOf(g: Game, o: Dealt, act: number = o.run.act): CaseDef | undefined {
@@ -83,20 +64,16 @@ export function lastCaseOf(g: Game, o: Dealt, act: number = o.run.act): CaseDef 
  * Whether the Doorman fights this run without what it walked past (2026-12-24): in two of his three ways (content/act3/
  * ways.ts) nobody waits at his door, so no page says that anybody does.
  */
-function comesAlone(g: Game, o: Dealt): boolean {
-  const last = lastCaseOf(g, o, lastActOf(g));
-  const data = last === undefined ? undefined : caseDataOf(g, last.id);
-  return data?.gate !== undefined && data.queue !== true;
-}
+const alone = (g: Game, o: Dealt): boolean => comesAlone(g, lastCaseOf(g, o, lastActOf(g)));
 
 export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
   const map = o?.run.map;
   const passed = g.content.map?.passed ?? {};
-  if (o === null || map === undefined || Object.keys(passed).length === 0 || comesAlone(g, o)) return NONE;
+  if (o === null || map === undefined || Object.keys(passed).length === 0 || alone(g, o)) return NONE;
   const cases = Object.values(g.content.cases) as CaseDef[];
   const held = new Set<string>(o.run.flags);
   const named = o.run.flagNames ?? {};
-  const readers = (flag: string) => cases.filter((c) => reads(g, c, flag));
+  const readers = (flag: string) => cases.filter((c) => readsFlag(g, c, flag));
   const last = lastCaseOf(g, o);
   // The run's last fight is said by its name (the front gate), as a later act's is; an act's boss before it, as the boss.
   const runsLast = o.run.act === lastActOf(g);
@@ -120,23 +97,11 @@ export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
   return { left, why, where, earlier };
 }
 
-/** Names in a list a person would say: "A", "A and B", "A, B and C". */
-const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
-
 /**
  * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
  * its kind's word `last`; else the Doorman's, in the same words as every page has for it: until 2026-12-23 it "waits at the Front Gate", one place by two names); else that it is loose ahead.
  */
 export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past, and what was in it ${CLIMBS}.` : `Walked past, so it ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
-
-/**
- * Where what got out of a Hard room walked past goes, as the game's flag for it says (each act's `FLAGS`: "it waits for
- * you with the Doorman", in every act; story 6.2). Regression (G2 r2 p0, the first-timer 4, 2026-12-17): every page said
- * it "waits further on", so a route plotted by the warning was weighed against nothing a player could name. A test holds
- * it to the flag's meaning. The words are the coordinator's (2026-12-22: "walk past it and it waits for you with the
- * Doorman"); until then it "goes on ahead of you to the front gate", which named the place and not the fight.
- */
-const CLIMBS = "waits for you with the Doorman";
 
 /** What a Hard room open now says on its own door (grid.tsx `RoomOf`). */
 export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
@@ -155,7 +120,7 @@ const LEAVE_NOTHING = new WeakSet<MapFacts>();
  * who waits there until 2026-12-25: the plan gives no sign that somebody is met again (BRIEF 5.161).
  */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
-  if (o !== null && comesAlone(g, o)) {
+  if (o !== null && alone(g, o)) {
     const plan = { ...map };
     LEAVE_NOTHING.add(plan);
     return plan;
@@ -192,11 +157,6 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
   return map === undefined || map.stops.some((s) => s.kind === LAST_STOP && s.been !== "taken");
 }
 
-/**
- * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run has a fight to
- * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
- * won ending's bar still said it "is waiting further on". `names`: who is behind his doors already (`behindHisDoors`).
- */
 /** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
 export function leavingKinds(g: Game, map: MapFacts): ReadonlySet<string> {
   if (LEAVE_NOTHING.has(map)) return new Set();
@@ -238,9 +198,4 @@ export function walksPastLine(n: number, word: string, after = false): string {
   if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
-}
-
-export function behindTip(n: number, ahead: boolean, names: readonly string[] = []): { readonly title: string; readonly line: string } {
-  const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}${names.length === 0 ? "" : `, ${WORN}: ${listOf(names)}`}.` : `${what}.` };
 }

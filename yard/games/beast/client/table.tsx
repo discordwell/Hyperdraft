@@ -24,15 +24,14 @@ import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
-import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { GATES, RISEN } from "../content/act3/index.ts";
-import { LAST_TURN, calledWhen } from "../content/act3/script.ts";
+import { LAST_TURN } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
-import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { FETCH } from "../mechanics/cage/foes/corgi.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
@@ -44,7 +43,8 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { neared, watches } from "./its-eye.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
+import { aheadLine, lostTip, orderLine } from "../mechanics/cage/moves.ts";
+import { cardPrinted, firstSentence, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -83,7 +83,6 @@ import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayou
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
 import { cageBow, chainedNow, huge, lockHangs } from "./chained.tsx";
 import { fromHim } from "./skin/lock-throw.ts";
-import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, corners, handSides } from "./corners.ts";
 import { PLATE_FOOT } from "./enamel.tsx";
@@ -2164,16 +2163,6 @@ function statusChips(s: Statuses): StatusChip[] {
 }
 
 /**
- * What raises a thing's Counted, for the chip and the hit it is part of: its own moves (the Grey Man, `counts`) or its rule
- * (O5, cage/foes `raises`); null for a thing whose kind says neither.
- */
-export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
-  const data = enemy === undefined ? null : thingDataOf(g, enemy);
-  if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.${data!.ring === undefined ? "" : ` Each door in its coat it reaches through adds ${data!.ring} more than the one before.`}`;
-  return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
-}
-
-/**
  * Why a hit lands at its number, from the statuses on it now and those it will hold by then (core `ByThen`), each said as
  * part of the number already given, never as more on top of it: "It got out of your cage, and each of its hits lands half
  * again as hard for each time, until a door shuts on it." Empty for a plain hit. Regression (round 1's lookers,
@@ -2268,32 +2257,6 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
   }
 }
 
-const WHY_LOST = {
-  prize: "It holds a prize",
-  stopped: "It stopped 1 short of breaking",
-  turn: "The Doorman hits this turn",
-  watched: "You look at it",
-  fell: "It fell off whoever ran in",
-  writes: "His slip is full and he's writing it down",
-} as const;
-
-/**
- * What the "lost" chip says: why a thing loses its next move, by the mark it wears or by its own rule (`lostBy`); no
- * reason where there is none to read. One that counts (the Counting Man, 12.4) still counts the move it loses, as the cage
- * writes it (LN249). Regression (T7 r10 p1, looker-rules 6, 2026-12-15): it said "it does nothing on its next turn" while
- * his count went from +2 to +3 on the move he lost. Regression (the first player, 2026-12-22): SCP-173 was looked at,
- * and the sign said it held a prize it did not hold; so did a thing Cliffhanger had stopped.
- */
-export function lostTip(by: LostBy, counts: number): string {
-  if (by === "fell") return `${WHY_LOST.fell}, so it loses its next move.`;
-  if (by === "writes") return `${WHY_LOST.writes}, so he makes no move this turn.`;
-  // Regression (a player by mouse, 2026-12-25): a prize on one that wound up struck its fist through, and next turn it hit for 16.
-  if (by !== null && typeof by === "object" && "still" in by) return `${by.by === null ? "It" : `${WHY_LOST[by.by]}, so it`} does nothing this turn. It still hits you for ${by.still} ${by.turns === 1 ? "next turn" : "the turn after next"}.`;
-  if (by !== null && typeof by === "object") return "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `Its next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;
-  const why = by === "turn" ? `${WHY_LOST.turn}, so it waits its turn and makes no move.` : by === null ? "It loses its next move." : `${WHY_LOST[by]}, so it loses its next move.`;
-  return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
-}
-
 /**
  * The sign over a thing while a card is held: the one it would have once the card is played (`ThingAfter.move`), drawn
  * fainter than a sign that stands; else its own.
@@ -2383,18 +2346,6 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
 const nextTurn = (c: IntentChip): IntentChip => (c.glyph === "hit" ? { ...c, glyph: "winds", n: (c.n ?? 0) * c.times, times: 1, later: true, tip: `${c.tip} Not this turn, for it has only just come in.` } : c);
 
 /**
- * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
- * the words its wiki page has (`foeOrder`). The intent over its head says which comes next, and the hover opens with what
- * the thing asks, so a move its own rule puts in is named here and not said twice. `next`: the move it makes next, so that
- * only what this fight has it open with is said. Null for a kind the game lacks.
- */
-export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
-  const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  // One that does nothing on its own turn has no order to tell (SCP-173).
-  return def === undefined || def.pattern.actions.every((a) => a.effect.length === 0) ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
-}
-
-/**
  * A kind of thing's traits, each its name and what it says (core `TraitDef`), for its hover after its moves; null for a
  * kind with none. A4 r3, the fixer (2026-12-21; LN746): the content gave the antimemetic field, what A Hundred Days does
  * to the gate's things, the portal's words (LN699) and the door's cost as traits, and no page of the game drew a trait.
@@ -2434,11 +2385,7 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const first = t.asks ? undefined : def.traits?.[0];
   // A move it hides is not told here.
   const next = t.next.intentHidden === true ? null : t.next.intent;
-  const moves = t.caught === true ? null : movesLine(t.enemy, g, next?.action ?? null);
-  const ahead = t.caught === true || next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
-  // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
-  const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
-  const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
+  const [order, ahead] = t.caught === true ? [null, null] : [orderLine(g, t.enemy, next), aheadLine(g, t.enemy, next)];
   const rule = first === undefined ? null : `${first.name}: ${/[.!?]["”]?$/.test(first.says) ? first.says : `${first.says}.`}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
   const strikes = t.caught === true ? null : strikesLater(def.name, next);

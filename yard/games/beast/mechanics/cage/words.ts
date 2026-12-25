@@ -92,6 +92,12 @@ export function nameList(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
+/** What a sign says: its name, and what stands under it as it is pointed at. */
+export type SignWords = { readonly title: string; readonly line: string };
+
+/** A rule's first sentence, its closing quote with it. */
+export const firstSentence = (says: string): string => /^.*?[.!?]["”]?(?=\s|$)/.exec(says)?.[0] ?? says;
+
 const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 const cardsNoun = (k: number): string => (k === 1 ? "card" : "cards");
 
@@ -1889,16 +1895,17 @@ const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid
  * One thing's line: "D-Class 1 (Safe): Fright 11 of nerve 8, 3 past it; in the cage, pushing 7. Jumpy: every Loud
  * number lands on it twice." Its whole nerve is the cage's word (2.1); the chassis's row says the nerve it has left.
  */
-function thingLine(x: CageThing): string {
+function thingLine(x: CageThing, beside: readonly string[]): string {
   // Panic and class by the words the cards say them in (T5 r7, looker-first-timer F9: "2 past it", "(Safe)").
   const past = x.panic > 0 ? `, extra push ${x.panic}` : "";
   const asks = asksText(x).map((line) => ` ${line}`).join("");
   const where = x.inCage ? `in the cage, pushing ${x.push}` : `loose; in the cage it would push ${x.push}`;
+  const more = beside.map((line) => ` ${line}`).join("");
   const out = x.out > 0 ? ` It got out ${x.out === 1 ? "once" : x.out === 2 ? "twice" : `${x.out} times`}.` : "";
   const named = (m: ThingMark): string => (m.id !== "spooked" || m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
   const marks = x.marks.length > 0 ? ` ${x.marks.map((m) => `${named(m)}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
   const family = x.family.length > 0 ? ` ${x.family.map((m) => `${m.title}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
-  return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}`;
+  return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}${more}`;
 }
 
 /** Who sleeps in the cage and whether they have been woken (`CageView.stored`). */
@@ -1915,8 +1922,12 @@ export function nextSaid({ of, stops, safe }: NonNullable<CageView["next"]>): st
   return `The next card is one of ${of}, and ${stops === 1 ? "one of them is" : `${numberWord(stops)} of them are`} Buffering.`;
 }
 
+/** What the text game tells beside the view (tells.ts): of each thing after its own line, of the cells shut, and in lines before the things'. */
+export type Told = { readonly of: (x: CageThing) => readonly string[]; readonly cells: string | null; readonly lines: readonly string[] };
+const NOTHING_MORE: Told = { of: () => [], cells: null, lines: [] };
+
 /** The text game's lines for the view (`narrate`): the cage, what the end of the turn does, Hype, the turn's Loud, what is down, the cells, each thing. */
-export function cageNarrate(view: Json, words: Words): readonly string[] {
+export function cageNarrate(view: Json, words: Words, told: Told = NOTHING_MORE): readonly string[] {
   void words;
   const v = view as unknown as CageView;
   const inside = v.things.filter((x) => x.inCage);
@@ -1983,8 +1994,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.picks.soothe !== null) lines.push(`  There, There would calm ${name(v.picks.soothe)}.`);
   for (const who of [v.picks.brawl].flatMap((x) => (x === undefined ? [] : [x.map(name).join("\n")])))
     lines.push(who === "" ? "  Cage Match would do nothing now: it needs two in the cage that push." : `  Cage Match would set ${nameList(who.split("\n"))} on each other.`);
-  if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
-  for (const x of v.things) lines.push(`  ${thingLine(x)}`);
+  if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.${told.cells === null ? "" : ` ${told.cells}`}`);
+  lines.push(...told.lines.map((line) => `  ${line}`));
+  for (const x of v.things) lines.push(`  ${thingLine(x, told.of(x))}`);
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   if (v.oneHand !== undefined) lines.push(...oneHandLines(v.oneHand, name));

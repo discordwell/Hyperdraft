@@ -61,6 +61,7 @@ import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
+import { UNPAID_ONE } from "../mechanics/cage/pay-words.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -1085,11 +1086,8 @@ export function cardClick(c: { readonly keyboard: boolean; readonly choosing: bo
  * it said where its Fright stood too, which its bar says.
  */
 export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.name ?? ""): string {
-  return asWho(name, `${standLine(stand, x)}${x?.letIn === true ? ` ${UNPAID}` : ""}`.trim());
+  return asWho(name, `${standLine(stand, x)}${x?.letIn === true ? ` ${UNPAID_ONE}` : ""}`.trim());
 }
-
-/** What one a card of his let in says beside that (FREE PIZZA!; 2026-12-24). */
-const UNPAID = "It came for the pizza, and brings no prize money.";
 
 /** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
 export function comingLine(cage: Pick<CageView, "coming" | "later"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
