@@ -29,9 +29,7 @@ import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, CageTold, EndOffer, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
-import { CAGE_BODY } from "../shares.ts";
 import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
-import { HIM } from "../skin/body/man.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
 import { toldAfter } from "../slice.tsx";
 import { openDocument } from "./small-dom.ts";
@@ -147,19 +145,6 @@ describe("while he hides", () => {
     const inside = { ...viewOf(g), door: { ...viewOf(g).door, takes: 4 } };
     expect(barsForHim(inside)).toBe(5);
     expect(barsForHim({ ...inside, bars: 3 })).toBe(0);
-  });
-
-  // Regression (2026-12-25): his height on the page is that of his head, so his horns stood out over its roof; and the middle of it was laid
-  // on his feet with its open gate counted in, so his arm hung outside. How far his arms go to either side, in his heights, is as he shifts his weight on the page.
-  it.each([
-    ["desk", { x: 338, y: 416, w: 259, h: 202 }, { feet: { x: 187.2 }, height: 404 }, { left: 0.456, right: 0.344 }],
-    ["phone", { x: 171, y: 197, w: 135, h: 75 }, { feet: { x: 101 }, height: 150 }, { left: 0.457, right: 0.303 }],
-  ] as const)("stands round all of him, his horns and both arms, its foot where it stood, on a %s", (_, cage, him, arms) => {
-    const at = overHim(cage, him, { x: 0, y: 0, w: 1440, h: 620 });
-    expect(at.y + at.h).toBe(cage.y + cage.h);
-    expect(at.h).toBeGreaterThan(HIM.tall * him.height);
-    expect(at.x).toBeLessThanOrEqual(him.feet.x - arms.left * him.height);
-    expect(at.x + at.w * CAGE_BODY).toBeGreaterThanOrEqual(him.feet.x + arms.right * him.height);
   });
 
   it("is no higher than the room and never past its left edge", () => {

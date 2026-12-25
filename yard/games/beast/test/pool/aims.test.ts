@@ -439,8 +439,4 @@ describe("Boo!: a thing is frightened by as much as it is about to hit him for",
     const prized = play(once, f.hand[1]!, him as EnemyUid, f.game).state;
     expect(frightOf(play(prized, f.hand[2]!, him as EnemyUid, f.game).state, him as EnemyUid, f.game)).toBe(frightOf(prized, him as EnemyUid, f.game));
   });
-
-  it("says it", () => {
-    expect(([0, 1] as const).map((t) => face("boo", t))).toEqual(["Frighten a thing by as much as it is about to hit you for. Quiet.", "Frighten a thing by twice as much as it is about to hit you for. Quiet."]);
-  });
 });

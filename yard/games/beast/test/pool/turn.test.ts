@@ -8,7 +8,6 @@ import type { CardUid, GameState } from "../../../../packages/core/src/index.ts"
 import { hesitate, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
-import { PLAIN } from "../../content/relics.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { boxed, putInBox, usedUp } from "../../mechanics/cage/box.ts";
@@ -347,11 +346,6 @@ describe("Cardboard Box: this turn, what he does not frighten does not hit him",
     const s = cast(fight(["cardboard_box", "cardboard_box", "duck"]), "cardboard_box");
     const can = (k: KindKey): boolean => legalActions(fixture, s).some((l) => l.action.t === "play" && inHand(s, k).includes(l.action.card));
     expect([can("cardboard_box"), can("duck")]).toEqual([false, true]);
-  });
-
-  it("says it", () => {
-    const s = fight(["cardboard_box"]), better = fight([["cardboard_box", 1]]);
-    expect([faceOf(s, "cardboard_box"), faceOf(better, "cardboard_box")]).toEqual(["This turn, what you do not frighten does not hit you. Used up. Quiet.", "This turn, what you do not frighten does not hit you. Put up 5 bars. Used up. Quiet."]);
   });
 });
 

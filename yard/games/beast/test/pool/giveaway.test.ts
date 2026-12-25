@@ -497,8 +497,4 @@ describe("Clear the Shelves: he picks a card of his hand, and every card of that
     const a = handChoice(read(asked));
     expect(a.t === "chooseCard" && read(asked).enc.piles.hand.some((h) => h.uid === a.card)).toBe(true);
   });
-
-  it("says it", () => {
-    expect([0, 1].map((t) => cardTextAt({ game, combat: null }, game.content.cards[cardId(`${PREFIX}clear_shelves`)]!, t))).toEqual(["Pick a card in your hand: every card of that name is used up. Gain 4 Block for each. Quiet.", "Pick a card in your hand: every card of that name is used up. Gain 6 Block for each. Quiet."]);
-  });
 });

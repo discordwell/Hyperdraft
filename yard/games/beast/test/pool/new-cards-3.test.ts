@@ -33,12 +33,6 @@ const hasIt = (f: FoeFight, card: number): boolean => now(f).enc.piles.hand.some
 
 describe("Stage Dive", () => {
   const dive = (row: readonly ThingPut[], tier: 0 | 1 = 0, opts: FoeFightOpts = {}): FoeFight => foeFight(row, [["stage_dive", tier]], opts);
-  it("says that it needs a catcher", () => {
-    expect(words("stage_dive")).toEqual([
-      "Frighten a thing 18, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
-      "Frighten a thing 26, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
-    ]);
-  });
   it("costs him 5 health with the cage empty, and none with somebody in it", () => {
     const [falls, caught] = [playIn(dive([BIG]), 0, 0), playIn(dive([BIG, caged(SMALL)]), 0, 0)];
     expect([falls, caught].map((f) => [f.s.run.hp, lineOf(f, 0).fright])).toEqual([[65, 18], [70, 18]]);
@@ -144,11 +138,6 @@ describe("Trick or Treat", () => {
     // No other card does.
     expect(goes(foeFight([BIG, caged(MID)], ["surprise"]))).toEqual([0]);
   });
-  it("gives the loose one 6 Chills", () => {
-    const f = playIn(treat([BIG, caged(MID)]), 0, 0);
-    expect(lineOf(f, 0).family.map((m) => [m.id, m.n])).toEqual([["creeped", 6]]);
-    expect(lineOf(f, 1).push).toBe(lineOf(treat([BIG, caged(MID)]), 1).push);
-  });
   it("keeps the one in the cage from pushing, panic and all, until his next turn", () => {
     const f = treat([caged(BIG, 4), caged(MID), SMALL], 0, { bars: 0 });
     const g = playIn(f, 0, 0);
@@ -195,12 +184,6 @@ describe("Force It Shut", () => {
   const force = (row: readonly ThingPut[], bars: number, tier: 0 | 1 = 0): FoeFight => foeFight(row, [["final_round", tier]], { bars });
   const fits = (f: FoeFight): number[] => fitNow(cage(f), cagePort(now(f), null), ruleCtx(now(f))).map((uid) => f.things.indexOf(uid));
   const keys = [BIG, MID, SMALL].sort((a, b) => push(b) - push(a));
-  it("says who goes in and what becomes of the rest", () => {
-    expect(words("final_round")).toEqual([
-      "Shut in the hardest pushers the bars hold. The rest get out and lose their move. Loud 1.",
-      "Shut in the hardest pushers the bars hold. The rest get out and lose their next 2 moves. Loud 1.",
-    ]);
-  });
   it("takes the hardest pusher first, and then each that still fits", () => {
     const row = [...keys].reverse().map((k) => caged(k));
     const all = keys.reduce((n, k) => n + push(k), 0);

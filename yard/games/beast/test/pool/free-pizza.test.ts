@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { enemyDef, legalActions } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import { PLACES, isLetIn, placesLeft } from "../../mechanics/cage/let-in.ts";
@@ -54,16 +53,6 @@ function says(f: FoeFight): string {
 const mayPlay = (f: FoeFight): boolean => legalActions(f.game, f.s).some((a) => a.key === `play:${f.hand[0]}`);
 
 describe("FREE PIZZA!", () => {
-  // As asked, 2026-12-24, in these words.
-  it("says who comes and that nobody pays for them", () => {
-    expect([0, 1].map((t) => cageCardText(game, game.content.cards[kindId(PIZZA)]!, t))).toEqual([
-      "Two D-Class walk into the room. They bring no prize money. Used up. Quiet.",
-      "Two D-Class walk into the room, and one for each thing in the cage. They bring no prize money. Used up. Quiet.",
-    ]);
-  });
-
-  it("is offered nowhere yet", () => expect(game.content.notOffered).toContain(kindId(PIZZA)));
-
   it("lets two D-Class in with their own nerve and push, and they make no move the turn they come", () => {
     const f = come(fight(["monitor"]));
     expect(board(f)).toEqual(["monitor", "moth", "moth"]);

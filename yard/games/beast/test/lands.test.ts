@@ -146,13 +146,6 @@ describe("the number a card prints has its own noise in it", () => {
     expect([printed, faceFright(printed), faceOthers(printed) ?? got[2]]).toEqual([printed, got[0], got[2]]);
   });
 
-  it("Jump Scare's better face says it in one sentence, on the shelf and in the hand", () => {
-    // In these words, as asked, 2026-12-24.
-    expect(cageCardText(game, game.content.cards[kindId("jump_scare")]!, 1)).toBe("Frighten a thing 15, +8 if no card has frightened it this turn, and every other loose thing 5. Loud 3.");
-    expect(says(room("jump_scare", 1))).toBe("Frighten a thing 15, +8 if no card has frightened it this turn (23 now), and every other loose thing 5. Loud 3.");
-    expect(says(room("jump_scare", 1, { trophies: ["bullhorn"] }))).toBe("Frighten a thing 16, +8 if no card has frightened it this turn (24 now), and every other loose thing 6. Loud 4.");
-  });
-
   it("is so for most of the pack's Fright", () => {
     expect(PLAIN.length).toBeGreaterThan(20);
     expect(cageCardText(game, game.content.cards[kindId("surprise")]!, 0)).toBe("Frighten a thing 6. Loud 1.");

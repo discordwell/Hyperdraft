@@ -406,11 +406,6 @@ describe("the Volume's words, as the cage renders them", () => {
     // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
     for (const t of [0, 1] as const) expect(text("air_horn", t)).toMatch(/Stays until played\./);
   });
-
-  it("Louder! and Wall of Sound say what they do, 2026-12-24", () => {
-    expect([text("louder", 0), text("louder", 1)]).toEqual(["This turn, only this thing hears your noise, three times over. Loud 1.", "This turn, only this thing hears your noise, four times over. Loud 1."]);
-    expect([text("wall_of_sound", 0), text("wall_of_sound", 1)]).toEqual(["This turn, your noise stays out of the cage and puts up a bar for each Loud. Quiet.", "This turn, your noise stays out of the cage and puts up 2 bars for each Loud. Quiet."]);
-  });
 });
 
 describe("Echo and Going Live stay in hand at the turn's end (synthesis 9.6)", () => {

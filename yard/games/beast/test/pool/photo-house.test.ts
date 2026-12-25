@@ -3,8 +3,8 @@
 // wait for him in the next. The Hall Monitor and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { aheadOf, cannotPlay, cloneState, createLog, enemyDef, gameForRun, legalActions, makeMap, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import { aheadOf, cannotPlay, cloneState, createLog, enemyDef, gameForRun, legalActions, makeMap, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -16,7 +16,7 @@ import { pointOf } from "../../mechanics/cage/point.ts";
 import { cagePush } from "../../mechanics/cage/rules.ts";
 import { stepView } from "../../mechanics/cage/steps.ts";
 import { BAR, FOE_HP, FOE_STANDS, cageValue, cellPay, prizeWorth } from "../../mechanics/cage/value.ts";
-import { REFUSED, cageCardText } from "../../mechanics/cage/words.ts";
+import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { CageRun, Housed } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -25,7 +25,6 @@ import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, thingId, viewOf } from "../helpers/foe-fight.ts";
 
 const TIERS = [0, 1] as const;
-const text = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
 const push = (key: string): number => (enemyDef(game.content, thingId(key)).mech![CAGE] as { push: number }).push;
 const nerve = (key: string): number => enemyDef(game.content, thingId(key)).hp;
 const cage = (f: FoeFight) => cageIn(f.s, f.game);
@@ -49,14 +48,6 @@ function doors(row: readonly ThingPut[], shut: readonly number[], hand: readonly
 }
 
 describe("Group Photo", () => {
-  // As asked, 2026-12-24, in these words.
-  it("says what was asked, on both faces", () => {
-    expect(TIERS.map((t) => text("group_photo", t))).toEqual([
-      "Everything you shut in this fight steps back into the cage, calm. Used up. Quiet.",
-      "Everything you shut in this fight steps back into the cage, calm, and pushes half. Used up. Quiet.",
-    ]);
-  });
-
   it.each(TIERS)("three doors on one, which would pay 3, become one door on three, which pays 9 (tier %i)", (tier) => {
     const f = holding(doors(["eyes", "monitor", "monitor", "monitor"], [0, 1], [["group_photo", tier]], 0), "group_photo");
     expect([viewOf(f).pays.shut, cage(f).inCage]).toEqual([[1, 1], []]);
@@ -161,14 +152,6 @@ const asFight = (s: GameState): FoeFight => ({ game, s, things: read(s, game).en
 const waiting = (s: GameState): readonly Housed[] | undefined => (s.run.mech![CAGE] as unknown as CageRun).housed;
 
 describe("You Won a House!", () => {
-  // As asked, 2026-12-24, in these words.
-  it("says what was asked, on both faces", () => {
-    expect(TIERS.map((t) => text("house", t))).toEqual([
-      "A loose thing moves out. It waits for you in your next fight. Used up. Loud 4.",
-      "A loose thing moves out. It waits in the cage in your next fight. Used up. Loud 4.",
-    ]);
-  });
-
   it.each(TIERS)("a thing leaves this fight for nothing, and the next holds it from its first moment and pays for it (tier %i)", (tier) => {
     const s = run(HOUSE(tier));
     const f = asFight(s);

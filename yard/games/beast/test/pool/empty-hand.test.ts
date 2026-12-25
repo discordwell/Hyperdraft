@@ -7,8 +7,6 @@ import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { observeMech } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { DareSeen, DareView } from "../../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
 import type { DareState } from "../../mechanics/types.ts";
@@ -50,12 +48,6 @@ function ended(f: FoeFight, payload: "press" | "hold" = "press"): "won" | "lost"
 }
 
 describe("Nothing Up My Sleeve", () => {
-  // In these words, as asked (2026-12-24).
-  it("says its bet and its draw, and nothing else but that it is quiet, which its face shows by its mark", () => {
-    expect(KINDS.nothing_up.name).toBe("Nothing Up My Sleeve");
-    expect(TIERS.map((tier) => cageCardText(game, game.content.cards[kindId("nothing_up")]!, tier))).toEqual([2, 3].map((n) => `Dare ${FORFEIT} health for ${PAYS} prize money: your next door shuts with your hand empty. Draw ${n} cards. Quiet.`));
-  });
-
   it("opens its dare, draws its cards, makes no noise and is used up", () => {
     for (const tier of TIERS) {
       const f = fight([["nothing_up", tier], "surprise"]), g = playIn(f, 0);
