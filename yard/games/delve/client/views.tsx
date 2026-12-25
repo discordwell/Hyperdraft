@@ -61,7 +61,7 @@ import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
+import { BELT, LIP, STONE, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { kitDoes, metalInk, metalName } from "./bar.tsx";
 import { Frame } from "./frame/frame.tsx";
@@ -1108,9 +1108,9 @@ function KeepBlock(props: { readonly quiet: CSSProperties; readonly no: string }
 }
 
 /** The letters of the ways on, in px, and smaller where a window is too narrow for a row of them. */
-const WAYS_PX = { desk: [20, 18, 16, 14], phone: [14, 13, 12], dealt: [12] } as const;
+const WAYS_PX = { desk: [20, 18, 16, 14, 12], phone: [14, 13, 12, 11, 10], dealt: [12, 11, 10] } as const;
 /** The two lines that say there is no room for a run stand over the ways on, which go down for them; on a phone where the page's words did, which come back with the run kept: in the sky, or at the slab's top. */
-const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 10px; right: 10px; top: 10px;" } as const;
+const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 44px; right: 44px; top: 10px;" } as const;
 const NO_ROOM_CSS = {
   desk: `[data-ending]:not([data-low], [data-ending="credits"]) [data-region="ways"]:has([data-region="keep-refused"]) { top: 11px; }`,
   phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > :is(h1, p) { visibility: hidden; }`,
@@ -1174,7 +1174,7 @@ function Ending(props: Props) {
       {words}
     </h1>
   );
-  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
+  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? (offer ? "4px 10px" : 10) : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? (offer ? 4 : 8) : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
   // The run is over, so nobody's health stands on its last pages.
   if (won && m.credits === true)
     return (
@@ -1232,7 +1232,7 @@ function Ending(props: Props) {
         <div {...ending} data-low="" style={slab}>
           {words}
           {/* The way on without a wager comes first to the keys, and stands under them to the eye. */}
-          <div style={{ order: 1, alignSelf: "stretch" }}>{phone && won ? ways(credits, NO_ROOM.slab, "static") : ways(credits, NO_ROOM.over)}</div>
+          <div style={{ order: 1, alignSelf: "stretch" }}>{phone && (won || fresh !== null) ? ways(credits, NO_ROOM.slab, "static") : ways(credits, NO_ROOM.over)}</div>
           {deals({ alignSelf: "stretch" })}
         </div>
       </Page>
@@ -1248,8 +1248,8 @@ function Ending(props: Props) {
           <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: sky, display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
-        <div style={{ position: "absolute", left: 8, right: 8 + WALL[form], bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits, phone ? inSky : NO_ROOM.over)}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: 8, right: phone ? STONE.phone.w : 8 + WALL.desk, bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits, phone ? inSky : NO_ROOM.over)}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, minHeight: DEALS_H[form] })}
       </div>
     </Page>
   );
