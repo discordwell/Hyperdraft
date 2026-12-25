@@ -16,7 +16,7 @@ import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { ActNo, FightKey, FoeKey } from "../content/keys.ts";
 import type { FightKind } from "../content/fights/rows.ts";
-import { fight } from "../content/keys.ts";
+import { FIGHTS, fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
 import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
@@ -139,12 +139,14 @@ export function fightParts(id: string): OwnPart[] {
     const name = FOES[k].name;
     return `${n > 1 ? `Each ${name}` : name} ${STANDS[FOES[k].data.at]}.`;
   });
+  const more = (FIGHTS[id as FightKey].onHard ?? []).map((x) => `On Hard ${one(FOES[x.foe].name)} ${STANDS[FOES[x.foe].data.at]} too.`);
   return [
     {
       title: "On the line",
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
+        ...more,
         ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes home."] : []),
       ],
     },
