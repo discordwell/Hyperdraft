@@ -537,8 +537,8 @@ export function hit(es: EncSim, { foe, amount, attack, source }: FoeHit): void {
   if (amount >= HARD_HIT && has(es.run, "glove") && e !== null && e.hp > 0 && yourDoing(source)) changeStacks(es, { unit: "enemy", uid: foe }, "shaken", 2);
   if (n > 0 && e !== null && e.hp > 0 && yourDoing(source)) changeStacks(es, { unit: "enemy", uid: foe }, "bleeding", n);
 }
-/** An attack does more on the dry turn, with Crunch Time in play, and twice as much with Scale Up. */
-export const harder = (es: EncSim, amount: number, attack: boolean): number => (attack ? Math.floor((amount * (100 + (isDry(es) ? sum(inForce(es, "crunch")) : 0))) / 100) * 2 ** inForce(es, "scale").length : amount);
+/** An attack does more on the dry turn, with Crunch Time in play, and half as much again with Scale Up. */
+export const harder = (es: EncSim, amount: number, attack: boolean): number => (attack ? Math.floor(((amount * (100 + (isDry(es) ? sum(inForce(es, "crunch")) : 0))) / 100) * 1.5 ** inForce(es, "scale").length) : amount);
 /** The one hit Force Push waits for, on each foe it meets. */
 const pushes = (es: EncSim, foe: EnemyUid, amount: number, attack: boolean): number => (attack && !its(es).pushed.includes(foe) ? amount * its(es).push : amount);
 /** The duck looks at every foe, also at one that comes in later: half as much again, once, whatever else opens it up. */
