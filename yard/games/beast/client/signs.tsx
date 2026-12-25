@@ -1185,7 +1185,7 @@ export function BlankSheet(props: { readonly n: number; readonly who: string; re
 }
 
 /**
- * What a card costs him if it is left in his hand (SCP-7416): a red slip under the card's foot, clear of its words, and
+ * What a card costs him if it is left in his hand (SCP-7416): a red slip under the card's foot, clear of its words (on its picture, for what it `brings`), and
  * a card played takes its slip along; at 0 it is pale (`clerksIn`). `was`: it hits him for it now, and the stamp
  * `comes` down on the middle of the card, or `lies` there with motion off. `beside`: a blank sheet hangs there too (`BlankSheet`).
  */
@@ -1197,11 +1197,14 @@ export function CutStamp(props: { readonly n: number; readonly who?: string; rea
   const small = props.spine || props.w < 110;
   const { w, h, px, top, turn } = small
     ? { w: Math.min(44, props.w - 4), h: 28, px: 17, top: props.h * 0.3 - 14, turn: -11 }
+    // What the card itself brings down stands on its picture, whole and clear of its words: under the foot the page's edge cut it (2026-12-25).
+    : props.brings !== undefined
+      ? { w: 84, h: 40, px: 27, top: props.h * 0.18, turn: -6 }
     : was === undefined
       ? { w: 72, h: 34, px: 22, top: props.h - 11, turn: -3 }
       : { w: 92, h: 50, px: 32, top: props.h * 0.39 - 25, turn: -11 };
   return (
-    <span {...(was === undefined ? { ...tip, [props.brings !== undefined ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2 - (props.beside === true && was === undefined ? ASIDE : 0), top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, ...(was === undefined ? {} : { pointerEvents: "none" }), ...moves }}>
+    <span {...(was === undefined ? { ...tip, [props.brings !== undefined ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : props.brings !== undefined ? 10 : (props.w - w) / 2 - (props.beside === true && was === undefined ? ASIDE : 0), top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, ...(was === undefined ? {} : { pointerEvents: "none" }), ...moves }}>
       {was === "comes" && <style>{STAMPED}</style>}
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${slip}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />

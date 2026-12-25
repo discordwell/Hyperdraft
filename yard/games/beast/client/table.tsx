@@ -40,7 +40,7 @@ import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
-import { steppedNow, watches } from "./its-eye.ts";
+import { neared, watches } from "./its-eye.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
@@ -157,14 +157,15 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
 
 /**
  * How the Grey Man has the lamps of the block (his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
- * is what he does next and he is loose to do it, all of that turn; `out`, it is on. `snaps`: they blink for SCP-173, which
- * moves only in the dark (2026-12-25). Null: they are as they were.
+ * is what he does next and he is loose to do it, all of that turn; `out`, it is on. `snaps`, `blinks`: they blink for SCP-173, which
+ * moves only in the dark, to him and back, or into the cage (2026-12-25). Null: they are as they were.
  */
-export type HisLamps = "lays" | "sunk" | "out" | "snaps";
+export type HisLamps = "lays" | "sunk" | "out" | "snaps" | "blinks";
 export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
   if (m.told?.wipes === true) return "out";
   if (m.told?.lays === true) return "lays";
   if (m.told?.snaps === true) return "snaps";
+  if (m.told?.ran.some((uid) => lineNow(m, uid)?.foe?.lets !== undefined) === true) return "blinks";
   const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
   if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
   const uid = him.uid as unknown as number;
@@ -177,7 +178,7 @@ export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): His
  */
 export const overCage = (lamps: HisLamps | null): { readonly striker: number; readonly dark: number } => {
   const stays = lamps === "sunk" || lamps === "out";
-  return { striker: stays ? 1 : 4, dark: lamps === "lays" || lamps === "snaps" ? 4 : 1 };
+  return { striker: stays ? 1 : 4, dark: lamps === "lays" || lamps === "snaps" || lamps === "blinks" ? 4 : 1 };
 };
 /** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go (as asked, 2026-12-23). */
 export const signGoes = (m: Pick<Model, "obs" | "shown" | "view" | "told">, figure: FigureId): Readonly<Record<string, string>> => (hisLamps(m) === "out" ? {} : { [ATTR.stepsWith]: figure });
@@ -1090,8 +1091,15 @@ function comesNearer(m: Model, l: FightLayout): FightLayout {
   let to = l;
   for (const t of l.things) {
     const x = lineOf(cage, t.uid), steps = t.stand !== "loose" ? null : blowOn(x, m.told) === "over" ? FAR : stepsOf(x);
+    const home = to.stands.get(t.figure)!, near = t.stand === "loose" ? neared(x, m.told) * home.height : 0;
+    // SCP-173's sign goes with it; what it stands on is the scene's (`nearer`).
+    if (near > 0) {
+      to = { ...to, stands: new Map(to.stands).set(t.figure, { ...home, intent: { ...home.intent, x: home.intent.x - near } }) };
+      const sign = onPhone(to) ? to.phone.intents.get(t.uid) : undefined;
+      if (sign !== undefined && onPhone(to)) to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...sign, x: Math.round(sign.x - near) }) } } as FightLayout;
+    }
     if (steps === null) continue;
-    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, room);
+    const s = stoodAt(steps, home, hero, room);
     to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
     if (!onPhone(to)) continue;
     const at = to.phone.intents.get(t.uid)!;
@@ -1357,7 +1365,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, (now(uid)?.foe?.steps ?? 0) + steppedNow(m.told, uid)) * STEP) * height;
+    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : neared(now(uid), m.told)) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
     // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
@@ -1478,8 +1486,6 @@ function asleepInside(stored: NonNullable<CageView["stored"]>, cage: { readonly 
   return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.42, y: ground - tall * 0.04 }, height: stored.who.length === 0 ? cage.w * 0.2 : tall * 0.17 }];
 }
 
-/** How far a thing that comes nearer goes with each step, in its own heights. */
-const STEP = 0.15;
 
 /** How much smaller a figure stands for each share of the stage's height its feet are lifted toward the back. */
 const BACK_SHRINK = 2.5;

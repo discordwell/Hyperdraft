@@ -32,5 +32,8 @@ export const staysFor = (cage: { readonly things: readonly CageThing[] } | null,
 
 /** Whether it is moving, or has just moved: its sign is gone until the page has settled. */
 export const snapsNow = (x: Pick<CageThing, "uid" | "foe" | "inCage"> | null, told: CageTold | null | undefined): boolean => x !== null && countOf(x) !== null && told?.snaps === true;
-/** The step it has just come nearer, told and in the dark, which no view holds yet. */
-export const steppedNow = (told: CageTold | null | undefined, uid: number): number => Number(told?.snaps === true && told.blowOver === true && told.struck?.includes(thingFigure(uid)) === true);
+/** How far a thing that comes nearer goes with each step, in its own heights, and how many of them the room has. */
+const STEP = 0.15, STEPS = 3;
+/** How much nearer to him it stands than its place in the row, in its own heights: a step for each time it has moved, the one it has just made too, which no view holds until the page has settled. */
+export const neared = (x: Pick<CageThing, "uid" | "foe"> | null, told: CageTold | null | undefined): number =>
+  x === null ? 0 : STEP * Math.min(STEPS, (x.foe?.steps ?? 0) + Number(told?.snaps === true && told.blowOver === true && told.struck?.includes(thingFigure(x.uid)) === true));

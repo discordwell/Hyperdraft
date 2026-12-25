@@ -47,7 +47,7 @@ import { RISEN } from "../content/act3/index.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { staysIn } from "../mechanics/cage/foes/index.ts";
+import { keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
@@ -999,6 +999,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const before = earlier(cue);
     const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
+    // SCP-173 is in there after a blink of the lamps (his-lights.tsx), and only its scrape is heard.
+    if (at.level !== "off" && keyOf(standing(foe, at)?.def?.id ?? "") === "scp_173") return [...chase, { beat: "sound", sound: "comes.stone", instead: true }, ...stampOn(thingFigure(foe), panicked ? "runs" : "into", at)];
     // One that pops as it breaks does it here, scream and all, and is off with what is left of it. Regression (filmed, 2026-12-24): the scream was heard 0.9 s
     // after the scare, over a whole animal that was already on its way.
     if (at.level !== "off" && popsNext(foe, cue)) return [...chase, { beat: "pose", who: thingFigure(foe), pose: "pops", as: "hit", ms: FLEES_MS }, { beat: "sound", sound: "fry.scream" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "into", at)];
