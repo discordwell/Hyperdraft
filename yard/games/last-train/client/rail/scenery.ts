@@ -354,7 +354,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (b.beat === "attack") {
       striker = b.who;
       bearing.strikes(b.who, t);
-      atRest.minds(b.who, t, Number.POSITIVE_INFINITY);
+      atRest.strikes(b.who, b.hits);
       const f = scene?.figures.find((x) => x.id === b.who);
       const at = b.at[0];
       if (f !== undefined && at !== undefined && gear.strideOf(f.art)?.throw !== undefined) ropes.throw(b.who, t, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
@@ -367,6 +367,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.shown(t);
       const f = scene?.figures.find((x) => x.id === b.who);
       const n = place(b.who);
+      if (striker !== null) atRest.lands(striker);
       if (b.who === FIG.hero) {
         const { push, pitch, hold } = LURCH[sizeOf(b.amount)];
         const [from, engine] = [striker === null ? null : figure(striker), figure(FIG.engine)];
@@ -379,7 +380,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
       else if (f !== undefined && n === null) {
-        atRest.struck(b.who, t);
+        atRest.minds(b.who, t);
         const slips = bearing.struck(b, f, t, { above: flies.fromAbove(b.who, t), pace: dur / beatTimings.hit(b, AT_NORMAL).dur, strides: gear.strideOf(f.art) !== null });
         const g = going;
         if (slips !== null && g !== null) throwsUp(marks, slips, f, stoodOn(f, g), k);
@@ -1002,9 +1003,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         return "away";
       }
       if (figure !== undefined && man !== undefined) ride.aboard(figure, man);
+      if (stands !== undefined && !aboard) atRest.drawn(who, at.pose, lift / stands.h);
       // Its legs go by its own steps, and its wheels by what of the rail it has run itself.
       const steps = bearing.stepsOf(who), behind = gaitOf(at.art) === "wheels" ? bearing.behind(who) : 0;
-      const whole = !aboard && gear.dress(who, at, on.gear, steps === 0 && behind === 0 ? going : { ...going, stride: going.stride + steps, way: going.way - behind / going.scale }, turnsAbout(art, at.art, at.pose, figure?.faces) !== atRest.about(who), man, ropes.loop(who, stage), bearing.trips(who, stage));
+      const whole = !aboard && gear.dress(who, at, on.gear, steps === 0 && behind === 0 ? going : { ...going, stride: going.stride + steps, way: going.way - behind / going.scale }, turnsAbout(art, at.art, at.pose, figure?.faces) !== (at.pose === "idle" && atRest.about(who)), man, ropes.loop(who, stage), bearing.trips(who, stage));
       const row = whole ? gear.strideOf(at.art) : null;
       if (row !== null) ropes.draw(who, stage, on.gear, at.pose, row);
       if (lashes(at.art)) lash.draw(who, stage, layer, at, turnsAbout(art, at.art, at.pose, figure?.faces));
