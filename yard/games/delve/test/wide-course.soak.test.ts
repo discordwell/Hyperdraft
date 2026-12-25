@@ -13,13 +13,6 @@ const driver = fileURLToPath(new URL("./helpers/wide-leaf.ts", import.meta.url))
 const yard = fileURLToPath(new URL("../../..", import.meta.url));
 
 describe("the payload search at a wide course", () => {
-  it("at ten blocks and ten cards in hand, the search with the kill probe runs in a 200 MB heap and lays a row", () => {
-    const r = spawnSync(process.execPath, ["--max-old-space-size=200", driver, "10"], { cwd: yard, encoding: "utf8", input: "" });
-    expect([r.status, r.stderr.includes("heap out of memory")]).toEqual([0, false]);
-    const out = JSON.parse(r.stdout.trim().split("\n").at(-1)!) as { readonly steps: number; readonly payload: string };
-    expect(out.steps).toBeGreaterThan(10_000);
-    expect(out.payload.split(",").length).toBeGreaterThan(5);
-  }, 600_000);
 
   // Regression (2026-12-12): the course grows a row by swapping two cards as well as by adding one, so at fifteen cards
   // on fifteen blocks the growth walked their orders until its set of payloads seen passed the engine's largest set

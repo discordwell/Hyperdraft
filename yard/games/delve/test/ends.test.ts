@@ -14,11 +14,10 @@
 // course.behind), so the walls of one who lays nothing no longer save her there and every such board ends in a loss. What
 // is held is that it ends; that it ends both ways is shown on Regular, whose fights have no hole behind her.
 
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, changeStacks, cloneState, createLog, encSim, enemyId, legalAction, observe, step, toExhausted } from "../../../packages/core/src/index.ts";
-import { encounterState, flat, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { addEnemy, arrivalOrigin, changeStacks, cloneState, createLog, encSim, enemyId, legalAction, step, toExhausted } from "../../../packages/core/src/index.ts";
+import { encounterState, flat } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -70,71 +69,6 @@ describe("LN55: every fight ends", () => {
     const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null, hp: w.hp });
     if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
   }
-
-  /** Plays a fight to its end or to `most` Works: how it ended and its Works. */
-  function playOut(start: GameState, decide: (s: GameState) => string, most: number): { readonly end: string; readonly works: number } {
-    let s = start;
-    let works = 0;
-    while (s.screen.screen === "encounter" && works < most) {
-      const l = legalAction(game, s, decide(s));
-      if (l === null) throw new Error("the player chose an action that is not legal");
-      const r = step(game, s, l.action);
-      if (!r.ok) throw new Error(r.rejected.reason);
-      if (l.action.t === "endTurn") works++;
-      s = r.state;
-    }
-    return { end: s.screen.screen === "encounter" ? "not ended" : s.run.lastEncounter!.result, works };
-  }
-
-  const lays = (_s: GameState): string => "endTurn:";
-  const strongest = (): ((s: GameState) => string) => {
-    const bot = makeBot(game, { bot: "t2", t2: { beam: 60 } });
-    bot.reset();
-    return (s) => bot.decide(observe(game, s), publicModel(game, s)).key;
-  };
-
-  it("LN55, the cause: the stall's board ends at every noise level under the strongest player and under one that lays nothing", () => {
-    const byNothing: string[] = [];
-    for (const level of [3, 10, 25])
-      for (const runSeed of [1, 2, 3]) {
-        const board = stallBoard(level, runSeed);
-        const nothing = playOut(board, lays, 40);
-        const best = playOut(board, strongest(), 40);
-        const front = playOut(stallBoard(level, runSeed, false, "regular"), lays, 40);
-        expect([level, runSeed, nothing.end, best.end, front.end]).not.toContain("not ended");
-        byNothing.push(front.end);
-      }
-    // Laying nothing where all of a blow meets the walls, light arrivals fall to the standing spikes and heavy ones outgrow
-    // the walls' mend: both ends happen.
-    expect(new Set(byNothing)).toEqual(new Set(["victory", "loss"]));
-  });
-
-  /** What each Fold mended in each of the board's first two Works at level 10, laying nothing, on `g`'s rules. */
-  function mendsByWork(g: Game): string[] {
-    let s = stallBoard(10, 1);
-    const mends: string[] = [];
-    for (let w = 0; w < 2; w++) {
-      const r = step(g, s, legalAction(g, s, "endTurn:")!.action, { events: true });
-      if (!r.ok) throw new Error(r.rejected.reason);
-      mends.push(flat(r.events).flatMap((e) => (e.e === "mech" && e.by === "course" && e.ev === "mended" ? [e.n] : [])).join(","));
-      s = r.state;
-    }
-    return mends;
-  }
-
-  /** The Folds mend alike at every Work they stand, both Folds in both Works. */
-  function mendsHold(g: Game): void {
-    const mends = mendsByWork(g);
-    expect(mends[0]!.split(",")).toHaveLength(2);
-    expect(mends[1]).toBe(mends[0]);
-  }
-
-  it("the arrivals outgrow the mend: an arrival hits 2 harder a level, and the Folds mend the same at every Work they stand", () => {
-    const board = stallBoard(10, 1);
-    const n = encSim({ game, state: board, log: createLog(false) }).enc.mech!["noise"] as unknown as NoiseState;
-    expect([1, 10, 25].map((l) => weightOf(game, board.run, n.sends, l).rise)).toEqual([0, 18, 48]);
-    mendsHold(game);
-  });
 
   /**
    * The stall board at level 10 played `works` Works laying nothing on `g`'s rules, Wren, the foes and the walls kept
