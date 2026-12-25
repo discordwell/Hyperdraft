@@ -22,13 +22,17 @@ const TAG_MOST = 0.55;
 const WORDS = [20, 19, 18, 17, 16, 15, 14, 13, 12] as const;
 
 /**
- * `textPx`: a size as the player has the words. A name has a line of its own. Regression (seen on a phone, 2026-12-24): with
+ * `textPx`: a size as the player has the words; the name follows it as far as its words lose nothing by that. A name has a line of its own. Regression (seen on a phone, 2026-12-24): with
  * TAKE beside it, "Confetti Cannon" broke in two.
  */
-export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm, textPx: (px: number) => number = (px) => px): InLocker {
+export function inLocker(t: Tagged, size: Size, form: LockerForm, textPx: (px: number) => number = (px) => px): InLocker {
+  const most = NAME_MOST[form], normal = laid(t, size, form, textPx, most), larger = laid(t, size, form, textPx, textPx(most));
+  return larger.words < normal.words ? normal : larger;
+}
+function laid(t: Tagged, { w, h }: Size, form: LockerForm, textPx: (px: number) => number, most: number): InLocker {
   const pad = PAD[form];
   const across = w - 2 * pad;
-  const { px: name, track } = nameIn(t.name, across, nameSize(across, NAME_MOST[form]));
+  const { px: name, track } = nameIn(t.name, across, nameSize(across, most));
   const tall = (px: number): number => lineH(name) + wrap(t.text, px, across).lines * lineH(px) + TAKE_H[form] + 4 * pad;
   const sizes = form === "desk" ? WORDS : [12];
   const words = [...sizes.map(textPx), ...sizes].find((px) => tall(px) <= h * TAG_MOST) ?? 12;

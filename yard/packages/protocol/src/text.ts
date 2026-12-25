@@ -484,7 +484,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     }
     else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
-    else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? (w.exhaust === undefined ? "Exhaust" : useUpVerb(w))}.`);
+    else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.what ?? p.own?.pick ?? (w.exhaust === undefined ? "Exhaust" : useUpVerb(w))}.`);
   }
   return lines;
 }

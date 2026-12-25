@@ -1655,6 +1655,8 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
+  /** With `one`, for a player who has the text larger: the size of a name that its row is as high as. A larger name stands over the row, above and below, so it takes nothing from the picture. */
+  readonly row?: number | undefined;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -1684,11 +1686,13 @@ export type CardSlots = {
    * text. The shell makes the words larger by that where the picture gives them the room, but on a face whose one size the
    * game says (`FaceReads.one`): there it is for the game to say a larger one.
    */
-  readonly reads?: (face: CardFace, w: number, h: number, larger: number) => FaceReads | null;
+  readonly reads?: (face: CardFace, w: number, h: number, larger: number, at?: SlotAt) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
@@ -2365,11 +2369,6 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * nor waits. Every game has it; `false`: all is made and drawn from the first press on.
    */
   readonly early?: boolean;
-  /**
-   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
-   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five.
-   */
-  readonly loopsKept?: number;
   /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a

@@ -390,7 +390,7 @@ export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
  * A game's strategy file, from its yard/ folder: in its `players/` folder, which the gameplay lane writes (run/lanes.ts),
  * so the getting-good stage that writes it can end with it. It was `games/<game>/strategy.json`, outside every lane.
  */
-export const strategyPath = (yard: string, game: string): string => join(yard, "games", game, "players", "strategy.json");
+const strategyPath = (yard: string, game: string): string => join(yard, "games", game, "players", "strategy.json");
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({

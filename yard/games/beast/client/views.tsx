@@ -44,7 +44,7 @@ import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS, HandedContract, useContractH } from "./deals.tsx";
-import { Card } from "./pictured.tsx";
+import { Card, Together } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -447,21 +447,15 @@ export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.c
 
 /** Cards laid in rows of a fixed count, each the control `k` gives it. */
 function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly still?: boolean }) {
-  const { w, h, perRow } = props.size;
-  if (props.still === true)
-    return (
-      <div className="row" data-zone={props.zone} data-glide="" style={{ gap: STILL.gap, flex: "none" }}>
+  const { w, h, perRow } = props.size, { still } = props;
+  return (
+    <Together cards={props.cards.map((c) => offeredFace(c.card, c.uid, props.o))}>
+      <div className="row" data-zone={props.zone} data-glide="" style={still === true ? { gap: STILL.gap, flex: "none" } : { justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
         {props.cards.map((c) => (
-          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} still />
+          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} {...(still === true ? { still } : {})} />
         ))}
       </div>
-    );
-  return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
-      {props.cards.map((c) => (
-        <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} />
-      ))}
-    </div>
+    </Together>
   );
 }
 
@@ -814,12 +808,15 @@ export function paidTitle(p: Paid): string {
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
-  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
+  const fullest = [...p.cells].sort((a, b) => paidIn(b) - paidIn(a) || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${paidIn(fullest)} pays ${fullest.pays}`;
+  const unpaid = p.cells.some((c) => paidIn(c) < c.heads) ? " Whoever came for the pizza is not counted." : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of]} pays ${t.n} more.` : ` A ${TIER_SAID[t.of]} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${each}.${tier}`;
+  return `A cell pays the square of how many are in it${each}.${unpaid}${tier}`;
 }
+/** How many in a cell are paid for: all, but for those a card of his let in (FREE PIZZA!, 2026-12-24). */
+export const paidIn = (c: Paid["cells"][number]): number => c.paid ?? c.heads;
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
 const PAID_ALL = 36;
@@ -849,8 +846,8 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
           <Glyph name="shut" size={22} />
           <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
+            {paidIn(c)}×{paidIn(c)}
+            {c.pays > paidIn(c) ** 2 ? "×2" : ""}
           </span>
         </span>
       ))}
@@ -1172,21 +1169,23 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   return (
     // The machine stands in the dark behind it, in the page's own window.
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
-      <TakeOut
-        cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: "" }}
-        price={<Price n={parts.removal ?? 0} />}
-        zone="remove"
-        top={props.top}
-        onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-        onTaken={(uid) => {
-          const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
-          props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
-        }}
-        holds
-        list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
-        draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
-      />
+      <Together cards={cards.map((c) => c.face)}>
+        <TakeOut
+          cards={cards}
+          words={{ ...TAKE_OUT_WORDS, gone: "" }}
+          price={<Price n={parts.removal ?? 0} />}
+          zone="remove"
+          top={props.top}
+          onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+          onTaken={(uid) => {
+            const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+            props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} among={[face]} w={w} h={h} zone="chute" /> } });
+          }}
+          holds
+          list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+          draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} among={[face]} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
+        />
+      </Together>
     </div>
   );
 }

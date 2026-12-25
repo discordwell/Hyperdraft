@@ -7,7 +7,7 @@ import { keepBox } from "../src/app/box.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, isNew, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn-world.ts";
 import type { Lacks } from "../src/app/whole.ts";
-import { LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
+import { BARE, LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
 import { forgetComing, hasLanded } from "../src/art/coming.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
@@ -20,6 +20,7 @@ import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
 import { boxAt, testStore } from "./helpers.ts";
+import { wayByScript } from "../src/ui/press-fill.ts";
 
 const page = (name: string) => ({ page: name, over: null });
 const over = (name: string, what: string) => ({ page: name, over: what });
@@ -71,7 +72,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   /** What on the page was asked to move and has not begun. */
   const moves: Animation[] = [];
-  const atOnce = installTurns(store, clock, opts.none === true ? null : world, (on, done) => (marks.push(on), (far = done ?? null)), { now: () => line.at, next: (f) => void line.next.push(f), takes: (kb) => kb * 10, slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
+  const atOnce = installTurns(store, clock, opts.none === true ? null : world, { waits: (on, done) => (marks.push(on), (far = done ?? null)), pictured: () => () => {}, goes: () => {}, ends: () => {} }, { now: () => line.at, next: (f) => void line.next.push(f), takes: (kb) => kb * 10, slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -390,6 +391,30 @@ describe("a page whose pictures are still on their way", () => {
     ].map((x) => told(x as never))).toEqual([false, false, false, false]);
   });
 
+  // Regression (the shell's lead on a slow line, 2026-12-25): UNDO out of a shop stood for five seconds for the map's pictures and took no press.
+  it("is not waited for on a step back, nor what the game says that page needs, but for what it cannot be drawn without", async () => {
+    const drawn = owed(), part = later(() => drawn.promise, []);
+    let needs: Promise<void> | null = null;
+    const views = { ...tiny.views, part, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
+    const t = turning({ views, needs: () => needs }, { slow: true });
+    t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture" }));
+    t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
+    await t.picture();
+    await t.gone();
+    t.store.settleNow();
+    needs = owed().promise;
+    t.line.lacks = { files: ["assets/foe.webp"], made: true };
+    t.store.undo();
+    expect([t.on(), t.store.waits, t.begun.length]).toEqual(["run", true, 1]);
+    drawn.keep();
+    await settled();
+    expect([t.store.waits, t.begun.length]).toEqual([false, 2]);
+    await t.change();
+    expect([t.on(), t.begun[1]!.whole(), t.store.waits]).toEqual(["reward", null, false]);
+    t.line.lacks = { files: ["assets/foe.webp", BARE], made: true };
+    expect(t.begun[1]!.whole()).not.toBeNull();
+  });
+
   it("that comes by a cut waits all the same on a slow line, and is cut to at once on any other", async () => {
     for (const [slow, game, motion] of [[true, { turn: () => null }, "full"], [true, {}, "off"], [false, { turn: () => null }, "full"], [false, {}, "off"]] as const) {
       const t = turning(game, { slow });
@@ -411,7 +436,7 @@ describe("the page that stood before the script", () => {
   /** That page, and what it is told. */
   function stood() {
     const told: (string | number)[] = [], its = {}, page = { contains: (el: unknown) => el === its } as unknown as HTMLElement;
-    return { told, its, over: { page, lacks: (things: number) => void told.push(things), whole: () => void told.push("whole"), off: (ms = 0) => void told.push(ms === 0 ? "off" : `fades ${ms}`) } };
+    return { told, its, over: { page, lacks: (things: ReadonlyMap<string, number>) => void told.push(things.size), whole: () => void told.push("whole"), off: (ms = 0) => void told.push(ms === 0 ? "off" : `fades ${ms}`) } };
   }
   /** Something that moves on a page, asked for and not begun. */
   const move = (target: unknown) => {
@@ -431,7 +456,7 @@ describe("the page that stood before the script", () => {
     // It is drawn at once, under the other, and the browser takes no picture yet.
     expect([t.store.turning, t.store.waits, t.begun.length, tells, t.clock.stands]).toEqual(["comes", true, 0, ["title"], 1]);
     await t.pass(200);
-    expect([t.store.waits, t.begun.length, new Set(told)]).toEqual([true, 0, new Set([1])]);
+    expect([t.store.waits, t.begun.length, new Set(told)]).toEqual([true, 0, new Set([0])]);
     // The run begins, once the page knows that it is the newest build.
     t.line.lacks = { files: ["assets/road.webp", "assets/sky.webp"], made: false };
     t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false });
@@ -447,6 +472,34 @@ describe("the page that stood before the script", () => {
     expect([told.at(-1), t.dressed.at(-1), t.clock.stands]).toEqual(["off", `title > ${page} ${TURN_MS.page}`, 0]);
     await t.gone();
     expect([t.store.turning, t.clock.stands]).toEqual([null, 0]);
+  });
+
+  // Regression (the owner's line, 2026-12-25): his button was full 6 to 10 s before a fight he went on with, for what is asked
+  // for after the script went by time; and before a run whose stage was still on its way.
+  it("fills his button by what is still to come, the fight's stage and its pictures too, which no time alone brings nearer", async () => {
+    const t = turning({}, { alone: true, slow: true }), { over } = stood(), way = wayByScript(() => t.line.at, (kb) => kb * 10);
+    let comes = (_: unknown): void => {};
+    t.store.stagePart = later(() => new Promise((on) => (comes = on)));
+    way.files(() => 1);
+    t.atOnce.first(() => {
+      t.store.page.subscribe(() => {});
+      t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false }));
+    }, { ...over, lacks: way.lacks });
+    /** How far it is after so long that time alone could bring it no further. */
+    const far = async (): Promise<number> => (await t.pass(60_000), way.done());
+    const all = [await far()];
+    comes({});
+    await settled();
+    for (const files of [["assets/road.webp", "assets/sky.webp"], ["assets/sky.webp"]]) {
+      t.line.lacks = { files, made: true };
+      await t.pass(16);
+      all.push(way.done());
+    }
+    const [stage, pictures, last] = all as [number, number, number];
+    // Before his stage is here it is not nearly full, though that is all he is known to wait for.
+    expect([stage < 0.8, stage < pictures, pictures < last, last < 1], all.join(" ")).toEqual([true, true, true, true]);
+    // That stage took longer than a page is waited for: its pictures could not be asked for sooner, and have their own time.
+    expect(t.store.waits).toBe(true);
   });
 
   // Regression (the makers of one game, 2026-12-24): it holds its button down itself, and began the run a picture later.
@@ -711,10 +764,10 @@ describe("a fight whose stage is on its way", () => {
     t.begins();
     expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", true, 0], [true], 0]);
     await t.pass(1750);
-    expect(t.far()).toBe(50);
+    const some = t.far()!;
     await t.pass(LONGEST_MS * 3);
     // Never all of it before it is here.
-    expect([stands(t), t.late.length, t.far()]).toEqual([["title", "goes", true, 0], 0, 97]);
+    expect([stands(t), t.late.length, some > 0, t.far()! > some, t.far()! < 95]).toEqual([["title", "goes", true, 0], 0, true, true, true]);
     await t.come();
     expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", false, 1], [true, false], null]);
     // Its pictures could not be asked for before it could be drawn: they have their five seconds from here on.

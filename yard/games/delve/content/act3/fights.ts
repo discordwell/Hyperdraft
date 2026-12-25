@@ -57,7 +57,7 @@ export type Act3Fight = {
   /** On Hard, that turn (core `WaveDef.hardTurn`); at `LAST` they sit it out (content/second.ts). */
   readonly hardBy?: number;
   /** Who comes in on turn two on Hard, front first, in place of who does by its slot (content/second.ts). */
-  readonly hard?: readonly Act3Key[];
+  readonly hard?: readonly InActThree[];
   /** The turn they are in the room at the latest, two when not given. */
   readonly hardTurn?: number;
   /** What they do first, by their place among them (as `turnOne`). */
@@ -68,6 +68,8 @@ export type Act3Fight = {
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
   readonly seam?: CourseCaseData["seam"];
+  /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
+  readonly asks?: CourseCaseData["asks"];
 };
 
 export const ACT3_FIGHTS: readonly Act3Fight[] = [
@@ -105,8 +107,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Great Digger in front comes up through the block he cracked, past her walls, and throws down what stands there; behind
   // him the Hod-carrier drops a stone on each block she leaves empty. So she says which block she gives up, which she fills
   // and where she digs. Every second turn the Digger is out of reach and only the Hod-carrier can be hit. Each has the rule
-  // he has in his own act, and nobody comes in on Hard.
-  { n: 307, slot: "middle", kind: "normal", name: "The Low Gallery", scene: "a3.mid.gallery", foes: ["delver2", "hod"], hard: [] },
+  // he has in his own act.
+  // On Hard the Hod-carrier also fills the blocks left of the hole, and a second one is there from turn two (2026-12-25, as
+  // asked: the room was free in 8 of the strongest's 14 fights; mechanics/course/foes/filler.ts). With one alone the hole was
+  // no question any more once he was felled, on turn one or two.
+  { n: 307, slot: "middle", kind: "normal", name: "The Low Gallery", scene: "a3.mid.gallery", foes: ["delver2", "hod"], hard: ["hod"], asks: { hod: "filler" } },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
@@ -184,7 +189,7 @@ export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
 function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
-  const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
+  const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.asks === undefined ? {} : { asks: f.asks }) };
   // Where he calls nobody himself, the horn keeps back who the noise would wake (kit.ts `KIT_DOES`: "No noise wakes a miner").
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).

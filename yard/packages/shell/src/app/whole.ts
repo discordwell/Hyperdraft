@@ -64,7 +64,7 @@ export const LOOKS: Looks = {
 };
 
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
-const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
+export const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
 
 /**
  * A picture of the opening story whose part of the script is still on its way (ui/Art.tsx). Elsewhere a frame may stand empty

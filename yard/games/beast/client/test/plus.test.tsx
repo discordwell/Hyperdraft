@@ -90,6 +90,6 @@ describe("the + of a card made better", () => {
     }
     expect(wrong).toEqual([]);
     // The pages that show cards did show some, so that a page that names them otherwise is not passed over.
-    for (const id of ["fight", "fight-aim", "fight-box", "reward", "shop", "study", DRAWER.deck, DRAWER.draw]) expect([id, seen.get(id)! > 0]).toEqual([id, true]);
+    for (const id of ["fight", "fight-aim", "fight-name", "reward", "shop", "study", DRAWER.deck, DRAWER.draw]) expect([id, seen.get(id)! > 0]).toEqual([id, true]);
   });
 });

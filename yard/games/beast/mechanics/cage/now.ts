@@ -16,7 +16,7 @@ import { acts, at, familyOf } from "./ops/index.ts";
 import { pointOf } from "./point.ts";
 import { beforeItsLoud } from "./ops/show.ts";
 import { isSavedUp } from "./ops/volume.ts";
-import { loudOf, ownLoud, panicIn, shareFloor } from "./rules.ts";
+import { loudOf, ownLoud, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -28,12 +28,8 @@ export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
 
 /** What each of the cage's own words that counts something would give now; a word whose count is on its target is not here. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
-  barsByHype: (n, { kit }) => n * kit.hype(),
-  drawByHype: (n, { kit }) => (n > 0 ? Math.floor(kit.hype() / n) : 0),
   cooldown: (n, f) => n * wouldSpend(f),
   doubleHype: (_n, { s }) => s.hype,
-  hypeByPanic: (n, { s }) => pct(panicIn(s), n),
-  barsByNoise: (n, { s }) => n * s.noise,
   double: (_n, { s }) => s.bars,
   blockByBars: (n, { s }) => Math.floor(s.bars / n),
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
@@ -54,16 +50,16 @@ function loudNow(n: number, { s, ctx, port }: PointCtx): { readonly n: number; r
 const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByCells: () => 1 };
 
 /** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
+export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
-const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByHeads", "hypeByLoose"]);
+const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByNoise", "hypeByHeads", "hypeByLoose", "trend"]);
 
 /** The words whose number is Fright of the card's own. */
 export const FRIGHTENS: ReadonlySet<string> = new Set([
   "scare", "scareLoose", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "rattle", "scareByNoise", "scareByStar",
-  "scareByAims", "scareByLost", "scareByStars", "scareByHeads", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
-  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "aimByNoise", "scareByCreep",
+  "scareByAims", "scareByLost", "scareByStars", "scareByBlow", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
+  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "scareByCreep",
 ]);
 
 /** What a word that gives `n` gives with what is down: a card's bars (Deluxe Cage), a card's first Hype (Superfan). */

@@ -33,7 +33,7 @@ import { gameIds } from "../../packages/core/node/manifest.ts";
 import { loadGame } from "../run/load-game.ts";
 
 /** The kept finals a batch is read with for the floor of strong colour: the game's, unless the batch is them. */
-export function keptDir(finals: string | null, batch: string): string | null {
+function keptDir(finals: string | null, batch: string): string | null {
   return finals !== null && existsSync(finals) && resolve(finals) !== resolve(batch) ? finals : null;
 }
 

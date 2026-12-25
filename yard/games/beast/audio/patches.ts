@@ -18,6 +18,7 @@ import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import { FURNACE_OPENS, FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import { type BeastSound, FIRE_LANDS } from "./cues.ts";
+import { FRY_PATCHES } from "./fry.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
@@ -401,6 +402,21 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "triangle", freq: f * 1.2, to: f * 3.4, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
     s.tone({ type: "triangle", freq: f * 3.4, to: f * 1.2, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
     swish(s, 0.02, 0.14, 900, 3400, 0.22);
+  }),
+  // An old camera on its stand: the plate drops, the flash powder goes up in one puff, and its lamp ticks as it cools.
+  "photo.flash": fx(520, -4, (s) => {
+    latch(s, 0, 0.8);
+    s.burst({ at: 0.05, dur: 0.05, type: "highpass", freq: 3400, q: 0.7, attack: 0.001, peak: 1 });
+    s.burst({ at: 0.055, dur: 0.24, type: "lowpass", freq: s.vary(4200, 0.08), to: 380, q: 0.7, attack: 0.004, peak: 0.9 });
+    thump(s, 0.055, 120, 0.12, 0.7);
+    for (const [at, f, amp] of [[0.27, 5200, 0.3], [0.36, 4600, 0.2], [0.44, 4900, 0.12]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.035, amp }]);
+  }),
+  // A front door's bell, two notes down, and the keys to it put in somebody's hand.
+  "house.won": fx(860, -6, (s) => {
+    const f = s.vary(659, 0.02);
+    bell(s, 0, f, 0.5, 0.9);
+    bell(s, 0.2, f * 0.794, 0.6, 0.9);
+    for (let i = 0; i < 6; i++) s.modal(0.44 + (i === 0 ? 0 : s.between(0.01, 0.2)), [{ f: s.between(3200, 6400), decay: s.between(0.04, 0.09), amp: s.between(0.15, 0.4) }]);
   }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {
@@ -1102,6 +1118,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   }),
   ...ENTERS_PATCHES,
   ...LANDS_PATCHES,
+  ...FRY_PATCHES,
   // Block took all of it: he ducked, and it hits the cushion.
   "hit.blocked": fx(200, -2, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
@@ -1513,7 +1530,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "fry.scream": 3, "fry.band": 1, "fry.coo": 1,
   "hit.blocked": 6, "block.breaks": 2, "fire.throws": 11, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
