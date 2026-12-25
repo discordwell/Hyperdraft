@@ -6,6 +6,10 @@
 
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { waysThrough } from "../gfx/page-reads.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import type { Store } from "../src/app/store.ts";
+import type { GameShape } from "../src/game.ts";
 import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
@@ -15,6 +19,7 @@ import { entryPages, forgetPages, stopPage } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
+import { mounted } from "./mounted.ts";
 
 const MAP: MapFacts = {
   stops: [
@@ -57,6 +62,33 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop": "c" })[0]).not.toContain("data-action-key");
     // The key to the kinds, each glyph with its word.
     for (const word of Object.values(MAP.kinds)) expect(html).toContain(`<span>${word}</span>`);
+  });
+
+  // BRIEF 5.178 (the owner, 2026-12-25): "I really have to mouse over to see where I can reach (this is a good feature and should
+  // be in the overall harness)". Held against every way of the act, walked out one by one.
+  it("shows at a stop pointed at the ways there and all that can still be reached from it, and nothing beside them", async () => {
+    const wide: MapFacts = {
+      stops: ["a", "b", "c", "d", "e", "f", "g", "h", "boss"].map((id) => ({ id, kind: id === "boss" ? "boss" : "fight", ...(id === "a" ? { been: "taken" as const } : id === "b" ? { been: "passed" as const } : id === "f" ? { lifted: { says: "Gone." } } : {}) })),
+      paths: [["a", "c"], ["a", "d"], ["b", "d"], ["b", "e"], ["c", "f"], ["c", "g"], ["d", "f"], ["d", "g"], ["d", "h"], ["e", "h"], ["g", "boss"], ["h", "boss"]],
+      kinds: MAP.kinds, at: "a", next: ["c", "d"], shut: [{ from: "d", to: "h", mark: "X", says: "Shut." }],
+    };
+    // Where nothing leads through the stop that was lifted, the ways are those of the map without it.
+    const free = { ...wide, paths: wide.paths.filter((p) => !p.includes("f")) };
+    const { store } = opened();
+    let lit = 0;
+    for (const [map, ways] of [[MAP, MAP], [wide, free], [{ ...wide, shut: [] }, { ...free, shut: [] }]] as const) {
+      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(RunMap, { map, open: {}, w: 800, h: 600 })));
+      const roads = (how: string) => page.of("line").filter((l) => l["data-lit"] === how).map((l) => l["data-path"]).sort();
+      for (const { id } of map.stops) {
+        await page.point("data-stop", id);
+        const { there, on } = waysThrough(ways, id);
+        expect([roads("there"), roads("on")], id).toEqual([there, on]);
+        lit += there.length + on.length;
+        await page.point("nowhere");
+      }
+      await page.away();
+    }
+    expect(lit).toBeGreaterThan(20);
   });
 
   // Regression (last-train, 2026-12-22): "Find" and "Pick-up" in the key said nothing to a player who pointed at them.
