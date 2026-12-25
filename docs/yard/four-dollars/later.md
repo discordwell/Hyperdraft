@@ -13,3 +13,6 @@ player stumbles over it. One line each, the most-met first.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
 - The stoker has no body of his own.
+- On a slow line the study's room is a blur for six seconds behind its cards, and the wiki's own pictures come up to nine
+  seconds after it: small copies of them.
+- On a slow line the title's tune shares the way with CONTINUE, two and a half seconds of its twenty-two.
