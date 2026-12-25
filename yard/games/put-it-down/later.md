@@ -1,0 +1,13 @@
+# Ideas for later
+
+They wait here; none is begun (docs/yard/BRIEF.md, 5.163).
+
+- By the cage NOBODY SAW THAT speaks of either end, and only his can go to the floor there.
+- On a phone the arrow of the key that is held lies over the number it aims at (the shell's hand).
+- The piano of a fight looks like a flat plank beside the one on the title.
+- THE COUNTERWEIGHT: what a third thing for the lid of that kind would do.
+- The widow has everybody want it 12 more on every floor: high up that is next to nothing.
+- "Take" and "Buy" say a tuned key without its + in what is read aloud (`said` in client/engine.ts).
+- A second take of the pictures of room 101 and of the floor below.
+- `client/kept.ts` could hand the shell its typed `kept.look` when it is touched next.
+- `packages/wiki/bin/check.ts --game put-it-down` stops in which-game.ts; nobody has looked why.

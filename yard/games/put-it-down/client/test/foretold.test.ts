@@ -1,0 +1,45 @@
+// What the page says before a key or an end is let go, and over everybody's head, is what then comes: in fights of every kind, played by chance.
+
+import { expect, test } from "vitest";
+import { type Fight, type Shown, isThing, people, slope } from "../../fight/beam.ts";
+import { type How, tried } from "../../fight/board.tsx";
+import { door } from "../../fight/door.ts";
+import { slidesAt } from "../../fight/means.ts";
+import { outcomesOf } from "../../fight/outcomes.ts";
+import { played } from "../../test/played.ts";
+
+const wants = (f: Fight, uid: string): number => f.who.find((w) => w.uid === uid)?.want ?? 0;
+/** What the sum under a number says is taken off, a strike of a hammer and what comes of one who goes home included. */
+const sum = ({ way, hit, tune, hammer = 0, after = 0 }: How): number => way.split(" + ").filter((x) => x !== "" && x !== "\u00bd").reduce((n, x) => n + x.split(" \u00d7 ").map(Number).reduce((a, b) => a * b), 0) + hit + tune + hammer + after;
+
+// A stranger read 88 → 84 with 4 × 4 under it, and another was shown 165 and got 153 when the turn had ended (12-24).
+test("the number over each head while a key or an end is held is what he wants once it is let go, the sum under it comes out, and what the turn's end adds stands apart", () => {
+  for (const { says, f, next } of played(5)) {
+    if (next === null || next === "end") continue;
+    const { left, how, later, end } = tried(f, next), { state: then, events } = door.step(f, door.read(f, next)!), plays = (events as unknown as readonly Shown[]).some(({ ev }) => ev?.t === "act" && ev.does === "play");
+    for (const { uid, id, want } of people(f)) {
+      expect(left[uid], `${says}: ${id}`).toBe(wants(then, uid));
+      if (how[uid] !== undefined && !plays && !how[uid].way.includes("\u00bd") && left[uid]! > 0) expect(want - sum(how[uid]), `${says}: the sum under ${id}`).toBe(left[uid]);
+      if (later[uid] !== undefined) expect(later[uid].left, `${says}: ${id} as the turn ends`).toBe(wants(end, uid));
+    }
+  }
+});
+
+test("what a rung says of a pull to it is what comes, before anything is held", () => {
+  for (const { says, f } of played(2)) for (const [rung, { off, home, fills }] of outcomesOf(f).at) {
+    const then = door.step(f, door.read(f, `lift:${rung}`)!).state, left = people(f).map((w) => wants(then, w.uid));
+    if (fills === undefined) expect([rung, off, home], says).toEqual([rung, people(f).reduce((n, w) => n + w.want, 0) - left.reduce((a, b) => a + b, 0), left.filter((n) => n === 0).length]);
+  }
+});
+
+test("whoever slides in a pull is one whose sign says that he does at that slope", () => {
+  for (const { says, f, next } of played(5)) {
+    if (!(next ?? "").startsWith("lift:")) continue;
+    for (const { ev, fight } of door.step(f, door.read(f, next!)!).events as unknown as readonly Shown[]) if (ev?.t === "slide" && ev.far > 0) {
+      const w = f.who.find((x) => x.uid === ev.uid);
+      if (w === undefined || isThing(w)) continue;
+      const s = slidesAt(f, w), k = Math.abs(slope(fight));
+      if (s !== null && !(k >= s.at && k <= s.to && !s.hops)) expect((ev as { chain?: number }).chain, `${says}: ${w.id} at ${k}`).toBeGreaterThan(0);
+    }
+  }
+});
