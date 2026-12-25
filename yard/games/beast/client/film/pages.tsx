@@ -159,8 +159,12 @@ export function FilmPages(props: {
       <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
         <div data-region="scene-picture" data-picture={page.picture} style={{ position: "absolute", inset: 0 }}>
           {tiny !== null && <img key={`tiny ${page.picture}`} src={tiny} alt="" aria-hidden="true" draggable={false} style={{ ...laid, filter: `blur(${Math.round(size.w / 90)}px)${held ? " brightness(.35)" : ""}` }} />}
-          {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). */}
-          {url !== null && <img key={page.picture} ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, opacity: (flat || held) && whole === page.picture ? 1 : 0, ...(held ? { filter: "brightness(.35)" } : {}) }} />}
+          {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). In a box that is not seen until it is whole, so that the page's turn waits for it neither (coming.ts `forLater`): time stood still for the words too, for seconds. */}
+          {url !== null && (
+            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: (flat || held) && whole === page.picture ? 1 : 0 }}>
+              <img ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, ...(held ? { filter: "brightness(.35)" } : {}) }} />
+            </div>
+          )}
           {moves && <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
           {moves && <canvas ref={over} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "screen" }} />}
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
