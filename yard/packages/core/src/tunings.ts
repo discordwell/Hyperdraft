@@ -227,8 +227,11 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   const { tuning: _dropped, ...run } = state.run;
   const moved = (): GameState => asKeptNow(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
   if (!stillHere(under.content, state.run)) return null;
+  const whole = moved(), lacked = fillsIn(under, whole);
+  // One of the same content that lacks nothing needs no trial: that takes a tenth of a second a state, and the title waits for four.
+  if (!lacked && state.contentHash === hash) return whole;
   // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
-  return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
+  return playedOn(under, moved()) ?? (lacked ? playedOn(under, whole) : null);
 }
 
 /**
@@ -287,29 +290,34 @@ function counts(x: unknown): boolean {
   return typeof x !== "object" || x === null || Object.values(x).every(counts);
 }
 
-/** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */
-function filledIn(game: Game, state: GameState): GameState {
+/**
+ * Puts into the state what a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it
+ * keeps it at a run's and a fight's start. False where nothing was lacking, and the state is as it was.
+ */
+function fillsIn(game: Game, state: GameState): boolean {
   const { run, screen } = state;
+  let lacked = false;
+  const fill = (of: { mech?: Record<string, Json> }, start: Record<string, Json> | undefined): void => {
+    for (const [id, fresh] of Object.entries(start ?? {})) {
+      const own = of.mech?.[id];
+      const whole = isRecord(own) && isRecord(fresh) ? (Object.keys(fresh).every((k) => Object.hasOwn(own, k)) ? own : { ...fresh, ...own }) : (own ?? fresh);
+      if (whole === own) continue;
+      of.mech = { ...of.mech, [id]: whole };
+      lacked = true;
+    }
+  };
   try {
-    run.mech = lacking(run.mech, initRunMech(game, cloneState(state).run));
+    fill(run, initRunMech(game, cloneState(state).run));
     if (screen.screen === "encounter") {
       const es = encSim({ game, state: cloneState(state), log: createLog(false) });
       delete es.enc.mech;
-      screen.enc.mech = lacking(screen.enc.mech, initEncMech(es));
+      fill(screen.enc, initEncMech(es));
     }
   } catch {
     // A module that cannot start from this run: it is another build's, and `playedOn` says so.
+    return true;
   }
-  return state;
+  return lacked;
 }
 
 const isRecord = (x: Json | undefined): x is Readonly<Record<string, Json>> => typeof x === "object" && x !== null && !Array.isArray(x);
-
-function lacking(was: Record<string, Json> | undefined, start: Record<string, Json> | undefined): Record<string, Json> {
-  const out: Record<string, Json> = { ...was };
-  for (const [id, fresh] of Object.entries(start ?? {})) {
-    const own = out[id];
-    out[id] = isRecord(own) && isRecord(fresh) ? { ...fresh, ...own } : (own ?? fresh);
-  }
-  return out;
-}
