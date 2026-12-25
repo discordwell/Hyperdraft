@@ -622,12 +622,18 @@ test("the shop's list stays where it was when the first thing bought takes the d
   await waitIdle(page);
   await page.keyboard.press("Escape");
   await openDayOff(page, "fence");
-  const scrolled = await page.locator("[data-region=dayoff-look] .fence-list").evaluate((l) => ((l.scrollTop = 60), l.scrollTop));
-  expect(scrolled).toBe(60);
+  // The last of its goods is below the edge: the list is scrolled to reach it.
   await page.locator("[data-region=dayoff-look] .fence-list [data-pick-up]").last().click();
+  // What has just come up takes no press yet (shared/ui/aim.ts).
+  await waitIdle(page);
+  const scrolled = await page.locator("[data-region=dayoff-look] .fence-list").evaluate((l) => l.scrollTop);
+  expect(scrolled).toBeGreaterThan(40);
   await page.locator("[data-region=picked-up] .btn-big").click();
   await waitIdle(page);
   expect((await hooks(page, (y) => y.observation())).screen.view).toBe("fence");
-  expect(await page.locator("[data-region=fence] .fence-list").evaluate((l) => l.scrollTop)).toBe(scrolled);
+  // Or at its end, where what was sold has left it shorter than that.
+  const now = await page.locator("[data-region=fence] .fence-list").evaluate((l) => ({ top: l.scrollTop, end: l.scrollHeight - l.clientHeight }));
+  expect(now.end).toBeGreaterThan(40);
+  expect(now.top).toBe(Math.min(scrolled, now.end));
   expect(errors).toEqual([]);
 });

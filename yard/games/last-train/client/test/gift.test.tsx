@@ -1,10 +1,15 @@
 // Buck's cards at the first switch (gift.tsx), on the page's own store: what a player is shown, and what a press does.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createElement, useSyncExternalStore } from "react";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { story } from "../../bible/story.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
@@ -22,6 +27,10 @@ import { attr, boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
 /** The page's pace (going.ts `paceOf`), which is 0 where there is no window. */
 const pace = vi.hoisted(() => ({ now: 0 }));
 vi.mock("../going.ts", async (own) => ({ ...(await own<typeof import("../going.ts")>()), paceOf: () => pace.now }));
+
+/** Where the mouse is (come.ts `mouseAt`), which hears nothing where there is no window as it is read. */
+const mouse = vi.hoisted(() => ({ at: null as { x: number; y: number } | null }));
+vi.mock("../come.ts", async (own) => ({ ...(await own<typeof import("../come.ts")>()), mouseAt: () => mouse.at }));
 
 /** What Buck says in his scene, and what Clinker does before him. */
 const SAID = (["ox", "stoker"] as const).map((by) => story.scenes.find((s) => s.key === "a1-switch")!.lines!.flatMap((l) => (l.by === by ? [l.text] : []))) as [string[], string[]];
@@ -45,6 +54,7 @@ const controls = (markup: string, key: string): number => tagsWith(markup, { "da
 afterEach(() => {
   setInputKind("mouse", undefined);
   pace.now = 0;
+  mouse.at = null;
 });
 
 describe("Buck's cards", () => {
@@ -75,6 +85,32 @@ describe("Buck's cards", () => {
       expect(ends, what).toBeLessThanOrEqual(400);
     }
     expect(seen[0]!.ends).toBeGreaterThanOrEqual(turn("intro", "run:stop")!.ms + 150);
+  });
+
+  // Regression (a first visit filmed, 2026-12-24): the opening's CONTINUE stands where the way past the cards comes, so the mouse
+  // that had pressed it lay on that way, and all three stood dark, as what she leaves.
+  it("stand in their own light under a mouse that has not moved since it left the opening, and dark once it comes to the way past them", async () => {
+    for (const name of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(name, () => 0);
+    const store = new Store<Shape>({ randomSeed: () => 5, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular", { seed: 5 });
+    expect(store.getSnapshot().shell.intro).toBe(true);
+    const box = boxAt({ w: 1728, h: 934 }, "desk"), its = store as unknown as Store<GameShape>;
+    const Cab = () => {
+      const m = useSyncExternalStore(its.subscribe, its.getSnapshot).model as never;
+      return createElement(client.views.over!(m)!.view, { box, model: m, send: () => {} } as never);
+    };
+    const on = (x: number, y: number) => ((mouse.at = { x, y }), { pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: x, clientY: y, timeStamp: performance.now() });
+    on(300, 700);
+    const page = await mounted(createElement(StoreContext.Provider, { value: its }, createElement(BoxContext.Provider, { value: box }, createElement(Cab))));
+    const dark = (): boolean => page.of("div").some((d) => d["data-brought"] !== undefined && d["data-dropped"] !== undefined);
+    await page.tells("pointermove", on(1560, 860));
+    await page.after(() => store.closeIntro());
+    const past = String(giftOf(model(store))!.leave);
+    await page.point("data-action-key", past, on(1560, 860));
+    expect(dark()).toBe(false);
+    await page.moves("data-action-key", past, on(1530, 850));
+    expect(dark()).toBe(true);
   });
 
   // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the

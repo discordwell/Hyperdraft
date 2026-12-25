@@ -20,17 +20,15 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
 import { blockTip } from "./chips.ts";
 import type { Heart } from "./plan.ts";
-import { and } from "./plan.ts";
+import type { DrinkChances } from "./plan.ts";
+import { and, drinkChances, pct } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
 
-/** Basis points as the chip prints them: "40%". */
-const pct = (bps: number): string => `${bps / 100}%`;
-
 /** What the next hand's chances are, in a sentence. */
-const nextHand = (c: { readonly miss: number; readonly dead: number }): string => `As your next turn starts, ${[...(c.miss > 0 ? [`each Attack you draw misses on ${pct(c.miss)}`] : []), ...(c.dead > 0 ? [`each card loses its symbols on ${pct(c.dead)}`] : [])].join(" and ")}.`;
+const nextHand = (c: DrinkChances): string => `As your next turn starts, ${drinkChances(c)}.`;
 
 /**
  * The Drunk chip's glyph, rim, chances and words (rules 81, 165, 172; BRIEF 5.3: "a debuff that says both numbers"):

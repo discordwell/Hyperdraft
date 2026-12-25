@@ -1,5 +1,5 @@
 import { POOL } from '../../mechanics/line/cards.ts';
-import { SLAM_LANDS, guardOf, leavesBy, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
+import { SLAM_LANDS, fallOf, guardOf, leavesBy, ownShape, slamOf, trickOf, type Downed, type Trick } from './tricks.ts';
 
 export { SLAM_LANDS, leavesBy };
 
@@ -30,6 +30,11 @@ export const slam = (seven20: boolean, force: number): string => (seven20 ? SLAM
 const GUARD = 'guards/';
 export const guards = (ms: number): string => GUARD + ms;
 
+/** She is off her board for good, by what the blow that ends her does to her. */
+const FALL = 'falls/';
+export const fallsBy = (downs: Downed): string => FALL + downs;
+export const isFall = (name: string): boolean => name.startsWith(FALL);
+
 /** The trick each card is played with, by the card's art slug, from the symbols it is dealt with; and a landing's own. */
 const TRICKS = new Map<string, Trick>();
 export function trickFor(slug: string): Trick {
@@ -37,6 +42,7 @@ export function trickFor(slug: string): Trick {
   if (known) return known;
   const made = slug.startsWith(LINE) ? { ...trickFor(slug.slice(LINE.length)), inLine: true }
     : slug.startsWith(GUARD) ? guardOf(Number(slug.slice(GUARD.length)))
+    : isFall(slug) ? fallOf(slug.slice(FALL.length) as Downed)
     : slug.startsWith(SLAM) ? slamOf(Number(slug.slice(SLAM.length))/10, false)
     : slug.startsWith(SLAM_720) ? slamOf(Number(slug.slice(SLAM_720.length))/10, true) : null;
   if (made) { TRICKS.set(slug, made); return made; }
@@ -47,4 +53,4 @@ export function trickFor(slug: string): Trick {
 }
 
 /** Whether she has a trick by this name: every card of the pool has, and so has each moment with a shape of its own. */
-export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(GUARD) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));
+export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(GUARD) || isFall(name) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));

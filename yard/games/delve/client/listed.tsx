@@ -17,9 +17,6 @@ import { Blocks, blocksPinned, cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
 
-/** On a listed card that is a control with no words of its own to hold: it says what the card does itself, so it has a label and no tooltip. */
-export const LISTS = { "data-listed": "" } as const;
-
 /** A kind of card in a list: the first of it, and every one of it there is. */
 export type Each = { readonly card: CardView; readonly uids: readonly number[] };
 

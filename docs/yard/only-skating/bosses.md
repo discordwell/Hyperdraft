@@ -276,10 +276,13 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   is added to her multiplier, a part of the sum like any other. From turn 2 it strikes as her turn ends, whether she lands or
   rides: she loses the hour in health, on Regular half of it, and Block doesn't stop it. Then, if she landed, the hand drops
   back to one; if she rode, the next turn goes on from where it stands. A landing that fells it comes first.
-- **It asks, each turn, for LAND or RIDE ON.** Land the eight now, for eight health, and begin again at the bottom, cheap and
-  small. Or ride: pay the eight, keep them, and land them next turn with whatever they have grown to, if the hand has not gone
-  past twelve by then. And a number still: the trick that makes it one o'clock takes eleven off the multiplier, and eleven off
-  what the turn costs.
+- **It asks how many tricks, and which one last.** The trick that makes it twelve lands biggest, and the one after it takes eleven
+  off the multiplier and eleven off what the turn costs. LAND or RIDE ON it asks less often, since the strike comes with
+  both: land the eight now and begin again at the bottom, cheap and small, or pay the eight, keep them, and land them next turn
+  with whatever they have grown to. Four fights of somebody new (Hard, 16 turns, 27, 30, 7 and 3 health lost) had that open on two
+  turns; early on riding was always right.
+- **A landing in the middle of her turn** (Stomp) leaves the hand where it is until the turn ends: it strikes for the whole hour, and
+  whatever she lands after it that turn has the hour too. Only then does the hand drop.
 - **Why both halves** (24 December, by hand on three decks, then by count on 18 of Hard). As it was built, the hour cost the
   same on both ends and said nothing about which. Five ways were counted, each at two to four healths; these are the ones nearest
   to each other in cost. *Everything* plays every trick and takes the quickest end; *the end* chooses LAND or RIDE ON
@@ -308,8 +311,10 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
   because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
   hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
-  LAND has no room for the 1, and the pointer says it. In the sum by the line the
-  hour is the dial's sign and what it adds.
+  LAND has no room for the 1, and the pointer says it. With a card held up all three go to what it would make
+  of them. The sum by the line has the hour in its multiplier and no sign for it: pointing at that says "nine o'clock +9",
+  and pointing at the clock says what the hour adds and costs. A browser with no 3D draws the dial over the painting
+  (`written.tsx`).
 - **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
   the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
   sinks with it.
@@ -338,18 +343,18 @@ between the two on Hard, and a little over the second on Regular; it was not cou
 - Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
 
 ## The Giant at the Gate (`a1-giant`, the third boss of Act 1): built
-> **One hammer if you land, one if you ride on. The one that hits gets heavier.**
+> **The left hammer hits if you land, the right one if you ride on. The one that hits gains 8, the other loses 8.**
 - **On the stage, before a card:** the only way out of the city, and a man of the gate's own stones sat in it, the
   portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
   left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
   out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
 - **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
   hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
-  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in: what
-  riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
+  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in before turn 10,
+  when everybody does: what riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
 - **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
-  takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
+  takes now is dear the next time; whoever takes them in turn, a ride and a landing, is hit for 8 every time.
 - **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
   sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
@@ -504,7 +509,8 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **What she sees as she plays:** over the head of the one his number, over the other a sword struck out. LAND has the
   blow that comes back after it, with who it is, on each of the two, and while she points at one of them the number stands
   over the head of whoever that landing has hit her.
-- **With one down** all that the other has left is more: the great blow is the one after the first of them falls.
+- **When one is down** the other hits for 12, and 1 more for each 40 health he has left: the great blow is the one after the
+  first of them falls. The line under the folded sign says it so, with the numbers of the difficulty she plays.
 - **It asks a small deck** to land on the one who is up in number, a little each turn, so that they stay near each other.
   **It asks a big deck** to have Block for the other's blow in the turn its great landing fells the first.
 - **They are over when both are down.** Nobody has to go first.

@@ -9,6 +9,7 @@
 
 import { ahead } from "../../../packages/shell/src/art/ahead.ts";
 import { slowLine } from "../../../packages/shell/src/art/line.ts";
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
@@ -20,13 +21,16 @@ import { OPENS } from "../audio/score-list.ts";
 import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import { TRACK } from "../audio/track.ts";
+import { art } from "./art.tsx";
 import { bedAt, bedsAhead, bedsUnder, trackOn } from "./beds.ts";
 import { kindOf, stoodStill } from "./going.ts";
+import { INTRO } from "./intro.ts";
 import { punched } from "./lesson.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { bedHand } from "./heard-now.ts";
 import { encounterOf } from "./table.tsx";
+import { paintingsHere } from "./telling.ts";
 import { CHART_TURNS, hand, hearsThePage } from "./touch.ts";
 import { turnBackMs } from "../../../packages/shell/src/ui/hand/undone.ts";
 import { turnedBack } from "../../../packages/shell/src/ui/hand/way.ts";
@@ -93,7 +97,7 @@ const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
 const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
-const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }), () => paintingsHere(INTRO.screens!.flatMap((s) => filesOf(art, s.picture))));
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
 
 /** Whether the whole track may play, once it was asked: at once, but on a slow line as it has come, after every picture of the pages ahead. */

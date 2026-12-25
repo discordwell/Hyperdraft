@@ -75,8 +75,8 @@ const SHEET = /<link rel="stylesheet"[^>]*\shref="\.\/(assets\/[^"]+)"[^>]*>/g;
 export const linkedSheets = (html) => [...html.matchAll(SHEET)].map((m) => m[1]);
 /** The words of the sheet `name` as they read inside the page: what it names beside itself is named from there. */
 const fromPage = (css, name) => css.replace(/url\((["']?)(?![a-z]+:|[/#])([^"')]+)\1\)/g, (_, quote, file) => `url(${quote}./${posix.join(posix.dirname(name), file)}${quote})`);
-/** The page with the sheets it links to inside it. The link stays, switched off: a part of the script that needs the sheet finds it there and does not link it once more, behind the script's own. */
-const sheetsIn = (html, read) => html.replace(SHEET, (link, name) => `<style>${fromPage(read(name), name)}</style>${link.replace("<link ", "<link disabled ")}`);
+/** The page with the sheets it links to inside it; `links` hears of each link that stood for one. */
+const sheetsIn = (html, read, links) => html.replace(SHEET, (link, name) => (links(link), `<style>${fromPage(read(name), name)}</style>`));
 
 /**
  * The page `html` with its files at `there`. `first` is the file asked for before any other, by its name in the build: the
@@ -85,14 +85,14 @@ const sheetsIn = (html, read) => html.replace(SHEET, (link, name) => `<style>${f
  * script, come from here by then, had long stood its title up.
  */
 export function secondPage(html, there, first, read) {
-  const scripts = [], maps = [];
+  const scripts = [], sheets = [], maps = [], tell = (all) => (tag) => (all.push(attributes(tag.replace("./assets/", `${there}assets/`))), "");
   // Nothing may be asked for before the page's part stands, and a map has both addresses in it: taken out first.
-  const page = bothFaces(sheetsIn(html, read), there)
-    .replace(/<script type="module"[^>]*\ssrc="\.\/assets\/[^"]*"[^>]*><\/script>/g, (tag) => (scripts.push(attributes(tag.replace("./assets/", `${there}assets/`))), ""))
+  const page = bothFaces(sheetsIn(html, read, tell(sheets)), there)
+    .replace(/<script type="module"[^>]*\ssrc="\.\/assets\/[^"]*"[^>]*><\/script>/g, tell(scripts))
     .replace(/(<script type="importmap"[^>]*>)([\s\S]*?)(<\/script>)/g, (_, open, map, close) => `${open}\0${maps.push(bothMaps(map, there)) - 1}\0${close}`)
     .replace(/(,url\(["']?)?\.\/assets\//g, (found, second) => (second === undefined ? `${there}assets/` : found))
     .replace(/\0(\d+)\0/g, (_, n) => maps[Number(n)]);
-  const part = `${pagePart()}(${[JSON.stringify(there), String(MOVED), JSON.stringify(first), JSON.stringify(scripts), PATIENCE_MS, SILENT_MS].join(", ")})`;
+  const part = `${pagePart()}(${[JSON.stringify(there), String(MOVED), JSON.stringify(first), JSON.stringify(scripts), JSON.stringify(sheets), PATIENCE_MS, SILENT_MS].join(", ")})`;
   const head = /<head[^>]*>(?:\s*<meta charset=[^>]*>)?/i.exec(page);
   if (head === null) throw new Error("the page has no head");
   const at = head.index + head[0].length;

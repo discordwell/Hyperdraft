@@ -16,7 +16,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
-import { Climbs, climbMs, isClimbWhole, useClimb, useEndingAhead, useLights, wayUp } from "../climb.tsx";
+import { Climbs, climbMs, useClimb, useEndingAhead, useLights, wayUp } from "../climb.tsx";
 import { engine } from "../engine.tsx";
 import { besideHer } from "../frame/herself.tsx";
 import { overBelt } from "../frame/room.ts";
@@ -208,13 +208,18 @@ async function climbing(b: DesignBox, settings: Parameters<Store<Shape>["setSett
   };
 }
 
+/** What the run's last page waits for, asked as the shell asks it. */
+const comesTo = (b: DesignBox) => client.needs!("ending", null, { model: storeOf(lost, { speed: "instant" }).getSnapshot().model, box: b });
+
 describe("the page of a lost run, on its way up", () => {
   it("waits for its picture under the fight, climbs once, and is at rest when it gets there and when it is come back to", async () => {
     for (const b of BOXES.slice(0, 2)) {
       const { page, turns, climbs, shaft } = await climbing(b);
-      expect(isClimbWhole(), b.form).toBe(false);
+      const comes = comesTo(b);
+      expect(comes, b.form).toBeInstanceOf(Promise);
       paints();
-      expect(isClimbWhole(), b.form).toBe(true);
+      await comes;
+      expect(comesTo(b), b.form).toBeNull();
       await turns();
       expect([climbs(), shaft()], b.form).toEqual([true, true]);
       await page.tells("animationend", { animationName: "delve-climb-opens" });
@@ -266,7 +271,7 @@ describe("the page of a lost run, on its way up", () => {
   it("is at the top at once at Instant, with motion off, and where nothing was painted for it", async () => {
     for (const settings of [{ speed: "instant", motion: "full" }, { speed: "normal", motion: "reduced" }] as const) {
       const { turns, climbs } = await climbing(BOXES[0]!, settings);
-      expect(isClimbWhole()).toBe(true);
+      expect(comesTo(BOXES[0]!)).toBeNull();
       paints();
       await turns();
       expect(climbs(), `${settings.speed}, ${settings.motion}`).toBe(false);
@@ -295,9 +300,11 @@ describe("the page she comes up to", () => {
       // Under the last turn of the fight she fell in.
       const { form, measure } = pageAt(b, RUNS[0]!);
       await mounted(inStore(s, b, createElement(() => (useEndingAhead(measure, RUNS[0]!, form), null))));
-      expect(client.views.whole!(s.getSnapshot().model, b), b.form).toBe(false);
+      const comes = comesTo(b);
+      expect(comes, b.form).toBeInstanceOf(Promise);
       paints();
-      expect(client.views.whole!(s.getSnapshot().model, b), b.form).toBe(true);
+      await comes;
+      expect(comesTo(b), b.form).toBeNull();
       const page = renderToStaticMarkup(inStore(s, b, createElement(Page, { box: b })));
       expect(page, b.form).toContain("data-climbs");
       expect(said(page), b.form).toBe(said(still));

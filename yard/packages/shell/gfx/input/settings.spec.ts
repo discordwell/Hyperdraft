@@ -25,7 +25,7 @@ test("Escape shuts the settings with a slider in hand", async ({ page }) => {
   const slider = page.locator('input[data-setting="music"]');
   await slider.focus();
   await page.keyboard.press("ArrowLeft");
-  // One step down from full: 5 of a hundred, or one block of Delve!'s ten.
+  // One step down from full: 5 of a hundred, or one block where a volume is a row of ten.
   await expect(slider).toHaveValue(String(100 - Number(await slider.getAttribute("step"))));
   await page.keyboard.press("Escape");
   await expect(slider).toHaveCount(0);

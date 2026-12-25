@@ -360,6 +360,8 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
 
 /** How high one of a carriage's chips stands, with the gap to the next, px. */
 export const WORK_ROW = 23;
+/** The most room across one takes with the gaps at its sides: a sign and two numbers of two digits, px. */
+export const WORK_WIDE = 92;
 /** A carriage's chips, the number of the turn after in outline, so far behind the first that 2 and 5 are never 25, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`), but for a card a finger brings there. */
 export function CarriageWork(props: { readonly flatcar: number; readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean; /** Signs of what comes at it stand at its foot too, on the right half (struck.tsx): these take the left. */ readonly beside?: boolean }) {
   const tx = useTextPx();
@@ -971,7 +973,9 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
       <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
         {signs.map((s) => (
           <Fragment key={s.glyph}>
-            <Glyph name={s.glyph} size={18} />
+            <span data-sign-lit={s.lit === true ? "" : undefined} style={{ display: "block", lineHeight: 0, ...(s.lit === true ? { color: "var(--game-ink-lemon)" } : {}) }}>
+              <Glyph name={s.glyph} size={18} />
+            </span>
             {s.n !== null && <span className="num" style={{ fontSize: asText(BADGE_PX), fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
             {s.then !== undefined && <Then text={String(s.then)} />}
           </Fragment>
@@ -1023,16 +1027,26 @@ const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) 
 /** What a chip shows after its number is about as wide as a sign. */
 const signWide = (c: IntentChip): number => 22 * (Number(c.per !== undefined) + Number(c.ends !== undefined));
 /** How wide `chips` are drawn in a row at `by` as large: on a phone each is a finger wide at least. */
-const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
+export const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
   phone ? chips.reduce((w, c) => w + Math.max(PHONE.tap, (chipsWide([c]) + signWide(c)) * PHONE.u * by), (chips.length - 1) * 6 * PHONE.u * by) : (chipsWide(chips) + chips.reduce((w, c) => w + signWide(c), 0)) * by;
 /** How much larger the chips over a foe are drawn at most: the layout keeps that much clear over them. */
-const CHIPS_MOST = 1.2;
+export const CHIPS_MOST = 1.2;
 /** How much larger a row of a foe's chips is drawn, as the player has the words: as far as `room` px hold it, and never less than drawn. */
 export function chipsBy(chips: readonly IntentChip[], room: number, phone: boolean, tx: TextPx): number {
   if (chips.length === 0) return 1;
   const px = 18 * (phone ? PHONE.u : 1);
   for (let by = Math.min(CHIPS_MOST, tx(px) / px); by > 1; by -= 0.05) if (rowWide(chips, by, phone) <= room) return by;
   return 1;
+}
+/**
+ * How wide a row over `at` on a desk may be and touch none of what stands at its height: the page's sides, the `plates`, and
+ * what each other foe means to do (`others`, each `w` wide as drawn), which has half of the way between.
+ */
+export function chipsRoom(at: Point, others: readonly (Point & { readonly w: number })[], plates: readonly Rect[], W: number): number {
+  const high = 28 * CHIPS_MOST;
+  const sides = plates.filter((p) => at.y > p.y && at.y - high < p.y + p.h).map((p) => Math.max(p.x - at.x, at.x - p.x - p.w));
+  const ways = others.filter((o) => Math.abs(o.y - at.y) < high).map((o) => Math.abs(o.x - at.x) - Math.max(Math.abs(o.x - at.x), o.w) / 2);
+  return 2 * (Math.min(at.x, W - at.x, ...sides, ...ways) - 4);
 }
 /** How much wider a row is for that. */
 export const widerBy = (chips: readonly IntentChip[], by: number, phone: boolean): number => rowWide(chips, by, phone) - rowWide(chips, 1, phone);

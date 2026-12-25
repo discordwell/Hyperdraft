@@ -30,7 +30,7 @@ import { mapIsPage } from "./chart.tsx";
 import { CAR_STANDS_HEARD, CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { FOES } from "./heard.ts";
 import { INTRO } from "./intro.ts";
-import { BOOT_HEARD, HALTS_HEARD, WINS, landsHeard } from "./rail/says.ts";
+import { BOOT_HEARD, HALTS_HEARD, POST_HEARD, WINS, landsHeard } from "./rail/says.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
 import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
@@ -106,6 +106,7 @@ const MOVED: Readonly<Record<string, Ask>> = {
   [CAR_STANDS_HEARD]: ask("flatcar.stands"),
   [HALTS_HEARD]: ask("train.halts", { after: WINS, real: true }),
   [BOOT_HEARD]: ask("lands.boot"),
+  [POST_HEARD]: ask("lands.post"),
   ...Object.fromEntries(Object.entries(FOES).map(([foe, { on, rate = 1 }]) => [landsHeard(foe), ask(on === "iron" ? "lands.iron" : "lands.body", { rate })])),
   [PAID_HEARD]: ask("scrip.in"),
   [CLOSES_HEARD]: CHART_TURNS,

@@ -57,10 +57,12 @@ describe.skipIf(!existsSync(PROGRAM))("a game's files from a second place", () =
       expect(page).toContain("<title>Its files are elsewhere</title>");
     });
 
-  it("holds a sheet the page links to, whose own files are named from the page, and keeps its link switched off", () => {
-    const { rest } = second(built());
+  it("holds a sheet the page links to, whose own files are named from the page, and names it to the page's part alone", () => {
+    const { rest, part } = second(built());
     expect(rest).toContain(`<style>#sheet { color: rgb(0, 128, 0); background: url("${THERE}assets/named-aaaaaaaa.gif") }</style>`);
-    expect(rest).toContain(`<link disabled rel="stylesheet" crossorigin href="${THERE}assets/sheet-aaaaaaaa.css">`);
+    expect(part).toContain(`[{"rel":"stylesheet","crossorigin":"","href":"${THERE}assets/sheet-aaaaaaaa.css"}]`);
+    // A browser that reads the page's words ahead finds no link to ask for, switched off or not (Chromium asked, 2026-12-24).
+    expect(rest).not.toContain("sheet-aaaaaaaa.css");
   });
 
   it("is known by its first script wherever that comes from, at an address with or without its last stroke", async () => {
