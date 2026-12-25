@@ -14,9 +14,10 @@ import type { DebtRun, Kind } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
-import { asksThen } from "../asks.tsx";
+import { Asks, asksSize, asksThen } from "../asks.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 import { edit, inHand, lineIn } from "../../test/helpers/fight.ts";
 import { played } from "../would.ts";
 import { blessingOfGod, lay, owing, plantHand } from "./pack.tsx";
@@ -54,5 +55,18 @@ describe("the price of a debt, pointed at", () => {
     lineIn(game, ready).bar = { spin: 5, grind: 5, hands: 1, flip: 5 };
     const then = played(ready, `play:${inHand(game, ready, "cannonball")[0]!}`)!.debts;
     expect([asksThen(then, 1), Array.isArray(asksThen(then, 2)), asksThen(undefined, 1)]).toEqual(["paid", true, null]);
+  });
+});
+
+// Regression (2026-12-25, Lord Alabaster with two Bailiffs, by thumb): the end of one price of four of every kind lay on the next.
+describe("the room a debt's price is given", () => {
+  it.each([13, 14, 17])("holds what is drawn, with its signs %d large", (px) => {
+    const state = fightOf(game, fight("a3-first-play"), STARTER, { act: 3, debt: (r) => owing(r, [blessingOfGod("spin")]) }), debt = mechOf(client.engine.observe(state))!.debt.owed[0]!;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Asks, { debt, others: false, then: null, px })));
+    const [, between, side] = /data-ask="[^"]*" style="[^"]*gap:(\d+)px;padding:2px (\d+)px/.exec(html)!.map(Number), kinds = [...html.matchAll(/<span style="display:flex;gap:(\d+)px">((?:<span data-had[^>]*><\/span>)+)/g)];
+    const wide = kinds.map(([, gap, pips]) => { const each = [...pips!.matchAll(/width:(\d+)px/g)].map((m) => Number(m[1])); return Math.max(px, each.reduce((all, w) => all + w, (each.length - 1) * Number(gap))); });
+    expect(wide).toHaveLength(4);
+    expect(asksSize(debt, px).w).toBeGreaterThanOrEqual(wide.reduce((all, w) => all + w, 3 * between! + 2 * side!));
   });
 });

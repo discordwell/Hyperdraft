@@ -117,6 +117,8 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
 export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
+/** How much of the trick a landing does as the line lies: the same on whomever she lands. */
+export const trickIn = (turn: LineTurn | null): number | null => turn?.ends.find((e) => e.trick !== undefined)?.trick?.n ?? null;
 /** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */
 export const wakes = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">, then: Numbers["spot"] | undefined): boolean => (then == null ? wouldDo(turn, trick) : then.does === true || then.state === "done");
 
@@ -321,13 +323,16 @@ const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | 
 /** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
 const BROUGHT_MS = 500;
 
+/** Places whose numbers are one each for what may happen: only the one that would is lit. */
+const ONE_LIT: ReadonlySet<string> = new Set(["a1-bells"]);
+
 /**
  * The rule's own numbers, in chalk on the place, once its set is drawn. `under`: what lies on the stage while a landing is
- * pointed at; a number that would show from under one of those is not there for as long.
+ * pointed at; a number that would show from under one of those is not there for as long. `does`: how much of the trick would be done.
  * Regression (2026-12-25, somebody new to the Two Brothers): the 300 on the barrel stood in the middle of a large 1424, half
  * hidden and green, and was read as health given back to somebody.
  */
-function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes">; readonly lit: boolean; readonly phone: boolean }) {
+function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes" | "u">; readonly lit: boolean; readonly does: NonNullable<Numbers["spot"]>["n"]; readonly phone: boolean }) {
   const since = useSince(props.paid);
   return (
     <>
@@ -336,8 +341,9 @@ function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick
         if (to === null || n === null) return null;
         const high = CHALK_PX[props.phone ? "phone" : "desk"], half = (high * Math.max(2, String(n).length)) / 4;
         if (props.under.some((r) => r.x < to.x + half && to.x - half < r.x + r.w && r.y < to.y && to.y - high < r.y + r.h)) return null;
+        const lit = props.lit && (!ONE_LIT.has(props.trick.key) || n === props.does);
         return (
-          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: high, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: high, lineHeight: 1, color: lit ? "var(--hot)" : "var(--paper)", opacity: lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}
           </span>
         );
@@ -347,7 +353,7 @@ function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { /** The numbers that lie on them while a landing is pointed at. */ readonly under: readonly Rect[]; readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
+export function SpotThing(props: { /** The numbers that lie on them while a landing is pointed at. */ readonly under: readonly Rect[]; readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb" | "u">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
   const trick = props.line.spot.trick, text = useTextFactor();
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -379,7 +385,7 @@ export function SpotThing(props: { /** The numbers that lie on them while a land
         </span>
       )}
       {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
-      <ChalkedNumbers under={props.under} trick={trick} paid={props.paid} l={props.l} lit={props.live && rowOf(trick.key)?.asksAfter !== true && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
+      <ChalkedNumbers under={props.under} trick={trick} paid={props.paid} l={props.l} lit={props.live && rowOf(trick.key)?.asksAfter !== true && wakes(props.turn, trick, props.then?.spot)} does={props.then?.spot == null ? trickIn(props.turn) : props.then.spot.n} phone={props.phone === true} />
     </>
   );
 }

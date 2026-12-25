@@ -39,7 +39,9 @@ export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
   const row = key === null ? null : PART_ROWS[key];
   if (row === null || (row.works === undefined && row.now === undefined)) return null;
   const { works } = row;
-  const each = works === undefined ? [] : held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })).sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
+  // A Pebble is none of the pool's, and is in her deck all the same.
+  const others = Array.from({ length: held.size - held.cards.length }, () => ({ kind: null, lit: false }));
+  const each = works === undefined ? [] : [...held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })), ...others].sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
   return { each, lit: each.filter((c) => c.lit).length, now: row.now === undefined ? null : nowOf(row.now, held, t.parts) };
 }
 
