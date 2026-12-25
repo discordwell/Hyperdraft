@@ -1,57 +1,43 @@
-// The last fight's own parts of the page (fight.tsx draws them): the window of everybody who got a present, one press on each a reset; what
-// Krampus has with him, large: his list and its strokes on the cards of the hand, what is in his basket, his chain round the clock; and that clock.
+// The last fight's own parts of the page (fight.tsx draws them): the tokens that come in as it opens, from everybody who got a present; what Krampus
+// has with him, large: his list and its strokes on the cards of the hand, what is in his basket, his chain round the clock; and that clock.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays } from "../content/last.ts";
+import { type LastSeen, type Thing, inBasket, lastClock, onHisList, stillOut, thingIs } from "../content/last.ts";
 import { tokens } from "../content/foe.ts";
 import { wholeIn } from "../content/signs.ts";
-import { type Lit, PANE, lastIn, setRoof, windowsOf } from "./last.ts";
+import { lastIn, setRoof } from "./last.ts";
+import { LIMIT } from "../content/night.ts";
 import { say } from "./audio.ts";
 import { Clock, LimitStrip } from "./light.tsx";
+import { lights } from "./music/heard.ts";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 
 const c = (name: string): string => `var(--game-${name})`;
 export const CSS = `
-.last-house { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; }
-.last-house:enabled:hover svg, .last-house:enabled:focus-visible svg { transform: scale(1.18); }
 @media (prefers-reduced-motion: no-preference) {
-  .last-house svg { transition: transform 90ms ease-out; }
   .last-new { animation: last-new 260ms ease-out backwards; }
   .last-snap { animation: last-snap 420ms ease-in both; }
   .last-fall { animation: last-fall 1100ms ease-in both; }
 }
+@keyframes last-token { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); } 18% { opacity: 1; transform: translate(var(--dx), calc(var(--dy) - 14px)) scale(1); } 92% { opacity: 1; } 100% { opacity: 0; transform: none; } }
 @keyframes last-new { from { opacity: 0; transform: scale(2.2) rotate(40deg); } }
 @keyframes last-fall { 0%, 45% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(340px) rotate(16deg); } }
 @keyframes last-snap { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(150deg) scale(.7); } }
 `;
 
-// ---- the windows ---------------------------------------------------------------------------------------------------------
+// ---- the tokens ----------------------------------------------------------------------------------------------------------
 
-/** A house in the dark and its window: lit, or with its light spent. The roof is bright on one that can be pressed: one a turn can. */
-const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size: number; readonly bright?: boolean }) => (
-  <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden="true" stroke={c("ink")} strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
-    <path d="M42 17V6h7v17" fill={c("night")} strokeWidth="2.6" /><path d="M9 28V58H51V28L30 9Z" fill={on ? c("room") : c("night")} strokeWidth="3" /><path d="M2 31L30 5L58 31L52 36L30 16L8 36Z" fill={bright ? c("ice") : c("mid")} strokeWidth="3" />
-    <path d="M18 28H42V51H18Z" fill={on ? c("light") : c("room")} strokeWidth="3" />{on && <path d="M19.500 49.500V37L36 49.500Z" fill={c("light-pale")} stroke="none" />}<path d="M30 28V51M18 37H42" strokeWidth="2.6" />{!on && <path d="M18 28H42V51H18Z" fill="none" stroke={c("ice")} strokeWidth="1.6" />}
-  </svg>
-);
-
-const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
-function Window(props: { /** The fight has just begun and it is not on yet. */ readonly dark: boolean; readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean; /** What a present gives. */ readonly full: number }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: windowSays(props.spent ? "spent" : props.called ? "called" : "lit", props.full) });
-  if (props.dark) return <span aria-hidden="true" data-window="dark" style={at(props.at)}><House on={false} size={props.at.c} /></span>;
-  if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
-  return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
-}
+/** One comes in every so many ms, the first after `FIRST`; how long each is on its way. */
+const FIRST = 350, FLIES = 620, every = (n: number): number => Math.min(230, 2400 / n);
 
 /**
- * As the last fight opens the windows go on one after another, and with each its present is in the sack: how many of the `n` are there by now. `plays`:
- * the fight begins now, and is not looked at in the middle; all of it at once where nothing moves. `dealt`: everybody is in and the hand is there.
+ * As the last fight opens everybody who got a present sends a token: how many of the `n` are in by now. `plays`: the fight begins now, and is not
+ * looked at in the middle; all of it at once where nothing moves. `dealt`: Krampus stands there and the turn has begun.
  */
 export function useComing(n: number, plays: boolean, dealt: boolean): number {
   const [k, setK] = useState(() => (plays ? 0 : n)), began = useRef(plays);
@@ -60,11 +46,21 @@ export function useComing(n: number, plays: boolean, dealt: boolean): number {
   const on = began.current ? Math.min(k, n) : n;
   useEffect(() => {
     if (on >= n || !dealt) return;
-    const next = setTimeout(() => { setK(on + 1); say({ sound: "window.lit", gain: -6, rate: 0.9 + 0.35 * (on / Math.max(1, n - 1)) }); }, on === 0 ? 500 : Math.min(260, 2600 / n));
+    const next = setTimeout(() => { setK(on + 1); for (const s of lights(LIMIT + on, LIMIT + on + 1)) say(s); }, on === 0 ? FIRST + FLIES : every(n));
     return () => clearTimeout(next);
   }, [on, n, dealt]);
   return on;
 }
+/** The `n` of them on their way, each from its own place in the valley, `from`, to where the tokens are counted. */
+export const Tokens = ({ n, from, to, size }: { readonly n: number; readonly from: Rect; readonly to: Point; readonly size: number }) => (
+  <div aria-hidden="true" data-region="sent-tokens" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    {Array.from({ length: n }, (_, i) => {
+      // By the golden section: they come from all over the valley, no two from one place.
+      const x = from.x + from.w * ((i * 0.618 + 0.31) % 1), y = from.y + from.h * ((i * 0.382 + 0.5) % 1);
+      return <i key={i} style={{ position: "absolute", left: to.x - size / 2, top: to.y - size / 2, width: size, height: size, boxSizing: "border-box", borderRadius: "50%", background: c("light"), border: `${Math.max(2, size / 9)}px solid ${c("ink")}`, boxShadow: `inset 0 0 0 ${size / 8}px ${c("light")}, inset 0 0 0 ${size / 5}px ${c("light-dark")}`, "--dx": `${(x - to.x).toFixed(0)}px`, "--dy": `${(y - to.y).toFixed(0)}px`, animation: `last-token ${FLIES}ms ${(FIRST + i * every(n)).toFixed(0)}ms ease-in both` } as CSSProperties} />;
+    })}
+  </div>
+);
 
 /**
  * What he had with him while the bar it belonged to has just run out, for as long as it takes to fall; null else, and after an UNDO
@@ -111,7 +107,7 @@ function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (ui
       <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" stroke={c("ink")} strokeWidth="2.8" strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
         {next && <rect x="-1" y="-1" width="32" height="32" fill={c("snow")} />}
         {"card" in of ? <><path d="M7 3H25V28H7Z" fill={c("snow")} /><path d="M10.500 7H21.500V16H10.500Z" fill={c("fir")} strokeWidth="1.6" /><path d="M10 20.500H22M10 24H19" strokeWidth="1.8" /></>
-          : <>{Array.from({ length: n }, (_, i) => <path key={i} d={n === 1 ? "M9 4H21V26H9Z" : `M${3 + i * 13} 4h11v22h-11Z`} fill={c("light")} />)}<path d={n === 1 ? "M9 13H21M15 4V26" : "M3 13H27M8.500 4V26M21.500 4V26"} strokeWidth="1.8" /></>}
+          : Array.from({ length: n }, (_, i) => <g key={i}><circle cx={n === 1 ? 15 : 9.5 + i * 11} cy={n === 1 ? 15 : 11 + i * 8} r={n === 1 ? 11 : 8.5} fill={c("light")} /><circle cx={n === 1 ? 15 : 9.5 + i * 11} cy={n === 1 ? 15 : 11 + i * 8} r={n === 1 ? 6.5 : 4.8} fill="none" stroke={c("light-dark")} strokeWidth="2" /></g>)}
       </svg>
     </span>
   );
@@ -166,22 +162,20 @@ export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly 
 // ---- all of it -----------------------------------------------------------------------------------------------------------
 
 /** What stands on the page of the last fight besides what every fight has: under the plates and the signs, over the stage. */
-export function LastParts(props: { /** So many of the windows are on by now (`useComing`). */ readonly lit: number; readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly mech: (payload: string) => ActionKey | null; readonly phone: boolean }) {
-  const { o, l, enemies, mech, phone } = props, last = lastIn(o)!, placed = (e: EnemyView | undefined): Placed | undefined => l.figures.find((f) => f.id === `e${e?.uid}`);
+export function LastParts(props: { readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly phone: boolean }) {
+  const { o, l, enemies, phone } = props, last = lastIn(o)!, placed = (e: EnemyView | undefined): Placed | undefined => l.figures.find((f) => f.id === `e${e?.uid}`);
   const him = placed(enemies.find((e) => e.enemy.startsWith("krampus_"))), basket = placed(enemies.find((e) => e.enemy === "basket")), hero = l.figures[0]!;
   const names = useMemo(() => new Map(o.run.deck.map((x) => [x.uid as unknown as number, x.name])), [o.run.deck]), name = (uid: number): string => names.get(uid) ?? "A card";
-  const mid = him === undefined ? l.window.w * 0.76 : (him.whole ?? him.feet.x), wide = him === undefined ? 300 : him.height * 0.84, from = mid - wide / 2;
+  const mid = him === undefined ? l.window.w * 0.76 : (him.whole ?? him.feet.x), wide = him === undefined ? 300 : him.height * 0.84;
   const paper: Rect = phone ? { x: mid + wide / 2 - 2, y: hero.feet.y - 122, w: 96, h: 60 } : { x: mid + wide / 2 + 14, y: hero.feet.y - 344, w: 172, h: 260 };
-  const lights = windowsOf(last.gave.length, { left: l.window.x + (phone ? 4 : 12), right: from + (phone ? 0 : 14), top: Math.max(l.window.y + (phone ? 4 : 68), hero.feet.y - (phone ? 999 : 396)), foot: hero.feet.y - (phone ? 28 : 152), hero, sack: l.sack, phone });
   const deer = o.run.relics.map((r) => `${r.relic}`).filter((r) => ["haiku", "sonnet", "opus", "fable"].includes(r));
-  useEffect(() => setRoof({ lights: lights.map((w) => ({ x: w.x + w.c * PANE.x, y: w.y + w.c * PANE.y })), deer }));
+  useEffect(() => setRoof({ deer }));
   const fell = useFalling(last), heap = { x: mid + wide / 2 + (phone ? 6 : 18), foot: hero.feet.y - (phone ? 64 : 190) };
   return (
     <>
       {fell?.has[0] === "list" && <Falls x={paper.x + paper.w / 2} y={paper.y + 60}><List torn last={fell} name={name} box={paper} phone={phone} most={phone ? 2 : 8} /></Falls>}
       {fell?.has[0] === "basket" && <Falls x={heap.x + 60} y={heap.foot}><Heap last={fell} name={name} {...heap} phone={phone} /></Falls>}
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
-      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} dark={i >= props.lit} spent={last.back.includes(id)} called={last.called} full={last.full} />)}
       {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
       {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 6 : 18)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
     </>

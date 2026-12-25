@@ -25,7 +25,7 @@ const FIGHT: Readonly<Partial<Record<Place, string>>> = { house: "One floor: a f
 export function stopTold(s: StopFacts): { readonly title: string; readonly line: string } {
   const { who, place } = s, home = HOMES.includes(place), nobody = home && place !== "boss" && who === null ? "Nobody is here." : "";
   if (s.been === "passed") return { title: who?.name ?? s.name ?? s.word, line: who === null ? nobody || "You went another way." : "You went another way. Nobody came by here." };
-  if (s.been === "taken" && who !== null) return { title: who.name, line: `${who.did} ${s.lit ? "Got a reset." : !s.krampus ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
+  if (s.been === "taken" && who !== null) return { title: who.name, line: `${who.did} ${s.lit ? "Got a present." : !s.krampus ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
   // What an act's last house has in its drawer is one more reindeer.
   const pays = (place === "boss" ? s.pays.replace("an artifact", "a reindeer") : s.pays).replace(/^heal (\d+) at most/, "$1 health back at most").replace(/make (\d+ cards?) better/, "improve $1");
   const what = pays === "" ? "" : home ? `${FIGHT[place]} for ${pays}.` : `${pays[0]!.toUpperCase()}${pays.slice(1).replace(/\.$/, "")}.`;
@@ -43,7 +43,7 @@ export function krampusTold({ brings, left, gave }: { readonly brings: Brings; r
     chain: "his chain. Each link takes 1 token from the next clock reset. It has 1 at the start, and he adds more every turn.",
   };
   const his = brings.map((b, i) => `${i === 0 ? "To the last fight he brings" : i === 1 ? "When his first bar of health is empty, he takes up" : "And after that,"} ${does[b]}`);
-  return ["He goes into every house you have been in.", ...his, gave === 0 ? "" : gave === 1 ? "The present you gave away is back in your sack there." : `The ${gave} presents you gave away are back in your sack there.`].filter((x) => x !== "").join(" ");
+  return ["He goes into every house you have been in.", ...his, gave === 0 ? "" : gave === 1 ? "The one you gave a present sends you 1 token there." : `The ${gave} you gave a present send you 1 token each there.`].filter((x) => x !== "").join(" ");
 }
 
 /** The sack as it is on the map. */

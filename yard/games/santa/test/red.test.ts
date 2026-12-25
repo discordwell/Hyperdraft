@@ -88,15 +88,11 @@ describe("the last house", () => {
     expect(left(play(put, "fix"))).toBe(left(put));
   });
 
-  it("one a turn gives a present back", () => {
-    let s = into("krampus_chain");
-    s = { ...s, run: { ...s.run, mech: { limit: { ...(s.run.mech!["limit"] as object), gave: ["bao", "meera"] } } } } as typeof s;
-    const calls = (): number => observe(game, s).legal.filter((l) => l.key.includes("light:")).length;
-    expect(calls()).toBe(2);
-    s = after(s, press("light:bao"));
-    expect(calls()).toBe(0);
-    s = after(s, END);
-    expect(calls()).toBe(1);
+  // (the owner, 2026-12-25: "If you get your presents back at the end it becomes *way* too powerful!")
+  it("everybody who got a present sends one token as the last fight opens, and the present stays given away", () => {
+    const alone = into("krampus_chain"), s = into("krampus_chain", undefined, [], "regular", ["bao", "meera"]);
+    expect([left(s) - left(alone), fightOf(s)!.sack]).toEqual([2, fightOf(alone)!.sack]);
+    expect(left(after(s, END, END, END))).toBe(left(after(alone, END, END, END)));
   });
 
   it("when a blow as the turn ends empties his first bar, the next one is told and comes", () => {

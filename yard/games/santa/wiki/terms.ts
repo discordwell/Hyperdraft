@@ -58,7 +58,7 @@ const WORDS: readonly GameTerm[] = [
     "Example: You have 12 cards in your deck, and one of them is used up when you play it. You play it on turn 2. For the rest of the fight you draw from 11 cards. The next fight starts with all 12.",
   ], { forms: ["used up"] }),
   word("present", "Present", "Open one: your tokens go back to 10, and you discard your hand and draw 5 new cards. Or give it away after a fight.", [
-    "Your sack is filled up to 4 as each act begins. One you give away after an act's last fight still comes out of that act's presents. In the last fight everything you gave away is back in your sack, and you can open one of those each turn.",
+    "Your sack is filled up to 4 as each act begins. One you give away after an act's last fight still comes out of that act's presents. In the last fight, everybody you gave one sends you 1 token.",
   ], { forms: UNMARKED, glyph: "prize" }),
   word("health", "Health", "At 0 you lose the run.", [], { forms: UNMARKED, glyph: "health" }),
   word("weakest", "Weakest foe", "The foe with the least health that you can hit.", [], { forms: UNMARKED }),
@@ -68,7 +68,7 @@ const WORDS: readonly GameTerm[] = [
 
 /** What a player would type for a page before they know the game's own word for it. */
 const ASKS: GameTerms["asks"] = {
-  "t:token": ["limit", "energy", "mana", "usage", "lights", "windows", "yellow windows", "10"],
+  "t:token": ["limit", "energy", "mana", "usage", "10"],
   "t:reset": ["refresh", "clock", "when do my tokens come back", "when does my limit come back"],
   "t:dry": ["last turn", "third turn", "full turn", "middle turn"],
   "t:subagent": ["errand", "away", "sent", "helper", "comes home"],

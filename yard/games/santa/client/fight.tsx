@@ -44,11 +44,11 @@ import { ASLEEP, PIN, laterOf, wholeIn, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
-import { DROPPED, DROPS, barOf, inAll, lastSack } from "../content/last.ts";
+import { DROPPED, DROPS, barOf } from "../content/last.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
-import { LastClock, LastParts, useComing } from "./last.tsx";
+import { LastClock, LastParts, Tokens, useComing } from "./last.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
@@ -241,14 +241,14 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
-  const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
-  // Before the last house everything he gave away is in the sack again, and one press there opens one: whose is known.
-  const last = lastIn(o), kept = countOf(o, "sack") ?? 0, back = last === null ? null : lastSack(last, last.gave, kept), sack = back === null ? kept : inAll(back), from = back?.next ?? null;
-  const coming = useComing(last?.gave.length ?? 0, last !== null && enc.turn === 1 && last.back.length === 0 && moves(levelOf(m.shell.settings.motion)), dealt), missing = last === null ? 0 : last.gave.length - coming;
-  const open = choice === null ? mech(from === null ? "open" : `light:${from}`) : null;
+  const all = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
+  // (the owner, 2026-12-25) As the last fight opens everybody who got a present sends a token: they come in one after another, and the number runs up.
+  const last = lastIn(o), sack = countOf(o, "sack") ?? 0, sent = last?.gave.length ?? 0;
+  const coming = useComing(sent, last !== null && enc.turn === 1 && enc.energy >= ((o as Tried).told?.full ?? LIMIT) + sent && moves(levelOf(m.shell.settings.motion)), dealt), left = all === null ? null : Math.max(0, all - (sent - coming));
+  const open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
   // One that is pressed open is out of the sack at once: the page's own count goes on only as the step is over.
-  const [had, setHad] = useState<number | null>(null), inSack = (had === sack ? sack - 1 : sack) - missing, seen = back === null ? null : { ...back, given: back.given.slice(0, Math.max(0, back.given.length - missing)) };
+  const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
   useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
   // One press sends one card up; the dog is fed until it has enough.
@@ -275,7 +275,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         variant={null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
-      {last !== null && <LastParts lit={coming} o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
+      {last !== null && <LastParts o={o} l={l} enemies={enemies} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
@@ -314,9 +314,10 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         );
       })}
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack last={seen} n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack last={seen} stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
-      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
-      {up && open !== null && <TakenUp {...(last === null ? {} : { from })} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
+      {coming < sent && dealt && <Tokens n={sent} from={{ x: l.window.x, y: hero.feet.y - (phone ? 96 : 300), w: enemies[0] === undefined ? l.window.w / 2 : placed(enemyId(enemies[0].uid)).left - l.window.x, h: phone ? 50 : 130 }} to={{ x: l.limit.x, y: l.limit.y + l.limit.h / 2 }} size={phone ? 13 : 22} />}
+      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
+      {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", ...(phone && dealt && (told?.marks.length ?? 0) > 0 ? { left: 66 } : { left: l.limit.x, transform: "translateX(-50%)" }), top: l.limit.y, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} marks={dealt ? (told?.marks ?? []) : []} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock saves={o.run.relics.some((r) => `${r.relic}` === "sonnet")} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
       </div>

@@ -26,8 +26,8 @@ export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn
 export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
-/** A thing in his basket: tokens the clock kept back, a card of yours, the 1 token for a developer who got no present. */
-export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
+/** A thing in his basket: tokens, those the clock kept back and 1 for each developer who got no present, or a card of yours. */
+export type InBasket = { readonly limit: number } | { readonly card: CardUid };
 /**
  * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
  * he reads on in the next hand: his move says so, and one that is stopped reads nothing. The
@@ -63,16 +63,16 @@ export type Fight = {
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
   readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
-  /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps. */
-  readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number;
+  /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps; how many new forks have come. */
+  readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number; readonly forks?: number;
   readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
   /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
-  /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
+  /** The last fight's alone: what he has with him. */
   readonly last?: Last; readonly also?: Also;
   /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
   readonly bars?: { readonly of: number; readonly then: readonly Last["way"][]; /** What he put down last, and in which turn. */ readonly put?: { readonly way: Last["way"]; readonly turn: number } };
-  readonly back?: readonly string[]; readonly called?: number;
+  
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that

@@ -1,5 +1,5 @@
 // The map: a town in the snow, painted, and the night goes from left to right through it. In each window is who sleeps there. One floor is a
-// fight, two floors a hard one. Behind him it is dark but for the windows he lit, and one house behind him comes Krampus, who goes into every
+// fight, two floors a hard one. Behind him it is dark but where he left a present, which stands before the door, and one house behind him comes Krampus, who goes into every
 // house he was in. Where things stand is board.ts's, what is said of them content/stops.ts's.
 // It draws the shell's map facts (page.ts `MapFacts`) with the attributes of the shell's own map (ui/RunMap.tsx).
 
@@ -80,6 +80,8 @@ function Stop(p: StopProps) {
         {p.man !== null && <image href={SNOWMAN[p.area]} x={n1((p.man.x - p.man.h / 2 - box.x) / at.s)} y={n1((p.man.y - p.man.h - box.y) / at.s)} width={n1(p.man.h / at.s)} height={n1(p.man.h / at.s)} preserveAspectRatio="xMidYMax meet" />}
         <path className="i-key" d={`M${n1(piece.w / 2)} ${n1(-34 * k)}l${n1(-15 * k)} ${n1(-20 * k)}h${n1(9 * k)}v${n1(-18 * k)}h${n1(12 * k)}v${n1(18 * k)}h${n1(9 * k)}Z`} fill="var(--coat)" stroke="var(--k)" strokeWidth={3 * k} strokeLinejoin="round" />
       </svg>
+      {/* (the owner, 2026-12-25) That a house got its present is a thing one sees, and no word speaks of a light. */}
+      {lit && home && <span data-given="" style={{ position: "absolute", left: box.w * 0.6, top: piece.foot * at.s - 17 * p.u }}><Parcel w={34 * p.u} /></span>}
     </span>
       {/* What the second press does, on the street before the door, where no explanation covers it. */}
       {open && p.marked && <span className="i-goes" style={{ left: box.w / 2 + 6 * p.u, top: piece.foot * at.s + p.front }}>Go in</span>}</>
