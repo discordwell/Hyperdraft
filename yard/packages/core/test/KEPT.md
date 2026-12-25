@@ -88,7 +88,7 @@
 | 8 | On a map every stop can be reached and leads to the last fight, no two paths cross, and each way has real choices. | 2026-12-08 | `run/map` "keeps every promise", "reaches every stop", "draws with no two paths crossing", "%s: on every map where it is asked", "a fight dealt as it is entered" |
 | 9 | A pack that cannot be played is refused as a run starts, with every reason. | 2026-12-08 | `run/gold` "money no fight could pay"; `manifest` "a table of statuses"; `run/offered` "that only makes a thing no card uses" |
 | 10 | An example of a rule that no longer agrees with the game is found. | 2026-12-08 | `examples`, all |
-| 11 | What a module takes comes when it was said and is as much: health for a card dearer than her energy, the price of a way no road leads to, what follows the foes' moves. | 2026-12-23 | `engine/aim-card` "a card her module lets her pay for"; `run/stops` "that no road leads to"; `end-of-turn` "END TURN's number"; `engine/who-comes` "who comes for the next turn" |
+| 11 | What a module takes comes when it was said and is as much: health for a card dearer than her energy, the price of a way no road leads to, what follows the foes' moves, the turn of a foe that moves in hers. | 2026-12-23 | `engine/aim-card` "a card her module lets her pay for"; `run/stops` "that no road leads to"; `end-of-turn` "END TURN's number"; `engine/who-comes` "who comes for the next turn", "a foe that has made its move" |
 | 12 | A list a card opens costs nothing until something of it is taken, and can be left. | 2026-12-24 | `engine/choices` "nothing is paid before", "the first one taken plays the card" |
 | 13 | Every game of the repository names only what is there, and no tool takes one game for another. | 2026-12-08 | `manifest` "every game of the repository", "a tool says which game" |
 
@@ -106,5 +106,5 @@
 - **Words, tables and figures:** `text/render` but for bug 31, `text/as-clause`, `run/map-money-words`, `run/narration`, `damage`,
   `run/rewards` where it repeats odds and prices.
 - **A stand-in tested in place of the engine:** what ran on `engine/fakes`, `ops/fakes` or `run/fakes`.
-- **A module's hooks one by one** (`module-own`, `engine/module-verbs`, `engine/plays-acts`, `standing`, `moves-now`): the
+- **A module's hooks one by one** (`module-own`, `engine/module-verbs`, `engine/plays-acts`, `standing`): the
   contract holds them on its fixture (`packages/sim/test/contract`) and on every game (the gate's `mechanic.contract`).
