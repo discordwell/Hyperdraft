@@ -12,7 +12,7 @@ import { noir } from "@yard/content-noir";
 import { plainCtx, soundsFor } from "../../src/audio/cues.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import type { TimedCue } from "../../src/shared/timeline/cue.ts";
-import { FLASH } from "../../src/shared/timeline/durations.ts";
+import { CLOSED_AT, CLOSED_HOLD, FLASH } from "../../src/shared/timeline/durations.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 
 const view = playerView(firstTurnState(noir, "the_powder_shed"));
@@ -72,5 +72,14 @@ describe("a turn's end and a turn's start", () => {
 
   it("wait with the first blow of his until he is there", () => {
     for (const block of ["endTurn", "turnStart", "play"]) expect(of(laid([deed(block, habit(4), ...struck(one!))], 400).cues, "hit")[0]!.at, block).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe("the last press of a run", () => {
+  // Regression (2026-12-25): the paper with the ending lay on the desk 300 ms after CASE CLOSED had come down on the last case.
+  it("lets the stamp stand before the ending is told", () => {
+    const won = ev({ e: "encounterEnded", result: "victory", way: "cracked", turn: 6 });
+    const { cues } = laid([deed("play", ...struck(one!)), deed("encounterEnd", won, deed("reward"), ev({ e: "ending", panels: [] }))]);
+    expect(of(cues, "ending")[0]!.at - of(cues, "encounterEnded")[0]!.at).toBeGreaterThanOrEqual(CLOSED_AT + CLOSED_HOLD);
   });
 });
