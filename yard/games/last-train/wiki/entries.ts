@@ -265,6 +265,8 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   play: "Use the card now. It does its upper line once, and you will draw it again later.",
   couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again. You can still take it back until you end your turn.",
   "first-coupled": "The first cards you put on your train in this fight, counted from the front. They work like their better versions.",
+  "free-coupled": "The first cards you put on your train yourself in this fight. You pay nothing for them.",
+  "first-card": "The card that is on your train first in this fight. One that starts there comes before any you put there.",
   pass: "Once every turn, just after you draw, your whole train goes to work: each card on it does its lower line, from the front to the back.",
   activate: "A card on your train does its lower line. It costs nothing.",
   repeat: "A card on your train does its lower line again in the same turn.",
@@ -341,7 +343,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
 const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block", "energy", "heat", "drag", "highball", "alight", "cinder", "cows-aboard"];
 
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
-  { id: "your-turn", name: "Your turn", words: ["play", "couple", "first-coupled", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
+  { id: "your-turn", name: "Your turn", words: ["play", "couple", "first-coupled", "free-coupled", "first-card", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "move", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
   { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "throw-cinders", "ash-pan", "dead-carriage"] },
   { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hits-hardest", "carriage-short"] },
@@ -353,6 +355,8 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
   play: "act",
   couple: "couple",
   "first-coupled": "upgrade",
+  "free-coupled": "couple",
+  "first-card": "couple",
   energy: "energy",
   block: "guard",
   deck: "deck",

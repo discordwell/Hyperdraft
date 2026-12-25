@@ -354,7 +354,7 @@ export function portOf(es: EncSim): TrainPort {
       if (healed > 0) es.log.emit({ e: "hp", unit: player, delta: healed, after: es.run.hp, cause: "heal" });
     },
     loseHp: (n, by) => {
-      if (n > 0) loseHp(es, player, n, by === null ? undefined : sourceOf(by, false));
+      if (n > 0) loseHp(es, player, n, by === null ? undefined : typeof by === "object" ? { src: "enemy", enemy: by.foe as EnemyUid } : sourceOf(by, false));
     },
     gainMoney: (n) => {
       const delta = Math.max(-es.run.gold, n);

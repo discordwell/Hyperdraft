@@ -105,13 +105,16 @@ const cardsOn = (ctx: TrainCtx, who: Who, d: Doing): number[] => carriages(ctx, 
 
 /**
  * The act `sitOut`: a carriage misses its own turn in the pass under way, or nothing once that turn has come. Between
- * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does.
+ * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does, but in
+ * a pass whose own turn it misses: it has sat out for that already. Regression (a careful reader's run, 25 December
+ * 2026): a Buffalo Gun with Double Shift behind it was set off in the very pass it sat out, and never had a turn again.
  */
 function sitOut(ctx: TrainCtx, act: ActOf<"sitOut">, d: Doing): void {
-  const { had, rest } = d.chain.pass;
+  const { had, missed, rest } = d.chain.pass;
   for (const uid of cardsOn(ctx, act.who, d)) {
-    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) rest.add(uid);
-    else if (!had.has(uid)) missNext(ctx, uid);
+    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) {
+      if (!missed.has(uid) && !ctx.s.resting.includes(uid)) rest.add(uid);
+    } else if (!had.has(uid)) missNext(ctx, uid);
   }
 }
 

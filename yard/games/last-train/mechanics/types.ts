@@ -873,7 +873,8 @@ export type TrainPort = {
   readonly gainEnergy: (n: number) => void;
   readonly spendEnergy: (n: number) => void;
   readonly heal: (n: number) => void;
-  readonly loseHp: (n: number, by: By | null) => void;
+  /** `by`: the card or the fitting that took it, or the foe. */
+  readonly loseHp: (n: number, by: By | { readonly foe: number } | null) => void;
   /** Money gained, or lost (n below 0), never under none. */
   readonly gainMoney: (n: number) => void;
   /** Moves a card: onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
