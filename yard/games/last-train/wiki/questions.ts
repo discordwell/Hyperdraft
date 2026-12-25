@@ -231,7 +231,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn -------------------------------------------------------------------------------------------------------
   "t:start-of-turn": [
-    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No. Your hand goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
+    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No, unless something says you keep your hand, as a coupled ${card("baggage_car")} does. Otherwise it goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
   ],
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "later-whistle", q: `Do cards kept for next turn count for ${card("whistle_stop")}?`, a: `They count the turn your train draws them, not the turn you get them. So a ${card("whistle_stop")} behind a ${card("mail_car")} counts them in a Highball.`, also: ["does Whistle Stop work in a highball", "do kept cards count as extra cards"] },
   ],
   "t:energy": [
-    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No, unless something says you keep it, as a coupled ${card("carry_on")} does. What you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No, unless something says you keep it, as a coupled ${card("carry_on")} does. Otherwise what you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
     { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes. In the pass it is yours to spend that turn, and energy it gives as you end your turn is there next turn.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
   ],
   // ---- hits -----------------------------------------------------------------------------------------------------------
