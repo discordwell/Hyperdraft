@@ -286,7 +286,7 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 | `games/four-dollars` (`test`, `art`, `bible`) | 11 | 243 | 2,828 | |
 | **All** | **337** | **6,716** | **60,129** | **20** |
 
-The rules' half after the cleaning, 25 December, 16:06, on the same worker with others on it: `noir/` 41 files, 4,209 lines, `game/` 5 files, 930 lines, 532 tests together, 52 seconds, 43 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
+The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
 
 Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 
