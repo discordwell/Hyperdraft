@@ -32,6 +32,12 @@ test("a hand that took over what the first one had taken goes back with it, and 
   expect([place.state, place.goes]).toEqual([press(s, "grab:a1:f1"), [`stow:${k}:0:a2`]]);
 });
 
+test("what was made in the turn is found again by what it is, and not by the number it had", () => {
+  const s = board({ hand: ["palm", "palm", "palm"], foes: [{ kind: "picket", hull: 5 }, { kind: "cutter", hull: 5 }, { hull: 60 }], crates: 2, on: { a0: "c0", a1: "c1" } }), both = ["throw:c0:f1", "throw:c1:f2"];
+  const its = turn(s, ...both).now.things.find((x) => x.of === "cutter")!.id, r = back(s, [...both, `grab:a2:${its}`], "a0");
+  expect([r.goes, r.state.things.find((x) => x.id === r.state.arms.find((a) => a.id === "a2")!.on)?.of]).toEqual([[], "cutter"]);
+});
+
 test("the end of a turn, and whatever shows something hidden, leaves nothing to take back", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ hull: 40, acts: [{ t: "shot", rib: null, n: 4 }] }, { hull: 40 }] });
   // A hand on a ship learns where its blow goes.

@@ -91,8 +91,9 @@ beforeEach(async () => { vi.stubEnv("SSR", false); held.pressed = null; when = a
 // 2026-12-24: of a save that a newer build cannot go back in, the line led to the page the run had ended on, with nothing to undo there.
 describe("a run that was lost", () => {
   const lost = (difficulty: "regular" | "hard") => { const { store, kept } = opened(); store.newRun(difficulty); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); store.settleNow(); } expect(store.lastStep()?.ended).toBe("lost"); return kept; };
-  it("can be gone back into on Regular, and not on Hard", () => {
-    expect([opened(lost("regular")).lost(), opened(lost("hard")).lost()]).toEqual([true, false]);
+  it("can be gone back into on Regular, and not on Hard", async () => {
+    const t = opened(lost("regular")); expect([t.lost(), opened(lost("hard")).lost()]).toEqual([true, false]);
+    t.press("lost"); await vi.waitFor(() => expect(t.run()?.page, "in the fight, and not on its last page").toMatchObject({ at: "fight" }), { timeout: 120_000 });
   });
 
   it("is not offered where its way back leads elsewhere in this build", () => {
@@ -142,8 +143,10 @@ describe("with a run under way", () => {
     expect(t.run()).toBeNull();
     expect(t.says("new-regular")).toBe(`Start Regular Give up Hard, act ${obs.act}, day ${obs.day}`);
     expect(t.says("new-hard")).toBe("Hard");
-    expect(all(kept)).toEqual(before);
-    t.press("new-regular");
+    // The other one asks in its turn.
+    t.press("new-hard");
+    expect([t.run(), t.says("new-regular"), all(kept)]).toEqual([null, "Regular", before]);
+    t.press("new-regular"); t.press("new-regular");
     expect(t.run()).toMatchObject({ difficulty: "regular", act: 1, day: 1 });
   });
 

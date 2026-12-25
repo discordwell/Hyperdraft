@@ -232,6 +232,29 @@ describe("the stops", () => {
     expect(quick.legal(dock(s, 3)).map((a) => a.key)).not.toContain("home");
     expect(quick.legal(dock(s, 4)).map((a) => a.key)).toContain("home");
   });
+
+  test("nothing is offered that she cannot pay for, or has no hand free to lift", () => {
+    const met = { deals: 0, lifts: 0, choices: 0 }, offered = (s: RunState): string[] => quick.legal(s).map((a) => a.key);
+    for (const seed of seeds(6)) {
+      const port = { ...find(isAt("port"), seed * 7), containers: 1 }, dock = pageOf(port); if (!("at" in dock) || dock.at !== "port") return expect.fail("no port");
+      for (const d of dock.deals) if (d.price > 1) { met.deals++; expect(offered(port), d.key).not.toContain(d.key); }
+      let now = find(isAt("graveyard"), seed * 3);
+      for (let key; (key = offered(now).find((k) => k.startsWith("lift:"))) !== undefined; ) now = press(now, key);
+      const { things } = at(now, "graveyard"), held = things.reduce((n, t) => n + (t.lifted ? t.hands : 0), 0); if (things.some((t) => !t.lifted)) met.lifts++; expect(held).toBeLessThanOrEqual(now.arms.length);
+    }
+    const signal = find(isAt("signal"));
+    for (const [id, { choices }] of Object.entries(book.signals)) for (const c of choices) for (const u of c.must === true ? [] : c.price) if (u.v === "pay" || u.v === "hurt") {
+      const s = { ...signal, place: { at: "signal", id }, ...(u.v === "pay" ? { containers: Number(u["n"]) - 1 } : { blood: Number(u["n"]) }) } as RunState; met.choices++; expect(offered(s), `${id}, ${c.id}`).not.toContain(`choose:${c.id}`);
+    }
+    // Where the days are dark she stops when her blood does.
+    expect(offered({ ...find(isAt("quiet")), lights: 0, blood: 1 }).filter((k) => ["heal", "further", "grow"].includes(k))).toEqual([]);
+    expect(Object.entries(met).filter(([, n]) => n === 0)).toEqual([]);
+  });
+
+  test("at the very last stop each container aboard lights a light again and stays aboard", () => {
+    const { acts, relights } = book.numbers, boss = (x: RunState) => quick.observe(x).chart.stops.find((k) => k.open && k.kind === "boss"), chart = { ...find((x) => x.act === acts && x.place.at === "chart" && x.asks.length === 0 && boss(x) !== undefined), containers: 2, out: [] }, stop = boss(chart)!, s = { ...chart, lights: stop.days }, { state } = must(s, `go:${stop.id}`);
+    expect([state.lights, state.containers]).toEqual([2 * relights, 2]);
+  });
 });
 
 // 2026-12-22, "An Arm for Hire": the choice said "Take on 2 containers", no rack was free, and none came.
