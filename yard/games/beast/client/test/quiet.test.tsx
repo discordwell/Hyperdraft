@@ -7,6 +7,7 @@ import type { Beat, CueTable, Delivered } from "../../../../packages/shell/src/g
 import { PATCHES } from "../../audio/patches.ts";
 import { touchSound } from "../../audio/cues.ts";
 import { bossesOf, caseSlots } from "../../../../packages/core/src/index.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
@@ -58,10 +59,10 @@ describe("the quiet before a boss", () => {
     const runs = toldAfter(null, { cue: starts(kase), beats: beatsAt(kase), at: 0 });
     expect([inQuiet(m(runs)), nameOver(m(runs), kase, [])]).toEqual([true, null]);
     const named = { ...runs!, quiet: "named" as const };
-    expect([inQuiet(m(named)), nameOver(m(named), kase, [])]).toEqual([true, "O-5"]);
+    expect([inQuiet(m(named)), nameOver(m(named), kase, [])]).toEqual([true, O5]);
     const comes = { t: "event", event: { e: "arrived", enemy: 1, def: BOSSES_LATER.enemies.director }, within: [] } as unknown as Delivered<BeastEvent>["cue"];
     const over = toldAfter(named, { cue: comes, beats: [], at: 1820 });
-    expect([inQuiet(m(over)), nameOver(m(over), kase, [BOSSES_LATER.enemies.director as string])]).toEqual([false, "O-5"]);
+    expect([inQuiet(m(over)), nameOver(m(over), kase, [BOSSES_LATER.enemies.director as string])]).toEqual([false, O5]);
     expect(nameOver(m(null), "beast_moths", ["beast_moth"])).toBeNull();
   });
 });

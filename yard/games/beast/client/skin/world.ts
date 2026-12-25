@@ -371,7 +371,7 @@ function placeAt(backdrop: string, title: boolean): World {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
   if (room !== null) {
-    // Regression (2026-12-23): O-5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
+    // Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
     const { root, animate } = makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
     return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
   }

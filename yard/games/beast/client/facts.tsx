@@ -499,7 +499,7 @@ function won(s: S): S {
 
 /**
  * Whether a fight is one of the rooms sized past a drawing deck's big turn (A4 r3, the fixer, 2026-12-21; LN746): the
- * boss and Hard rooms of Acts 2 and 3. The frames' player lost O-5's room on every one of `LATER_SEEDS` at her new size,
+ * boss and Hard rooms of Acts 2 and 3. The frames' player lost O5's room on every one of `LATER_SEEDS` at her new size,
  * and SCP-682's Hard room on the Act 3 walk, so the walks win those rooms as `won` wins them and frame the pages after;
  * A6 tunes them.
  */

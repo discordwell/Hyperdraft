@@ -1069,7 +1069,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(at(foeFight(["masked", "kennel_dog"], ["duck"]))).toEqual([]);
   });
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("O-5's move has what it adds beside it while his Block is short of it, on %s", (_, wide, high) => {
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("O5's move has what it adds beside it while his Block is short of it, on %s", (_, wide, high) => {
     const adds = (f: FoeFight, held: number | null = null) => {
       const markup = page(f, held, wide, high), of = markup.slice(markup.indexOf(`data-intent-of="${thingFigure(f.things[0]!)}"`)).split("data-intent-of=")[1]!;
       return [.../data-chip-glyph="hit" data-chip-n="(\d+)"/g[Symbol.matchAll](of)].map((m) => Number(m[1]));

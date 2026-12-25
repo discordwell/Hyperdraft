@@ -15,7 +15,7 @@
 //   (New Plan). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
-//   held back, two copies that came round held O-5 off for ever (2026-12-22).
+//   held back, two copies that came round held O5 off for ever (2026-12-22).
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
 // - `takeBack n`: every card played this turn that lies in his discard pile comes back to his hand, Loud

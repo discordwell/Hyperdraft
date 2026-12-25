@@ -590,7 +590,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_specimen": ["hazmat", "yellow suit", "beta-7"],
   "e:beast_a2_white": ["D 9341", "9341", "white room"],
   "e:beast_a2_patient": ["SCP 049 2", "049 2", "patient", "zombie"],
-  "e:beast_a2_director": ["o5"],
+  "e:beast_a2_director": ["O5", "O-5", "director", "site director", "redacted"],
   "e:beast_scp_173": ["SCP 173", "173", "statue"],
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],

@@ -767,7 +767,7 @@ export function lockerSign(o: BeastObs): string {
 /**
  * The boss just beaten, by its own name: the fight the reward follows (`wonLast`), else the act's last one. A fight's name
  * is its story's title. Regression (all of them beaten, 2026-12-24): the sign over a boss's lockers had the room's name,
- * right for the Grey Man and O-5 alone: "QUIET, PLEASE'S ROOM" for SCP-939's.
+ * right for the Grey Man and O5 alone: "QUIET, PLEASE'S ROOM" for SCP-939's.
  */
 function bossRoom(o: Won): string | null {
   const g = gameAt(o);

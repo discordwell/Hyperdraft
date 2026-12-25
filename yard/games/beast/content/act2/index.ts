@@ -12,7 +12,7 @@
 // facing him, the first listed nearest. "Together": every thing is on the board from the first turn. "In order": a
 // second wave comes in by the way named once the first is shut in, never on a turn's number (promise 25). A call: the
 // first move of the thing that calls, which the screen shows before it comes (mechanics/cage/index.ts `call`), brings
-// one more in. Ruth stands behind him until the middle room, where O-5 has her held; from there to the act's
+// one more in. Ruth stands behind him until the middle room, where O5 has her held; from there to the act's
 // close no picture shows her (story 7.2), and no pool room shows her, since a pool room can stand past the middle.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Offices.
 //
@@ -28,6 +28,7 @@ import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { O5 } from "../her-name.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
@@ -50,7 +51,7 @@ const RUTH = personOf("keeper");
 const RUNNER = personOf("runner");
 
 /**
- * The bible's speakers that are things of the act. O-5 stays a person when she speaks in a scene (she is on the
+ * The bible's speakers that are things of the act. O5 stays a person when she speaks in a scene (she is on the
  * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
  * speaks as the thing he is in his fight.
  */
@@ -201,12 +202,12 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // him, and for an hour he came in alone once the two were shut in, which asked nothing. On the same decks the room costs
   // 10 health on Hard where it cost 26.
   { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["specimen", "masked", "specimen"], hardDoor: true },
-  // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
+  // The lift to the yard: O5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
   // 27); from 30 to 44 health, 69% and 94%.
   // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: `This is ${O5}.`, calls: ["security"], plain: ["security"] },
   // The act's second boss (2026-12-24), alone. It says nothing of its own.
   { key: "a2_boss_1471", scene: "a2-boss-1471", kind: "boss", things: ["scp_1471"] },
   // The third (2026-12-24): one of them as it opens.
@@ -227,7 +228,7 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
 /** The flag the middle room sets as it closes: Ruth is held from here to the act's close (story 6.4; ask G2-ruth-flag). */
 export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
 
-/** The act's bosses besides O-5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
+/** The act's bosses besides O5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
 export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string; /** The picture of its second half, where that has one of its own. */ readonly second?: string } | undefined>> = {
   a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471", second: "a2-close-1471-lens" },
   a2_boss_3199: { who: "SCP-3199", flag: flagId(`${PREFIX}scp_3199_shut_in`), close: "a2-close-3199" },
@@ -317,7 +318,7 @@ const FLAGS: readonly FlagDef[] = [
     const what = foeName(p.things[0]);
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
-  // 2026-12-24: it named O-5, whom a run may not meet now.
+  // 2026-12-24: it named O5, whom a run may not meet now.
   { id: RUTH_HELD, name: "Ruth, held", meaning: "Ruth was held in a cell, from the middle of the Offices to their end." },
   ...SHUTS.map(({ who, flag }) => ({ id: flag, meaning: `you shut ${who} in at the end of the Offices.` })),
 ];
@@ -342,7 +343,7 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
-/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O-5 in. */
+/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O5 in. */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a2-close").lines ?? [];
 /** The `i`th two of a scene's lines. */
 const twoOf = (lines: readonly StoryLine[], i: number): EndingSays => {
@@ -350,8 +351,8 @@ const twoOf = (lines: readonly StoryLine[], i: number): EndingSays => {
   return [first!, second!];
 };
 /**
- * A picture to each half: Ruth steps out of the cell he holds open, and O-5 is behind bars with the book read to her. A
- * run that ended on another boss has that one in the cage beside them, for both, and no word of O-5 (2026-12-24).
+ * A picture to each half: Ruth steps out of the cell he holds open, and O5 is behind bars with the book read to her. A
+ * run that ended on another boss has that one in the cage beside them, for both, and no word of O5 (2026-12-24).
  */
 const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"].map((panel, i) => {
   const own = { when: [], panel, says: twoOf(CLOSING_LINES, i) };
@@ -363,7 +364,7 @@ const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"]
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them: Ruth,
- * Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and SCP-2662.
+ * Gus, O5 (on the speakers and in her cell), the Porter (on her microphone) and SCP-2662.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);

@@ -1071,7 +1071,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
+  it("says why O5's hits grow, and each SCP's rule on its hover", () => {
     expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
     for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {

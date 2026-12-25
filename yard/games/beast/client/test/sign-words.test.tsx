@@ -123,7 +123,7 @@ describe("the words of a sign", () => {
     expect(bars.filter((x) => !/stay up from turn to turn until the door shuts|only \d+ of the \d+ up count/.test(x.said))).toEqual([]);
   });
 
-  // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O-5.
+  // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O5.
   it("speak of a man and a woman as one does", () => {
     expect(behind.length).toBeGreaterThan(1000);
     expect([...new Set(behind.filter((x) => /\b(?:raises?|frightens?|calms?|to|of|with|on|at|past|for|from|behind) (?:he|she)\b(?! (?:is|has|had|was|holds?|hits?|does|lets?|breaks?|wants?))/.test(x.said)).map((x) => x.said))]).toEqual([]);
