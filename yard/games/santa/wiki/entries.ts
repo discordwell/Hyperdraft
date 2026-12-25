@@ -13,6 +13,9 @@ import { REINDEER } from "../content/relics.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 
+/** Where the foes of an act stand on their page: a room of its first houses, a street, a lobby. */
+const GROUNDS: Readonly<Record<number, string>> = { 1: "room/living", 2: "room/suburb-street", 3: "room/city-lobby" };
+
 /** What the dress draws itself (client/skin-wiki.tsx `Pic`). */
 const LIGHTS = "santa/limit", CLOCK = "santa/clock", PARCEL = "santa/present", sleeper = (id: string): string => `santa/asleep/${id}`;
 
@@ -189,7 +192,7 @@ const told: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.entries
 export const entries: OwnEntries = {
   say: {
     relic: ["artifact", "artifacts"], upgraded: "Improved", money: "cookies",
-    acts: content.acts.map((a) => ({ name: a.name, ...(a.act === 1 ? { ground: "room/living" } : {}) })),
+    acts: content.acts.map((a) => ({ name: a.name, ...(GROUNDS[a.act] === undefined ? {} : { ground: GROUNDS[a.act]! }) })),
     rarities: { boss: "reindeer" },
     relicHow: { common: "From the drawer in a hacker house.", uncommon: "From the drawer in a hacker house, or from a developer you give a present to.", rare: "From the drawer in a hacker house, less often.", boss: "One goes in front before the first house, and one more after each act's last fight." },
     helper: { name: "Haiku", pic: "r:haiku" },

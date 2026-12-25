@@ -20,6 +20,7 @@ import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
+import { files, listed, pictures, sheet } from "./pictures.ts";
 import { readings } from "./readings.ts";
 
 const { economy: eco, tuning } = game.content;
@@ -45,6 +46,13 @@ export const wikiData: PackWikiData = {
   terms: [],
   sectionTitles: { limit: "Tokens" },
   own: { readings },
+  // The painted pictures (pictures.ts), and for what has none, and for every sign, what the client draws.
+  drawn: "client",
+  pictures,
+  files,
+  listed,
+  sheet,
+  partGlyphs: { block: "guard", arrives: "arrive" },
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
 };
