@@ -1,6 +1,6 @@
 // Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 1.5] [--crate 8] [--taste known|looks]
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 1.5] [--crate 8] [--taste known|looks|genre]
 //                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
@@ -8,6 +8,13 @@
 // else by the content's own worths (captain.ts). `--day` is what a quarter of the city is worth to it, in blood: a low
 // one lingers, a high one hurries; `--container`, `--part` and `--crate` (a container in a fight) are what those are worth. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
 // alone, side by side.
+//
+// `--taste genre` is somebody's first run (genre.ts): two hundred of them from start 1 on, about three minutes on six workers:
+//   node players/run.ts --taste genre --runs 200 --seed 1 --difficulty hard --workers 6 --seconds 900 --json runs.json
+// The table is the same, and at its foot stands which deck was in mind. In the file `minds` has a row for a run: `won`, `act` it
+// ended in, `lostTo` (the group; null where it was won or a fight went on for ever), `blood` at its last stop, `deck`, and `mind`:
+// `plan` (the two things its deck was built on), `taken` parts, how many of them `belong`, and `whole`, 0 to 1. `fights` has a
+// row for a fight: `run` (its place in `minds`), `act`, `rank`, `group`, blood `from` and `to`, `won`, `left` containers, `deck`.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,6 +27,8 @@ import type { CardInDeck, Difficulty, Group, Rank, RunState, StopKind, Tally } f
 import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
+import type { Whole } from "../../../packages/sim/src/genre.ts";
+import { forget, newcomer, novice } from "./genre.ts";
 import { KNOWN, LEARNT, plan } from "./road.ts";
 import { byGroup, firstAct, learnt, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
@@ -44,11 +53,11 @@ export type ActLog = {
 };
 /** A stop as she left it, or was lost at it. */
 export type Left = { readonly act: number; readonly kind: StopKind; readonly day: number; readonly lights: number; readonly blood: number; readonly lost: boolean };
-export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number; /** The fight that she would not end, or could not: she gave the run up there. */ readonly stuck: string | null; /** Parts to choose from on wrecks and in quiet water: how often each was shown, and taken. */ readonly offers: Readonly<Record<string, readonly [number, number]>> };
+export type Played = { /** What deck the genre's player had in mind when the run ended, and how whole it was. */ readonly mind?: Whole; readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number; /** The fight that she would not end, or could not: she gave the run up there. */ readonly stuck: string | null; /** Parts to choose from on wrecks and in quiet water: how often each was shown, and taken. */ readonly offers: Readonly<Record<string, readonly [number, number]>> };
 
 /** A player: the next key for a state. Give each run its own. */
-export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
-  const strike = fighter(who, seed);
+export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1, fights?: (f: unknown) => string): (s: RunState) => string {
+  const strike = fights ?? fighter(who, seed);
   // What a container is worth in a fight is the captain's to say: the rest of the run lies in it. Said for one press and taken back, as whoever plays next in this process weighs with the same table.
   const price = WORTH as { crate: number };
   return (s) => {
@@ -158,11 +167,27 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
 // ---------------------------------------------------------------------------
 // The command.
 
-type Job = { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
+/** The decks a first run had in mind, by the first thing they were built on: runs, won, and where the others ended. */
+function inMind(played: readonly Played[]): string {
+  const by = new Map<string, Played[]>();
+  for (const p of played) { const what = p.mind?.plan.split(" + ")[0] || "none yet"; by.set(what, [...(by.get(what) ?? []), p]); }
+  const line = (what: string, of: readonly Played[]): string => `  ${what.padEnd(18)}${String(of.length).padStart(5)}${String(of.filter((p) => p.won).length).padStart(6)}   ${[1, 2, 3].map((a) => of.filter((p) => !p.won && p.act === a).length).join(" / ")}`;
+  return ["DECK IN MIND       runs   won   ended in act 1 / 2 / 3", ...[...by].sort((a, b) => b[1].length - a[1].length).map(([what, of]) => line(what, of))].join("\n");
+}
+
+type Job = { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string; readonly genre: boolean };
 
 function work(job: Job): Played[] {
   tryOut(job.tried);
   const played: Played[] = [];
+  if (job.genre) {
+    forget(run.newRun({ seed: 1, difficulty: job.difficulty }).bloodMax);
+    for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) {
+      const seed = job.first + i, head = newcomer(), go = pilot({ ...head.habits, day: job.habits.day }, job.who, seed, novice(seed)), p = play(seed, job.difficulty, (s) => { head.see(s); return go(s); }, job.acts);
+      played.push({ ...p, mind: head.whole(p.end) });
+    }
+    return played;
+  }
   for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) played.push(play(job.first + i, job.difficulty, pilot(job.habits, job.who, job.first + i), job.acts));
   return played;
 }
@@ -172,9 +197,9 @@ const flag = (name: string, or: string): string => {
   return i < 0 ? or : (process.argv[i + 1] ?? or);
 };
 
-export async function many(o: { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Played[]> {
+export async function many(o: { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string; readonly genre?: boolean }): Promise<Played[]> {
   const until = Date.now() + o.seconds * 1000;
-  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, who: o.who, acts: o.acts, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, who: o.who, acts: o.acts, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried, genre: o.genre === true }));
   const done = await Promise.all(jobs.map((job) => new Promise<Played[]>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
     w.once("message", good);
@@ -188,7 +213,7 @@ else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
   const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))), crate: Number(flag("crate", String(HABITS.crate))), taste: flag("taste", HABITS.taste) as Habits["taste"] };
-  const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
+  const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", ""), genre: flag("taste", "") === "genre" };
   const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
   if (side.length > 0) {
     const by: [string, Played[]][] = [];
@@ -199,7 +224,8 @@ else if (import.meta.main) {
     const table = tableOf(played);
     console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
     console.log(flag("brief", "") === "" ? table.text : table.brief);
+    if (o.genre) console.log(`\n${inMind(played)}`);
     if (flag("learn", "") !== "") writeFileSync(LEARNT, `${JSON.stringify(learnt(played), null, 1)}\n`);
-    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify({ ...table.data, fights: played.flatMap((p, run) => p.fights.map((f) => ({ run, ...f }))) }, null, 1));
+    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify({ ...table.data, minds: played.map((p) => ({ seed: p.seed, won: p.won, act: p.act, lostTo: p.end.tally.lostTo, mind: p.mind, deck: p.end.deck.map(named), blood: p.stops.at(-1)?.blood })), fights: played.flatMap((p, run) => p.fights.map((f) => ({ run, ...f }))) }, null, 1));
   }
 }

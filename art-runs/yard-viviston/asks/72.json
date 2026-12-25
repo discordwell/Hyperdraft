@@ -1,0 +1,20 @@
+[
+ {
+  "out": "../in/look/pilot-holds.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. Cut out, on a fully transparent background with clean real alpha, nothing behind, no ground, no shadow on anything, the whole outline well inside the picture unless said otherwise. One thing alone. Light from the upper left. A pilot in a plain white space suit of clean modern cut, round helmet with a dark visor, hangs by both arms, stretched over the head: both gloves are closed round something that is not in the picture and must not be painted. The body hangs straight down, one knee drawn up, the other leg swinging out. Seen from the side and a little from below, whole, from the gloves to the boots, slender and long in the picture. The two gloves touch, exactly at the middle of the upper edge, for that point is laid on the tip of a huge finger in the game. No rope, no line, no finger, no handle. It must read at a height of 90 pixels: one clear dark outline, large folds only, the visor the darkest place. Frightened and holding on, not heroic.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg"
+  ]
+ },
+ {
+  "out": "../in/look/court-child.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. Cut out, on a fully transparent background with clean real alpha, nothing behind, no ground, no shadow on anything, the whole outline well inside the picture unless said otherwise. Three children in one picture, side by side, each free of the others by a finger's breadth of empty ground, for the game draws them one by one. They stand at a window with strong gold light behind them, and we see them from outside; the window and the light are not painted, only the children. Heads and shoulders down to the chest, half profile, all three look up to the left at something very large: one with an open mouth, one with a hand raised flat as if against glass, one half hidden behind its own collar. No two of the same height and no two heads of the same shape: a round cropped head, two short stiff plaits, a mop of curls. They are nearly dark, warm brown and grey-violet, with one thin edge of gold light along the side that is turned to the window, and plain grey school tunics with a high collar. Few and large forms, no folds, nothing that twists or flows: at a height of 90 pixels each must read at once as a child.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg"
+  ]
+ }
+]
