@@ -345,7 +345,7 @@ export const PROOFS: Proofs = {
       const done = lands(lined(stair, 1, { spin: 1 }));
       expect([on(done), trickOf(done).state, done.run.gold]).toEqual([true, "done", stair.run.gold]);
       expect(pagesOf(wins(done))).toEqual(["card", "card"]);
-      expect(pagesOf(lands(lined(stair, HUGE)))).toEqual(["card", "card"]);
+      expect(pagesOf(lands(lined(stair, HUGE, { spin: 1 })))).toEqual(["card", "card"]);
       expect(pagesOf(lands(edit(game, three(stair), (es) => es.enc.enemies.forEach((e) => (e.hp = 1)))))).toEqual(["card"]);
       // A plain card stays up through their polish.
       const up = lands(rides(rides(plays(later(room("a2-bowl")), ["ollie"]))));
@@ -515,6 +515,26 @@ export const PROOFS: Proofs = {
         expect(ends(lined(s, heat - 1))).toContain(`land:${his(s, "brute").uid}`);
         expect([rides(s), lands(lined(s, 5))].map((x) => trickOf(x).n - heat)).toEqual([n, n]);
       }
+    },
+  },
+  dipped: {
+    says: "fact",
+    shows: "riding on under a pot costs the answer's health for each 100 of its heat, with Block for all that is thrown at her, on Regular and on Hard; landing on the pot costs its splash alone",
+    run: (a) => {
+      const [regular, hard] = /(\d+) health for each 100 of its heat, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      for (const [is, n] of [[false, regular], [true, hard]] as const) {
+        const s = room("a2-boss", { hard: is, block: 200 }), heat = trickOf(s).n;
+        expect(hp(s) - hp(rides(s))).toBe(Math.floor((heat * n) / 100));
+        expect(hp(s) - hp(endTurn(game, lined(s, heat), "thing").state)).toBe(Math.floor(heat / 100));
+      }
+    },
+  },
+  "more-than-the-pots": {
+    says: "fact",
+    shows: "a landing of the four pots' heat takes that off him, one of 100 more takes 100 more, and one of 50 more than the first pot takes the first pot's",
+    run: () => {
+      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(endTurn(game, lined(s, points), "thing").state, "cook").hp;
+      expect([1020, 1120, 200].map(takes)).toEqual([1020, 1120, 150]);
     },
   },
   "one-shot-the-lord": {

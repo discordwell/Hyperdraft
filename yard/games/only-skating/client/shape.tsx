@@ -126,8 +126,8 @@ export type End = {
   readonly goesOn?: boolean;
   /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
   readonly longest?: number;
-  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`). */
-  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number };
+  /** A landing on the place's thing: what that gives each of them (`n`) `of` what the line comes to; and of what goes over one after another (Suet's pots), how many go (`Landing.pours`), and what goes on into one of them once the last has gone (`Landing.rest`): with that nothing of the line is lost. */
+  readonly gives?: { readonly n: number; readonly of: number; readonly pours?: number; readonly rest?: number };
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;

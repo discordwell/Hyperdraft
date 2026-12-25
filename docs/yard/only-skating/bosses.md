@@ -380,7 +380,7 @@ Counted as built, 24 December, by the careful player, each deck against the Pay 
   land twice or three times, and those are the ones he was made for: what they pay goes by when.
 
 ## 2. Suet the Cook (`a2-boss`): built
-> **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**
+> **Land a pot's heat to tip it. Ride on under one, and he dips you in it.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers are (`POT`); his own are in `content/act2.ts`.
 - **On the stage, before a card:** the pot across all four lanes with the bus burning under it and its heat chalked on its
@@ -388,23 +388,27 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **The rule:** nobody lands on Suet while a pot hangs. She lands on the pot, and a line that comes to its heat tips it: she
   hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. A line that has the next
   pot's heat as well goes on into that one: 150 tips one, 370 two, 660 three, 1,020 all four. They go over one after another,
-  each a hit of its own on whoever still stands there, 150, 220, 290, 360. What it had over and not enough for the next is gone.
+  each a hit of its own on whoever still stands there, 150, 220, 290, 360. What it has over and not enough for the next is gone;
+  what is over after the last goes on into Suet alone, so 1,690 on a full row fells him at once.
 - **It splashes.** As it goes over she loses 1 health for each whole 100 of heat, and no Block meets that.
 - **The next one:** as that turn ends a Greedygut pushes it in, hotter than the last, and hits her for 5 as he comes. 150, 220,
   290, 360. One she leaves hanging is 25 hotter each turn. After the fourth there are no more, and he stands in the open.
 - **Then he comes for her.** With nothing left to cook he swings his cleaver every turn, twice, and each time harder than the
-  last: 11 twice, 16 twice, 21 twice if the pots went over on turn 1. No more Grab and no more dip. It is on him before a card
+  last: 11 twice, 16 twice, 21 twice if the pots went over on turn 1. No more Grab. It is on him before a card
   ("Nothing Left to Cook"), over him as a hit times two, and on the button that tips the last pot.
-- **He dips her.** Cleaver, Grab for the Pot, Into the Pot: every third move is worth 3 for each 100 of heat. Whoever has hold of
-  her, the pot can still be landed on, and when it goes over she is out of his hands.
+- **He dips her.** Whoever rides on while a pot hangs is dipped in it as her turn ends: 5 health for each 100 of its heat (2 on
+  Regular), past her Block: 7, 11, 14 and 18 for the four. Not in a turn that tipped one, nor by him when he has lost his turn.
+  RIDE ON has the price. His own moves are Cleaver and Grab for the Pot. Whoever has hold of her, the pot can still be landed on,
+  and when it goes over she is out of his hands.
 - **What she sees as she plays:** the number on the pot, and on the button what it does: 150 on each of them, and what it costs
   her. Until the line comes to the heat there is no button on the pot. The board says how hot each one still to come will be.
 - **Why:** nobody eats before it's hot, and he cooks for everybody, so there is always a next one.
 - **There:** Suet, 1,690 health, who doesn't get back up; two Greedyguts (144). On Regular three pots, 90, 180 and 270, each 30
   hotter for a turn's waiting.
-- **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn, when the
-  dip is a turn nearer.
-- **It asks a big deck** when to have him alone: every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
+- **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn and 7 health
+  for the wait.
+- **It asks a big deck** whether to ride: once under the first pot is the cheapest, and the line it keeps tips more of them at once,
+  and him with them. Every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
 - **No turn-1 kill** but for a deck that lands twice in a turn: all four pots are 1,020 of his 1,690.
 - **Counted** on 24 December, twelve decks from the Prizefighter's doors, careful, Hard: 14.8 health (median 10) in 4.1 turns, nobody falls
   and nobody pays less than 3. With what is left after the last pot going into him as well: 9.5 in 2.9 turns, and four of the twelve have
@@ -421,8 +425,8 @@ more big number: a strong deck landed on him on turn 1 and never looked at the p
 a pot that pays more the bigger the landing is asks a deck far too big for nothing at all. What the page did show was the
 pot itself: it is in front of him, as wide as the road. So it stands in the way, and that is the rule. Three things follow:
 - *A landing goes on from pot to pot* (since 24 December; till then each pot asked for one of its own, and a deck that could
-  have killed him on turn 2 did the same thing four times over). What is over after the last one is gone, so he is never tipped
-  over and ended by one number: he stands alone for a turn, and hits twice.
+  have killed him on turn 2 did the same thing four times over). What was over after the last one was gone at first, so that he
+  stood alone for a turn: a strong deck's Block took all of that turn, and a landing of 8,000 did what one of 1,020 does.
 - *The splash.* With Block for everything, a deck strong enough for the pots paid nothing in any fight. 1 for each 100 is
   small, and nobody stands that near a pot and stays dry.
 - *Whoever brings the next one hits as he comes.* A turn that tips a pot had left nobody standing to do anything.
@@ -622,7 +626,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind hits you for 25. Then that kind's points double.**
+> **The first trick of a kind hits you for 20. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -630,30 +634,31 @@ scene before it, the reward and the story are the ones of every way; his first l
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
-  ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  ridden, it falls on her for 20: 15 of that her Block can stop, and 5 are health whatever she has up. It goes on over the edge
+  into the pool. From her next turn it stands
   there with a ×2 on it, and the points of every trick of that kind count double, of those already in the line as well: the card
   says the doubled number in her hand. A card of two kinds brings two pieces down; one with no symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
   is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
   and has the price of it. The second time it is over, and that landing costs her nothing.
-- **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
-  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
+- **What he does himself:** nothing on turn 1, and 12 a turn from turn 2 on. All that Block can stop is one number over his head:
+  his own blow and 15 for each piece that has come loose. LAND and RIDE ON have the health beside it, 5 a piece, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
-- **What she sees as she plays:** a card of a kind that still hangs says +25 in her hand, and under the pointer the piece
+- **What she sees as she plays:** a card of a kind that still hangs says +15 in her hand, what it adds over his head, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
-- **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
-  whose points all count double.
+- **It asks a big deck** how many kinds in one turn. With Block to spare the answer was all four, on the first turn, when he does
+  nothing himself. Now each has its price in health, and it is paid again for a kind brought down before he has got up.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
-- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
+- **On Regular:** 65 in 100 of his health, 10 a piece and 2 of it past her Block, 8 for his own blow. That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
-- **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
-  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
+- **To make it harder or easier:** `COLLECTION.past`, what of a piece no Block stops. Every deck pays it once for each kind it
+  wants; the rest of `piece` and `own` are felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
   down and up again, the second how many of his pieces she needs once more.
 
 Counted before he got up again, when he had all his health at once:
@@ -673,9 +678,11 @@ pieces over her head went back up as well, so the landing that felled him was fr
 first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
 small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
 pieces again. With 20 a piece still, thirteen other decks paid 9.1 in 3.0 turns, and it ended one that came in with 24 health; so a
-piece hits for 25, which every deck feels. That is what stands: the same thirteen paid 21.7 in 3.2 turns, and it ended none. By
+piece hit for 25 then. The same thirteen paid 21.7 in 3.2 turns, and it ended none. By
 mouse on the page, on Hard, a deck of 20 cards that came in with 40 health needed eight turns and won with 4 left: 39 as he got up
-on turn 4, and 6 after the next one, when two pieces fell with his own blow.
+on turn 4, and 6 after the next one, when two pieces fell with his own blow. A deck with 100 Block still paid nothing: all four on
+turn 1, and through on turn 2. Since 24 December a piece is 20 with 5 of it past her Block, and his own blow 12 where it was 16
+([hard-asks.md](hard-asks.md), 6).
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
@@ -811,7 +818,7 @@ every sign that stood and into him, and he never got up: 8 health.
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
 | The Giant at the Gate | the hammer that hit her last | that hammer: both stand on the stage with their numbers from turn 1 | land now for the light one, or ride once more? | how often can it ride? | built new: one a turn |
-| Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | how many at once: the last one brings his cleaver, twice every turn | 0 or 1, then 5 |
+| Suet the Cook | each next pot | the dip, 5 health for each 100 of heat: on RIDE ON, and only if she rides | now, or hotter? | ride once and tip more? The last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |

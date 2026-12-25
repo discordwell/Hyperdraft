@@ -20,6 +20,7 @@ import { extname, join, resolve } from 'node:path'
 import { brotliCompressSync } from 'node:zlib'
 import * as fight from '../play/grid/shadow/rules.mjs'
 import { road } from '../play/run/road.mjs'
+import { sailor } from '../play/run/sailor.mjs'
 import { differs, learns, sail as sailAct, whole } from './act.mjs'
 import { speed } from './speed.mjs'
 
@@ -86,6 +87,19 @@ check: try {
   }
   await press(title(begins)); await there(); await page.waitForTimeout(2500); must(await T(() => !window.table.guided && window.table.road.on), 'the run did not begin on the map'); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
+  // --keep: a run is lost in earnest, End turn after End turn, kept on its last page, opened there and from the title. (The owner, 2026-12-24: "we should store run histories locally but only on demand".)
+  if (process.argv.includes('--keep')) {
+    const until = async (is, why) => { for (let i = 0; i < 300; i++) { if (await is().catch(() => false)) return; await page.waitForTimeout(100) } await shot('stood still'); throw new Error(why) }, button = () => game().locator('.tb-panel:not([hidden]) [data-road=keep]'), page_ = page.locator('[data-spread]')
+    const sails = sailor(road(fight), fight, 'knows')
+    for (const late = Date.now() + 400000; ;) { // an order is given where one can be given, and whatever moves is cut short
+      const s = await mine(); if (s.end) break; must(Date.now() < late, `the run came to no end: it stands at act ${s.act + 1}, stop ${s.at}, ${s.place}`)
+      await T((keys) => { const t = window.table, r = document.querySelector('.road'), on = document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); if (on) return on.click(); if (t.road.state.place === 'fight') return void (t.skip() || t.busy || t.moves || t.press('end')); for (const k of keys) { if (t.road.state.place !== 'stop') break; t.road.act(k); if (t.road.moves) r.click() } }, s.place === 'stop' ? sails.keys(s) : []); await page.waitForTimeout(80)
+    }
+    await until(() => button().isVisible(), 'the last page has no button to keep the run'); await page.waitForTimeout(1200); await shot('last page'); await press(button()); await until(async () => (await button().getAttribute('data-is')) === 'open', 'the run was not kept'); await shot('kept')
+    await press(button()); await until(() => page_.first().isVisible(), 'the page of the kept run did not open'); await page.waitForTimeout(2500); await shot('page of the kept run'); await press(page_.locator('[data-control=drawer-close]').first()); await until(async () => !(await page_.count()), 'the page of the kept run did not close')
+    await page.goto(address); await title(begins).waitFor(); await page.waitForTimeout(1500); await shot('title with last runs'); await press(page.locator('.sa-last [data-control^="kept-"]').last()); await until(() => page_.first().isVisible(), 'the mark on the title did not open the kept run')
+    await over(); console.log(`holds: a lost run was kept, its page opened from the last page and from the title, ${phone ? 'by touch' : 'on the desk'}`); break check
+  }
   if (match) {
     /** The run opened again from what is saved: it stands where it stood. state: this one is put in its place first, from another page of the site, for the shell saves its own run as it goes. */
     const again = async (state) => { if (state) { await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => { const k = 'yard.broadside.save'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), state: s, rec: null, undo: null })) }, state); await page.goto(address) } else await page.reload(); await title('continue').waitFor(); await press(title('continue')); await there(); if (state) must((await mine()).seed === state.seed && (await mine()).at === state.at, 'the run that was put in did not open') }
@@ -159,6 +173,7 @@ check: try {
   await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => localStorage.setItem('yard.broadside.save', s), kept); await page.goto(address); await title('continue').waitFor(); await page.waitForTimeout(600)
   await press(way); await page.waitForTimeout(500); must((await asks()) === 1, 'it did not ask for another run'); await press(way); await there(); await page.waitForTimeout(1500); { const now = await saved(); must(now.hard === 'regular' && now.at === 0 && !now.log.length, 'the second press began no run') }
   if (!phone) { // A first press that comes before the game's own page is there is not lost: she is heard with no other one. (yardkit, 2026-12-24: whoever pressed as soon as the title stood heard nothing)
+    await page.goto('about:blank') // the walk's own page went on drawing the whole game beside this one: on a busy machine without a graphics card she was heard after 24 s and not after 3 (24 December 2026)
     const first = await browser.newPage({ viewport: { width: 1152, height: 648 } }); first.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); let comes; const held = new Promise((go) => (comes = go)); await first.route(/assets\/page-[^/]*\.js$/, async (r) => { await held; await r.continue() })
     await first.addInitScript(() => { const own = AudioNode.prototype.connect; AudioNode.prototype.connect = function (to, ...how) { if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) { const n = this.context.createAnalyser(); n.fftSize = 32768; own.call(this, n); (window.top.heard ??= []).push(n) } return own.call(this, to, ...how) } })
     // Her sound's file lies at another address than the page, as the host will have it: it is made beside the page all the same, and not in the middle of the first pictures

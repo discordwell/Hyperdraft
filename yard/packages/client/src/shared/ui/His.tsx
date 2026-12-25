@@ -82,16 +82,17 @@ function Purse(props: { readonly gold: number; readonly coming: number }) {
 }
 
 /** What stands written on a leaf: `wall`, on the calendar at home, whose leaf is higher and has the days at its foot. */
-export function LeafSays(props: { readonly obs?: Observation | undefined; readonly wall?: boolean }) {
+export function LeafSays(props: { readonly obs?: Observation | undefined; readonly wall?: boolean; readonly day?: number | undefined }) {
   const t = useToday(props.obs);
   if (t === null) return null;
   const wall = props.wall === true;
+  const day = props.day ?? t.run.day;
   return (
     <>
-      {wall ? <span className="leaf-day"><b>{t.run.day}</b></span> : <Days day={t.run.day} number />}
+      {wall ? <span className="leaf-day"><b>{day}</b></span> : <Days day={day} number />}
       <Heart hp={t.hp} max={t.run.maxHp} />
       <Purse gold={t.gold} coming={t.coming} />
-      {wall && <Days day={t.run.day} number={false} />}
+      {wall && <Days day={day} number={false} />}
     </>
   );
 }
@@ -197,17 +198,31 @@ export function Block(props: { readonly obs?: Observation | undefined; readonly 
   );
 }
 
-/** His things on a page. `home`: in the office, where the wall and the desk have them. `obs`: a page that shows another moment than the one on the screen. */
-export function HisThings(props: { readonly home?: boolean; readonly obs?: Observation }) {
+/** The day whose leaf is still on his pad as he comes home from it: that one is torn off in the office (run/hub/Office.tsx). */
+export const dayStill = (day: number): number => (day > 1 ? day - 1 : DAYS_PER_ACT);
+
+/** The leaf in its corner, laid at `style`. */
+export function HisLeaf(props: { readonly obs?: Observation | undefined; readonly day?: number | undefined; readonly style: CSSProperties }) {
+  const paper = useLaid(LEAF);
+  const run = useToday(props.obs)?.run;
+  const teller = witnessOf(run?.tuning?.name);
+  return (
+    <div className="his-leaf" style={{ ...props.style, backgroundImage: paper }}>
+      <LeafSays obs={props.obs} day={props.day} />
+      {run !== undefined && teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
+    </div>
+  );
+}
+
+/** His things on a page. `home`: in the office, where the wall and the desk have them. `obs`: a page that shows another moment than the one on the screen; `day`: another day's leaf. */
+export function HisThings(props: { readonly home?: boolean; readonly obs?: Observation; readonly day?: number | undefined }) {
   const snap = useSnap();
   const h = useHis();
   const phone = useFrameNow()?.form === "phone";
-  const leaf = useLaid(LEAF);
   const t = useToday(props.obs);
   if (t === null) return null;
   const { run } = t;
   const home = props.home === true;
-  const teller = witnessOf(run.tuning?.name);
   const at = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
   const under = h.leaf.h + 4;
   return (
@@ -220,10 +235,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
             {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
-          <div className="his-leaf" style={{ ...at(h.leaf), backgroundImage: leaf }}>
-            <LeafSays obs={props.obs} />
-            {teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
-          </div>
+          <HisLeaf obs={props.obs} day={props.day} style={at(h.leaf)} />
           <div className="his-block-at" style={at(h.block)}>
             <Block obs={props.obs} deck={t.deck} />
           </div>
