@@ -330,10 +330,12 @@ const PULLS = { ms: 170, from: 0.2, far: 0.17 } as const;
 const SHAKES = { ms: 320, far: 0.16 } as const;
 /**
  * Whoever has ended one with his blow and stands over them (game.ts Beat "hit" `ends`): how long after it has let go of
- * them he sets out, as they come down, and how long he stands there at least before that blow's time is over, ms at Normal;
- * how far from where they stood his middle is then, and how far a step of his way there takes him, shares of his height.
+ * them he sets out, as they come down, ms at Normal; how far from where they stood his middle is then, and how far a step
+ * of his way there takes him, shares of his height.
  */
-const STANDS_OVER = { sets: 180, stands: 160, far: 0.3, step: 0.5 } as const;
+const STANDS_OVER = { sets: 180, far: 0.3, step: 0.5 } as const;
+/** A scene that has him so near to where his steps take him, a share of his height, means that place. */
+const NEAR_ENOUGH = 0.05;
 /** So long before he is there he begins to look down at them, and so long he takes over it, ms at Normal. */
 const LOOKS_DOWN = 240;
 /** One on its way out is past another once it is this much further on, a share of its height. */
@@ -1179,10 +1181,16 @@ export class Director {
     // Regression (filmed, 2026-12-24): where the page stood still for half a second as it turned, its place was not to the
     // px where its steps ended, so it went the whole way there once more on top of them, and out of the picture.
     if (f.over === true && r.lunge.final() !== 0) {
-      const at = r.slot.at(t) + r.side * r.lunge.at(t);
-      r.slot.place(Math.abs(at - x) < 1 ? x : at);
+      const from = r.slot.final(), at = r.slot.at(t) + r.side * r.lunge.at(t);
+      if (!r.lunge.still(t) && r.slot.still(t) && Math.abs(from + r.side * r.lunge.final() - x) < NEAR_ENOUGH * r.height) {
+        // Still on its way to where this scene has it too: the same steps take it there.
+        r.slot.takes(r.lunge, (v) => from + r.side * v);
+        r.slot.retarget(x);
+      } else {
+        r.slot.place(Math.abs(at - x) < 1 ? x : at);
+        r.walk = null;
+      }
       r.lunge.reset();
-      r.walk = null;
       r.approach = 0;
     }
     if (r.kind !== "fighter") {
@@ -2255,21 +2263,23 @@ export class Director {
 
   /**
    * From the blow that ended `v` he does not go home: from `t` on he walks up to them, in front of whoever is on his way,
-   * and stands over them where they lie. One who struck from too far off to be there by `until` has come as far as he walks till then.
+   * and stands over them where they lie. He goes all of the way in one, however far, and where the scene changes meanwhile he
+   * goes on through that (`put`). Regression (filmed, 2026-12-25): who had far to go stood still in the dark half way there
+   * until the next page was up, and walked on from there.
    */
-  private comesOver(r: Rig, v: Rig, t: number, until: number): void {
+  private comesOver(r: Rig, v: Rig, t: number): void {
     // What it had of a way home is off.
     r.walk = null;
     r.homing = r.homeFrom = Number.NEGATIVE_INFINITY;
     const from = r.lunge.at(t), lies = v.slot.final() - v.side * v.knock.final();
-    const to = (lies + v.side * STANDS_OVER.far * r.height - r.slot.final()) * r.side, way = walkMs(to - from, this.width), ms = Math.min(way, until - t);
+    const to = (lies + v.side * STANDS_OVER.far * r.height - r.slot.final()) * r.side, ms = to <= from ? 0 : walkMs(to - from, this.width);
     r.lunge.to(t, 0, from);
     r.standsOver = Math.max(t, t + ms - LOOKS_DOWN);
-    if (to <= from || ms <= 0) return;
+    if (ms === 0) return;
     // As many steps as so far takes, two at the least: with one more he trod on the spot, his feet across each other (filmed, 2026-12-24).
     const steps = Math.max(2, Math.min(Math.round(ms / this.strideMs(r)), Math.round((to - from) / (STANDS_OVER.step * r.height))));
     r.approach = to;
-    r.lunge.to(t, ms, from + ((to - from) * ms) / way, strides(steps));
+    r.lunge.to(t, ms, to, strides(steps));
     this.stride(r, t, ms, steps);
   }
 
@@ -3012,7 +3022,7 @@ export class Director {
       if (a.swung !== null && more) a.swung = { from: t + on, up: t + (on + dur) / 2, goes: t + Math.max((on + dur) / 2, dur - STRIKES_MS), blow: t + dur, on: true };
       const comes = ends && !this.reduced && !more && v !== undefined && (this.steps(a) || a.approach > 0);
       if (!this.reduced) this.strike(a, v, t, hs, on, dur, whole, this.blendMs(a, pose, a.rest), more, marks, comes);
-      if (comes) this.comesOver(a, v, t + on + STANDS_OVER.sets, t + dur - STANDS_OVER.stands);
+      if (comes) this.comesOver(a, v, t + on + STANDS_OVER.sets);
       // Another blow to come: a contact poser raises its weapon again as it draws back for it.
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(), Math.min(this.blendMs(a, "contact", this.raisePose()), Math.max(60, dur - hs - 60)));
       // Home in its rest pose, blended from the blow's by how far its head goes (BRIEF 5.16).
