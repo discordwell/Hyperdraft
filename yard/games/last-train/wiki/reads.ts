@@ -30,6 +30,8 @@ export const T = {
   play: "play",
   couple: "couple",
   firstCoupled: "first-coupled",
+  freeCoupled: "free-coupled",
+  firstCard: "first-card",
   pass: "pass",
   activate: "activate",
   repeat: "repeat",

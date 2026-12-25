@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, pressesAgain, twiceOver, worth } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -394,8 +394,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** What a moult with nothing on takes by a card: the first of a turn nothing. For nothing each time, Split the Back and Shan't
    *  Miss It went round for ever with it, on one card (2026-12-24, test/endless.test.ts). */
   const shoeHealth = (es: EncSim): number => (bareMoult(es) && fightOf(es)!.moultsNow > 0 ? sum(es, "shoehornAgain") : 0);
-  /** The same by the button, which asks it by itself for every moult past the turn's own. */
-  const pressHealth = (es: EncSim, s: Json): number => (pressesAgain(es, of(s)) ? 0 : shoeHealth(es));
+  /** The same by the button: nothing for the turn's own, whatever has moulted before it, as with Shell on (a player, 2026-12-25); and every one past that asks it by itself. */
+  const pressHealth = (es: EncSim, s: Json): number => (ownMoults(es, of(s)) > 0 || pressesAgain(es, of(s)) ? 0 : shoeHealth(es));
   const shoeKills = (es: EncSim, health = shoeHealth(es)): string | null => (health > 0 && es.run.hp <= health ? "Another moult would kill you." : null);
   /** Whether a card or a jar is a moult she can make with nothing on. */
   const slipsOut = (es: EncSim, { effect }: CardFace): boolean => bareMoult(es) && /"ev":"(?:moult|moultAt|hush)"/.test(JSON.stringify(effect));

@@ -32,7 +32,7 @@ export const worstHurt = (cuts: BeastsView["cuts"] | undefined, who: "her" | num
 /** Her back is sewn shut (mechanics/beasts/king.ts `sews`). */
 export const sewnShut = (sewn: boolean | undefined, v: MoultView | null): StatusChip[] => (sewn !== true ? [] : [chip("sewn", v?.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v?.moult.torn ?? 0} health: 1 for each Might your Shell gives.`)]);
 
-export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn"> & Partial<Pick<EncounterView, "enemies">>): StatusChip[] {
+export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn"> & Partial<Pick<EncounterView, "enemies" | "plays">>): StatusChip[] {
   const out: StatusChip[] = [], first = enc.enemies?.flatMap((e) => e.traits ?? []).find((t) => t.id === "knows")?.n ?? 0;
   // Loy's first hits come to her whatever she has for them (mechanics/beasts/loy.ts `knows`): the note under her said that they miss (a player, 2026-12-25).
   const butLoys = first === 0 ? "" : ` Not Loy's first ${first === 1 ? "hit" : `${first} hits`} each turn.`;
@@ -53,6 +53,8 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
   if (v.bed) out.push(chip("wBed", 1, "Camp Bed", "You have moulted, and gain no more Shell this turn.", true));
   if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Lid", HINGE[v.door], true));
+  // From the twentieth card of a turn on (content/road.ts): the thirtieth was the last, and nothing had said so before it (a player, 2026-12-25).
+  if (enc.plays != null) out.push(chip("deck", enc.plays.limit - enc.plays.played, "Cards this turn", more(enc.plays.limit - enc.plays.played, "You can play one more card this turn.", "You can play % more cards this turn.")));
   if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
   return out;
 }

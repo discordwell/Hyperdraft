@@ -185,7 +185,7 @@ export const terms: GameTerms = {
       id: T.firstCoupled,
       name: "the first cards you couple",
       kind: "term",
-      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight"],
+      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight(?= work)"],
       short: "Cards you couple in the same turn count from front to back. One that starts the fight coupled counts too, and so does one that is already upgraded. A card you couple is still plain as you end that turn, and works as if upgraded from then on.",
       page: [
         `A card that starts the fight coupled, such as the one in a ${fit("first_class_berth")}, comes before any you couple yourself. It doesn't activate as it couples, so it works as if upgraded from its first pass.`,
@@ -193,6 +193,24 @@ export const terms: GameTerms = {
       rules: ["train.lay"],
     }),
     // ---- the carriages at work --------------------------------------------------------------------------------------
+    row({
+      id: T.freeCoupled,
+      name: "cards that cost nothing to couple",
+      kind: "term",
+      forms: ["(?<=[Tt]he )first \\w+ cards you couple each fight(?= cost)"],
+      short: "Only cards you couple yourself count. One that starts the fight coupled, or that another card couples, doesn't use one up.",
+      page: ["Take such a card back before you end your turn, and you have the free one back too."],
+      rules: ["train.lay"],
+    }),
+    row({
+      id: T.firstCard,
+      name: "the first card you couple",
+      kind: "term",
+      forms: ["(?<=[Tt]he )first card you couple(?! each turn)"],
+      short: `A card that starts the fight coupled is the first. The card ${card("carry_on")} brings comes before ${card("carry_on")} itself, and the one in a ${fit("first_class_berth")} after both.`,
+      page: [`${fit("salt_lick")}'s cows climb aboard that card, and ${fit("sand_dome")} has it activate once more.`, "Of the cards you couple in one turn, the one nearest the front is the first."],
+      rules: ["train.lay", "train.berth"],
+    }),
     row({
       id: T.pass,
       name: "pass",
@@ -281,7 +299,7 @@ export const terms: GameTerms = {
       page: [
         "Drag holds your back carriages, as many as your Drag. A Highball runs past it.",
         "A foe standing on a carriage holds it in a Highball too, until you beat the foe.",
-        "One that a card or a foe makes sit out misses one turn of its own, a Highball's if that pass comes first. Another card can still activate it.",
+        "One that a card or a foe makes sit out misses one turn of its own, a Highball's if that pass comes first. Another card can still activate it in that pass, and it misses no second turn for it.",
         "A carriage that sits out still rides: it can be hit, and it still counts as your front or back carriage.",
         `${card("dead_mans_switch")} and ${card("powder_car")} work even then: each goes off when its carriage is destroyed. So does a line that changes a rule, such as ${card("dead_ringers")}'. Point at the carriage, and it says what goes on.`,
       ],
@@ -307,7 +325,7 @@ export const terms: GameTerms = {
       name: "Drag",
       kind: "keyword",
       forms: ["Drag(?! (?:it|the card|a card|onto|up))"],
-      short: "Your back carriages, as many as your Drag, sit out until a Highball clears it.",
+      short: "Your back carriages, as many as your Drag, sit out until a Highball clears it. It is gone too once no foe stands ahead or alongside.",
       page: [
         "Foes put it on your train, and it adds up: with 2 Drag your last two carriages don't activate in the pass.",
         "It counts loaded carriages, a dead carriage too. It never counts an empty one.",
@@ -354,7 +372,7 @@ export const terms: GameTerms = {
       name: "alight",
       kind: "keyword",
       forms: ["[Aa]light", "(?<=every )fire(?= on your train)", "(?<=[Ii]ts )fire(?= goes out)", "(?<=[Tt]heir )fires(?= go out)"],
-      short: `The carriage activates twice, not once. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
+      short: `Each time your train activates, the carriage activates twice. Set off by a card or by another carriage, it activates once. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
       page: [
         "Its second time in a pass comes right after its first, and is a repeat.",
         `Wide open sets your whole train alight. ${cardsWith("light")} set carriages alight too, and so do some foes${LIGHTS.length === 0 ? "" : `, such as ${inside(LIGHTS[0]!)}`}.`,
@@ -739,10 +757,9 @@ export const terms: GameTerms = {
       name: "sight",
       kind: "term",
       forms: ["(?<=[Yy]our |[Tt]he )sight(?! of)", "your train aims at"],
-      short: "Your carriages hit the foe it is on. Press another foe to move it there, at any time in your turn, for nothing.",
+      short: "Your carriages hit the foe it is on. Press another foe to move it there, at any time in your turn, for nothing. Unless you set it, it goes to the foe with the least health.",
       page: [
         "It stays on that foe, turn after turn, until you move it or the foe falls.",
-        "Until you set it, your carriages hit the foe with the least health.",
         "Each hit looks for its foe as it lands. When a foe falls, the next hit goes to the next one.",
         "A card you play hits the foe you aim it at, wherever the sight is.",
         "A foe in the way takes your carriages' hits first. While one stands, you can't set the sight on a foe behind it.",
@@ -867,7 +884,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["(?:First-Class )?Berths?"],
       short: "A boss's fitting that starts every fight with one card of your deck coupled, free, on a carriage you chose.",
-      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand.", "Once that carriage is destroyed, the Berth does no more in that fight."],
+      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand. A Carry On and the card it brings couple before it, and take the cows in the cab.", "Once that carriage is destroyed, the Berth does no more in that fight."],
       rules: ["train.berth"],
     }),
     row({

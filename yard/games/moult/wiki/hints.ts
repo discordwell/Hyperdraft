@@ -187,7 +187,7 @@ export const hints: Hints = {
     lord_head: `Kill this one first. As long as it lives it gives the suit ${deed("lord_head", "visor", "visor")} Shell every second turn, and you have to break that before you can hit a Lord.`,
 
     // ---- the last fight ----
-    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")} in all.`,
+    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")} in all. If you keep Loy from moving then, it only comes a turn later.`,
     loy_number_nine: "Play few cards while the door is shut. Or moult, because then Loy comes out at you and you can hit the shell that turn.",
     loy_robber: "Make the last card you play each turn a cheap one. Put on all the Shell you can for the turn after Loy climbs.",
     loy_victualler: "Put on Shell for the blow that is coming and not much more. Moult on the turn Loy would sit down to eat, and not sooner than you must.",

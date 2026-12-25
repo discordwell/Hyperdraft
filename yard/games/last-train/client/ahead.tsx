@@ -834,7 +834,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const hot = drawn?.full === true;
   const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
   const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
-  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw.";
+  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : `${back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw."}${props.of === "draw" ? ` Your hand holds ${HAND_CAP} at most.` : ""}`;
   const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
   if (n === 0 && back === 0 && drawn === null) return null;
   return (

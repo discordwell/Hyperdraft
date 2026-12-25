@@ -45,10 +45,10 @@ export type Pace = "start" | "run" | "highball" | "hand";
  * - `pairs`: "root>card>car" for each activation made (`claim`). `deaf`: the listeners whose answer is under way.
  * - `coupled`: the cards that have activated as they coupled (couple.ts `settleIn`), the answers' chains with it.
  * - `pass`: what a pass and all it sets off share: the cars (card uids) that fired, those whose own turn in it has come
- *   (`had`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
+ *   (`had`), those that missed it for having been told to (`missed`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
  *   cars that sit out the pass after it (`rest`; null outside a pass, where the next one is the one to miss).
  */
-export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly coupled: Set<number>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
+export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly coupled: Set<number>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; readonly missed: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
 
 /** What stands where a fire names the card that set it off, when no card did: the locomotive (Cowbell's second fire), and the fire on an alight car (its own second). */
 export const LOCOMOTIVE = -1;
@@ -69,7 +69,7 @@ export const COWS_MOST = 99;
 
 export function newChain(how: Pace): Chain {
   const inPass = how === "run" || how === "highball";
-  return { pairs: new Set(), deaf: new Set(), coupled: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: inPass, rest: inPass ? new Set() : null } };
+  return { pairs: new Set(), deaf: new Set(), coupled: new Set(), how, pass: { cars: new Set(), had: new Set(), missed: new Set(), cold: inPass, rest: inPass ? new Set() : null } };
 }
 
 export function freshRun(): RunTally {
@@ -115,14 +115,18 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
   if (!port.over()) happens(ctx, "pass", {}, chain);
   if (!port.over()) s.heat += holding(ctx, "cinderHeat", 0) * coupledFlatcars(ctx).filter((f) => port.card(s.cars[at(f)]!).cinder).length;
   // The cars, each in its turn.
-  const { had } = chain.pass;
+  const { had, missed } = chain.pass;
   let nth = 0;
   for (let f = 1; f <= lastFlatcar(ctx); f++) {
     if (port.over()) break;
     const uid = s.cars[at(f)];
     if (uid === undefined || had.has(uid)) continue;
     had.add(uid);
-    if (rests(ctx, uid, f) || !fireCar(ctx, f, { activated: false, by: null, how }, chain)) continue;
+    if (rests(ctx, uid, f)) {
+      missed.add(uid);
+      continue;
+    }
+    if (!fireCar(ctx, f, { activated: false, by: null, how }, chain)) continue;
     nth += 1;
     if (goesTwice(ctx, uid, nth)) again(ctx, uid, LOCOMOTIVE, 1, chain);
     if (s.alight[String(uid)] !== undefined) again(ctx, uid, FIRE, holding(ctx, "alightTimes", 2) - 1, chain);
