@@ -268,6 +268,8 @@ export const HUB_CSS = `
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
+/* A press beside what lies open puts it away: the shade is as large as the page, and no button to be ringed. */
+.pop-shade:hover:enabled { outline: none; }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }

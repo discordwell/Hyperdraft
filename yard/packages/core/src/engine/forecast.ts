@@ -164,7 +164,7 @@ export type TurnForecast = {
    * enemy turn ended. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
    */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
-  /** The health left to each foe who loses some as your turn ends, before any of them comes to act: what a step you fill does, or the room. */
+  /** The health left to each foe who loses some before your next turn begins: by a step you fill, the room, what he has on him, or a blow of one of his own (Mrs. Abernathy's hatchet). */
   readonly struck: Readonly<Record<EnemyUid, number>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
   readonly unknown: readonly PlanUnknown[];
@@ -359,7 +359,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
-        if (e.e === "hp" && !enemyTurn && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
+        if (e.e === "hp" && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
