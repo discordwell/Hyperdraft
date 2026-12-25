@@ -186,6 +186,8 @@ export class Fight implements C {
   private locked: ReadonlySet<string> | null = null;
   /** Foes whose `caught` is being asked, so that two hands that ask of each other end. */
   private asking: string[] = [];
+  /** Each hurt of a ship, in order: by what, and which ship. A fight whose events nobody hears counts by this too. */
+  private readonly hurts: (readonly [by: string, ship: string])[] = [];
   /** What is on its way out of a hand for good, so that it does not drift meanwhile. */
   private going: string | null = null;
   squeezing = false;
@@ -743,6 +745,7 @@ export class Fight implements C {
     if (y > 0) f.hurt = true;
     // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
     if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
+    this.hurts.push([who, f.id]);
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
     const was = this.squeezing;
     this.squeezing = squeeze;
@@ -1328,7 +1331,7 @@ export class Fight implements C {
     s.now.threw++;
     s.now.flung = (s.now.flung ?? 0) + n;
     const kind = x ? x.kind : live ? "foe" : hand ? "hand" : "wound";
-    const was = x ? { ...x } : null, were = this.wrecks(), since = this.ev.length;
+    const was = x ? { ...x } : null, were = this.wrecks(), since = this.hurts.length;
     if (was && was.card === null && this.foe(to) && s.now.flew?.some((f) => f.was.id === id) !== true && containersIn(was).length > 0) s.now.flew = [...(s.now.flew ?? NONE), { was, at: to, by: hs.map((a) => a.id) }];
     const { going } = this;
     this.going = id;
@@ -1463,14 +1466,14 @@ export class Fight implements C {
     this.memo(f, "thrown", 0);
     return x;
   }
-  /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each; `since`: the first event of that throw. */
+  /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each; `since`: the first hurt of that throw. */
   private goesHome(x: Thing, were: ReadonlyMap<string, number>, since: number): void {
     const { card: old } = x, d = old && this.def(old), back = this.s.things.includes(x) && this.isHeld(x.id) ? x : null;
     if (!old || d?.on.goesHome === undefined || (back === null && !this.s.later.includes(old))) return;
     // Its own from here on: a copy of the board that looks ahead has the same card.
     const card = (x.card = { ...old });
     this.s.later = this.s.later.map((q) => (q === old ? card : q));
-    const hit = new Set((this.ev.slice(since) as unknown as readonly { readonly t: string; readonly by?: string; readonly id?: string }[]).flatMap((e) => (e.t === "hurt" && e.by === x.id ? [e.id] : []))).size, broke = [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0);
+    const hit = new Set(this.hurts.slice(since).flatMap(([by, ship]) => (by === x.id ? [ship] : []))).size, broke = [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0);
     const n = d.on.goesHome(this, card, d.n, { hit, broke }, back);
     if (back === null) this.ev.push({ t: "home", id: x.id, n });
   }
@@ -2368,7 +2371,7 @@ export class Fight implements C {
         x.left = RULES.drift;
         continue;
       }
-      const { n } = x, were = this.wrecks(), since = this.ev.length;
+      const { n } = x, were = this.wrecks(), since = this.hurts.length;
       this.ev.push({ t: "land", id: x.id, rib: typeof land === "number" ? land : null, to: g?.id ?? null, n });
       if (words && this.call(words, "lands", x as unknown as Hand, null, g) === true) {
         this.remove(x);
