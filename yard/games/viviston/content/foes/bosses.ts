@@ -1,14 +1,14 @@
 // One at the end of each act (story/ships.ts, BOSSES), and whoever they send.
 
-import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
+import { type Act, type C, foe, type FoeHooks, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { row } from "./common.ts";
+import { names, row } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
 /** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
-  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 7, big: 11, small: 2, clerks: 2, late: 2, half: 2, ram: 24 },
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 7, big: 8.5, small: 2, clerks: 2, late: 2, half: 2, ram: 18 },
   text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} grabs or throws a turn happen next turn. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -33,7 +33,7 @@ export const usualChannels = foe({
     },
     putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < n.late,
   },
-  hard: { n: { big: 8.5, ram: 18 } },
+  hard: { n: { big: 11, ram: 24 } },
 });
 
 /** Whoever is sent out to whatever touched it. */
@@ -111,41 +111,60 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
   while (c.s.foes.some((x) => x.slot === slot)) slot++;
   return [...all, { id: "opens", slot }].sort((p, q) => p.slot - q.slot);
 }
+const brings = (turn: number, n: { readonly most: number }): Act => (turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" });
+const SHUTTERS = {
+  // Forty kilometres of it: nothing holds that.
+  caught: () => false,
+  turn: (c, f, n) => {
+    const k = f.hull * n.half <= f.max ? n.both : n.lit;
+    const lit = along(c, windows(c), Number(f.memo["at"] ?? -1), k);
+    c.memo(f, "lit", lit.map((x) => x.id).join());
+    const last = lit.at(-1);
+    if (last) c.memo(f, "at", last.slot);
+    for (const x of windows(c)) if (!lit.includes(x)) c.setActs(x, [{ t: "none" }]);
+  },
+  // Where it goes next is shown, and changes as hands come and go.
+  look: (c, f, n) => {
+    const lit = String(f.memo["lit"] ?? "").split(",");
+    const next = along(c, soon(c, f, n.most), Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit).map((x) => x.id);
+    c.memo(f, "soon", next.join());
+    for (const x of windows(c)) {
+      if (lit.includes(x.id)) continue;
+      const t = next.includes(x.id) ? "load" : "none";
+      if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
+    }
+  },
+} satisfies FoeHooks<{ half: number; lit: number; both: number; most: number; shuts: number; turns: number }>;
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5 },
+  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, shuts: 0, turns: 0 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
   // Its wall goes a block at a time: broken in two turns, it asked nothing of whoever knows the game (asked for so, 2026-12-24).
   hard: {
     pieces: 5,
-    // These words (asked for so, 2026-12-24).
-    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. Nothing shoves it.",
-  },
-  plan: (_f, turn, _roll, n): readonly Act[] => [turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" }],
-  on: {
-    // Forty kilometres of it: nothing holds that.
-    caught: () => false,
-    turn: (c, f, n) => {
-      const k = f.hull * n.half <= f.max ? n.both : n.lit;
-      const lit = along(c, windows(c), Number(f.memo["at"] ?? -1), k);
-      c.memo(f, "lit", lit.map((x) => x.id).join());
-      const last = lit.at(-1);
-      if (last) c.memo(f, "at", last.slot);
-      for (const x of windows(c)) if (!lit.includes(x)) c.setActs(x, [{ t: "none" }]);
-    },
-    // Where it goes next is shown, and changes as hands come and go.
-    look: (c, f, n) => {
-      const lit = String(f.memo["lit"] ?? "").split(",");
-      const next = along(c, soon(c, f, n.most), Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit).map((x) => x.id);
-      c.memo(f, "soon", next.join());
-      for (const x of windows(c)) {
-        if (lit.includes(x.id)) continue;
-        const t = next.includes(x.id) ? "load" : "none";
-        if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
-      }
+    n: { shuts: 2, turns: 2 },
+    // These words (asked for so, 2026-12-24); what it shuts in, 2026-12-25.
+    text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. With half of it gone, {both:word} are open. Every second turn another shutter comes, up to {most:word}. It breaks in {pieces:word} pieces, one a turn at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
+    plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n), ...Array.from({ length: n.shuts }, (): Act => ({ t: "shutsIn", always: true }))],
+    // Which of your best hands do you leave on it? Its wall loses one block a turn, whatever is on it (asked for so, 2026-12-25).
+    does: { shutsIn: { text: "Shuts in one of the strongest hands on it.", run: (c, f, n, act) => { const a = c.hand(act.id ?? null); if (a?.on === f.id && a.stuck === null) { c.stick(a, f); c.out(a, n.turns + 1); } } } },
+    on: {
+      ...SHUTTERS,
+      // What is marked is what is shut in.
+      look: (c, f, n) => {
+        SHUTTERS.look(c, f, n);
+        // One that was made to let go is no longer in it.
+        for (const a of c.s.arms) if (a.stuck === f.id && a.on !== f.id) c.stick(a, null);
+        const best = c.holders(f.id).filter((a) => a.stuck === null && a.out <= 0).sort((a, b) => b.grip - a.grip);
+        names(c, f, "shutsIn", best, true);
+      },
+      // Whoever is free again next turn holds it still.
+      night: (c, f) => { for (const a of c.s.arms) if (a.stuck === f.id && a.out <= 1) c.stick(a, null); },
     },
   },
+  plan: (_f, turn, _roll, n): readonly Act[] => [brings(turn, n)],
+  on: SHUTTERS,
 });
 /** One of ninety. */
 export const station = foe({

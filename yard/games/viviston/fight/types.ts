@@ -519,6 +519,8 @@ export type FoeHooks<N = Numbers> = {
    * happens that goes by the breaking of a ship: it would be a mine, and a reason to stay in a fight that is won (asked for so, 2026-12-24).
    */
   rises?(c: C, f: SeenFoe, n: N): number;
+  /** Another one breaks: because of this ship it is back with the how manieth turn from now, as after `rises`. One that comes back for the blood it took is let out again, and has `heard` 1 in its memory from then on. */
+  raises?(c: C, f: SeenFoe, n: N, other: SeenFoe): number;
   /** It broke. */
   broke?(c: C, f: SeenFoe, n: N, what: Broken): void;
   /** Another foe, or a thing, broke. */

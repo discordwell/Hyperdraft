@@ -3,7 +3,7 @@
 // the other. It strikes nobody and nothing of ours hurts it: its hull is how many of them there still are. On Hard every ship with a name that she
 // broke in this run is among them (asked for so, 2026-12-24): so from the first map on, which of them does she want to meet again?
 
-import { type Act, type C, foe, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
+import { type Act, type C, foe, type FoeHooks, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
 /** Whoever is only sent by another ship: the blood is that one's doing. */
 const SENT_BY: Readonly<Record<string, string>> = { pigeon: "loft" };
@@ -18,31 +18,35 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 /** How many of them there still are, let out or not. */
 const left = (c: C): number => (c.s.comes ?? []).length + out(c).length;
 
+const HEARS = {
+  enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i, n.harder); },
+  // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
+  guards: (c, f, _n, other) => again(other) && !c.caught(f),
+  // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
+  hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
+  weight: (_c, _f, n) => n.weighs,
+  // Half of what one of them took is hers again, and with the last of them it breaks.
+  anyBroke: (c, f, _n, what) => {
+    if (what.kind !== "foe" || what.id === f.id) return;
+    const blood = Number(f.memo[what.id] ?? 0);
+    if (blood > 0) c.heal(repays(blood));
+    if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
+  },
+  turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
+} satisfies FoeHooks<{ ships: number; harder: number; weighs: number }>;
+
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
   text: "Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
   hard: {
-    // The words are asked for so (2026-12-24), but for two that the rule does not bear out: it is no more than the last few of them (`BACK_MOST`), and Appeal has to be caught at that moment, not once before.
-    text: "Caught or not, it lets out one ship a turn: ships with a name that you broke in this run, and when those are fewer than {ships:word}, the ones that hurt you most. They hit {harder} harder. Each one you break gives back half the blood it took. None of them can be caught unless Appeal is.",
+    // The words are asked for so (2026-12-24), but for two that the rule does not bear out: it is no more than the last few of them (`BACK_MOST`), and Appeal has to be caught at that moment, not once before. The last sentence: asked for so, 2026-12-25.
+    text: "Caught or not, it lets out one ship a turn: ships with a name that you broke in this run, and when those are fewer than {ships:word}, the ones that hurt you most. They hit {harder} harder. Each one you break gives back half the blood it took. None of them can be caught unless Appeal is. A ship you break while Appeal is loose comes back once more.",
+    // Broken one by one as they came, they asked for nothing but hurt (asked for so, 2026-12-25). It waits for those who have not been heard at all.
+    on: { ...HEARS, raises: (c, f, _n, other) => (again(other) && other.memo["heard"] !== 1 && !c.caught(f) ? (c.s.comes ?? []).length + 1 : 0) },
   },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
   does: { sends: { text: "Lets the next one out.", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },
-  on: {
-    enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i, n.harder); },
-    // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
-    guards: (c, f, _n, other) => again(other) && !c.caught(f),
-    // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
-    hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
-    weight: (_c, _f, n) => n.weighs,
-    // Half of what one of them took is hers again, and with the last of them it breaks.
-    anyBroke: (c, f, _n, what) => {
-      if (what.kind !== "foe" || what.id === f.id) return;
-      const blood = Number(f.memo[what.id] ?? 0);
-      if (blood > 0) c.heal(repays(blood));
-      if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
-    },
-    turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
-  },
+  on: HEARS,
 });

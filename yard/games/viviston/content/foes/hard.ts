@@ -2,7 +2,7 @@
 
 import { type Act, type Broken, type C, type Did, foe, type FoeKind, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, graze, GRAZES, type Roll, row, strewn } from "./common.ts";
+import { dropsWhenCaught, graze, GRAZES, names, type Roll, row, strewn } from "./common.ts";
 
 // Each of these is a decision: its own rule bites harder the longer she plays it the obvious way, and there is another way.
 
@@ -12,7 +12,7 @@ export const seenAndNotHeard = foe({
   text: "You can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows {more} larger. Even caught, it strikes.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
-    return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    return [shot(turn === 1 ? n.first : turn % 2 === 1 ? n.big : n.small)];
   },
   on: {
     turn: (c, f) => c.memo(f, "on", 0),
@@ -23,8 +23,13 @@ export const seenAndNotHeard = foe({
       c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
     },
   },
-  // Fewer blows, each of them as large as Hard makes them: a first run is to end in act 2 or 3 more often than not (asked for so, 2026-12-25). So with the Precedent, the Flayer and the Capstan.
-  hard: { plan: (_f, turn, _roll, n) => [{ t: "shot", rib: null, n: turn === 1 ? n.first : turn % 2 === 1 ? n.big : n.small, always: true }] },
+  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Precedent, the Flayer, the Harrow and the Capstan.
+  hard: {
+    plan: (_f, turn, _roll, n) => {
+      const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
+      return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    },
+  },
 });
 
 /** What she did most in a turn, and how often. */
@@ -40,7 +45,7 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 }
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9.5, hit: 13, thrown: 5, more: 1 },
+  act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 10, thrown: 5, more: 1 },
   text: "Does back what you did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
@@ -65,12 +70,12 @@ export const ifEveryoneDidThat = foe({
       c.memo(f, "what", what);
     },
   },
-  hard: { n: { first: 7, hit: 10 } },
+  hard: { n: { first: 9.5, hit: 13 } },
 });
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 4, hit: 5, wide: 3, bays: 2, prick: 3, more: 1 },
+  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 4, hit: 5, wide: 2, bays: 1, prick: 3, more: 1 },
   text: "Hands on it when the turn ends come away with a wound of {prick} each, bleeding at once, unless it's caught. Each time, its edges grow by {more}.",
   plan: (f, turn, roll, n) => [...(turn === 1 ? row(roll, n.bays, n.first) : row(roll, turn % 2 === 1 ? n.wide : n.bays, n.hit)), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }],
   // The needles are said here so that she sees how long they are now; `after` does it.
@@ -89,7 +94,7 @@ export const handsToYourself = foe({
       c.memo(f, "longer", longer + n.more);
     },
   },
-  hard: { n: { wide: 2, bays: 1 } },
+  hard: { n: { wide: 3, bays: 2 } },
 });
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
@@ -153,13 +158,6 @@ export const leastSaid = foe({
   },
 });
 
-/** It names the hands it puts to sleep: the first of these. `always`: caught or not. */
-function snuffs(c: C, f: SeenFoe, longest: readonly Hand[], always?: true): void {
-  const was = f.acts.filter((a) => a.t === "snuff");
-  if (was.every((a, i) => a.id === longest[i]?.id && a.always === always)) return;
-  let i = 0;
-  c.setActs(f, f.acts.map((a) => { if (a.t !== "snuff") return a; const id = longest[i++]?.id; return { t: "snuff", ...(id === undefined ? {} : { id }), ...(always && { always }) }; }));
-}
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
   act: 3, blunt: true, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 13, big: 23, small: 6, blows: 3 },
@@ -169,7 +167,7 @@ export const lightsOutAtNine = foe({
     return [...Array.from({ length: n.hands }, (): Act => ({ t: "snuff" })), ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : strewn(roll, n.blows, n.small))];
   },
   does: { snuff: { text: "Puts one of the hands that have held on longest to sleep, for as long as it held.", run: (c, _f, _n, act) => { const a = c.hand(act.id ?? null); if (a) { const held = a.turns; c.letGo(a, "made"); c.out(a, held + 1); } } } },
-  on: { look: (c, f) => snuffs(c, f, c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
+  on: { look: (c, f) => names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
   // Who holds it has to hold it with two hands more than that takes (asked for so, 2026-12-24).
   hard: {
     pieces: 2,
@@ -177,7 +175,7 @@ export const lightsOutAtNine = foe({
     on: {
       look: (c, f) => {
         // Of those that have held as long, its own let go first.
-        snuffs(c, f, c.s.arms.filter((a) => a.on !== null && a.stuck === null).sort((a, b) => b.turns - a.turns || Number(b.on === f.id) - Number(a.on === f.id)), true);
+        names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null).sort((a, b) => b.turns - a.turns || Number(b.on === f.id) - Number(a.on === f.id)), true);
         const go = f.acts.flatMap((a) => (a.t === "snuff" && a.id !== undefined ? [a.id] : [])), strikes = c.caught(f) && !c.caught(f, go);
         if (f.acts.some((a) => a.t === "shot" && (a.always === true) !== strikes)) c.setActs(f, f.acts.map((a) => { if (a.t !== "shot") return a; const { always: _, ...shot } = a; return strikes ? { ...shot, always: true } : shot; }));
       },
