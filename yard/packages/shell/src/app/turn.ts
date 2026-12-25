@@ -47,6 +47,7 @@ import type { Filling } from "../ui/press-fill.ts";
 import { fillPress, shareHere } from "../ui/press-fill.ts";
 import { DOWN } from "../ui/pressed.ts";
 import { notBegun, seenFirst } from "../ui/seen-first.ts";
+import { boxNow } from "./box.ts";
 import type { Over } from "./early.ts";
 import type { Snapshot, Store } from "./store.ts";
 import type { Lacks, Looks, Needed } from "./whole.ts";
@@ -392,7 +393,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   /** What the page that comes cannot be drawn without and is not here yet: what the game says of it, and the picture of the story's next screen. */
   function owed(next: Drawn): Needed | null {
     if (without === nameOf(next)) return null;
-    if (isNew(shown.stands, next.stands)) return fetchNeeded(needs?.(next.stands.over ?? next.stands.page, next.snap.obs) ?? null, looks.now);
+    if (isNew(shown.stands, next.stands)) return fetchNeeded(needs?.(next.stands.over ?? next.stands.page, next.snap.obs, { model: next.snap.model, box: boxNow(store) }) ?? null, looks.now);
     const [was, at] = [shown, next].map(({ snap, stands }) => (stands.over === "intro" ? snap.shell.introAt : null)), intro = store.introduced;
     if (was === null || at === null || was === at || intro === null) return null;
     const picture = introScreens(intro)[at!]?.picture ?? null;

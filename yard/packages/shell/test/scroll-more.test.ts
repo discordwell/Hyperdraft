@@ -71,6 +71,17 @@ describe("the room a drawer's list gives up at its foot", () => {
         expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
       }
   });
+  // Regression (a stranger's phone, 844 by 390, 2026-12-24): a settings list in a run, its rows as they stood there. The foot was
+  // left where 14 px of the TEXT row's buttons showed, and the arrow to go on by stood where the rest of LARGEST would be.
+  it("cuts as little as may be where it cannot help cutting one of two columns' controls", () => {
+    const left = [6, 61, 116, 170, 225], right = [6, 67, 129, 184, 239];
+    for (const room of [277, 270, 262, 250, 236]) {
+      const el = { offsetHeight: room, getBoundingClientRect: () => ({ top: 0, bottom: room, height: room }), querySelectorAll: () => [...left, ...right].map((top) => ({ offsetHeight: 47, getBoundingClientRect: () => ({ top, bottom: top + 47, height: 47 }) })) } as unknown as HTMLElement;
+      const foot = room - footGiven(el, 0, true), cut = [...left, ...right].filter((top) => top < foot && top + 47 > foot).map((top) => foot - top);
+      expect(Math.min(47, ...cut), `${room} px, cut at ${foot}`).toBeGreaterThanOrEqual(23);
+      expect(foot, `${room} px`).toBeGreaterThanOrEqual(0.8 * room);
+    }
+  });
   // Regression (a settings list at 712 by 300, 2026-12-24): two columns whose rows stand by halves beside one another; each
   // control let go cut one of the other column's, and the list showed one row over an empty board.
   it("leaves most of the list in sight where two columns' controls stand by halves beside one another", () => {

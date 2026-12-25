@@ -55,13 +55,13 @@ const told = (w: FoeWork): string =>
     ...w.hits.map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
   ].join(", ");
 
-/** What the foe `n`th on the board does on turn `turn` of a fight, each turn before it ended on the same train; "; " between the two moves of one that makes two. */
-export function does(start: GameState, n: number, turn: number): OnEach {
+/** What the foe `n`th on the board does on turn `turn` of a fight, each turn before it ended on the same train; "; " between the two moves of one that makes two. `lever`: how that turn is ended (":hb" a Highball). */
+export function does(start: GameState, n: number, turn: number, lever = ""): OnEach {
   return Object.fromEntries(
     (Object.keys(TRAINS) as Train[]).map((train) => {
       let s = withTrain(start, train);
       for (let t = 1; t < turn; t++) s = withTrain(endsAsSaid(game, s).state, train);
-      return [train, endsAsSaid(game, s).said.acts.filter((a) => a.foe === (encOf(s)!.enemies[n]!.uid as number)).map(told).filter((x) => x !== "").join("; ")];
+      return [train, endsAsSaid(game, s, lever).said.acts.filter((a) => a.foe === (encOf(s)!.enemies[n]!.uid as number)).map(told).filter((x) => x !== "").join("; ")];
     }),
   ) as OnEach;
 }
