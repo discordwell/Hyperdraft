@@ -51,7 +51,7 @@ CREWS = [
           press=2, sprint=2, sideways=2, embassy=1, blackout=2, oracle=2, bell=2, coldtrail=1),
     _deck("redrite", "The Red Rite", T.REDLINE, "Burn two cards to walk through a closed door. Draw new ones, and do it again next turn.",
           king=2, helix=1, defector=1, noname=1, safehouse=1, benefactor=1, chapel=1, borrowedlock=1, motorcade=1,
-          bell=3, injury=3, god=1, shepherd=2, sprint=3, oracle=3, blackout=2, press=2, embassy=1),
+          bell=4, injury=3, god=1, shepherd=2, sprint=3, oracle=3, blackout=2, press=1, embassy=1),
     _deck("wreckers", "The Wrecking Crew", T.KANE, "Each turn, break a door for good. Soon the cells stand open, and the monsters can be carried out.",
           helix=3, cross=2, sato=3, motorcade=2, van=1, briefcase=1, safehouse=2, redstring=1, benefactor=1,
           fire=3, sprint=2, embassy=1, press=1, photograph=1, oracle=2, bell=4),

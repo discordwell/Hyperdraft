@@ -21,7 +21,7 @@ const SAYS: Partial<Record<Sign, (n: string) => string>> = {
   spark: (n) => `Hit for ${n}`, body: () => 'Summon', sword: (n) => `${n} Attack`, shield: (n) => `+${n} Armor`, heart: (n) => `Heal ${n}`, card: (n) => (n === '1' ? 'Draw' : `Draw ${n}`),
 };
 /** What it does, in a word or two. */
-export function wordOf(power: Card): string {
+function wordOf(power: Card): string {
   const [first] = effects(power.text), says = first && SAYS[first.sign];
   return says ? says(first.n ?? '') : power.name;
 }

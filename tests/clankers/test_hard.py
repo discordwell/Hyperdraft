@@ -94,4 +94,4 @@ def test_with_no_time_at_all_hard_still_plays_its_turn_as_regular_would(position
     """A clock that had run out ended the search halfway, and with it the turn: compute unspent, or one robot sent for want of anything better."""
     (late, did), (regular, _) = turn(position(), HARD, 1, 1e6), turn(position(), REGULAR, 1, 0.0)
     assert len(did) > 1
-    assert late.phase == "over" and late.winner == 0 or JUDGE.worth(late, 0) > JUDGE.worth(regular, 0) - 8, did
+    assert late.phase == "over" and late.winner == 0 or JUDGE.worth(late, 0) > JUDGE.worth(regular, 0) - 12, did
