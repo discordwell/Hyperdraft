@@ -1156,11 +1156,6 @@ export function outsideWindow(f: PageRead, slack = 0.5): readonly ControlFact[] 
   return f.controls.filter((c) => c.box.x < -slack || c.box.y < -slack || c.box.x + c.box.w > w + slack || c.box.y + c.box.h > h + slack);
 }
 
-/** Every element a card has over it, by uid. */
-export function cardCovers(f: PageRead): ReadonlyMap<number, readonly Hit[]> {
-  return new Map(f.cards.filter((x) => x.coveredBy.length > 0).map((x) => [x.uid, x.coveredBy]));
-}
-
 /** Marked numbers whose shown value is not the engine's. */
 export function untrueNumbers(f: PageRead): readonly NumberFact[] {
   return f.numbers.filter((n) => n.field !== null && n.engine !== null && n.shown !== n.engine);

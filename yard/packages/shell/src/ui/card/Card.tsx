@@ -715,6 +715,8 @@ const PICTURE_WORDS = 12;
  *
  * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
  * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
+ * A card with no words asks for none. Regression (a game's wiki, photographed 2026-12-25): one whose game gives its words'
+ * box to the picture stood there with no picture at all.
  *
  * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another (larger.ts).
  */
@@ -763,7 +765,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
       draw(size, art);
       if (!wordsFit(text)) continue;
       const here: Whole = { text: size, art, fits: true, free: free() };
-      if (here.free >= air) return larger(here);
+      if (here.free >= air || wordsTall(text) === 0) return larger(here);
       if (size >= kept) close = here;
     }
     if (close !== null) return larger(close);

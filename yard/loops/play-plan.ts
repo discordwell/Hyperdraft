@@ -3,11 +3,12 @@
 // spec played one run from a random seed by a progress rule that takes any action that moves the game on, and on that
 // game such a player loses the first fight, so its runs ended with no reward and no run page on most seeds.
 //
-// The rule. Seeds 1 to SEEDS are each played on the game's engine alone, in Node, by the sim's expert (T2's turn search
+// The rule. Seeds from 1 on, SEEDS at the most, are played on the game's engine alone, in Node, by the sim's expert (T2's turn search
 // with the fitted run policy, as `pnpm full` plays: loops/whole.ts), on Regular, the default variant and a fresh
 // profile: what the page plays with `?seed=N` from a fresh browser. A seed is listed when its run wins its first fight
 // (the pack's screen leaves that fight for one that is not the run's end) and ends within CAP actions, won or lost, so
-// it passes a fight, a reward, the run layer and an ending. At most RUNS are listed, fewest actions first, each with
+// it passes a fight, a reward, the run layer and an ending. It ends once RUNS are listed (all twenty took more than twenty
+// minutes of one core on a game with long fights), fewest actions first, each with
 // the engine's keys for every action of its run; the spec makes each by its gesture and plays the next listed seed when
 // a run ends before every page kind was seen.
 //
@@ -25,7 +26,7 @@ import { enginePlayer } from "./player.ts";
 import type { EnginePlayer } from "./player.ts";
 import { loopGame, needClient } from "./steps.ts";
 
-/** Seeds tried, from 1. */
+/** Seeds tried at most, from 1. */
 export const SEEDS = 20;
 /** Runs listed at most: the spec's bound. */
 export const RUNS = 3;
@@ -62,15 +63,17 @@ export function playSeed(e: Engine<GameShape>, player: EnginePlayer<GameShape>, 
 
 /** The plan: every seed tried, and the runs that pass a fight into the run layer and end, fewest actions first. */
 export function planOf(game: string, e: Engine<GameShape>, newPlayer: () => EnginePlayer<GameShape>, player: string): Plan {
-  const all = Array.from({ length: SEEDS }, (_, i) => playSeed(e, newPlayer(), i + 1));
-  const runs = all
-    .filter((r) => r.firstFight === "won" && r.result !== null)
-    .sort((a, b) => a.actions - b.actions || a.seed - b.seed)
-    .slice(0, RUNS);
+  const all: PlannedRun[] = [], runs: PlannedRun[] = [];
+  for (let seed = 1; seed <= SEEDS && runs.length < RUNS; seed++) {
+    const run = playSeed(e, newPlayer(), seed);
+    all.push(run);
+    if (run.firstFight === "won" && run.result !== null) runs.push(run);
+  }
+  runs.sort((a, b) => a.actions - b.actions || a.seed - b.seed);
   return {
     game,
     player,
-    rule: `seeds 1 to ${SEEDS} played on the engine alone by ${player} on Regular; listed, fewest actions first and at most ${RUNS}, each whose run wins its first fight and ends within ${CAP} actions`,
+    rule: `seeds from 1 on, at most ${SEEDS}, played on the engine alone by ${player} on Regular until ${RUNS} are listed: each whose run wins its first fight and ends within ${CAP} actions, fewest actions first`,
     tried: all.map(({ seed, firstFight, result, actions }) => ({ seed, firstFight, result, actions })),
     runs,
   };

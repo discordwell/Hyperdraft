@@ -5,12 +5,14 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { ART_STEPS, PICTURE_LEAST, stepSaid, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../../content/index.ts";
-import { enc, fight, legal, page, play, withEnergy } from "../../test/table.ts";
+import { enc, fight, FILL, legal, page, play, withEnergy } from "../../test/table.ts";
 import { SINKS } from "../afloat.tsx";
 import client from "../index.tsx";
+import { marksOf } from "../phone/marks.ts";
 import { playAt, playsOf } from "../phone/plays.tsx";
 import { DEPTHS, FLOATS } from "../skin/swell.ts";
 import { HERO, handLay, layoutOf } from "../table.tsx";
+import { meantBy } from "../turning.ts";
 import { FORMS, WINDOWS, onPage, placeOf, sheets, tagsWith, valueOf } from "./on-page.tsx";
 
 const CARDS = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [c.id as string] : [c.id as string, `${c.id}+`])).map((id) => id.replace("moth_", ""));
@@ -136,4 +138,24 @@ it("shows the cards of each pile at a press on it, and never the order they are 
   expect(count(opened(state, "piles", "phone"))).toBe(unseen.length + window.length + discard.length);
   expect(opened(turned, "draw", "desk")).toBe(opened(state, "draw", "desk"));
   expect(opened(turned, "piles", "phone")).toBe(opened(state, "piles", "phone"));
+  // Fireflies were counted among "every card you own" (2026-12-22).
+  const jar = play(withEnergy(fight(["openjar", ...FILL]), 9), "play:1");
+  expect(page(jar).hand.map((c) => c.name)).toContain("Firefly");
+  const p = onPage(jar);
+  p.store.openDrawer("deck");
+  expect(count(p.html("desk"))).toBe(1 + FILL.length);
+});
+
+// KEEP 49 (2026-12-23): the edge is one of the cards under it, and a press there sent none.
+it("takes a press on the edge of a pile for that pile's card", () => {
+  const card = {}, edge = { closest: (of: string) => (of === ".deck-pile" ? { querySelector: () => card } : null) } as unknown as Element, alone = { closest: () => null } as unknown as Element;
+  expect([meantBy(edge) === card, meantBy(alone) === alone]).toEqual([true, true]);
+});
+
+// KEEP 44 (2026-12-22): the small card promised an energy that a dark lantern does not give, and tomorrow's three cards.
+it("promises on a phone's small card only what the play does now", () => {
+  for (const { name, text } of HANDS.flatMap((cards) => page(handOf(cards, 30)).hand)) {
+    const now = text.split(/(?:^|(?<=\. ))(?:When(?:ever)?|Next turn|Each of your next|If|With|While|Win) /)[0]!;
+    if (now !== text && now !== "") expect(marksOf(text), `${name}: ${text}`).toEqual(marksOf(now));
+  }
 });

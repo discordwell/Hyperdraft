@@ -166,6 +166,16 @@ export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = N
 }
 
 /**
+ * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
+ * it on each, in design px.
+ */
+export function withBleed(box: DesignBox, window: number): DesignBox {
+  const left = Math.max(0, box.offset.x / box.scale);
+  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
+  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
+}
+
+/**
  * The smallest window a game with these forms is drawn in, in CSS px (what the shelf's games.json `screen` says): each
  * form's narrow size at its least scale, the least of them side by side. The phone's is under the desk's on both sides,
  * so for a game with both it is the phone's.

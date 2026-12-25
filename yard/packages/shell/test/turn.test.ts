@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
 import { keepBox } from "../src/app/box.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, isNew, standing, turnOf } from "../src/app/turn.ts";
-import type { TurnWorld } from "../src/app/turn.ts";
+import type { TurnWorld } from "../src/app/turn-world.ts";
 import type { Lacks } from "../src/app/whole.ts";
 import { LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
 import { forgetComing, hasLanded } from "../src/art/coming.ts";
@@ -523,6 +523,50 @@ describe("the page that stood before the script", () => {
     }
   });
 
+  /** The opening story, on whose first page he is as the script comes; what is told of the page that stood. */
+  const inStory = async (slow = false) => {
+    const t = turning({ words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", screens: [{ picture: null, lines: ["He walks."] }, { picture: null, lines: ["He knocks."] }] } } } as unknown as Partial<GameClient<TinyShape>>, { alone: true, slow }), { told, over } = stood();
+    let press: ReturnType<typeof owed> | null = null;
+    t.store.newRun("regular", { seed: 1 });
+    t.line.lacks = { files: ["the script"], made: false };
+    t.atOnce.first(() => void t.store.page.subscribe(() => {}), over, { busy: () => press?.promise ?? null, moves: () => told.push("its moves go on"), off: () => told.push("off unseen"), stands: () => told.push("it stands") });
+    return { t, said: () => told.filter((x) => typeof x === "string"), pressing: () => ((press = owed()), () => (press!.keep(), (press = null))) };
+  };
+
+  // Regression (one game on the owner's line, 2026-12-25): its story's page waits for a part of the script. That part waited
+  // for the page to stand, and after five seconds the page that had all of it gave way to one without its picture.
+  it("stands, where the next is the very page he is on, until that is whole, however long that takes, and holds nothing up meanwhile", async () => {
+    const { t, said } = await inStory();
+    await t.pass(2 * LONGEST_MS);
+    expect([said(), t.store.waits]).toEqual([[], false]);
+    t.line.lacks = LACKS_NOTHING;
+    await t.pass(48);
+    expect(said()).toEqual(["its moves go on", "off unseen", "it stands"]);
+  });
+
+  it("stands for a press that is under way on that page, and then gives way", async () => {
+    const { t, said, pressing } = await inStory(), ends = pressing();
+    t.line.lacks = LACKS_NOTHING;
+    await t.pass(300);
+    expect(said()).toEqual([]);
+    ends();
+    await t.pass(16);
+    expect(said()).toEqual(["its moves go on", "off unseen", "it stands"]);
+  });
+
+  it("gives way to the page he presses on to from there, once that is whole or has had its five seconds", async () => {
+    for (const comes of [true, false]) {
+      const { t, said } = await inStory();
+      await t.pass(1000);
+      t.store.introOn();
+      await t.pass(LONGEST_MS - 200);
+      expect(said()).toEqual([]);
+      if (comes) t.line.lacks = LACKS_NOTHING;
+      await t.pass(300);
+      expect([said(), t.store.page.getSnapshot().shell.introAt]).toEqual([["off"], 1]);
+    }
+  });
+
   it("goes at once in a photograph, and what goes wrong as the other is drawn is said", () => {
     const plain = turning({}, { frozen: true }), a = stood();
     let drawn = 0;
@@ -632,6 +676,20 @@ describe("what the page he goes to cannot be drawn without", () => {
     await settled();
     // No page has given way to another: the story draws how its own screens change.
     expect([screen(), t.store.waits, t.begun.length]).toEqual([1, false, 1]);
+  });
+
+  // Regression (filmed on the owner's line, 2026-12-25): it was four seconds of words under an empty dark window.
+  it("is, of a story drawn in code, what draws it", async () => {
+    const draws = owed(), part = later(() => draws.promise, []);
+    const t = turning({ art: { ...tiny.art, picture: () => null, part }, words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", screens: [{ picture: "road", lines: ["He walks."] }, { picture: "gate", lines: ["He knocks."] }] } } } as Partial<GameClient<TinyShape>>);
+    t.store.newRun("regular", { seed: 1 });
+    await t.picture();
+    await t.gone();
+    t.store.introOn();
+    expect([t.store.page.getSnapshot().shell.introAt, t.store.waits]).toEqual([0, true]);
+    draws.keep();
+    await settled();
+    expect([t.store.page.getSnapshot().shell.introAt, t.store.waits]).toEqual([1, false]);
   });
 });
 

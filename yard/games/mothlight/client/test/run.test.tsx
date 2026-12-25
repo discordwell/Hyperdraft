@@ -4,6 +4,9 @@ import { expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
 import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import type { Told } from "../../../../packages/shell/src/lookback/talk.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
@@ -107,6 +110,25 @@ it.each(["regular", "hard"] as const)("starts a run on %s with one press on the 
   expect(p.store.obs()!.run.difficulty).toBe(difficulty);
   for (const what of [/^takeRelic/, /^travel/]) p.press(what);
   expect([p.store.obs()!.screen.view, p.store.lesson(), p.store.inTutorial()]).toEqual(["encounter", null, null]);
+});
+
+// KEEP 21 (2026-12-24)
+it("plays the Tutorial through its three waters to its end, and the run stands as it stood", async () => {
+  const { store, clock, press } = onPage(null, { storage: memoryStore() });
+  store.newRun("regular", { seed: 1, intro: false });
+  const run = store.obs();
+  playLesson(store as unknown as Store<GameShape>);
+  for (const plays of [["First Light", "Afterglow"], ["First Light", "Cocoon", "End turn"], ["Cocoon", "First Light"]]) {
+    for (const name of plays) {
+      const { screen } = store.obs()!, uid = screen.view === "encounter" ? screen.hand.find((c) => c.name === name)?.uid : undefined;
+      press(name === "End turn" ? /^endTurn:/ : new RegExp(`^play:${uid}(:|$)`));
+      clock.advance(1_000);
+      await Promise.resolve();
+    }
+    expect(store.lesson(), plays.join(", ")).toMatchObject({ good: true });
+    store.lesson()!.buttons.find((b) => /^(?:Next|Done)$/.test(b.word))!.go();
+  }
+  expect([store.lesson(), store.obs()]).toEqual([null, run]);
 });
 
 // KEEP 55 (2026-12-22): a relic too dear, a card removed and a bed showed no price.

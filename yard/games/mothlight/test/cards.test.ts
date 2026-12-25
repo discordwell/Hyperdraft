@@ -8,10 +8,12 @@ import { enc, fight, FILL, flame, legal, lost, page, play, quiet, withEnergy } f
 
 /** What comes later than the play, or only of something else, is not of this blow. */
 const LATER = /\b(?:When this burns|Next turn|Each of your next|Whenever|Each time|From then on|When your turn|If (?:that|it) fells|Win holding|However you win|Until your next turn|Fireflies deal|For each kind of mark a card|Every other foe|Every third card|End your turn|When a card burns|After 4 other cards).*$/s;
-/** What the reader below does not weigh: a number that a card burned, eaten or bled first makes another, and one that is said of each energy spent. */
-const ELSE = /it burns|(?:damage|Block) equal to|burn (?:a card|the top).*card burned|burn [^.]* to gain|bleeds? at once|double your Block|Spend all but|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
+/** What the reader below does not weigh: a number that a card burned, eaten or bled first makes another. */
+const ELSE = /it burns|(?:damage|Block) equal to|burn (?:a card|the top).*card burned|burn [^.]* to gain|bleeds? at once|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
+/** So of these nobody reads a face, and of any other somebody does. The Powers among them neither hit nor block as they are played. */
+const UNREAD = ["Anchor Light", "Blood in the Water", "Breakers", "Echo Chamber", "Fishhook", "Flying Cinders", "Live Ember", "Moth-Eaten", "Moult", "Smoulder", "Sootfall", "Tinderbox", "Urchin Spines"];
 type Told = { readonly hits: number[]; readonly either: readonly number[]; readonly all: boolean; readonly block: number };
-function told(text: string, left: number): Told | null {
+function told(text: string, left: number, had: number): Told | null {
   const now = text.replace(LATER, "").replace(/With (\d)(?: or (\d))? energy left, ([^.]*)\./g, (_, a, b, what) => ([a, b].includes(String(left)) ? `${what}.` : ""));
   if (ELSE.test(now) || /now\.$/.test(text)) return null;
   const hits: number[] = [], numbers = (of: string) => [...of.matchAll(/\d+/g)].map(Number), times = (twice?: string, n?: string) => (twice ? 2 : Number(n ?? 1));
@@ -19,7 +21,8 @@ function told(text: string, left: number): Told | null {
   if (either === null) for (const m of now.matchAll(/deal ([\d, ]+(?:and \d+)?) damage(?: \(halved\))?(?: to every foe)?(?:(?:: its Bleeding,)? (?:(twice)|(\d+) times))?/gi)) for (let i = 0; i < times(m[2], m[3]); i++) hits.push(...numbers(m[1]!));
   const more = /hit (?:again|(\d+) more times)/.exec(now);
   if (more !== null) hits.push(...Array.from({ length: Number(more[1] ?? 1) }, () => hits[0]!));
-  return { hits, either: either === null ? [] : numbers(either[1]!).map((n) => n * times(either[2], either[3])), all: /to every foe/.test(now), block: [...now.matchAll(/gain (\d+) (?:Block|more\b)/gi)].reduce((n, m) => n + Number(m[1]), 0) };
+  const each = /Spend all but 1 energy\. For each,/.test(now) ? left - 1 : 1, gained = each * [...now.matchAll(/gain (?:\d+ Flame and )?(\d+) (?:Block|more\b)/gi)].reduce((n, m) => n + Number(m[1]), 0);
+  return { hits, either: either === null ? [] : numbers(either[1]!).map((n) => n * times(either[2], either[3])), all: /to every foe/.test(now), block: /Then double your Block/.test(now) ? 2 * gained + had : gained };
 }
 
 // ---- the fights it is held in ------------------------------------------------------------------------------------
@@ -32,6 +35,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   "energy to spare": { room: "1_pool", left: 4, foes: two },
   "after two plays": { room: "1_pool", left: 4, foes: two, do: (s) => play(s, "play:2", "play:3") },
   "Exposed, with Flame": { room: "1_steps", left: 1, odd: true, do: (s) => { enc(s).enemies[0]!.statuses.exposed = 2; enc(s).player.statuses.grit = 3; return s; } },
+  "a foe with Flame": { room: "1_steps", left: 4, foes: one, do: (s) => { enc(s).enemies[0]!.statuses.grit = 3; return s; } },
   "a shut clam": { room: "1_slip", left: 4, odd: true },
   "Crust": { room: "2_shore", left: 1, odd: true, lit: 1 },
   "a hide": { room: "2_porch", left: 4, odd: true, lit: 1 },
@@ -53,6 +57,7 @@ function first(s: GameState): GameState {
   return after;
 }
 
+const readable = new Set<string>();
 // KEEP 1 (2026-12-25): both sides of every card in each of these fights, by the words on its face there.
 it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set) => {
   // Card 7 is the same as the first, to be played before it where a foe learns names; card 10 is the Power of the scene.
@@ -74,13 +79,14 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
     for (let i = 0; i < 2; i++) withEnergy(s, (held()?.cost ?? 0) + set.left);
     const before = page(s), card = held(), key = press(s);
     if (card === undefined || key === undefined) continue;
-    const says = told(card.text, set.left);
+    const says = told(card.text, set.left, before.block);
     // One aimed at foes who take it differently has the number of none of them until it is held over one.
     if (says === null || (set.odd && before.enemies.length > 1 && !says.all && says.hits.length > 0)) continue;
     // Twin Stars does the whole of it again: a card that counts what its first time made comes to another number.
     const twice = set.power === "twins" ? 2 : 1;
-    if (twice === 2 && /: your Block|card burned|set for next turn|Spend all/.test(card.text)) continue;
+    if (twice === 2 && /(?::|double) your Block|card burned|set for next turn|Spend all/.test(card.text)) continue;
     read++;
+    readable.add(face);
     const p = page(first(s)), whole = twice * says.hits.reduce((n, x) => n + x, 0), sorted = (of: readonly number[]) => (says.either.length > 0 ? [...of].sort((a, b) => a - b) : of);
     const did = { damage: sorted(p.enemies.map((e, i) => before.enemies[i]!.hp - e.hp)).join(" and "), block: p.block - before.block, cost: before.energy - p.energy };
     const want = {
@@ -93,9 +99,13 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
   expect(read, "faces read").toBeGreaterThan(FACES.length / 5);
 });
 
+it("and every face has been read there, but for those named", () => {
+  expect(FACES.map((f) => f.face).filter((f) => !readable.has(f) && !UNREAD.includes(f.replace("+", "")))).toEqual([]);
+});
+
 // KEEP 1, 31 (2026-12-25): the list of what is set for next turn, held against the same turn's end with nothing set.
-it("what a card sets for next turn comes as the list says", () => {
-  const base = fight(["fold", ...FILL, ...FILL, ...FILL], { room: "1_steps", foes: one, lit: 1 }), set = new Set<string>();
+it.each(["1_steps", "1_slip"])("what a card sets for next turn comes as the list says, in %s", (room) => {
+  const base = fight(["fold", ...FILL, ...FILL, ...FILL], { room, foes: one, lit: 1 }), set = new Set<string>();
   const seen = (s: GameState) => { const p = page(s); return { damage: lost(s)[0]!, block: p.block, energy: p.energy, flame: flame(s), cards: p.hand.length }; };
   for (const { c, tier, face } of FACES) {
     let s = cloneState(base);
@@ -134,6 +144,26 @@ it("First Light falls and Afterglow rises with each card played before it, and t
   expect(deals(then, 2)).toBeGreaterThan(deals(s, 2));
   for (const at of [s, then]) expect([says(at, 1), says(at, 2)]).toEqual([expect.stringContaining("for each energy left"), expect.stringContaining("for each card you play first")]);
   expect([says(shut, 1), says(s, 1)]).toEqual([expect.stringContaining("(halved)"), expect.not.stringContaining("(halved)")]);
+});
+
+// KEEP 61 (2026-12-22): a foe's own Flame gave Urchin Spines a hit more; 12-24: two cards that burned counted as one for Feeding Frenzy.
+it("a foe's Flame is no mark, each card that marks a foe counts by itself, and the clam halves only cards you play", () => {
+  const spines = (flames: number) => { const s = fight(["spines", ...FILL], { foes: one }); enc(s).enemies[0]!.statuses.grit = flames; return lost(play(s, "play:1:e1")); };
+  expect(spines(3)).toEqual(spines(0));
+  // The Penny Clam halved what was set for this turn, though it takes half only from the cards you play (12-24).
+  const [clam, eel] = ["1_slip", "1_steps"].map((room) => lost(play(quiet(fight(["comet", ...FILL, ...FILL], { room, foes: one })), "play:1", "endTurn:")));
+  expect(clam).toEqual(eel);
+  const s = play(withEnergy(fight(["shoal", "kiln", "rocksalt", "rocksalt", ...FILL], { room: "1_pool", foes: one }), 9), "play:1", "play:2");
+  const by = (...keys: string[]) => lost(play(s, ...keys))[0]! - lost(s)[0]!;
+  expect(by("chooseCard:3", "chooseCard:4")).toBe(2 * by("chooseCard:3", "doneChoosing"));
+});
+
+// KEEP 61 (2026-12-22, 2026-12-24): two cards a turn happened twice, and one long turn won every fight; the Fee let a light go that a card put out.
+it("the Black Candle doubles one card a turn, with 2 energy counted as 1 too, and the Lamplighter's Fee keeps the last light a card puts out", () => {
+  const blocks = (...relics: string[]) => block(play(fight(FILL, { relics }), "play:1", "play:2"));
+  expect(blocks("candle", "doublewick")).toBe(blocks("doublewick") + blocks() / 2);
+  const lights = (gold: number) => { const s = withEnergy(fight(["ends", ...FILL], { relics: ["fee"], lit: 1 }), 5); s.run.gold = gold; return (enc(play(s, "play:1")).mech!["wick"] as unknown as { lit: number }).lit; };
+  expect([lights(9), lights(0)]).toEqual([1, 0]);
 });
 
 // KEEP 24 (2026-12-22): each Firefly drew a card as it burned, and with Ash Moths the turn never ended.

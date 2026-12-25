@@ -183,7 +183,6 @@ export function saysAttrs(s: Says): Readonly<Record<string, string>> {
 
 /** The parts of the frame's dress, as `ATTR.dress` names them: the picture at the bar's left, a dress item, the progress line. */
 export const DRESS_PARTS = ["face", "item", "progress"] as const;
-export type DressPart = (typeof DRESS_PARTS)[number];
 
 /** The most words a line said over the stage holds (game.ts `Caption`): the first game's line bubble's (its rule 175, lint 20). */
 export const CAPTION_WORDS = 12;
@@ -406,12 +405,6 @@ export type MapFacts = {
 
 /** A road of the map closed (`MapFacts.shut`): its stops, the word drawn across it ("BUST"), and what it means. */
 export type MapShut = { readonly from: string; readonly to: string; readonly mark: string; readonly says: string };
-
-/**
- * The kind a stop hidden on purpose shows until it is reached (core content.ts `UNKNOWN_STOP`): the one kind a map may
- * show in place of a stop's own, which `screen.map-shows-ahead` counts and holds the game to hiding on purpose.
- */
-export const UNKNOWN_KIND = "unknown";
 
 /**
  * A stop of the act's map. The core's own map (core run/map.ts `MapView`) is one of these as it stands, so a run layer
