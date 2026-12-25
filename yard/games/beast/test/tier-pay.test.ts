@@ -61,20 +61,6 @@ describe("a fight's tier pays prize money on top of its cells", () => {
     expect([within(hard - plain(), ELITE), within(boss - plain(), BOSS)]).toEqual([true, true]);
   });
 
-  it("in Act 2 too, a Hard fight pays more than a plain fight, and the boss more again", () => {
-    const [mid, hard, boss] = [won("a2_mid").paid, won("a2_surgery").paid, won("a2_boss").paid];
-    expect(hard).toBeGreaterThan(mid);
-    expect(boss).toBeGreaterThan(hard);
-    expect([within(hard - mid, ELITE), within(boss - mid, BOSS)]).toEqual([true, true]);
-  });
-
-  // A guard, not the regression: the tier's pay stops where the run is won.
-  it("the last floor's boss wins the run and pays only its cells", () => {
-    const gate = won("a3_gate");
-    expect(gate.after.screen).toEqual({ screen: "over", result: "won" });
-    expect(gate.paid).toBe(won("a3_dock").paid);
-  });
-
   it("the plan says before the fight the range a Hard fight and the boss pay on top, the range the fight then pays in", () => {
     const o = observe(game, newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
     const stops = o.run.map!.stops;

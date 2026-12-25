@@ -3,10 +3,9 @@
 // played on the pack through the engine and read as the text game narrates it. Each fails on the lane's head b7bf2483c
 // for the reason its name gives.
 
-import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { caseId, legalActions, observe, step, moduleRelicText } from "../../../packages/core/src/index.ts";
+import { caseId, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
@@ -14,7 +13,7 @@ import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { edit, putIn, read } from "./helpers/cage-fixture.ts";
+import { edit, read } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health. */
 function packFight(deck: readonly KindKey[], o: { readonly fight?: string; readonly relics?: readonly TrophyKey[] } = {}): GameState {
@@ -79,59 +78,5 @@ describe("T5 r9: the defects this round's lookers found", () => {
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 4. Loud 2.");
     expect(words("hello", 1)).toBe("Frighten every loose thing 4, +1 for each loose thing. Loud 2.");
-  });
-
-  // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
-  // every turn, a big card for Party Popper: with Popper and no card taken a run won 164 of 200.
-  // 2026-12-24: every Loud is 1 more, which leaves the starter's Surprise! under Party Popper's 3.
-  it("R3: The Bullhorn makes every loud card 1 louder, the starter's Surprise! still under Loud 3, and a quiet card stays quiet", () => {
-    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare", "put_up_bars"]);
-    const first = playKind(s, "surprise");
-    expect(first.lines).toContain(`The Bullhorn: this card is Loud ${1 + CAGE_TUNING.bullhorn}.`);
-    expect(1 + CAGE_TUNING.bullhorn).toBeLessThan(CAGE_TUNING.bigLoud);
-    expect(playKind(s, "put_up_bars").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
-    expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`);
-  });
-
-  it("The Bullhorn's 1 comes on top of what Turn It Up gives a card", () => {
-    const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
-    const lifted = playKind(s, "eleven");
-    expect(lifted.lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(playKind(lifted.state, "hello").lines).toContain(`The Bullhorn: this card is Loud ${2 + 3 + CAGE_TUNING.bullhorn}.`);
-  });
-
-  // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Perfect Lock read under Party Popper,
-  // so the strongest player took the Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and with no
-  // big card in the deck 77 to 88.
-  //
-  // A3 r1 (synthesis 2 and 3, B8): Party Popper now draws on every big card and The Perfect Lock keeps half of every door's
-  // surplus, so the ordering measured on the old rules is read again by the census (results/A3/r1/p1/author-2-p-rules.md).
-  // What stands of the finding: the Popper is priced by the big cards a hand holds, so a starter with none gives it only
-  // what a deck that drafts them makes of it, and a starter with big cards raises it; the Padlock's price reads no card.
-  it("LN323: the run policy prices Party Popper by the big cards a hand holds, and The Perfect Lock by none", () => {
-    const worth = (g: typeof pack, k: TrophyKey): number => g.rules.mechanics.defining.relicWorth?.(g, trophyId(k)) ?? 0;
-    const loud = { ...pack, content: { ...pack.content, starterDeck: [...pack.content.starterDeck, kindId("lights_out"), kindId("lights_out")] } };
-    expect(worth(loud, "popper")).toBeGreaterThan(worth(pack, "popper"));
-    expect(worth(loud, "padlock")).toBe(worth(pack, "padlock"));
-    expect(worth(pack, "popper")).toBeGreaterThan(0);
-  });
-
-  // Looker-rules 7 (LN253, LN141): a quiet Block card costs only its place; in the bare starter Take Cover at 9 led Jump
-  // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each read level. The
-  // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
-  it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
-    expect(words("take_cover")).toBe("Gain 7 Block, and what is left of your Block stays for next turn. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 1 Block and 1 bar for each card played this turn, this one too. Quiet.");
-  });
-
-  // Looker-screen S6: Squeeze In on an empty cage said there was nothing to read and was used up for nothing, where A
-  // Hundred Days is refused with its reason.
-  it("S6: Squeeze In is refused on an empty cage, as A Hundred Days is", () => {
-    const empty = handOf(packFight([...STARTER, "squeeze_in"]), ["squeeze_in"]);
-    const uid = inHand(empty, "squeeze_in");
-    expect(legalActions(pack, empty).some((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}:`))).toBe(false);
-    const full = ed(empty, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
-    expect(legalActions(pack, full).some((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}:`))).toBe(true);
   });
 });

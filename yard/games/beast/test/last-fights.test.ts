@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
 import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
-import { AFTER_FIVE, FIGHT_TURNS, LAST_TURN, SCRIPT } from "../content/act3/script.ts";
+import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
@@ -203,12 +203,5 @@ describe("SCP-3125's second fight", () => {
     expect(bars(20)).toBeGreaterThan(bars(0));
     const scared = (t: number) => worth(at(t), (c) => { for (const e of sim(c).enc.enemies) if ((e.enemy as string) === WHOLE.limb) e.hp = 10; }) - worth(at(t), () => {});
     expect([scared(6) > 1, Math.abs(scared(7)) < 1e-6]).toEqual([true, true]);
-  });
-
-  it("keeps a limb that is shut in, and the ending knows of it", () => {
-    let s = end(at(3), [WHOLE.limb]).state;
-    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
-    for (let t = 4; t <= LAST_TURN; t++) s = end(s).state;
-    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
   });
 });

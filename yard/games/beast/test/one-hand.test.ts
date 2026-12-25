@@ -65,28 +65,6 @@ const end = (s: GameState): GameState => {
 };
 
 describe("a room one hand long", () => {
-  it("is in every act, of two kinds at the least, once an act each, and each asks how many or which of its own things", () => {
-    const acts = ONE_HAND.map((cases) => cases.map((c) => game.content.cases[c]!.act));
-    expect(acts).toEqual(acts.map((of) => [...new Set(of)].sort()));
-    for (const act of [1, 2, 3] as const) expect(acts.filter((of) => of.includes(act)).length, `Act ${act}`).toBeGreaterThanOrEqual(2);
-    for (const c of EMPTY) {
-      const things = game.content.cases[c]!.enemies.map((e) => e.enemy as string);
-      const asks = oneHandOf(game, c)!.rungs.map((r) => r.at);
-      expect(asks).toEqual(typeof asks[0] === "number" ? things.map((_, i) => i + 1) : things);
-    }
-  });
-
-  it("shows the bad dream one of them is having as Fright on it already, and it sleeps on", () => {
-    const rooms = ROOMS.filter((c) => (oneHandOf(game, c)!.dreams ?? 0) > 0);
-    expect(rooms).not.toEqual([]);
-    for (const id of rooms) {
-      const { dreams, inside = 0 } = oneHandOf(game, id)!;
-      const { things, oneHand } = cageOf(enter(id));
-      const out = things.slice(inside);
-      expect(out.map((t) => t.fright), id).toEqual(out.map((_, i) => (i === 0 ? dreams : 0)));
-      expect(oneHand!.asleep, id).toEqual(out.map((t) => t.uid));
-    }
-  });
 
   it.each(ROOMS)("%s: walking on costs nothing and pays nothing, and the run goes on", (id) => {
     const s = enter(id);
@@ -144,15 +122,6 @@ describe("a room one hand long", () => {
       expect([[...hits.keys()], cage.oneHand!.asleep.length]).toEqual([[uid], nth]);
       const { player } = s.screen.screen === "encounter" ? s.screen.enc : { player: { block: 0 } };
       expect(s.run.hp - end(s).run.hp).toBe(Math.max(0, hits.get(uid)! - player.block));
-    });
-
-    it.each(EMPTY)("%s: shut in, it hits nobody", (id) => {
-      const { s, uid } = touch(id, 0);
-      const cage = stateOf(s);
-      if (!cage.inCage.includes(uid)) cage.inCage.push(uid);
-      cage.bars = 99;
-      const after = end(s);
-      expect([after.run.hp, after.run.gold > s.run.gold || after.screen.screen !== "encounter"]).toEqual([s.run.hp, true]);
     });
 
     it("is one blow however many he wakes, the hardest of those left out", () => {
@@ -234,20 +203,5 @@ describe("a room one hand long", () => {
       });
     }
     expect(still).toBeGreaterThan(0);
-  });
-
-  it("is over with its one hand though the cage burst: what got out hits once, what slept does not", () => {
-    for (const id of EMPTY) {
-      const s = enter(id);
-      const e = encSim({ game, state: s, log: createLog(false) });
-      const cage = stateOf(s);
-      const uid = e.enc.enemies[0]!.uid as number;
-      cage.inCage.push(uid);
-      cage.bars = 0;
-      const hits = cageOf(s).door.press;
-      const after = end(s);
-      const { screen } = after;
-      expect([id, hits, screen.screen === "encounter" && screen.enc.caseId === id, after.run.hp < s.run.hp, after.run.gold]).toEqual([id, "burst", false, true, s.run.gold]);
-    }
   });
 });

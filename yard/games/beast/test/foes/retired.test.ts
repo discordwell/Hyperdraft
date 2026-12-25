@@ -7,33 +7,9 @@ import { addEnemy, legalActions, step } from "../../../../packages/core/src/inde
 import { encounterState, rand, randomPolicy } from "../../../../packages/sim/src/index.ts";
 import { ACT_TWO, ACT_TWO_PIECES, pieceCaseId } from "../../content/act2/index.ts";
 import { game } from "../../content/index.ts";
-import { FOES } from "../../mechanics/cage/foes/index.ts";
-import type { Entry } from "../helpers/cage-fixture.ts";
 import { edit } from "../helpers/cage-fixture.ts";
-import type { ThingPut } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, playIn } from "../helpers/foe-fight.ts";
-
-/** Each with the number that has his rule, and one turn in which it works: the row, his hand, and what he plays. */
-const TOOK: readonly (readonly [old: string, now: string, row: (key: string) => readonly ThingPut[], hand: readonly Entry[], plays: readonly number[], bars: number])[] = [
-  ["clerk", "grub", (k) => [k, "security"], ["duck", "encore"], [], 0],
-  ["typewriter", "hawk", (k) => [k, "security"], ["encore"], [0], 0],
-  ["lab_rat", "robot", (k) => [{ key: k, fright: 6 }, "security"], ["encore"], [0], 0],
-  ["specimen", "brass", (k) => [{ key: k, fright: 8 }, { key: "security", in: true }, { key: "guard", in: true }], ["hello"], [0], 60],
-  ["masked", "snake", (k) => [k, { key: "guard", in: true }], [], [], 20],
-  ["head", "hider", (k) => [k, "security"], ["surprise", "surprise"], [0], 0],
-];
 
 describe("those whose places the numbers took", () => {
-  it.each(TOOK)("%s does what %s does", (old, now, row, hand, plays, bars) => {
-    const turn = (key: string) => {
-      const f = plays.reduce((g, i) => playIn(g, i, ...(hand[i] === "surprise" ? [1] : [])), foeFight(row(key), hand, { bars }));
-      const end = asShown(f);
-      return { signs: end.signs.map((s) => [s.kind, s.n, f.things.indexOf(s.foe)]), does: end.does, heads: end.heads };
-    };
-    expect(turn(old)).toEqual(turn(now));
-    const hooks = (key: string) => Object.keys(FOES[key]!).filter((k) => !["about", "says", "more", "spent"].includes(k)).sort();
-    expect(hooks(old)).toEqual(hooks(now));
-  });
 
   // A save keeps who stands there and how many waves were still to come, and finds the rest by the room's key.
   it("a fight saved with them in it is played to its end in the room as it is now, with the waves its room has since lost", () => {

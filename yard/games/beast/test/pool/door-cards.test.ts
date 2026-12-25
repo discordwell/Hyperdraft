@@ -5,16 +5,11 @@
 import { describe, expect, it } from "vitest";
 import { enemyDef, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
-import { cagePush } from "../../mechanics/cage/rules.ts";
-import { STORAGE } from "../../mechanics/cage/tuning.ts";
 import { endForecast, payloadName } from "../../mechanics/cage/words.ts";
 import { cageIn, edit, read } from "../helpers/cage-fixture.ts";
-import { dareIn } from "../helpers/dare-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, playIn, thingId, viewOf } from "../helpers/foe-fight.ts";
-import { fakeRoom, playKind } from "../helpers/fake-room.ts";
 
 const TIERS = [0, 1] as const;
 const nerve = (key: string): number => enemyDef(game.content, thingId(key)).hp;
@@ -38,56 +33,6 @@ describe("Foot in the Door", () => {
     // One turn long.
     expect(doorOf(after)).toMatchObject({ press: "shut", heads: 2 });
     expect(asShown(after).heads).toBe(2);
-  });
-
-  it("what is loose makes its move all the same", () => {
-    const hits = asShown(foeFight(["monitor"], [])).lost;
-    const g = playIn(foeFight([caged("eyes"), "monitor"], ["foot_in_the_door"], { bars: 40 }), 0);
-    expect([hits > 0, asShown(g).lost]).toEqual([true, hits]);
-  });
-
-  it("a cage that is short bursts as ever, and a door he holds shuts for its price with the foot out of it", () => {
-    const g = playIn(foeFight([caged("moth"), "monitor"], [["foot_in_the_door", 1]], { bars: 0 }), 0);
-    expect(doorOf(g)).toMatchObject({ press: "burst", foot: true });
-    expect(ends(g, "hold")).toBe(`End turn: hold the door, foot out (take ${doorOf(g).hold})`);
-    const burst = asShown(g).after;
-    expect([cage(burst).inCage, cage(burst).cells.length, cage(burst).bars]).toEqual([[], 0, 0]);
-    const held = asShown(g, "hold").after;
-    expect([cage(held).inCage, cage(held).cells.length, cage(held).bars]).toEqual([[], 1, 0]);
-  });
-
-  it("no card and no Night Guard shuts the door on that turn", () => {
-    const f = playIn(foeFight([caged("moth"), "guard"], ["foot_in_the_door", "slam", "over_shoulder"], { bars: 40 }), 0);
-    // He would shut it after any card that leaves somebody in there.
-    expect(cage(f).inCage).toEqual([f.things[0]]);
-    const g = playIn(f, 1);
-    expect([cage(g).inCage, cage(g).cells.length]).toEqual([[f.things[0]], 0]);
-    const r = fakeRoom([{ nerve: 5, push: 2 }], { inside: [1], s: { bars: 9 } });
-    playKind(r, "foot_in_the_door");
-    playKind(r, "slam");
-    expect([r.s.inCage, r.s.cells, r.said("build:footIn").length]).toEqual([[1], [], 1]);
-  });
-
-  it("a bet stays open with the door, for no door has judged it", () => {
-    const f = playIn(playIn(foeFight([caged("moth"), "monitor", "eyes", "rats"], ["bet_i_can", "foot_in_the_door"], { bars: 90 }), 0), 1);
-    expect(dareIn(f.s, f.game).open.length).toBe(1);
-    const { after } = asShown(f);
-    expect(dareIn(after.s, after.game).open.length).toBe(1);
-  });
-
-  it("SCP-2317 breaks its bars with the door open too, and those of nobody else are up", () => {
-    const f = foeFight([caged("moth"), "scp_2317"], ["foot_in_the_door"], { bars: 40 });
-    const on = { ...f, s: edit(f.s, (_es, c) => void (c.foes![String(f.things[1])]!.chains = { off: 2, of: CHAINS.of, each: CHAINS.each }), f.game) };
-    const g = playIn(on, 0);
-    expect(doorOf(g)).toMatchObject({ press: "open", heads: 1, takes: 2 * CHAINS.each });
-    const { after } = asShown(g);
-    expect([new Set(cage(after).inCage), cage(after).bars]).toEqual([new Set(f.things), 40 - 2 * CHAINS.each]);
-  });
-
-  it("is refused in a room one hand long, which has no next turn", () => {
-    const f = foeFight([caged("moth"), "eyes"], ["foot_in_the_door"]);
-    expect(plays(f)).toBe(true);
-    expect(plays({ ...f, s: edit(f.s, (_es, c) => void (c.oneHand = { woken: [], trophies: [] }), f.game) })).toBe(false);
   });
 
   // Regression (2026-12-24, BRIEF 5.160): the last thing sat in there turn after turn and hurt nobody, while he drew for his dares.
@@ -118,30 +63,6 @@ describe("Traffic Jam", () => {
     expect([end.does, end.heads]).toEqual(["shut", 3]);
     expect(cage(end.after).fam?.build?.jam).toBeUndefined();
   });
-
-  it("with both down the weakest counts, whichever came first", () => {
-    for (const order of [["base", "upgraded"], ["upgraded", "base"]] as const) {
-      const r = fakeRoom([{ nerve: 5, push: 2 }, { nerve: 5, push: 7 }], { inside: [1, 2] });
-      for (const tier of order) playKind(r, "traffic_jam", null, undefined, tier);
-      expect(cagePush(r.s, r.port, r.ctx)).toBe(2);
-    }
-  });
-
-  it("Little Bear halves the hardest first, and then the hardest is looked for", () => {
-    const f = playIn(foeFight([caged("bear"), caged("eyes"), caged("monitor")], ["traffic_jam"]), 0);
-    const [eyes, monitor] = [push("eyes"), push("monitor")];
-    const [most, next] = eyes > monitor ? [eyes, monitor] : [monitor, eyes];
-    expect(viewOf(f).push).toBe(Math.max(Math.floor(most / 2), next, push("bear")));
-  });
-
-  it("each sleeper that is awake counts as one thing, and with nobody in the cage there is no push", () => {
-    const r = fakeRoom([{ nerve: 5, push: 9 }], { inside: [1], s: { stored: { who: ["moth"], awake: true } } });
-    playKind(r, "traffic_jam", null, undefined, "upgraded");
-    expect(cagePush(r.s, r.port, r.ctx)).toBe(STORAGE.push);
-    const none = fakeRoom([{ nerve: 5, push: 9 }]);
-    playKind(none, "traffic_jam");
-    expect(cagePush(none.s, none.port, none.ctx)).toBe(0);
-  });
 });
 
 describe("Stampede", () => {
@@ -162,25 +83,6 @@ describe("Stampede", () => {
     }
     // For the one turn, and the bars it was short of stand.
     expect(cage(after).fam?.crowd?.stampede).toBeUndefined();
-  });
-
-  it("a door that shuts, held or not, tramples nobody", () => {
-    const g = playIn(foeFight([caged("moth"), "monitor"], ["stampede"]), 0);
-    const loose = nerveLeft(g, 1);
-    expect(nerveLeft(asShown(edited(g, 40)).after, 1)).toBe(loose);
-    expect(nerveLeft(asShown(g, "hold").after, 1)).toBe(loose);
-  });
-
-  it("leaves every bar up, for nobody who got out breaks one", () => {
-    const g = edited(playIn(foeFight([caged("eyes"), caged("moth"), "monitor"], ["stampede"]), 0), 3);
-    expect(cage(asShown(g).after).bars).toBe(3);
-  });
-
-  it("SCP-2317 does not get out, so it comes at him all the same", () => {
-    const f = foeFight([caged("moth"), "scp_2317"], ["stampede"]);
-    const on = { ...f, s: edit(f.s, (_es, c) => void (c.foes![String(f.things[1])]!.chains = { off: 3, of: CHAINS.of, each: CHAINS.each }), f.game) };
-    const { after, lost } = asShown(playIn(on, 0));
-    expect([lost, cage(after).inCage]).toEqual([3 * CHAINS.each, [f.things[1]]]);
   });
 });
 

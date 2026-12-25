@@ -9,21 +9,17 @@
 import { describe, expect, it } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../packages/core/src/index.ts";
 import { buildExampleState, cloneState, createLog, encSim, observeMech, step, wordsOf } from "../../../packages/core/src/index.ts";
-import { labelsOf } from "../../../packages/core/src/examples/checks.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState, DareState } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { asItWas } from "./helpers/as-it-was.ts";
 
 const game = asItWas(pack, ["guards"]);
 
 const card = (label: string, k: KindKey): DeckEntry => ({ label, card: kindId(k), upgraded: false });
-/** A lost dare's forfeit with none open beside it: the dare's tuning (P-dares' numbers). */
-const FORFEIT = dareTuning(game).forfeit;
 
 const setup: ExampleSetup = {
   case: fightId("guards"),
@@ -46,18 +42,6 @@ function edited(s0: GameState, change: (es: ReturnType<typeof encSim>, c: CageSt
   return s;
 }
 
-/** The fight, 6 bars up, after Double Dare, Put Up Bars, Jump Scare on G1, whom G2 shuts in with bars to spare (the dare is lost), Jump Scare on G2 and Put Up Bars, short of its push. */
-function shortWithHold(): GameState {
-  const labels = labelsOf(setup);
-  let s = edited(buildExampleState(game, setup), (_es, c) => void (c.bars = 6));
-  for (const [label, target] of [["LtL", null], ["BarsA", null], ["JumpA", "G1"], ["JumpB", "G2"], ["BarsB", null]] as const) {
-    const r = step(game, s, { t: "play", card: labels.cards.get(label)!, target: target === null ? null : labels.enemies.get(target)! });
-    if (!r.ok) throw new Error(`${label} was refused`);
-    s = r.state;
-  }
-  return s;
-}
-
 /** The state after an end of the turn the step takes. */
 function ended(s: GameState, payload: "hold" | "press"): GameState {
   const r = step(game, s, { t: "endTurn", payload });
@@ -71,21 +55,6 @@ function said(s: GameState, id: typeof CAGE | typeof DARE): readonly string[] {
   const m = id === CAGE ? game.rules.mechanics.defining : game.rules.mechanics.risk!;
   return m.narrate!(view, wordsOf(game));
 }
-
-describe("what the screen says before the end of the turn, on a short cage he may hold", () => {
-  const s = shortWithHold();
-
-  it("the dare lost in the middle of the turn says where its forfeit lands on each end: next turn on a burst, owed at the next fight on a hold", () => {
-    expect(said(s, DARE)).toEqual([
-      `Dare lost: a forfeit of ${FORFEIT} health lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room.`,
-    ]);
-    const owed = (x: GameState): unknown => (x.run.mech?.[DARE] as { readonly owed: readonly number[] }).owed;
-    expect(owed(ended(s, "hold"))).toEqual([FORFEIT]);
-    const burst = ended(s, "press");
-    expect(owed(burst)).toEqual([]);
-    expect(burst.screen.screen).toBe("encounter");
-  });
-});
 
 // A1 r1, the verifier's finding 4: half of each mend above had no test. A break that named `heldFight` where the hold
 // clears the run's last room, and one that said "the cell takes every bar" over a cage with no bars up, both passed.

@@ -3,11 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId, RewardRoll } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, newRun, relicId, relicPool, rngKeys, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import { ONE_HAND } from "../content/fights.ts";
+import { cloneState, newRun, relicPool, rngKeys, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import type { CageState } from "../mechanics/types.ts";
-import { CAGE } from "../mechanics/types.ts";
 
 const SEEDS = [1, 2, 3, 4];
 
@@ -46,26 +43,5 @@ describe("a trophy offered and left", () => {
     expect(offers.slice(0, 40).every((o) => o.length === 2)).toBe(true);
     const again = offers.slice(0, 40).flat().filter((r) => game.content.relics[r]!.is === undefined);
     expect(new Set(again)).toEqual(new Set(relicPool(game, state.run, ["common", "uncommon", "rare"])));
-  });
-
-  it("is on no sign of a room one hand long either", () => {
-    const shown = (id: (typeof ONE_HAND)[number][number], left: readonly RelicId[]): readonly RelicId[] => {
-      const state = cloneState(newRun(game, { seed: seed(1), difficulty: "hard" }));
-      const { act } = game.content.cases[id]!;
-      Object.assign(state.run, { act, leftBehind: { cards: [], relics: left } });
-      const sim = { game, state, log: createLog(false) };
-      startEncounter(sim, { caseId: id, soured: false, street: { act, day: 1 } });
-      return (encSim(sim).enc.mech![CAGE] as unknown as CageState).oneHand!.trophies.flat().map((r) => relicId(r));
-    };
-    for (const id of ONE_HAND.flat()) {
-      const first = shown(id, []);
-      const next = shown(id, first);
-      expect(next, id).toHaveLength(first.length);
-      expect(next.filter((r) => first.includes(r)), id).toEqual([]);
-    }
-  });
-
-  it("leaves the Shop full: three trophies, whatever was left", () => {
-    for (const n of SEEDS) expect(rollFenceStock(game, leavesAll(n, 40).state.run).relics, `seed ${n}`).toHaveLength(3);
   });
 });

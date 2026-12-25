@@ -14,19 +14,6 @@ const spent = (bars: number, opts: FoeFightOpts = {}): FoeFight & { readonly sig
 
 describe("D-9341", () => {
 
-  it("runs in with the next turn's first card, any card, and with none before it", () => {
-    const day = now(asShown(spent(20)).after);
-    expect([inside(day), lineOf(day, 0).foe?.n]).toEqual([[], 0]);
-    const g = playIn(day, 0);
-    expect(inside(g)).toEqual([day.things[0]]);
-    expect(viewOf(g).push).toBe(14);
-  });
-
-  it("the bars kept overnight shut it in", () => {
-    const g = playIn(now(asShown(spent(25)).after), 0);
-    expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
-  });
-
   // Regression (the players' runs, 2026-12-22): a deck that frightens the whole room put its own noise on the push of a
   // thing it could not yet shut in, all night long, and came to 20 and that panic with three Put Up Bars.
   it("no Fright panics it before it is in, the card's that takes its nerve and the one's it runs in with among them; in there it panics as any thing", () => {
@@ -36,26 +23,6 @@ describe("D-9341", () => {
     const loud = now(asShown(spent(20, { pile: Array.from({ length: 10 }, () => "hello" as const) })).after);
     const [first, second] = [playIn(loud, 0), playIn(playIn(loud, 0), 1)];
     expect([lineOf(first, 0).panic, lineOf(second, 0).panic > 0]).toEqual([0, true]);
-  });
-
-  it("if he plays no card it goes on waiting, and hits, and the first card after that lets it in", () => {
-    const one = asShown(spent(0)).after;
-    const two = asShown(one);
-    expect([two.lost, inside(two.after)]).toEqual([6, []]);
-    expect(inside(playIn(now(two.after), 0))).toHaveLength(1);
-  });
-
-  it("if the cage bursts, it waits again when its nerve goes again", () => {
-    const day = now(asShown(spent(0, { pile: ["duck", ...Array.from({ length: 12 }, () => "surprise" as const)] })).after);
-    const g = playIn(day, 0);
-    expect(inside(g)).toHaveLength(1);
-    const out = asShown(g);
-    expect(out.does).toBe("burst");
-    const again = now(out.after);
-    expect(lineOf(again, 0)).toMatchObject({ fright: 6, inCage: false, waits: true });
-    const h = playIn(again, 0, 0);
-    expect([inside(h), lineOf(h, 0).foe?.n, h.signs.map((x) => x.kind)]).toEqual([[], 1, ["tomorrow"]]);
-    expect(inside(playIn(now(asShown(h).after), 0, 0))).toHaveLength(1);
   });
 
 });

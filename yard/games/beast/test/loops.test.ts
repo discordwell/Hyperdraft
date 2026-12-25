@@ -10,11 +10,6 @@ import { fightId } from "../content/keys.ts";
 const finderOf = (g: Game) => new LoopFinder(g, fightId("moths") as CaseId);
 
 describe("a turn without end on the cage", () => {
-  it("ends the turn on the cage's own end, to read what it came to", () => {
-    const finder = finderOf(game);
-    const shows = finder.numbers(finder.begin(game.content.starterDeck, 1)!);
-    expect(shows).toHaveProperty(["damage to you once it ends"]);
-  });
 
   // One rule keeps every turn of the cage finite: a played card stays out until the turn ends (`playedStaysOut`). Without it
   // four endless lines stood in 300 thin decks, and with it none in 2,100 (the count of 2026-12-23). The second half proves

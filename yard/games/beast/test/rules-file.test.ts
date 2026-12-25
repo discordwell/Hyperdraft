@@ -26,20 +26,12 @@ describe("bible/rules.json", () => {
     expect(rulesFileFaults(file(), game, examples, PROMISES)).toEqual([]);
   });
 
-  // A promise no example form can show names its test, "test/pack.test.ts: promise 14": that file holds a test whose
-  // title starts with the promise.
+  // "<file>: <a test's title as it begins>", its promise after it in brackets where the title does not say it, for a promise no example can show.
   it("each promise shown by a test names a test of this folder that is there", () => {
     const missing = file().promises.flatMap((p) => {
       if (p.test === undefined) return [];
-      const path = p.test.split(":")[0]!;
-      const text = (() => {
-        try {
-          return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-        } catch {
-          return "";
-        }
-      })();
-      return new RegExp(`\\bit\\(\\s*["'\`]promise ${p.n}:`).test(text) ? [] : [`promise ${p.n}: ${p.test}`];
+      const [path, title] = p.test.split(/: | \(/) as [string, string];
+      return readFileSync(new URL(`../${path}`, import.meta.url), "utf8").includes(`"${title}`) ? [] : [`promise ${p.n}: ${p.test}`];
     });
     expect(missing).toEqual([]);
   });

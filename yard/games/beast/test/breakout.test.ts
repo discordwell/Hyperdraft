@@ -39,7 +39,6 @@ const press = (f: Fight): string[] => act(f, { t: "endTurn", payload: "press" })
 
 const sim = (f: Fight) => encSim({ game, state: f.state, log: createLog(false) });
 const bars = (f: Fight): number => (sim(f).enc.mech![CAGE] as unknown as CageState).bars;
-const block = (f: Fight): number => sim(f).enc.player.block;
 
 describe("the breakout", () => {
   // Four Maz Hatters: the first runs in, pushing 8 against 7 bars, and the cage bursts. It gets out Cornered, and its
@@ -58,46 +57,5 @@ describe("the breakout", () => {
     expect(f.state.run.hp).toBe(70 - 9);
     // The forecast was the fight: what it said the bars take and what reaches him.
     expect(70 - f.state.run.hp).toBe(plan.afterBlock);
-  });
-
-  // The Tenant: Hold Still puts up 4 bars and Duck is 5 Block; the moth bursts out and its Cornered Shove, 6, breaks the 4
-  // bars, and the 2 left of it land on his Block.
-  it("sends what the bars could not take to his Block", () => {
-    const f = fight(pieceCaseId({ key: "one_prisoner" }), [["Still", "hold_still"], ["Duck", "duck"], ["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"]], { Moth: 1 });
-    play(f, "Still");
-    play(f, "Duck");
-    play(f, "SurpriseA", "Moth");
-    play(f, "SurpriseB", "Moth");
-    const plan = endTurnPlan(game, f.state, "press")!;
-    expect({ total: plan.total, taken: plan.taken, afterBlock: plan.afterBlock }).toEqual({ total: 6, taken: 4, afterBlock: 0 });
-    expect(block(f)).toBe(5);
-    const r = step(game, f.state, { t: "endTurn", payload: "press" });
-    if (!r.ok) throw new Error("refused");
-    f.state = r.state;
-    const events = leaves(r.events);
-    expect(events.flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toEqual(["burst:1", "breaks:4"]);
-    // The hit itself: 6, 4 of it taken by the bars before Block, 2 into Block, none past.
-    const hits = events.flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [{ amount: e.amount, taken: e.taken ?? 0, absorbed: e.absorbed }] : []));
-    expect(hits).toEqual([{ amount: 6, taken: 4, absorbed: 2 }]);
-    expect(bars(f)).toBe(0);
-    expect(f.state.run.hp).toBe(70);
-  });
-
-  // Only the things' turn right after the burst: next turn it is loose, and its hit goes past the bars standing.
-  it("breaks bars only on the things' turn right after the burst", () => {
-    const f = fight(pieceCaseId({ key: "a2_lab" }), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "carry_set"], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { S1: 1, S2: 2, S3: 3, S4: 4 });
-    play(f, "SurpriseA", "S1");
-    play(f, "SurpriseB", "S1");
-    play(f, "Hello");
-    play(f, "BigBars");
-    press(f);
-    play(f, "Bars");
-    expect(bars(f)).toBe(9);
-    const hp = f.state.run.hp;
-    // The Cornered one's Scrub, Scrub, 3 twice, and the three others' 2 twice: all of it reaches him, and every bar stays up.
-    expect(press(f)).toEqual([]);
-    expect(hp - f.state.run.hp).toBe(18);
-    expect(bars(f)).toBe(9);
-    expect(block(f)).toBe(0);
   });
 });

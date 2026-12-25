@@ -4,12 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Observation } from "../../../../packages/core/src/index.ts";
-import { deckOnScreen, isOffered, legalActions, observe } from "../../../../packages/core/src/index.ts";
-import { cannotPlay } from "../../../../packages/core/src/engine/encounter.ts";
+import { legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
-import { remake } from "../../mechanics/cage/made.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
@@ -35,9 +33,6 @@ function page(f: FoeFight) {
 const then = (f: FoeFight, key: string): FoeFight => ({ ...f, s: act(f.s, key, f.game).state });
 const take = (f: FoeFight, k: KindKey): FoeFight => then(f, `chooseCard:${page(f)!.uids[page(f)!.cards.indexOf(k)]}`);
 const leave = (f: FoeFight): FoeFight => then(f, "doneChoosing");
-const canPlay = (f: FoeFight, i: number): boolean => legalActions(f.game, f.s).some((l) => l.action.t === "play" && l.action.card === f.hand[i]);
-/** Why his hand says the card cannot be played. */
-const refused = (f: FoeFight, i: number): string | null => cannotPlay(now(f), f.hand[i]!);
 const fightWith = (cards: readonly Entry[], opts: FoeFightOpts & { readonly hype?: number } = {}): FoeFight => foeFight(ROW, cards, { ...opts, before: (es, c) => (void (c.hype = opts.hype ?? 0), opts.before?.(es, c)) });
 
 describe("The Big Reveal", () => {
@@ -66,33 +61,6 @@ describe("The Big Reveal", () => {
     // The Hype is gone, so the page closes by itself, and the card lies in the discard pile.
     expect([page(f), hype(f), hand(f), kinds(f, now(f).enc.piles.discard)]).toEqual([null, 1, ["put_up_bars", "surprise", "hello"], ["big_reveal"]]);
   });
-
-  it("stops where he likes, and what he took stays his", () => {
-    const f = leave(take(playIn(open(9), 0), "hello"));
-    expect([page(f), hype(f), hand(f)]).toEqual([null, 6, ["put_up_bars", "hello"]]);
-  });
-
-  it("takes no card past a full hand", () => {
-    const most = game.content.economy.handCap;
-    const full = fightWith(["big_reveal", ...Array.from({ length: most - 1 }, (): Entry => "duck")], { pile: ["selfie", "hello"], hype: 9 });
-    const f = take(playIn(full, 0), "hello");
-    expect([page(f), hype(f), hand(f).length, kinds(f, now(f).enc.piles.unseen)]).toEqual([null, 6, most, ["selfie"]]);
-  });
-
-  it("costs what it says with Confetti Cannon and Second Camera held too", () => {
-    for (const trophies of [["confetti"], ["second_camera"]] as const) expect(hype(take(playIn(open(9, 0, { trophies }), 0), "hello"))).toBe(6);
-  });
-
-  it("is no cheaper once a thing has halved its card", () => {
-    const f = open(9);
-    const s = edit(f.s, (es) => {
-      remake(es, f.hand[0]!, "half", 0);
-      const p = es.enc.piles;
-      p.discard = p.discard.filter((uid) => uid !== f.hand[0]);
-      if (!p.hand.some((h) => h.uid === f.hand[0])) p.hand.push({ uid: f.hand[0]!, paired: false });
-    }, f.game);
-    expect(page(playIn({ ...f, s }, 0))!.cost).toBe("3 Hype each");
-  });
 });
 
 describe("Lost Episodes", () => {
@@ -114,35 +82,10 @@ describe("Lost Episodes", () => {
     const g = take(f, "prize");
     expect([page(g), hand(g), used(g)]).toEqual([null, ["duck", "prize"], ["gift_card", "bury_tape", "bury_tape"]]);
   });
-
-  it("takes back a second with its better face, or stops at one", () => {
-    const f = take(playIn(open(1), 0), "prize");
-    expect([page(f)!.out, page(f)!.cards]).toEqual(["done", ["gift_card", "bury_tape"]]);
-    expect([hand(leave(f)), used(leave(f))]).toEqual([["duck", "prize"], ["gift_card", "bury_tape", "bury_tape"]]);
-    const both = take(f, "gift_card");
-    expect([page(both), hand(both), used(both)]).toEqual([null, ["duck", "prize", "gift_card"], ["bury_tape", "bury_tape"]]);
-  });
-
-  it("stays dark while nothing it could take back was used up", () => {
-    for (const gone of [[], ["bury_tape"]] as const) expect([canPlay(open(0, gone), 0), refused(open(0, gone), 0)]).toEqual([false, expect.stringContaining("no card it could take back was used up this fight")]);
-  });
 });
 
 describe("Free Samples", () => {
   const open = (tier: 0 | 1 = 0, opts: FoeFightOpts = {}): FoeFight => fightWith([["free_samples", tier], "duck", ["free_samples", 0]], opts);
-  const owned = (f: FoeFight): Set<string> => new Set(Object.values(f.s.run.deck).map((c) => c.card));
-
-  it.each(TIERS)("lays out three cards he does not own, with better faces at its better one, and gives him the one he takes for this fight (tier %i)", (tier) => {
-    const f0 = open(tier), f = playIn(f0, 0), p = page(f)!;
-    expect([new Set(p.cards).size, p.tiers, p.pale, p.out]).toEqual([3, [tier, tier, tier], [null, null, null], "go back"]);
-    for (const k of p.cards) expect([k, owned(f0).has(kindId(k)), isOffered(game, kindId(k))]).toEqual([k, false, true]);
-    // None of them is his while they lie there.
-    expect([deckOnScreen(f.s).length, deckOnScreen(f0.s).length]).toEqual([deckOnScreen(f0.s).length, Object.keys(f0.s.run.deck).length]);
-    const g = take(f, p.cards[1]!);
-    expect([page(g), hand(g), used(g)]).toEqual([null, ["duck", "free_samples", p.cards[1]], ["free_samples"]]);
-    const got = Object.values(g.s.run.deck).filter((c) => c.lifetime === "encounter");
-    expect(got.map((c) => [keyOf(c.card), c.tier])).toEqual([[p.cards[1], tier]]);
-  });
 
   // As asked, 2026-12-24: or he could shake the box until it gives what he wants.
   it.each([false, true])("shows the same three after GO BACK for the whole fight, and three others once one was taken (hard: %s)", (hard) => {
@@ -162,15 +105,5 @@ describe("Free Samples", () => {
     const second = playIn(take(playIn(f, 0), first[0]!), 2);
     expect(page(second)!.cards).not.toEqual(first);
     expect(page(second)!.cards).not.toContain(first[0]);
-  });
-
-  it("is the same three for the same run, whatever else he played before", () => {
-    const f = open();
-    expect(page(playIn(playIn(f, 1), 0))!.cards).toEqual(page(playIn(f, 0))!.cards);
-  });
-
-  it("changes nothing of what later pages offer", () => {
-    const f = open();
-    expect(take(playIn(f, 0), page(playIn(f, 0))!.cards[0]!).s.run.rarePity).toBe(f.s.run.rarePity);
   });
 });

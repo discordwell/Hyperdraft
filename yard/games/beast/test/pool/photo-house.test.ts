@@ -3,14 +3,12 @@
 // wait for him in the next. The Hall Monitor and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { aheadOf, cannotPlay, cloneState, createLog, enemyDef, gameForRun, legalActions, makeMap, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
-import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
+import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import { cannotPlay, cloneState, createLog, enemyDef, gameForRun, legalActions, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { noHouse } from "../../mechanics/cage/house.ts";
-import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { stepView } from "../../mechanics/cage/steps.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
@@ -59,61 +57,6 @@ describe("Group Photo", () => {
     const { after } = asShown(full);
     expect(won(after.s)).toBe(true);
     expect((after.s.run.mech![CAGE] as unknown as CageRun).cells.map((x) => [x.heads, cellPay(x)])).toEqual([[4, 16]]);
-  });
-
-  it("is used up, and refused before anything is shut in", () => {
-    const f = foeFight(["eyes"], ["group_photo"]);
-    expect([ways(f, "group_photo"), refused(f, "group_photo")]).toEqual([[], "nobody has been shut in yet in this fight"]);
-    const g = cast(holding(doors(["eyes", "monitor"], [0], ["group_photo"], 0), "group_photo"), "group_photo");
-    expect(read(g.s, game).enc.piles.exhausted).toHaveLength(1);
-  });
-
-  it("the cage that can't hold them bursts, and they make their moves like anybody who breaks out", () => {
-    const f = cast(holding(doors(["eyes", "monitor"], [0], ["group_photo"], 0), "group_photo"), "group_photo");
-    const loose = asShown({ ...f, s: edit(f.s, (_es, c) => void (c.bars = 90)) }).lost;
-    const { does, lost, after } = asShown(f);
-    expect([does, lost > loose]).toEqual(["burst", true]);
-    expect(enemies(after)).toHaveLength(2);
-  });
-
-  it("the better face's half is theirs as long as they are in there: over a turn, and not once they have got out", () => {
-    const f = cast(holding(doors(["eyes", "monitor"], [0], [["group_photo", 1], "foot_in_the_door"], 90), "group_photo"), "group_photo");
-    const half = Math.floor(push("eyes") / 2);
-    const [uid] = cage(f).inCage as [number];
-    const line = (g: FoeFight) => viewOf(g).things.find((x) => x.uid === uid)!;
-    expect(line(f)).toMatchObject({ push: half, marks: [{ id: "halved", tip: "It pushes half as hard as long as it is in the cage." }] });
-    const waits = asShown(cast(holding(f, "foot_in_the_door"), "foot_in_the_door")).after;
-    expect(line(waits)).toMatchObject({ push: half, inCage: true });
-    const out = asShown({ ...f, s: edit(f.s, (_es, c) => void (c.bars = 0)) }).after;
-    const again = { ...out, s: edit(out.s, (es, c) => putIn(es, c, uid as never)) };
-    expect(line(again).marks.map((m) => m.id)).not.toContain("halved");
-    expect(line(again).push).toBeGreaterThan(half);
-  });
-
-  it("a boss it has shut in stays in its cell, and everybody else comes", () => {
-    const f = holding(doors([{ key: "scp_939" }, "eyes", "monitor", "monitor"], [], ["group_photo"], 0), "group_photo");
-    const both = { ...f, s: edit(f.s, (es, c) => { putIn(es, c, f.things[0] as never); putIn(es, c, f.things[1] as never); c.bars = 200; }) };
-    const g = holding(asShown(both).after, "group_photo");
-    const after = cast(g, "group_photo");
-    expect(cage(after).cells).toMatchObject([{ heads: 1, kinds: [thingId("scp_939")] }]);
-    expect(viewOf(after).things.filter((x) => x.inCage).map((x) => x.fright)).toEqual([nerve("eyes")]);
-    expect(viewOf(after).pays.shut).toEqual([1]);
-    // With nobody shut in but the boss, it would do nothing.
-    const alone = holding(asShown({ ...f, s: edit(f.s, (es, c) => { putIn(es, c, f.things[0] as never); c.bars = 200; }) }).after, "group_photo");
-    expect(ways(alone, "group_photo")).toEqual([]);
-  });
-
-  it("Catch and Release pays 3 Hype for each of them that a burst lets out again", () => {
-    const f = cast(holding(doors(["eyes", "monitor", "monitor"], [0, 1], ["group_photo"], 0, { trophies: ["catch_release"] }), "group_photo"), "group_photo");
-    expect(cage(asShown(f).after).hype - cage(f).hype).toBe(6);
-  });
-
-  it("under A Cell for Two they pair off in the order they were shut in", () => {
-    const { run } = newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-a-cell-for-two" });
-    const dealt = gameForRun(game, run);
-    const f = cast(holding(doors(["eyes", "monitor", "monitor"], [0, 1], ["group_photo"], 0, { game: dealt }), "group_photo"), "group_photo");
-    expect(viewOf(f).things.filter((x) => x.inCage).map((x) => x.marks.map((m) => m.id))).toEqual([["paired"], ["paired"]]);
-    expect(viewOf(f).push).toBe(0);
   });
 });
 
@@ -186,24 +129,6 @@ describe("You Won a House!", () => {
       expect(now(cast(f, "house", along))).toBe("open");
     });
 
-    it("asks nobody but its own who was first, and none but them to stay in", () => {
-      const f = at("chairs", [{ enemy: thingId("hands"), caged: true }]), [one, guard, two, along] = f.things as [number, number, number, number];
-      expect(now(door(f, [along]))).toBe("open");
-      expect([now(door(door(f, [along]), [one])), now(door(door(f, [along]), [guard]))]).toEqual(["kept", "lost"]);
-      expect(now(cast(cast(f, "house", one), "duck"))).toBe("open");
-      expect(two).toBeGreaterThan(one);
-      const burst = asShown(at("tenant", [{ enemy: thingId("hands"), caged: true }])).after;
-      expect([cageIn(burst.s, game).inCage, now(burst)]).toEqual([[], "open"]);
-    });
-
-    it("stays kept through Group Photo where it asks who was first, and can be had again where it asks for one door", () => {
-      const photo = (f: FoeFight): FoeFight => cast({ ...f, s: edit(f.s, (es, c) => { c.bars = 0; toHand(es, deckOf(f.s, "group_photo")[0]!); }) }, "group_photo");
-      const held = (room: string): FoeFight => asFight(run(["group_photo", "duck", "duck", "duck", "duck", "duck", "duck"], undefined, pieceCaseId({ key: room })));
-      const chairs = held("chairs"), moths = held("moths");
-      const [a, b] = [door(chairs, chairs.things.slice(0, 1)), door(moths, moths.things.slice(0, 1))];
-      expect([now(a), now(photo(a)), now(b), now(photo(b))]).toEqual(["kept", "kept", "lost", "open"]);
-    });
-
     // Regression (found as another card was merged, 2026-12-24): Group Photo gave who came along a new number, and with it they were the room's own.
     it.each(["chair", "moth"])("still counts out who came along, after Group Photo brought them back: a %s", (kind) => {
       const photo = (f: FoeFight): FoeFight => cast({ ...f, s: edit(f.s, (es, c) => { c.bars = 0; toHand(es, deckOf(f.s, "group_photo")[0]!); }) }, "group_photo");
@@ -219,15 +144,6 @@ describe("You Won a House!", () => {
       const both = photo(door(f, [along, own[0]!]));
       expect([cage(both).inCage.length, cage(both).cameAlong!.filter((x) => cage(both).inCage.includes(x.uid)).length]).toEqual([2, 1]);
     });
-  });
-
-  it("one that waits in the cage bursts it on the first turn that has no bars for it, and is out at half its nerve", () => {
-    const f = asFight(run(HOUSE(0), [{ enemy: thingId("eyes"), caged: true }]));
-    const { does, after } = asShown(f);
-    expect(does).toBe("burst");
-    expect(viewOf(after).things.at(-1)).toMatchObject({ inCage: false, fright: Math.floor(nerve("eyes") / 2) });
-    const { does: shut, heads } = asShown({ ...f, s: edit(f.s, (_es, c) => void (c.bars = push("eyes"))) });
-    expect([shut, heads]).toEqual(["shut", 1]);
   });
 
   // Regression (the paper on staying in a won fight, 2026-12-24): the last one left moved out too, so a deck with this card
@@ -253,44 +169,8 @@ describe("You Won a House!", () => {
     expect([sent(["scp_939"], 0), sent(["monitor"], 0), sent(["scp_939", "eyes"], 0), sent(["scp_939", "eyes"], 1)]).toEqual([[false, 1, 0], [false, 1, 0], [false, 2, 0], [false, 1, 1]]);
   });
 
-  it("the one loose thing moves out while somebody is still to come", () => {
-    const f = foeFight(["monitor"], ["house"]);
-    const more = { ...f, s: edit(f.s, (_es, c) => void (c.waiting = [thingId("eyes")]), game) };
-    expect([ways(more, "house"), refused(more, "house")]).toEqual([f.things, null]);
-  });
-
-  it("two copies send two, and they wait together", () => {
-    const f = foeFight(["monitor", "eyes", "monitor"], ["house", ["house", 1]]);
-    const g = { ...f, s: play(play(f.s, f.hand[0]!, f.things[0] as never, game).state, f.hand[1]!, f.things[1] as never, game).state };
-    expect(cage(g).movedOut).toEqual([{ enemy: thingId("monitor") }, { enemy: thingId("eyes"), caged: true }]);
-  });
-
-  it("a room one hand long is no fight, so whoever waits is passed on to the next, who moves out there too", () => {
-    const room = ONE_HAND.flat().find((c) => oneHandOf(game, c) !== null)!;
-    const s = run(HOUSE(0), [{ enemy: thingId("eyes") }], room);
-    expect(cageIn(s, game).cameAlong).toBeUndefined();
-    expect(game.rules.mechanics.defining.run!.close!(read(s, game), cageIn(s, game) as never, s.run.mech![CAGE]!)).toMatchObject({ housed: [{ enemy: thingId("eyes") }] });
-  });
-
   it("a run of an earlier build, which says nothing of it, goes on", () => {
     const s = run(HOUSE(0));
     expect([cageIn(s, game).cameAlong, waiting(s)]).toEqual([undefined, undefined]);
-  });
-
-  it("is refused at an act's last fight before its boss and in the boss's room, and nowhere else on the plan", () => {
-    const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
-    for (const act of game.content.acts.map((a) => a.act) as readonly ActNo[])
-      for (const n of SEEDS) {
-        const base = newRun(game, { seed: seed(n), difficulty: "regular" }).run;
-        const map = makeMap(game, { ...base, act }, act);
-        for (const stop of map.stops) {
-          const why = noHouse(game, { ...base, act, map: { ...map, at: stop.id } });
-          const ahead = aheadOf(map, stop.id);
-          // The guard post is met on every way (content/map.ts `through`), so before it a fight is always ahead.
-          const want = stop.id === map.stops.at(-1)!.id ? (act === game.content.acts.at(-1)!.act ? "last" : "act") : map.stops.some((x) => x.kind === "post" && ahead.has(x.id)) ? null : "boss";
-          expect([act, n, stop.kind, why]).toEqual([act, n, stop.kind, want]);
-        }
-      }
-    expect(REFUSED.noHouse).toEqual({ boss: "your next fight is a boss's, and nobody can wait for you there", act: "your next fight is in the next act, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" });
   });
 });

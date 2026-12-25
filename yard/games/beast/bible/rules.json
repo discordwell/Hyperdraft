@@ -619,14 +619,14 @@
       "text": "No fight is left that he can neither win nor lose.",
       "rules": [],
       "examples": [],
-      "test": "test/game.soak.test.ts: promise 24"
+      "test": "test/game.soak.test.ts: for one who (promise 24)"
     },
     {
       "n": 25,
       "text": "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number.",
       "rules": [],
       "examples": [],
-      "test": "test/cage-check.test.ts: promise 25"
+      "test": "test/pool/marks.test.ts: no status counts turns (promise 25)"
     }
   ]
 }

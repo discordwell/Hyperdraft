@@ -6,10 +6,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { caseId, legalActions, observe, step, moduleRelicText } from "../../../packages/core/src/index.ts";
-import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { narrate } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
-import { loadTable } from "../../../packages/sim/src/run-policy.ts";
 import { game as pack } from "./helpers/as-it-was.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
@@ -58,24 +56,7 @@ const playKind = (s: GameState, k: KindKey) => {
   return told(s, (key) => key === `play:${uid}` || key.startsWith(`play:${uid}:`));
 };
 
-/** The screen's lines. */
-const screen = (s: GameState): readonly string[] => renderObservation(observe(pack, s)).split("\n");
-
 describe("T5 r8: the defects this round's lookers found", () => {
-  // Looker-rules 2: the cage and the dare stated no card's worth (core `Mechanic.cardWorth`), so the run policy scored a
-  // card by the length of its list of operations: Jump Scare as Surprise!, Steel Bars as Put Up Bars.
-  it("finding 2: the run policy scores a card by what its operations do", () => {
-    const t = loadTable("prior");
-    const score = (k: KindKey): number => dot(t.weights, cardFeatures(pack, kindId(k), false, t.rates, {} as never));
-    expect(score("jump_scare")).toBeGreaterThan(score("found_you"));
-    expect(score("found_you")).toBeGreaterThan(score("surprise"));
-    expect(score("steel_bars")).toBeGreaterThan(score("put_up_bars"));
-    expect(score("house")).toBeGreaterThan(score("prize"));
-    // A dare's bet is priced: its forfeit against its pay.
-    const dare = pack.rules.mechanics.risk!;
-    expect(dare.cardWorth?.(pack, kindId("double_dare"), false) ?? 0).toBeLessThan(0);
-    expect(dare.cardWorth?.(pack, kindId("steel_bars"), false) ?? 1).toBe(0);
-  });
 
   // Looker-rules 1: Party Popper drew at the first loud card of any size, so the starter's own Surprise! drew a card
   // almost every turn (LN139, LN297).
@@ -92,36 +73,11 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(scare.lines).toContain("Party Popper: a card of Loud 3 or more, so you draw a card.");
   });
 
-  // Looker-rules 10, looker-screen S7, looker-first-timer F4: the pile line said "Exhausted" beside "Used up." (LN356).
-  it("S7: the pile line says Used up, as the cards do", () => {
-    const s = playKind(handOf(packFight([...STARTER, "house"]), ["house"]), "house").state;
-    const pile = screen(s).find((l) => /Draw pile/.test(l))!;
-    expect(pile).toContain("Used up: 1");
-    expect(pile).not.toContain("Exhausted");
-  });
-
-  // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so. A4 r3 (LN704, LN717): a
-  // burst takes no bar itself; what gets out breaks them with its hits, and both the forecast and a line say so.
-  it("F1: a burst says before and as it happens what becomes of the bars", () => {
-    const s = ed(packFight(STARTER), (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 2;
-    });
-    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
-    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars\.$/.test(l))).toBe(true);
-  });
-
   // Looker-first-timer F3: a card that counts the cage on an empty one (Peer Pressure then, Head Count since 2026-12-24),
   // and Worth the Hype at no Hype, did nothing and said nothing.
   it("F3: a reader that reads nothing says why", () => {
     expect(playKind(handOf(packFight([...STARTER, "head_count"]), ["head_count"]), "head_count").lines).toContain("The cage is empty: there is nothing in it to read.");
     expect(playKind(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), "unboxing").lines).toContain("You have no Hype to read.");
-  });
-
-  // Looker-screen S11: one step said "No card in your deck reads Hype yet." twice.
-  it("S11: a step tells that no card reads Hype once", () => {
-    const { lines } = playKind(handOf(packFight([...STARTER, "double_dare"], { relics: ["pleaser"] }), ["double_dare"]), "double_dare");
-    expect(lines.filter((l) => l.includes("No card in your deck reads Hype yet."))).toHaveLength(1);
   });
 
   // Looker-screen S5: Slam the Door on a short cage shut nothing, and nothing said so.

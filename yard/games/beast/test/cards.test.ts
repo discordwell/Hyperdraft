@@ -1,573 +1,182 @@
-// Every card kind of the probe pack played through the engine at both faces, and the trophies the cage reads as a card
-// plays (synthesis 4, 3.1, 3.2 and 8.4; the T4 r1 verifier's findings 3 and 6: a card word set by hand in a test and
-// never played through its card can break with no test failing). Each example sets an opening position on the cage's
-// fixture, plays the card from the hand through the engine and reads back what its words say it does. A card's numbers
-// are read from its kind (`mechanics/cage/cards.ts`), so A3's numbers keep these examples, and a word that reads the
-// wrong count, or none, fails them.
+// What a card's words say is what its play gives (KEPT.md, bugs 4 and 33; 2026-12-13 to 12-24), for every card of the game
+// at both faces.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, EnemyUid, Game, GameState, StatusStacks } from "../../../packages/core/src/index.ts";
-import { STARSTRUCK } from "../content/keys.ts";
-import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
-import { KINDS, KIND_KEYS } from "../mechanics/cage/cards.ts";
-import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
+import type { CardUid, EnemyUid, GameState } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions, observe } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { trophyId } from "../content/keys.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
+import { famOf } from "../mechanics/cage/ops/index.ts";
+import { cageCardText } from "../mechanics/cage/words.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
-import { DARE } from "../mechanics/types.ts";
-import { CARDS } from "../content/pool/skeleton.ts";
-import type { Entry } from "./helpers/cage-fixture.ts";
-import { act, cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, frightOf, play, putIn, read, stacksOn, thingAt, toHand } from "./helpers/cage-fixture.ts";
+import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { act, cageIn, edit, read } from "./helpers/cage-fixture.ts";
+import { faceFright, faceOthers } from "./helpers/face-fright.ts";
+import type { FoeFight } from "./helpers/foe-fight.ts";
+import { foeFight, plain, viewOf } from "./helpers/foe-fight.ts";
 
-type Opts = { readonly game?: Game; readonly trophies?: readonly TrophyKey[]; readonly filler?: number };
+const FACES = KIND_KEYS.flatMap((k) => [0, 1].map((tier) => [k, tier] as const));
 
-/**
- * A fight of `key` with the cards of `cards` (each at its tier) among Ducks, every one of them in the hand, and the cage
- * changed: an opening position. Returns the state and the cards' uids in the order given.
- */
-function opening(key: string, cards: readonly (readonly [KindKey, number])[], change: (es: EncSim, c: CageState) => void = () => {}, opts: Opts = {}): { readonly s: GameState; readonly uids: readonly CardUid[] } {
-  const game = opts.game ?? fixture;
-  const deck: Entry[] = [...cards, ...Array.from({ length: opts.filler ?? 5 }, (): Entry => "duck")];
-  const s0 = fightOf(key, deck, { game, trophies: opts.trophies ?? [] });
-  const byKind = new Map<KindKey, CardUid[]>();
-  const uids = cards.map(([k]) => {
-    const left = byKind.get(k) ?? deckOf(s0, k);
-    byKind.set(k, left.slice(1));
-    return left[0]!;
-  });
-  const s = edit(s0, (es, c) => {
-    for (const u of uids) toHand(es, u);
-    change(es, c);
+/** Things that ask nothing, with nerve enough that none runs in, and the card in the hand. `rich`: a fight where every count finds something, and a cage no bars hold. */
+function room(k: KindKey, tier: number, { rich = false, alone = false, trophies = [] }: { readonly rich?: boolean; readonly alone?: boolean; readonly trophies?: readonly TrophyKey[] }): FoeFight {
+  const loose = Array(alone ? 1 : 3).fill("monitor") as string[];
+  const f = foeFight([...loose, ...(rich ? [{ key: "guard", in: true, panic: 40 } as const] : [])], [[k, tier], "surprise", "surprise"], { trophies, bars: rich ? 11 : 0, pile: Array(24).fill("surprise") });
+  const s = edit(plain(f.s), (es, c) => {
+    for (const e of es.enc.enemies.slice(0, loose.length)) [e.hp, e.maxHp] = [900, 900];
+    // A card came before it: Chills land with the turn's first.
+    es.enc.turnState.played = 1;
+    if (!rich) return;
+    const p = es.enc.piles;
+    p.exhausted.push(p.unseen.pop()!, p.unseen.pop()!);
+    Object.assign(c, { hype: 12, noise: 8, drawn: 2 });
+    Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
+    es.enc.player.block = 9;
+    famOf(c, "dread").creep[String(f.things[1])] = { "-1": 4 };
+    c.cells.push({ heads: 1, kinds: [es.enc.enemies[0]!.enemy], classes: ["safe"], row: 1, hundred: true });
   }, game);
-  return { s, uids };
+  return { ...f, s };
 }
 
-/** One card at a tier, in the hand. */
-const one = (key: string, card: KindKey, tier: number, change?: (es: EncSim, c: CageState) => void, opts: Opts = {}) => {
-  const o = opening(key, [[card, tier]], change, opts);
-  return { s: o.s, uid: o.uids[0]! };
+/** The card's words as they stand in the hand, held over a thing or over none. */
+const says = (f: FoeFight, on: number | null): string => {
+  const es = read(f.s, game), uid = f.hand[0]!, inst = es.run.deck[uid]!;
+  return cageCardText(game, game.content.cards[inst.card]!, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid as CardUid, card: uid }, on === null ? null : (f.things[on] as unknown as EnemyUid))!;
 };
 
-/** What a step added to a thing's Fright. */
-const moved = (before: GameState, after: GameState, uid: EnemyUid): number => frightOf(after, uid) - frightOf(before, uid);
+type Gives = { readonly Block: number; readonly Hype: number; readonly bars: number; readonly cards: number; readonly noise: number; readonly chills: readonly number[]; readonly fright: readonly number[] };
+function has(f: FoeFight): Gives {
+  const c = cageIn(f.s, game), { things } = viewOf(f), { player, piles } = read(f.s, game).enc;
+  const chills = f.things.map((uid) => Object.values(famOf(c, "dread").creep[String(uid)] ?? {}).reduce((a, b) => a + b, 0));
+  return { Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
+}
 
-const faceAt = (k: KindKey, tier: number) => ((KINDS[k] as Kind)[tier === 0 ? "base" : "upgraded"]);
-/** A kind's number for one of its words at a tier: a cage word's `n`, or its Block, bet or put-back. */
-function num(k: KindKey, tier: number, word: string): number {
-  for (const o of faceAt(k, tier).ops) {
-    if ("cage" in o && o.cage === word) return o.n;
-    if ("block" in o && word === "block") return o.block;
-    if ("bet" in o && word === "bet") return o.bet;
+/** The card played on a thing of the row, or on none where it aims at none, every choice it gives made: what it gave. Null where it cannot be played. */
+function gives(f: FoeFight, on: number): Gives | null {
+  const pick = legalAction(game, f.s, `play:${f.hand[0]}:e${f.things[on]}`) ?? legalAction(game, f.s, `play:${f.hand[0]}`);
+  if (pick === null) return null;
+  let s = act(f.s, pick.key, game).state;
+  while (s.screen.screen === "encounter" && s.screen.enc.pending !== null) s = act(s, (legalActions(game, s).find((l) => l.action.t === "chooseCard") ?? legalActions(game, s)[0]!).key, game).state;
+  const [was, is] = [has(f), has({ ...f, s })], less = (a: readonly number[], b: readonly number[]) => a.map((x, i) => x - b[i]!);
+  // The card itself has left the hand.
+  return { Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
+}
+
+const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+) cards?/, chills: /Give (?:a thing|a loose thing|every loose thing|all loose things) (\d+) Chills?/ } as const;
+/** What the words say it gives of one thing, all their sentences together. Null where they say none, or leave it to what it finds. */
+function said(text: string, what: keyof typeof GAIN): number | null {
+  let sum: number | null = null;
+  // The cards he may use up first are his to choose.
+  if (what === "cards" && text.includes("You may use up")) return null;
+  for (const s of text.split(/(?<=\.) | and (?=gain)/)) {
+    // What it does later, or if.
+    if (/^(This|Dare|Until|While|Each|If|You may|Pick)/.test(s)) continue;
+    const m = GAIN[what].exec(s) ?? (/^(?:Double|Turn) .*(bars|Hype) \(/.exec(s)?.[1] === what ? ["", "0"] : null);
+    if (m === null) continue;
+    const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
+    if (now === undefined && /for (each|every)|plus|, \+/.test(s)) return null;
+    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/put one on top/.test(s) ? 1 : 0);
   }
-  throw new Error(`${k} says no ${word} at tier ${tier}`);
-}
-/** A kind's number for a word it may carry (a floor the pool gave a probe's card, A3 r1 F2), or 0. */
-function opt(k: KindKey, tier: number, word: string): number {
-  try {
-    return num(k, tier, word);
-  } catch {
-    return 0;
-  }
-}
-/** A kind's Loud number at a tier. */
-const loud = (k: KindKey, tier: number): number => faceAt(k, tier).loud;
-
-const hand = (s: GameState): number => read(s).enc.piles.hand.length;
-const block = (s: GameState): number => read(s).enc.player.block;
-const exhausted = (s: GameState, uid: CardUid): boolean => read(s).enc.piles.exhausted.includes(uid);
-const bets = (s: GameState): number => (read(s).enc.mech![DARE] as unknown as { bets: number }).bets;
-/** Puts the things at these places in the row in the cage, each with that much panic. */
-const inCage = (...at: readonly (readonly [number, number])[]) => (es: EncSim, c: CageState): void => {
-  for (const [i, panic] of at) putIn(es, c, es.enc.enemies[i]!.uid, panic);
-};
-
-/**
- * The examples, one for each of the probe's kinds: each plays the card at a tier and checks what its words say it does.
- * A3 r1: the pool's new kinds are each part's to play (test/pool/<part>.test.ts), so these cover the probe's 53.
- */
-const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
-  // ---- the starter ----
-  surprise: (t) => aimedScare("surprise", t),
-  put_up_bars: (t) => {
-    const { s, uid } = one("eyes", "put_up_bars", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([num("put_up_bars", t, "bars"), 0, 0]);
-    // Its better face pays for the clean break (2026-12-22): 3 bars more for the thing in the cage with no panic, none for the other.
-    const full = one("three", "put_up_bars", t, inCage([1, 0], [2, 3]));
-    expect(cageIn(play(full.s, full.uid).state).bars).toBe(num("put_up_bars", t, "bars") + opt("put_up_bars", t, "barsByClean"));
-  },
-  duck: (t) => {
-    const { s, uid } = one("eyes", "duck", t, inCage([1, 3]));
-    const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block") + 2 * opt("duck", t, "blockByCalm"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
-  },
-  // T5 r9: Hello, Everybody! frightens every loose thing 2 and is Loud 2 (its better face Loud 4): what is loose takes
-  // both, what is in the cage its Loud alone.
-  hello: (t) => {
-    const { s, uid } = one("mixed", "hello", t, inCage([2, 0]));
-    const after = play(s, uid).state;
-    // Two things are loose: the eyes and the guard.
-    const n = num("hello", t, "scareLoose") + (t === 0 ? 0 : 2 * num("hello", t, "scareByLoose")) + loud("hello", t);
-    expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, loud("hello", t)]);
-  },
-
-  // ---- plain finds ----
-  found_you: (t) => aimedScare("found_you", t),
-  jump_scare: (t) => aimedScare("jump_scare", t),
-  // 2026-12-22: what these do later in the turn or as the next one starts is test/pool/turn.test.ts's to play.
-  steel_bars: (t) => {
-    const { s, uid } = one("eyes", "steel_bars", t);
-    expect(cageIn(play(s, uid).state).bars).toBe(num("steel_bars", t, "bars"));
-  },
-  take_cover: (t) => {
-    const { s, uid } = one("eyes", "take_cover", t);
-    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block"));
-  },
-  read_rules: (t) => {
-    const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });
-    const asked = play(s, uid).state;
-    const once = act(asked, `chooseCard:${read(asked).enc.piles.hand[0]!.uid}`).state;
-    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
-    expect([hand(after), read(after).enc.piles.discard.length]).toEqual([hand(s) - 1 - 1 + 2, 2]);
-  },
-  previously_on: (t) => {
-    const { s, uid } = one("eyes", "previously_on", t, (_es, c) => void (c.drawn = 2));
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num("previously_on", t, "scare") + 2 * num("previously_on", t, "scareByDrawn"), 0]);
-  },
-  lights_out: (t) => noiseOnly("lights_out", t),
-  lean_on_it: (t) => {
-    const { s, uid } = one("eyes", "lean_on_it", t);
-    const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).bars]).toEqual([(t + 1) * num("lean_on_it", t, "blockByPlays"), (t + 1) * num("lean_on_it", t, "barsByPlays")]);
-  },
-  hold_still: (t) => {
-    const { s, uid } = one("eyes", "hold_still", t, inCage([1, 3]));
-    const after = play(s, uid).state;
-    expect([cageIn(after).panic, cageIn(after).bars, cageIn(after).inCage]).toEqual([{}, num("hold_still", t, "bars") + Math.floor((3 * num("hold_still", t, "barsByCalm")) / 100), [thingAt(s, 1)]]);
-  },
-  selfie: (t) => {
-    const { s, uid } = one("eyes", "selfie", t);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    // Its better face makes it Starstruck first, so the one it makes is one it reads.
-    expect([moved(s, after, eyes), moved(s, after, moth), stacksOn(after, eyes, STARSTRUCK)]).toEqual([num("selfie", t, "scare") + opt("selfie", t, "scareByStar"), 0, 1]);
-  },
-
-  // ---- the scare ----
-  bump: (t) => {
-    const { s, uid } = one("mixed", "bump", t, inCage([2, 0]));
-    const [eyes, guard, moth] = [thingAt(s, 0), thingAt(s, 1), thingAt(s, 2)];
-    const after = play(s, uid).state;
-    const n = num("bump", t, "scareLoose");
-    expect([moved(s, after, eyes), moved(s, after, guard), moved(s, after, moth)]).toEqual([n, n, 0]);
-  },
-  // A3 r1 (synthesis 5.1): its better face frightens first, then doubles.
-  double_take: (t) => {
-    const { s, uid } = one("eyes", "double_take", t, (es) => frighten(es, es.enc.enemies[0]!.uid, 6));
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    const scare = opt("double_take", t, "scare");
-    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([2 * (6 + scare) - 6 + loud("double_take", t), loud("double_take", t)]);
-  },
-  creepy_mask: (t) => {
-    const { s, uid } = one("eyes", "creepy_mask", t);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    // Jumpy before its own noise, twice on its better face: its Loud lands on the eyes once, and once more for each.
-    const spooks = 1 + t;
-    expect([moved(s, after, eyes), moved(s, after, moth), cageIn(after).spooked]).toEqual([num("creepy_mask", t, "scare") + (1 + spooks) * loud("creepy_mask", t), loud("creepy_mask", t), Array(spooks).fill(eyes)]);
-    // A3 r1 (B7): a second mask stacks.
-    const again = one("eyes", "creepy_mask", t, (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid));
-    const twice = play(again.s, again.uid, eyes).state;
-    expect([moved(again.s, twice, eyes), cageIn(twice).spooked]).toEqual([num("creepy_mask", t, "scare") + (2 + spooks) * loud("creepy_mask", t), Array(1 + spooks).fill(eyes)]);
-  },
-  last_one: (t) => {
-    const { s, uid } = one("boss", "last_one", t, (es) => {
-      frighten(es, es.enc.enemies[0]!.uid, 10);
-      frighten(es, es.enc.enemies[1]!.uid, 4);
-    });
-    const [boss, first, second] = [thingAt(s, 0), thingAt(s, 1), thingAt(s, 2)];
-    const after = play(s, uid).state;
-    // One of the two moths is at half its nerve: it alone runs in, at exactly its nerve, and nothing else hears it.
-    expect([cageIn(after).inCage, cageIn(after).panic]).toEqual([[first], {}]);
-    expect([moved(s, after, boss), moved(s, after, second)]).toEqual([0, 0]);
-  },
-  // 2026-12-24: the push of everything else here, on its thing.
-  peer_pressure: (t) => {
-    const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
-    const eyes = thingAt(s, 0);
-    const after = play(s, uid, eyes).state;
-    // The one D-Class beside it, in the cage, pushes 4.
-    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([(4 * num("peer_pressure", t, "scareByPush")) / 100 + loud("peer_pressure", t), {}]);
-  },
-  never_seen: (t) => {
-    const { s, uid } = one("eyes", "never_seen", t, (es, c) => {
-      const eyes = es.enc.enemies[0]!;
-      (eyes.statuses as unknown as StatusStacks)[STARSTRUCK] = 1;
-      c.prized.push(eyes.uid);
-      c.spooked.push(es.enc.enemies[1]!.uid);
-    });
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    // Starstruck and a prize on the eyes: two different statuses. The moth's Jumpy is the moth's.
-    const after = play(s, uid, eyes).state;
-    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([opt("never_seen", t, "scare") + 2 * num("never_seen", t, "scareByStatuses") + loud("never_seen", t), 2 * loud("never_seen", t)]);
-  },
-
-  // ---- the prize ----
-  prize: (t) => {
-    const { s, uid } = one("eyes", "prize", t);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, eyes).state;
-    const enemies = read(after).enc.enemies;
-    expect([enemies[0]!.intent?.hesitate, enemies[1]!.intent?.hesitate, cageIn(after).prized, exhausted(after, uid)]).toEqual([true, false, [eyes], true]);
-    expect(moved(s, after, moth)).toBe(loud("prize", t));
-  },
-  house: (t) => {
-    const { s, uid } = one("eyes", "house", t);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uid, moth).state;
-    expect([read(after).enc.enemies.map((e) => e.uid), cageIn(after).cells, exhausted(after, uid)]).toEqual([[eyes], [], true]);
-    expect(cageIn(after).movedOut).toEqual([{ enemy: read(s).enc.enemies[1]!.enemy, ...(t > 0 ? { caged: true } : {}) }]);
-    expect(moved(s, after, eyes)).toBe(loud("house", t));
-  },
-
-  // ---- the cage: bars ----
-  double_up: (t) => {
-    const { s, uid } = one("eyes", "double_up", t, (_es, c) => void (c.bars = 7));
-    // Its floor first, then it doubles (T5 r5 triage F4; A3 r1, the fixer's F2).
-    expect(cageIn(play(s, uid).state).bars).toBe(2 * (7 + opt("double_up", t, "bars")));
-  },
-  rattle: (t) => {
-    const { s, uid } = one("eyes", "rattle", t, (es, c) => {
-      c.bars = 20;
-      putIn(es, c, es.enc.enemies[1]!.uid);
-    });
-    const after = play(s, uid).state;
-    // T5 r7: its share of the bars comes down, and every loose thing takes that much Fright; the rest stand.
-    const down = Math.floor((20 * num("rattle", t, "rattle")) / 100);
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
-  },
-  behind: (t) => {
-    // Twenty bars: 10 more Block, or a Block for each at its better face, and every bar still up.
-    const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20, num("behind", t, "block") + [10, 20][t]!]);
-  },
-  check_locks: (t) => {
-    const { s, uid } = one("eyes_alone", "check_locks", t, (_es, c) => void c.cells.push(...[1, 2].map((heads) => ({ heads, kinds: ["moth"], classes: ["safe" as const], row: 0, hundred: false }))), { filler: 10 });
-    const after = play(s, uid).state;
-    const draws = 1 + 2 * num("check_locks", t, "drawByCells");
-    expect([hand(after) - hand(s) + 1, cageIn(after).bars]).toEqual([draws, draws * num("check_locks", t, t === 0 ? "barsByDrew" : "barsByDrawn")]);
-  },
-  scaffolding: (t) => {
-    const { s, uid } = one("eyes", "scaffolding", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).powers.scaffold, cageIn(after).bars, exhausted(after, uid)]).toEqual([1, num("scaffolding", t, "bars"), true]);
-    // A3 r1 (B5): a second copy down puts up its bars at such a door.
-    const two = endTurn(edit(after, (es, c) => {
-      putIn(es, c, es.enc.enemies[1]!.uid);
-      c.bars = 10;
-      c.powers.scaffold = 2;
-    }), "press").state;
-    expect(cageIn(two).bars).toBe(6 + CAGE_POOL.scaffoldBars);
-    // Down for the fight: a door on the moth's 4 takes 4 of 10 bars.
-    const shut = endTurn(edit(after, (es, c) => {
-      putIn(es, c, es.enc.enemies[1]!.uid);
-      c.bars = 10;
-    }), "press").state;
-    expect(cageIn(shut).bars).toBe(6);
-  },
-  // A3 r1 (synthesis 5.7): its bars, and Block for each head in the cage.
-  lean_in_hard: (t) => {
-    const { s, uid } = one("eyes", "lean_in_hard", t, inCage([1, 0]));
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([num("lean_in_hard", t, "bars"), num("lean_in_hard", t, "blockByHeads")]);
-  },
-  squeeze_in: (t) => {
-    const { s, uid } = one("eyes", "squeeze_in", t, inCage([1, 2]));
-    const after = play(s, uid).state;
-    // The moth pushes 4 and 2 of panic: 6.
-    expect([cageIn(after).bars, exhausted(after, uid)]).toEqual([opt("squeeze_in", t, "bars") + Math.floor((6 * num("squeeze_in", t, "barsByPush")) / 100), t === 0]);
-  },
-  mixed_company: (t) => {
-    // The eyes (Keter) and a moth (Safe) in the cage, the guard loose: two classes. Three moths in a cage would be one.
-    const { s, uid } = one("mixed", "mixed_company", t, inCage([0, 0], [2, 0]));
-    const floor = opt("mixed_company", t, "bars");
-    expect(cageIn(play(s, uid).state).bars).toBe(floor + 2 * num("mixed_company", t, "barsByClasses"));
-    const moths = one("three", "mixed_company", t, inCage([0, 0], [1, 0]));
-    expect(cageIn(play(moths.s, moths.uid).state).bars).toBe(floor + num("mixed_company", t, "barsByClasses"));
-  },
-  slam: (t) => {
-    const { s, uid } = one("eyes", "slam", t, (es, c) => {
-      putIn(es, c, es.enc.enemies[1]!.uid);
-      c.bars = 10;
-    });
-    const eyes = thingAt(s, 0);
-    const after = play(s, uid).state;
-    expect(read(after).enc.enemies.map((e) => e.uid)).toEqual([eyes]);
-    // A3 r2 (judge-sameness 1.1): the door, then its Fright on what is still loose, then its Loud.
-    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true, spare: 6, hand: read(after).enc.piles.hand.length }], num("slam", t, "scareLoose") + (t === 0 ? 0 : num("slam", t, "scareByShut")) + loud("slam", t)]);
-    // On short bars nothing shuts, no mark is made, and only its noise lands.
-    const short = one("eyes", "slam", t, (es, c) => {
-      putIn(es, c, es.enc.enemies[1]!.uid);
-      c.bars = 2;
-    });
-    const noisy = play(short.s, short.uid).state;
-    expect([read(noisy).enc.enemies.length, cageIn(noisy).marks, cageIn(noisy).bars]).toEqual([2, [], 2]);
-  },
-
-  // ---- the crowd ----
-  pile_in: (t) => {
-    const { s, uid } = one("eyes", "pile_in", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).powers.echo, exhausted(after, uid)]).toEqual([num("pile_in", t, "echo"), true]);
-  },
-  head_count: (t) => {
-    const { s, uid } = one("three", "head_count", t, inCage([0, 0], [1, 0]), { filler: 10 });
-    expect(hand(play(s, uid).state)).toBe(hand(s) - 1 + opt("head_count", t, "draw") + 2 * num("head_count", t, "drawByHeads"));
-  },
-
-  // ---- the Show ----
-  turn_it_up: (t) => {
-    const { s, uid } = one("eyes", "turn_it_up", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, hand(after)]).toEqual([num("turn_it_up", t, "trend"), hand(s) - 1]);
-  },
-  hype_man: (t) => {
-    const { s, uid } = one("eyes", "hype_man", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 1))]).toEqual([num("hype_man", t, "hype") + read(s).enc.enemies.length * num("hype_man", t, "hypeByLoose"), loud("hype_man", t)]);
-  },
-  wait_for_it: (t) => {
-    const { s, uid } = one("eyes", "wait_for_it", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, exhausted(after, uid)]).toEqual([0, true]);
-    expect(cageIn(endTurn(after, "press").state).hype).toBe(hand(after) * num("wait_for_it", t, "hypeByLeft"));
-  },
-  // A3 r1 (B1): not used up, so it comes round again; its better face gains Hype before it doubles.
-  go_viral: (t) => {
-    const { s, uid } = one("eyes", "go_viral", t, (_es, c) => void (c.hype = 4));
-    const after = play(s, uid).state;
-    expect([cageIn(after).hype, exhausted(after, uid)]).toEqual([2 * (4 + opt("go_viral", t, "hype")), false]);
-  },
-  crowd_wild: (t) => {
-    const { s, uid } = one("eyes", "crowd_wild", t);
-    const after = play(s, uid).state;
-    const gain = opt("crowd_wild", t, "hype");
-    expect([cageIn(after).powers.wild, cageIn(after).hype, exhausted(after, uid)]).toEqual([num("crowd_wild", t, "wild"), gain, true]);
-    // Down for the fight: a door pays Hype for each thing it shuts on.
-    const shut = endTurn(edit(after, (es, c) => {
-      putIn(es, c, es.enc.enemies[1]!.uid);
-      c.bars = 10;
-    }), "press").state;
-    expect(cageIn(shut).hype).toBe(gain + num("crowd_wild", t, "wild"));
-  },
-  // What they do as the turn ends is test/pool/new-cards-3.test.ts's.
-  reaction_shot: (t) => {
-    const { s, uid } = one("eyes", "reaction_shot", t);
-    expect([cageIn(play(s, uid).state).hype, cageIn(endTurn(play(s, uid).state, "press").state).hype]).toEqual([0, 2 * num("reaction_shot", t, "hypeByHits")]);
-  },
-  unboxing: (t) => {
-    const { s, uid } = one("eyes", "unboxing", t, (_es, c) => void (c.hype = 2));
-    const eyes = thingAt(s, 0);
-    const after = play(s, uid, eyes).state;
-    expect([moved(s, after, eyes), cageIn(after).hype]).toEqual([num("unboxing", t, "scare") + 2 * num("unboxing", t, "scareByHype") + loud("unboxing", t), 2]);
-  },
-  crowd_barrier: (t) => {
-    const { s, uid } = one("eyes", "crowd_barrier", t, (_es, c) => void (c.hype = 3));
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, cageIn(after).hype]).toEqual([0, 3]);
-  },
-  big_reveal: (t) => {
-    const price = num("big_reveal", t, "pickDraw");
-    const { s, uid } = one("eyes", "big_reveal", t, (_es, c) => void (c.hype = price + 1), { filler: 10 });
-    const open = play(s, uid).state, wanted = read(open).enc.piles.unseen.at(-1)!;
-    const after = act(open, `chooseCard:${wanted}`).state;
-    expect([cageIn(open).hype, cageIn(after).hype, read(after).enc.piles.hand.at(-1)!.uid]).toEqual([price + 1, 1, wanted]);
-  },
-  cool_down: (t) => {
-    const { s, uid } = one("eyes", "cool_down", t, (_es, c) => void (c.hype = 2));
-    const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).hype]).toEqual([opt("cool_down", t, "block") + 2 * num("cool_down", t, "cooldown"), 0]);
-  },
-  megaphone: (t) => {
-    const { s, uid } = one("eyes", "megaphone", t);
-    const after = play(s, uid).state;
-    expect([cageIn(after).megaphone, exhausted(after, uid), moved(s, after, thingAt(s, 0))]).toEqual([1, false, loud("megaphone", t)]);
-  },
-
-  // ---- the Volume ----
-  make_noise: (t) => {
-    const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
-    const after = play(s, uids[0]!).state;
-    expect([cageIn(after).powers.amp, cageIn(after).powers.ampFrom, exhausted(after, uids[0]!)]).toEqual(t === 0 ? [1, undefined, true] : [0, [2], true]);
-    // Scream in the Dark's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
-    // beside its Fright on every loose thing. The better face counts from Loud 2 on (2026-12-24): Hello's lands twice too.
-    const eyes = thingAt(s, 0);
-    const lit = play(after, uids[1]!).state;
-    expect(moved(after, lit, eyes)).toBe(2 * loud("lights_out", 0));
-    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + (t === 0 ? 1 : 2) * loud("hello", 0));
-  },
-  air_horn: (t) => {
-    const { s, uid } = one("eyes", "air_horn", t, (_es, c) => void (c.noise = 4));
-    const after = play(s, uid).state;
-    const n = num("air_horn", t, "scareLoose") + 4 * num("air_horn", t, "scareByNoise") + loud("air_horn", t);
-    expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([n, n]);
-  },
-  wall_of_sound: (t) => {
-    const { s, uids } = opening("eyes", [["wall_of_sound", t], ["lights_out", 0]], inCage([1, 0]));
-    const after = play(play(s, uids[0]!).state, uids[1]!).state;
-    expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([num("wall_of_sound", t, "wall") * loud("lights_out", 0), loud("lights_out", 0), {}]);
-  },
-  louder: (t) => {
-    const { s, uids } = opening("eyes", [["louder", t], ["hello", 0]]);
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const after = play(s, uids[0]!, eyes).state;
-    expect([cageIn(after).louder, cageIn(after).ear]).toEqual([2 + t, eyes]);
-    // It hears each Loud three times over, or four on the better face, and the D-Class none; Fright on every loose thing is no Loud (T5 r9).
-    const said = play(after, uids[1]!).state;
-    expect([moved(after, said, eyes), moved(after, said, moth)]).toEqual([(3 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"), num("hello", 0, "scareLoose")]);
-  },
-  encore: (t) => {
-    const { s, uid } = one("eyes", "encore", t);
-    const after = play(s, uid).state;
-    expect([hand(after), moved(s, after, thingAt(s, 1))]).toEqual([hand(s), loud("encore", t)]);
-  },
-
-  // ---- the owner's example ----
-  hundred_days: (t) => {
-    const { s, uid } = one("eyes", "hundred_days", t, (es, c) => {
-      inCage([0, 0], [1, 0])(es, c);
-      c.bars = 5;
-    });
-    const after = play(s, uid).state;
-    expect([read(after).enc.enemies.map((e) => e.uid), cageIn(after).cells.map((x) => x.hundred), cageIn(after).bars, exhausted(after, uid)]).toEqual([[thingAt(s, 1)], [true], 5, true]);
-  },
-
-  // ---- dares ----
-  last_to_leave: (t) => dareCard("last_to_leave", t, "bars"),
-  // A3 r1 (synthesis 5.10): it spreads Fright on every loose thing.
-  bet_i_can: (t) => {
-    const { s, uid } = one("eyes", "bet_i_can", t);
-    const after = play(s, uid).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).dares, bets(after), exhausted(after, uid)]).toEqual([num("bet_i_can", t, "scareLoose") + loud("bet_i_can", t), 1, num("bet_i_can", t, "bet"), true]);
-  },
-  double_dare: (t) => dareCard("double_dare", t, "hype"),
-};
-
-/** An aimed scare: its number and its Loud on its target, its Loud on every other loose thing, and a splash on every loose thing where it has one (A3 r1: Jump Scare). */
-function aimedScare(k: KindKey, t: number): void {
-  const { s, uid } = one("eyes", k, t);
-  const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-  const after = play(s, uid, eyes).state;
-  const splash = opt(k, t, "scareLoose");
-  expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num(k, t, "scare") + opt(k, t, "scareFirst") + splash + loud(k, t), splash + loud(k, t)]);
+  return sum;
 }
 
-/** A card that is noise alone: its Loud on everything not shut in, the cage too. */
-function noiseOnly(k: KindKey, t: number): void {
-  const { s, uid } = one("mixed", k, t, inCage([2, 0]));
-  const after = play(s, uid).state;
-  const n = loud(k, t);
-  // Scream in the Dark's better face makes no panic (2026-12-22): the thing in the cage stands as it stood.
-  const soft = faceAt(k, t).ops.some((o) => "cage" in o && o.cage === "softNoise");
-  expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, soft ? 0 : n]);
-}
+const FIGHTS: readonly (readonly [string, Parameters<typeof room>[2]])[] = [
+  ["a bare room", {}],
+  ["one thing alone, with Foam Finger", { alone: true, trophies: ["foam_finger"] }],
+  ["a fight where every count finds something", { rich: true }],
+  ["the same with Foam Finger and The Bullhorn", { rich: true, trophies: ["foam_finger", "bullhorn"] }],
+  ["the same with Second Camera and Everything Must Go", { rich: true, trophies: ["second_camera", "must_go"] }],
+  ["the same with Double or Nothing", { rich: true, trophies: ["double"] }],
+];
 
-/** A dare card: its bars or its Hype, one dare told to the cage, its bet to the dare, used up. */
-function dareCard(k: KindKey, t: number, what: "bars" | "hype"): void {
-  const { s, uid } = one("eyes", k, t);
-  const after = play(s, uid).state;
-  expect([cageIn(after)[what], cageIn(after).dares, bets(after), exhausted(after, uid)]).toEqual([num(k, t, what), 1, num(k, t, "bet"), true]);
-}
-
-describe("every card kind, played through the card at both faces (synthesis 4)", () => {
-  it("the examples cover every kind of the probe's in the pack", () => {
-    const probe = KIND_KEYS.filter((k) => (CARDS as Readonly<Record<string, { readonly probe: boolean } | undefined>>)[k]?.probe === true);
-    expect(Object.keys(EXAMPLES).sort()).toEqual([...probe].sort());
+describe("a card of the hand gives what its words say", () => {
+  it.each(FIGHTS)("in %s", (_name, fight) => {
+    const apart: string[] = [], held = new Set<KindKey>();
+    for (const [k, tier] of FACES)
+      for (const on of fight.alone === true ? [0] : [0, 1]) {
+        const f = room(k, tier, fight), text = says(f, on), got = gives(f, on);
+        if (got === null) continue;
+        const loud = Number(/Loud (\d+)[^.]*\.(?: Used up\.)?$/.exec(text)?.[1] ?? 0);
+        const pairs: (readonly [string, number | null, number])[] = [
+          ...(["Block", "Hype", "bars", "cards"] as const).map((q) => [q, said(text, q), got[q]] as const),
+          ["Chills", /All Chills double|Double its Chills/.test(text) ? null : said(text, "chills"), got.chills[on]!],
+          ["noise", loud, got.noise],
+          ["Fright", /righten (a|it|every|all)/.test(text) ? faceFright(text) : null, got.fright[on]!],
+          ["Fright on another", fight.alone === true ? null : faceOthers(text), got.fright[2] ?? 0],
+        ];
+        for (const [what, n, came] of pairs) {
+          if (n === null) continue;
+          held.add(k);
+          if (n !== came) apart.push(`${k}${tier > 0 ? "+" : ""} on ${on}: ${came} ${what}, says "${text}"`);
+        }
+      }
+    expect(apart).toEqual([]);
+    expect(held.size).toBeGreaterThan(KIND_KEYS.length / 2);
   });
 });
 
-describe("the trophies the cage reads as a card plays and a door shuts (synthesis 3.1, 3.2, 8.4)", () => {
-  it("Indoor Voice: a card of Loud 1 lands no noise; a louder card lands all of it", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0], ["lights_out", 0]], () => {}, { trophies: ["indoor"] });
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const first = play(s, uids[0]!, eyes).state;
-    expect([moved(s, first, eyes), moved(s, first, moth)]).toEqual([5, 0]);
-    expect(moved(first, play(first, uids[1]!).state, moth)).toBe(5);
+describe("off the fight a card says what it prints", () => {
+  // Regression (2026-12-24): on an offer and in the shop Lights Down Low read "Gain 2 Hype (2 now)" and Lean In Hard "Put
+  // up 6 bars (6 now)": bars and Hype with no count were read there as a count.
+  it("with no number in brackets behind one it prints itself, whatever trophy is held", () => {
+    const es = read(room("surprise", 0, {}).s, game), twice: string[] = [];
+    for (const held of [[], ...TROPHY_KEYS.map((k) => [k]), TROPHY_KEYS])
+      for (const [k, tier] of FACES)
+        for (const fight of [null, es]) {
+          const text = cageCardText(game, game.content.cards[kindId(k)]!, tier, held.map(trophyId), { run: es.run, fight, inHand: null })!;
+          for (const [, clause, n] of text.matchAll(/([^.]*?)\((\d+)(?: and \d+)? now\)/g)) if (new RegExp(`(?<!\\d)${n}(?!\\d)`).test(clause!)) twice.push(`${k} ${tier}: ${text}`);
+        }
+    expect(twice).toEqual([]);
   });
 
-  it("The Bullhorn: every loud card is 1 louder, and a quiet one stays quiet", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0], ["put_up_bars", 0], ["lights_out", 0]], () => {}, { trophies: ["bullhorn"] });
-    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    const first = play(s, uids[0]!, eyes).state;
-    const second = play(first, uids[1]!).state;
-    const third = play(second, uids[2]!).state;
-    const lift = cageTuning(fixture).bullhorn;
-    expect([moved(s, first, moth), moved(first, second, moth), moved(second, third, moth)]).toEqual([1 + lift, 0, 5 + lift]);
+  it("which is what it says in the hand, in a fight that adds nothing", () => {
+    const other = FACES.flatMap(([k, tier]) => {
+      const printed = cageCardText(game, game.content.cards[kindId(k)]!, tier)!, held = says(room(k, tier, {}), null).replace(/ \([\d and]+ now\)/g, "");
+      // One that lasts the fight counts itself.
+      return printed === held || printed.startsWith("This fight") ? [] : [`${printed} / ${held}`];
+    });
+    expect(other).toEqual([]);
+  });
+});
+
+/** What a fight comes to, but for where his cards lie and how many he has played. */
+function comesTo(s: GameState): string {
+  if (s.screen.screen !== "encounter") return s.screen.screen;
+  const { player, enemies, mech, pending, piles } = structuredClone(s.screen.enc);
+  const cage = mech![CAGE] as unknown as CageState;
+  delete cage.fam?.turn;
+  return JSON.stringify([s.run.hp, player, enemies, pending, cage, piles.hand.length]);
+}
+
+describe("a card that is used up is never spent for nothing", () => {
+  it("in an empty cage, with no Hype, no bars and nothing used up, it does something or is refused with the reason", () => {
+    const idle: string[] = [], refused = new Set<KindKey>();
+    for (const [k, tier] of FACES) {
+      const f = room(k, tier, {}), { screen, legal } = observe(game, f.s), words = says(f, null);
+      if (screen.view !== "encounter" || !words.includes("Used up. ")) continue;
+      const { why } = screen.hand.find((c) => c.uid === f.hand[0])!, plays = legal.filter((l) => l.action.t === "play" && l.action.card === f.hand[0]);
+      if (why !== null) refused.add(k);
+      if ((why === null) !== plays.length > 0 || why === "") idle.push(`${k} ${tier}: ${plays.length} ways, "${why}"`);
+      // The card itself has left the hand.
+      const was = comesTo(edit(f.s, (es) => void es.enc.piles.hand.pop(), game));
+      for (const l of plays) if (comesTo(act(f.s, l.key, game).state) === was) idle.push(`${l.key}, ${k} ${tier}: ${words}`);
+    }
+    expect(idle).toEqual([]);
+    expect(refused.size).toBeGreaterThan(3);
   });
 
-  it("Earplugs: noise does not reach the cage", () => {
-    const { s, uids } = opening("eyes", [["lights_out", 0]], inCage([1, 0]), { trophies: ["earplugs"] });
-    const after = play(s, uids[0]!).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([5, {}]);
-  });
-
-  // A3 r1 (synthesis 3, B8): every card of Loud 3 or more draws, not the first of the turn alone.
-  it("Party Popper: every card of Loud 3 or more draws a card, and a quiet one does not", () => {
-    const { s, uids } = opening("eyes_alone", [["put_up_bars", 0], ["lights_out", 0], ["lights_out", 0]], () => {}, { trophies: ["popper"], filler: 10 });
-    const quiet = play(s, uids[0]!).state;
-    const first = play(quiet, uids[1]!).state;
-    const second = play(first, uids[2]!).state;
-    expect([hand(quiet) - hand(s), hand(first) - hand(quiet), hand(second) - hand(first)]).toEqual([-1, 0, 0]);
-  });
-
-  it("Crowd Pleaser: each dare taken gives Hype", () => {
-    const { s, uids } = opening("eyes", [["last_to_leave", 0]], () => {}, { trophies: ["pleaser"] });
-    expect(cageIn(play(s, uids[0]!).state).hype).toBe(cageTuning(fixture).pleaser);
-  });
-
-  // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
-  it("Confetti Cannon: Cool Down spends half his Hype and gives Block by the half it spent", () => {
-    const { s, uids } = opening("eyes", [["cool_down", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
-    const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, block(after) - block(s)]).toEqual([2, opt("cool_down", 0, "block") + 2 * num("cool_down", 0, "cooldown")]);
-  });
-
-  // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).
-  it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype, and the next card gives every loose thing the Chalk's Fright", () => {
-    const { s, uids } = opening("three", [["slam", 0], ["put_up_bars", 0]], (es, c) => {
-      inCage([0, 0], [1, 0])(es, c);
-      c.bars = 20;
-      // Nerve enough to be loose still when the card after the door is played.
-      Object.assign(es.enc.enemies[2]!, { hp: 60, maxHp: 60 });
-    }, { trophies: ["ring_light", "chalk"] });
-    const left = thingAt(s, 2);
-    const after = play(s, uids[0]!).state;
-    // The fight's first card has the Chalk's Fright beside Slam's own and its Loud; the door's waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: cageTuning(fixture).chalk, pending: 0 }]);
-    const next = play(after, uids[1]!).state;
-    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
-  });
-
-  // A3 r1 (synthesis 2, no first): every door leaves half the bars it did not need.
-  it("The Perfect Lock: every door leaves half the bars it did not need standing", () => {
-    const at = (trophies: readonly TrophyKey[]) => cageIn(endTurn(edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
-      putIn(es, c, es.enc.enemies[0]!.uid);
-      c.bars = 10;
-    }), "press").state).bars;
-    expect([at([]), at(["padlock"])]).toEqual([0, 3]);
-  });
-
-  it("Many-Armed Coat: holding the door costs its price a bar short", () => {
-    const held = (trophies: readonly TrophyKey[]) => {
-      const s = edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
-        putIn(es, c, es.enc.enemies[0]!.uid);
-        c.bars = 1;
-      });
-      return s.run.hp - endTurn(s, "hold").state.run.hp;
-    };
-    // 3 bars short; the moth left loose hits after, the same in both.
-    expect(held([]) - held(["spare_key"])).toBe(3 * (cageTuning(fixture).doorPrice - cageTuning(fixture).spareKey));
+  // 2026-12-24: a second one was refused, as if the first had done all there was to do.
+  it("one that lasts the fight adds to one of its name already played", () => {
+    const idle: string[] = [], held = new Set<KindKey>();
+    for (const [k, tier] of FACES) {
+      const f = foeFight(["monitor", "monitor"], [[k, tier], [k, tier]]);
+      if (!/^(?!Put|Give).*This fight, .*Used up\. /.test(says(f, null))) continue;
+      held.add(k);
+      const [one, two] = f.hand.map((uid) => `play:${uid}`), once = act(f.s, one!, game).state;
+      if (legalAction(game, once, two!) === null || comesTo(act(once, two!, game).state) === comesTo(edit(once, (es) => void es.enc.piles.hand.pop(), game))) idle.push(`${k} ${tier}`);
+    }
+    expect(idle).toEqual([]);
+    expect(held.size).toBeGreaterThan(9);
   });
 });

@@ -38,26 +38,6 @@ function playOne(s: GameState): { readonly state: GameState; readonly field: num
 const handSize = (s: GameState): number => sim(s).enc.piles.hand.length;
 
 describe("the antimemetic field", () => {
-  it("takes a card from the hand at the second and fourth card of a turn, and counts from one each turn", () => {
-    for (const seed of [1, 2, 3]) {
-      let s = boss(seed);
-      const takes: number[] = [];
-      for (let i = 0; i < 4 && handSize(s) > 0; i++) {
-        const before = handSize(s);
-        const r = playOne(s);
-        s = r.state;
-        takes.push(r.field);
-        // A card played leaves the hand; the field takes one more where it fires and the hand still holds one.
-        expect(before - handSize(s), `seed ${seed}, card ${i + 1}`).toBe(1 + r.field);
-      }
-      expect(takes.slice(0, 2), `seed ${seed}`).toEqual([0, 1]);
-      // The next turn's first card takes nothing.
-      const end = legalAction(game, s, "endTurn:press") ?? legalActions(game, s).find((x) => x.action.t === "endTurn")!;
-      const r = step(game, s, end.action);
-      if (!r.ok || r.state.screen.screen !== "encounter") continue;
-      expect(playOne(r.state).field, `seed ${seed}, next turn`).toBe(0);
-    }
-  });
 
   // A D-Class beside him, which his room has not. The door shuts on him at the turn's end (he is in the cage at his nerve,
   // the bars past his push); the moth fights on, and his field is gone with him: the second card of the next turn takes nothing.

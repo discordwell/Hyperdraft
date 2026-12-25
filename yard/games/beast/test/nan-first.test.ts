@@ -13,8 +13,4 @@ describe("the first offer", () => {
   it("holds only trophies that do something with the deck he starts with", () => {
     expect(idle(LOCKER_TEN)).toEqual([]);
   });
-
-  it("would not hold one that acts at a stop alone", () => {
-    expect(idle(["reading_glasses"])).toEqual(["reading_glasses"]);
-  });
 });

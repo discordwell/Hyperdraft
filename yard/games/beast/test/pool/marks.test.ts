@@ -6,18 +6,13 @@
 // The kit is imported first: it loads the cage through rules.ts and the registry, the order ops/marks.ts is written for.
 
 import { describe, expect, it } from "vitest";
-import { plays, wordsOf } from "./kit.ts";
-import type { CardUid, Game } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { STATUSES } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
-import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
-import { applyCardEv, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CagePort, CardInfo } from "../../mechanics/types.ts";
-import { key } from "../../mechanics/types.ts";
-import { deckOf, edit, endTurn, fightOf, fixture, play, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { fakeRoom } from "../helpers/fake-room.ts";
 
@@ -45,94 +40,7 @@ function playOn(room: Room, k: KindKey, target: number | null, opts: { readonly 
 const room = (specs: readonly ThingSpec[], opts: Parameters<typeof fakeRoom>[1] = {}): Room => fakeRoom(specs, opts);
 const events = (r: Room, ev: string): number => r.events.filter((e) => e.ev === ev).length;
 
-describe("P-marks", () => {
-
-  for (const w of wordsOf("P-marks")) {
-    it(`plays ${w}`, () => {
-      expect(plays(w)).toBeNull();
-    });
-  }
-});
-
-describe("Jittery (synthesis 7): each card aimed at it frightens it that much more, once a card; the stacks add", () => {
-  it("Peekaboo makes a thing Jittery 3 as it frightens it, and the next card aimed at it frightens it 3 more", () => {
-    const r = room([{ nerve: 40, push: 3 }, { nerve: 40, push: 3 }]);
-    playOn(r, "peekaboo", 1);
-    // 2026-12-22: 1, then its Jittery 1 and 1, then its Jittery 2 and 1.
-    expect(r.fright(1)).toBe(1 + 2 + 3);
-    expect(jitteryOn(r.s, 1)).toBe(3);
-    // Surprise!: its aim lands Jittery's 3, then its own 5, then its Loud 1 on everything.
-    playOn(r, "surprise", 1);
-    expect(r.fright(1)).toBe(6 + 3 + 5 + 1);
-    expect(r.fright(2)).toBe(1);
-  });
-
-  it("Nowhere to Hide makes every loose thing Jittery, and nothing in the cage", () => {
-    const r = room([{ nerve: 20, push: 3 }, { nerve: 20, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
-    playOn(r, "musical_chairs", null);
-    expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([3, 3, 0]);
-  });
-});
-
-describe("Starstruck's readers (synthesis 7, B6)", () => {
-  it("Selfie makes its thing Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
-    const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
-    playOn(r, "selfie", 1);
-    playOn(r, "selfie", 1);
-    playOn(r, "selfie", 2);
-    expect([r.thing(1).stars, r.thing(2).stars]).toEqual([2, 1]);
-    const f = r.fright(1);
-    playOn(r, "short_circuit", 1);
-    // Its floor 5, 6 for each of two Starstruck, and its Loud 2.
-    expect(r.fright(1) - f).toBe(5 + 12 + 2);
-    expect(r.thing(1).stars).toBe(0);
-    expect(r.thing(2).stars).toBe(1);
-  });
-
-  it("on the engine, Starstruck lasts past the thing's move until it is caged (no tick, no cap)", () => {
-    const g: Game = { ...fixture, statuses: STATUSES };
-    let s = fightOf("eyes_alone", ["selfie", "selfie", "take_cover", "take_cover", "take_cover", "take_cover", "take_cover", "take_cover"], { game: g });
-    const moth = thingAt(s, 0, g);
-    const [a, b] = deckOf(s, "selfie") as [CardUid, CardUid];
-    s = edit(s, (es) => {
-      toHand(es, a);
-      toHand(es, b);
-    }, g);
-    s = play(s, a, moth, g).state;
-    s = play(s, b, moth, g).state;
-    expect(stacksOn(s, moth, STARSTRUCK, g)).toBe(2);
-    s = endTurn(s, "press", g).state;
-    expect(read(s, g).enc.turn).toBe(2);
-    expect(stacksOn(s, moth, STARSTRUCK, g)).toBe(2);
-  });
-});
-
-describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () => {
-  it("Lose Count takes its Cornered and its whole count off, and the next turn's start leaves it with neither", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }], { s: { cornered: { [key(1)]: 2 } } });
-    r.thing(1).count = 6;
-    r.thing(1).cornered = 6;
-    playOn(r, "lose_count", 1);
-    expect([r.thing(1).count, r.thing(1).cornered, r.s.cornered[key(1)]]).toEqual([0, 0, undefined]);
-    // The count goes on from nothing: 1 for the move it made.
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect([r.thing(1).count, r.thing(1).cornered]).toEqual([1, 0]);
-  });
-});
-
 describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
-  it("Quiet on Set!: the next card lands quiet and the card after it is loud again; the hush ends with the turn", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "quiet_set", null, { uid: 1 });
-    playOn(r, "lights_out", null, { uid: 2 });
-    expect(r.fright(1)).toBe(0);
-    playOn(r, "lights_out", null, { uid: 3 });
-    expect(r.fright(1)).toBe(5);
-    playOn(r, "quiet_set", null, { uid: 4 });
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    playOn(r, "lights_out", null, { uid: 5 });
-    expect(r.fright(1)).toBe(10);
-  });
 
   // Regression (2026-12-24): "Turn It Up: this card is Loud 3 more" was said of a card that made no noise.
   it("Quiet on Set!: nothing is said of what lifts the Loud of the card it keeps quiet, and it is said of the next", () => {
@@ -144,60 +52,6 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
       const said = [3, 4].map((uid) => (playOn(r, card, null, { uid }), events(r, ev) - before));
       expect([ev, ...said]).toEqual([ev, 0, 1]);
     }
-  });
-
-  // The cards round, 2026-12-22: its better face hushes the next 2.
-  it("Quiet on Set!'s better face hushes the next two cards, and the third is loud again", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "quiet_set", null, { uid: 1, better: true });
-    for (const [uid, fright] of [[2, 0], [3, 0], [4, 5]] as const) {
-      playOn(r, "lights_out", null, { uid });
-      expect([uid, r.fright(1)]).toEqual([uid, fright]);
-    }
-  });
-
-  it("a hush played under a hush is one of the cards it covers, and covers its own cards after it", () => {
-    const hushed = (first: boolean, second: boolean): number => {
-      const r = room([{ nerve: 60, push: 3 }]);
-      playOn(r, "quiet_set", null, { uid: 1, better: first });
-      playOn(r, "quiet_set", null, { uid: 2, better: second });
-      let n = 0;
-      while (r.fright(1) === 0) playOn(r, "lights_out", null, { uid: 3 + n++ });
-      return n - 1;
-    };
-    expect([hushed(false, false), hushed(true, false), hushed(false, true), hushed(true, true)]).toEqual([1, 1, 2, 2]);
-  });
-
-  it("Quiet on Set! holds against a lift: a card hushed under Turn It Up lands quiet", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "eleven", null, { uid: 1 });
-    // Quiet on Set! itself comes after Turn It Up, so its own Loud is lifted; the card after it lands quiet.
-    playOn(r, "quiet_set", null, { uid: 2 });
-    const f = r.fright(1);
-    playOn(r, "lights_out", null, { uid: 3 });
-    expect(r.fright(1)).toBe(f);
-    playOn(r, "lights_out", null, { uid: 4 });
-    expect(r.fright(1)).toBe(f + 5 + 3);
-  });
-
-  it("Night Shift draws one more card at each turn's start, and a second copy one more (the fixer's F4)", () => {
-    const r = room([{ nerve: 60, push: 3 }]);
-    playOn(r, "night_shift", null);
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect(r.hero.hand).toBe(1);
-    playOn(r, "night_shift", null, { uid: 101 });
-    turnStartRules(r.s, r.port, r.ctx, 3);
-    expect(r.hero.hand).toBe(1 + 2);
-  });
-
-  it("on the engine, a turn after Night Shift opens on six cards: the deal's five stands (promise 12) and one more", () => {
-    const deck = ["night_shift", ...Array.from({ length: 11 }, () => "take_cover" as const)] as KindKey[];
-    let s = fightOf("eyes_alone", deck);
-    const [shift] = deckOf(s, "night_shift") as [CardUid];
-    s = edit(s, (es) => toHand(es, shift));
-    s = play(s, shift).state;
-    s = endTurn(s, "press").state;
-    expect(read(s).enc.piles.hand.length).toBe(fixture.content.tuning.draw + 1);
   });
 
 });

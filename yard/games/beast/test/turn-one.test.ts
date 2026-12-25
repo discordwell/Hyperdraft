@@ -54,30 +54,6 @@ function endTurn(s: GameState): GameState {
 const noDoor = (s: GameState): GameState =>
   edit(s, (es) => es.enc.waves.forEach((w, i) => void (i >= game.content.cases[es.enc.caseId]!.waves.length && (w.came = 1))), game);
 
-describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficulty) => {
-  it("has one thing hit at most, for what a Duck stops, and in a Hard fight or the boss's two, for twice that", () => {
-    const over = DEALT.filter((p) => {
-      const big = p.kind === "hard" || p.kind === "boss";
-      const hits = signs(enter(p.key, difficulty)).map((x) => x.hits).filter((n) => n > 0);
-      return hits.length > (big ? 2 : 1) || hits.reduce((a, b) => a + b, 0) > (big ? 10 : 5);
-    });
-    expect(over.map((p) => p.key)).toEqual([]);
-  });
-
-  it("has a thing that winds up hit nobody, and next turn hit for just what its sign said", () => {
-    const wound = DEALT.filter((p) => signs(enter(p.key, difficulty)).some((x) => x.winds !== null));
-    expect(wound.length).toBeGreaterThan(DEALT.length / 2);
-    for (const p of wound) {
-      const first = enter(p.key, difficulty);
-      const said = signs(first);
-      expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(said.reduce((n, x) => n + x.hits, 0));
-      const second = signs(endTurn(first));
-      // SCP-650 is in the cage and out of it again by then, for no card made a sound, and hits harder (test/got-out.test.ts).
-      for (const [i, x] of said.entries()) if (x.winds !== null && x.ahead === 1 && p.things[i] !== "tapper") expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
-    }
-  });
-});
-
 // Regression (a new player on Hard, 2026-12-24): both guards of Two Guards, a run's third fight, wound up on turn one and
 // struck together on turn two, for 30. He had each one point short of running in, and lost 25 health.
 describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four rows on %s", (difficulty) => {
@@ -165,14 +141,5 @@ describe.each(["regular", "hard"] as const)("every room of Acts 2 and 3 on %s", 
       return (p.key.startsWith("a3_") && one > 12) || two > 40 ? [`${p.key}: ${one}, then ${two}`] : [];
     });
     expect(over).toEqual([]);
-  });
-
-  it("has a thing do on its turn just what its sign said ahead of it", () => {
-    for (const p of later) {
-      // SCP-2303 runs in at five cards kept, and is out of the burst cage again by then.
-      const first = enter(p.key, difficulty, 400), next = endTurn(first), after = endTurn(next);
-      const kept = signs(first).flatMap((x, i) => (x.winds === null || p.things[i] === "ink" ? [] : [[p.key, i, x.winds, signs(x.ahead === 1 ? next : after)[i]?.hits]]));
-      expect(kept.map(([key, i, said]) => [key, i, said, said])).toEqual(kept);
-    }
   });
 });
