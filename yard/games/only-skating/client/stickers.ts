@@ -203,8 +203,8 @@ ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
 /* One of her hand she cannot play now goes dark as a whole, looked at or not (the owner's sheet, 2026-12-24: these two numbers). Its place says so (\`cannot\`): one with no cost has no wheel to say it. Regression (2026-12-24): Pebble was the brightest card of a spent hand. */
 [data-cannot] ${CARD}:is([data-card-zone="hand"], [data-card-zone="peek"]) { filter: saturate(0.45) brightness(0.6); }
-/* One she can't play this turn whatever she pays has its picture out besides. */
-[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.75); }
+/* One she can't play this turn whatever she pays has its picture out besides, and so has one of a kind that counts for nothing here. */
+:is([data-roped], [data-kind-out]) ${CARD} .card-window { filter: grayscale(1) brightness(0.75); }
 [data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }

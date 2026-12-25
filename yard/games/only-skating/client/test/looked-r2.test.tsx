@@ -93,7 +93,7 @@ const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER
 /** The tail as a fight's page stands it there, as she reads it. */
 function rideOn(s: GameState, of: Partial<Parameters<typeof RideOn>[0]> = {}): string {
   const turn = turnOf(s), block = encounterOf(engine.observe(s))?.block ?? 0, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
+  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
 }
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const mech = (by: string, name: string, n = 1): GameEvent => ev({ e: "mech", by, ev: name, n });
@@ -295,13 +295,14 @@ describe("the pages between fights", () => {
 // ---- the replay -----------------------------------------------------------------------------------------------------------
 
 describe("the replay of their turn", () => {
-  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn.
-  it("keeps a Bailiff's coming said through their turn, to her own", () => {
+  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn, and while her cards come.
+  it("keeps a Bailiff's coming said through their turn, until she can act", () => {
     const came = at(mech(DEBT, DEBT_EV.bailiff), [{ beat: "hold" }]);
     const said = saidAt(came, null);
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
-    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
+    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBe(said);
+    expect(slice.onSettle!(engine.observe(troopers()), { ...slice.init(), said }).said).toBeNull();
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.
