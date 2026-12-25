@@ -15,8 +15,8 @@ A run played by mouse says nothing about how hard a game is. Do not count it, an
 
 ## The interface
 
-One command line for each game: `new`, `show`, `act`, `summary`, and the tools below. It gives a player
-everything the page gives, and nothing else.
+One command line for each game: `new`, `show`, `act`, `wiki`, `summary`, and the tools below; as text, or as
+data with `--json` ([DATA.md](DATA.md)). It gives a player everything the page gives, and nothing else.
 
 - **All that the page shows,** and all it says when one points at a thing: every number foretold, each foe's
   rules and its next moves, what each card would do now, what lies ahead on the map.

@@ -6248,3 +6248,34 @@ the private copy of his words and in no file of this repository.)
   opens. Krampus is measured anew with it.
 - No text speaks of a developer's light or window. A developer has got a present or has not.
 - About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
+
+### 5.182 Santa Claude: Opus whole, the hand in one's own order, a place for the card one keeps (2026-12-25)
+
+> opus at half strength? IDK; you already don't get double powers from Opus. He's powerful in the right situation. Fable is solid in theory; I tend not to use him because I don't want to manage card hoarding. It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the fable card to.
+
+> It's a gameplay trailer so we should see a few big moments :)
+
+> Yes! Put it up with the other Hyperdraft games and give me a direct link.
+
+- Opus' second time is whole again.
+- **All games:** the cards of a hand can be put in another order by dragging one along the hand. The order stays.
+- **All games:** what lets one keep a card has a place beside the hand, and the card is dragged there, at any moment of
+  the turn. END TURN then asks nothing.
+- Santa Claude is on the public site.
+- A trailer of a game shows a few big moments from the hand to the blow, not only quick cuts.
+
+### 5.183 Santa Claude: the map shows what each present gives (2026-12-25)
+
+> also on the map there should be a toggle to show which presents do what, help me plan out my route
+
+- A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
+  switched off.
+- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.

@@ -252,6 +252,9 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   const control = page.locator(s).nth(nth);
   await control.scrollIntoViewIfNeeded();
   if (by.kind === "touch") await lain(page, s, nth);
+  // Its point is told from its corner, so it is measured at the size it is pressed at. Regression (2026-12-25): a chart that still
+  // grew as its page came in was measured too large, and the press waited two minutes beside the stop it was meant for.
+  else await control.elementHandle({ timeout: STANDS_MS }).then((el) => el?.waitForElementState("stable", { timeout: STANDS_MS })).catch(() => undefined);
   const p = await pointOn(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
   await free(page, p);
