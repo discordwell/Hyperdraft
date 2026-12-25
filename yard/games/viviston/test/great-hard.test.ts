@@ -1,6 +1,8 @@
 // The great ships of act 2 as they are on Hard (asked for so, 2026-12-24), played.
 
 import { describe, expect, it } from "vitest";
+import { rules } from "../client/fight/rules.ts";
+import type { Fight, Foe } from "../client/fight/seam.ts";
 import { lastOfRow, PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ask, board, type Board, end, events, press } from "./board.ts";
@@ -90,6 +92,12 @@ describe("the Glasshouse", () => {
   it("lets no glass fall on Regular, nor with the last row", () => {
     expect(glass(throws(at(PANES, false), 3))).toEqual([]);
     expect(throws(at(1), 1).over ?? end(throws(at(1), 1)).over).toBe("won");
+  });
+  it("says on the last pane of a row what comes when it breaks, and on Regular says nothing", () => {
+    const sign = (panes: number, hard = true) => { const s = at(panes, hard); return rules.glass(s as unknown as Fight, ship(s, "glasshouse") as unknown as Foe); };
+    expect(Array.from({ length: PANES }, (_, i) => PANES - i).filter((left) => sign(left) !== null)).toEqual([7, 4]);
+    expect(sign(7)).toMatchObject({ icon: "edge", n: glass(throws(at(7), 1))[0]!.n, dots: 1 });
+    expect(sign(7, false)).toBeNull();
   });
   it("knows the pane that brings the glass", () => {
     expect(Array.from({ length: PANES }, (_, i) => PANES - i).filter((left) => lastOfRow(left * PANE))).toEqual([7, 4]);
