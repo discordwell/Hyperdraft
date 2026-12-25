@@ -7,7 +7,7 @@ import type { KeptWreck } from "../rules/types.ts";
 import type { FightBook, Known } from "./engine.ts";
 import { can, Fight, forecast, guess, heldBy, keys, kindIn, know, racksIn, seats, start, step } from "./engine.ts";
 import { value } from "./players.ts";
-import { fullHull, type State, type Thing } from "./types.ts";
+import { hullHere, type State, type Thing } from "./types.ts";
 import { named, without } from "./without.ts";
 import { actText, tell, type Told } from "./words.ts";
 
@@ -87,7 +87,7 @@ export function door(book: FightBook): Door {
     forecast: (s) => forecast(k, s).state,
     won: (s) => s.over === null && (s.comes ?? []).length === 0 && s.foes.every((f) => k.foes.get(f.kind)?.meek === true) && forecast(k, s).state.over === "won",
     over: (s) => s.over,
-    health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + fullHull(kindIn(k, s, x.kind, x.blood)!, s.hulls ?? 1) + (x.blood ?? 0), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
+    health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + hullHere(kindIn(k, s, x.kind, x.blood)!, s, x.blood), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
     value: (s) => value(k, s),
     guess: (s, seed) => guess(k, s, seed),
     see: (s) => ({ ...s, dice: 0, deck: s.deck.slice().sort((a, b) => (a.id < b.id ? -1 : 1)) }),

@@ -5,7 +5,7 @@ import { fill } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
 import type { Kind, Known } from "./engine.ts";
 import { bruise, due, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
-import { fullHull, repays } from "./types.ts";
+import { hullHere, repays } from "./types.ts";
 import type { Act, Card, Coming, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
 export { fill };
@@ -179,7 +179,7 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 
 /** A ship that is still to come as it will be, and what it plans for its first turn where the dice show `n`. */
 function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; readonly acts: (n: number) => Act[] } {
-  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in;
+  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, hullHere(kind, s, x.blood)), turn = s.turn + x.in;
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
 /** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */

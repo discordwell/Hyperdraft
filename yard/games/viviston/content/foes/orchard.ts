@@ -45,8 +45,9 @@ export const orchard = foe({
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Caught or not, it burns you for {burns} a turn and {burns} more for each fruit on it, and gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
   plan: strikes,
   // To hold it was the answer to all of it: who knows the game held it from the second turn on, and its fruit was a gift (counted, asked for so, 2026-12-24).
+  // Its blows come though it is held, so they are small ones on two bays: the fruit asks for the hands that would close the wounds (counted, asked for so, 2026-12-25).
   hard: {
-    n: { each: 5 },
+    n: { each: 5, small: 4.5, bays: 2 },
     text: "Caught or not, it strikes, and it burns you for {burns} a turn and {each} more for each fruit on it. It gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
     plan: (f, turn, roll, n) => strikes(f, turn, roll, n).map((x) => ({ ...x, always: true })),
   },

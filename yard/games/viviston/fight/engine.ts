@@ -7,7 +7,7 @@
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { fullHull, GUARDED, leastHull, onHard } from "./types.ts";
+import { GUARDED, hullHere, leastHull, onHard } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -887,7 +887,7 @@ export class Fight implements C {
     if (s.foes.length + comes.length >= (behind ? RULES.row : RULES.foes)) return undefined;
     let slot = kept === undefined || behind ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
-    const f = newFoe(`f${s.next++}`, kind, k, slot, fullHull(k, s.hulls ?? 1) + (blood ?? 0));
+    const f = newFoe(`f${s.next++}`, kind, k, slot, hullHere(k, s, blood));
     if (blood !== undefined) f.memo = harder === 0 ? { blood } : { blood, harder };
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
@@ -2735,7 +2735,8 @@ export class Fight implements C {
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
     const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
-    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) + Number(f.memo["harder"] ?? 0) : 0) - f.weak) };
+    const adds = first ? Number(f.memo["harder"] ?? 0) : 0;
+    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) + adds - f.weak), ...(adds > 0 ? { adds } : {}) };
   }
 
   // -------------------------------------------------------------------------

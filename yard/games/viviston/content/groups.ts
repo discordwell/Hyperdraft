@@ -67,17 +67,18 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard there are three, and one that breaks alone comes back: two have to break in one turn (asked for so, 2026-12-24).
   ringBothEnds: onHard(soft(2, "boom", "boom"), ["boom", "boom", "boom"], [2, 3]),
   // Two take turns and the one with no gun doubles whoever's turn it is.
-  // On Hard nobody can hold two of those who strike twice, and a third comes on turn 2: hold the one that says so (asked for so, 2026-12-24).
-  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "picket"], [3, 2]),
+  // On Hard one that strikes twice and can't be held is there at once, and another comes on turn 2: hold the one that says so (asked for so, 2026-12-24). Both at once were eight
+  // blows before a hand was on anybody (counted, asked for so, 2026-12-25).
+  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "picket"], [2, 2], [3, 3]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
-  // On Hard there are two of those (asked for so, 2026-12-24).
-  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"]),
+  // On Hard there are two of those (asked for so, 2026-12-24), the second from turn 3 on (counted, asked for so, 2026-12-25).
+  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"], [2, 3]),
   // It takes the strong hand that would have shifted it out of the small one's way.
-  // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24).
-  ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 2]),
+  // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24). The last comes on turn 3 (counted, asked for so, 2026-12-25).
+  ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 3]),
   // It takes every hand to catch the one, and the strongest of them is what the other cuts.
-  // On Hard the one that can't be reached until the largest is caught, and on turn 2 one that can't be caught (asked for so, 2026-12-24).
-  ringLidAndScissors: onHard(fight(2, "kettle", "cutter"), ["kettle", "cutter", "tagalong", "greaser"], [3, 2]),
+  // On Hard the one that can't be reached until the largest is caught, and on turn 3 one that can't be caught (asked for so, 2026-12-24; a turn later since 2026-12-25).
+  ringLidAndScissors: onHard(fight(2, "kettle", "cutter"), ["kettle", "cutter", "tagalong", "greaser"], [3, 3]),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
   // One large blow breaks the one, and the hand that is large enough for it is what the other cuts (asked for so, 2026-12-24).

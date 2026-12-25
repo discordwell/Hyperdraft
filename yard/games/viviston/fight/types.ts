@@ -104,7 +104,7 @@ export type Thing = {
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true };
+export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true; /** So much of `n` is what the ship that let it out adds (`harder`), and so much of that is off again for as long as that one is caught (Appeal on Hard). */ readonly adds?: number; readonly eased?: number };
 
 export type Foe = {
   readonly id: string;
@@ -161,7 +161,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; /** The containers that were thrown at a ship, each as it was before that, and at which: if the last ship breaks in this turn, they come back to her (asked for so, 2026-12-24). */ flew?: readonly { readonly was: Thing; readonly at: string; /** The hands that threw it. */ readonly by: readonly string[] }[]; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
-/** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
+/** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull, but not on Hard (`hullHere`). `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
 export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
 
 export type State = {
@@ -653,10 +653,12 @@ export type FoeOf<N> = {
   readonly fruits?: Readonly<Record<string, { readonly name: string; readonly text: string; when(x: SeenThing, n: N): string }>>;
 };
 export type FoeKind = FoeOf<any>;
-/** The hull a ship begins with where every hull is multiplied by `share`. */
-/** So much of the blood that a ship once took is hers again when it breaks. Its hull is larger by all of it. */
+/** So much of the blood that a ship once took is hers again when it breaks. */
 export const repays = (blood: number): number => Math.ceil(blood / 2);
+/** The hull a ship begins with where every hull is multiplied by `share`. */
 export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
+/** The hull it begins with in this fight. One that comes back for the blood it took has all of that on top, but on Hard none of it: whoever had bled most in a run met the longest last fight (asked for so, 2026-12-25). */
+export const hullHere = (k: Pick<FoeKind, "hull" | "tally">, s: Pick<State, "hard" | "hulls">, blood: unknown): number => fullHull(k, s.hulls ?? 1) + (s.hard === true ? 0 : Number(blood ?? 0));
 /** A ship as it is on Hard. Its words can say `{pieces}`. */
 export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...k, ...k.hard, n: { ...k.n, ...k.hard.n, ...(k.hard.pieces === undefined ? {} : { pieces: k.hard.pieces }) } });
 /** The hull it has left once each of its pieces is gone, the first to go first; the last is 0. */

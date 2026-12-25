@@ -108,8 +108,9 @@ const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: numb
   text,
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit + n.more * Number(f.memo["broke"] ?? 0) }],
   on: { hurts: (c, f, _n, x) => (behind(c, f) ? 0 : x), anyBroke: (c, f, _n, what) => { if (inRow(f, what)) c.memo(f, "broke", Number(f.memo["broke"] ?? 0) + 1); } },
-  // One of them breaks in a turn, and no more (asked for so, 2026-12-24).
+  // One of them breaks in a turn, and no more (asked for so, 2026-12-24). None of the smaller ones strikes harder there than a small blow (asked for so, 2026-12-25).
   hard: {
+    n: { hit: act === 0 ? Math.min(hit, 4.5) : hit },
     text: hardText,
     on: {
       hurts: (c, f, _n, x) => (behind(c, f) || f.memo["gone"] === c.s.turn ? 0 : x),

@@ -36,7 +36,8 @@ export const glasshouse = foe({
   n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2, row: ROW, fall: 0 },
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn, caught or not. Every turn it throws one more planter, up to {most:word}: grab them, and throw them back.", lobs: "Planter",
   hard: {
-    pieces: PANES / ROW, n: { fall: 10.5 },
+    // Whoever met it for the first time was ended by the glass on top of the blades: it asks the same of her, and each of them takes less (asked for so, 2026-12-25).
+    pieces: PANES / ROW, pull: 15, n: { fall: 7, cut: 4.5 },
     text: "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn. No more than a row of {row:word} breaks in a turn. The turn after, its glass falls on every bay, caught or not, and then it starts again with one planter. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
   },
   plan: (f, turn, roll, n): readonly Act[] => {
