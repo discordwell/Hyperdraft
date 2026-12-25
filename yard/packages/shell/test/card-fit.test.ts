@@ -84,6 +84,14 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
   });
 });
 
+// Regression (Only Skating's wiki, photographed 2026-12-25): Ollie, which says nothing but its number, stood there with no
+// picture. Its game gives the picture all that the words leave, 5 px under it, and the fit wanted 12 px of blank round them.
+it("a card with no words keeps its picture where the words come first", () => {
+  const pic = { style: { height: "100px", marginBottom: "6px" } };
+  const text = { style: { fontSize: "", lineHeight: "" }, firstElementChild: { offsetHeight: 0 }, scrollHeight: 5, clientHeight: 5, scrollWidth: 10, clientWidth: 10, offsetHeight: 5, ownerDocument: { createRange: () => ({}) } };
+  expect(fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => [100, 75, 50, 43, 25, 0][step]!, undefined, 15, [], true, 12).art).toBe(0);
+});
+
 // The owner reads his hand without hovering it (2026-12-22): a hand drawn large asks for its words at 14 px or more, and the
 // fit gave the picture its whole height first, so a long face stepped down to 11 px under a picture nobody reads.
 describe("the least size a face's words are kept at", () => {
