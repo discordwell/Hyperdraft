@@ -1,14 +1,14 @@
 {
- "commit": "373317d6d2740e5bfe01fd27fe586a75bc5d5593",
+ "commit": "4656adc8047c10bfed5c6b4a1a558d236efa7002",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T14:20:47Z",
+ "moved": "2026-12-25T14:45:32Z",
  "news": {
-  "said": "Dining Car pays under Drag too",
-  "at": "2026-12-25T14:20:47Z"
+  "said": "Buffalo Gun keeps its own turn",
+  "at": "2026-12-25T14:45:32Z"
  }
 }
