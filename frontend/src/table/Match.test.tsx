@@ -933,6 +933,14 @@ describe('a match in the page', () => {
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
+    // 2026-12-25: at a desk the whole page was gone as soon as a card that Sangan offers was read: Yu-Gi-Oh! says `data-beside` of its tray, with nothing in it.
+    it('is read where a game says "beside" and not beside what', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, about: () => ({ text: 'Burns.' }), Board: () => <div data-beside=""><Small /></div> });
+      await sit();
+      over(screen.getByLabelText('Imp'), 540, 160);
+      await waitFor(() => expect(read()).toHaveTextContent('Burns.'));
+    });
+
     it('comes up itself out of the hand, only once, and what is printed on it is not said again', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt');

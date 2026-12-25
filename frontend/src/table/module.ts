@@ -165,6 +165,9 @@ export interface GameModule<B extends Board = Board> {
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
    * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
   DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
+  /** The words over the decks, a name and what one does with it, are those of the deck a mouse rests on or a finger holds, for as long as it does. For a
+   * door where they have a place of their own, so that nothing moves away under the pointer (SCP, whose rooms are too small for a name). */
+  tellsPointed?: true;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
