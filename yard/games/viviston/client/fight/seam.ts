@@ -57,7 +57,7 @@ export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.o
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
-export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; readonly says: string };
+export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */

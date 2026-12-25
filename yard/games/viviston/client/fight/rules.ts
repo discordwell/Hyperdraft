@@ -366,7 +366,7 @@ export const rules: Rules = {
   },
   returns(f, id) {
     const it = (f.comes ?? []).find((q) => q.again === id);
-    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
+    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
   },
   gets: getsIn,
   blunt(f, foe, a) {
