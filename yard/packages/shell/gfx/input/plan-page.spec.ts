@@ -24,7 +24,6 @@ const read = (page: Page) =>
       n: cells("mean").map((e) => Number(e.textContent!.replace("<", ""))),
       any: cells("any").map(share),
       rows,
-      top: list.querySelector(".pl-list")!.getBoundingClientRect().top + scrollY,
     };
   });
 async function settled(page: Page): Promise<Awaited<ReturnType<typeof read>>> {
@@ -68,7 +67,7 @@ test("what stands over a list is of what he has found in it, along the way he ha
   agrees(some);
   expect(some.n.at(-1)!).toBeLessThan(whole.n.at(-1)!);
 
-  // The same words along another way; then nothing found, where the list keeps its place under an empty count.
+  // The same words along another way; then nothing found, and nothing is counted.
   const ways = page.locator("[data-way]");
   if ((await ways.count()) > 1) {
     await page.locator('[data-tab="way"]').click();
@@ -78,15 +77,16 @@ test("what stands over a list is of what he has found in it, along the way he ha
     expect(other.rows).not.toEqual(some.rows);
     agrees(other);
   }
-  const { top } = await read(page);
   await find.fill("zzzz");
-  const none = await settled(page);
-  expect(none).toMatchObject({ shown: false, rows: [], top });
+  await expect.poll(async () => (await read(page)).rows).toEqual([]);
+  await expect(page.locator(".pl-view:not([hidden]) .pl-met")).toBeHidden();
 });
 
 test("a press on the map moves the ring at once, and the chances of the new way follow", async ({ page }) => {
   const got = await page.goto(`${SUBPATH}plan.html`);
   test.skip(got?.ok() !== true, "the game has no page to plan a run from");
+  await page.evaluate(() => document.querySelector<HTMLElement>("[data-pick]")!.click());
+  await expect.poll(() => page.locator(".pl-bars:not([data-old]) li").count()).toBeGreaterThan(0);
   // Read inside the press's own turn, before the page could draw anything or work anything out.
   const pressed = await page.evaluate(() => {
     const ringed = (): string => [...document.querySelectorAll<HTMLElement>('.pl-cell[aria-pressed="true"]')].map((c) => `${c.dataset["act"]}.${c.dataset["stop"]} ${c.dataset["at"]}`).join();

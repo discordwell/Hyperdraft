@@ -7,9 +7,10 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
-import { HERO } from "../../../harness/scaffold/client/table.tsx";
+import { END_COLUMN, HAND_LAY, HERO, layoutOf } from "../../../harness/scaffold/client/table.tsx";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import type { GameClient } from "../src/game.ts";
+import { layHand } from "../src/ui/hand/lay.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { boxAt, render, tagsWith } from "./helpers.ts";
 
@@ -39,6 +40,12 @@ it("compiles as it is copied into a game's folder", { timeout: 180_000 }, () => 
   cpSync(join(YARD, "harness/scaffold/client"), join(game, "client"), { recursive: true });
   const r = spawnSync(join(YARD, "node_modules/.bin/tsc"), ["-p", join(game, "client")], { encoding: "utf8" });
   expect([`${r.stdout}${r.stderr}`, r.status]).toEqual(["", 0]);
+});
+
+// Bug (2026-12-08): at 1024 by 768 the hand's fifth card lay under UNDO.
+it.each([1024, 1280, 1440])("the hand is clear of the column of UNDO and END TURN on a page %i wide", (w) => {
+  const { hand } = layoutOf({ size: { w, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, [1]);
+  for (const n of [3, 5, 8, 10]) for (const card of layHand(n, hand.w, HAND_LAY)) expect(hand.x + card.x + card.w, `${n} cards`).toBeLessThanOrEqual(w - END_COLUMN);
 });
 
 it("plays a fight to its reward and on, with the engine's numbers on every page and every foe in sight", () => {
