@@ -193,10 +193,11 @@ describe("a notch of the lever", () => {
     expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("A highball costs 1 energy: you have 0.");
   });
 
-  // Regression (a player's look, 2026-12-22): "Your whole train is alight already. Sets your whole train alight."
+  // Regression (a player's look, 2026-12-22): "Your whole train is alight already. Sets your whole train alight." And with too
+  // little energy for it (a stranger's look, 2026-12-25): "Wide open costs 3 energy: you have 2", for a pull that no energy makes.
   it("says of a train alight already only that it is", () => {
     const s = press(slag(), endsOf(legalOf(slag())).wide!);
-    expect(notchOf(drawn(withEnergy(s, 6)), "wide").attrs["data-tip-line"]).toBe("Your whole train is alight already.");
+    for (const energy of [0, 6]) expect(notchOf(drawn(withEnergy(s, energy)), "wide").attrs["data-tip-line"], `${energy} energy`).toBe("Your whole train is alight already.");
   });
 
   // Regression (the shell's press rule, app/App.tsx `mouseGoesOn`): a second press where the first was made only hurries the
