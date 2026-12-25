@@ -9,8 +9,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { facts } from "../facts.tsx";
 import client from "../index.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { script } from "./scripted.ts";
 
 export type Form = "desk" | "phone";
@@ -63,6 +64,15 @@ export function readOf(markup: string): { readonly els: readonly El[]; readonly 
 }
 /** What stands on the page for a value (`data-value-of`). */
 export const valuesOf = (page: string, field: string): string[] => [...page.matchAll(/data-value-of="([^"]*)"[^>]*>([^<]*)</g)].flatMap((m) => (m[1] === html(field) ? [m[2]!] : []));
+
+/** Each number on the page that is not the fight's or the run's own (facts.tsx `truth`). How often a thing fires is counted there by its block and drawn by its card. */
+export function wrongOn(page: string, o: DelveObs): string[] {
+  const is = facts.truth(o);
+  return [...page.matchAll(/data-value-of="([^"]*)"[^>]*>([^<]*)</g)].flatMap(([, field, text]) => {
+    const n = field!.startsWith("fire-times:") ? undefined : is[field!.replaceAll("&quot;", '"').replaceAll("&amp;", "&")], says = /\d+/.exec(text!)?.[0];
+    return n === undefined || says === undefined || Number(says) === n ? [] : [`${field} says ${says}, is ${n}`];
+  });
+}
 
 /** The frames of the scripted run that hold a state, and one of them by its name. */
 export const frames = (): readonly { readonly id: string; readonly s: DelveState }[] => script(null).frames.flatMap((f) => (f.save === null ? [] : [{ id: f.id, s: f.save as DelveState }]));

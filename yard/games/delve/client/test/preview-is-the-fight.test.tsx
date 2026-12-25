@@ -15,7 +15,7 @@ import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf, rowOf } from "../../mechanics/course/row.ts";
-import type { CourseCardData } from "../../mechanics/types.ts";
+import type { CourseCardData, CourseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -26,10 +26,10 @@ import { dealsInCards, foundNow } from "../found.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import type { DelveObs, DelveState, Laid, Model } from "../shape.tsx";
 import { HERO, KEY, VALUE, cracksTake, foeFigure } from "../shape.tsx";
-import { waitingOf } from "../table.tsx";
+import { laidWalls, waitingOf } from "../table.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { rowOf as laidWhole, obsOf, played } from "./deep-run.ts";
-import { FORMS, draw, html, valuesOf } from "./drawn.tsx";
+import { FORMS, draw, html, pageOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
 import { wrongHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -40,6 +40,9 @@ const CASES = [1, 2, 3].flatMap((act) => Object.values(game.content.cases).filte
 
 const fight = (caseId: string, deck: readonly { readonly k: KindKey; readonly tier: number }[], relics: readonly string[], seed: number): GameState =>
   encounterState(game, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: deck.map((c) => ({ card: kindId(c.k), upgraded: c.tier > 1, tier: c.tier })), relics: relics as RelicId[], flags: [], hp: 90 }, seed);
+
+/** The course as a state holds it, or null with no fight on. */
+const courseIn = (s: GameState): CourseState | null => (s.screen.screen !== "encounter" || s.screen.enc.outcome !== null ? null : (s.screen.enc.mech![COURSE] as unknown as CourseState));
 
 /** The page before Work with this row laid, and the turn the step makes of it: her Work's events and what comes after them. */
 type Told = { readonly where: string; readonly s: GameState; readonly row: readonly Laid[]; readonly o: DelveObs; readonly turn: NonNullable<DelveObs["turn"]>; readonly work: readonly GameEvent[]; readonly then: readonly GameEvent[]; readonly end: GameState };
@@ -61,28 +64,30 @@ function* walk(where: string, s0: GameState, { turns, none = false }: { readonly
   }
 }
 
-/** The hits on foes, the ore dug and the Guard given in a Work, by the card that was at work; the Gas Toad's own gas and a Hall Miner who falls onto The King are no card's. */
-function doneBy(work: readonly GameEvent[]): { readonly hits: readonly number[]; readonly guard: ReadonlyMap<number, number> } {
-  const hits: number[] = [], guard = new Map<number, number>();
+/** The hits on foes, and the ore dug and the Guard given in a Work by the card that was at work; the Gas Toad's own gas and a Hall Miner who falls onto The King are no card's. */
+function doneBy(work: readonly GameEvent[]): { readonly hits: readonly number[]; readonly guard: ReadonlyMap<number, number>; readonly dug: ReadonlyMap<number, number> } {
+  const hits: number[] = [], guard = new Map<number, number>(), dug = new Map<number, number>();
   let card = -1, gas = false;
   for (const e of work) {
     if (e.e === "mech" && e.by === COURSE && e.ev === "sign" && ["sparks", "topples"].includes((e.about?.own as { readonly kind?: string } | undefined)?.kind ?? "")) gas = true;
     // A card right of a Hunker Down gives Guard in place of going.
     else if (e.e === "mech" && e.by === COURSE && ["fired", "hunkered"].includes(e.ev)) card = (e.about?.card as number | undefined) ?? -1;
+    else if (e.e === "mech" && e.by === COURSE && ["dug", "quiet"].includes(e.ev) && e.about?.card === card) dug.set(card, (dug.get(card) ?? 0) + e.n);
     else if (e.e === "hit" && e.target.unit === "enemy") {
       if (!gas) hits.push(e.amount);
       gas = false;
     } else if (e.e === "block" && e.unit.unit === "player" && e.delta > 0) guard.set(card, (guard.get(card) ?? 0) + e.delta);
   }
-  return { hits, guard };
+  return { hits, guard, dug };
 }
 
 describe("each laid card's face", () => {
-  it("over the whole pool, every keepsake and every status that changes a hit, says the hits and the Guard the Work then gives", () => {
-    const wrong: string[] = [], held = new Set<string>(), statuses = new Set<string>(), reach = { rows: 0, guards: 0, again: 0, twice: 0, walls: 0 };
+  // 2026-12-09, LN457: and the ore: the face and the seam said a dig the Work did not make.
+  it("over the whole pool, every keepsake and every status that changes a hit, says the hits, the Guard and the ore the Work then gives", () => {
+    const wrong: string[] = [], held = new Set<string>(), statuses = new Set<string>(), reach = { rows: 0, guards: 0, digs: 0, again: 0, twice: 0, walls: 0 };
     const read = (x: Told, relics: readonly string[]): void => {
       reach.rows++;
-      const { hits, guard } = doneBy(x.work), said = Object.values(x.turn.dealt).flat();
+      const { hits, guard, dug } = doneBy(x.work), said = Object.values(x.turn.dealt).flat();
       const sum = (ns: readonly number[]): number => ns.reduce((a, n) => a + n, 0);
       if (sum(said.map((d) => d.amount)) !== sum(hits)) wrong.push(`${x.where}: says ${said.map((d) => d.amount)}, deals ${hits}`);
       // One given to the thing it lies on (the Anvil) is worked by nobody, and is its picture alone.
@@ -97,6 +102,9 @@ describe("each laid card's face", () => {
           reach.guards++;
           if (Number(says) !== (guard.get(l.uid) ?? 0)) wrong.push(`${x.where}: ${name} says Guard ${says}, gives ${guard.get(l.uid) ?? 0}`);
         }
+        // What digs the seam from its own block says its own number, and takes what is left there.
+        const digs = /^Dig (\d+)$/.exec(f.face.first ?? "")?.[1], took = dug.get(l.uid) ?? 0, out = data.ops.some((op) => op.op === "digSeam") && sum([...dug.values()]) >= x.turn.course.seam.ore;
+        if (digs !== undefined && f.face.stopped !== true && ++reach.digs && (out ? Number(digs) < took : Number(digs) !== took)) wrong.push(`${x.where}: ${name} says Dig ${digs}, digs ${took}`);
         // Regression (2026-12-22): under a Fold a wall hit for 5 and its words never said that it hits.
         if (data.wall !== undefined && dealt.length > 0 && ++reach.walls && !/it hits for/.test(laidWords(x.o, l.uid, f.said).line)) wrong.push(`${x.where}: ${name} hits and its words do not say so`);
       }
@@ -161,6 +169,10 @@ describe("each laid card's face", () => {
       if (!says) silent.push(x.where);
     }
     expect(silent).toEqual([]);
+    // 2026-12-09, 12-20: a Pick right of the blow that ends the fight showed no mark, and its face still said that it digs.
+    const over = foeFight([{ key: "wolf", hp: 1 }], ["mattock", "pick"]), x = told("the last blow", over.s, observe(game, over.s), over.payload), last = over.uids[1] as unknown as number;
+    expect(x.work.some((e) => e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === last)).toBe(false);
+    for (const form of FORMS) expect(draw({ inner: over.s, row: x.row }, form).split(`data-marks-at="${x.row[1]!.at}"`)[1] ?? "", form).toMatch(/^[^>]*>(?:(?!data-marks-at=)[\s\S])*?Never activates/);
     // A level more of nothing is no gain: held behind a Staircase, a card that hits says what it comes to there, and one for walls nothing.
     const gains = (["hammer", "staggered"] as const).map((k) => {
       const f = foeFight([{ key: "wolf" }], ["grain", "brace", k]), at: DelveState = { inner: f.s, row: rowOf(f.payload)!.slice(0, 2) };
@@ -196,8 +208,9 @@ describe("each laid card's face", () => {
 describe("in every fight on Hard", () => {
   // 2026-12-20: her tag read 70 and the turn ended at 69. 2026-12-22 to 12-24: a foe's tag without his Cracks,
   // without who comes in, without what a wall hits him back for. 2026-12-25: nor what his Cracks take by Splitting Wedges.
-  it("each foe is as his tag said, she is as hers said where no dark acts, and whoever comes in stood on the page before", () => {
-    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, split: 0, splitLast: 0, came: 0, felled: 0 };
+  // 2026-12-09: a standing wall's mend showed only after the Work, and a wall laid to be fired twice stood with more than its face said.
+  it("each foe is as his tag said, each wall as its block said, she is as hers said where no dark acts, and whoever comes in stood on the page before", () => {
+    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, split: 0, splitLast: 0, came: 0, felled: 0, whole: 0, struck: 0, drawnWalls: 0, drawnStood: 0, drawnBites: 0, drawnLost: 0, drawnIdle: 0, drawnDigs: 0 };
     /** The foes' turn after her Work, to where her next one starts. */
     const foesTurnOf = (x: Told): readonly GameEvent[] => x.then.slice(0, ((i) => (i < 0 ? x.then.length : i))(x.then.findIndex((e) => e.e === "turnStarted")));
     /** The same turn with every hidden move lost: all she can see. */
@@ -214,7 +227,7 @@ describe("in every fight on Hard", () => {
     const held = CASES.map((_, i) => RELICS[(i * 3) % RELICS.length]!), wedges = keepsakeId("splitting");
     [...CASES.map((c, i) => ({ c, i, relic: held[i]! })), ...CASES.flatMap((c, i) => (i % 4 === 0 ? [{ c, i, relic: wedges }] : []))].forEach(({ c, i, relic }) => {
       const deck = Array.from({ length: 9 }, (_, n) => ({ k: n === 0 ? ("pick" as const) : POOL[(i * 9 + n * 5) % POOL.length]!, tier: 1 + ((i + n) % 3) })), s0 = fight(c.id, deck, [relic], 300 + i);
-      let drawn = false;
+      let drawn = false, mended = false;
       for (const x of walk(`${c.id} ${relic}`, relic === wedges ? few(s0) : s0, { turns: c.tier === "boss" ? 3 : 2, none: true })) {
         reach.rows++;
         const { after } = x.turn, foes = (x.o.inner.screen as EncounterView).enemies, sees = darkActing(foes, after) > 0 ? seenOnly(x) : x;
@@ -231,6 +244,15 @@ describe("in every fight on Hard", () => {
           if (split > 0) reach.split++;
           if (falls) reach.splitLast++;
           if (f.down) reach.felled++;
+        }
+        // Each wall's health as the Work leaves it, and as what she can see of the foes' turn does: what it has then, less what her next turn's start gives.
+        const walls = (of: readonly GameEvent[], uid: number, ev: string): number => of.reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === ev && e.about?.card === uid ? e.n : 0), 0);
+        for (const w of after.walls) {
+          const uid = x.row.find((l) => l.at <= w.at && w.at < l.at + x.turn.widths[l.uid]!)?.uid ?? x.turn.course.blocks[w.at]!.stands?.uid, b = courseIn(sees.end)?.built.find((y) => (y.uid as unknown as number) === uid);
+          if (w.back > 0 || uid === undefined || b === undefined) continue;
+          const theirs = foesTurnOf(sees), start = sees.then.slice(theirs.length), hit = walls(theirs, uid, "walled") - walls(theirs, uid, "mended"), left = b.health - walls(start, uid, "mended") + walls(start, uid, "walled");
+          reach[hit === 0 ? "whole" : "struck"]++;
+          if (w.left !== left || w.health !== left + hit) wrong.push(`${x.where}: the wall on ${w.at} is said to have ${w.health} and then ${w.left}, and has ${left + hit} and then ${left}`);
         }
         // Whoever comes in during the Work was told: he stood on the page as one who waits, or it said whom the noise wakes next.
         const came = x.work.flatMap((e) => (e.e === "arrived" ? [e.enemy as unknown as number] : []));
@@ -253,10 +275,26 @@ describe("in every fight on Hard", () => {
             if (h.next !== real) wrong.push(`${x.where}: her tag says ${h.next}, her next turn starts at ${real}`);
           }
         }
-        // And one row of each fight is drawn: the numbers on the page are these.
-        if (drawn || x.row.length === 0 || after.won) continue;
+        // And one row of each fight is drawn, and one with a wall that stands and will have another health: the numbers on the page are these.
+        const { blocks } = x.turn.course, stood = after.walls.filter((w) => w.health > 0 && blocks[w.at]?.stands?.wall === true && blocks[w.at]!.stands!.health !== w.health);
+        if (x.row.length === 0 || after.won || (drawn && (mended || stood.length === 0))) continue;
         drawn = true;
-        const page = draw({ inner: x.s, row: [...x.row] }, FORMS[i % 2]!);
+        mended ||= stood.length > 0;
+        reach.drawnStood += stood.length;
+        const form = FORMS[i % 2]!, store = storeAt({ inner: x.s, row: [...x.row] }), page = pageOf(store, form);
+        wrong.push(...wrongOn(page, store.obs()!).map((w) => `${x.where}, ${form}: ${w}`));
+        const marks = (at: number): string => page.split(`data-marks-at="${at}"`)[1]?.split("data-marks-at=")[0] ?? "";
+        const toCome = [...stood.map((w) => [w.at, w.health] as const), ...[...laidWalls(x.o)].flatMap(([at, w]) => (w.health > 0 ? [[at, w.health] as const] : []))];
+        for (const [at, health] of toCome) expect(valuesOf(page, VALUE.wallAfter(at)), `${x.where}, ${form}: the wall on ${at} ${++reach.drawnWalls}`).toContain(`${health}`);
+        for (const l of x.turn.idle) expect(marks(l.at), `${x.where}, ${form}: ${l.uid} finds nothing to do ${++reach.drawnIdle}`).toMatch(/data-idle-short=|data-glyph="idle"/);
+        // On a phone a foe's bar and his column say these.
+        for (const f of form === "phone" ? [] : after.foes.filter((y) => !y.down)) {
+          if ((f.bite ?? 0) > 0 && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) expect(page, `${x.where}: his Cracks ${++reach.drawnBites}`).toContain(`data-after-bite="${foeFigure(f.uid)}"`);
+          if (f.lost) expect(page, `${x.where}: his move is lost ${++reach.drawnLost}`).toContain(`data-after-lost="${foeFigure(f.uid)}"`);
+        }
+        // The seam's face says what the card laid on it digs.
+        const face = x.row.find((l) => l.at + x.turn.widths[l.uid]! === blocks.length)?.uid, digs = face === undefined ? 0 : (doneBy(x.work).dug.get(face) ?? 0);
+        if (digs > 0 && ++reach.drawnDigs) expect(words((form === "desk" ? page.split(`data-laid="${face}"`)[1]!.split("data-card-line=") : [marks(x.row.at(-1)!.at)])[0]!), `${x.where}, ${form}: the seam`).toMatch(new RegExp(form === "desk" ? `Dig ${digs}\\b` : `\\+ ?${digs}\\b`));
         if (after.hero.next !== x.s.run.hp) expect(valuesOf(page, VALUE.afterHp(HERO)), `${x.where}: her tag`).toContain(`${after.hero.next}`);
         expect(page.includes(`data-after-dark="${HERO}"`), `${x.where}: the dark's sign`).toBe(darkActing(foes, after) > 0);
         for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}: foe ${f.uid}`).toContain(`${f.hp}`);
@@ -270,6 +308,18 @@ describe("in every fight on Hard", () => {
     expect(wrong.slice(0, 12), `${wrong.length} wrong of ${reach.rows}`).toEqual([]);
     expect(Object.entries(reach).filter(([, n]) => n === 0), "what these fights reach").toEqual([]);
   });
+});
+
+// Regression (a first player, 2026-12-22): the tag over the Great Tor's second wolf said 0, and the log that it flees.
+it("whoever flees as the boss falls is said to, with no number, and one who falls beside him is not", () => {
+  for (const [hp, how] of [[1000, "fled"], [1, "killed"]] as const) {
+    const f = foeFight([{ key: "wolf", hp }, { key: "tor", hp: 1 }], ["sledge"], { lit: true, meadow: true, room: fightId(7) }), wolf = f.foes[0]!, x = told(`a wolf of ${hp}`, f.s, observe(game, f.s), f.payload);
+    expect(x.work.flatMap((e) => (e.e === "defeated" && (e.enemy as unknown as number) === wolf ? [e.how] : [])), x.where).toEqual([how]);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), fig = foeFigure(wolf);
+      expect([page.includes(`data-after-flees="${fig}"`), valuesOf(page, VALUE.afterHp(fig))], `${x.where}, ${form}`).toEqual(how === "fled" ? [true, []] : [false, ["0"]]);
+    }
+  }
 });
 
 // 2026-12-12, 12-22, 12-24: a second wave walked in and "nothing had said the fight has one".

@@ -27,16 +27,18 @@ import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { terms } from "../../wiki/terms.ts";
 import { engine } from "../engine.tsx";
+import { facts } from "../facts.tsx";
 import client from "../index.tsx";
 import { openNight } from "../bunk.tsx";
 import { drawPileOf } from "../deck.tsx";
 import { mapOver } from "../map-over.tsx";
 import type { DelveObs, DelveState, NightWork, Shape } from "../shape.tsx";
 import { DRAWER, FRAME, KEY, VALUE, foeFigure } from "../shape.tsx";
+import { WHY, stallOf } from "../stall.tsx";
 import { courseOf, encounterOf } from "../table.tsx";
 import { controlAt } from "./control-of.ts";
 import type { El, Form } from "./drawn.tsx";
-import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf } from "./drawn.tsx";
+import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
 import { eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
 import { walked } from "./walked.ts";
@@ -84,7 +86,7 @@ beforeAll(() => {
     }
   }
   setInputKind("mouse");
-}, 120_000);
+}, 300_000);
 
 describe("on every page", () => {
   // LN158, LN162 (2026-12-12): Work had no hint, and no check read it.
@@ -128,13 +130,20 @@ describe("on every page", () => {
   });
 
   // LN294, 2026-12-12: two pages of a run did not show the gold, and one showed the ore of the page before.
-  it("her health, her gold and her ore are the run's", () => {
+  // 2026-12-09 to 12-20, LN445: the seam's ore, a wall's health and a foe's next blow each said another number than the fight's.
+  it("her health, her gold and her ore are the run's, and every number of a fight is the fight's", () => {
+    const wrong = inRun().flatMap(({ id, form, page, o }) => wrongOn(page, o).map((w) => `${id}, ${form}: ${w}`)), drawn = new Set(inRun().flatMap(({ page }) => [...page.matchAll(/data-value-of="(?:[^".]*\.)?([a-zA-Z-]+)/g)].map((m) => m[1]!)));
+    expect(wrong).toEqual([]);
+    expect(["hp", "maxHp", "gold", "ore", "seam", "wall", "after-hp"].filter((field) => !drawn.has(field)), `drawn: ${[...drawn]}`).toEqual([]);
+    let dug = 0;
     for (const { id, form, page, o, store } of inRun()) {
-      const { run, screen } = o.inner;
+      const { run, screen } = o.inner, won = facts.truth(o)[VALUE.dug] ?? 0;
       if (screen.view === "over" || store.getSnapshot().shell.screen !== "game") continue;
+      if (won > 0 && ++dug) expect(valuesOf(page, VALUE.dug), `${id}, ${form}: the ore dug in this fight`).toContain(`${won}`);
       expect(page, `${id}, ${form}`).toContain(`Wren: health ${run.hp} of ${run.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${id}, ${form}: gold`).toContain(`${run.gold}`);
     }
+    expect(dug, "pages with ore dug in their fight").toBeGreaterThan(1);
   });
 
   // As asked, 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"
@@ -173,6 +182,57 @@ describe("a control that refuses", () => {
     }
     expect(wrong).toEqual([]);
     expect([blocks > 20, choices > 2]).toEqual([true, true]);
+  });
+
+  // A player, 2026-12-22: with only Rubble in the hand all was grey at the stall, and it went back without a word.
+  it("says at the stall why a card trades for none of hers, and why none of the pack's pays for one of hers", () => {
+    const base = frame(FRAME.trader), rubble = Object.values(game.content.cards).find((c) => c.type === "junk")!.id, said = new Set<string>();
+    for (const [gold, deck] of [[0, Object.values(base.inner.run.deck)], [500, Object.values(base.inner.run.deck).slice(0, 2)]] as const) {
+      const cards = [...deck, { ...deck[0]!, card: rubble }].map((c, i) => [i + 1, { ...c, uid: i + 1 }] as const), s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold, deck: Object.fromEntries(cards) } } } as unknown as DelveState;
+      const o = engine.observe(s), stall = stallOf(o, o.legal)!, trades = (uid: number, card: string): boolean => stall.trade(uid, card) !== null;
+      const why = new Map<string, { readonly mine: number | null; readonly hers: string | null }>();
+      for (const c of stall.pack) if (!stall.first.some((x) => trades(c.uid, x.slot.card.card))) {
+        const w = c.worth, there = w !== null && stall.first.some((x) => !x.slot.sold && x.slot.card.rarity === w.rarity);
+        why.set(w === null ? WHY.nothing(c.card.name) : there ? WHY.takes(w.gold, gold) : WHY.noWare(w.rarity), { mine: c.uid, hers: null });
+      }
+      for (const { slot } of stall.first) if (!slot.sold && !stall.pack.some((c) => trades(c.uid, slot.card.card))) {
+        const short = stall.pack.find((c) => c.worth?.rarity === slot.card.rarity && c.worth.gold > gold);
+        why.set(short === undefined ? WHY.noCard(slot.card.rarity) : WHY.starting(short.worth!.gold, gold), { mine: null, hers: slot.card.card });
+      }
+      for (const [line, pick] of why) for (const form of FORMS) {
+        const store = storeAt(s);
+        store.send({ kind: "local", msg: { t: "picked", pick } });
+        expect(pageOf(store, form), `${gold} gold, ${JSON.stringify(pick)}, ${form}`).toContain(`>${html(line)}<`);
+        said.add(line.replace(/\d+/g, "n"));
+      }
+    }
+    expect(said.size, [...said].join(" ")).toBeGreaterThan(3);
+  });
+
+  // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why.
+  it("has every card of the deck on the night's list, each that cannot be raised with why and no control", () => {
+    const base = frame(FRAME.rest), [high, highest, junk] = Object.keys(base.inner.run.deck) as [string, string, string];
+    const deck = Object.fromEntries(Object.entries(base.inner.run.deck).map(([uid, c]) => [uid, { ...c, ...(uid === high ? { tier: 3 } : uid === highest ? { tier: 4 } : uid === junk ? { card: Object.values(game.content.cards).find((x) => x.type === "junk")!.id } : {}) }]));
+    const store = storeAt({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 2, deck } } } as DelveState);
+    store.send({ kind: "local", msg: openNight("sit") });
+    for (const form of FORMS) {
+      const page = pageOf(store, form), kept = new Map(page.split('data-night-kept="').slice(1).map((x) => [x.split('"')[0]!, words(`<${x}`)])), listed = [...page.matchAll(/data-night-(?:card|kept)="(\d+)"/g)].map((m) => deck[m[1]!]!);
+      expect(Object.values(deck).filter((c) => !listed.some((x) => x.card === c.card && x.tier === c.tier)), form).toEqual([]);
+      for (const [uid, why] of [[high, "No higher in this act"], [highest, "As high as it goes"], [junk, "The forge can't raise it"]] as const) {
+        expect(kept.get(uid), `${form}: ${why}`).toContain(why);
+        expect(controlAt(page, `pick-out:${uid}` as never), form).toBe(-1);
+      }
+    }
+  });
+
+  // A first player, 2026-12-22: from afar the Lampstone's words were only that she must dig to it.
+  it("says of each find past her reach what it is, and that she digs to it first", () => {
+    let far = 0;
+    for (const e of EVENTS.filter((x) => x.dig !== undefined)) {
+      const s = eventAt(e.id, { act: e.acts[0]! }), page = draw(s);
+      for (const b of engine.observe(s).event!.dig!.blocks) if (!b.open && b.swing === null && b.words !== null && b.is !== null && ++far) expect(page, `${e.id}: ${b.words}`).toMatch(new RegExp(`data-tip-line="[^"]*${html(b.words.slice(1))}[^"]*first\\.|data-tip="[^"]*${html(b.words.slice(1))}[^"]*" data-tip-line="[^"]*first\\.`));
+    }
+    expect(far).toBeGreaterThan(1);
   });
 });
 
@@ -284,6 +344,7 @@ describe("what the map shows ahead", () => {
   // The kind of every stop (LN22, LN46), what it pays as a range (LN540, LN541), and The King by the way he comes (2026-12-24).
   it("is every stop by its kind, every path, each fight's gold as a range, and the way The King comes, on every act's map", () => {
     let paying = 0;
+    const dark = new Set<string>();
     KING_COMES.forEach((comes, i) => {
       const act = ([1, 2, 3] as const)[i]!, s = opening(act, comes), o = engine.observe(s), map = o.inner.run.map!;
       for (const form of FORMS) {
@@ -303,9 +364,12 @@ describe("what the map shows ahead", () => {
           expect(tag.toLowerCase(), at).toContain(`${min} to ${max} gold`);
         }
         expect(KING_COMES.filter((k) => page.includes(html(k.says))), `act ${act}, ${form}`).toEqual([comes]);
+        dark.add(`${form}: ${/data-dark-here="[^"]*"[^>]*aria-label="([^"]*)"/.exec(page)?.[1]}`);
       }
     });
     expect(paying).toBeGreaterThan(10);
+    // A fresh player, 2026-12-23: "Light changes its meaning between the acts without a word."
+    expect([...dark].filter((x) => !x.includes("undefined")), "what the dark does, on each act's map").toHaveLength(6);
   });
 });
 

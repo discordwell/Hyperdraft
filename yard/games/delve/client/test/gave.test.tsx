@@ -2,6 +2,7 @@
 // forge and overnight, each thing once and with what it is.
 
 import { describe, expect, it } from "vitest";
+import { rngKeys } from "../../../../packages/core/src/index.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { EVENTS, betOf } from "../../content/events.ts";
@@ -10,6 +11,7 @@ import { KIT_DOES, pieceOf } from "../../content/kit.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { COURSE } from "../../mechanics/types.ts";
+import { DIG_ON_KEY } from "../digon.tsx";
 import { engine } from "../engine.tsx";
 import type { Gave } from "../event.ts";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
@@ -139,6 +141,24 @@ describe("what a won fight gives", () => {
       expect(runOf(store).hp - o.inner.run.hp, `${id}: the act's end`).toBe(heal);
     }
     expect(Object.entries(seen).filter(([, n]) => n === 0), JSON.stringify(seen)).toEqual([]);
+  });
+
+  // Regression (a first-time player, 2026-12-23): he took his card, and to dig on was gone with the page. Nothing had said so.
+  it("says at Skip that it leaves the seam, exactly where to skip then does and there is more to dig", () => {
+    const s = frame("reward"), { screen } = s.inner, then = (q: DelveState, key: string): DelveState => {
+      const r = engine.step(q, key as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    if (screen.screen !== "reward") throw new Error("no reward");
+    // To be taken, dug out, and with keepsakes that follow the card, as after a hard fight.
+    const out = [1, 2, 3].reduce((q) => then(q, DIG_ON_KEY), s), more: DelveState = { ...s, inner: { ...s.inner, screen: { ...screen, later: [{ choice: "prizeRelic", key: rngKeys.prize(1, "x", "relics"), count: 2 }] } } };
+    const says = [s, out, more].map((q) => {
+      const left = (x: DelveState): number => engine.observe(x).face?.left ?? 0, leaves = left(q) > 0 && left(then(q, engine.observe(q).legal.find((l) => l.key.startsWith("skipCard"))!.key)) === 0;
+      for (const form of FORMS) expect(pageOf(storeAt(q), form).includes(html("You leave the seam, so you can't dig on.")), `${left(q)} more to dig, ${form}`).toBe(leaves);
+      return leaves;
+    });
+    expect(says).toEqual([true, false, false]);
   });
 });
 

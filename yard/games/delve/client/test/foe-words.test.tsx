@@ -15,6 +15,8 @@ import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, foeFigure } from "../shape.tsx";
 import { rowOf } from "../../mechanics/course/row.ts";
+import type { NoiseFight } from "../../mechanics/noise/index.ts";
+import { NOISE } from "../../mechanics/types.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
 import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
 import { FORMS, draw, words } from "./drawn.tsx";
@@ -53,6 +55,9 @@ describe("what a foe does next", () => {
       }
     }
     expect([blows > 50, past > 3, often > 3]).toEqual([true, true, true]);
+    // Regression (2026-12-23): beside an eel a Hod-carrier wore "Guard 0" for a Stair Watch who was not there.
+    const shoresUp = (beside: string) => figuresOf(engine.observe({ inner: foeFight([{ key: "hod", move: "Shore Up" }, { key: beside }], [null], { lit: true }).s, row: [] }))[1]!.intent!.chips.map((c) => [c.glyph, (c.n ?? 0) > 0]);
+    expect([shoresUp("eel"), shoresUp("watch")]).toEqual([[["void", false]], [["guard", true]]]);
   });
 });
 
@@ -82,6 +87,36 @@ describe("a foe's own rule", () => {
     }
     expect([...whose].filter(([, asks]) => asks.size > 1).map(([sign, asks]) => `${sign}: ${[...asks]}`), "one sign for two rules").toEqual([]);
     expect(whose.size).toBeGreaterThan(20);
+  });
+
+  // Two players, 2026-12-22: a fight that stood still took Rise turn by turn and nothing had said it would, or what stops it.
+  it("the dark that draws in stands on each foe that must fall, with the turns until it does, and not on who the noise woke", () => {
+    const after = (still: number): DelveState => {
+      const f = foeFight([{ key: "wolf" }, { key: "stone" }, { key: "wolf" }], ["pick", null], { hard: true, lit: true, before: (es) => {
+        const noise = es.enc.mech![NOISE] as unknown as NoiseFight, woken = es.enc.enemies.at(-1)!;
+        noise.still = still;
+        noise.came = [{ uid: woken.uid as unknown as number, level: 1 }];
+        Object.assign(woken, { origin: `t1p/${woken.enemy}#0` });
+      } });
+      return { inner: f.s, row: [] };
+    };
+    for (const form of FORMS) {
+      const marks = [0, 4, 5].map((still) => [...draw(after(still), form).matchAll(/<[^>]*data-mark="closing"[\s\S]*?<\/span><\/span>/g)].map((m) => words(m[0])));
+      expect(marks.map((m) => m.length), form).toEqual([0, 2, 2]);
+      expect(marks.slice(1).map((m) => new Set(m).size), `${form}: ${marks}`).toEqual([1, 1]);
+      expect(Number(/\d+/.exec(marks[1]![0]!)![0]) - Number(/\d+/.exec(marks[2]![0]!)![0]), form).toBe(1);
+    }
+  });
+
+  // As asked, 2026-12-23, after a stranger who read "a hit of 22, a wall of 16, and I lose 12", the rest a tiny 6 on his plate:
+  // "beside his blow over his head, as large as his blow, as long as this Work will bring it".
+  it("what he snaps back for stands beside his blow over his head, as often as the Work as laid brings it", () => {
+    for (const form of FORMS) for (const [row, times] of [[[], 0], [["pick"], 1], [["pick", "pick"], 2], [["wall", "pick"], 0]] as const) {
+      const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 }), s: DelveState = { inner: f.s, row: rowOf(f.payload)! };
+      const snaps = courseOf(engine.observe(s))!.foes[0]!.snaps, head = partOf(draw(s, form), "data-intent-of", f.foes[0]!), chips = [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((m) => m.slice(1));
+      expect(chips.map((c) => c[0]), `${form}, ${row}`).toEqual(times === 0 ? ["hit"] : ["hit", "snap"]);
+      if (times > 0) expect(chips[1], `${form}, ${row}`).toEqual(["snap", `${snaps}`, `${times}`]);
+    }
   });
 
   // As asked, 2026-12-24: "a card laid that will stick shows ON HIM that it will"; and the sleeper's count, before the press.

@@ -9,11 +9,12 @@ import type { GameAudio, Settings } from "../../../../packages/shell/src/game.ts
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { EVENTS } from "../../content/events.ts";
+import { game } from "../../content/index.ts";
 import { audioOf } from "../audio.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { engine } from "../engine.tsx";
-import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
+import type { DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { frame } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
@@ -44,6 +45,21 @@ it("every event of a fight's Works, its own row events among them, is taken with
     s = r.state;
   }
   expect([seen.has("row"), seen.size > 5]).toEqual([true, true]);
+});
+
+// As asked, 2026-12-24: a boss comes in with "each its own kind before the common arrival, under half a second". Five of them came
+// in with one and the same sound. The King in gold comes by the King's own gate.
+it("every boss comes in with a sound of his own before the common one", () => {
+  const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView, own = new Map<string, string[]>();
+  for (const [def, e] of Object.entries(game.content.enemies)) if (e.role === "boss" && def !== "delve_kinggold") {
+    const comes = { e: "arrived", enemy: 3, def, name: "", hp: 100, cast: null, from: null } as unknown as DelveEvent, obs = { foes: [{ uid: 3, enemy: def }], inner: { screen: { view: "encounter", enemies: [] } } } as unknown as DelveObs;
+    const sounds = layoutReplay<Shape>(view, { shown: [{ block: "encounterStart", label: "", children: [comes] }], panels: [] }, { engine: { fold: (v: DelveView) => v }, cues, obs, timing: { level: "light", reach: () => 0 } } as never, "normal").cues.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" ? [b] : []));
+    expect(sounds.filter((b) => b.sound === "foe.arrive.boss"), def).toHaveLength(1);
+    const first = sounds.filter((b) => (b.after ?? 0) < 500).map((b) => `${b.sound} ${b.rate ?? 1}`).join(", ");
+    own.set(first, [...(own.get(first) ?? []), def]);
+  }
+  expect([...own].filter(([, who]) => who.length > 1)).toEqual([]);
+  expect(own.size).toBeGreaterThan(5);
 });
 
 // Regressions (runs filmed, 2026-12-23): the 6 health the cottage's anvil costs went off the run bar without a sound, and a
