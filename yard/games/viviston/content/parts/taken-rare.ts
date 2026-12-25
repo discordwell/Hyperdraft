@@ -2,7 +2,7 @@
 // words and the exact rules: sections C3 and C4 of the pool.
 
 import { part } from "../../fight/types.ts";
-import type { C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
+import type { Broken, C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
 import type { Json, Way } from "../../rules/types.ts";
 import { meets, passes } from "./blows.ts";
 
@@ -315,56 +315,42 @@ export const goodSilver = part({
   metal: { name: "Engine Cut", text: "Each hurt takes {pull} pull, too.", on: { hurtHeld: (c, _a, n, f) => { if (f.pull > n.pull) c.pull(f, -n.pull); } } },
 });
 
-/** Never Let Go keeps this, and it does not pay. */
-const kept = (c: C, x: SeenThing): boolean => c.holders(x.id).some((h) => has(h, "neverLetGo") && !has(h, "neverLetGo", "metal"));
-/** Cuts this wreck in two halves: one stays where it is, the other goes to a cubicle, or drifts if none is free. */
-const saws = (c: C, x: SeenThing): void => {
-  if (x.of === null || x.memo["sawn"] === 1) return;
-  const half = c.wreck(x.of, x.n / 2);
-  if (x.n > 1) c.grow(x, -half.n);
-  for (const y of [x, half]) c.memo(y, "sawn", 1);
-  if (x.memo["pays"] !== undefined) c.memo(half, "pays", x.memo["pays"]);
-  c.stow(half);
-};
-/** The one wreck a fight that is its own to cut. As the turn ends, instead of its squeeze: answers whether it did. */
-const sawsOwn = (c: C, a: Hand, id: string): boolean => {
-  const x = c.thing(id);
-  if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || a.ever["sawed"] === 1) return false;
-  c.ever(a, "sawed", 1);
-  saws(c, x);
+/**
+ * Cuts this wreck in half: it has one half, the other stays in the hand that has the wreck. What no hand has goes to a cubicle, or drifts if
+ * none is free. Answers whether there was a wreck to cut.
+ */
+const saws = (c: C, a: Hand, x: SeenThing): boolean => {
+  const half = c.halve(x, a);
+  if (half === undefined) return false;
+  if (a.on === null && !a.limp) c.give(a, half.id);
+  for (const y of [x, half]) if (c.holders(y.id).length === 0) c.stow(y);
   return true;
 };
-/** Wrecks in her hands that are whole as the fight ends: there is no turn left to cut them in, so each pays as its two halves would. */
-const sawsLast = (c: C, ids: readonly string[]): void => {
-  for (const id of ids) {
-    const x = c.thing(id);
-    if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || kept(c, x)) continue;
-    c.memo(x, "sawn", 1);
-    c.memo(x, "halves", 1);
-    c.pays(x, 2 * Number(x.memo["pays"] ?? 1));
-  }
-};
-const inOthers = (c: C, a: Hand): readonly string[] => [...new Set(c.s.arms.filter((b) => b.id !== a.id && !b.limp).flatMap((b) => c.held(b)))];
+/** Another one that was there first has cut this wreck already: then it waits for the next. */
+const uncut = (c: C, what: Broken): SeenThing | undefined => { const x = what.kind === "foe" ? c.thing(what.wreck) : undefined; return x?.memo["sawn"] !== undefined ? undefined : x; };
 export const fishSlice = part({
-  // The day it cost is gone, and it cuts in the fight (asked for so, 2026-12-24).
-  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: {},
-  text: "Once a fight, as a turn or the fight ends, it cuts a wreck it holds in half. Both halves pay.",
+  // It had to be drawn, and to hold the wreck: whoever played well stayed until it did (asked for so, 2026-12-24).
+  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: { every: 0 },
+  // These words: asked for so, 2026-12-24.
+  text: "When the first ship of a fight breaks, this hand comes at once, cuts the wreck in half and holds one half. Both halves pay.",
   job: "makes two wrecks of one",
-  now: { text: "Not again in this fight.", n: (_c, a) => (a.ever["sawed"] === 1 ? {} : null) },
+  now: { text: "Not again in this fight.", n: (_c, a, n) => (a.ever["sawed"] === 1 && n.every === 0 ? {} : null) },
   on: {
-    work: (c, a, _n, id) => (sawsOwn(c, a, id) ? 0 : undefined),
-    fightEnd: (c, a) => { if (a.ever["sawed"] !== 1) sawsLast(c, c.held(a).slice(0, 1)); },
-  },
-  own: {
-    name: "Full Strip", grip: 7, text: "It cuts each wreck that another hand holds, too.",
-    on: {
-      after: (c, a) => { if (!a.limp) for (const id of inOthers(c, a)) { const x = c.thing(id); if (x?.kind === "wreck") saws(c, x); } },
-      fightEnd: (c, a) => sawsLast(c, [...(a.ever["sawed"] === 1 ? [] : c.held(a).slice(0, 1)), ...inOthers(c, a)]),
+    anyBroke: (c, a, n, what) => { const x = uncut(c, what); if (x !== undefined && (n.every > 0 || a.ever["sawed"] !== 1) && saws(c, a, x)) c.ever(a, "sawed", 1); },
+    lying: (c, card, n, m) => {
+      const x = m.t === "broke" ? uncut(c, m.what) : undefined;
+      if (x === undefined || (n.every === 0 && card.ever["sawed"] === 1)) return false;
+      const a = c.fetch(card);
+      if (a === undefined) return false;
+      c.ever(a, "sawed", 1);
+      return saws(c, a, x);
     },
   },
+  // These words: asked for so, 2026-12-24.
+  own: { name: "Full Strip", grip: 7, n: { every: 1 }, text: "It cuts the wreck of every other ship, too." },
   metal: {
-    name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
-    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); const off = f ? Math.min(c.squeezeOn(a, f, g), f.hull) : 0; if (off > 0) c.shell(off); return undefined; } },
+    name: "Loose Plate", grip: 7, /* without its second sentence, which the board shows and "drifts" says: asked for so, 2026-12-25 */ text: "The hull it squeezes off a ship drifts as a missile of that size.",
+    on: { work: (c, a, _n, id, g) => { const f = c.foe(id); const off = f ? Math.min(c.squeezeOn(a, f, g), f.hull) : 0; if (off > 0) c.shell(off); return undefined; } },
   },
 });
 

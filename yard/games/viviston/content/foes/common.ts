@@ -2,7 +2,7 @@
 
 import type { Act, C, SeenFoe, SeenThing } from "../../fight/types.ts";
 
-type Roll = (n: number) => number;
+export type Roll = (n: number) => number;
 /** One swing along her side: bays next to each other, and in each a blow that one container stops (asked for so, 2026-12-23). */
 export const row = (roll: Roll, bays: number, n: number): Act[] => { const from = roll(6 - bays); return Array.from({ length: bays }, (_, i): Act => ({ t: "shot", rib: from + i, n })); };
 /** Several blows, each at a bay of its own. `t`: they fly as missiles, and are there a turn later (asked for so, 2026-12-23). */

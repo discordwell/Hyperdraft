@@ -5,7 +5,7 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -252,7 +252,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
       foes: foesOf(book, s, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
-      pays: rank === null || last ? null : { shows: showsIn(book, x.group, rank, s.difficulty).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, x.group), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
+      pays: rank === null || last ? null : { shows: showsIn(book, foesIn(book, s, x.group), rank).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, foesIn(book, s, x.group)), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
       told: toldOf(s, rules, x),
       returns: s.returns.find((r) => r.stop === x.id)?.id ?? null,
@@ -261,8 +261,8 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
 }
 
 /** What somebody aboard keeps of what a fight with this group pays. */
-function keptOf(book: Book, s: RunState, group: string | null): Pay["kept"] {
-  const it = book.keeps(s.people.map((p) => p.id), s.deck), wrecks = foesOf(book, s, group).map(({ id }) => book.foes[id]?.wrecks ?? 1);
+function keptOf(book: Book, s: RunState, foes: readonly string[]): Pay["kept"] {
+  const it = book.keeps(s.people.map((p) => p.id), s.deck), wrecks = foes.map((id) => book.foes[id]?.wrecks ?? 1);
   return it === null ? null : { by: it.by, all: !it.two && !wrecks.includes("more") && wrecks.filter((n) => n === 1).length === 1 };
 }
 

@@ -182,6 +182,11 @@ function comer(k: Known, s: State, x: Coming, kind: Kind): { readonly it: Foe; r
   const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in;
   return { it, acts: (n) => { const plan = kind.plan(it, turn, (below) => n % below, kind.n, f); return f.planned(it, x.ready === true ? due(plan) : plan, turn); } };
 }
+/** The blow of a ship still to come that lands in the turn it comes; null: its blow takes its turns first. */
+export function comesWith(k: Known, s: State, x: Coming): Act | null {
+  const kind = x.ready === true ? kindIn(k, s, x.kind, x.blood) : undefined;
+  return kind === undefined ? null : comer(k, s, x, kind).acts(0).find((a) => a.rib !== undefined && a.n !== undefined) ?? null;
+}
 /** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
 function late(k: Known, s: State, x: Coming): Told {
   const kind = kindIn(k, s, x.kind, x.blood); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };

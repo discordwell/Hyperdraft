@@ -140,6 +140,7 @@ export const station = foe({
     n: { times: 2 },
     // These words (asked for so, 2026-12-24).
     text: "Strikes when it's open. A hand on a shut one keeps it shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
+    says: "it pulls {times:times} as hard each turn a hand holds it",
   },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {

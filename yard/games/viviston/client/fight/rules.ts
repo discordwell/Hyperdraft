@@ -11,7 +11,7 @@ import type { Asked, Door, Seating } from "../../fight/door.ts";
 import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, kindIn, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, onHard, piecesOf, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
-import { getsIn, inWords, softBy } from "../../fight/words.ts";
+import { comesWith, getsIn, inWords, softBy } from "../../fight/words.ts";
 import type { Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
@@ -21,7 +21,7 @@ import { OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, moveOf, open, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
-import { lateSlot } from "./late.ts";
+import { lateAs, lateSlot } from "./late.ts";
 
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
@@ -32,6 +32,7 @@ const asked = new WeakMap<Fight, Asked>();
 /** Many small blows of one ship in a sentence. */
 const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays, soft: string | null = null): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `${KINDS[flies].lobs.toLowerCase()}s of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}.`) + ` ${getsIn(blunt, soft)}`;
 const fallen = (all: readonly Act[], blunt: boolean, soft: string | null): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : wait === 1 ? " next turn" : ` in ${wait} turns`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt, soft)}`; };
+const readied = new WeakMap<Fight, ReadonlyMap<number, ReturnType<Rules["ready"]>>>();
 const blunts = new WeakMap<Act, boolean>(), bruised = new WeakMap<Fight, Map<string, { readonly n: number; readonly hand: string } | null>>();
 /** Each is five acts tried on the board, and asked for in every picture while something is carried. */
 const seen = new WeakMap<Fight, Map<string, readonly Seating[]>>();
@@ -114,7 +115,7 @@ const partName = (a: Pick<Card, "card" | "way">): string => `${tongue.name(a.car
 const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
-const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in." };
+const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in.", /* on Hard, the turn after it went by */ wipeYourFeet: "No hand can grab it this turn." };
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
@@ -380,6 +381,11 @@ export const rules: Rules = {
     if (is === undefined) { const it = bruise(door.known, state(f), rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
   },
   weakest: (f) => foeOf(f, ask(f).weakest()),
+  ready(f, slot) {
+    // It is asked in every frame.
+    let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
+    return all.get(slot) ?? null;
+  },
   pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true && foe.memo?.["blood"] === undefined ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   means(f, foe, icon, a) {

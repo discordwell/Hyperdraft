@@ -252,6 +252,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.knocks({ gain: -4, rate: 1.12 });
+      // The saw has gone through: there are two.
+      case "make": return e.off === undefined ? undefined : sound.knocks({ gain: -4, rate: 1.12 });
       case "act": {
         if (e.act === "graze") {
           const again = performance.now() - burnt < ONE;

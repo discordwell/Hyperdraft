@@ -24,7 +24,7 @@ export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.ra
 export type Ev = {
   /** A ship that breaks is whole again in so many turns. */ readonly back?: number;
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
-  readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
+  readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; /** And it was cut off this. */ readonly off?: string; /** The hand that comes with it. */ readonly hand?: Hand; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
   /** The fight is won, and another ship comes as this one falls. */ readonly next?: true;
 };
@@ -129,6 +129,8 @@ export interface Rules {
   gets(blunt: boolean): string;
   /** The ship with the least hull, as the rules have it; undefined: none has a hull. */
   weakest(f: Fight): Foe | undefined;
+  /** The blow that a ship still to come has ready, by the place kept for it: it lands in the turn that ship comes. null: every other one (asked for so, 2026-12-24). */
+  ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */

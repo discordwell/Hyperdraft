@@ -15,6 +15,8 @@ export type Hull = {
   readonly kind: string;
   /** What is left of it once it broke. */
   readonly wreck: boolean;
+  /** That was sawn through: which half of it this is, and what it was cut off, if that is known. */
+  readonly sawn?: { readonly side: 1 | 2; readonly off: string | null };
   /** Its middle, already on its way with weight in it, and how large it is: it fills a circle of this radius. */
   readonly at: Spot;
   readonly r: number;

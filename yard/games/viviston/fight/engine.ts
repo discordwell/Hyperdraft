@@ -1489,6 +1489,19 @@ export class Fight implements C {
     return x;
   }
   wreck(of: string, x: number, how?: Put): Thing { return this.made("wreck", x, of, how); }
+  halve(y: SeenThing, by: Hand): Thing | undefined {
+    const x = y as Thing;
+    if (x.kind !== "wreck" || x.of === null || x.memo["sawn"] !== undefined || !this.s.things.includes(x)) return undefined;
+    /* with the hand itself: where that ship was the last, the page has no board on which it is there */ this.ev.push({ t: "saw", arm: by.id, id: x.id, hand: { ...by } });
+    const half = this.make("wreck", Math.max(1, Math.floor(x.n / 2)), x.of);
+    this.ev.push({ t: "make", id: half.id, kind: half.kind, n: half.n, of: x.of, in: null, rib: null, by: by.id, off: x.id });
+    if (x.n > 1) this.grow(x, -half.n);
+    this.adrifts(half);
+    if (x.memo["pays"] !== undefined) this.memo(half, "pays", x.memo["pays"]);
+    this.memo(x, "sawn", 1);
+    this.memo(half, "sawn", 2);
+    return half;
+  }
   shell(x: number, how?: Put): Thing { return this.made("shell", x, null, how); }
   guard(rib: number | null, x: number, how?: Put): Thing { return this.made("plate", x, null, { ...(how?.in ? {} : { stands: rib !== null }), ...how, rib }); }
   gun(x: number, of: string | null, how?: Put): Thing { return this.made("gun", x, of, how); }
