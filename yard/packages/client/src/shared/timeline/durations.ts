@@ -353,6 +353,9 @@ export function blockTiming(block: BlockKind, act: { readonly weight: Weight | n
   return act === null ? { ...bt, tail: 0 } : { ...bt, lead: actLead(act.weight ?? "medium", act.points) };
 }
 
+/** Beyond its own lead, what a room that strikes takes to come at him: whatever it strikes with is seen to move and to arrive (stage/room-blow.ts). */
+export const ROOM_COMES = 160;
+
 /** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {
   missed: fixed(380),

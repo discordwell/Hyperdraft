@@ -109,7 +109,7 @@ function stampTexture(glyph: StatusId): Texture {
 let puff: Texture | null = null;
 
 /** A puff of smoke in the colour of paper: a few soft rounds, denser on one side, rasterized once. */
-function puffTexture(): Texture {
+export function puffTexture(): Texture {
   if (puff !== null) return puff;
   const c = document.createElement("canvas");
   c.width = c.height = 96;
@@ -400,6 +400,7 @@ export class FxLayer {
         case "iris":
         case "veil":
         case "glare":
+        case "room":
           break;
       }
     }

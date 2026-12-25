@@ -29,6 +29,8 @@ import { mannerOf } from "./manner.ts";
 import type { Chest, Foot, Walks, Wall } from "./reach.ts";
 import { USES, furtherBy } from "./things.ts";
 import type { Gesture } from "./gestures.ts";
+import { GIVES_THE_WORD } from "./gestures.ts";
+import type { RoomStrikes } from "./room-blow.ts";
 import type { DoneTo, StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -553,6 +555,9 @@ export type Rig = {
   fall: { readonly t0: number; readonly ms: number } | null;
 };
 
+/** What a room struck with goes back, or lies and is gone, in this long, ms at Normal. */
+const ROOM_GOES = 420;
+
 /** The dark at a lost fight's end: how long it takes to close to `hat` px round his hat (at 1440 wide), how long it holds there, and how long it takes to shut. */
 export const IRIS = { closes: 900, holds: 500, shuts: 240, hat: 90 } as const;
 
@@ -588,7 +593,9 @@ export type Fx =
   /** Dust at the feet: a landing, a footfall, a fall, the floor under a heavy blow. */
   /** A thing the plate paints answers a hand or an eye laid on it at `at`: `size` 1 for a step's last symbol. */
   | { readonly kind: "answer"; readonly who: Who; readonly at: { readonly x: number; readonly y: number }; readonly hand: boolean; readonly t0: number; readonly t1: number; readonly size: number }
-  | { readonly kind: "dust"; readonly who: Who; readonly t0: number; readonly t1: number; readonly size: number };
+  | { readonly kind: "dust"; readonly who: Who; readonly t0: number; readonly t1: number; readonly size: number }
+  /** What a room strikes `who` with (room-blow.ts): on its way from `t0`, there at `lands` with so many `points`, still on him for `holds`, gone at `t1`. */
+  | { readonly kind: "room"; readonly who: Who; readonly by: RoomStrikes; readonly t0: number; readonly lands: number; readonly holds: number; readonly t1: number; readonly points: number };
 
 /** A blow of Augie's still to come in the replay, when it lands in stage time and on whom (driver.ts). */
 export type Coming = {
@@ -852,6 +859,10 @@ export class Director {
   asks = false;
   /** How many enemies walk in after the wave about to come in, in this replay (stage/driver.ts), or null for unknown. */
   arriving: number | null = null;
+  /** What the room strikes with by the move it shows (scene.ts `strikes`). */
+  private room: RoomStrikes | null = null;
+  /** Whom the room's act about to start hurts by itself, when each blow lands in stage time and how many points it is for (stage/driver.ts). */
+  roomHits: readonly { readonly on: Who; readonly t: number; readonly points: number }[] = [];
   /** How many of the act about to start's hits strike Augie (stage/driver.ts reads them off the timeline), or null. */
   actHits: number | null = null;
   /** When the next blow on this hit's victim lands, in stage time, or null for none in this replay (stage/driver.ts). */
@@ -892,6 +903,7 @@ export class Director {
     if (this.tookBack) for (const [who, r] of this.rigs) if (r.lain !== null && scene.gone?.has(who as number) !== true) this.rigs.delete(who);
     this.tookBack = false;
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
+    this.room = scene.strikes ?? null;
     const live = new Set<Who>(["augie"]);
     this.putAugie(scene, t);
     this.rigs.get("augie")!.lie.place(scene.augie.lies === true ? 1 : 0);
@@ -2054,6 +2066,25 @@ export class Director {
     // The Scene's own arrivals (the drain's pick) are no wave's: they come from where the room acts (`arrived.from`).
     this.dropEntries(t);
     this.light(null, t);
+    const by = this.room;
+    const [first] = this.roomHits;
+    if (by === null || first === undefined) return;
+    // The room's own blow: what it strikes with sets out now, and is there on the number's frame.
+    const holds = stopOf(first.points, null, { whole: false, shot: false, fells: null });
+    this.fx.push({ kind: "room", who: first.on, by, t0: t, lands: first.t, holds, t1: first.t + holds + ROOM_GOES, points: first.points });
+    const master = by.master === undefined ? undefined : [...this.rigs.values()].find((r) => r.id === by.master && r.kind === "fighter" && stands(r) && r.leaveAt === null);
+    if (master !== undefined) this.givesTheWord(master, t, first.t, first.t + holds);
+  }
+
+  /** At his word the house strikes: his hand is back by half the way, and out at the man before the blow lands; it sinks once that is `over`. */
+  private givesTheWord(r: Rig, t: number, lands: number, over: number): void {
+    r.gesture = GIVES_THE_WORD;
+    if (this.reduced) {
+      r.bend.set(t, 1).to(over + beat.reducedHold, 0, 0);
+      return;
+    }
+    const way = lands - t;
+    r.bend.set(t, 0).to(t, 0.42 * way, -1, ease.out).to(t + 0.42 * way, 0.3 * way, 1, ease.out).to(over + 140, 320, 0, ease.inOut);
   }
 
   // ---------------------------------------------------------------------------
@@ -2610,7 +2641,7 @@ export class Director {
     // He turns to whom he strikes, whatever he was at: never a fist one way and the man on the other.
     if (a !== undefined && v !== undefined) this.turnsAbout(a, this.wayTo(a, v, t) === -1, t - TURNS);
     // The way the blow travels on screen: the way the attacker has turned, else away from the victim's foes.
-    const toward: 1 | -1 = a !== undefined ? this.strikesTo(a) : v !== undefined ? (v.side === 1 ? -1 : 1) : 1;
+    const toward: 1 | -1 = a !== undefined ? this.strikesTo(a) : v !== undefined ? (this.roomsWay(v, t) ?? (v.side === 1 ? -1 : 1)) : 1;
     // Another blow of this act still to come: the victim holds, and recovers once after the last (4.6).
     const more = a !== undefined && a.strikes > 1;
     // Another blow on the victim soon after, by anyone (the cellar's rats one after another): its painting holds to it.
@@ -2679,6 +2710,14 @@ export class Director {
       else a.pose.cut(t + dur, a.rest, a.throws === "shot" ? SHOT.sinks : this.blendMs(a, a.pose.final(), a.rest));
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
+  }
+
+  /** Which way a room's blow that lands on `v` at `t` goes: away from where in the room it comes from; null for one that comes down on him, or is none. */
+  private roomsWay(v: Rig, t: number): 1 | -1 | null {
+    const f = this.fx.find((f) => f.kind === "room" && f.lands === t);
+    if (f?.kind !== "room") return null;
+    const off = v.slot.at(t) - f.by.from.x;
+    return Math.abs(off) < 0.3 * v.height ? null : off > 0 ? 1 : -1;
   }
 
   /** His last blow of a play with what he `held` lands at `t`: it breaks on the man, or goes back where it came from as he turns for home. */

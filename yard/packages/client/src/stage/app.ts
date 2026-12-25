@@ -35,6 +35,7 @@ import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture } from "./plate.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
 import { LookLayer } from "./look-layer.ts";
+import { RoomBlowLayer } from "./room-blow-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
@@ -199,6 +200,8 @@ export class StageApp {
   /** How much a shot lights the picture as last drawn. */
   private lit = 0;
   private readonly look: LookLayer;
+  /** What the room itself strikes with, behind and before whoever fights. */
+  private readonly room: RoomBlowLayer;
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
   private readonly ink = inkFill();
@@ -296,6 +299,8 @@ export class StageApp {
     this.cast.visible = false;
     this.figures.addChild(this.occluder, this.occluderMask, this.cast);
     this.look = new LookLayer((p) => this.track(p), this.plate);
+    this.room = new RoomBlowLayer((p) => this.track(p));
+    this.figures.addChild(this.room.back, this.room.front);
     this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
     app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
     // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes. The
@@ -395,6 +400,7 @@ export class StageApp {
           this.fitPlate();
         });
     }
+    this.room.ready(scene.plateKey, scene.act);
     this.driver.place(scene);
     // A frozen page shows every placement at its end: a walk to a new spot, a figure coming in, at once.
     if (this.deps.frozen === true) this.driver.director.snap();
@@ -731,6 +737,9 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    this.room.back.zIndex = scene.floor - 0.6;
+    this.room.front.zIndex = scene.floor + 1;
+    this.room.draw(t, d.fx, spots, { key: this.plateKey, texture: this.plate.texture, picture: scene.picture }, scene.width / 1440, scene.reducedMotion);
     // By brightness, so what is dark stays dark: paper laid over the picture made a fog of it.
     const lit = litAt(t, d.fx);
     if (lit !== this.lit) this.app.canvas.style.filter = lit > 0 ? `brightness(${1 + lit})` : "";

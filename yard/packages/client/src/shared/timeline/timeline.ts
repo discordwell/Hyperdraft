@@ -16,7 +16,7 @@ import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, ROOM_COMES, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -230,7 +230,8 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   s.stepped += step;
   if (b.block === "encounterStart") s.startMoves = movesOn(b.children);
   if (b.block === "encounterEnd" && s.closes !== null) s.t = Math.max(s.cues.at(-1)?.at ?? 0, s.closes);
-  const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
+  const comes = b.block === "sceneAct" && firstBlow(b.children, (x) => s.blows.get(x)?.by === null) !== null ? ROOM_COMES : 0;
+  const bt = step + comes > 0 ? { ...timing, lead: timing.lead + step + comes } : timing;
   if (b.block === "turnStart") s.t = Math.max(s.t, s.handOut);
   const start = s.t;
   s.prev = null;
