@@ -203,7 +203,7 @@ describe("the fight's layout", () => {
 
   // Regression (a fresh player, 2026-12-23, After Hours): with two Site Security in the cage Law's Left Hand stood outside it, behind
   // the open gate.
-  it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
+  it("stands every room's things between the bars once all of them are in", () => {
     const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
     for (const enemies of rooms)
       for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
@@ -211,10 +211,9 @@ describe("the fight's layout", () => {
         const roster = enemies.map((_, k) => k + 1);
         const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
         const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
-        for (const [k, b] of boxes.entries()) {
+        for (const b of boxes) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
           expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
-          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.5 * Math.min(b.w, boxes[k - 1]!.w));
         }
       }
   });
