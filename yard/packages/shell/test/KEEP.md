@@ -139,7 +139,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
 
 ## Only a browser shows it
-- A press still down as the page changes does nothing to the page that comes (2026-12-24): gfx/page-change
+- A press still down as the page changes does nothing to the page that comes (2026-12-23): stands-still, drag, touch-page
 - A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
 - Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, and the resize sweep of `pnpm gfx:input` (loops/resize.ts)
 - Every page uses the width of his window (owner, 2026-12-22): gfx/wide
