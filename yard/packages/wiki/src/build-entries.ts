@@ -185,7 +185,7 @@ export function buildEntries(given: EntriesFrom): Entries {
   const own: OwnEntries = { ...given.own, without: { ...gone, ...given.own.without }, ...(given.own.events === undefined ? {} : { events: given.own.events.map(keptBack) }) };
   const stands = (to: Address): boolean => standsIn(own, to);
   const from: EntriesFrom = { ...given, own };
-  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, health: wiki.own.health, unsaid, comesBack };
+  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, nextLot: wiki.own.nextLot, health: wiki.own.health, unsaid, comesBack };
   const pairs = own.goes === undefined ? goesBy(terms.terms, from.hints?.ways, own.pairsBy) : () => [];
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));

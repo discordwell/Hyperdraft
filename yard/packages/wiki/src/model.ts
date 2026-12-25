@@ -348,7 +348,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };
   });
   const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e, from, own.lines.called));
-  const cases = caseFacts(game);
+  const cases = caseFacts(game, own);
   const people = peopleFacts(game, wiki, art);
   const flags = flagFacts(game, own);
   const shades: Record<string, string> = {};
