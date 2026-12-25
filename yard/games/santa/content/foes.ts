@@ -42,7 +42,7 @@ export const FOES: readonly EnemyDef[] = [
 ];
 
 /** Krampus, on Hard with so much health in each of his bars (krampus.ts `opens`), and so much more in every hit after each clock reset. */
-const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 1000, mech: { limit: { clock: true, harder: 8 } } });
+const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 1200, mech: { limit: { clock: true, harder: 12 } } });
 /** The last house: one of the three. What each has with him does the work (krampus.ts); his health is for a deck with three acts behind it and everybody who gives one back: with 800 he died on his second or third turn, before his clock had said anything. What he has with him is what hits: whoever lets the cards, the things or the links be does not live through a third dry turn (somebody who pressed at random won 39 of 40 against the list). */
 export const LAST_FOES: readonly EnemyDef[] = [
   his(last.byTheClock("krampus_list", "Krampus", "boss", 1400, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(12, 10, "name on his list")), limit("reads", 2)))),

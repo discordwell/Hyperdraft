@@ -2,6 +2,7 @@
 // a foe, and the sentences a page has under the pointer. A reader of text has nothing to point at, so they are told.
 
 import type { EncounterView } from "@yard/core";
+import type { Act, Thing } from "./page.ts";
 
 /**
  * What a module marks a foe with as the fight stands, where its view has the marks by the foe's uid ({ foes: { "2": [...] } },
@@ -23,7 +24,7 @@ function marksOf(v: EncounterView, uid: number): readonly Mark[] {
 
 const markName = (m: Mark): string => (m.n === null ? m.title : `${m.title} ${m.n}`);
 
-/** The lines a module has of its marks for the log's readers ("#2: Fears light"), which `traitsSaid` tells whole. */
+/** The lines a module has of its marks for the log's readers ("#2: Fears light"), which `rulesSaid` tells whole. */
 export const marksLines = (v: EncounterView): ReadonlySet<string> => new Set(v.enemies.map((e) => `#${e.uid}: ${marksOf(v, e.uid).map(markName).join(", ")}`));
 
 /**
@@ -31,15 +32,15 @@ export const marksLines = (v: EncounterView): ReadonlySet<string> => new Set(v.e
  * in, which its move says. A blow that a module counts down to (a trait with `turns`) says how far off it is. Regression
  * (test players of Moult, 2026-12-25): "Your old claw: 40 damage, 5 times" stood on Loy from turn 1 with no word of when.
  */
-export function traitsSaid(v: EncounterView, e: EncounterView["enemies"][number]): string[] {
-  const traits = e.traits ?? [], marks = marksOf(v, e.uid), said = (name: string, says: string): string => `${name} (${says.replace(/\.$/, "")})`;
-  const plain = (t: (typeof traits)[number]): string => {
+export function rulesSaid(v: EncounterView, e: EncounterView["enemies"][number]): Thing[] {
+  const traits = e.traits ?? [], marks = marksOf(v, e.uid);
+  const plain = (t: (typeof traits)[number]): Thing => {
     const turns = "turns" in t && typeof t.turns === "number" ? t.turns : null;
-    return turns === null ? said(t.name, t.says) : said(`${t.name}, in ${turns} ${turns === 1 ? "turn" : "turns"}`, t.says.replace(`${t.name}: `, ""));
+    return turns === null ? { name: t.name, says: t.says } : { name: `${t.name}, in ${turns} ${turns === 1 ? "turn" : "turns"}`, says: t.says.replace(`${t.name}: `, "") };
   };
   return [
-    ...traits.map((t) => ((m) => (m === undefined ? plain(t) : said(markName(m), m.says)))(marks.find((m) => m.id === t.id))),
-    ...marks.filter((m) => !traits.some((t) => t.id === m.id) && !(e.justIn && m.title === "Just in")).map((m) => said(markName(m), m.says)),
+    ...traits.map((t) => ((m) => (m === undefined ? plain(t) : { name: markName(m), says: m.says }))(marks.find((m) => m.id === t.id))),
+    ...marks.filter((m) => !traits.some((t) => t.id === m.id) && !(e.justIn && m.title === "Just in")).map((m) => ({ name: markName(m), says: m.says })),
   ];
 }
 
@@ -53,19 +54,19 @@ export function traitsSaid(v: EncounterView, e: EncounterView["enemies"][number]
  * its row; under a `state`, a thing that may be done with or gone, which the game's lines tell while it holds; beside a
  * `why`, a part of a card's own text that does nothing now; and what is no whole sentence.
  */
-export type SaidInViews = { readonly stands: readonly string[]; readonly answers: ReadonlyMap<string, string> };
+export type SaidInViews = { readonly stands: readonly string[]; readonly answers: ReadonlyMap<string, NonNullable<Act["takes"]>> };
 
 const WHOLE = /^[\p{Lu}\d“].*[.!?]”?$/su;
 
 export function saidInViews(v: EncounterView, text: string): SaidInViews {
-  const stands = new Set<string>(), answers = new Map<string, string>();
+  const stands = new Set<string>(), answers = new Map<string, NonNullable<Act["takes"]>>();
   const read = (x: unknown): void => {
     if (Array.isArray(x)) return x.forEach(read);
     if (!isRecord(x)) return;
     const { says, key, n, why, fatal, name } = x;
     if (x["payload"] !== undefined || typeof x["state"] === "string") return;
     if (typeof says === "string" && WHOLE.test(says) && why === undefined && !isMark(x)) {
-      if (typeof key === "string" && key.includes(":")) answers.set(key, `${typeof n === "number" && !new RegExp(`\\b${n}\\b`).test(says) ? ` (${n})` : ""} [${says}${fatal === true ? " It is all the health you have." : ""}]`);
+      if (typeof key === "string" && key.includes(":")) answers.set(key, { says: `${says}${fatal === true ? " It is all the health you have." : ""}`, ...(typeof n === "number" && !new RegExp(`\\b${n}\\b`).test(says) ? { n } : {}) });
       else if (!text.includes(says.replace(/\.$/, ""))) stands.add(typeof name === "string" ? `${name}: ${says}` : says);
     }
     Object.values(x).forEach(read);

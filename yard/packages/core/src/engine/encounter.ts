@@ -32,7 +32,7 @@ import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
-import { changeEnergy, paysGold } from "./energy.ts";
+import { changeEnergy, energySaid, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
@@ -311,7 +311,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${energySaid(es.game, cost)}${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, uid, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;

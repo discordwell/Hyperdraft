@@ -3,6 +3,7 @@
 // draw from it. A status is drawn by the glyph of its id. A word or a count of the game's own rule (content/index.ts) is
 // drawn by the glyph of its name, where there is one.
 
+import { WORD } from "./word-signs.ts";
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
@@ -106,8 +107,6 @@ const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: 
   due: "time", copies: "copies", warming: "time", printing: "copies", bar: "atmost", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "says", sleeve: "barred", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "flap", lane: "atmost", waiting: "time", line: "lane", vote: "eats", outsoon: "time", knocks: "knocks", remembers: "remembers" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
-/** What a foe of the second or the third act does beside its hits, by its word (content/green.ts and red.ts `WORDS`). */
-const WORD: Readonly<Record<string, string>> = { passes: "time", couples: "wagon", lifts: "rises", greens: "guard", lamps: "lamp", ants: "arrive", prints: "guard", skips: "junk", fetches: "arrive", queues: "arrive", flattens: "flat" };
 
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
 export const wordGlyph = (word: string, module: string): string => (word in WORD ? WORD[word]! : word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");

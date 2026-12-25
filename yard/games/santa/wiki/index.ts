@@ -15,15 +15,22 @@
 // - `people`, `examples`, `own`: the story's people, executable examples, and the game's own lines on its pages.
 // - `credits`: what the game takes from elsewhere, read from its client's list (../client/credits.ts), on a page of its own.
 
+import type { MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
+import { WORD } from "../client/word-signs.ts";
 import { game } from "../content/index.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
+import { LOOK } from "./look.ts";
+import { files, listed, pictures } from "./pictures.ts";
 import { readings } from "./readings.ts";
 
 const { economy: eco, tuning } = game.content;
 const front = REINDEER.map((id) => game.content.relics[id]!.name);
+
+/** A foe's own deeds by the signs the fight has for them (client/glyphs.tsx `wordGlyph`). */
+const mechChips: MechChips = (op) => [{ glyph: WORD[op.ev] ?? (op.ev.startsWith("warms") ? "warms" : op.ev), n: typeof op.n === "number" ? (op.n > 0 ? String(op.n) : "") : op.n.base > 0 ? `${op.n.base}+` : "X", family: "harm" }];
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
@@ -45,6 +52,16 @@ export const wikiData: PackWikiData = {
   terms: [],
   sectionTitles: { limit: "Tokens" },
   own: { readings },
+  // The painted pictures (pictures.ts), and for what has none, and for every sign, what the client draws.
+  drawn: "client",
+  pictures,
+  files,
+  listed,
+  look: LOOK,
+  partGlyphs: { block: "guard", arrives: "arrive", hesitate: "waits" },
+  mechChips,
+  // The words beside a foe's signs stay as they were before the signs were drawn (2026-12-25).
+  glyphs: { hit: { title: "hit" }, guard: { title: "block" }, arrive: { title: "arrives" } },
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
 };

@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand, settingDone } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand, refusedWhy, settingDone } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -66,7 +66,7 @@ export type Rejection = { readonly afterLine: number; readonly command: string; 
 export type BatchStop =
   | { readonly stop: "rejected"; readonly index: number; readonly command: string; readonly reason: string }
   /** `index` is the last command applied. */
-  | { readonly stop: "interrupted"; readonly index: number; readonly reason: string };
+  | { readonly stop: "interrupted"; readonly index: number; readonly command: string; readonly reason: string };
 
 export type BatchResult = {
   readonly state: GameState;
@@ -107,19 +107,6 @@ export function splitCommands(input: string): string[] {
 }
 
 /**
- * The command that stands at `i`, and of how many of the parts it is: an action whose listed name holds a ";" itself was
- * cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was listed.
- */
-export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string }[]): { readonly command: string; readonly took: number } {
-  const plain = (x: string): string => x.replace(/\s+/g, " ").trim().toLowerCase();
-  for (let took = commands.length - i; took > 1; took--) {
-    const typed = plain(commands.slice(i, i + took).join("; ")), hit = named.find((n) => plain(n.name) === typed);
-    if (hit !== undefined) return { command: hit.name, took };
-  }
-  return { command: commands[i]!, took: 1 };
-}
-
-/**
  * Why a batch should stop after an action although commands remain: the
  * player wrote them before it could see what this action revealed. Null
  * when the rest of the batch still reads the same screen.
@@ -151,19 +138,17 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
-  for (let i = 0; i < commands.length; i++) {
-    const before = observe(game, current), named = actionNames(before), at = i;
-    const { command, took } = nextOf(commands, i, named);
-    i += took - 1;
-    const reject = (reason: string) => done({ stop: "rejected", index: at, command, reason }, i + 1);
+  for (const [i, command] of commands.entries()) {
+    const before = observe(game, current), named = actionNames(before);
+    const reject = (reason: string) => done({ stop: "rejected", index: i, command, reason }, i + 1);
     if (current.screen.screen === "over") return reject("the run is over");
     // A number names a line of the screen the player last saw, which an earlier command in this batch has changed.
-    if (at > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${at} changed that screen. Use the action's name in a batch.`);
+    if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
     const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
     // The module's words for a row it refuses, where it gives them (T5 r1 finding F6: "illegal" alone).
-    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
+    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? refusedWhy(parsed.legal.action, before) ?? "illegal") : result.rejected.reason}`);
     // A payload the player typed that is none of the listed actions (two lays and a highball) is named by the module's
     // own name for it, never its key (ask last-train T5-typed-whistle-name: "endTurn:12@1,13@2" in the log).
     const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? nameActions(game, current, [parsed.legal])[0]?.name ?? parsed.legal.key;
@@ -189,7 +174,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     current = result.state;
     if (i < commands.length - 1) {
       const why = interruption(prev, current);
-      if (why !== null) return done({ stop: "interrupted", index: i, reason: why }, i + 1);
+      if (why !== null) return done({ stop: "interrupted", index: i, command, reason: why }, i + 1);
     }
   }
   return done(null, commands.length);
