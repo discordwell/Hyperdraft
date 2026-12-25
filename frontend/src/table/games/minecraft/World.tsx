@@ -10,7 +10,7 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
-import { arrived } from './leaves';
+import { arrived, isLaid, leap } from './leaves';
 import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
@@ -990,6 +990,10 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
   return edge;
 }
 
+const PRESSES = ['pointerdown', 'keydown'] as const;
+/** The two stand on the land of the door until that of the match lies there, but no longer than this, ms. */
+const WAITS_MS = 3000;
+
 export function World({ board }: BoardProps<McBoard>) {
   const { hold, by, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
@@ -1013,26 +1017,47 @@ export function World({ board }: BoardProps<McBoard>) {
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
-  const begins = useRef(false);
-  const covered = useCovered();
-  useEffect(() => { if (!covered) arrived(); }, [covered]); // from the door (`leaves`)
-  useEffect(() => {
-    if (!stage || !ready || covered || !begins.current) return;
-    begins.current = false;
-    stage.enter([board.you.id, board.foe.id], false);
-    if (still()) return;
-    LAND_MS.forEach((ms, i) => sound('land', { after: ms / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
-    const go = () => stage.met(), presses = ['pointerdown', 'keydown'] as const;
-    for (const press of presses) window.addEventListener(press, go, { capture: true, once: true });
-    return () => { for (const press of presses) window.removeEventListener(press, go, true); };
-    // once, when the page can be seen and the land lies there (`GameModule.opening` counts from the same moment)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, ready, covered]);
+  // A match begins with the two of you: until both stand there nothing of the land has a number or can be taken up.
+  const [begins, setBegins] = useState<'waits' | 'leap' | 'land' | null>(() => (table.step?.n === 0 && !still() ? 'waits' : null));
+  const covered = useCovered(), begun = useRef(begins === null);
+  useEffect(() => { if (!covered) (begins ? isLaid : arrived)(); }, [covered, begins]); // from the door: they stay until they leap
+  useEffect(() => { if (away) setBegins(null); }, [away]);
+  const { decks } = table.page ?? {}, both = [board.you.id, board.foe.id] as const, waits = begins === 'waits' && !!stage && standing && !covered;
+  const lies = ready || away;
+  const begin = useRef(() => {});
+  begin.current = () => {
+    const [you, foe] = both.map((id) => stage!.hangs(id)), box = own.current!.getBoundingClientRect();
+    const on = (at: NonNullable<typeof you>, deck?: string) => ({ ...at, x: at.x + box.left, y: at.y + box.top, deck });
+    const after = you && foe ? leap([on(you, decks?.you.id), on(foe, decks?.foe.id)]) : 0;
+    stage!.enter(both, false, after);
+    LAND_MS.forEach((ms, i) => sound('land', { after: (after + ms) / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
+    begun.current = true;
+    setBegins('leap');
+    const go = () => { stage!.met(); ends(); };
+    const landing = setTimeout(() => setBegins('land'), after), landed = setTimeout(() => ends(), after + LAND_MS[1]);
+    const ends = () => {
+      clearTimeout(landing);
+      clearTimeout(landed);
+      for (const press of PRESSES) window.removeEventListener(press, go, true);
+      setBegins(null);
+    };
+    for (const press of PRESSES) window.addEventListener(press, go, true);
+    stops.current = ends;
+  };
+  const stops = useRef(() => {});
+  useEffect(() => () => stops.current(), [stage]);
+  useEffect(() => { // when the page can be seen and the land lies there (`GameModule.opening` counts from where they hang over it), or when that has taken too long
+    if (!waits) return;
+    if (lies) { begin.current(); return; }
+    const timer = setTimeout(() => begin.current(), WAITS_MS);
+    return () => clearTimeout(timer);
+  }, [waits, lies]);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
-      begins.current = table.step?.n === 0 && !table.beat; // what they do first may be there already; it waits for the hand
-      if (begins.current) made.enter([board.you.id, board.foe.id], true);
+      if (table.beat) begun.current = true; // what they do first may be there already; it waits for the hand
+      if (begun.current) setBegins(null);
+      else made.enter(both, true);
       setStanding(true);
     };
     made.onReady = () => setReady(true);
@@ -1043,7 +1068,6 @@ export function World({ board }: BoardProps<McBoard>) {
   }, [world, refused]);
 
   const { seen, light, ghosts, fails } = useScene(board);
-  const { decks } = table.page ?? {};
   const mine = decks?.you.id;
   const theirs = decks?.foe.id;
   const shape = JSON.stringify([seen.lanes, seen.you, seen.foe, light.clock, light.lanes, light.you.base, light.foe.base, [...ghosts], fails]);
@@ -1060,7 +1084,7 @@ export function World({ board }: BoardProps<McBoard>) {
   }, [foggy, places]);
   useNumbers(stage, view, places);
   const marks = useMarks(board, places);
-  useEffect(() => { stage?.mark(marks); }, [stage, marks]);
+  useEffect(() => { stage?.mark(begins ? [] : marks); }, [stage, marks, begins]);
   useHappenings(stage, places, own);
   const felt = useFelt(own, places);
   useClose(stage, own, places, !!hold);
@@ -1099,7 +1123,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board), soon = useSoon();
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-away={away ? '' : undefined} data-ready={ready && drawing === 'here' ? '' : undefined} data-arriving={standing || away ? undefined : ''} data-begins={ready || away ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-away={away ? '' : undefined} data-ready={ready && drawing === 'here' ? '' : undefined} data-arriving={standing || away ? undefined : ''} data-begins={begins === 'waits' || begins === 'leap' ? '' : undefined} data-nobody={begins ? '' : undefined} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.kind))} style={places.painted} alt="" draggable={false} />

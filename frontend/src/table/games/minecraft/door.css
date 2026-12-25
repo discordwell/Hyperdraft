@@ -108,10 +108,12 @@
 .mc-leaves[data-goes] :is(.t-seat-words, .t-door-foot) { transform: translateY(260px); opacity: 0; transition: transform .34s cubic-bezier(.5, -.4, .9, .5), opacity .1s .24s; }
 .mc-leaves[data-goes] .t-door-seats .t-seat-deck > * { opacity: 0; transition: opacity .16s; }
 .mc-leaves[data-goes] .mc-door-land { transform: translateY(calc(-1 * var(--down))); transition: transform .6s cubic-bezier(.4, 0, .15, 1); }
-.mc-leaves[data-goes] .mc-leader > .mc-shadow { opacity: 0; transform: scale(.4); transition: .3s .18s; }
-.mc-leaves[data-goes] .mc-leader-on { animation: mc-leaps .5s both; }
-.mc-leaves[data-goes] .t-seat ~ .t-seat .mc-leader-on { animation-delay: .08s; }
-@keyframes mc-leaps { 0% { transform: none; animation-timing-function: ease-out; } 30% { transform: scale(1.08, .86); animation-timing-function: cubic-bezier(.3, .1, .7, 1); } 100% { transform: translateY(-112vh) scale(.62); } }
+/* the two stay on the land while it takes its place, and on that of the match when the table is laid; then they leap onto it */
+.mc-leaves .t-seat-face { transform-origin: 50% 93%; }
+.mc-leaves[data-goes] .t-seat-face { translate: -50% calc(-93% - var(--down)); transition: translate .6s cubic-bezier(.4, 0, .15, 1); }
+.mc-leaves[data-laid] > .t-table { background: none; }
+.mc-leaves[data-laid] .t-door > :not(.t-door-seats) { opacity: 0; transition: opacity .3s; }
+.mc-leaves[data-leaps] .mc-shadow { opacity: 0; transition: opacity .16s .06s; }
 .mc-leaves[data-now], .mc-leaves[data-now] * { transition-duration: .1s !important; transition-delay: 0s !important; animation-duration: .1s !important; animation-delay: 0s !important; }
 @media (prefers-reduced-motion: reduce) { .mc-door *, .mc-leader-lit { transition: none !important; animation: none !important; } .mc-cloud { transform: translateX(var(--at)); } }
 

@@ -99,6 +99,7 @@ const DROPS = 210; // let go by the pointer, until it stands
 const STEPS_OUT = 300; // out of its card, until it stands
 const LANDS = 0.5; // so much of its coming is the fall; the rest is what the ground does to it
 const COMES = 420;
+const FROM = (weight: number) => 0.7 + weight * 0.7; // so high over the land it begins
 /** Who has won goes to the front of the land in so long, ms, and so many leaps, once so much of the last page has come. */
 export const FRONT = { after: 180, ms: 900, leaps: 4 };
 /** While the world stands still it goes on by so much of itself: what hangs in the air is seen to hang. */
@@ -440,19 +441,28 @@ export class Stage {
     return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
-  /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it. */
-  enter(ids: readonly [string, string], covered: boolean) {
+  /** Where somebody hangs before they come down onto the land, on the page: their feet, and how high they are there, px. */
+  hangs(id: string): { x: number; y: number; high: number } | null {
+    const a = this.live.get(id)?.a, cam = this.places?.cam;
+    if (!a || !cam) return null;
+    const at: P3 = [a.at[0], a.at[1] + a.up + FROM(a.weight), a.at[2]], [x, y] = cam.project(at);
+    return { x, y, high: (extentOf(a.fig).high * a.size * cam.scaleAt(at)) / U };
+  }
+
+  /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it.
+   * `after`: so much later, ms, for they are on their way from the door. */
+  enter(ids: readonly [string, string], covered: boolean, after = 0) {
     if (calm()) return;
     const both = ids.map((id) => this.live.get(id));
     both.forEach((l, i) => {
       if (!l) return;
-      l.born = covered ? Infinity : this.now() + DROPS_IN[i];
+      l.born = covered ? Infinity : this.now() + after + DROPS_IN[i];
       if (covered) return;
       this.lands(l.a, l.born + COMES * LANDS);
-      const met = both[1 - i], t = this.now() + MEET_AT;
+      const met = both[1 - i], t = this.now() + after + MEET_AT;
       if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] };
     });
-    this.wake(2200);
+    this.wake(after + 2200);
   }
   /** Whoever presses does not wait for them: they stand there. */
   met() {
@@ -1007,7 +1017,7 @@ export class Stage {
         const k = Math.max(0, age / COMES);
         if (a.as === 'monster') up -= (1 - ease(k)) * 1.6;
         else {
-          up += Math.max(0, 1 - (k / LANDS) ** 2) * (0.7 + a.weight * 0.7); // it falls, and the ground takes it
+          up += Math.max(0, 1 - (k / LANDS) ** 2) * FROM(a.weight); // it falls, and the ground takes it
           if (k > LANDS) press(squash, Math.sin(((k - LANDS) / (1 - LANDS)) * Math.PI) * (0.07 + a.weight * 0.16));
           if (k < 0.15) fade = Math.min(fade, k / 0.15);
         }
