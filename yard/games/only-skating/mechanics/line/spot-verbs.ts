@@ -8,7 +8,7 @@ import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
-import { LINE, LINE_EV } from "../types.ts";
+import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
 import { justBlown } from "./ride.ts";
@@ -142,6 +142,8 @@ export type SpotRow = {
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
   /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. `own`: the fight itself brought him, and no debt or move did. */
   readonly gone?: (at: SpotAt, uid: number, own: boolean) => SpotDid | null | void;
+  /** It counts tricks: why this card of her hand, as it would lie in the line, would be none of those, in a sentence; null where it would. Its stamp says so before it is laid. */
+  readonly skips?: (at: SpotAt, card: LineCard) => string | null;
   /** A trick has joined the line. */
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
@@ -375,8 +377,15 @@ export function showing(es: EncSim, uid: number): string | null {
   return e === null || e.intent === null ? null : (enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name ?? null);
 }
 
-/** The tricks of the line, its plain cards left out. */
-export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
+/**
+ * The tricks of the line: the cards that put a symbol there. A plain card is none, nor one done so often that no symbol of it is
+ * left, nor one that was refused. Regression (2026-12-25): that last was still one of the Plaza's six, with a 0 on it.
+ */
+export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => barSize(c.put) > 0);
+/** Why a card of her hand is none of the tricks a place counts, for a place that counts every trick alike (`SpotRow` `skips`). */
+export function noTrick(_: SpotAt, card: LineCard): string | null {
+  return barSize(card.put) > 0 ? null : card.plain ? "A plain card is no trick: it doesn't count here." : "Nothing is left of its symbols, so it's no trick: it doesn't count here.";
+}
 
 /** Whether the run is at Hard, whose numbers the design's are. */
 export const isHard = (es: EncSim): boolean => es.run.difficulty === "hard";

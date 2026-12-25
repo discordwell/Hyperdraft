@@ -188,8 +188,10 @@ export function payRect(m: EncounterModel): Rect | null {
 }
 
 /**
- * Where every row stands that is no fighter's own as his turn begins: the room's at its place, who the door tells, and who
- * comes in as the turn ends; for whatever finds a place beside them (the rule's slip, Says.tsx).
+ * Where every row stands that is no fighter's own as his turn begins: the room's at its place, or in the Scene's lane where
+ * it has none (SceneChips.tsx), who the door tells, and who comes in as the turn ends; for whatever finds a place beside
+ * them (the rule's slip, Says.tsx). Regression (seen on a phone, 2026-12-24): in the Ragman's Vault the clock, in the lane,
+ * lay on the slip's first words.
  */
 export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
   const { at, intent, tell } = m.enc.scene;
@@ -197,7 +199,18 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
   const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
   const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
   const u = m.layout.u;
-  return placeWays(m, specs, file, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }));
+  const lane = m.layout.scene, laneW = Math.min(lane.w, ROOM_W * u);
+  const inLane = at !== null || intent === null ? [] : [{ x: lane.x + (lane.w - laneW) / 2, y: lane.y + lane.h - CHIP_H * u, w: laneW, h: CHIP_H * u }];
+  return [...inLane, ...placeWays(m, specs, file, bareOf(m, plan)).map((s) => rowRect(s, u))];
+}
+
+/** The box of a row where it is placed. */
+const rowRect = (s: WaySlot, u: number): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u });
+
+/** The room's own sign, at what it acts by; null where it has none, or no such place. */
+export function roomSign(m: EncounterModel): Rect | null {
+  const { at, intent } = m.enc.scene;
+  return at === null || intent === null ? null : rowRect(placeWays(m, [roomSpec(m, at)])[0]!, m.layout.u);
 }
 
 /**
@@ -209,7 +222,7 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
 export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = []): WaySlot[] {
   const placed: WaySlot[] = [];
   const pay = payRect(m), men = pay === null ? [] : rowsAt(m);
-  const lies = (s: WaySlot): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * m.layout.u, w: s.rowW, h: CHIP_H * m.layout.u });
+  const lies = (s: WaySlot): Rect => rowRect(s, m.layout.u);
   for (const s of specs) {
     const place = (file: readonly Rect[]): WaySlot => {
       const over = placeOne(m, s, placed, [], file, bare);
@@ -307,6 +320,10 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.foot - CHIP_H * u - GAP * u);
   if (under(l.augie.feet.x - l.augie.height * 0.2, l.augie.height * 0.4)) foot = Math.min(foot, l.augie.feet.y - l.augie.height - GAP * u);
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
+  // Above the calling cards of whoever owes him one, where its foot would stand among them. Regression (2026-12-24, on a desk): what
+  // Rosa's counter does lay on Kid Donnelly's card, and in the rats' cellar who comes in on Mrs. Abernathy's.
+  const cards = l.favors.filter((r) => under(r.x, r.w) && foot - CHIP_H * u < r.y + r.h && foot > r.y);
+  if (cards.length > 0) foot = Math.min(foot, ...l.favors.map((r) => r.y - GAP * u), (l.favorsHead?.y ?? Infinity) - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
   // Under the buttons of the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the

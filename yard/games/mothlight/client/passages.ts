@@ -159,7 +159,8 @@ const WAYS: Readonly<Record<string, Way>> = {
       clouds.style.zIndex = "3";
       for (const x of [el, clouds, ...(was === null ? [] : [was])]) x.style.transformOrigin = from;
       play("lift", { rate: 1 / Math.max(0.7, pace) });
-      const parts = clouds.animate([{ scale: 0.55, opacity: 0, easing: "linear" }, { opacity: 0.95, offset: 0.24 }, { opacity: 0.8, offset: 0.4 }, { scale: 2.7, opacity: 0 }], times);
+      // Never so small that their own straight edge lies in the page: it did, for three frames (filmed 2026-12-24).
+      const parts = clouds.animate([{ scale: 0.9, opacity: 0, easing: "linear" }, { opacity: 0.95, offset: 0.24 }, { opacity: 0.8, offset: 0.4 }, { scale: 2.7, opacity: 0 }], times);
       gone(clouds, parts);
       // The page left goes down from under him, and the sea under it grows wide.
       const sinks = was === null ? [] : [was.animate([{ scale: 1, opacity: 1, easing: "cubic-bezier(0.4, 0, 0.7, 0.4)" }, { opacity: 1, offset: 0.16 }, { scale: 0.45, opacity: 0, offset: 0.5 }, { scale: 0.45, opacity: 0 }], times)];

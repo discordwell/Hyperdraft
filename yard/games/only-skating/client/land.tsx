@@ -21,7 +21,7 @@ import { BOLT, STRIP_GAP, Strip, WOULD_LINE, energyWide, figureOf, u } from "./c
 import { landLine } from "./bill-words.ts";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
-import { Claim, LAND, LANDS_THROUGH, SKATE_WITH_HER, claimsOf } from "./line.tsx";
+import { Claim, ENDS_THROUGH, LAND, SKATE_WITH_HER, claimsOf } from "./line.tsx";
 import { whole } from "./sum.tsx";
 import { UNSURE, reachedAt } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
@@ -184,7 +184,7 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...LANDS_THROUGH, "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
+      attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
       style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: OVER_CARD, pointerEvents: aimed || props.taken ? "none" : "auto", ...arrivedStyle(arrived) }}
     >
       <LandFace end={e} block={props.block} look={look} cannot={aimed || gone} price={props.price} star={uid + 2} parts={aimed || gone ? [] : props.parts} mark={aimed || gone || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} door={aimed || gone ? null : doorOf(e, then)} brings={e.brings} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} />
@@ -295,7 +295,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${e.gives !== undefined && e.gives.n !== e.gives.of ? ` of ${whole(e.gives.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: "translateX(-60%)", position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: "translateX(-60%)", position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />

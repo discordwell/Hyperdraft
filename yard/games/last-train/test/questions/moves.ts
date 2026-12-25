@@ -18,9 +18,9 @@ import { c, exampleOf, play, seen } from "../helpers/proof.ts";
 
 export const HP = 80;
 
-/** What a foe's move takes on this turn (from 1), before Block: its hit, or 0 when it makes none. The foe is the `nth` of its kind (from 0) in the room. */
-export function blow(k: FoeKey, turn: number, nth = 0): number {
-  const f = FOES[k];
+/** What a foe's move takes on this turn (from 1), before Block: its hit, or 0 when it makes none. The foe is the `nth` of its kind (from 0) in the room, on Regular, or of the difficulty whose foes are given. */
+export function blow(k: FoeKey, turn: number, nth = 0, foes: typeof FOES = FOES): number {
+  const f = foes[k];
   const opens = [f.waits, f.first].flatMap((m) => (m === undefined ? [] : [m]));
   const at = (i: number) => opens[i] ?? f.cycle[(i - opens.length) % f.cycle.length]!;
   const from = startOf(k, nth);

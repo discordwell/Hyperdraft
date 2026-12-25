@@ -93,7 +93,7 @@ const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER
 /** The tail as a fight's page stands it there, as she reads it. */
 function rideOn(s: GameState, of: Partial<Parameters<typeof RideOn>[0]> = {}): string {
   const turn = turnOf(s), block = encounterOf(engine.observe(s))?.block ?? 0, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
+  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
 }
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const mech = (by: string, name: string, n = 1): GameEvent => ev({ e: "mech", by, ev: name, n });

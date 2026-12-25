@@ -38,6 +38,7 @@ import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { COSTS } from "./skin/palette.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { signMeans } from "./spot-sign.tsx";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
@@ -264,21 +265,27 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
 const POUR = { stays: 640, goes: 200, moves: 120 } as const;
 /**
  * What each pot a landing tips has in it, as that goes over: a number after the other where the place's thing is, each
- * under the ones before it, so that at the last they all stand there. What they do to them stands on them.
+ * under the ones before it, or on a phone, which has no height for that, beside them, so that at the last they all stand
+ * there. What they do to them stands on them.
  */
 export function Pours(props: { readonly landed: Landed | null; readonly paid: Paid | null; readonly at: Point; readonly unit?: number }) {
   const { landed, paid, at, unit: u = 1 } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off", t = useSince(paid), pours = landed?.own?.pours;
   if (still || t === null || paid === null || paid.to !== null || pours === undefined || landed!.replay !== paid.replay || landed!.at > paid.at) return null;
-  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = 64 * u, left = POUR.stays - since(pours.length - 1);
+  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = (u < 1 ? 52 : 64) * u, left = POUR.stays - since(pours.length - 1);
+  const beside = u < 1 ? px * (0.47 * Math.max(...pours.map((n) => figure(n).length)) + 0.35) : 0;
   if (left <= 0) return null;
   return (
     <div aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: px, lineHeight: 1, color: "var(--paper)", textShadow: INK_EDGE, opacity: clamp01(left / POUR.goes), pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      {pours.map((n, i) => since(i) >= 0 && (
-        <span key={i} data-pour={n} style={{ position: "absolute", left: 0, top: -px * pours.reduce((up, _, j) => (j > i ? up + clamp01(since(j) / POUR.moves) : up), 0), transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
-          {figure(n)}
-        </span>
-      ))}
+      {pours.map((n, i) => {
+        if (since(i) < 0) return null;
+        const after = pours.reduce((sum, _, j) => (j > i ? sum + clamp01(since(j) / POUR.moves) : sum), 0);
+        return (
+          <span key={i} data-pour={n} style={{ position: "absolute", left: -beside * after, top: beside === 0 ? -px * after : 0, transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
+            {figure(n)}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -378,10 +385,10 @@ const LACKS = { desk: { wide: 116, high: 22, under: 10 }, phone: { wide: 66, hig
 
 /** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
 const RING_R = 60;
-/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`). A card held over the stage goes to the stage. */
+/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is. A card held over the stage goes to the stage. */
 function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
   const { trick, at: to, r } = props;
-  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false, page: "t:spot" });
+  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: trick.rule, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 

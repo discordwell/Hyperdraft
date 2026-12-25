@@ -185,20 +185,25 @@ describe("a blow her Block holds in part", () => {
 describe("a carriage torn off", () => {
   const at = { id: "car:1", art: "vehicle/car_brace", x: 600, y: 500, w: 280, h: 100, turn: 0 } as const;
 
-  // Regression (filmed, 2026-12-24): it rode on beside the train on its roof for more than a second, over the next foe's blow.
-  it("breaks, goes over, and nothing of it is left to see half a second after the blow", () => {
+  // Regressions (filmed, 2026-12-24): it rode on beside the train on its roof for more than a second, over the next foe's
+  // blow; and it broke behind the Sawyer who cut it off, who hid the break.
+  it("breaks before whoever took it, goes over behind the train, and nothing of it is left to see half a second after the blow", () => {
     const part = (x: number, y: number, w: number, h: number) => ({ texture: Texture.EMPTY, x, y, w, h });
     const outline = { long: 1120, deck: 200, tops: new Float32Array(49).fill(400) };
     const lost = new Lost({ of: () => outline, load: async () => {} } as never, new Marks());
     (lost as unknown as { cuts: Map<unknown, unknown> }).cuts.set(outline, { k: 1, wreck: part(560, 200, 1120, 400), pieces: [part(300, 100, 300, 200), part(800, 100, 300, 200)] });
-    const sinks = (lost.back.children[1] as Container).children;
+    const sinks = lost.back.children[1] as Container;
+    const before = lost.front.children;
     lost.torn(at, 1000, DRAW.white, () => 0, 1);
     lost.draw(1001, true);
-    expect(sinks.map((c) => c.visible)).toEqual([true, true, true]);
-    lost.draw(1200, true);
-    expect(Math.min(...sinks.map((c) => c.y))).toBeLessThan(at.y - 1.3 * at.h);
+    expect([before.map((c) => c.visible), sinks.children.length]).toEqual([[true, true, true], 0]);
+    lost.draw(1150, true);
+    expect(before).toHaveLength(3);
+    expect(Math.min(...before.map((c) => c.y))).toBeLessThan(at.y - 1.3 * at.h);
+    lost.draw(1320, true);
+    expect([before.length, sinks.children.length, sinks.visible]).toEqual([0, 3, true]);
     lost.draw(1500, true);
-    expect(sinks).toHaveLength(0);
+    expect([before.length, sinks.children.length]).toEqual([0, 0]);
   });
 
   // Regression (a film, 2026-12-24): the one on the crane's hook was gone in one frame as the crane went over.
