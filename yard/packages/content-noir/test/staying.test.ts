@@ -49,7 +49,7 @@ const rooms: readonly Room[] = [
     as: (s) => {
       const steps = progressSteps(enc(s).progress);
       for (const st of steps.slice(0, -1)) st.filled = true;
-      enc(s).mech["case"] = { out: 3, up: 0 };
+      enc(s).mech!["case"] = { out: 3, up: 0 };
       enc(s).turn = 2;
       steps.at(-1)!.placed = 0;
     },
