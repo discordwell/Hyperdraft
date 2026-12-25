@@ -150,10 +150,10 @@ describe("while he hides", () => {
   });
 
   // Regression (2026-12-25): his height on the page is that of his head, so his horns stood out over its roof; and the middle of it was laid
-  // on his feet with its open gate counted in, so his arm hung outside. How far his arms go to either side, in his heights, is as he stands on the page.
+  // on his feet with its open gate counted in, so his arm hung outside. How far his arms go to either side, in his heights, is as he shifts his weight on the page.
   it.each([
-    ["desk", { x: 338, y: 416, w: 259, h: 202 }, { feet: { x: 187.2 }, height: 404 }, { left: 0.456, right: 0.312 }],
-    ["phone", { x: 171, y: 197, w: 135, h: 75 }, { feet: { x: 101 }, height: 150 }, { left: 0.457, right: 0.24 }],
+    ["desk", { x: 338, y: 416, w: 259, h: 202 }, { feet: { x: 187.2 }, height: 404 }, { left: 0.456, right: 0.344 }],
+    ["phone", { x: 171, y: 197, w: 135, h: 75 }, { feet: { x: 101 }, height: 150 }, { left: 0.457, right: 0.303 }],
   ] as const)("stands round all of him, his horns and both arms, its foot where it stood, on a %s", (_, cage, him, arms) => {
     const at = overHim(cage, him, { x: 0, y: 0, w: 1440, h: 620 });
     expect(at.y + at.h).toBe(cage.y + cage.h);

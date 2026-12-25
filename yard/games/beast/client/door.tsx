@@ -90,7 +90,7 @@ const RINGS = 520;
  * How far the cage goes up over his feet, how wide it is with its open gate, and how far left of his feet the middle of its bars is, in his own
  * heights: his horns and both his arms are between the bars. Regression (2026-12-25): the furry one's horns stood over its roof, and his arm hung outside.
  */
-const OVER_HIM = { high: 1.17, wide: 0.98, left: 0.11 } as const;
+const OVER_HIM = { high: 1.17, wide: 1.02, left: 0.075 } as const;
 
 /** Where the cage stands while he hides in it (Switcheroo with nobody in there; as asked, 2026-12-24): round him, its foot on the floor it stood on. */
 export function overHim(cage: Rect, him: { readonly feet: { readonly x: number }; readonly height: number }, stage: Rect): Rect {
