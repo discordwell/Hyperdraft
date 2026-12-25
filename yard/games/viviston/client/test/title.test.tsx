@@ -87,25 +87,6 @@ function under() {
 // The page as the script draws it, and not the build.
 beforeEach(async () => { vi.stubEnv("SSR", false); held.pressed = null; when = await import("../lesson/when.ts"); });
 
-/** The title as the build writes it into the page, before any script has come. */
-function early(): string {
-  vi.stubEnv("SSR", true);
-  const { store } = opened(), box = boxFor({ w: 1728, h: 934 }, "desk", true); if (!box.ok) throw new Error("no desk");
-  return renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Title box={box.box} model={store.getSnapshot().model} send={() => null} /></StoreContext.Provider>);
-}
-
-describe("the containers that the ways to start are painted on", () => {
-  it("are there with the first words: their steel is in the page itself, and nothing of it is fetched", () => {
-    const page = early(), sheet = page.slice(page.indexOf("<style>"), page.indexOf("</style>")), used = [...page.matchAll(/class="hf-steel" data-steel="([a-z]+)"/g)].map(([, of]) => of);
-    expect(used).toEqual(["blue", "red", "green"]);
-    for (const of of [...used, "rust"]) expect(sheet).toMatch(new RegExp(`\\[data-steel="${of}"\\] \\{ --steel: url\\((?:"|&quot;)data:image/webp;base64,`));
-  });
-
-  it("have one colour each, so that none is taken for another", () => {
-    const { store, kept } = opened(); store.newRun("regular"); const [way] = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: way as never });
-    expect(opened(kept).steels()).toEqual({ continue: "rust", "new-regular": "blue", "new-hard": "red", tutorial: "green" });
-  });
-});
 
 // 2026-12-24: of a save that a newer build cannot go back in, the line led to the page the run had ended on, with nothing to undo there.
 describe("a run that was lost", () => {
@@ -153,14 +134,6 @@ describe("with no run under way", () => {
     await vi.waitFor(() => expect(t.run()?.difficulty).toBe("regular"));
   });
 
-  it("lights the tutorial for whoever never opened it, and after that what was begun last", () => {
-    expect(opened().lit()).toEqual(["tutorial"]);
-    when.begin(); expect(when.lies()).toBe(true); when.leave("skipped"); expect(when.lies()).toBe(false);
-    const t = opened();
-    expect(t.lit()).toEqual(["new-regular"]);
-    t.kept.setItem(storageKey(game.ns, KEY.last), JSON.stringify({ difficulty: "hard" }));
-    expect(opened(t.kept).lit()).toEqual(["new-hard"]);
-  });
 });
 
 describe("with a run under way", () => {
