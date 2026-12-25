@@ -18,10 +18,15 @@ import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts
 import type { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
+import type { FightKey } from "../../content/keys.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
 import { foeDataOf } from "../../mechanics/train/data.ts";
+import { halfOf } from "../../mechanics/train/foe-words/beside.ts";
+import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
+import type { AshState } from "../../mechanics/types.ts";
+import { ASH } from "../../mechanics/types.ts";
 import { trainOf } from "../../players/record.ts";
 import { done, encOf as fightOf, flat } from "../../test/helpers/ahead.ts";
 import { aspectOf } from "../art.tsx";
@@ -66,7 +71,7 @@ async function standing(store: Store<Shape>) {
   };
 }
 
-type Chip = { readonly glyph: string; readonly n: number | null; readonly times: number; readonly misses: boolean };
+type Chip = { readonly glyph: string; readonly n: number | null; readonly of: number | null; readonly times: number; readonly misses: boolean };
 /** A number as the page writes it: just so much, at least or at most so much, or nobody knows. */
 type Num = { readonly n: number; readonly how: "=" | "≥" | "≤" | "?" };
 const num = (x: string): Num => (x === "?" ? { n: 0, how: "?" } : /^[≥≤]/.test(x) ? { n: Number(x.slice(1)), how: x[0] as "≥" } : { n: Number(x), how: "=" });
@@ -82,8 +87,8 @@ function read(page: { readonly pressable: () => Knot[] }) {
   const chipsBy = (name: string): ReadonlyMap<string, readonly Chip[]> => {
     const out = new Map<string, Chip[]>();
     for (const k of chips) {
-      const at = above(k, name), n = k.attrs.get("data-chip-n");
-      if (at !== null) out.set(at, [...(out.get(at) ?? []), { glyph: k.attrs.get("data-chip-glyph")!, n: n === undefined ? null : Number(n), times: Number(k.attrs.get("data-chip-times")), misses: k.attrs.has("data-chip-misses") }]);
+      const at = above(k, name), [n = null, of = null] = ["data-chip-n", "data-chip-of"].map((x) => (k.attrs.has(x) ? Number(k.attrs.get(x)) : null));
+      if (at !== null) out.set(at, [...(out.get(at) ?? []), { glyph: k.attrs.get("data-chip-glyph")!, n, of, times: Number(k.attrs.get("data-chip-times")), misses: k.attrs.has("data-chip-misses") }]);
     }
     return out;
   };
@@ -118,7 +123,9 @@ type Said = ReturnType<typeof read>;
 const wrong: string[] = [];
 const same = (what: string, says: unknown, is: unknown): void => void (JSON.stringify(says) !== JSON.stringify(is) && wrong.push(`${what}: says ${JSON.stringify(says)}, is ${JSON.stringify(is)}`));
 /** How often each thing came: a sweep that never met one proves nothing of it. */
-const met = { falls: 0, torn: 0, hits: 0, drag: 0, strength: 0, wins: 0, alight: 0 };
+const met = { falls: 0, torn: 0, hits: 0, carriages: 0, drag: 0, strength: 0, wins: 0, alight: 0 };
+/** And of what one boss each does. */
+const bosses = { bursts: 0, comesBack: 0, betMet: 0, betMissed: 0, newGame: 0 };
 
 const withEnergy = (s: GameState, energy: number): GameState => {
   const out = structuredClone(s);
@@ -167,11 +174,25 @@ function holdsTo(where: string, says: Said, now: GameState, then: GameState, pay
   const acting = stood.filter((f) => fightOf(then)!.enemies.some((e) => Number(e.uid) === f.uid && !e.justIn));
   for (const { uid, id } of acting) {
     const act = acts[order.indexOf(uid)] ?? [], over = says.over.get(id);
-    const drag = act.reduce((t, x) => t + (x.e === "mech" && x.ev === "drag" ? x.n : 0), 0);
-    same(`${where}, ${id}, Drag`, sum(over, "drag"), drag);
-    met.drag += drag;
-    // What every Vulture gains for a carriage one of them holds is its badge's to say; one an answering carriage fells first gains none.
-    if (d.felled.has(uid) || over?.some((c) => c.glyph === "hook")) continue;
+    const told = (ev: string): number => act.reduce((t, x) => t + (x.e === "mech" && x.ev === ev ? x.n : 0), 0);
+    same(`${where}, ${id}, Drag`, sum(over, "drag"), told("drag"));
+    met.drag += told("drag");
+    // What it loses as it bursts, and how many of her places its train comes back beside; there its badge has another number.
+    for (const [glyph, ev] of [["bursts", "bursts"], ["beside", "comesBack"]] as const) {
+      same(`${where}, ${id}, ${ev}`, sum(over, glyph), told(ev));
+      bosses[ev] += told(ev) > 0 ? 1 : 0;
+    }
+    // What a foe bets, and whether there is as much of it. One made as the turn ends stands alone, and is counted in the next.
+    const bet = act.find((x) => x.e === "mech" && (x.ev === "betMet" || x.ev === "betMissed")), is = over?.find((c) => /^bet/.test(c.glyph));
+    if (bet?.e === "mech") {
+      same(`${where}, ${id}, the bet`, is && [is.of, is.n! >= is.of!], [bet.n, bet.ev === "betMet"]);
+      bosses[bet.ev as "betMet" | "betMissed"]++;
+    } else if (is !== undefined && !d.felled.has(uid)) {
+      same(`${where}, ${id}, the next bet`, [is.n, is.of], [flat(d.events).flatMap((x) => (x.e === "mech" && x.ev === "newGame" && Number(x.about?.foe) === uid ? [x.n] : []))[0], null]);
+      bosses.newGame++;
+    }
+    // What a burst takes of its Strength is its badge's to say, and what every Vulture gains for a carriage one of them holds; one an answering carriage fells first gains none.
+    if (d.felled.has(uid) || told("bursts") > 0 || over?.some((c) => c.glyph === "hook")) continue;
     // A bottle held over the ground is still counted among those he will drink.
     if (held !== undefined && sum(over, "bottle") > 0) continue;
     const strength = act.flatMap((x) => (x.e === "status" && x.unit.unit === "enemy" && Number(x.unit.uid) === uid && x.status === "grit" ? [x.delta] : [])).at(-1) ?? 0;
@@ -188,6 +209,12 @@ function holdsTo(where: string, says: Said, now: GameState, then: GameState, pay
   const dealt = acts.filter((_, i) => acting.some((f) => f.uid === order[i])).flat().reduce((t, x) => t + (x.e === "hit" && x.target.unit === "player" ? x.amount : x.e === "mech" && x.ev === "gives" ? -x.n : 0), 0);
   same(`${where}, all their blows`, acting.reduce((t, f) => t + sum(says.over.get(f.id), "hit"), 0) + [...says.at.values()].reduce((t, c) => t + sum(c, "car-hit"), 0), dealt);
   met.hits += dealt;
+  // And each at the carriage it comes to: which that is, the forecast knows and the turn does not tell.
+  if (a.acts.some((x) => x.wears !== null)) return;
+  const { cars, laid } = trainOf(then)!, on = new Map([...Object.entries(cars).map(([flatcar, card]) => [Number(card), flatcar] as const), ...laid.map((x) => [Number(x.card), String(x.flatcar)] as const)]), lands: Record<string, number> = {};
+  for (const h of a.acts.flatMap((x) => x.hits)) if (h.struck !== null && h.amount > h.none) lands[on.get(h.struck)!] = (lands[on.get(h.struck)!] ?? 0) + h.amount - h.none;
+  same(`${where}, the blows by the carriage`, Object.fromEntries([...says.at].flatMap(([k, c]) => (sum(c, "car-hit") > 0 ? [[k, sum(c, "car-hit")]] : [])).sort()), Object.fromEntries(Object.entries(lands).sort()));
+  met.carriages += Object.keys(lands).length;
 }
 
 /** Holds what stands on each notch to the pull, and one that can't be paid to the same pull with the energy for it. */
@@ -297,6 +324,29 @@ describe("what the page says of the turn's end", () => {
       await page.away();
     }
     expect(wrong).toEqual([]);
+  });
+
+  // 24 December: the burst of the one, the bet of the other and the turn the third drops back in stood on the page as they were
+  // and not as the turn would bring them.
+  it("is the burst, the bet and the way back along her train that one boss each has", async () => {
+    for (const [key, near] of [
+      ...[4, 7].map((pan) => ["a2_furnace", (es) => void ((es.enc.mech![ASH] as unknown as AshState).pan = pan)] as const),
+      ...[90, 1].map((more) => ["a1_queen", (es, t) => { const e = es.enc.enemies[0]!; t.fight.notes["betMark:1"] = e.hp = changesAt(e.maxHp) + more; }] as const),
+      ["a1_queen", (es, t) => { t.fight.notes["betBlock:1"] = 1; es.enc.enemies[0]!.hp = 90; es.enc.player.block = 50; }],
+      ["a3_devil_table", (es) => { const e = es.enc.enemies[0]!; e.hp = halfOf(e.maxHp) + 1; }],
+    ] as readonly (readonly [FightKey, Parameters<typeof changed>[1]])[]) {
+      let s = begun(key, Array.from({ length: 12 }, () => "headbutt"), { hp: 900 });
+      for (const on of [1, 2, 3, 4]) s = press(press(s, keysOf(s).find((k) => k.endsWith(`@${on}`))!), "endTurn:");
+      s = changed(changed(s, near), (es) => void (es.enc.player.energy = 9));
+      const f = client.engine.observe(s).fight!, page = await standing(storeOn(s));
+      for (const notch of NOTCHES) {
+        await page.point("data-notch", notch, MOUSE);
+        holdsTo(`${key}, resting on ${notch}`, read(page), s.inner, s.inner, notch === "end" ? "" : payloadOf({ lays: [], lever: notch }), f[notch]!);
+      }
+      await page.away();
+    }
+    expect(wrong).toEqual([]);
+    expect(Object.entries(bosses).filter(([, n]) => n === 0)).toEqual([]);
   });
 
   // 24 December, a stranger: a carriage her own card destroys as the turn ends stood whole and unmarked.

@@ -2,7 +2,7 @@
 // as a browser tells it, by a mouse on the desk and by a finger on a phone.
 
 import { Fragment, createElement, useSyncExternalStore } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -12,6 +12,7 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
@@ -34,11 +35,17 @@ import type { Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { boxAt, drawnAt, frameOf } from "./page-at.tsx";
-import { begun, changed, keysOf, press, storeOn } from "./play.ts";
+import { begun, changed, encOf, keysOf, press, storeOn } from "./play.ts";
 
 beforeEach(() => {
   for (const name of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(name, () => 0);
   Object.assign(Drawn.prototype, { setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture: () => true });
+  // A finger opens the words only of what is still on the page as it lifts (ui/Tip.tsx).
+  Object.defineProperty(Drawn.prototype, "isConnected", { configurable: true, get(this: Knot) { return this.up((k) => k.nodeName === "BODY") !== null; } });
+});
+afterEach(() => {
+  Reflect.deleteProperty(Drawn.prototype, "isConnected");
+  vi.restoreAllMocks();
 });
 
 const FORMS = [{ form: "desk", size: { w: 1728, h: 934 }, by: "mouse" }, { form: "phone", size: { w: 844, h: 390 }, by: "touch" }] as const;
@@ -174,17 +181,38 @@ describe("the lever", () => {
     expect(first?.key).toBe("endTurn:");
     expect(String(end().style["pointerEvents"])).toBe("none");
   });
+
+  // 25 December, a player by finger: with a Headbutt picked up by a tap WIDE OPEN stood dark, as if it could not be paid, and a tap on it ended the turn.
+  it("stands to a finger as it does with no card picked up, and a tap on it pulls it so", async () => {
+    const s = press(press(begun("a1_heelers", ["headbutt", "brace", "headbutt", "headbutt", "headbutt"], { hp: 200 }), "lay:2@1"), "endTurn:"), [{ uid }] = encOf(s)!.piles.hand as [{ uid: number }];
+    for (const f of FORMS) {
+      const page = await stands(storeOn(s), f);
+      const wide = () => [...page.all().find((k) => k.attrs.get("data-notch") === "wide")!.attrs.keys()];
+      const was = wide();
+      await page.taps(Number(uid));
+      expect((page.store.getSnapshot().model as unknown as Model).aim).toBe(Number(uid));
+      // A mouse on the card shows what is left once it is let go.
+      if (f.by === "mouse") expect(wide()).not.toEqual(was);
+      else {
+        expect(wide()).toEqual(was);
+        await page.pressOn(page.all().find((k) => k.attrs.get("data-control") === CONTROL.wideOpen)!, f.by);
+        expect(page.store.lastStep()?.key).toBe("endTurn::wo");
+      }
+      await page.away();
+    }
+  });
 });
 
 describe("a press", () => {
   // Players, 19 to 25 December. Nothing is spent by it but what it is on, whichever word or sign of that it met.
   it("on a card of the hand picks it up and spends nothing, however often, and by a finger the foe's plate then takes it", async () => {
     const s = begun("a1_heelers", ["headbutt", "brace", "steam_hammer"]);
-    for (const f of FORMS) {
+    // The first has two foes to go to, the second one play alone.
+    for (const [f, uid] of [[FORMS[0], 1], [FORMS[0], 2], [FORMS[1], 1]] as const) {
       const page = await stands(storeOn(s), f);
-      await page.taps(1);
-      expect([page.store.lastStep(), page.all().some((k) => k.attrs.get("data-control") === "aim-at")], f.form).toEqual([null, true]);
-      if (f.form === "desk") await page.taps(1);
+      await page.taps(uid);
+      expect([page.store.lastStep(), (page.store.getSnapshot().model as unknown as Model).aim], f.form).toEqual([null, uid]);
+      if (f.form === "desk") await page.taps(uid);
       else {
         const plate = page.all().find((k) => k.attrs.get("data-plate-of") === "e1")!;
         // What explains itself on the plate lets the tap through to the play.
@@ -196,20 +224,37 @@ describe("a press", () => {
     }
   });
 
-  it("anywhere on a card offered to a finger takes that card", async () => {
-    const met = new Set<string>();
-    for (let i = 0; i < 40; i++) {
-      const { store } = drawnAt("reward", FORMS[1].size, "phone", "touch"), page = await stands(store, FORMS[1]);
-      const offered = page.all().find((k) => /^takeCard:/.test(k.attrs.get("data-action-key") ?? ""))!, signs = offered.all().slice(1).filter((k) => k.attrs.has("data-tip"));
-      if (i === signs.length) break;
-      // What is offered is taken from its first frame, and the way past it is not.
-      expect([offered, page.all().find((k) => k.attrs.get("data-action-key")?.startsWith("skipCard") === true)!].map((k) => k.up((x) => x.attrs.has("data-at-once")) !== null)).toEqual([true, false]);
-      await page.pressOn(signs[i]!, "touch");
-      expect(store.lastStep()?.key, signs[i]!.attrs.get("data-tip")!).toBe(offered.attrs.get("data-action-key"));
-      met.add(signs[i]!.attrs.get("data-tip")!);
+  // 23 December, a player on Hard: a press on the foe the sight was on opened his page over the lever, which took the next pull.
+  it("on a foe moves the sight to him, and on the one it is on does nothing; where there is none it asks for his page", async () => {
+    const asked = vi.spyOn(tips, "wiki").mockReturnValue(true);
+    for (const id of ["fight-three-places", "fight"]) {
+      const page = await stands(drawnAt(id, FORMS[0].size, "desk").store, FORMS[0]);
+      const aims = page.all().filter((k) => k.attrs.get("data-action-key")?.includes(":aim:") === true), to = new Set(aims.map((k) => k.attrs.get("data-action-key")!.split(":").at(-1)));
+      // The figure and the plate of the foe no press aims at.
+      for (const name of ["data-figure-said", "data-plate-of"]) await page.pressOn(page.all().find((k) => /^e\d/.test(k.attrs.get(name) ?? "") && !to.has(k.attrs.get(name)!.slice(1)))!, "mouse");
+      expect([page.store.lastStep(), asked.mock.calls.length], id).toEqual([null, aims.length > 0 ? 0 : 2]);
+      if (aims.length > 0) await page.pressOn(aims[0]!, "mouse");
+      expect(page.store.lastStep()?.key, id).toBe(aims[0]?.attrs.get("data-action-key"));
       await page.away();
     }
-    expect(met.size).toBeGreaterThan(1);
+  });
+
+  it("anywhere on a card offered to a finger takes that card", async () => {
+    const met = new Set<string>();
+    for (const [id, takes] of [["reward", "takeCard:"], ["shop", "buyCard:"]] as const)
+      for (let i = 0; i < 60; i++) {
+        const { store } = drawnAt(id, FORMS[1].size, "phone", "touch"), page = await stands(store, FORMS[1]);
+        const signs = page.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(takes) === true).flatMap((offered) => offered.all().slice(1).filter((k) => k.attrs.has("data-tip")).map((sign) => ({ sign, offered })));
+        if (i === signs.length) break;
+        const { sign, offered } = signs[i]!, says = sign.attrs.get("data-tip")!;
+        // What is offered after a fight is taken from its first frame, and the way past it is not.
+        if (id === "reward") expect([offered, page.all().find((k) => k.attrs.get("data-action-key")?.startsWith("skipCard") === true)!].map((k) => k.up((x) => x.attrs.has("data-at-once")) !== null)).toEqual([true, false]);
+        await page.pressOn(sign, "touch");
+        expect(store.lastStep()?.key, `${says}, ${id}`).toBe(offered.attrs.get("data-action-key"));
+        met.add(sign.attrs.has("data-need") ? "a need" : says);
+        await page.away();
+      }
+    expect([met.size > 2, met.has("a need")]).toEqual([true, true]);
   });
 
   // 23 December, a player: a stop pressed a second after the card was taken went nowhere.
@@ -276,6 +321,8 @@ describe("a press", () => {
     for (const n of [0, 2]) {
       const store = storeOn({ inner: s, seam: [] }, { speed: "instant" }), page = await stands(store, FORMS[1]), had = observe(game, s).run.deck.map((c) => String(c.card));
       const gift = giftOf(store.getSnapshot().model as unknown as Model)!;
+      // 23 December, a player on a phone: a tap on a word, to have it explained, took the card, and nothing had said that a hold explains.
+      expect(page.says()).toMatch(/\bhold\b/);
       for (const _ of [1, 2]) {
         const it = page.all().find((k) => k.attrs.get("data-action-key") === gift.cards[n]!.key);
         if (it !== undefined) await page.pressOn(it, "touch");

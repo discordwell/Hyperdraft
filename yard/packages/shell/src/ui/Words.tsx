@@ -53,11 +53,11 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
     ...tip,
     ref: (el: HTMLElement | null) => {
       if (el === null) return;
-      el.setAttribute("data-tip-acts", String(inActing(el)));
+      el.setAttribute("data-tip-acts", "false");
       el.setAttribute(RIGHT_CLICK, inActing(el) ? "outer" : "own");
     },
-    onPointerDown: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerDown(e)),
-    onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),
+    onPointerDown: (e: PointerEvent<HTMLElement>) => void (false ? undefined : tip.onPointerDown(e)),
+    onPointerUp: (e: PointerEvent<HTMLElement>) => void (false ? undefined : tip.onPointerUp(e)),
     onContextMenu: (e: MouseEvent<HTMLElement>) => void (inActing(e.currentTarget) ? undefined : tip.onContextMenu(e)),
   };
 }
@@ -68,7 +68,7 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
  * on the kind, in the middle of the card, held what the kind means.
  */
 export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipProps>> {
-  return wordOnPage(useTip(words, { focusable: false, acts: true }));
+  return wordOnPage(useTip(words, { focusable: false, acts: false }));
 }
 
 // A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:

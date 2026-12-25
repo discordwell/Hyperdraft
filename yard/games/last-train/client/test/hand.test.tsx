@@ -33,7 +33,8 @@ function handOf(s: LtState, [form, size]: (typeof FORMS)[number]) {
     const signs = all.filter((e) => "data-card-marks" in e.attrs && inside(e, ticket)).map((m) => m.kids.map((k) => ({ glyph: all.find((e) => "data-glyph" in e.attrs && inside(e, k))?.attrs["data-glyph"], text: k.text, waits: k.attrs["data-waits"] !== undefined })));
     // A desk's hand reads its sentences aloud; a phone says them of a tab as it is held.
     const said = form === "desk" ? heard : (held.kids.map((k) => k.attrs["data-tip-line"]).find((x) => x !== undefined) ?? "");
-    return { uid: Number(uid), def: s.inner.run.deck[uid]!, seen: ticket.text.replace(heard, ""), said, signs };
+    const [cost, lays] = [(e: El) => /\bcard-cost\b/.test(e.attrs["class"] ?? ""), (e: El) => "data-lay-price" in e.attrs].map((is) => all.find((e) => is(e) && inside(e, ticket))?.text);
+    return { uid: Number(uid), def: s.inner.run.deck[uid]!, seen: ticket.text.replace(heard, ""), said, signs, lays: Number(lays ?? cost), folds: all.filter((e) => "data-fold" in e.attrs && inside(e, ticket)).length };
   });
 }
 
@@ -42,17 +43,25 @@ describe("a card in the hand", () => {
   it("shows its cost, its name and its signs, and no sentence, and says its words where it is asked", () => {
     for (const on of FORMS)
       for (let i = 0; i < CARD_KEYS.length; i += 5) {
-        for (const { def, seen, said, signs } of handOf(begun("a1_heelers", CARD_KEYS.slice(i, i + 5), { flatcars: 4 }), on)) {
+        const s = begun("a1_heelers", CARD_KEYS.slice(i, i + 5), { flatcars: 4 });
+        for (const { uid, def, seen, said, signs, lays } of handOf(s, on)) {
           const { name } = CARDS[String(def.card) as keyof typeof CARDS];
           expect(seen, `${name}, ${on[0]}`).toContain(name.replaceAll("'", "&#x27;"));
           const rest = seen.replace(name.replaceAll("'", "&#x27;"), "");
           for (const sign of signs.flat()) expect(rest).toContain(sign.text);
           expect(rest, name).not.toMatch(/[a-z]{3,} [a-z]{2,}|\u2026|\.\.\./);
           expect(said, `${name}, ${on[0]}`).toMatch(/[a-z]{3,} .*[a-z]{2,}/);
+          // 23 December, a stranger: nineteen cards of cost 0 take 1 energy to couple, and nothing in the hand showed it.
+          if (keysOf(s).includes(`lay:${uid}@1`)) expect(lays, `${name}, ${on[0]}, laid`).toBe(encOf(s)!.player.energy - encOf(press(s, `lay:${uid}@1`))!.player.energy);
         }
       }
     const both = { signs: [{ glyph: "energy", text: "2" }, { glyph: "draw", text: "1" }], more: false } as const;
     expect([standsIn(both, 120, 25), standsIn(both, 60, 25), standsIn(both, 5, 25)]).toEqual([both, { signs: both.signs.slice(0, 1), more: true }, { signs: [], more: true }]);
+  });
+
+  // 23 December, a player: Emergency Brake said "14 Block" and no more, and nothing of the pass it takes.
+  it("has the corner folded over of a half that does more than its signs say, and of no other", () => {
+    for (const on of FORMS) expect(handOf(begun("a1_heelers", ["emergency_brake", "headbutt"]), on).map((c) => [String(c.def.card), c.folds > 0]).sort(), on[0]).toEqual([["emergency_brake", true], ["headbutt", false]]);
   });
 
   // 24 December, a player: with two cards coupled a Rivet Gun said 5 and dealt 15.

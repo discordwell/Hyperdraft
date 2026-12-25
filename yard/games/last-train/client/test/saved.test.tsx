@@ -77,6 +77,21 @@ describe("a run an earlier build saved", () => {
     expect(run.map!.stops[1]!.kind).toBe("unknown");
   });
 
+  // 22 December: a stop kept no word of what was answered at it, and a run saved at one that was would be asked again.
+  it("is not asked again at a stop it has answered, and is at one it has not", () => {
+    const asks = (acted: boolean): boolean => keysOf(opened(left("map", (s) => {
+      const { map } = s.inner.run, { id } = map!.stops.find((x) => x.kind === "pickup")!;
+      return withRun(s, { map: { ...map!, at: id, acted: acted ? [id] : [] } });
+    })).state).some((k) => k.startsWith("mech:train:road:"));
+    expect([asks(false), asks(true)]).toEqual([true, false]);
+  });
+
+  // 23 December: an act had a card of its own then, and a run saved while it stood opened on a page with no picture.
+  it("opens on what was said after the card of an act", () => {
+    const said = [{ panel: "a1-close/1", lines: [{ who: "devil", says: "Evening." }] }] as unknown as LtState["seam"];
+    expect(opened(left("map", (s) => ({ ...s, seam: [{ panel: "act/2", lines: [] } as unknown as LtState["seam"][number], ...said] }))).state.seam).toEqual(said);
+  });
+
   it("at a shop and at a choice of fittings that held one there is no more has another there, at its price", () => {
     const shelf = (relic: string, price: number): object => ({ relic, price, sold: false });
     const at = (screen: object) => opened(left("map", (s) => ({ ...s, inner: { ...s.inner, screen: screen as never } }))).state.inner.screen;
@@ -105,4 +120,11 @@ describe("a run an earlier build saved", () => {
     const gone = left("map", (s) => withRun(s, { deck: Object.fromEntries(Object.entries(s.inner.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) }));
     expect(openEnvelope(gone, now).kind).toBe("stale");
   });
+});
+
+// 23 December: what a player had met was dropped as the page was opened again, and the same boss could wait in the next run.
+it("the bosses met are still known when the page is opened again", () => {
+  const { fresh, parse, left: leaves } = engine.profiles, { state } = opened(left("map")), met = leaves!(fresh, state);
+  expect(met.met).toHaveProperty(engine.observe(state).bosses![0]!);
+  expect(parse(JSON.parse(JSON.stringify(met)))).toEqual(met);
 });

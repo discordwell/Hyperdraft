@@ -132,7 +132,7 @@ function Ticket(props: { readonly face: CardFaceView; readonly needs: readonly N
       <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: `${-RISES[phone ? "phone" : "desk"]}px` }}>
         {props.actionKey !== null && <TicketCorners w={r.w} h={r.h} phone={phone} />}
         <Offered signs={props.needs}>
-          <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord={false} />
+          <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord />
         </Offered>
       </span>
     </ActionButton>
