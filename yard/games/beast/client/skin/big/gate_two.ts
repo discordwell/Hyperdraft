@@ -11,7 +11,7 @@ import { collared, porter } from './porter.ts';
 
 // The Doorman Unlocked — “his second form becomes more shoggoth-like” and “Let it boil” (owner, 2026-12-21). Since 2026-12-24 as
 // his painting has him: a hill of black oil that runs down without an end, in the two halves of his torn coat; doors in it that
-// stand open, eyes with keyholes for pupils, six long arms in his sleeves and his white gloves, the handle of a door in a hand for each card at
+// stand open, eyes, six long arms in his sleeves and his white gloves, the handle of a door in a hand for each card at
 // work, and one hand that always offers the way. His own head on top is the one it was, and stays level whatever is under it.
 const { sin, cos, abs, max, min, exp, PI } = Math;
 const TAU = 2 * PI;

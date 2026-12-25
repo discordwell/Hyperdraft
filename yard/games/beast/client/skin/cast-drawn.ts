@@ -16,5 +16,5 @@ export const CAST_DRAWN: Readonly<Record<string, Readonly<Record<string, Round>>
   "enemy/beast_scp_2006": { rest: [0.49, 0.5, 1], boos: [0.49, 0.5, 1], gathers: [0.49, 0.49, 1.01], seen_it: [0.41, 0.5, 0.97], sleeps: [0.41, 0.34, 0.72] },
   "enemy/beast_scp_939": { rest: [0.69, 0.75, 1], springs: [0.51, 0.93, 0.81], hears: [0.74, 0.77, 0.96], sleeps: [0.61, 0.58, 0.61], "hears+springs": [0.53, 0.93, 0.81] },
   "enemy/scp_3125": { rest: [0.44, 0.44, 0.99], sleeps: [0.39, 0.42, 0.92] },
-  "enemy/villain": { rest: [0.27, 0.27, 1], bows: [0.31, 0.19, 0.96], flaps: [0.27, 0.25, 1], winds: [0.17, 0.37, 1.03], rings: [0.28, 0.29, 1.04], reaches: [0.37, 0.16, 0.97], opens: [0.26, 0.3, 0.94], sleeps: [0.28, 0.33, 1.05] },
+  "enemy/villain": { rest: [0.27, 0.27, 1], bows: [0.31, 0.19, 0.96], flaps: [0.27, 0.25, 1], winds: [0.17, 0.37, 1.03], rings: [0.28, 0.29, 1.04], reaches: [0.37, 0.16, 0.97], opens: [0.26, 0.3, 0.94], sleeps: [0.25, 0.27, 1] },
 };
