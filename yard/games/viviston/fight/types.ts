@@ -615,7 +615,7 @@ export type FoeOf<N> = {
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
   readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** What is otherwise about it on Hard, where the end of a run asks more of whoever knows the game (`onHard`; asked for so, 2026-12-24). What is left out is as on Regular; `plan`, `does` and `on` stand whole in the place of its own. A ship that comes back is without all of it (`kindIn`). */
-  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number; /** The same in half a sentence, for the wiki, where no more than a number or its pieces are otherwise; the pieces are said there anyway. */ readonly says?: string } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
+  readonly hard?: { readonly text?: string; readonly hull?: number; readonly pull?: number; readonly n?: Partial<N>; readonly pieces?: number } & Partial<Pick<FoeOf<N>, "plan" | "does" | "on">>;
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */

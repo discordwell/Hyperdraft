@@ -9,7 +9,7 @@ const KINDS = ["box", "fist", "drop"] as const;
 type Fruit = (typeof KINDS)[number];
 /** So many ends of turns a fruit hangs there before it is ripe; and as many of them as that, and the ripe one, are on it at once. */
 const RIPE = 2;
-const n = { first: 9.5, big: 22, small: 6, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 2, drop1: 3, drop2: 5, mends: 12, tougher: 4, burns: 2 };
+const n = { first: 9.5, big: 22, small: 6, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 2, drop1: 3, drop2: 5, mends: 12, tougher: 4, burns: 2, each: 2 };
 type N = Readonly<typeof n>;
 /** What a fruit has in it by its age. */
 const inIt = (n: N, of: Fruit, age: number): number => n[`${of}${Math.min(age, RIPE) as 0 | 1 | 2}`];
@@ -33,17 +33,25 @@ const TAKES: Readonly<Record<Fruit, string>> = { box: "spreads", fist: "stiffens
 const takes = (a: Act): boolean => Object.values(TAKES).includes(a.t);
 const gone = (c: C, act: Act): void => { const x = c.thing(act.id ?? null); if (x) c.remove(x); };
 
+function strikes(f: SeenFoe, turn: number, roll: (k: number) => number, n: N): Act[] {
+  const more = Number(f.memo["more"] ?? 0);
+  if (turn === 1) return [{ t: "shot", rib: roll(5), n: n.first }];
+  return turn % 4 === 0 ? [{ t: "shot", rib: roll(5), n: n.big }, ...strewn(roll, Math.min(more, n.most - 1), n.small)] : row(roll, Math.min(n.bays + more, n.most), n.small);
+}
+
 /** Which hand is free to pick, and what do you leave it? Each fruit is of the same use to both, our blood or its hull, a hand's grip or its own, a container or one more bay it strikes; what it is to the ship has a number of its own, so that picking in time is the way out. Half gone it bears all at once, as a dying tree does; and whoever breaks it with fruit on it has that as well. */
 export const orchard = foe({
   act: 2, hull: 180, pull: 20, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Caught or not, it burns you for {burns} a turn and {burns} more for each fruit on it, and gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
-  plan: (f, turn, roll, n) => {
-    const more = Number(f.memo["more"] ?? 0);
-    if (turn === 1) return [{ t: "shot", rib: roll(5), n: n.first }];
-    return turn % 4 === 0 ? [{ t: "shot", rib: roll(5), n: n.big }, ...strewn(roll, Math.min(more, n.most - 1), n.small)] : row(roll, Math.min(n.bays + more, n.most), n.small);
+  plan: strikes,
+  // To hold it was the answer to all of it: who knows the game held it from the second turn on, and its fruit was a gift (counted, asked for so, 2026-12-24).
+  hard: {
+    n: { each: 5 },
+    text: "Caught or not, it strikes, and it burns you for {burns} a turn and {each} more for each fruit on it. It gets stronger from every ripe one you leave. Pick one with a free hand, and you get what's in it.",
+    plan: (f, turn, roll, n) => strikes(f, turn, roll, n).map((x) => ({ ...x, always: true })),
   },
   does: {
-    graze: { ...GRAZES.graze, text: "Burns you for {n}. Each fruit you pick takes {burns} off that." },
+    graze: { ...GRAZES.graze, text: "Burns you for {n}. Each fruit you pick takes {each} off that." },
     spreads: { text: "Takes the ripe fruit. From then on it strikes one more bay every turn.", run: (c, f, n, act) => { gone(c, act); c.memo(f, "more", Math.min(n.most - n.bays, Number(f.memo["more"] ?? 0) + 1)); } },
     stiffens: { text: "Takes the ripe fruit. From then on it takes {n} more grip to catch it.", run: (c, f, n, act) => { gone(c, act); c.pull(f, n.tougher); } },
     drinks: { text: "Takes the ripe fruit, and mends {n}.", run: (c, f, n, act) => { gone(c, act); c.mendFoe(f, Math.min(n.mends, Math.max(0, f.max - f.hull))); } },
@@ -74,7 +82,7 @@ export const orchard = foe({
         if (x.of === "fist") { c.plus(a, x.n); c.memo(a, "stays", 1); }
       }
       // What hangs there goes on while the ship is caught: to hold it is no answer to its fruit, and one picked early has less in it but burns no more (asked for so, 2026-12-24). The ship itself burns as much as one of them: whoever picks all of them pays that.
-      const on = hanging(c, f), burns = n.burns * (1 + on.length), ripe = on.filter((x) => ageOf(x) >= RIPE), had = f.acts.filter(takes);
+      const on = hanging(c, f), burns = n.burns + n.each * on.length, ripe = on.filter((x) => ageOf(x) >= RIPE), had = f.acts.filter(takes);
       if (ripe.length === had.length && ripe.every((x, i) => had[i]?.id === x.id) && burns === (f.acts.find((a) => a.t === "graze")?.n ?? 0)) return;
       c.setActs(f, [...f.acts.filter((a) => !takes(a) && a.t !== "graze"), ...(burns > 0 ? [graze(burns)] : []), ...ripe.map((x): Act => ({ t: TAKES[x.of as Fruit], id: x.id, always: true, n: x.of === "box" ? Math.max(1, Math.round(n.small * c.s.hits)) : x.of === "drop" ? n.mends : n.tougher }))]);
     },
