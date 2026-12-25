@@ -79,8 +79,11 @@ const BARE = new RegExp(`(,? and |, )${NOTHING}`);
 export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.parts.length === 1 && (i.parts[0]!.part === "call" || i.parts[0]!.part === "arrives") ? comersOf(i.parts[0]!.arrivals) : i.text.replace(BARE, "").replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
 /** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */
 export const partsShown = (i: IntentView): readonly PartView[] => i.parts.filter((p) => !(p.part === "mech" && p.text === NOTHING));
+/** Of one that does not get to its move, if the turn ends as it is: a Meeting that gets up and leaves, an icicle somebody else breaks off. The engine gives such a move with every number at 0. */
+const NEVER = { falls: "It goes before its turn comes", closes: "The fight is over before its turn comes" } as const;
+export const neverSaid = (i: IntentView): string | null => (i.nothing === "falls" || i.nothing === "closes" ? NEVER[i.nothing] : null);
 /** What a foe does so many turns after this one: null where it does nothing it shows, undefined where it is not there any more. `also`: what one that was put off does after that. */
 export const laterOf = (turns: number, does: IntentView | null | undefined, also: IntentView | undefined): Sign => ({
   title: turns === 1 ? "Next turn" : `In ${turns} turns`,
-  line: does?.nothing === "falls" ? "Beaten before it comes to that." : does === undefined ? "It is gone by then." : does === null ? "Does nothing." : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`,
+  line: does === undefined ? "It is gone by then." : does === null ? "Does nothing." : `${neverSaid(does) ?? `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}`}.`,
 });

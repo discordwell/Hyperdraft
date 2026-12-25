@@ -96,7 +96,9 @@ describe("the sim's pool above its share", () => {
   // pool gave a slot back only when one of its jobs ended.
   it("ends a thread in the middle of a long job when another job has waited, and still returns every result", async () => {
     process.env["YARD_POOL_YIELD_MS"] = "150";
-    const long = (s: number): Task => ({ game: { module: "@yard/content-noir", export: "noir" }, spec: { bot: "random" }, seeds: Array.from({ length: 1500 }, (_, i) => s + i), difficulty: "regular", overrides: NO_OVERRIDES });
+    // Long enough that it still plays when the loop has its slot, 2.5 s after the start at the latest.
+    const LONG = 600;
+    const long = (s: number): Task => ({ game: { module: "@yard/content-noir", export: "noir" }, spec: { bot: "random" }, seeds: Array.from({ length: LONG }, (_, i) => s + i), difficulty: "regular", overrides: NO_OVERRIDES });
     const short: Task[] = [50_001, 50_003].map((s) => ({ ...long(s), seeds: [s, s + 1] }));
     let results = 0;
     const run = runJobs("runs", [long(10_000), long(20_000), ...short], 2, () => void results++);
@@ -110,7 +112,7 @@ describe("the sim's pool above its share", () => {
       loop.release();
     }
     const out = await run;
-    expect(out.map((r) => r?.rows.length)).toEqual([1500, 1500, 2, 2]);
+    expect(out.map((r) => r?.rows.length)).toEqual([LONG, LONG, 2, 2]);
     expect(results).toBe(4);
     expect(files()).toEqual([]);
   }, 60_000);

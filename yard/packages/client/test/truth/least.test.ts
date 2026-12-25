@@ -1,7 +1,7 @@
 // With Smoked Glasses on you do not see what any of them means to do. A plus by the health the end of the turn takes says it
 // is the least of it all the same: so it is in every room, with everybody he may hit on his last legs and nobody left to come.
 // Regression (2026-12-25, Both Sides of the Street): the strikers closed the case among themselves before the truck came, and
-// "At least −15" had stood there.
+// "At least −15" had stood there; and the truck, which never came, had 10 off each striker's bar.
 
 import { beforeAll, expect, it } from "vitest";
 import type { RelicId } from "@yard/core";
@@ -13,11 +13,11 @@ import { wideStart } from "../../../protocol/test/truth/wide.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { sessionAt } from "./held.ts";
-import { landed, told } from "./page.ts";
+import { barsWrong, landed, told } from "./page.ts";
 
 beforeAll(assets);
 
-it("says “at least” only of health the turn then takes, whoever strikes whom unseen", () => {
+it("says “at least” only of health the turn then takes, and nothing sure of theirs, whoever strikes whom unseen", () => {
   const { store } = testStore();
   const bad: string[] = [];
   let least = 0;
@@ -35,6 +35,7 @@ it("says “at least” only of health the turn then takes, whoever strikes whom
       if (p.least && p.loss > 0) least++;
       const { lost } = landed(end.events);
       if (p.least && lost < p.loss) bad.push(`${id}, turn ${turn}: at least −${p.loss}, and ${lost} came off`);
+      for (const b of barsWrong(p, end.events)) bad.push(`${id}, turn ${turn}: ${b}`);
       s = end.state;
     }
   }

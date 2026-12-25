@@ -319,8 +319,8 @@ Each goes in by the door a player uses. A new find goes into one of these as a r
 
 Each test of the page that was written or rewritten for this was seen red with a fault planted in the game (43 plants, 12-25).
 Somebody who had cleaned nothing then planted 37 more, each a fault that was once in the game or could be, one at a time under the whole suite: 31 were
-seen. Of the six that were not, one cannot come any more, four have a test again (`game`, `arrives`, `hub`, `map`), and the last is a phone's map
-that opens with the ways on out of its box: where things lie is the page-run's to ask.
+seen. Of the six that were not, one cannot come any more, and five have a test again: `game`, `arrives`, `hub`, `map`, and `c/map` for a phone's map that
+opens with the ways on out of its box, which the page-run does not ask (it leaves out what a box scrolls to).
 
 ## Files that show nothing of the above
 

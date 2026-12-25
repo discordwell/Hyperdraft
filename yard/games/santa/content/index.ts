@@ -23,15 +23,16 @@ const EASY: readonly string[] = ["first", "clock"];
 const MAP: MapRules = {
   kinds: {
     fight: { does: { does: "fight", tier: "normal" }, word: "House", weight: 15 },
-    hard: { does: { does: "fight", tier: "elite" }, word: "Hard house", weight: 5 },
-    rest: { does: { does: "either", of: ["rest", "study"] }, word: "Time border", weight: 3 },
+    // (the owner, 2026-12-25) "The elite ones can be 2-story 'hacker houses'", and "rest stops can be offices".
+    hard: { does: { does: "fight", tier: "elite" }, word: "Hacker house", weight: 5 },
+    rest: { does: { does: "either", of: ["rest", "study"] }, word: "Office", weight: 3 },
     shop: { does: { does: "fence" }, word: "Vending machine", weight: 2 },
     event: { does: { does: "event", says: "A skylight stands open. Something to choose, with its price beside it." }, word: "Skylight", weight: 3 },
   },
   last: { word: "The last house of the act", told: { ahead: [] } },
   rows: 8,
   width: [3, 4],
-  // Two houses before anything else, no hard one before the fourth row, and a border before the last house.
+  // Two houses before anything else, no hard one before the fourth row, and an office before the last house.
   spacing: { from: { rest: 3, shop: 2, event: 2, hard: 3 }, beforeLast: ["rest"] },
   counts: { hard: { least: 4, most: 5 }, shop: { least: 2, most: 2 }, event: { least: 3, most: 4 }, rest: { least: 5, most: 6 } },
   once: true,
@@ -72,16 +73,17 @@ const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: No
   const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));
   return { ...of, boss: first!, others: { bosses: others }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] };
 };
-const OLD_HOUSES = act({ act: 1, name: "The Old Houses", coldOpens: [caseId("first")] }, ["legacy", "fireplace", "window"]);
-const SUMMER = act({ act: 2, name: "Summer", coldOpens: [caseId("mailbox")] }, ["cloud", "lights", "queen"]);
-const ON_CALL = act({ act: 3, name: "On Call", coldOpens: [caseId("corridor")] }, ["debt", "bottleneck", "consensus"]);
-/** One road, a border and then him. */
+// (the owner, 2026-12-25) One night of Christmas, "from the village to the suburbs to the big city".
+const VILLAGE = act({ act: 1, name: "The Village", coldOpens: [caseId("first")] }, ["legacy", "fireplace", "window"]);
+const SUBURBS = act({ act: 2, name: "The Suburbs", coldOpens: [caseId("mailbox")] }, ["cloud", "lights", "queen"]);
+const CITY = act({ act: 3, name: "The City", coldOpens: [caseId("corridor")] }, ["debt", "bottleneck", "consensus"]);
+/** One road, an office and then him. */
 const LAST_HOUSE = act({ act: LAST_ACT, name: "The Last House", coldOpens: [caseId("krampus_list")], road: ["rest"] }, ["krampus_list", "krampus_basket", "krampus_chain"]);
 
 const content: Content = {
   name: "santa", economy, tuning,
   cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById([...FOES, ...green.FOES, ...red.FOES, ...LAST_FOES]), cases: indexById([...FIGHTS, ...green.FIGHTS, ...red.FIGHTS, ...LAST_FIGHTS]), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [OLD_HOUSES, SUMMER, ON_CALL, LAST_HOUSE],
+  acts: [VILLAGE, SUBURBS, CITY, LAST_HOUSE],
   starterDeck: ["fix", "fix", "fix", "fix", "check", "check", "check", "check", "refactor", "alarm"].map((k) => cardId(k)),
   // Who goes in front is chosen before the first house.
   firstChoice: { at: "start", relics: REINDEER },

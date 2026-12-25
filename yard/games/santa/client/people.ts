@@ -5,6 +5,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { game } from "../content/index.ts";
+import type { Place } from "../content/stops.ts";
 import type { Tried } from "./engine.tsx";
 import type { Puller } from "./ink.tsx";
 import { PULLERS } from "./ink.tsx";
@@ -28,11 +29,11 @@ export function nightOf(o: Observation | null): Night {
 }
 
 /** What stands at a stop of the map, by what the chassis does there. */
-export type Place = "house" | "hard" | "boss" | "rest" | "shop" | "event" | "study";
+export type { Place };
 export function placeOf(kind: string): Place {
   if (kind === LAST_STOP) return "boss";
   const does = game.content.map?.kinds[kind]?.does;
-  // Every kind by name: one this page does not know stood on the map as a skylight, the time border among them (2026-12-25).
+  // Every kind by name: one this page does not know stood on the map as a skylight, the rest stops among them (2026-12-25).
   switch (does?.does) {
     case "fight": return does.tier === "elite" ? "hard" : "house";
     case "fence": return "shop";
