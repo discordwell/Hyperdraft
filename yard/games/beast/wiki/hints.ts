@@ -1,8 +1,7 @@
 // What the wiki tells a player beside the rules, in the form every game's wiki reads (packages/wiki/src/hints.ts): how a
 // run goes, what decks win, what beginners get wrong, and what helps against each thing. Each line follows from the
 // rules (mechanics/cage/words.ts `CAGE_RULES`, mechanics/cage/foes) or from what first-time players did; a rule that
-// changes takes its line here with it. test/hints.test.ts holds every thing to a line, every id to a card or a trophy,
-// and every number in a thing's line to its own.
+// changes takes its line here with it.
 
 import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";

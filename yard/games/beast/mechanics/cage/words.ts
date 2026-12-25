@@ -866,7 +866,7 @@ const t0 = CAGE_TUNING;
  * How a burst rounds the share of a nerve it leaves as Fright, read from the burst itself (rules.ts `burstFright`) at a
  * nerve of 1, where any share short of a whole one is cut: ", rounded down", ", rounded up", or nothing for a whole share.
  */
-export function burstRounding(t: CageTuning): string {
+function burstRounding(t: CageTuning): string {
   const exact = t.burstBps / 10000;
   if (Number.isInteger(exact)) return "";
   return burstFright(1, t) < exact ? ", rounded down" : ", rounded up";
@@ -1253,7 +1253,7 @@ function besideShown(s: CageState, port: CagePort, ctx: RuleCtx): Beside {
 }
 
 /** The door's forecast from the cage and the board, read through the rules. */
-export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
+function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
   const inside = shutsOn(s);
   const by = short(s, port, ctx);
   const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : ajarNow(s) ? "open" : "shut";
@@ -1329,7 +1329,7 @@ const holdTakes = (f: Pick<DoorForecast, "hold" | "hype">): string => (f.hype ==
  * The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does.
  * `walks`: in a room one hand long, whether ending the turn only walks on (one-hand.ts `walksOn`; as asked, 2026-12-24).
  */
-export function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: boolean | null = null): string {
+function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: boolean | null = null): string {
   if (payload !== "hold" && f !== null && walks !== null && f.press !== "open") return walks ? "Walk on" : `Shut the door${f.press === "none" ? "" : f.press === "shut" ? ` on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}` : `: ${burstsName(f)}`}`;
   if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (${holdTakes(f)})`}`;
   if (f === null || f.press === "none") return "End turn";
@@ -1663,7 +1663,7 @@ function snapSeen(port: CagePort, th: ThingView, inside: boolean, ask: FoeState)
  * The view from the things on the board (their names by uid), the cage, its rules' context, the deck's cage words (what
  * counts it shows) and his hand's (what plays it names now; the deck's where none is given).
  */
-export function cageView(
+function cageView(
   things: readonly ThingView[],
   names: ReadonlyMap<number, string>,
   s: CageState,

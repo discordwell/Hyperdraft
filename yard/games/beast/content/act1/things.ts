@@ -47,7 +47,7 @@ import type { Thing } from "../things.ts";
 import { windUpOf } from "../things.ts";
 
 /** Act 1's own kinds, by key: the enemy id is `beast_<key>`. */
-export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006", "captain", "balloons", "hut", "gorilla", "king", "pin", "lizard", "penguin", "scout", "squonk"] as const;
+const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006", "captain", "balloons", "hut", "gorilla", "king", "pin", "lizard", "penguin", "scout", "squonk"] as const;
 export type ActOneThingKey = (typeof ACT_ONE_THING_KEYS)[number];
 export const actOneThingId = (k: ActOneThingKey) => enemyId(`${PREFIX}${k}`);
 

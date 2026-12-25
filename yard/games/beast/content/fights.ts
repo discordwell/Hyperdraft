@@ -4,8 +4,8 @@
 // and their flags, each pool room's own row and follow-up, each act's scenes by row, and the people the acts show. The
 // probe's Act 1 piece list (T4 r2) stood here; Act 1 keeps its ids, so a save of it still finds its cases.
 
-import type { ActDef, ActNo, CaseDef, CaseId, EnemyDef, EnemyId, FlagDef, FlagId, LeadDef, NonEmpty, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
-import { HERO, caseId, caseSlots } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, CaseDef, CaseId, EnemyDef, FlagDef, FlagId, LeadDef, NonEmpty, PersonDef, RowScene } from "../../../packages/core/src/index.ts";
+import { caseId, caseSlots } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -42,12 +42,6 @@ export function sceneOf(key: string): Scene {
 
 /** A room's case id: the pack's prefix and its key. */
 export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
-
-/**
- * The Beast as a speaker: the core's hero speaker (`HERO`), which spells no game's hero (ask T4-hero-speaker; LN161).
- * Every line of his in the pack says it through this one constant.
- */
-export const HOST: Speaker = HERO;
 
 /** The three acts' definitions, in order (core `Content.acts`). */
 export const ACT_DEFS: NonEmpty<ActDef> = [ACT_ONE.act, ACT_TWO.act, ACT_THREE.act];
@@ -130,8 +124,3 @@ export const PEOPLE: readonly PersonDef[] = (() => {
   return [...out.values()];
 })();
 
-/** The enemy ids that hide in a case (its `mech.cage.hides`), none where it says nothing. */
-export function hidersOf(c: Pick<CaseDef, "mech">): readonly EnemyId[] {
-  const hides = (c.mech?.[CAGE] as { readonly hides?: unknown } | undefined)?.hides;
-  return Array.isArray(hides) ? (hides.filter((x) => typeof x === "string") as EnemyId[]) : [];
-}

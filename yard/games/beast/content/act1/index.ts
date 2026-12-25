@@ -556,13 +556,3 @@ export const ACT_ONE: {
   pieces: ACT_ONE_PIECES,
 };
 
-/** For the art plan: every thing and person the act shows, with what it is (`ACT_ONE.enemies` are the new kinds). */
-export const ACT_ONE_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...[...new Set(ACT_ONE_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? [])]))].map((k) => ({
-    id: foeId(k) as string,
-    name: foeName(k),
-    kind: "thing" as const,
-    rooms: ACT_ONE_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_ONE_PIECES.filter((x) => (x.people ?? []).some((y) => y.who === p.id)).map((x) => sceneOf(x.scene).title) })),
-];

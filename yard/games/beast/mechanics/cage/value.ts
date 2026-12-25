@@ -53,7 +53,7 @@ import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
-export const FOE_STANDS = 4;
+const FOE_STANDS = 4;
 /** A bar, at a point of Fright's price: `sim.py` `value` prices a bar at 0.6 as far as the bars hold what is coming. */
 export const BAR = 0.6;
 /** A point of Block, at a point of Fright's price: `sim.py` `cardWorth` weighs Block and Fright alike. */
@@ -78,7 +78,7 @@ export function moneyWorth(game: Game): number {
 }
 
 /** A point of prize money, in health, at the game's own card price, in this fight's game. */
-export const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
+const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
 
 /** The heads of a cell that are paid for: all but those of whom his own card let in (FREE PIZZA!, 2026-12-24). */
 export const paidHeads = (cell: Pick<Cell, "heads" | "letIn">): number => cell.heads - (cell.letIn?.heads ?? 0);
@@ -172,7 +172,7 @@ const HELD_THINGS = 10;
  * short the turn after; and bars past that half were worth nothing, so Duck before the noise lost four bars the Old
  * Padlock's door would have left standing.
  */
-export function barsHeld(bars: number, loose: readonly { readonly push: number; readonly runs: number }[]): number {
+function barsHeld(bars: number, loose: readonly { readonly push: number; readonly runs: number }[]): number {
   if (bars <= 0) return 0;
   const things = loose.slice(0, HELD_THINGS);
   const rest = loose.slice(HELD_THINGS).reduce((n, th) => n + th.push * th.runs, 0);

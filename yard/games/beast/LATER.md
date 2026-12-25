@@ -18,6 +18,13 @@ looked at in the running page.
   and the mist that takes the flowers off the tiles.
 - Not begun: an SCP-076-2 room with a row of straw dummies, each cut through at one slant.
 
+## Fights
+
+- A fight that never ends: a deck of the three kept cards alone (three Put Up Bars, two Duck, one Hello,
+  Everybody!) against SCP-1370 by himself, in the rooms `a2_rats` and `a2_overtime`. He forgets his Fright
+  as each turn ends, so that deck never breaks him, and he hits for less than a Duck stops, so he never
+  ends it either. Nobody plays that deck.
+
 ## Sounds
 
 - The Fox Captain's Sidearm as one dry shot and his Open Fire as a burst of three, and SCP-610 heard
