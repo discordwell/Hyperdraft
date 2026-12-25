@@ -1,14 +1,14 @@
 {
- "commit": "f17195f1e6f0b03c367115f591d8208004609030",
+ "commit": "9aa85a4b83fe673e5608b2102c83b929c1b69e24",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-25T02:05:48Z",
+ "moved": "2026-12-25T04:15:17Z",
  "news": {
-  "said": "Keep a run and look at it again",
-  "at": "2026-12-25T02:05:48Z"
+  "said": "Two fights are harder on Hard",
+  "at": "2026-12-25T04:15:17Z"
  }
 }

@@ -1,14 +1,14 @@
 {
- "commit": "2a0a432d3d47e8614a5b5c095abdb6bed03be685",
+ "commit": "fc0376147e2eb0f9b35768a667e0b04d76a77d62",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T03:17:34Z",
+ "moved": "2026-12-25T04:35:24Z",
  "news": {
-  "said": "Hard brings one more along",
-  "at": "2026-12-25T03:17:34Z"
+  "said": "Hard: the road to the Devil",
+  "at": "2026-12-25T04:35:24Z"
  }
 }
