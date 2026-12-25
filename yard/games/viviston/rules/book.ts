@@ -12,8 +12,8 @@ export type Numbers = {
   readonly start: { readonly blood: number; readonly racks: number; readonly containers: number; readonly lights: number; readonly arms: number };
   /** The numbers her people and arms bend, before any does. */
   readonly rules: Rules;
-  /** What the difficulties differ in; everything else is one set of numbers. */
-  readonly foeHits: Readonly<Record<Difficulty, number>>;
+  /** What the difficulties differ in, act by act; everything else is one set of numbers. */
+  readonly foeHits: Readonly<Record<Difficulty, readonly number[]>>;
   /** What every blow is multiplied by, act by act, on top of that. */
   readonly strikes: readonly number[];
   /** What every ship's hull is multiplied by, act by act, on both. */

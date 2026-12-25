@@ -21,7 +21,6 @@ import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
 import { hitsIn } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
-import type { Difficulty } from "../rules/types.ts";
 import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
 import { inside, list, WHICH_HAND, words } from "./words.ts";
 
@@ -54,8 +53,6 @@ export const HOLD = { pull: 8, hands: 2, grip: 5 } as const;
 const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; readonly hands: number; readonly grip: number }): number => Array.from({ length: g }, (_, i) => hands * (g - i)).filter((all) => all >= pull).length;
 /** A caught ship that is free next turn, as the page writes it: the grip two hands of 6 will have on it then, and its pull. */
 export const NEXT = { grip: 10, pull: 12 } as const;
-/** What a planter of the Glasshouse has, before the siege adds to it. */
-const planterOn = (d: Difficulty): number => Math.round(ship("glasshouse", "pot") * hitsIn(book, homeOf("glasshouse"), d));
 /** A ship that strikes twice, and the lights at which its blows are told. */
 const DARKER = { foe: "greaser", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
@@ -414,7 +411,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:difficulty": [
     { id: "undo-on-regular", q: "How much further does Undo go on Regular?", a: "As far back as the last boss: over the ends of turns, whole fights, stops and even a lost run. On Hard it stops at the last time you saw something new.", also: ["what is different on Regular", "can I undo a whole fight", "can I undo when I died", "why can't I undo on Hard"] },
-    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `Yes. A missile hurts by the number it came with, and a planter of ${glasshouse} comes with ${planterOn("regular")} on Regular and ${planterOn("hard")} on Hard. Your hands, containers and wrecks do the same on both.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
+    { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `In ${inside(ACT_NAMES[0])}, yes: ships strike for less there, and a missile hurts by the number it came with. From ${inside(ACT_NAMES[1])} on they do as much as on Hard. Your hands, containers and wrecks always do.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
     { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },
