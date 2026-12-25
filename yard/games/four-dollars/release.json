@@ -1,14 +1,14 @@
 {
- "commit": "dcefded03e3c6e86e66f5323019345d4b8d3a6af",
+ "commit": "842b4a60c8469718e80d67e24e4cb29329cb629c",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T13:30:11Z",
+ "moved": "2026-12-25T13:45:23Z",
  "news": {
-  "said": "Benny knows your tricks on Hard",
-  "at": "2026-12-25T13:30:11Z"
+  "said": "A quick tap in a scry is heard",
+  "at": "2026-12-25T13:45:23Z"
  }
 }
