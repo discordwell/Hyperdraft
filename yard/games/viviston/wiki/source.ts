@@ -59,9 +59,9 @@ function readIn(id: string, kind: FoeKind, act: number, said: Difficulty): Sheet
   return { ...readSheet(id, { ...kind, hull: fullHull(kind, hullIn(book, act)) }, shares, said, nameOf), last: isLast(id) };
 }
 /** The other acts it is met in where its numbers are not those of its page, and by which share its blows and its hull are larger there. */
-export const elsewhere = (id: string): { readonly act: number; readonly harder: number; readonly hull: number }[] => {
+export const elsewhere = (id: string): { readonly act: number; readonly harder: number; readonly regular: number; readonly hull: number }[] => {
   const home = homeOf(id), fires = sheetOf(id).fires !== null;
-  return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
+  return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, regular: fires ? hitsIn(book, act, "regular") / hitsIn(book, home, "regular") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
 };
 /** What stands under a ship's line, "Exactly", with its own numbers. */
 export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, { ...KINDS[id]?.n, hits: hitsIn(book, homeOf(id), "hard") }));

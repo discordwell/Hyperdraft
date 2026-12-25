@@ -23,7 +23,7 @@ const ahead = (s: RunState, kind: StopKind): readonly string[] => s.chart.stops.
 export const untold = (s: RunState, what: Exclude<Known, "weak">): readonly string[] => ahead(s, KIND[what]).filter((id) => !(id in s.told[TOLD[what]]));
 
 /** What a ship's blow is multiplied by in an act: by the difficulty, and by the act. */
-export const hitsIn = (book: Book, act: number, difficulty: Difficulty): number => book.numbers.foeHits[difficulty] * (book.numbers.strikes[act - 1] ?? 1);
+export const hitsIn = (book: Book, act: number, difficulty: Difficulty): number => (book.numbers.foeHits[difficulty][act - 1] ?? 1) * (book.numbers.strikes[act - 1] ?? 1);
 
 /** What a ship's hull is multiplied by in an act. */
 export const hullIn = (book: Book, act: number): number => book.numbers.hulls[act - 1] ?? 1;

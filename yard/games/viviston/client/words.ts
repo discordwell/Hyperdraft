@@ -24,10 +24,10 @@ export const TITLE_WORDS = {
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
   /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
-  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: `A new run. Ships strike for less. ${UNDOES}` } },
+  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: `A new run. Ships strike for less in act 1. ${UNDOES}` } },
   /** Its name on every page (asked for so, 2026-12-24). */
   tutorial: { title: "Tutorial", line: "Learn to fight in six short steps. No run begins, and you can leave at any time." },
-  regular: { title: "Regular", line: `Ships strike for less. ${UNDOES}` },
+  regular: { title: "Regular", line: `Ships strike for less in act 1. ${UNDOES}` },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
   /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
