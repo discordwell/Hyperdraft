@@ -7,7 +7,7 @@ import { road } from '../run/road.mjs'
 
 const thinks = player('looks', { match: REGULAR }), his = (s) => (s.waits ? rules.step(s, `his:${captain(rules.veiled(rules.turned(s)), s.captain.temper, REGULAR).join(';')}`).state : s)
 /** Turn by turn through a fight: { begins, given }, the state as the turn begins, and with her orders given but End turn. lineup: 'match.headlong', or the id of a short fight. */
-export function* turns(lineup, { seed = 3, hard = 'hard' } = {}) {
+function* turns(lineup, { seed = 3, hard = 'hard' } = {}) {
   for (let s = his(rules.start(seed, lineup, hard)); ;) { let given = s; for (const k of thinks(s)) if (!rules.over(given) && rules.legal(given).some((q) => q.key === k)) given = rules.step(given, k).state; yield { begins: s, given: rules.over(given) ? s : given }; const next = rules.over(given) ? given : rules.step(given, 'end').state; if (rules.over(next)) return; s = his(next) }
 }
 /** That fight in that turn, or null when it was over sooner. */

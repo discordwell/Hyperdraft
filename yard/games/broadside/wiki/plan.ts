@@ -292,7 +292,7 @@ function along(s: Run, way: readonly StopId[], pick: (below: number) => number):
   return { ...s, chart: { ...s.chart, rows: rows.map((row, r) => [lane[r]!, ...row]), cross: s.chart.cross.map((c) => [0, ...c.map(() => 0)]) } };
 }
 
-export const deal: Deal = (n, route, pick) => {
+const deal: Deal = (n, route, pick) => {
   const out: Dealt[] = [];
   let s = R.start(n + 1, "regular");
   const cards = (ids: readonly (string | null | undefined)[]): string[] => ids.flatMap((id) => (id == null ? [] : [cardId(id)]));

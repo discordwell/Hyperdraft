@@ -18,7 +18,7 @@ const walked = new WeakMap()
  *  marks: [{ to, place, at, n, by, of, all, brought, stops, armor, lost, then }], what goes from each part of her, from each side of him and from everybody small. Those on her add up to what End turn costs. all: what comes to a side of him, n of it goes through. lost: the cards that go with it. then: she has turned before it lands.
  *  crosses: [{ to, cells, bay, mine }], who and what is gone.
  *  blows: [{ by, id, bay, how, to, part, n, dmg, his, hurts, kills, stops, from, at, turned, pose }], every blow there is, hers and his. by: a key: an id, 'him:4' for his bay 4, 'him:bow' for his bow, 'him:port' and 'him:starboard' for his arms, 'rubble', 'cable'. from, at: the spaces it leaves and lands on. turned: whoever fires has come round before. pose: where the two great ships lie at that moment. stops: null, or { why: 'armor' | 'guard' | 'tough', who, more }. */
-export function walk(turn) {
+function walk(turn) {
   if (!turn) return { marks: [], crosses: [], blows: [], gone: [], dry: [] }
   if (walked.has(turn)) return walked.get(turn)
   const seen = turn.before, marks = new Map(), crosses = [], blows = [], gone = [], body = new Map(bodies(seen).map((b) => [b.id, b])), at = new Map([...body].map(([id, b]) => [id, b.at])), great = { me: seen.me, him: seen.him }, now = { me: pose(seen.me), him: pose(seen.him) }, first = seen.ships?.some((p) => p.done) ? 'hitrun' : 'seam' /* by whom a small foe is open already */

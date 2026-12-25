@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { browserPath } from './hand.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
-export const DESK = { width: 1280, height: 720 }, PHONE = { width: 844, height: 390 }
+const DESK = { width: 1280, height: 720 }, PHONE = { width: 844, height: 390 }
 
 /** Without a graphics card a picture takes up to a second, and a hand waits for two of them after every press. Nobody looks at the picture here: everything is reckoned, laid out and asked as ever, and only the card is given nothing to paint. */
 const unpainted = () => { for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'blitFramebuffer', 'generateMipmap', 'readPixels', 'finish']) WebGL2RenderingContext.prototype[f] = () => {} }
