@@ -1001,7 +1001,7 @@ function cutOut(art: PoseArt, way: Way, part: Part): Cut {
   const c = document.createElement("canvas");
   c.width = right - left;
   c.height = bottom - top;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { willReadFrequently: true });
   if (g === null) return { ...at, texture: Texture.EMPTY };
   const trace = (shape: readonly number[]): void => {
     g.beginPath();
