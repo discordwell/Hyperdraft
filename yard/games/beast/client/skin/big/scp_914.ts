@@ -4,6 +4,7 @@ import type { Stance } from '../foe-acts.ts';
 import { heave } from '../foe-pose.ts';
 import { Spring, clock } from '../fodder/coats.ts';
 import { Thrust } from './bend.ts';
+import { shard } from './scp_2317.ts';
 import { type Bead, type Flat, Forge, TAU, V, bar, box, dice, hull, mix, nut, plate, rivet, set, step, turned } from './forge.ts';
 
 // SCP-914 (2026-12-24, after its page: https://scp-wiki.wikidot.com/scp-914, and the painter's picture of it): a clockwork as big
@@ -13,10 +14,12 @@ import { type Bead, type Flat, Forge, TAU, V, bar, box, dice, hull, mix, nut, pl
 // What it strikes with is its own ram, a toothed bar that its wheels drive out of the side of the left booth.
 const { sin, cos, abs, max, min, PI, floor, atan2 } = Math;
 
-const IRON = 0, BRASS = 1, COPPER = 2, STEEL = 3, WOOD = 4, STRAP = 5, ROPE = 6, DARK = 7, LAMP = 8, LIGHT = 9, WITHIN = 10, CAST = 11, RAM = 12;
+const IRON = 0, BRASS = 1, COPPER = 2, STEEL = 3, WOOD = 4, STRAP = 5, ROPE = 6, DARK = 7, LAMP = 8, LIGHT = 9, WITHIN = 10, CAST = 11, RAM = 12, SPARK = 13, SOOT = 14;
 /** Where the lamp hangs in the left booth, and the door of the right one. */
 const LAMP_AT = [-42.5, 49.5, 5] as const, DOOR = { x: 40.5, y: 30, wide: 21, high: 40, z: 15 } as const;
 const DIAL = { x: 0, y: 48, r: 19.5, z: 13.5 } as const;
+/** How long the toothed rod is, pushed right out: within the booth it is run together. */
+const LONG = 215;
 /** How far one mark of the dial is from the next. */
 const MARK = TAU / 5;
 
@@ -26,18 +29,22 @@ const MADE = `
   vec3 to = vec3(${LAMP_AT.map(x => x.toFixed(1)).join()}) - p; float far = length(to);
   float warm = works.x * (max(0., dot(faces, to / far)) * .75 + .25) / (1. + far * far * .0045) * smoothstep(44., 12., far) * step(p.x, -26.) * step(-56.8, p.x);
   vec2 off = abs(p.xy - vec2(${DOOR.x.toFixed(1)}, ${DOOR.y.toFixed(1)})) - vec2(${(DOOR.wide / 2).toFixed(1)}, ${(DOOR.high / 2).toFixed(1)});
-  float round_ = abs(max(off.x, off.y)) + max(0., ${DOOR.z.toFixed(1)} - 1. - p.z) * .8, cold = works.y * exp(-round_ * .42) * step(${(DOOR.z - 5).toFixed(1)}, p.z);
+  float round_ = abs(max(off.x, off.y)) + max(0., ${DOOR.z.toFixed(1)} - 1. - p.z) * .8, cold = works.y * exp(-round_ * 1.1) * step(${(DOOR.z - 5).toFixed(1)}, p.z);
   if (kind == ${IRON} || kind == ${WITHIN} || kind == ${CAST}) {
     float worn = edge * smoothstep(.30, .62, fine * .7 + dirt * .5), rust = smoothstep(.60, .80, dirt * .85 + fine * .22);
     m.c = vec3(.020, .021, .024) * (.6 + .9 * dirt + .35 * (fine - .5));
     m.c = mix(mix(m.c, vec3(.060, .030, .016), rust * .7), vec3(.17, .165, .16), worn * .8);
     m.metal = mix(.55, .95, worn) * (1. - rust * .8); m.rough = mix(.40, .30, worn) + .34 * rust + .14 * (fine - .5) + (kind == ${CAST} ? .06 : 0.);
-    m.high = soft * .16 + rust * .05; m.rim = .6;
+    // Soot where no hand gets to, and oil that has run down from the bearings.
+    float oil = smoothstep(.60, .80, lumps(vec3(p.x * .55, p.y * .05, p.z * .3) + 9., px)) * smoothstep(12., 40., p.y);
+    m.c *= mix(.38, 1.08, sunk.x) * (1. - .5 * oil); m.rough = mix(m.rough, .17, oil * .7);
+    m.high = soft * .16 + rust * .05; m.rim = .16;
     if (kind == ${WITHIN}) { m.c = vec3(.105, .058, .032) * (.6 + .8 * dirt); m.metal = 0.; m.rim = -1.; }
   } else if (kind == ${BRASS}) {
     float dull = smoothstep(.30, .66, dirt * .55 + fine * .34 + (1. - sunk.x) * .5), worn = edge * smoothstep(.2, .6, fine);
-    m.c = mix(vec3(.44, .285, .105), vec3(.105, .062, .026), dull * (1. - worn * .6)); m.c = mix(m.c, vec3(.74, .54, .25), worn * .6);
-    m.metal = .9; m.rough = .34 + .34 * dull - .10 * worn; m.high = soft * .08; m.rim = .4;
+    // Gone brown a hundred years ago; only where two teeth meet it is bare.
+    m.c = mix(vec3(.330, .190, .066), vec3(.080, .045, .020), dull * (1. - worn * .5)); m.c = mix(m.c, vec3(.50, .33, .125), worn * .5) * mix(.42, 1.15, sunk.x);
+    m.metal = .85; m.rough = .44 + .34 * dull - .12 * worn; m.high = soft * .10; m.rim = .10;
   } else if (kind == ${COPPER}) {
     vec2 c = p.xy - vec2(${DIAL.x.toFixed(1)}, ${DIAL.y.toFixed(1)}); float r = length(c), a = atan(c.y, c.x), beaten = lumps(p * .9 + 2., px * 1.6);
     m.c = mix(vec3(.47, .170, .080), vec3(.150, .056, .032), smoothstep(.34, .72, dirt * .5 + beaten * .3 + fine * .18));
@@ -47,7 +54,7 @@ const MADE = `
     m.metal = .88; m.rough = .42 + .2 * beaten; m.high = beaten * .10 + brushed * .015;
     m.lit = m.c * vec3(1.9, 1.5, 1.25) * fans * smoothstep(2., 9., r) * (.4 + .7 * beaten) * .5 * sunk.y; m.rim = .35;
   } else if (kind == ${STEEL} || kind == ${RAM}) {
-    m.c = mix(vec3(.40, .40, .41), vec3(.15, .13, .115), smoothstep(.36, .72, dirt * .5 + fine * .4)); m.metal = .92; m.rough = .26 + .3 * fine; m.high = fine * .06; m.rim = .5;
+    bool rod = kind == ${RAM}; m.c = mix(rod ? vec3(.36, .355, .35) : vec3(.17, .165, .16), rod ? vec3(.13, .11, .10) : vec3(.055, .046, .040), smoothstep(.36, .72, dirt * .5 + fine * .4)) * mix(.4, 1., sunk.x); m.metal = .9; m.rough = .32 + .32 * fine; m.high = fine * .06; m.rim = rod ? .5 : .15;
   } else if (kind == ${WOOD}) {
     float plank = floor(atan(w.y, w.z) * 3.82), grain = lumps(vec3(p.x * .22, w.y * 2.2 + plank * 9., w.z * 2.2), px * 2.);
     float gap = smoothstep(.12, .03, abs(fract(atan(w.y, w.z) * 3.82) - .5) < .44 ? 1. : .0);
@@ -64,10 +71,14 @@ const MADE = `
     vec2 in_ = (p.xy - vec2(${DOOR.x.toFixed(1)}, ${DOOR.y.toFixed(1)})) / vec2(${(DOOR.wide / 2).toFixed(1)}, ${(DOOR.high / 2).toFixed(1)}); float rim_ = smoothstep(.72, .98, max(abs(in_.x), abs(in_.y)));
     float haze = lumps(vec3(p.x * .12, p.y * .06 - turns * .02, 3.), 0.);
     m.c = vec3(.02); m.lit = vec3(.46, .82, 1.15) * mix((.20 + .75 * haze) * mix(.35, 1.25, in_.y * .5 + .5), 1.1, rim_) * (.3 + 1.1 * works.y); m.rim = 0.;
+  } else if (kind == ${SPARK}) {
+    m.c = vec3(.1, .03, 0.); m.lit = vec3(2.4, 1.05, .22); m.rim = 0.;
+  } else if (kind == ${SOOT}) {
+    m.c = vec3(.135, .120, .100) * (.6 + .8 * fine); m.rough = 1.; m.rim = .2;
   } else {
     m.c = vec3(.006, .005, .005); m.rough = .9; m.rim = -1.;
   }
-  if (kind != ${LAMP} && kind != ${LIGHT} && kind != ${RAM}) m.lit += (m.c * .85 + .02) * (vec3(9., 3.7, 1.0) * warm + vec3(.55, 1.05, 1.5) * cold * 4.) * (.35 + .65 * sunk.x);`;
+  if (kind != ${LAMP} && kind != ${LIGHT} && kind != ${RAM} && kind != ${SPARK} && kind != ${SOOT}) m.lit += (m.c * .85 + .02) * (vec3(9., 3.7, 1.0) * warm + vec3(.55, 1.05, 1.5) * cold * 1.4) * (.35 + .65 * sunk.x);`;
 
 const ring = (r: number, n: number, x = 0, y = 0, from = 0): Flat => Array.from({ length: n }, (_, k) => [x + r * cos(from + k / n * TAU), y + r * sin(from + k / n * TAU)] as const);
 /** A bow of a circle as a flat bar, `wide` across. */
@@ -109,7 +120,7 @@ function written(it: Forge, on: THREE.Bone, word: string, x: number, y: number, 
   }
 }
 
-type Bones = { readonly frame: THREE.Bone; readonly wheels: readonly THREE.Bone[]; readonly pulleys: readonly THREE.Bone[]; readonly hand: THREE.Bone; readonly left: THREE.Bone; readonly right: THREE.Bone; readonly rollers: readonly THREE.Bone[]; readonly drums: readonly THREE.Bone[]; readonly weights: readonly THREE.Bone[]; readonly ram: THREE.Bone; readonly blade: THREE.Bone; readonly lamp: THREE.Bone };
+type Bones = { readonly frame: THREE.Bone; readonly wheels: readonly THREE.Bone[]; readonly pulleys: readonly THREE.Bone[]; readonly hand: THREE.Bone; readonly left: THREE.Bone; readonly right: THREE.Bone; readonly rollers: readonly THREE.Bone[]; readonly drums: readonly THREE.Bone[]; readonly weights: readonly THREE.Bone[]; readonly ram: THREE.Bone; readonly rod: THREE.Bone; readonly sparks: readonly THREE.Bone[]; readonly soot: readonly THREE.Bone[]; readonly blade: THREE.Bone; readonly lamp: THREE.Bone };
 
 /** The wheels: where each is, how big, how many teeth, how many spokes. The five on top stand in one row, each a little lower. */
 const WHEELS = [
@@ -131,7 +142,8 @@ function shapes(it: Forge, b: Bones): void {
   iron(box(119, 1.6, 33, .5), [-1, 3.2, 0]);
   iron(box(113, 1.3, 31.4, .4), [-1, 8, 0]);
   rivets(-56, 5.7, 54, 5.7, 15.1, 27);
-  for (const x of [-54, -27, 0, 26, 52]) { iron(plate([[-5.4, 0], [5.4, 0], [4.9, 1.4], [3.4, 3.4], [-3.4, 3.4], [-4.9, 1.4]], 9, .5), [x, 0, 12.5]); iron(box(10, 1.4, 34, .4), [x, .7, 0]); for (const s of [-1, 1]) it.put(frame, STEEL, 0xffffff, set(nut(.9), [x + s * 3.7, 1.7, 17])); }
+  for (const x of [-54, -27, 0, 26, 52]) { // A broad cast foot from the front to the back, wider at the floor, flat on it.
+    iron(plate([[-7.6, 0], [7.6, 0], [7.2, 1.7], [4.7, 2.8], [3.9, 4.6], [-3.9, 4.6], [-4.7, 2.8], [-7.2, 1.7]], 37, .35), [x, 0, 0]); for (const s of [-1, 1]) iron(nut(1), [x + s * 5.9, 2.3, 16.6], -PI / 2); }
 
   // ---- the frame: two of it, one before the other, with bars between
   for (const z of [10, -10]) {
@@ -217,7 +229,7 @@ function shapes(it: Forge, b: Bones): void {
   // ---- the weights on their ropes
   b.weights.forEach((weight, n) => {
     const [x, , rad] = WEIGHTS[n]!;
-    for (let k = 0; k < 3; k++) it.put(weight, STEEL, 0x8c8a88, set(turned([[.8, 1.5], [rad - .3, 1.5], [rad, 1.2], [rad, -1.2], [rad - .3, -1.5], [.8, -1.5]], 20, .3), [0, k * 3.15 - 3.1, 0]));
+    for (let k = 0; k < 3; k++) it.put(weight, IRON, 0xffffff, set(turned([[.8, 1.5], [rad - .3, 1.5], [rad, 1.2], [rad, -1.2], [rad - .3, -1.5], [.8, -1.5]], 20, .3), [0, k * 3.15 - 3.1, 0]));
     it.put(weight, IRON, 0xffffff, bar(.45, [0, 4, 0], [0, 8, 0], 6));
     it.put(weight, IRON, 0xffffff, set(new THREE.TorusGeometry(1.1, .38, 6, 14), [0, 8.8, 0]));
     const top = 58, at = weight.position;
@@ -241,7 +253,7 @@ function shapes(it: Forge, b: Bones): void {
     iron(box(33, 2, 31, .5), [x, 57, 0]); iron(box(31.4, 2.2, 29.4, .5), [x, 58.8, 0]); rivets(x - 14, 57, x + 14, 57, 15.6, 11, .5);
     it.put(frame, CAST, 0xffffff, set(hull([[0, 0, 0, 29.4, 27.4, 1.4], [-3, 0, 0, 27.6, 25.6, 1.4], [-6.4, 0, 0, 23.6, 21.6, 1.4], [-9.4, 0, 0, 17, 15.4, 1.4], [-11.4, 0, 0, 9.6, 8.6, 1.4], [-12, 0, 0, 5, 5, 1.4]], 3).rotateX(PI / 2), [x, 59.8, 0]));
     for (const e of [-1, 1]) iron(plate(bow(x + e * 3.2, 58.4, 11.6, 1.1, e < 0 ? PI * .53 : 0, e < 0 ? PI : PI * .47, 6), 1, .2), [0, 0, 10.2], -.5);
-    brass(turned([[0, 8.4], [1.4, 8.1], [2.4, 7.1], [2.75, 5.8], [2.4, 4.4], [1.4, 3.4], [.9, 3], [1.9, 2.4], [2, 1.6], [1.2, 1], [3, .4], [3.2, 0]], 20, .7), [x, 71.4, 0]);
+    iron(turned([[0, 5.6], [.8, 5.3], [1.1, 4.4], [.9, 3.4], [1.6, 2.6], [1.7, 1.8], [1.2, 1.2], [3.6, .5], [4, 0]], 18, .7), [x, 71.2, 0]);
   }
   // The left one is open. Its lamp behind a wire basket, and the rollers that take a card in.
   const [lx, ly, lz] = LAMP_AT;
@@ -261,13 +273,13 @@ function shapes(it: Forge, b: Bones): void {
 
   // The doors: both hang on their left edge, a plate with a frame, straps and a bent handle.
   for (const [door, s] of [[b.left, 1], [b.right, -1]] as const) {
-    const w = s > 0 ? 20.6 : 19.2, h = s > 0 ? 39.6 : 38.4, c = s * w / 2, face = (kind: number, g: THREE.BufferGeometry, at: Point = [0, 0, 0], x = 0, y = 0, q = 0): void => it.put(door, kind, 0xffffff, set(g, at, x, y, q));
+    const w = 20.6, h = 39.5, c = s * w / 2, face = (kind: number, g: THREE.BufferGeometry, at: Point = [0, 0, 0], x = 0, y = 0, q = 0): void => it.put(door, kind, 0xffffff, set(g, at, x, y, q));
     face(IRON, plate(rounded(c - w / 2, c + w / 2, -h / 2, h / 2, .4, 3.6), 1.5, .3));
     for (const side of [1, -1]) {
       face(IRON, plate(rounded(c - w / 2 + .8, c + w / 2 - .8, -h / 2 + .8, h / 2 - .8, .4, 3), .7, .2, [rounded(c - w / 2 + 3, c + w / 2 - 3, -h / 2 + 3, h / 2 - 3, .2, 1.4)]), [0, 0, side * 1]);
       face(IRON, box(w - 5, 2.2, .7, .2), [c, 1, side * 1]);
       for (let k = 0; k < 6; k++) for (const e of [-1, 1]) face(IRON, set(rivet(.45, 6), [0, 0, 0], side > 0 ? 0 : PI), [c + e * (w / 2 - 1.9), (k - 2.5) * 6.6, side * 1.4]);
-      it.rope(BRASS, 0xffffff, [[-4.4, .6], [-3.8, 2.6], [0, 3], [3.8, 2.6], [4.4, .6]].map(([y, q]) => ({ at: V(door.position.x + s * (w - 3.6), door.position.y + 2 + y!, door.position.z + side * (q! + .7)), r: .62, on: [[door, 1]] })), 7, 3);
+      it.rope(IRON, 0xffffff, [[-4.4, .6], [-3.8, 2.6], [0, 3], [3.8, 2.6], [4.4, .6]].map(([y, q]) => ({ at: V(door.position.x + s * (w - 3.6), door.position.y + 2 + y!, door.position.z + side * (q! + .7)), r: .62, on: [[door, 1]] })), 7, 3);
     }
     for (const y of [-12, 12]) { face(IRON, turned([[0, 2], [1, 2], [1, -2], [0, -2]], 10, .2), [0, y, 1.2]); face(IRON, box(6, 1.8, .7, .2), [s * 3, y, 1.4]); }
   }
@@ -275,16 +287,19 @@ function shapes(it: Forge, b: Bones): void {
   it.put(frame, LIGHT, 0xffffff, set(box(21, 40, .5, .1), [DOOR.x, DOOR.y, 13.2]));
 
   // ---- the ram in the side of the left booth: a plate as a buffer has, and behind it the toothed bar its wheels drive
-  const { ram, blade } = b, up = ram.position.y;
+  const { ram, rod, blade } = b, up = ram.position.y;
   it.put(ram, IRON, 0xffffff, turned([[0, 2.2], [5.6, 2], [6.8, 1.3], [7.2, .3], [7.2, -1.4], [6.2, -2], [3.6, -3], [3.2, -7], [2.4, -7.6]], 28, .45).rotateZ(PI / 2));
   it.put(ram, BRASS, 0xffffff, set(turned([[5.2, .5], [5.9, .5], [5.9, -.5], [5.2, -.5]], 28, .3).rotateZ(PI / 2), [-1.7, 0, 0]));
   for (let k = 0; k < 8; k++) it.put(ram, STEEL, 0xffffff, set(rivet(.8, 6).rotateY(-PI / 2), [-2, 4 * cos(k / 8 * TAU), 4 * sin(k / 8 * TAU)]));
-  const LONG = 98, teeth: (readonly [number, number])[] = [[3, -2.4], [3, 1.7]];
-  for (let k = 0; k < 32; k++) { const x = 5 + k * LONG / 34; teeth.push([x, 1.7], [x + .7, 3.2], [x + 1.6, 3.2], [x + 2.2, 1.7]); }
+  const teeth: (readonly [number, number])[] = [[0, -2.4], [0, 1.7]];
+  for (let k = 0; k < 74; k++) { const x = 2 + k * LONG / 75; teeth.push([x, 1.7], [x + .7, 3.2], [x + 1.6, 3.2], [x + 2.2, 1.7]); }
   teeth.push([LONG, 1.7], [LONG, -2.4]);
-  it.put(ram, RAM, 0xffffff, plate([...teeth].reverse(), 3.4, .3), { bare: true });
-  for (const z of [-1.9, 1.9]) it.put(ram, RAM, 0xffffff, set(box(LONG - 6, 1.1, .5, .15), [LONG / 2 + 2, -1, z]), { bare: true });
+  it.put(rod, RAM, 0xffffff, plate([...teeth].reverse(), 3.4, .3), { bare: true });
+  for (const z of [-1.9, 1.9]) it.put(rod, RAM, 0xffffff, set(box(LONG - 4, 1.1, .5, .15), [LONG / 2, -1, z]), { bare: true });
   iron(turned([[4.4, 2.4], [8, 2.2], [8.4, 1.6], [8.4, -.4]], 26, .4).rotateZ(PI / 2), [-57.4, up, ram.position.z]);
+  // What flies up under its feet as it is pushed over the floor, and what falls off its cornices as it is struck.
+  for (const spark of b.sparks) it.put(spark, SPARK, 0xffffff, box(3.4, .34, .34, .1), { bare: true });
+  for (const bit of b.soot) it.put(bit, SOOT, 0xffffff, shard(throwOf, .35 + .8 * throwOf()), { bare: true });
   // And for the finer work a wheel with teeth like a saw's, that comes round in front of the plate.
   const saw = Array.from({ length: 28 }, (_, k) => [[9.4, k], [12, k + .12], [9.6, k + .62]] as const).flat().map(([q, k]) => [q * cos(k / 28 * TAU), q * sin(k / 28 * TAU)] as const);
   it.put(blade, RAM, 0xffffff, plate(saw, .7, .15, [0, 1, 2, 3, 4].map(k => ring(1.9, 10, 5.8 * cos(k / 5 * TAU), 5.8 * sin(k / 5 * TAU)))), { bare: true });
@@ -300,11 +315,11 @@ export const clockworks: Build = kit => {
   const wheels = at(WHEELS), pulleys = at(PULLEYS), hand = it.bone([DIAL.x, DIAL.y, DIAL.z + 2.6], frame), lamp = it.bone([...LAMP_AT], frame);
   const left = it.bone([-53, 30, 16.4], frame), right = it.bone([DOOR.x + 9.6, DOOR.y, DOOR.z + .4], frame);
   const rollers = at([[-42.5, 21.2, 6], [-42.5, 30.4, 6], [-42.5, 37.4, 4]]), drums = at([[-12.6, 18, 4.5], [12.6, 18, 4.5]]), weights = WEIGHTS.map(([x, y]) => it.bone([x, y + 10, 13.4], frame));
-  const ram = it.bone([-60, 60 - 6, 0], frame), blade = it.bone([-60.6, 54, 2], frame);
+  const ram = it.bone([-60, 60 - 6, 0], frame), rod = it.bone([3, 0, 0], ram), sparks = Array.from({ length: 14 }, () => it.bone([0, 0, 0])), soot = Array.from({ length: 22 }, () => it.bone([0, 0, 0])), blade = it.bone([-60.6, 54, 2], frame);
   hand.name = 'dial';
   it.stands();
-  if (it.first) shapes(it, { frame, wheels, pulleys, hand, left, right, rollers, drums, weights, ram, blade, lamp });
-  it.finish();
+  if (it.first) shapes(it, { frame, wheels, pulleys, hand, left, right, rollers, drums, weights, ram, rod, sparks, soot, blade, lamp });
+  it.finish(44, [[-62, 0, -18.5], [57.6, 101, 18.5]]);
   // It never crosses the floor to him: what goes out to him is the ram.
   kit.reaches(-150);
   it.upright(kit, TURN);
@@ -314,6 +329,8 @@ export const clockworks: Build = kit => {
   const tick = clock(), shuts = new Spring(), swings = new Spring(-2.1), jolts = new Spring(), swayed = weights.map(() => new Spring());
   let dial: number | null = null, was: number | null = null, ran = 0, cuts = false;
   const thrust = new Thrust();
+  /** Seconds since it was struck last. */
+  let fell = 9, struck = false;
   const MAIN = WHEELS[0]![4];
   kit.move((time, attack, hit) => {
     const dt = tick(time), { mood } = kit, down = max(mood.down, kit.stands('penned', time)), own = max(0, mood.own), runs = max(0, mood.flees), out = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000), blow = min(1.1, max(0, attack)) * (1 - shoves);
@@ -342,7 +359,7 @@ export const clockworks: Build = kit => {
     turns.value = (travels * 1.5 * PULLEYS[0]![3]) % 700;
     drums.forEach((drum, n) => { drum.rotation.x = (n === 0 ? 1 : -1) * travels * .32; });
     weights.forEach((weight, n) => {
-      const [x, y] = WEIGHTS[n]!, rise = (.5 + .5 * sin(time * .21 + n * 1.9 + ran * .05)) * wakes, swing = swayed[n]!.to(-(mood.goes * .22) + .16 * knock * (n % 2 === 0 ? 1 : -1) + .3 * hit + .25 * runs * sin(time * 9 + n) + .10 * own * sin(time * 13 + n), dt, 7, .85);
+      const [x, y] = WEIGHTS[n]!, rise = (.5 + .5 * sin(time * .21 + n * 1.9 + ran * .05)) * wakes, swing = swayed[n]!.to(-(mood.goes * .22) + .16 * knock * (n % 2 === 0 ? 1 : -1) + 1.3 * hit * (n % 2 === 0 ? 1 : .7) + .25 * runs * sin(time * 9 + n) + .10 * own * sin(time * 13 + n), dt, 7, .85);
       weight.position.set(x + 9 * swing, y + 5.4 + 9.5 * rise * (1 - .5 * down), 13.4);
       weight.rotation.z = swing * .5;
     });
@@ -359,17 +376,31 @@ export const clockworks: Build = kit => {
     // The ram: back a hand's breadth, and out through the side; for the finer work the saw is on it.
     const saws = kit.stands('braced', time), ready = max(saws, kit.stands('braced_2', time));
     if (blow < .04) { cuts = saws > .1 || kit.wears('fine', time) + kit.wears('veryFine', time) > .4; }
-    const winds = thrust.landed ? 0 : step(0, .1, blow) * (1 - step(.1, .25, blow)), far = thrust.at(blow, dt);
+    const { grasps } = mood, winds = thrust.landed ? 0 : step(0, .1, blow) * (1 - step(.1, .25, blow)), alone = thrust.at(grasps === null ? blow : 0, dt), far = grasps === null ? alone : grasps.arms[0] ?? 0;
+    // On the stage it goes just as far as he stands away, and with nobody there a rod's length out of its side.
+    const rig = kit.body.parent!.scale.x || 1, reach = grasps === null ? 92 : max(20, -grasps.to.across / rig / cos(TURN) - 60 - .07 * grasps.to.tall / rig);
     // Before it strikes the ram stands out of the side by a hand's breadth, and trembles.
-    ram.position.x = -60 + 3.5 * winds - 92 * far - 9 * ready * (1 - far) - .35 * ready * sin(time * 53) - 6 * push - .5 * abs(knock);
+    ram.position.x = -60 + 3.5 * winds - reach * far - 9 * ready * (1 - max(0, far)) - .35 * ready * sin(time * 53) - 6 * push - .5 * abs(knock);
+    rod.scale.x = min(1, max(.44, (28 - ram.position.x) / LONG));
     blade.position.x = ram.position.x - 5 + (cuts ? 0 : 8); blade.scale.setScalar(cuts ? min(1, .001 + max(far * 3, saws)) : .001);
     blade.rotation.z = time * 30;
 
-    // All of it on its feet: a thing this heavy goes from one end to the other, one end off the floor at a time.
-    const walks = time * 9.2, strides = max(runs, out), rocks = strides * sin(walks), shakes = own * sin(time * 83) + .8 * hit * sin(time * 66);
-    frame.rotation.z = .085 * rocks + .012 * knock + .006 * shakes + .035 * far * (1 - .3 * blow) - .05 * hit - .03 * push + .004 * kit.stands('gapes', time) * sin(time * 47);
-    frame.position.set(3 * far - 1.2 * push + .5 * shakes, 60 * abs(sin(frame.rotation.z)) + 1.2 * strides * abs(sin(walks)) + .5 * own * abs(sin(time * 44)), 0);
-    frame.rotation.y = .10 * strides * cos(walks);
-    frame.rotation.x = .012 * knock;
+    // It weighs several tons: a blow has its wheels jam and its weights swing, and soot falls off its cornices, and it does not stir. Driven in it is pushed over the
+    // floor on its own feet, and sparks fly from under them.
+    const pushed = max(runs, out), grinds = pushed * (.5 + .5 * sin(time * 31)) * .22;
+    frame.rotation.set(0, 0, .004 * pushed * sin(time * 61));
+    frame.position.set(-1.2 * push + grinds, 0, 0);
+    if (hit > .5 && !struck) fell = 0;
+    struck = hit > .5; fell += dt;
+    soot.forEach((bit, k) => {
+      const t = fell - .012 * (k % 7), x = [-42, 41, -20, 8, 24][k % 5]! + 13 * sin(k * 5.3), top = k % 5 < 2 ? 57 : 78, y = top - 150 * t * t - 8 * t;
+      bit.scale.setScalar(t > 0 && y > .5 ? 1 : .001); bit.position.set(x + 5 * t * sin(k * 9.1), max(0, y), 16.5 + 5 * t); bit.rotation.set(k + 9 * t, 7 * t, k);
+    });
+    sparks.forEach((spark, k) => {
+      const u = (time * 3.4 + k * .37) % 1, way = runs >= out ? 1 : -1, x = [-54, -27, 0, 26, 52][k % 5]!, up = 26 + 16 * sin(k * 7.7), vy = up - 92 * u;
+      spark.scale.setScalar(pushed > .3 ? (1 - u) * 1.1 : .001);
+      spark.position.set(x + way * (6 + (34 + 14 * sin(k * 3.1)) * u), max(.3, 1 + up * u - 46 * u * u), 17 + 6 * u);
+      spark.rotation.z = atan2(vy, way * 48);
+    });
   });
 };

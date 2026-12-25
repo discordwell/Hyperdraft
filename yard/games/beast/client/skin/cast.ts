@@ -528,7 +528,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
   // And one more to the small fry, whose bones are all over them, so that whoever measures one as it was built finds them where they are (2026-12-24).
-  if (its === 'small' || its === 'limbed' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
+  if (its === 'small' || its === 'iron' || its === 'limbed' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
   measured = true;
   // Out of a file (body/one.ts): he goes where the drawn one's joints go, and that one is unseen. Until his body is here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
   let waits: Pick<Figure, 'stale' | 'comes'> = {};

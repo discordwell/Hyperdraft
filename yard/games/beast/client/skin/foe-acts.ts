@@ -51,8 +51,8 @@ const cellBy = (to: Aimed | null): number => (to === null || to.who === "hero" ?
 const NECK = 0.5;
 
 const L = FOE_LEAD;
-/** SCP-914 at work (big/scp_914.ts): every wheel of it races, it shakes on its feet, and its right door is thrown open. */
-const churns: FoeAct = { ms: 820, aim: "none", at: (t) => ({ own: trip(t, 0, L - 60, 520, 820), up: leap(t, 60, L + 60, 0.055), tip: 0.03 * sin(t / 17) * trip(t, 0, 120, 480, 760) }) };
+/** SCP-914 at work (big/scp_914.ts): every wheel of it races, and its right door is thrown open. */
+const churns: FoeAct = { ms: 820, aim: "none", at: (t) => ({ own: trip(t, 0, L - 60, 520, 820) }) };
 
 /** A thing's own act, by the sign the fight gives as its rule works. */
 export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
@@ -421,6 +421,20 @@ const pouncesAt: FoeAct = {
     const out = max(0, t / 500 - 0.3) / 0.7, home = min(1, max(0, t - 540) / 420);
     if (t < 500) return { across: there * out ** PREY.steep, up: PREY.up * ease(out, 0, 0.8) + leap(out, 0, 1, PREY.arc), tall: 1 - 0.22 * swell(t, 0, 120, 200) + 0.08 * swell(out, 0, 0.4, 1), wide: 1 + 0.12 * swell(t, 0, 120, 200), attack: ease(out, 0, 0.45) };
     return { across: there * (1 - home) ** PREY.steep, up: PREY.up * (1 - ease(home, 0.2, 1)) + leap(home, 0, 1, PREY.arc), attack: 1 - ease(home, 0.3, 0.9), tall: 1 - 0.14 * swell(t, 930, 962, 1000), wide: 1 + 0.1 * swell(t, 930, 962, 1000) };
+  },
+};
+
+/**
+ * SCP-914 strikes him from where it stands (2026-12-25): the toothed rod comes out of its left booth, is on him as the blow lands, draws back by
+ * half of its way between two of several, and goes home. The rod is big/scp_914.ts's. Regression (filmed, 2026-12-25): with each blow the whole
+ * machine, several tons of it, rose off the floor and slid at him.
+ */
+export const DRIVES = "drives";
+const drivesAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
+    const out = landed === 0 ? -0.05 * swell(t, 0, 150, 330) + strikes(t, 260) : landed < of ? 1 - 0.5 * swell(next, 0, 0.45, 1) : 1 - ease(t, 640, 960);
+    return { attack: 0.6 * trip(t, 0, 200, 620, 960), ...(to === null ? {} : { grasps: { arms: [out], to } }) };
   },
 };
 
@@ -795,7 +809,7 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 };
   for (const { so, on, into, ms } of ways) {
     const t = on ? ms : 1000, nth = (SHUT as readonly Stance[]).indexOf(so);
-    const pose: FoePose = nth < 0 ? (body === "trained" || body === "upright" || body === "polite" || body === "tar" || body === "limbed" || body === "small" || body === "ears" || body === "hulk" || body === "plucked" || body === "sewn" || body === "stitched" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
+    const pose: FoePose = nth < 0 ? (body === "trained" || body === "upright" || body === "polite" || body === "tar" || body === "limbed" || body === "iron" || body === "small" || body === "ears" || body === "hulk" || body === "plucked" || body === "sewn" || body === "stitched" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
     for (const k of ["attack", "across", "up", "spin", "tip", "down"] as const) out[k] += (pose[k] ?? 0) * part;
     for (const k of ["tall", "wide", "eyes"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
   }

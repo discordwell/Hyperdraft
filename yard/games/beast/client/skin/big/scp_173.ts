@@ -10,7 +10,7 @@ import { shard } from './scp_2317.ts';
 // sprayed on it, green round two holes, and red under them that has run down its chest.
 //
 // Nobody sees it move: it is so, and then it is otherwise. Looked at, it is caught in the middle of a step (mechanics/cage/foes/scp_173.ts).
-const { sin, cos, abs, max, min, floor } = Math;
+const { sin, cos, abs, max, min, floor, hypot } = Math;
 
 const CONCRETE = 0, ROD = 1, HOLE = 2, DUST = 3;
 /** Where its head turns, and where its arms and its legs hang. */
@@ -21,34 +21,51 @@ const RODS: readonly (readonly ['arm' | 'other' | 'trunk', Point, Point])[] = [
   ['other', [25, 61, 2], [36.5, 64, 5]], ['arm', [-26, 57, 1], [-36, 56.5, 3]], ['arm', [-26, 62, 1], [-33, 64.5, 4]], ['other', [22, 50, 2], [23, 41.5, 6]],
 ];
 
+/** Its cracks as they branch, each stretch from one place to another on its front, and how wide it is. */
+const CRACKS: readonly (readonly [number, number, number, number, number])[] = [
+  [-3, 57, -9, 51, .42], [-9, 51, -14, 48, .34], [-9, 51, -10, 43, .30], [-14, 48, -19, 47, .20], [-14, 48, -16, 42, .18], [-10, 43, -6, 38, .20],
+  [17, 74, 13, 66, .44], [13, 66, 15, 58, .36], [13, 66, 7, 62, .24], [15, 58, 11, 50, .28], [15, 58, 20, 53, .24], [11, 50, 13, 44, .18],
+  [16, 27, 11, 21, .38], [11, 21, 13, 13, .30], [11, 21, 6, 18, .22], [-15, 26, -10, 20, .36], [-10, 20, -13, 12, .26], [-10, 20, -6, 15, .20],
+  [2, 100, 4, 93, .30], [4, 93, 1, 89, .22], [4, 93, 8, 90, .20],
+];
+const BEFORE = `
+  float cracked(vec2 p, float px) {
+    float on = 0.;
+    ${CRACKS.map(([a, b, c, d, wide]) => `{ vec2 a = vec2(${a.toFixed(1)}, ${b.toFixed(1)}), l = vec2(${(c - a).toFixed(1)}, ${(d - b).toFixed(1)}), q = p - a; float t = clamp(dot(q, l) / dot(l, l), 0., 1.); on = max(on, 1. - smoothstep(${(wide * .25).toFixed(2)}, ${(wide * .75).toFixed(2)} + px * .7, length(q - l * t))); }`).join('\n    ')}
+    return on * (1. - smoothstep(.3, 1.0, px) * .8);
+  }`;
 const MADE = `
   float fine = lumps(p * 1.5, px * 1.5), dirt = lumps(p * .085 + 7., px * .085), rough_ = lumps(p * .42 + 2., px * 1.2);
   if (kind == ${CONCRETE}) {
-    // Poured: a grey skin with bubbles in it, stones where it has broken away, and cracks that go from hole to hole.
-    vec2 pore = cells(p * .30 + 5.), small = cells(p * .85 + 1.);
-    float pits = smoothstep(.62, .80, pore.x) * step(.45, pore.y) + .7 * smoothstep(.60, .78, small.x) * step(.62, small.y) * (1. - smoothstep(.35, 1., px)), bare = smoothstep(.50, .66, dirt * .55 + rough_ * .5), torn = smoothstep(.44, .62, lumps(p * .04 + 3., px * .04));
-    float crack = veins(p * .075 + (rough_ - .5) * .30 + 4., px * .075, .005 + .012 * torn) * torn;
-    m.c = mix(vec3(.370, .405, .430), vec3(.150, .163, .170), smoothstep(.26, .72, dirt * .5 + fine * .5)) * (.66 + .68 * rough_);
-    m.c = mix(m.c, vec3(.175, .178, .176) * (.5 + 1. * fine), bare * .6);
-    m.c *= 1.5 * (1. - .70 * pits) * (1. - .75 * crack) * mix(.34, 1.08, sunk.x);
-    // Damp at its feet; rust that has run down from every rod.
-    m.c = mix(m.c, m.c * vec3(.55, .53, .50), smoothstep(13. + 9. * dirt, 1., p.y));
+    // Poured, and broken since: dry pale grey, stones and bubbles where its skin is gone, dust in the hollows.
+    vec2 pore = cells(p * .85 + 1.);
+    float pits = smoothstep(.60, .78, pore.x) * step(.58, pore.y) * (1. - smoothstep(.35, 1., px)), broken = smoothstep(.50, .62, dirt * .6 + rough_ * .42), stones = lumps(p * .55 + 11., px * .55);
+    m.c = mix(vec3(.405, .455, .405), vec3(.215, .240, .212), smoothstep(.30, .70, dirt * .5 + rough_ * .2 + fine * .3)) * (.74 + .52 * fine);
+    m.c = mix(m.c, mix(vec3(.235, .255, .225), vec3(.480, .530, .470), smoothstep(.35, .65, stones)), broken * .8);
+    m.c *= (1. - .55 * pits) * mix(.30, 1.06, sunk.x);
+    // Cracks: they run on and branch, and none of them closes.
+    vec2 at = p.xy + 2.6 * (vec2(lump(p * .42), lump(p * .42 + 31.)) - .5) + .9 * (vec2(lump(p * 1.3 + 5.), lump(p * 1.3 + 47.)) - .5);
+    float crack = p.z > -3. ? cracked(at, px) : 0.;
+    m.c *= 1. - .62 * crack;
+    // Damp at its feet; and rust that has run down from every rod.
+    m.c = mix(m.c, m.c * vec3(.52, .50, .47), smoothstep(13. + 9. * dirt, 1., p.y));
     float rust = 0.;
-    ${RODS.map(([, [x, y, z]]) => `{ vec3 d = p - vec3(${[x, y, z].map(n => n.toFixed(1)).join()}); float run = step(d.y, 3.) * smoothstep(${(2.4).toFixed(1)}, .2, abs(d.x + (rough_ - .5) * 2.)) * smoothstep(-19., 1., d.y) * smoothstep(9., 5., abs(d.z)); rust = max(rust, max(run * (.35 + .65 * fine), smoothstep(5.2, 1.8, length(d)))); }`).join('\n    ')}
-    m.c = mix(m.c, mix(vec3(.180, .062, .022), vec3(.090, .032, .014), fine), rust * .80);
-    m.rough = .86 - .14 * smoothstep(13., 1., p.y); m.high = fine * .42 + rough_ * 1.7 - pits * 1.0 - crack * .5 + bare * lumps(p * .8 + 11., px * 1.6) * .8; m.rim = .5;
-    // Its face, out of two cans: how far each place is over the paint.
+    ${RODS.map(([, [x, y, z]]) => `{ vec3 d = p - vec3(${[x, y, z].map(n => n.toFixed(1)).join()}); float run = step(d.y, 2.) * smoothstep(2.9, .3, abs(d.x + (rough_ - .5) * 3.) - .035 * abs(d.y)) * smoothstep(.25, .55, lump(vec3(d.x * 1.7, d.y * .05, 3.))) * smoothstep(-26. + 12. * lump(vec3(d.x * 1.4, 2., 5.)), -2., d.y) * smoothstep(15., 8., abs(d.z)); rust = max(rust, max(run * 1.1, smoothstep(6.4, 2.2, length(d)))); }`).join('\n    ')}
+    m.c = mix(m.c, mix(vec3(.185, .062, .018), vec3(.085, .030, .010), fine) * mix(.6, 1.1, sunk.x), rust * .86);
+    m.rough = .93 - .20 * smoothstep(13., 1., p.y); m.high = fine * .55 + rough_ * .9 + broken * stones * 2.0 - pits * 1.1; m.rim = .16;
+    // Its face, out of two cans: how far each place is over the paint. Regression (judged, 2026-12-25): the red was a round spot in its middle, a clown's nose.
     vec3 h = p - vec3(${HEAD.map(n => n.toFixed(1)).join()});
-    if (faces.z > -.15 && p.z > 2.) {
+    if (faces.z > -.25 && p.z > 1.) {
       float mist = fine * .55 + rough_ * .45;
-      vec2 e1 = (h.xy - vec2(-6.6, 2.9)) / vec2(6.4, 6.9), e2 = (h.xy - vec2(5.6, 3.2)) / vec2(3.7, 4.2);
+      vec2 e1 = (h.xy - vec2(-6.6, 3.4)) / vec2(6.0, 5.8), e2 = (h.xy - vec2(5.6, 4.0)) / vec2(3.6, 4.0);
       float over_ = step(-18., h.y), green = max(smoothstep(1.10, .66, length(e1) + (mist - .5) * .75), smoothstep(1.12, .66, length(e2) + (mist - .5) * .75)) * over_;
-      // Each thread of the red has run as far as there was paint in it, over its chin and down its chest.
-      float runs = max(lump(vec3(h.x * 1.55, h.y * .035, 1.)) * .92, lump(vec3(h.x * 3.1, h.y * .05, 6.))), long_ = 9. + 30. * pow(lump(vec3(h.x * .75 + 9., 1., 5.)), 1.3) + 8. * lump(vec3(h.x * 2.6, 8., 2.)), thread = smoothstep(.46, .60, runs) * smoothstep(-5. - long_, -5. - long_ * .45, h.y) * smoothstep(8.4, 6., abs(h.x + .2)) * step(h.y, -5.);
-      float mouth = smoothstep(1.10, .62, length((h.xy - vec2(-.6, -5.6)) / vec2(7.8, 4.8)) + (mist - .5) * .8) * over_;
-      m.c = mix(m.c, vec3(.075, .165, .050) * (.55 + .9 * mist) * mix(.6, 1., sunk.x), green * .92);
-      float red = max(mouth, thread * (.72 + .28 * mist)); m.c = mix(m.c, vec3(.300, .018, .010) * (.45 + 1.1 * mist) * mix(.65, 1., sunk.x), red * .96);
-      m.rough = mix(m.rough, .55, max(green, red) * .7);
+      // The whole lower third of its head, from cheek to cheek, and from there thin threads over its chin and down to where its legs begin.
+      float brim = -3.2 - .020 * h.x * h.x + 5. * (rough_ - .5), mouth = smoothstep(3.2, -3.4, h.y - brim + 5. * (mist - .5)) * smoothstep(-19.5, -12., h.y) * smoothstep(15., 8.5, abs(h.x + .4) + 5. * (mist - .5));
+      float runs = max(smoothstep(.60, .74, lump(vec3(h.x * 1.9 + .25 * sin(h.y * .21), h.y * .018, 1.))), .8 * smoothstep(.60, .74, lump(vec3(h.x * 3.3 + .3 * sin(h.y * .17), h.y * .030, 6.)))), far = 18. + 30. * lump(vec3(h.x * .62 + 9., 1., 5.));
+      float thread = runs * smoothstep(-12. - far, -12. - far * .7, h.y) * smoothstep(10.5, 5., abs(h.x + .2) + 3. * (rough_ - .5)) * step(h.y, -9.) * smoothstep(35., 39., p.y);
+      m.c = mix(m.c, vec3(.070, .140, .052) * (.55 + .9 * mist) * mix(.6, 1., sunk.x), green * .9);
+      float red = max(mouth * (.80 + .20 * smoothstep(.3, .55, mist)), thread * (.78 + .22 * mist)); m.c = mix(m.c, vec3(.205, .030, .016) * (.45 + 1.0 * mist) * mix(.7, 1., sunk.x), red * .95);
+      m.rough = mix(m.rough, .66, max(green, red) * .7);
     }
   } else if (kind == ${ROD}) {
     // Its ribs run round it.
@@ -58,35 +75,53 @@ const MADE = `
     m.c = mix(vec3(.27, .255, .235), vec3(.13, .122, .112), fine) * (.7 + .6 * rough_); m.rough = .95; m.high = fine * .5; m.rim = .3;
   } else { m.c = vec3(.012, .011, .010); m.rough = 1.; m.rim = -1.; }`;
 
-/** What the weather and a hammer have done to it: `bites` out of it, and a skin that is nowhere quite even. */
-function worn(shape: Field, seed: number, bites: readonly (readonly [number, number, number, number])[], much = 1): Field {
-  const out = bites.map(([x, y, z, r]) => ball(x, y, z, r, r * .8, r));
+/** Where a piece has been knocked off: a place on the break, which way that looks, and how far it goes. */
+type Break = readonly [x: number, y: number, z: number, nx: number, ny: number, nz: number, far: number];
+/**
+ * What the weather and a hammer have done to it: `breaks` are flat, with a sharp edge, and elsewhere its skin is in flat pieces that do not quite meet. Regression
+ * (judged, 2026-12-25): it was dented all over in soft round hollows, which is what modelling clay looks like.
+ */
+function worn(shape: Field, seed: number, breaks: readonly Break[], much = 1): Field {
+  const flats = breaks.map(([x, y, z, nx, ny, nz, far]) => { const l = hypot(nx, ny, nz); return [x, y, z, nx / l, ny / l, nz / l, far] as const; });
   return (x, y, z) => {
     let d = shape(x, y, z);
-    if (d > 5 || d < -5) return d;
-    for (const [n, bite] of out.entries()) d = without(d, bite(x, y, z) + 1.6 * (lump(x * .55 + n, y * .55, z * .55) - .5), .8);
-    // Where it has broken there are edges, not hollows.
-    return d + much * (2.2 * (lump(x * .10 + seed, y * .085, z * .10) - .5) + 2.3 * (.42 - abs(lump(x * .19, y * .17 + seed, z * .19) - .5) * 2) * lump(x * .06 + 9, y * .06, z * .06) + 1.0 * (lump(x * .52, y * .47 + seed, z * .52) - .5));
+    if (d > 5 || d < -9) return d;
+    d += much * (1.3 * (lump(x * .085 + seed, y * .07, z * .085) - .5) + pieces(x, y, z, seed)) + 1.5 * (lump(x * .26 + seed, y * .24, z * .26) - .5) + .8 * (lump(x * .55, y * .5 + seed, z * .55) - .5);
+    for (const [cx, cy, cz, nx, ny, nz, far] of flats) {
+      const px = x - cx, py = y - cy, pz = z - cz;
+      d = max(d, px * nx + py * ny + pz * nz - 1.7 * max(0, hypot(px, py, pz) - far) + 1.1 * (lump(x * .42 + seed, y * .42, z * .42) - .5));
+    }
+    return d;
   };
 }
+/** Flat pieces a hand wide, each leaning its own way, with a step from one to the next. */
+function pieces(x: number, y: number, z: number, seed: number): number {
+  const C = 13, i = floor(x / C), j = floor(y / C), k = floor(z / C); let near = 1e9, out = 0;
+  for (let c = k - 1; c <= k + 1; c++) for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) {
+    const px = x - (a + scatter(a, b, c, seed)) * C, py = y - (b + scatter(b, c, a, seed + 5)) * C, pz = z - (c + scatter(c, a, b, seed + 9)) * C, d = px * px + py * py + pz * pz;
+    if (d < near) { near = d; out = .10 * (px * (scatter(a, c, b, seed + 2) - .5) + py * (scatter(b, a, c, seed + 3) - .5) + pz * (scatter(c, b, a, seed + 4) - .5)) + .55 * (scatter(a, b, c, seed + 7) - .5); }
+  }
+  return 2.6 * out;
+}
+const scatter = (a: number, b: number, c: number, seed: number): number => { const s = sin(a * 127.1 + b * 311.7 + c * 74.7 + seed * 19.3) * 43758.5453; return s - floor(s); };
 
 type Bones = { readonly trunk: THREE.Bone; readonly head: THREE.Bone; readonly arms: readonly THREE.Bone[]; readonly legs: readonly THREE.Bone[]; readonly chips: readonly THREE.Bone[]; readonly trail: THREE.Bone };
 
 function shapes(it: Forge, { trunk, head, arms, legs, chips, trail }: Bones): void {
   // Trunk and legs in one pour: a chest that leans over a waist, one shoulder up, and the two blocks it stands on.
   const chest = taper(0, 45, 0, -1, 71, -2, 17, 17.6, .74), high = ball(16, 80, -4, 13.5, 12.5, 11), low = ball(-15, 74, -3, 11, 10, 9.5), hips = ball(.5, 40, 0, 16.4, 12, 12.2), left = taper(-11.5, 38, 0, -15.5, 3, 1.5, 10.4, 12.4, .92), right = taper(12, 38, -1, 15.5, 3, .5, 10.8, 12.8, .92);
-  const body = worn((x, y, z) => { const top = joined(joined(joined(chest(x, y, z), high(x, y, z), 9), low(x, y, z), 9), hips(x, y, z), 8), foot = min(left(x, y, z), right(x, y, z)); return max(joined(top, foot, 5), -y); }, 3, [[-19, 52, 9, 4.6], [13, 58, 13, 3.6], [27, 88, 3, 5], [-7, 47, 13, 2.8], [-27, 9, 8, 5], [-4, 14, 12, 3.4], [28, 22, 8, 4.4], [5, 6, 12, 3.8], [19, 34, 11, 3.6], [-20, 30, 9, 3.2]]);
+  const body = worn((x, y, z) => { const top = joined(joined(joined(chest(x, y, z), high(x, y, z), 9), low(x, y, z), 9), hips(x, y, z), 8), foot = min(left(x, y, z), right(x, y, z)); return max(joined(top, foot, 5), -y); }, 3, [[27, 88, 4, .8, .7, .5, 8], [-24, 79, 3, -.8, .7, .4, 7], [21, 74, 10, .5, .1, 1, 8], [-17, 57, 9, -.6, -.1, 1, 8], [17, 45, 9, .7, -.2, .9, 7], [-26, 8, 8, -.8, .1, .7, 8], [-14, 3, 13, -.1, -.5, 1, 7], [28, 6, 7, 1, -.2, .5, 8], [15, 22, 12.6, .3, .1, 1, 7], [-21, 27, 8, -.8, .2, .8, 7], [4, 4, 11, -.6, -.2, 1, 6], [0, 62, 12.8, 0, -.3, 1, 7]]);
   const hold = (x: number, y: number): Hold => { const down = 1 - step(33, 44, y), side = step(-2.5, 2.5, x); return [[trunk, 1 - down], [legs[0]!, down * (1 - side)], [legs[1]!, down * side]]; };
-  it.soft(CONCRETE, 0xffffff, sculpted(body, [-34, -2.4, -19], [36, 97, 20], 2.15), (x, y) => hold(x, y));
+  it.soft(CONCRETE, 0xffffff, sculpted(body, [-34, -2.4, -19], [36, 97, 20], 1.85), (x, y) => hold(x, y));
   // Its head: a ball, heavier under than over, with two holes for eyes.
   const skull = ball(0, 0, 0, 14.6, 16.4, 14), jaw = ball(0, -5, 1, 12.6, 12, 12.4), holes = [ball(-6.2, 2.6, 13.4, 1.9, 2.1, 4), ball(5.6, 3.2, 13.6, 1.6, 1.8, 4)];
-  const face = worn((x, y, z) => { let d = joined(skull(x, y, z), jaw(x, y, z), 6); for (const h of holes) d = without(d, h(x, y, z), 1); return d; }, 17, [[11, 11, 6, 3.6], [-12, -10, 6, 2.8], [3, 16, 7, 3.2]], .55);
+  const face = worn((x, y, z) => { let d = joined(skull(x, y, z), jaw(x, y, z), 6); for (const h of holes) d = without(d, h(x, y, z), 1); return d; }, 17, [[9, 11, 5, .7, .8, .5, 7], [-11, 9, 5, -.9, .5, .4, 6], [-12, -9, 5, -.9, -.5, .5, 6], [1, 15.4, 3, 0, 1, .4, 7], [12.6, -5, 5, 1, -.2, .5, 6]], .7);
   it.put(head, CONCRETE, 0xffffff, sculpted(face, [-17.5, -20, -17], [17.5, 19.5, 17.5], 1.55));
   for (const [x, y] of [[-6.2, 2.6], [5.6, 3.2]] as const) it.put(head, HOLE, 0xffffff, set(new THREE.SphereGeometry(2.2, 12, 9), [x, y, 9.6]));
   // Its arms: blocks that were longer once.
   arms.forEach((arm, n) => {
     const s = n === 0 ? -1 : 1, thick = n === 0 ? 6.1 : 8.3, long = n === 0 ? 27 : 35, block = taper(0, 0, 0, s * 1.5, -long, 1.5, thick * 1.06, thick, .98), cap = ball(0, 0, 0, thick * 1.18, thick * 1.05, thick * 1.12), cut = (x: number, y: number, z: number): number => -(y + long + 1 + .22 * x * s - .15 * z + 2.6 * (lump(x * .4, 3 + n, z * .4) - .5));
-    const shape = worn((x, y, z) => { const box = max(abs(x - s * .8) - thick * .93, abs(z - .8) - thick * .93); return max(max(joined(block(x, y, z), cap(x, y, z), 4), box), cut(x, y, z)); }, 40 + n * 9, n === 0 ? [[-6, -14, 5, 2.8], [3, -23, 6, 3]] : [[9, -21, 5, 4], [-6, -31, 6, 3.4], [7, 5, 6, 3.6]]);
+    const shape = worn((x, y, z) => { const box = max(abs(x - s * .8) - thick * .93, abs(z - .8) - thick * .93); return max(max(joined(block(x, y, z), cap(x, y, z), 4), box), cut(x, y, z)); }, 40 + n * 9, n === 0 ? [[-6, 2, 4, -1, .4, .5, 6], [-4.6, -22, 5, -.7, -.5, .8, 6], [3.6, -13, 5.4, .3, 0, 1, 6]] : [[8.4, 4, 4, .9, .6, .4, 7], [8, -30, 5, .8, -.5, .6, 7], [-3, -20, 7.4, -.4, .1, 1, 7], [6, -14, 6.6, .7, .2, .8, 6]]);
     it.put(arm, CONCRETE, 0xffffff, sculpted(shape, [-13, -long - 6, -12], [13, 12, 13], 1.75));
   });
   for (const [on, a, b] of RODS) {
@@ -102,14 +137,14 @@ function shapes(it: Forge, { trunk, head, arms, legs, chips, trail }: Bones): vo
   for (let k = 0; k < 26; k++) { const v = throwOf() ** 1.4, s = throwOf() < .5 ? -1 : 1; it.put(trail, DUST, 0xffffff, set(shard(throwOf, (.6 + 1.3 * throwOf()) * (1 - .6 * v)), furrow(v, s * (.8 + .7 * throwOf())), throwOf() * 3, throwOf() * 3)); }
 }
 
-/** How it stands from one time nobody looked to the next: turned, leaning, its head to one side, its arms forward, and a step on. */
-const WAYS = [[-.30, .02, -.10, .05, 0], [-.52, .07, .13, .34, -3], [-.12, -.03, .20, -.04, 2], [-.40, .10, -.16, .20, -5]] as const;
+/** How it stands from one time nobody looked to the next: turned, tipped on its soles, its head to one side, its arms forward, and a step on. */
+const WAYS = [[-.30, .02, -.10, .05, 0], [-.52, .06, .13, .30, -3], [-.12, -.03, .20, -.04, 2], [-.40, .08, -.16, .18, -5]] as const;
 
 export const sculpture: Build = kit => {
   const TURN = .3;
   kit.turn(TURN);
-  const it = new Forge(kit, 'scp_173', TURN, { made: MADE }), trunk = it.bone(), at = (list: readonly (readonly [number, number, number])[], of: THREE.Bone): THREE.Bone[] => list.map(p => it.bone([...p], of));
-  const head = it.bone(HEAD, trunk), arms = at(ARMS, trunk), legs = at(LEGS, it.root), chips = Array.from({ length: 12 }, () => it.bone()), trail = it.bone();
+  const it = new Forge(kit, 'scp_173', TURN, { before: BEFORE, made: MADE }), trunk = it.bone(), at = (list: readonly (readonly [number, number, number])[], of: THREE.Bone): THREE.Bone[] => list.map(p => it.bone([...p], of));
+  const head = it.bone(HEAD, trunk), arms = at(ARMS, trunk), legs = at(LEGS, trunk), chips = Array.from({ length: 12 }, () => it.bone()), trail = it.bone();
   it.stands();
   if (it.first) shapes(it, { trunk, head, arms, legs, chips, trail });
   // Its furrow is not its body.
@@ -117,23 +152,26 @@ export const sculpture: Build = kit => {
   it.upright(kit);
   kit.face(head as unknown as Piece, 0);
   kit.move((time, attack, hit) => {
-    const looked = kit.stands('watched', time) > 0, shut = kit.wears('shut', time) > 0, grabs = attack > .36, n = shut ? 3 : floor((time + 1.9) / 2.7) % 4, [turn, lean, tilt, reach, across] = grabs ? [-.62, .30, -.10, 1.5, -8] as const : looked ? [-.36, .12, -.08, .55, -4] as const : WAYS[n]!;
+    // Regression (filmed, 2026-12-25): it bent at its waist and lifted a foot as it struck, like dough. It is one block: all of it turns and tips on its soles, by a tenth of a turn
+    // at the most, and it is only ever nearer.
+    const looked = kit.stands('watched', time) > 0, shut = kit.wears('shut', time) > 0, grabs = attack > .36, n = shut ? 3 : floor((time + 1.9) / 2.7) % 4, [turn, lean, tilt, reach, across] = grabs ? [-.62, .16, -.10, 1.5, -8] as const : looked ? [-.36, .10, -.08, .50, -4] as const : WAYS[n]!;
     kit.body.rotation.y = turn;
     it.root.position.x = across;
-    trunk.rotation.set(lean, 0, -.04 * (n % 2));
-    trunk.position.set(0, 0, 0);
-    head.rotation.set(lean * .4 + (grabs ? .10 : .02), -turn * .35 - .12, tilt);
-    head.position.set(HEAD[0], HEAD[1], HEAD[2] + (grabs ? 5 : 0));
+    trunk.rotation.set(lean, 0, 0);
+    // It tips over the front edge of its soles, and none of it goes into the floor.
+    trunk.position.set(0, lean > 0 ? 9 * sin(lean) : 0, 0);
+    head.rotation.set(0, -turn * .35 - .12, tilt);
+    head.position.set(...HEAD);
     arms.forEach((arm, k) => arm.rotation.set(-(grabs ? 1.62 - .25 * k : max(0, reach) * (k === 0 ? 1.5 : .55) + .06), 0, (k === 0 ? 1 : -1) * (grabs ? .16 : .02)));
-    // Looked at, it had one foot off the floor.
-    legs.forEach((leg, k) => { const up = (looked || grabs) && k === 0; leg.rotation.set(up ? -.34 : 0, 0, 0); leg.position.set(LEGS[k]![0], LEGS[k]![1] + (up ? 2.6 : 0), LEGS[k]![2] + (up ? 3 : 0)); });
     chips.forEach((chip, k) => {
       const u = 1 - hit, s = k % 2 === 0 ? 1 : -1;
       chip.scale.setScalar(hit > 0 && hit < 1 ? min(1, hit * 3) : .001);
       chip.position.set(s * (9 + (26 + 10 * sin(k * 4)) * u), 46 + 4 * k + 34 * u - 78 * u * u, 15 + 8 * cos(k * 3) * u);
       chip.rotation.set(k + u * 7, k * 2 + u * 5, 0);
     });
-    trail.scale.setScalar(looked || shut ? .001 : 1);
+    // The furrow stays in the floor, from where it stood to where it stands.
+    const gone = max(0, -kit.mood.across) / (kit.body.parent?.scale.x || 1);
+    trail.scale.set(looked || shut ? .001 : 1 + gone / 40, looked || shut ? .001 : 1, looked || shut ? .001 : 1);
     trail.rotation.y = -turn;
   });
 };
