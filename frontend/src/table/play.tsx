@@ -14,7 +14,7 @@ import { flushSync } from 'react-dom';
 import { Here, LOSES, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
 import { overRow } from './kit/read';
-import { PRESS_MS, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
+import { OWN, PRESS_MS, meantOf, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -911,13 +911,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
       }
-      const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
+      const touch = e.pointerType !== 'mouse', beside = besideRead(e), hit = beside ?? (e.target as Element), inHand = touch || s.hold ? null : hit.closest<HTMLElement>('.t-hand-card');
+      const target = inHand && !hit.closest(OWN) ? meantOf(inHand, e.clientX) : hit;
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;
       const read = s.looking;
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
-      if (target.closest('button, a, input, select, [data-own-touch]')) return;
+      if (target.closest(OWN)) return;
       acting.current = e.pointerId;
       opened = null;
       const id = dataset(target, 'thing');
