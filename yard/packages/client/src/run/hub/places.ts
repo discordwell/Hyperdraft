@@ -22,7 +22,7 @@ export type Pin = {
 };
 
 /** The contact a lead shows: the city's, else its case's speaker when that is a bust (the person who opens up). */
-export function contactOf(city: City, lead: LeadId, caseId: CaseId): string | null {
+function contactOf(city: City, lead: LeadId, caseId: CaseId): string | null {
   const own = city.contact[lead];
   if (own !== undefined) return own;
   const speaker = noirStory.cases.find((c) => c.case === caseId)?.speaker;
@@ -60,7 +60,7 @@ const sizeAt = (s: Sizes, i: number): number => (typeof s === "number" ? s : s[i
  * them least, until none meet or `rounds` have passed (§3.3: every pin's facts stay readable). Coincident pins part
  * across, in board order.
  */
-export function separate(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], wide: Sizes, tall: Sizes, top: number, rounds = 60, bounds: Box | null = null): { x: number; y: number }[] {
+function separate(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], wide: Sizes, tall: Sizes, top: number, rounds = 60, bounds: Box | null = null): { x: number; y: number }[] {
   // A pin's box kept inside the bounds (the picture on screen), so no tag is cut by the screen's edge.
   const keep = (p: { x: number; y: number }, i: number) => {
     if (bounds === null) return;
@@ -157,7 +157,7 @@ export function untangle(points: readonly { readonly x: number; readonly y: numb
 }
 
 /** A map pin's box for parting (§3.3): its ring and the tag under it, the ring's middle `top` below the box's top; `w` until its tag is measured. */
-export const PIN_BOX = { w: 136, h: 76, top: 26 } as const;
+const PIN_BOX = { w: 136, h: 76, top: 26 } as const;
 /** How far under a pin's middle its tag begins (hub/style.ts `.pin`, `.pin-tag`), and a breath under it. */
 const TAG_DROP = 29;
 /** The least gap between two pins' tags. */

@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
-import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { hooks, PAGE, watchErrors } from "../../e2e/helpers.ts";
 import type { Point } from "./finger.ts";
 import { finger, hold } from "./finger.ts";
 import { loadFrame, pages } from "./frames.ts";
@@ -39,7 +39,7 @@ const buttons = (page: Page): Promise<readonly Button[]> =>
 test("a finger held on any button of any page presses nothing as it lifts", async ({ page, browserName }) => {
   test.setTimeout(280_000);
   const errors = watchErrors(page);
-  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
+  await page.goto(PAGE);
   await hooks(page, (h) => h.ready());
   await hooks(page, (h) => h.setSpeed("instant"));
   const f = await finger(page, browserName);

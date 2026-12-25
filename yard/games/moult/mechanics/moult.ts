@@ -1505,13 +1505,6 @@ const mechanic: Mechanic<Fight & Json> = {
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}),
   } satisfies MoultView) as unknown as Json,
-  narrate: (view) => {
-    const v = view as unknown as MoultView;
-    return [
-      `Shell ${v.shell} of ${v.holds}${v.lost > 0 ? `, ${v.lost} ${v.lost === 1 ? "limb" : "limbs"} lost` : ""}${v.cast > 0 ? `, an old shell of ${v.cast} lies there` : ""}${v.stand === null ? "" : `, an old shell stands in front with ${v.stand.hp}`}${v.slip > 0 ? `, the next ${v.slip} hits miss` : ""}`,
-      v.moult.why ?? `A moult now: ${v.moult.might} Might for ${v.shell} Shell${v.moult.smells.length > 0 ? `; ${v.moult.smells.length} will smell it` : ""}`,
-    ];
-  },
   counts: [
     { id: "holds", name: "Shell", on: "fight", says: RULES[0].text, read: (es: EncSim) => es.enc.player.block, set: (es: EncSim, _s: Json, n: number) => void (es.enc.player.block = n), claims: { raisedBy: ["card"], loweredBy: ["turn", "card"], does: [{ move: "guards", when: "foes" }] } },
   ],

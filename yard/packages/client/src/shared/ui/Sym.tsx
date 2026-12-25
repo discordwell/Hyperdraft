@@ -373,21 +373,22 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
 
 /**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
- * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
- * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
+ * shield. When part of it cannot be known the number is the known part: a "+" follows it where what is not known only adds
+ * to it (`least`), and then each cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says
+ * what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then (`swap`) or the case gives some as it closes (`heart`). */ readonly then?: { readonly n: number; readonly by: "swap" | "heart" } | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then (`swap`) or the case gives some as it closes (`heart`). */ readonly then?: { readonly n: number; readonly by: "swap" | "heart" } | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly least?: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
   const blocked = props.loss === 0 && gold === 0 && !floor;
   const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
+    <span data-heart-tag={props.loss} data-heart-least={props.least === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
       {(props.loss > 0 || floor || (gold === 0 && props.then == null)) && (
         <>
           <Sym name={blocked ? "shield" : "loss"} size={17 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${props.least === true ? "+" : ""}`}</span>
         </>
       )}
       {gold > 0 && (

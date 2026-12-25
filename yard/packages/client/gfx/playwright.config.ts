@@ -1,6 +1,6 @@
-// The graphics loop's Playwright suites (loops/README.md): `drawn`, states a hook draws with no save behind them (the
-// card and lead galleries, the symbol sheet), run by `pnpm gfx` after its frames; and `input`, the interaction a frame
-// cannot show (drag, aim, keys, touch, tooltips, drawers, motion on a clock the test steps), run by `pnpm gfx:input`,
+// The graphics loop's Playwright suites (loops/README.md): `drawn`, states a hook draws with no save behind them
+// (the lead gallery and the largest words), run by `pnpm gfx` after its frames; and `input`, what only a browser shows of
+// a press (a real finger, a right click, a scroll kept, a drawing buffer, a page without WebGL), run by `pnpm gfx:input`,
 // each on a handful of loaded states, never a whole game. Both serve the built site on port 4831 and draw on the GPU
 // (Playwright's Chromium in its new headless mode, gfx/browser.ts), four workers.
 
