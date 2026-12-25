@@ -42,7 +42,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       if (f !== null && inFight(done.state) === null) fights++;
       lines.push(...done.lines);
       s = done.state;
-      expect(screenOf(h, s, false, () => "")).not.toMatch(/undefined|NaN|\[object/);
+      expect([...done.lines.flatMap((l) => l.happened), screenOf(h, s, false, () => "")].join("\n")).not.toMatch(/undefined|NaN|\[object/);
     }
     expect(lost).toEqual([]);
     expect(summarize(h, meta, lines, 0)).toMatchObject({ result: h.run.ended(s), fights: { length: fights } });

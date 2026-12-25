@@ -27,6 +27,8 @@ export type Fight = {
   readonly arms: readonly Hand[]; readonly deck: readonly FightCard[]; readonly gone: readonly FightCard[]; readonly foes: readonly Foe[]; readonly things: readonly Thing[];
   readonly wounds: readonly { readonly n: number }[]; readonly places: readonly string[]; readonly people: readonly { readonly id: string }[];
   readonly comes?: readonly { readonly kind: string; readonly slot: number }[];
+  /** Another fight comes at once when this one is won. */
+  readonly follows?: true;
 };
 export type FightEvent = { readonly t: string } & Readonly<Record<string, unknown>>;
 export type Told = { readonly title: string; readonly words: string; readonly now?: string; readonly next?: string };
