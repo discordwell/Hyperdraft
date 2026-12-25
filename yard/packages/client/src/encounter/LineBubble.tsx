@@ -161,9 +161,10 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   };
   const cost = (p: BubblePlace) => {
     const r = { x: p.x, y: p.y, w, h };
-    // Under the run bar and off the band always, and no tail through a chip; then a face covered is worst, then a chip,
-    // then someone's body.
-    return (p.y < ceiling(p.x) ? 1e9 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
+    // On the page before anything: over its top edge it cost less than on the rule's slip, and Captain Royce's first line
+    // stood where nobody could read it (seen on small phones, 2026-12-25). Under the run bar and off the band always, and
+    // no tail through a chip; then a face covered is worst, then a chip, then someone's body.
+    return (p.y < 0 ? 1e15 : p.y < ceiling(p.x) ? 1e9 : 0) + area(r, walls) * 1e6 + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
   };
   const out: BubblePlace[] = [];
   // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
