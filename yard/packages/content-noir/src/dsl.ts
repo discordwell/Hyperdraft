@@ -141,12 +141,13 @@ export function ownPlate(id: CaseId): Place {
 }
 
 /**
- * A fight's odd rule: its line, said large as the fight begins, its short form, and the small sign it folds into with his
+ * A fight's odd rule: its line, said large as the fight begins (with `more`, what is said after it where its sign is pointed at), its short form, and the small sign it folds into with his
  * first press, a thing of the place with the number that counts; `gold` makes money a symbol there, and `rule` names the
  * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
  */
-export function says(line: string, short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
-  return { case: { says: { line, short, sign }, ...room } };
+export function says(said: string | readonly [line: string, more: string], short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
+  const [line, more] = typeof said === "string" ? [said, undefined] : said;
+  return { case: { says: { line, ...(more === undefined ? {} : { more }), short, sign }, ...room } };
 }
 
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
