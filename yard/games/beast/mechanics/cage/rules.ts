@@ -685,6 +685,9 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
   const pull = how.own !== null ? 0 : pullOf(s, port, ctx);
+  // What The Architect had them push less, and the bars The Perfect Lock leaves: each works at a door alone, so the door tells it.
+  const less = how.own === null && ctx.r.clown_car ? cagePush(s, port, { ...ctx, r: { ...ctx.r, clown_car: false } }) - push : 0;
+  const stays = how.own === null && !how.held && ctx.r.padlock && spareShare(s, ctx) < 100 ? shareFloor(Math.max(0, s.bars - Math.max(0, push - pull)), spareShare(s, ctx)) : 0;
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
@@ -713,6 +716,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
+  if (less > 0) port.emit("trophies:clown_car", less);
+  if (stays > 0) port.emit("trophies:padlock", stays);
   if (how.own === null && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.

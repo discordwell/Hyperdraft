@@ -498,7 +498,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "whistle":
       return `${name}: you put up ${barsWord(n)}.`;
     case "folding_chairs":
-      return `${name}: ${barsWord(n)} stay standing.`;
+    case "padlock":
+      return `${name}: ${barsWord(n)} ${n === 1 ? "stays" : "stay"} standing.`;
+    case "clown_car":
+      return `${name}: the cage pushes ${n} less.`;
     case "studio_audience":
     case "foam_finger":
     case "catch_release":
