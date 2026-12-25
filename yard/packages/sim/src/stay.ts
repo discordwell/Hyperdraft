@@ -52,8 +52,17 @@ const KEPT: Readonly<Record<string, Own>> = {
       return { notches: upTo(9 * left, 0.2 * left * sum(r?.notches)), bar: upTo(9, 0.7 * sum(r?.bar ?? undefined)), stamped: 1.2 * left * Math.min(5, r?.company?.stamped?.length ?? 0) };
     },
   },
-  // Last Train. A carriage that is coupled as the next fight starts (road/worth.ts CARRIAGE); money by train/worth.ts PRICE.
-  train: { fights: 16, card: 6.7, look: { most: 250, grows: 3 }, of: (run) => ({ carried: 2 * (mechOf<{ carried?: readonly unknown[] }>(run, "train")?.carried?.length ?? 0) }) },
+  // Last Train. A carriage that is coupled as the next fight starts (road/worth.ts CARRIAGE), on the builds where Carry On
+  // still kept some; a cow aboard for good (train/worth.ts COW); money by its PRICE.
+  train: {
+    fights: 16,
+    card: 6.7,
+    look: { most: 250, grows: 3 },
+    of: (run) => {
+      const r = mechOf<{ carried?: readonly unknown[]; cows?: number }>(run, "train");
+      return { carried: 2 * (r?.carried?.length ?? 0), cows: 2 * (r?.cows ?? 0) };
+    },
+  },
   // Pelagic. A point of growth: about a health in a fight its follower is cast in, which is every other one, up to the
   // eleven health a fight takes.
   fall: {
