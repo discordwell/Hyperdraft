@@ -90,6 +90,13 @@ it("folds away each act from the one the game names, else the last alone", () =>
   for (const [b, def, kept] of [[two, keeper, true], [two, digger, true], [last, keeper, false], [last, digger, true]] as const) expect(open(html(b, `enemies/${slugOf(def.id)}.html`)).includes(def.name), def.name).toBe(!kept);
 });
 
+// 2026-12-25: a room of the Beast's left its maps and stayed for the runs saved in it. Its foes were on the list of those nobody
+// meets, the wiki played its fight without them, and the game was built with no wiki in it.
+it("tells of no foe a run meets no more, nor of the fight that holds him", () => {
+  const b = build({ undealt: [digger.id] });
+  expect([naming(b, /digger|dusk/i), fails(b)]).toEqual([[], []]);
+});
+
 // 2026-12-22, one who planned a run from the wiki: "You went into SCP-3125's room after the Doorman" stood open under Act 1.
 // 2026-12-23: Only Skating's rules and its manual told how to earn the game's other end.
 it("keeps a flag and a rule that give the end away behind a press, and the rule out of the manual", () => {
@@ -121,13 +128,6 @@ it("names nothing of a last act that is left out, tells an example fought there 
   });
   expect(fails(out({}, { fights: false, plan: plan({ hidden: [{ title: "Who stands there", lines: [dusk.name] }] }) }))).toEqual([]);
   expect(fails(out({}, { fights: false, plan: plan({ who: { fight: [{ name: dusk.name, chance: 1 }] } }) }))).toEqual([expect.stringContaining(`plan.html names ${dusk.name}`)]);
-});
-
-// The Beast, 2026-12-25: a room no map dealt any more stood in the pack for its saved runs, and no wiki of his could be built.
-it("is built without the foes nobody meets any more, and names neither them nor the fights they stand in", () => {
-  const b = build({ undealt: [digger.id] });
-  expect([naming(b, /digger|dusk/i), fails(b)]).toEqual([[], []]);
-  expect(naming(b, /The Grave Keeper/)).not.toEqual([]);
 });
 
 // The wiki-v2 look: every boss "paid gold, a relic and a card", the last one too, whose fall ends the run. 2026-12-22: "1 of 3

@@ -80,6 +80,7 @@ Of the first game: `build.test.ts`
 Of any game: `pack.test.ts`
 - A new game's wiki says nothing of the first game's (HO-B), and passes its own checks
 - It speaks in the game's own words, of its own statuses, its own tuning (2026-12-21) and its own prices
+- Of a foe no run meets any more, and of the fight that holds him, nothing is told (2026-12-25, the Beast's wiki was not built)
 - What an act holds back stands behind a press, from the act the game names (2026-12-22, Pelagic); with the last act left out nothing names it (Last Train); a rule or a flag that gives the end away likewise (2026-12-22 and 23)
 - Whose work a game takes from is credited, with the licence at every foot (SCP's, B5.26)
 - A foe's and a relic's own old name finds it in the site's search, and stands on no page (2026-12-24)
