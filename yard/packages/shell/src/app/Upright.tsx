@@ -1,12 +1,14 @@
 // The page a window shows while the game does not fit it (App.tsx `AskLayer`): a phone held upright, most often, before a
 // player has turned it, or a desk's window made too small. The game's name and its sentence (`words.hook`), its own picture
 // (game.ts `GameClient.cover`), his wins in a row, what to do in one line, and the way back to the other games where the
-// site that serves the build names one. A game's sheet (`Skin.sheet`) may dress the name, the foot (`[data-part="foot"]`)
+// site that serves the build names one; and for a phone that does not turn, a button that lays the page sideways (sideways.ts). A game's sheet (`Skin.sheet`) may dress the name, the foot (`[data-part="foot"]`)
 // and the shade behind both (`--upright-shade`). Regression (2026-12-22): the first thing a phone showed of every game was
 // three words on a bare ground, with no name, no picture and no way out.
 
+import type { CSSProperties } from "react";
 import type { GameClient, GameShape } from "../game.ts";
 import { useStore } from "./context.tsx";
+import { SIDEWAYS, canLieSideways, playSideways } from "./sideways.ts";
 import { useViewport } from "./viewport.ts";
 import { resolveArt } from "../art/resolve.ts";
 import { Art, Picture } from "../ui/Art.tsx";
@@ -59,6 +61,9 @@ function Pictured({ cover }: { readonly cover: Extract<GameClient<GameShape>["co
   );
 }
 
+/** A way on, at the page's foot. */
+const WAY: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16 };
+
 export function Upright(props: { readonly words: string; readonly turn: boolean }) {
   const { game } = useStore();
   const home = (import.meta.env as Readonly<Record<string, unknown>>)["VITE_YARD_HOME"] as string | undefined;
@@ -78,11 +83,18 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
             {props.turn && <Turning />}
             <span style={{ textWrap: "balance" }}>{props.words}</span>
           </p>
-          {home !== undefined && home !== "" && (
-            <a href={home} data-control="other-games" className="display" style={{ ...QUIET, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16, textDecoration: "none" }}>
-              Other games
-            </a>
-          )}
+          <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
+            {props.turn && canLieSideways() && (
+              <button type="button" data-control={SIDEWAYS} data-lit="" className="display" style={WAY} onClick={() => void playSideways(game.ns)}>
+                Play sideways
+              </button>
+            )}
+            {home !== undefined && home !== "" && (
+              <a href={home} data-control="other-games" className="display" style={{ ...QUIET, ...WAY, textDecoration: "none" }}>
+                Other games
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -40,6 +40,7 @@ import type { EarlySounds } from "./early-sound.ts";
 import { pressesHeard } from "./early-sound.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
+import { SIDEWAYS, playSideways } from "./sideways.ts";
 import { START_CONTROL } from "./starts.ts";
 import type { AtOnce } from "./turn.ts";
 import { readWindow } from "./window.ts";
@@ -711,6 +712,8 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
   };
 }
 
+const LIES = named(SIDEWAYS);
+
 /** Stands the title over the root, the new-run page as he turns to it, and each again as the window changes, until the script's page is on the glass. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
@@ -818,7 +821,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     else if (!over.isConnected) document.documentElement.append(over);
     pictures.show(over);
     turns = t.starts || !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
-    for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
+    for (const name of [...turns, LIES]) button(name)?.setAttribute(ANSWERS, "");
     if (t.starts) tell();
     mark();
     // Drawn for a run at its start: the save says where his stands.
@@ -866,6 +869,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   if (t.sounds !== undefined) leaves.sounds = pressesHeard(t.sounds, over, sound ? effects : 0, () => root.hasAttribute(STANDING), (control) => control.hasAttribute(KEPT_PRESS));
   for (const kind of ["pointerdown", "keydown"]) over.addEventListener(kind, () => (press ??= pressEnds().then(() => (press = null))));
   over.addEventListener("click", (e) => {
+    if (root.hasAttribute(STANDING) && e.target instanceof Element && e.target.closest(LIES) !== null) return void playSideways(t.ns);
     if (STORY && drawStory !== null) return;
     const el = root.hasAttribute(STANDING) && e.target instanceof Element ? e.target.closest(`[${EARLY}] :is([data-control], [data-setting])`) : null;
     const name = nameOf(el);
