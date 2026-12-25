@@ -316,5 +316,5 @@ Six of them hold a promise and have to get short, not go: `undo-far.soak`, `anno
 No fault somebody met, no ruling and no promise was found that one of these alone holds. The cleaning can begin with them: read the head of each once, and what turns up gets a line above.
 
 - `client/`, 25 files, 1,930 lines: in `assets` `catalog`; in `audio` `blows`, `cues.soak`; in `encounter` `bribe`, `card`, `hand`, `way-in`; in `run` `account.soak`, `calendar`, `card-room`, `named`; in `shared` `assets`, `blows`, `fold-statuses`, `opening`, `past`, `person-face`, `picture-sizes`, `reference`, `symbols`, `wiki-art`; in `stage` `acts-look`, `facing`, `marks`, `unmade`.
-- `noir/`, 15 files, 2,373 lines: `card-close`, `cards-legwork-fixer`, `cards-neutral`, `city`, `cold-open`, `dealt`, `deck-kinds`, `examples`, `kit-use`, `lead-hooks`, `lessons`, `query`, `screen-parts`; in `verify-4a` `run`; in `verify` `symbols`.
+- `noir/`, 15 files, 2,373 lines: `card-close`, `cards-legwork-fixer`, `cards-neutral`, `city`, `cold-open`, `dealt`, `deck-kinds`, `examples`, `kit-use`, `lead-hooks`, `lessons`, `query`, `screen-parts`; in `verify-4a` `run`; in `verify` `symbols` (the order the symbols are listed in: gone).
 - `game/`, 2 files, 125 lines: `hints`, `wiki-terms`.
