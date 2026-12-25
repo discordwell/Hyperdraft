@@ -163,8 +163,6 @@ const HELD = `:is(:active, [${DOWN}])`;
 const px = (n: number): string => `calc(var(--u, 1px) * ${n})`;
 const GO = '[data-region="tail"] > [data-control="intro-continue"]', LEAVES = '[data-region="intro-leave"] button';
 const story = `
-/* A fight's page under the story comes upright, a card at a time (under.ts). The shell brings every game's page from its foot up (its app/Under.tsx), a whole hand at once: 12 to 14 of the browser's programs in one picture here, where ours takes 5. So its strips are off on these pages, and there are never two kinds on one. */
-div:has(> [data-region="fight"]) { clip: auto !important; }
 ${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0 ${px(10)} ${px(8)}; font-size: ${px(49.5)}; line-height: 1; text-shadow: 0 0 ${px(7)} rgba(241,235,216,.35); }
 [data-form="phone"] ${GO} { padding: 0 0 ${px(9)} ${px(6)}; font-size: ${px(25.3)}; }
 ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 0 ${px(20)} !important; border: none; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); font-family: var(--font-display); font-size: ${px(33.6)} !important; letter-spacing: 0; line-height: 1; opacity: 1; transition: transform .12s ease-out; }
