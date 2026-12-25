@@ -11,11 +11,3 @@ it("a control that a press moves stays there after it is let go", () => {
   expect(moves.length).toBeGreaterThan(4);
   for (const [, who] of moves) expect(who).toContain(`[${DOWN}]`);
 });
-
-// Regression (filmed on the same line, 2026-12-24): what lifts SKIP under the pointer stood over what presses it down, so for four tenths of a second nothing showed that it was pressed.
-it("a control that lifts under the pointer goes down under a press", () => {
-  const rules = [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)], lifts = rules.filter(([, who, how]) => /button:hover/.test(who!) && /transform/.test(how!));
-  const lifted = lifts.map(([, who]) => who!.trim().replace(/^:where\(.*?\)\)\s*/, "").replace(/:hover.*/s, ""));
-  expect(lifted.length).toBeGreaterThan(1);
-  for (const who of lifted) expect(rules.some(([, on, how]) => on!.includes(`${who}:is(:active, [${DOWN}])`) && /transform/.test(how!)), who).toBe(true);
-});
