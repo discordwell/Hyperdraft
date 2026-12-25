@@ -10,7 +10,7 @@ import type { Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { cagedStance, flatStance } from "./caged-how.ts";
+import { CAGED_ROOM, cagedStance, flatStance } from "./caged-how.ts";
 import { runInStep, useMoves, usePace } from "./door.tsx";
 import type { LockerForm } from "./in-locker.ts";
 import { TAKE, inLocker } from "./in-locker.ts";
@@ -27,9 +27,6 @@ import { TrophyPicture } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 import { GLASS, MAIN_FACE } from "./keys.ts";
-
-/** Its picture as it is caged (skin/caged.ts) has so much more room than itself. */
-const CAGED_ROOM = 1.34;
 
 /** An SCP in its locker: its picture, and over it the canvas its half second behind the bars is laid on, drawn ahead of time. */
 function Scp(props: { readonly relic: string; readonly side: number }) {
@@ -198,26 +195,27 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
   useArrives(all, things.map((t) => t.relic).join(), high, stop === null, up);
   useStop(all, stop === null ? null : `${stop.on} ${taken}`, (host, hands) => {
     const from = cagedFrom(stop!), shuts = STOPS[stop!.on].shuts;
-    const left = [...host.querySelectorAll<HTMLElement>("[data-locker]")].flatMap((locker, i) => {
-      if (i === taken) return [];
+    const left = [...host.querySelectorAll<HTMLElement>("[data-locker]")].map((locker, i) => {
       const p = partsOf(locker), was = up.current[i] ?? 1;
       for (const el of [p.grille, p.dark, p.alarm, p.open, p.shut]) hands.takes(el);
+      // Its grille goes on up if he chose before it was.
+      const opens = (t: number): number => was + (1 - was) * ease(t, 0, 110);
+      if (i === taken) return (t: number) => stand(p, high, true, opens(t), 1);
       if (!isScp(things[i]!.relic)) {
-        return [(t: number) => {
+        return (t: number) => {
           const down = Math.min(1, Math.max(0, (t - 20) / (shuts - 20))) ** 2, on = t - shuts;
           stand(p, high, t < 20, on < 0 ? was * (1 - down) : (0.02 * Math.exp(-on / 50) * Math.abs(Math.sin(on / 28))), on < 0 ? 1 - 0.55 * down : 0.45 - 0.45 * ease(on, 0, 60));
-        }];
+        };
       }
       if (p.bars !== null) hands.takes(p.bars);
       const tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!), moves = takesIt(locker, hands);
-      return [(t: number) => {
+      return (t: number) => {
         const on = t - from;
-        // Its grille goes on up if he chose before it was.
-        stand(p, high, on < 0, Math.max(was, ease(t, 0, 200)), 1);
+        stand(p, high, on < 0, opens(t), 1);
         tag.style.opacity = String(1 - ease(on, 0, 90));
         if (on >= 0) cage(p, high, on);
         moves(on);
-      }];
+      };
     });
     const goes = taken < 0 ? null : comesOut(host, hands, taken), wall = stop!.left.scps > 0 ? hands.takes(host.querySelector<HTMLElement>("[data-lockers]")!) : null;
     return (t) => {
@@ -244,9 +242,10 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
 /** The trophy he takes out of its locker and into the bar; its tag goes, and the locker stands open and empty. */
 function comesOut(host: HTMLElement, hands: Hands, taken: number): (t: number) => void {
   const { out, lands } = STOPS.chooses;
-  const locker = host.querySelector<HTMLElement>(`[data-locker="${taken}"]`)!, stood = locker.querySelector<HTMLElement>("[data-moved]")!;
-  const thing = hands.takes(stood.querySelector<HTMLElement | SVGElement>("[data-scp]") ?? stood.querySelector<HTMLElement | SVGElement>("img, svg") ?? stood), tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!);
-  const from = hands.at(thing), to = kept(hands, "trophies"), small = IN_BAR / from.h;
+  const locker = host.querySelector<HTMLElement>(`[data-locker="${taken}"]`)!, tag = hands.takes(locker.querySelector<HTMLElement>("[data-its-tag]")!);
+  // What it stands in the middle of is moved, and not its picture: one that came meanwhile took the place of the sign on its way, and stood in the locker again.
+  const thing = hands.takes(locker.querySelector<HTMLElement>("[data-moved]")!);
+  const from = hands.at(thing.querySelector("[data-scp], img, svg") ?? thing), to = kept(hands, "trophies"), small = IN_BAR / from.h;
   hands.takes(locker).style.zIndex = "5";
   return (t) => {
     tag.style.opacity = String(1 - ease(t, 0, 110));

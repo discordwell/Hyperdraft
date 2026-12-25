@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
-import { cagedStance } from "../caged-how.ts";
+import { CAGED_ROOM, cagedStance } from "../caged-how.ts";
 import { type Figure, makeCast } from "./cast.ts";
 import { ease, trip } from "./foe-pose.ts";
 import { gloss, shut } from "./kit.ts";
@@ -14,8 +14,6 @@ import { buildTrophy } from "./trophies.ts";
 
 /** So many pictures, so many ms apart, from the moment its lock goes red. */
 const MANY = 16, EVERY = 33, ACROSS = 4;
-/** How much more room than the thing itself a picture has, for what it does. */
-export const CAGED_ROOM = 1.34;
 /** The most pixels a picture's side has. */
 const SIDE_MOST = 640;
 

@@ -3,6 +3,9 @@
 
 /** How it stands at a moment: turned about its own middle and tipped, in radians (`yaw` to the right, `nod` up, `roll` over); how high and how wide it is, and how much nearer, of itself; how far off its place, in its own heights. */
 export type Stance = { readonly yaw: number; readonly nod: number; readonly roll: number; readonly high: number; readonly wide: number; readonly near: number; readonly up: number };
+/** How much more room than the thing itself its picture has, for what it does. */
+export const CAGED_ROOM = 1.34;
+
 const AT_REST: Stance = { yaw: 0, nod: 0, roll: 0, high: 1, wide: 1, near: 1, up: 0 };
 
 /** From `from` to `to`, eased, 0 to 1. */
