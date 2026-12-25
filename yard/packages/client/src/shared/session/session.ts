@@ -562,7 +562,7 @@ export class Session {
     const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
     if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
     if (ended === "lost" && undoable) this.unlost = this.profile;
-    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events), this.game);
     if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
     this.eve = after.screen.view === "encounter" ? eveOf(this.game, fromView, events) : null;
     this.prior = this.state;

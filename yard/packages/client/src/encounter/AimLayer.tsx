@@ -34,6 +34,9 @@ export function aimedAt(options: readonly PlayOption[], held: Held | null, carri
 /** Whether the move of his that a card stops is a blow. */
 const strongAt = (places: Places, uid: number): boolean => (places.get(boxAt(uid, false)) ?? places.get(boxAt(uid, true)))?.strong === true;
 
+/** Half a ring's width, over a man's plate and his own place in the row. */
+const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
+
 /** Half a ring's height, at u = 1. */
 const RY = 19;
 
@@ -78,7 +81,6 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const everybody = solid !== null && face !== null && "miss" in face && face.miss === "sweeps";
   const W = l.backdrop.w;
   const H = l.backdrop.h;
-  const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
   const men = [...m.pv.enemies.map((e, k) => ({ uid: e.uid as number, feet: l.enemyFeet[k]!, rx: wide(l.enemyPlates[k]!, l.enemySlots[k]!) })), ...m.lying.map((d) => ({ uid: d.uid, feet: d.feet, rx: wide(d.plate, d.slot) }))];
   const room = props.aim.stops === true ? undefined : places.get(ROOM);
   return (
@@ -103,5 +105,26 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
         </svg>
       )}
     </>
+  );
+}
+
+/** The light on the floor under whoever moves before your cards land, for a card laid past your limit (plan.ts `firstOf`): it goes with the card. */
+export function FirstLayer(props: { readonly m: EncounterModel; readonly first: readonly number[] }) {
+  const l = props.m.layout;
+  if (props.first.length === 0) return null;
+  return (
+    <svg data-region="goes-first" aria-hidden="true" width={l.backdrop.w} height={l.backdrop.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
+      {props.m.pv.enemies.map((e, k) => {
+        if (!props.first.includes(e.uid)) return null;
+        const at = l.enemyFeet[k]!;
+        const rx = wide(l.enemyPlates[k]!, l.enemySlots[k]!) * 1.15;
+        return (
+          <g key={e.uid} data-goes-first-light={e.uid}>
+            <ellipse cx={at.x} cy={at.y} rx={rx} ry={RY * 1.3 * l.u} style={{ fill: "var(--paper)", opacity: 0.45 }} />
+            <ellipse cx={at.x} cy={at.y} rx={rx} ry={RY * 1.3 * l.u} style={{ fill: "none", stroke: "var(--chip-harm)", strokeWidth: 5 * l.u }} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

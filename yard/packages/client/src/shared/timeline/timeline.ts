@@ -11,7 +11,6 @@
 
 import type { BlockKind, EnemyUid, EventBlock, GameEvent, GameEventKind, LogEntry, StatusTable, View } from "@yard/core";
 import { CLASSIC_STATUSES, foldEvents } from "@yard/core";
-import { ActorCursor } from "./actor.ts";
 import type { Blow } from "./blows.ts";
 import { blowsIn } from "./blows.ts";
 import type { Clock } from "./clock.ts";
@@ -73,7 +72,6 @@ type LayoutState = {
   struck: ReadonlySet<"player" | EnemyUid>;
   view: View;
   readonly cues: MutCue[];
-  readonly actors: ActorCursor;
   /** The marks not yet laid; each is laid once, at its anchor. */
   readonly marks: Mark[];
   readonly weight: (uid: number) => Weight | null;
@@ -100,10 +98,6 @@ type LayoutState = {
   /** When the last man to leave the fight in a play of his began to. */
   fell: number | null;
 };
-
-function enemyRow(v: View): EnemyUid[] {
-  return v.encounter === null ? [] : v.encounter.enemies.map((e) => e.uid);
-}
 
 /** One event folded into a view, as the presented View takes it when the event's cue starts; `statuses` is the game's. */
 export function foldOne(view: View, e: GameEvent, statuses: StatusTable = CLASSIC_STATUSES): View {
@@ -186,8 +180,7 @@ function movesOn(entries: readonly LogEntry[]): boolean {
 
 function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
   let own: Actor = actor;
-  if (b.block === "enemyTurn") s.actors.enterTurn(enemyRow(s.view));
-  if (b.block === "enemyAct") own = s.actors.enterAct(b, enemyRow(s.view));
+  if (b.block === "enemyAct") own = b.actor ?? null;
   if (b.block === "sceneAct") own = "scene";
   const strikes = b.block === "enemyAct" && typeof own === "number" ? firstBlow(b.children, "player") : null;
   const timing = blockTiming(b.block, b.block !== "enemyAct" || nothingIn(b.children) ? null : { weight: typeof own === "number" ? s.weight(own) : null, points: strikes?.amount ?? null });
@@ -254,13 +247,13 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
 
 /**
  * Draws a block's cues from `first` to `until` together: a beat keeps its time (durations.ts `BEATS`), as does what a
- * block in it with beats of its own has seen to; the rest takes what these leave of `cap`, and half of it at the least.
+ * block in it with beats of its own has seen to, and the act of one who goes first as your turn ends; the rest takes what these leave of `cap`, and half of it at the least.
  * All that comes after moves up. Returns by how much the block is shorter.
  */
 function squeeze(s: LayoutState, first: number, until: number, from: number, end: number, cap: number): number {
   const cues = s.cues.slice(first, until);
   const seen = cues.flatMap((c, i) => {
-    if (c.cue.t !== "block" || c.cue.edge !== "start" || blockTimings[c.cue.block].beats !== true) return [];
+    if (c.cue.t !== "block" || c.cue.edge !== "start" || (blockTimings[c.cue.block].beats !== true && c.cue.block !== "enemyAct")) return [];
     const { block } = c.cue;
     return [{ from: c.at, to: cues.slice(i).find((x) => x.cue.t === "block" && x.cue.block === block && x.cue.edge === "end")!.at }];
   });
@@ -339,7 +332,7 @@ function lights(cues: readonly MutCue[]): void {
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0, fell: null };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0, fell: null };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);

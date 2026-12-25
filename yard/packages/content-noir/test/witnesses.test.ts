@@ -4,11 +4,12 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Action, CaseDef, Game, GameState, PlayableCardDef } from "@yard/core";
-import { cardText, continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
+import type { Action, CaseDef, Game, GameState, LogEntry, PlayableCardDef } from "@yard/core";
+import { cardText, cardUid, continueRetired, contentHash, createLog, dealsOf, endTurnPlan, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, spendAction, spendPayload, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
-import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
+import { DOT } from "../src/witnesses/dot.ts";
+import { BITER, POST, act, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, setHand, skill, start, symbolsGoal } from "./verify/helpers.ts";
 
 const opened = (id: string, n = 1): GameState => newRun(shipped, { seed: seed(n), difficulty: "hard", tuning: `deal-${id}` });
 const gameOf = (s: GameState): Game => gameForRun(shipped, s.run);
@@ -72,9 +73,10 @@ describe("June Lacey", () => {
 /** One ordinary case with a man in it, a step of three boots and one that asks for a single key; and a hard one that asks for him by name and for two boots. */
 const QUIET = caseOf("verify_quiet", { enemies: [POST], steps: [{ key: "legs", goals: [symbolsGoal(3, "boot")] }, { key: "knock", goals: [symbolsGoal(1, "key")] }], beats: [[0, 1]] });
 const HARD: CaseDef = { ...caseOf("verify_hard", { enemies: [POST], steps: [{ key: "him", goals: [{ goal: "defeat", enemy: POST }] }, { key: "legs", goals: [symbolsGoal(2, "boot")] }], beats: [[0, 1]] }), tier: "elite" };
+const FOUR = { ...caseOf("verify_four", { enemies: [BITER, BITER, BITER, BITER], steps: [{ key: "legs", goals: [symbolsGoal(20, "boot")] }], beats: [[0]] }), lastBlows: true };
 const BARE: CaseDef = { ...QUIET, id: "verify_bare" as CaseDef["id"], beats: [] };
 const HIT = attackCard("verify_hit", ["boot"], [damage(200)]);
-const pack = gameWith({ cases: [QUIET, HARD, BARE], cards: [HIT] });
+const pack = gameWith({ cases: [QUIET, HARD, BARE, FOUR], cards: [HIT] });
 const under = (id: string): Game => withNamedTuning({ ...pack, tunings: { ...shipped.tunings!, base: pack.content } }, `deal-${id}`);
 const HITS = Array<string>(12).fill("verify_hit");
 const sizes = (s: GameState) => caseShape(s).flatMap((x) => (x.includes("/") ? [Number(x.split("/")[1])] : []));
@@ -121,10 +123,10 @@ describe("Dot Pruitt", () => {
     expect(fell).toBeGreaterThan(50);
   });
 
-  it("a step of two symbols or more asks half as much again, the page says so, and no page offers to close it by fighting", () => {
-    expect([sizes(start(pack, { case: "verify_quiet", deck: HITS })), sizes(start(game, { case: "verify_quiet", deck: HITS }))]).toEqual([[3, 1], [5, 1]]);
+  it("a step of two symbols or more asks a quarter more, the page says so, and no page offers to close it by fighting", () => {
+    expect([sizes(start(pack, { case: "verify_quiet", deck: HITS })), sizes(start(game, { case: "verify_quiet", deck: HITS }))]).toEqual([[3, 1], [4, 1]]);
     const o = observe(game, start(game, { case: "verify_quiet", deck: HITS })).screen;
-    expect(o.view === "encounter" ? [o.fightThrough, o.beats[0]!.steps[0]!.goals[0]] : null).toMatchObject([null, { count: 5 }]);
+    expect(o.view === "encounter" ? [o.fightThrough, o.beats[0]!.steps[0]!.goals[0]] : null).toMatchObject([null, { count: 4 }]);
   });
 
   it("the whole hand may be spent on the steps, and that closes the case", () => {
@@ -134,6 +136,93 @@ describe("Dot Pruitt", () => {
     expect(hand.length).toBe(5);
     expect(() => end(pack, start(pack, { case: "verify_quiet", deck }), hand)).toThrow();
     expect(caseShape(end(game, s, hand))[0]).toBe("done");
+  });
+
+  describe("past the limit one of them goes first for each card more", () => {
+    /** Four who hit for 3 in a row before a long step, ten cards in the hand, on this turn. */
+    const at = (g: Game, turn: number, kase = "verify_four"): GameState => {
+      let s = start(g, { case: kase, deck: Array<string>(14).fill("verify_hit"), hp: 60 });
+      for (let i = 1; i < turn; i++) s = end(g, s);
+      return setHand(s, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    };
+    /** The same game as it is played: nobody the case opens with swings on turn 1 (content `Tuning.firstInWait`). */
+    const waits: Game = { ...game, content: { ...game.content, tuning: { ...game.content.tuning, firstInWait: true } } };
+    const cards = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
+    /** What the end of the turn did, in order: whose move ("his" in their own turn), and where the first symbol landed. */
+    const order = (g: Game, s: GameState, n: number): (number | string)[] => {
+      const out: (number | string)[] = [];
+      const walk = (xs: readonly LogEntry[], theirs: boolean): void => {
+        for (const x of xs) {
+          if ("block" in x && x.block === "enemyAct") out.push(theirs ? `${x.actor} after` : x.actor!);
+          else if ("block" in x) walk(x.children, theirs || x.block === "enemyTurn");
+          else if (x.e === "placed" && out.at(-1) !== "symbols") out.push("symbols");
+        }
+      };
+      walk(act(g, s, spendAction(cards(n).map(cardUid), false)).events, false);
+      return out;
+    };
+    const lost = (g: Game, s: GameState, n: number): number => s.run.hp - end(g, s, cards(n)).run.hp;
+    const plan = (g: Game, s: GameState, n: number) => endTurnPlan(g, s, spendPayload(cards(n).map(cardUid), false))!;
+    const first = (g: Game, s: GameState, n: number): number[] => plan(g, s, n).actors.flatMap((a) => (a.first === true ? [a.uid as number] : []));
+
+    it("six laid and nobody moves before them; eight, and the first two have, before a symbol lands, and neither moves again", () => {
+      const s = at(game, 2);
+      expect(order(game, s, 6)).toEqual(["symbols", "1 after", "2 after", "3 after", "4 after"]);
+      expect(order(game, s, 8)).toEqual([1, 2, "symbols", "3 after", "4 after"]);
+      expect([lost(game, s, 6), lost(game, s, 8)]).toEqual([12, 12]);
+      // The turn after, each has a move again.
+      expect(order(game, setHand(end(game, s, cards(8)), [11, 12]), 0)).toEqual(["1 after", "2 after", "3 after", "4 after"]);
+    });
+
+    it("on turn 1, when nobody swings, it is the move he shows for the next, and he has another then", () => {
+      const s = at(waits, 1);
+      expect([order(waits, s, 6), order(waits, s, 7)]).toEqual([["symbols"], [1, "symbols"]]);
+      const then = end(waits, s, cards(7));
+      expect([s.run.hp - then.run.hp, enc(then).enemies.map((e) => e.intent?.action)]).toEqual([3, Array(4).fill("act")]);
+    });
+
+    it("whoever is down or stopped is passed over, and with nobody left to move a card more is free", () => {
+      const s = at(game, 2);
+      expect(order(game, play(game, s, 10, 1), 7).slice(0, 2)).toEqual([2, "symbols"]);
+      const stopped = edit(s, (x) => { enc(x).enemies[0]!.intent!.hesitate = true; });
+      expect(order(game, stopped, 7).slice(0, 2)).toEqual([2, "symbols"]);
+      const one = edit(s, (x) => { enc(x).enemies.splice(1); });
+      expect([lost(game, one, 7), lost(game, one, 10)]).toEqual([3, 3]);
+    });
+
+    it("whoever came in this turn does not move, whatever is laid", () => {
+      const s = edit(at(game, 2), (x) => { enc(x).enemies[0]!.justIn = true; });
+      expect(order(game, s, 7)).toEqual([2, "symbols", "3 after", "4 after"]);
+      const fresh = edit(at(waits, 1), (x) => { (enc(x).enemies[0] as { origin: string }).origin = "w0s0"; });
+      expect(order(waits, fresh, 7)).toEqual([2, "symbols"]);
+    });
+
+    it("the numbers beside END TURN have his blow in them, and he is told from the others", () => {
+      for (const turn of [1, 2]) {
+        const s = at(waits, turn);
+        for (const n of [6, 7, 9]) expect([turn, n, plan(waits, s, n).total, plan(waits, s, n).lost, first(waits, s, n)]).toEqual([turn, n, lost(waits, s, n), lost(waits, s, n), cards(n - 6)]);
+      }
+    });
+
+    it("the page says that the limit can be passed, and nobody else's does", () => {
+      const v = (g: Game) => observe(g, at(g, 2)).screen;
+      const [hers, plain] = [v(game), v(pack)];
+      if (hers.view !== "encounter" || plain.view !== "encounter") throw new Error("not in a fight");
+      expect([hers.spendLimit, hers.pastLimit, plain.spendLimit, plain.pastLimit]).toEqual([6, true, pack.content.tuning.spendLimit, undefined]);
+      expect(() => end(pack, at(pack, 2), cards(pack.content.tuning.spendLimit + 1))).toThrow();
+    });
+
+    it("a Chaser raises the six", () => {
+      const s = edit(at(game, 2), (x) => { enc(x).turnState.spendDelta = 1; });
+      expect(order(game, s, 7)[0]).toBe("symbols");
+      expect(DOT.deal.leaves ?? []).toEqual([]);
+    });
+
+    it("whoever went first has no last blow as the case closes on Hard, and the others have theirs", () => {
+      const s = edit(at(game, 2), (x) => { x.run.difficulty = "hard"; for (const st of enc(x).progress.beats[0]!.steps) st.placed = 21; });
+      expect(order(game, s, 7)).toEqual([1, "symbols", "2 after", "3 after", "4 after"]);
+      expect(lost(game, s, 7)).toBe(lost(game, s, 6));
+    });
   });
 
   it("a step that asks for a man fills the first time he goes down, in a hard case too, and he gets up all the same", () => {

@@ -43,6 +43,9 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
  */
 export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate || a.intent.action === HESITATE.id) ? [a.uid as number] : [])));
 
+/** Whoever moves before your cards land, one for each card laid past your limit, in their order. */
+export const firstOf = (plan: EndTurnPlan): readonly number[] => plan.actors.flatMap((a) => (a.first === true && a.uid !== null ? [a.uid as number] : []));
+
 /**
  * The fight with the crane's hook where your pitch leaves it (mechanics case/rooms/act2/crane.ts): a step it fills swings the
  * hook on before the crate comes down, so the rule's sign and the mark on a man are of him it will fall on. Regression (a
