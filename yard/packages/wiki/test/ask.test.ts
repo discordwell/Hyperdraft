@@ -12,6 +12,9 @@ import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import { wikiFrom } from "../bin/which-game.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import type { OwnEntries } from "../src/entries-own.ts";
+import { cardsOf } from "../src/made/cards.ts";
+import type { Marker } from "../src/made/mark.ts";
 import type { GameTerms } from "../src/registry.ts";
 import { OTHER_WORDS, pagesAt } from "../src/registry.ts";
 import { moveDoes } from "../src/said.ts";
@@ -85,7 +88,8 @@ describe("the ask file of a game the shell draws", () => {
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
   });
 
-  // Regression (2026-12-23): each of Delve!'s card pages began with the card at level 0, where no card of a run ever is.
+  // Regression (2026-12-23): each of Delve!'s card pages began with the card at level 0, where no card of a run ever is; and
+  // (2026-12-25) the wiki in the game said "Hit 3" of each card whose face beside it said "Hit 5".
   it("begins a card's page at the game's starting tier", async () => {
     const m = readManifest("stub");
     const pack = await packGame(m);
@@ -93,6 +97,8 @@ describe("the ask file of a game the shell draws", () => {
     const lines = (g: typeof pack) => shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === "c:scaffold_guard")!.text.split("\n").filter((l) => l.startsWith("Scaffold Guard"));
     expect([lines(pack).length, lines(from1).length]).toEqual([2, 1]);
     expect(lines(from1)[0]).toContain("Gain 8 Block.");
+    const tiers = cardsOf(from1, {} as OwnEntries, { mark: (s: string) => s, words: () => [] } as unknown as Marker).find((c) => c.id === "scaffold_guard")!.tiers;
+    expect(tiers.map((t) => t.text.map((s) => s.text))).toEqual([["Gain 8 Block."]]);
   });
 
   it("titles a rule's page as the game says, and by its id where it says nothing", async () => {
