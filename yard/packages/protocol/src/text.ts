@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
-import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -494,9 +494,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
  * lead must be followed by, as the game's calendar sets it (a twelve-day act's 11 and 10 were printed in a six-day act).
  * The rule itself is cited after it where the game's words name rules (the X4c check, core `ruleCited`).
  */
-const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
+const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number, w: Words) => string>> = {
   120: (day) => `the act's midpoint lead must be followed on day ${day} if it is still open`,
-  132: (day) => `on Hard the act's first elite lead must be followed by day ${day}`,
+  132: (day, w) => `on Hard the act's first ${hardFight(w) ?? "elite lead"} must be followed by day ${day}`,
 };
 
 type Deck = Observation["run"]["deck"];
@@ -659,13 +659,13 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
   }
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
-  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
+  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay, w)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
   for (const l of v.leads) {
     // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
     // (rule 187): open today only, as the client's lead card marks it.
     // A lead to a harder fight with no elite's mark of its own carries the game's mark for one, where it words it.
     const harder = !l.redPencil && l.harder === true && w.harderMark !== undefined ? w.harderMark : "";
-    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", harder, l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
+    const tags = [l.redPencil ? (w.eliteLead ?? hardFight(w) ?? "elite") : "", harder, l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
     // A lead the game's card says without words of its own (the first game, BUILD-WORDS W5) is its title alone.
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}${l.text === "" ? "" : `: ${l.text}`}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
