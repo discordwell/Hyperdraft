@@ -145,14 +145,14 @@ def test_counters_are_asked_for_only_while_they_can_change_the_match():
 
 def test_pokemon_that_are_the_same_to_the_last_point_are_one_answer():
     """A question with one answer is not asked (2026-12-24). Any difference at all makes it two."""
-    def goes_up(other, came=1):
-        g = position([("Raikou", "LL")], [("Charmander", "", 60), "Dreepy", other])
+    def goes_up(other, came=1, one="Dreepy"):
+        g = position([("Raikou", "LL")], [("Charmander", "", 60), one, other])
         near, far = g.seats[1].bench
         far.came = came
         attack(g, "Electro Fall")
         return g.asked is None and g.seats[1].active is near
 
-    assert goes_up("Dreepy")
+    assert goes_up("Dreepy") and goes_up(("Dreepy", "RP"), one=("Dreepy", "PR"))
     for other in (("Dreepy", "", 10), ("Dreepy", "R"), ("Dreepy", "", 0, "Bravery Charm"), "Charmander"):
         assert not goes_up(other), other
     assert not goes_up("Dreepy", came=5)

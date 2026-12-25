@@ -12,7 +12,7 @@ Wins of 100, the computer against itself, unless it says otherwise; about 5 to 7
 - Magic on Hard: 15 of the 28 pairings of the eight decks lie beyond 60 to 40. They are real lists; other lists tried were no better.
 - The draft: Spells beats Ninjas 64 of 100. Its Hard now and then gives a good creature away for a small one.
 - Cats on Regular: Shadow Cats win 38. SCP on Regular: the Corridor won 35 against the Red Rite, counted before the Red Rite got its fourth Bell.
-- SCP on Hard: the Black Files win 61 against the Graves; eleven exchanges of one card did not help.
+- SCP on Hard: no pairing lies beyond 60 to 40; nearest to it are the Wreckers' two, 59 against the Black Files and 41 against the Long Corridor.
 - Clankers on Hard: Mirth can take a workshop from 40 to 0 in one attack on its fourth turn, and wins 10 of 100 matches by then. Whether the page warns of it before one ends the turn was not looked at. Bulwark, when it begins, has nothing to play on its first turn in 40 of 100 openings.
 - SCP: at the end of what Hard thinks ahead it is too hopeful for the side that is behind, so its last turns before a loss look aimless.
 - Yu-Gi-Oh!: Sinister Serpent asks at each draw whether it may come back.

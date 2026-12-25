@@ -230,6 +230,11 @@ it('the line of an attack names who was hit and who fell, whoever it was sent at
   expect(said(hurt('f', 4), { kind: 'turn', who: 'foe' }, hurt('b1', 2, 'me'))).toBe('attacks Mossling with Skyfork for 4'); // what comes after the turn is no part of it
 });
 
+// Their creature said "your deck" and meant theirs (2026-12-23).
+it('a card of theirs speaks to you', () => {
+  expect(game.about!({ ...creature('Bookdrop'), text: 'your deck', across: 'their deck' } as never, 'x1', { cards: {} } as unknown as KinBoard).text).toBe('their deck');
+});
+
 // Late in a long turn a flight asked for a time before it began, and the table tripped (2026-12-23).
 it('nothing sets off before the moment it flies in, however short that is', () => {
   for (let ms = 0; ms <= 1200; ms += 5) expect(flight(ms, 0.45, 160, 300).sets).toBeGreaterThanOrEqual(0);

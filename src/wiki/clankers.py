@@ -16,7 +16,7 @@ from . import render, schema
 
 MODULE = "src.cards.clankers"
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-_RULES = "tests/clankers/test_rules.py::"
+_RULES = "tests/table/test_clankers_rules.py::"
 
 
 def constants() -> dict[str, object]:
@@ -201,7 +201,7 @@ MANUAL = (
         ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now.", "pictures on the wall", "photos behind the workshop", "what hangs on the wall"),
         ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it only has a face.",
          "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
-    ), "tests/clankers/test_signs.py::test_the_signs_as_the_wiki_tells_it"),
+    ), "test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",
         "From turn {OVERTIME} of the match on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
@@ -215,7 +215,7 @@ MANUAL = (
         ("How do I win?", "Bring their workshop from {WORKSHOP} to nothing. Send your robots to attack: what nobody stops comes off it.", "goal of clankers", "when have i won", "what do i have to destroy", "whats the goal", "how does the match end", "what do i have to do to win"),
     ), "test_the_clock_ends_a_match_nobody_wins"),
 )
-_PROOF = {id: proof if "::" in proof else _RULES + proof for id, _, _, _, proof in MANUAL}
+_PROOF = {id: _RULES + proof for id, _, _, _, proof in MANUAL}
 
 # Term, sentence, the section whose test plays it. The board explains them when one points at a card that uses them.
 WORDS = (
