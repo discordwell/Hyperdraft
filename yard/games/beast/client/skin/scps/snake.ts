@@ -114,7 +114,8 @@ export const snake: Build = kit => {
   const now: [number, number, number][] = RESTS.map(q => [...q]), line = new Line(RESTS.length), clock = new Clock(), dt = steps(), nod = new Spring(), wags = new Spring();
   const P = Array.from({ length: MANY + 1 }, () => V()), T = P.map(() => V()), S = P.map(() => V()), U = P.map(() => V()), EDGE = tan(FIFTH / 2);
   const A = V(), B = V(), C = V(), X = V(), Y = V(), Z = V(), D = V(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), turnBy = new THREE.Quaternion(), AXIS = V(0, 1, 0);
-  let was = 0, since = -9, blows = 0, all = false, flow = 0, before = 0, struckAt = -9, bang = -9, feared = 0;
+  // Where the lock was as it came off.
+  const FROM = V(); let fell = false, was = 0, since = -9, blows = 0, all = false, flow = 0, before = 0, struckAt = -9, bang = -9, feared = 0;
   kit.face(head as unknown as Piece, 1.05);
 
   kit.move((time, attack, hit) => {
@@ -128,14 +129,16 @@ export const snake: Build = kit => {
     const to = (l: Lies, share: number): void => { if (share > 0) now.forEach((a, i) => { for (const k of [0, 1, 2] as const) a[k] += (l[i]![k] - a[k]) * share; }); };
     to(RESTS, 1); to(REARS, rears); to(SWELLS, swells); to(TRIES, penned * (1 - down)); to(COILS, max(down, sleeps)); to(OPENS, lays); to(all ? BANGS : SLAMS, blow);
     if (runs + out > 0) now.forEach((a, i) => { const c = crawls(i, beat), s = min(1, (runs + out) * 1.15); for (const k of [0, 1, 2] as const) a[k] += (c[k] - a[k]) * s; });
-    const stays = own > 0 ? min(-across * 100, 52) : 0, breath = still ? 0 : sin(t * 1.1), last = now.length - 1;
+    // A cell he has shut stands behind it: it whips round to that one, its tail as far back as it is long.
+    const stays = own > 0 ? max(-52, min(52, -across * 100)) : 0, round = own > 0 && across > 0 ? PI * trip(own, 0, .2, .66, .98) : 0, [rc, rs] = [cos(round), sin(round)], breath = still ? 0 : sin(t * 1.1), last = now.length - 1;
     line.at.forEach((v, i) => {
       const [x, y, z] = now[i]!, u = i / last, loose = (1 - u) ** 1.4, alive = still ? 0 : 1;
-      v.set(x + stays * ease(u, .05, .6), y, z);
+      v.set(x, y, z);
       v.y += alive * ((.9 * breath + 1.1 * sin(t * 1.5 - i * .8)) * (.3 + loose) * (calm + .5 * penned) + .22 * sin(t * 63 + i * 2) * swells) + (y > 20 ? -2.4 * fright * (1 - runs) : 0);
       v.x += alive * (1.6 * sin(t * .9 - i * .6) * loose * calm + .5 * sin(t * 71 + i) * swells * loose) + 9 * hit * loose - 4 * shoves * loose; v.y += 4 * hit * sin(i * 1.1 + 1);
       // In the cage it goes at the lock, very gently.
       if (i < 3 && penned > 0) { const w = penned * (1 - down) * (1 - blow), tries = sin(t * 5.6) * trip((t / 2.9) % 1, .25, .35, .6, .7); v.x += w * (1 - i / 3) * (-2.4 * trip((t / 2.9) % 1, .12, .3, .7, .85) + .7 * tries); v.y += w * (1 - i / 3) * tries; }
+      if (own > 0) v.set(v.x * rc + v.z * rs + stays * ease(u, .05, .6), v.y, v.z * rc - v.x * rs);
     });
     // A door comes in at its head, and one is gone at its tail.
     flow += d * (still ? 0 : (.22 + .3 * max(0, sin(t * 1.5)) ** 2) * (calm + .6 * (rears + swells) * (1 - blow) + .3 * penned * (1 - down)) + 2.2 * (runs - out));
@@ -168,14 +171,14 @@ export const snake: Build = kit => {
     // Its head, on the end of all that.
     const aims: Point = [-.72, -.66, .22], mixDir = (d_: Point, share: number): void => { for (const k of [0, 1, 2] as const) aims[k] += (d_[k] - aims[k]) * share; };
     mixDir([-1, -.12, .28], rears); mixDir([-1, .2, .34], swells); mixDir([-1, -.42, .3], penned * (1 - down)); mixDir([-1, -.32, .4], max(down, sleeps)); mixDir([-1, -.5, .12], lays); mixDir(all ? [-1, -.38, .16] : [-1, -.24, .14], blow); mixDir([-1, -.03, .2], max(runs, out));
-    head.position.copy(P[0]!); line.on(0, head.position); X.set(...aims).normalize(); X.negate(); Z.set(.1, .12, 1).addScaledVector(X, -Z.set(.1, .12, 1).dot(X)).normalize(); Y.crossVectors(Z, X); head.quaternion.setFromRotationMatrix(m.makeBasis(X, Y, Z));
+    line.on(0, head.position); X.set(aims[0] * rc + aims[2] * rs, aims[1], aims[2] * rc - aims[0] * rs).normalize(); D.copy(X); X.negate(); Z.set(.1, .12, 1).addScaledVector(X, -Z.set(.1, .12, 1).dot(X)).normalize(); Y.crossVectors(Z, X); head.quaternion.setFromRotationMatrix(m.makeBasis(X, Y, Z));
     const swings = nod.to((still ? 0 : .07 * sin(t * 1.5 - .4) * calm) + .55 * hit - .1 * fright, d, 17, .45), tips = wags.to(still ? 0 : .09 * sin(t * .9) * calm + .16 * penned * (1 - down) * sin(t * 5.6) * trip((t / 2.9) % 1, .25, .35, .6, .7), d, 20, .4); head.quaternion.multiply(q.setFromEuler(EU.set(tips, 0, -swings)));
     const gap = max(0, (.1 + (still ? .05 : .05 * sin(t * 1.5))) * calm + .3 * rears + .52 * swells + (still ? 0 : .03 * sin(t * 60) * swells) + .1 * penned * (1 - down) + .3 * lays * (1 - trip(own, .3, .36, .44, .5)) + .1 * runs + .3 * hit + (blow > 0 ? .62 * blow * (all ? .6 + .4 * sin(beaten * 25) : trip((beaten + .02) % .3, 0, .05, .1, .15)) : 0)) * (1 - fright * (1 - runs)) * (1 - .9 * max(down, sleeps));
     jaws[0]!.rotation.z = -gap; jaws[1]!.rotation.z = gap;
 
+    if (own <= .3) fell = false;
     // The lock it has opened: out it falls; and after that it hangs from its neck.
-    const falls = own > .3 ? (own - .3) * 1.1 : 0; if (own > .3) { A.copy(line.at[0]!); lock.position.set(A.x - 26 + 6 * falls, max(3, A.y - 22 + 12 * falls - 190 * falls * falls), A.z + 9); lock.rotation.set(0, .3, -1.4 * min(1, falls * 3)); lock.scale.setScalar(own < .97 ? 1.15 : .0001); bow.rotation.y = -1; }
-    else if (spent > .5) { const n = 2 - first, k = (n % MANY + MANY) % MANY; void k; C.copy(P[3]!).addScaledVector(S[3]!, thick(row(2)) + 2.4); lock.position.copy(C); lock.position.y -= 5; lock.rotation.set(0, .2, .12 + (still ? 0 : .2 * sin(t * 2.1)) + .6 * hit); lock.scale.setScalar(.95); bow.rotation.y = -.7; } else lock.scale.setScalar(.0001);
+    const falls = own > .3 ? (own - .3) * 1.1 : 0; if (own > .3) { if (!fell) { fell = true; FROM.copy(line.at[0]!).addScaledVector(D, 28); } A.copy(FROM); lock.position.set(A.x - 6 * falls * Math.sign(FROM.x), max(3, A.y - 6 + 12 * falls - 190 * falls * falls), A.z + 9); lock.rotation.set(0, .3, -1.4 * min(1, falls * 3)); lock.scale.setScalar(own < .97 ? 1.15 : .0001); bow.rotation.y = -1; } else if (spent > .5) { C.copy(P[3]!).addScaledVector(S[3]!, thick(row(2)) + 2.4); lock.position.copy(C); lock.position.y -= 5; lock.rotation.set(0, .2, .12 + (still ? 0 : .2 * sin(t * 2.1)) + .6 * hit); lock.scale.setScalar(.95); bow.rotation.y = -.7; } else lock.scale.setScalar(.0001);
     // It lies on the floor, whatever the kit tips.
     it.rotation.set(-.1 * attack, (still ? 0 : .02 * sin(t * .7)) + 2.9 * ease(out, .1, .9), .15 * hit - .08 * attack);
   });

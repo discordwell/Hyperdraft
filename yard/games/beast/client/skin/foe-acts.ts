@@ -40,8 +40,10 @@ const short = (to: Aimed | null, by: number, none: number): number => (to === nu
  */
 const cageBy = (to: Aimed | null): Aimed | null => (to?.who === "hero" ? { ...to, across: to.across + 0.96 * to.tall } : to);
 
-const L = FOE_LEAD;
-/** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
+/** How far one goes that lays its head against a cell he has shut, and to which side: they stand at the end of the room, to its right, where the stage names nobody. */
+const cellBy = (to: Aimed | null): number => (to === null || to.who === "hero" ? 0.1 : Math.sign(to.across) * max(0.1, Math.abs(to.across) - 1.05));
+
+const L = FOE_LEAD;/** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
 const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(t, 60, L, 480, 700), tall: 1 + 0.1 * swell(t, 0, 200, 460) + 0.02 * sin(t / 14) * trip(t, 0, 120, 420, 620), wide: 1 - 0.06 * swell(t, 0, 200, 460), tip: 0.05 * sin(t / 17) * trip(t, 0, 120, 420, 620) }) };
 
 /** A thing's own act, by the sign the fight gives as its rule works. */
@@ -120,7 +122,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
   // SCP-8647 goes to the cell and lays its head against the bars, and the lock falls out (scps/snake.ts; it was the Fire Eater's until 2026-12-24, who
   // leaned his torch into them).
-  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: short(cageBy(to), 1.1, -0.35) * trip(t, 0, 240, 720, 1100) }) },
+  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: cellBy(to) * trip(t, 0, 240, 720, 1100) }) },
 
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
