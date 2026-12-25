@@ -39,7 +39,7 @@ export const DEVELOPERS: readonly Developer[] = [
   // The six of the other list are among the rest, and the game never says which they are.
   fromNowOn("jorge", "Jorge", "Put it live on Friday at ten to five and switched off his phone."),
   now("freya", "Freya", "Put the password in the code. Then made a second change, called \"removed the password\".", "2 artifacts. All your cookies are gone, and there are none for your next 2 fights.", [{ relics: 1 }, { relics: 1 }, relic("freya")], "cookies"),
-  now("chidi", "Chidi", "The test failed. He took out the test.", "A card that uses nothing: one of them does nothing this turn. Next turn it does both.", [{ card: cardId("notest") }]),
+  now("chidi", "Chidi", "The test failed. He took out the test.", "A card that costs 0: a foe does nothing this turn. Next turn it does both moves.", [{ card: cardId("notest") }]),
   now("putri", "Putri", "Repaired the temporary solution from 2016. Temporarily.", "Choose 2 rare cards. They can never be improved, and never be taken out of your deck.", [], "forNow"),
   fromNowOn("mateo", "Mateo", "Four hundred files. \"Looks good to me.\" Eleven seconds."),
   fromNowOn("zeynep", "Zeynep", "Asked everybody for help. Then wrote: \"Never mind, fixed it.\""),

@@ -122,7 +122,7 @@ const UNCOMMON: readonly CardDef[] = [
   power("wall", "Throw It over the Wall", "uncommon", [2, 2], holds("wall", 2), holds("wall", 3), ["Each card you discard deals 2 damage to the weakest foe.", "Each card you discard deals 3 damage to the weakest foe."]),
   card("split", "Split It in Two", "skill", "uncommon", once(face(0, limit("split", 0))), once(face(0, limit("split", 1)))),
   card("trial", "Start a Free Trial", "skill", "uncommon", once(face(0, limit("gain", 5), limit("stake", 0))), once(face(0, limit("gain", 7), limit("stake", 0))), {
-    says: ["5 more of your limit. Lose health before the next reset, and a present is gone.", "7 more of your limit. Lose health before the next reset, and a present is gone."],
+    says: ["5 more of your limit. If you lose health before the next reset, a present is gone.", "7 more of your limit. If you lose health before the next reset, a present is gone."],
   }),
   card("reboot", "Turn It Off and On Again", "skill", "uncommon", once(face(3, limitAt("reboot", 0))), once(face(2, limitAt("reboot", 0)))),
   card("pool", "Pool the Limits", "skill", "uncommon", once(face(0, limit("gain", plus(0, 1, given)))), once(face(0, limit("gain", plus(0, 1, given)), draw(2))), {
