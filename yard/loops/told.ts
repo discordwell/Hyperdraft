@@ -29,6 +29,7 @@ import type { StateRead } from "./told-report.ts";
 import { appHooks } from "./told-app.ts";
 import { Seen, readPage, toldPage } from "./told-page.ts";
 import { atHand } from "./told-states.ts";
+import { readWindow } from "./told-window.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
 import { openPage } from "./touch-state.ts";
 
@@ -59,7 +60,7 @@ say(`the interface was asked about each (${since()})`);
 
 // Another reader reads another thing: what it read is kept by what it was, too.
 const by = createHash("sha256");
-for (const f of ["loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
+for (const f of [m.rules === "own" ? "loops/told-window.ts" : "loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
 const file = join(kept, `page-${build}-${most}-${by.digest("hex").slice(0, 8)}.json`);
 type Read = Awaited<ReturnType<typeof readPage>>;
 /** What was read before of this build: a run that was cut off goes on from there. */
@@ -76,7 +77,10 @@ if (stands.some((_, i) => pages[i] == null)) {
       for (let i = next++; i < stands.length; i = next++) {
         if (pages[i] != null) continue;
         const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage)) });
-        pages[i] = await readPage(page, stands[i]!.state, seen);
+        const read = await (m.rules === "own" ? readWindow : readPage)(page, stands[i]!.state, seen);
+        // Kept as read, it would be a page that lacks nothing: PONDEROUS stood in a window of its own, and twelve states of it were read as empty (2026-12-25).
+        if (read.said.length + read.boxes.length === 0) throw new Error(`nothing of the page of ${m.title} could be read at ${stands[i]!.name}`);
+        pages[i] = read;
         await page.context().close();
         writeFileSync(file, JSON.stringify(pages));
         say(`${i + 1} of ${stands.length}: ${stands[i]!.name} (${since()})`);
