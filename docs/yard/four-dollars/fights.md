@@ -1381,7 +1381,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Crates Off the Molly B. | the Dock Boss, from turn 1 | stacks crates on it: the open step asks 2 more, and he has 8 Block behind them | boot |
 | The Raid Wagon | the Dry Squad Sergeant | strikes 2 out of Rosa's story; with that settled he cuffs her to the wagon, 2 more | lips; key |
 | Glass Plates | the Man at the Switch | puts the light on: 12, and all that stood on the plate is gone; then on the bearings. Between those he shoves for 4 | boot |
-| Benny's Envelope | Benny | pours you a good drink the first time and pays you 25 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 5 Grit more for good (3 on Regular). Nearly done with him, take it; behind, tell him no | lips |
+| Benny's Envelope | Benny | pours you a good drink the first time and pays you 25 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 5 Grit more for good (3 on Regular). Nearly done with him, take it; behind, tell him no. On Hard his people know your tricks: a card with a symbol you have played this turn already gets a glass thrown at you for 3 as it is done, a wild never (2026-12-25, rule `bought`) | lips |
 | The Wire Chief | Cyril Voss | pulls your plug as he rings: 3 off *Your own line* | key |
 | The Mayor's Special | Mayor Hale | strikes it from the record: 20, and 3 off the book; with that read he waves the engineer on: 20, and 3 off *Stop the train* | book; key |
 | Coffee in the Jungle | the New Man, from turn 1 | answers for Tuesday: 2 more | lips |
