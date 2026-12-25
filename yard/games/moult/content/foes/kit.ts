@@ -51,31 +51,9 @@ type Beast = {
   readonly grows?: Readonly<Record<string, number>>;
   /** Moves in which it cannot smell her. */
   readonly blind?: readonly string[];
-  /** What is another on Hard: by the move ("lunge" too), what its first hits come to; by the rule, what of it is another; what its moves grow by. */
-  readonly hard?: {
-    readonly hits: Readonly<Record<string, number | readonly number[]>>;
-    readonly rules?: { readonly [K in Rule["is"]]?: Partial<Extract<Rule, { readonly is: K }>> };
-    readonly grows?: Readonly<Record<string, number>>;
-  };
   readonly role?: EnemyDef["role"];
   readonly acts?: EnemyDef["acts"];
 };
-
-/** Its move with its hits as Hard has them. */
-function hardened(m: ActionDef, hits: number | readonly number[] | undefined): ActionDef {
-  if (hits === undefined) return m;
-  const left = [hits].flat();
-  const hardEffect = m.effect.map((o): Op => { const amount = o.op === "attack" ? left.shift() : undefined; return amount === undefined ? o : { ...o, amount } as Op; });
-  if (left.length > 0) throw new Error(`${m.name} has fewer hits than Hard gives it`);
-  return { ...m, hardEffect };
-}
-/** The beast that it is on Hard. */
-function onHard({ hard, ...b }: Beast): Beast {
-  if (hard === undefined) return b;
-  const as = (m: ActionDef): ActionDef => { const { hardEffect, ...same } = hardened(m, hard.hits[m.id]); return { ...same, effect: hardEffect ?? m.effect }; };
-  return { ...b, ...(b.lunge === undefined ? {} : { lunge: as(b.lunge) }), rules: b.rules?.map((r): Rule => ({ ...r, ...hard.rules?.[r.is] }) as Rule) ?? [], grows: { ...b.grows, ...hard.grows } };
-}
-const traitsHere = (b: Beast): readonly TraitDef[] => [...traitsOf(b.rules ?? []), ...nose(b)];
 
 /** What it does when it smells a moult, told of every beast that has a lunge. */
 function nose(b: Beast): TraitDef[] {
@@ -102,16 +80,14 @@ const REGULAR = 0.85;
  */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
-  const all = [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)], hits = b.hard?.hits ?? {}, odd = Object.keys(hits).find((m) => !all.some((a) => a.id === m));
-  if (odd !== undefined) throw new Error(`${id} has no move ${odd}`);
   const pattern: PatternDef = {
-    actions: all.map((m) => hardened(m, hits[m.id])) as unknown as PatternDef["actions"],
+    actions: [...b.moves, ...(b.put ?? []), ...lungeOf(id, b)] as unknown as PatternDef["actions"],
     opener: (order.opener ?? []).map((m) => actionId(m)) as unknown as PatternDef["opener"],
     then: { kind: "cycle", order: order.cycle.map((m) => actionId(m)) as unknown as Extract<PatternDef["then"], { kind: "cycle" }>["order"] },
     swaps: [],
   };
-  const there = onHard(b), says = traitsHere(there).map((t) => t.says), traits = traitsHere(b).map((t, i) => (says[i] === t.says ? t : { ...t, hardSays: says[i]! }));
-  const data: BeastData = { rules: b.rules ?? [], grows: b.grows ?? {}, blind: b.blind ?? [], ...(b.hard === undefined ? {} : { hard: { rules: there.rules!, grows: there.grows! } }) };
+  const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
+  const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
     id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? (b.role === undefined ? Math.round(b.hp * REGULAR) : b.hp), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
