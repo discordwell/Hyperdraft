@@ -22,11 +22,11 @@ export type Turn = "full" | "middle" | "dry";
 export const TURNS: readonly Turn[] = ["full", "middle", "dry"];
 export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn", middle: "the middle turn", dry: "the dry turn" };
 
-/** What the rule keeps of one foe for a turn: the health and the blows you took it, the cards it was fed, the moves it has made, and whether its own rule holds its move back. */
-export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly moved?: number; readonly held?: true };
+/** What the rule keeps of one foe for a turn: the health it lost and the blows that did it, whether one of them was yours, the cards it was fed, the moves it has made, and whether its own rule holds its move back. */
+export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
-/** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
+/** A thing in his basket: tokens the clock kept back, a card of yours, the 1 token for a developer who got no present. */
 export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
 /**
  * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
@@ -70,21 +70,28 @@ export type Fight = {
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
   /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
   readonly last?: Last; readonly also?: Also;
+  /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
+  readonly bars?: { readonly of: number; readonly then: readonly Last["way"][]; /** What he put down last, and in which turn. */ readonly put?: { readonly way: Last["way"]; readonly turn: number } };
   readonly back?: readonly string[]; readonly called?: number;
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
  * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
+ * `fills`: an act is over and its last desk is not: what is in the sack is still this act's, and the next one's comes as the desk is done.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true;
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
+  /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
+  readonly halves?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
 export const set = (es: EncSim, s: Partial<Fight>): void => void (es.enc.mech = { ...es.enc.mech, limit: { ...now(es), ...s } });
 export const nightOf = (run: RunState): Night | null => (run.mech?.["limit"] as Night | undefined) ?? null;
+/** The sack as he comes on to the map: at the last desk of an act the map that lies open is the next act's. */
+export const sackOnMap = (r: Pick<Night, "sack" | "fills">): number => (r.fills === true ? SACK : r.sack);
 
 const named = (left: number, fresh: boolean): Turn => (fresh ? "full" : left === 1 ? "dry" : "middle");
 /** Which of the three this turn is. */

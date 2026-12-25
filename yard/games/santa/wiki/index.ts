@@ -15,36 +15,53 @@
 // - `people`, `examples`, `own`: the story's people, executable examples, and the game's own lines on its pages.
 // - `credits`: what the game takes from elsewhere, read from its client's list (../client/credits.ts), on a page of its own.
 
+import type { MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
+import { WORD } from "../client/word-signs.ts";
 import { game } from "../content/index.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
+import { LOOK } from "./look.ts";
+import { files, listed, pictures } from "./pictures.ts";
 import { readings } from "./readings.ts";
 
 const { economy: eco, tuning } = game.content;
 const front = REINDEER.map((id) => game.content.relics[id]!.name);
 
+/** A foe's own deeds by the signs the fight has for them (client/glyphs.tsx `wordGlyph`). */
+const mechChips: MechChips = (op) => [{ glyph: WORD[op.ev] ?? (op.ev.startsWith("warms") ? "warms" : op.ev), n: typeof op.n === "number" ? (op.n > 0 ? String(op.n) : "") : op.n.base > 0 ? `${op.n.base}+` : "X", family: "harm" }];
+
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
   differ: {
-    lede: "Santa Claude is a roguelike deckbuilder. You go from roof to roof with a sack of account resets for developers who have run into their limit, and you have a limit of your own.",
+    lede: "Santa Claude is a roguelike deckbuilder. You go from roof to roof with a sack of account resets for developers who have run out of tokens, and you have tokens of your own.",
     standard: [
       `You draw ${tuning.draw} cards a turn. When you end your turn, your hand goes to your discard pile.`,
-      "Foes show what they will do before they act. Block takes a hit before you do.",
-      "A won fight pays cookies and a card. Hard fights and bosses pay an artifact as well.",
-      `Your health is what is left of the night, ${eco.maxHp} minutes. With none left the run is over.`,
+      "Foes show what they will do before they act. Block stops that much damage from hits.",
+      "When you win a fight, you get cookies and a card. Hard fights and bosses give you an artifact too.",
+      `You start with ${eco.maxHp} health. At 0 the run is over.`,
     ],
     different: [
-      { title: "The limit does not come back each turn", text: `Every card uses some of your limit of ${LIMIT}, and the limit is whole again only every ${WINDOW} turns: a full turn, a middle one, a dry one. What everybody does until then is shown.`, rules: ["limit.clock"] },
-      { title: "A present is a reset", text: `Open one out of your sack and your limit is whole at once, with a new hand of ${HAND}. You have ${SACK} as an act begins, and none can be bought or found.`, rules: ["limit.present", "limit.sack"] },
-      { title: "The developers are waiting for the same presents", text: "At the end of every won fight somebody is asleep at a desk. Leave them one and you get what they are good at, for the rest of the night. In the last fight they give it back.", rules: ["limit.desk"] },
-      { title: "Somebody goes in front", text: `Before the first house you choose who pulls the sleigh: ${front.slice(0, -1).join(", ")} or ${front.at(-1)}. Each changes how your limit is used.`, rules: [] },
+      { title: "Your tokens do not come back each turn", text: `You pay for cards with ${LIMIT} tokens, and you have ${LIMIT} again only every ${WINDOW} turns: a full turn, a middle turn, a dry turn. You see what every foe does until then.`, rules: ["limit.clock"] },
+      { title: "A present is a reset", text: `Open one from your sack: your tokens go back to ${LIMIT} at once, and you discard your hand and draw ${HAND} new cards. You have ${SACK} when an act begins, and you cannot buy or find any.`, rules: ["limit.present", "limit.sack"] },
+      { title: "The developers are waiting for the same presents", text: "After every fight you win, somebody is asleep at a desk. Give them a present, and you get what they are good at, for the rest of the run. In the last fight they give it back.", rules: ["limit.desk"] },
+      { title: "Somebody goes in front", text: `Before the first house you choose who pulls the sleigh: ${front.slice(0, -1).join(", ")} or ${front.at(-1)}. Each changes how your tokens work.`, rules: [] },
     ],
   },
   terms: [],
-  sectionTitles: { limit: "The limit" },
+  sectionTitles: { limit: "Tokens" },
   own: { readings },
+  // The painted pictures (pictures.ts), and for what has none, and for every sign, what the client draws.
+  drawn: "client",
+  pictures,
+  files,
+  listed,
+  look: LOOK,
+  partGlyphs: { block: "guard", arrives: "arrive", hesitate: "waits" },
+  mechChips,
+  // The words beside a foe's signs stay as they were before the signs were drawn (2026-12-25).
+  glyphs: { hit: { title: "hit" }, guard: { title: "block" }, arrive: { title: "arrives" } },
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
 };

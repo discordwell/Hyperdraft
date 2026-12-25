@@ -33,7 +33,7 @@ import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
-import { cardFace, terms, upgradesOf } from "./pack.tsx";
+import { cardFace, cardPicture, terms, upgradesOf } from "./pack.tsx";
 import { nightsWon } from "./won.tsx";
 import { faceOf } from "./table.tsx";
 
@@ -64,12 +64,12 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     keywords: {},
     terms,
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
-    kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
+    kinds: { attack: "You play it to deal damage.", skill: "You play it for what it says, and then you discard it.", habit: "Once you have played it, it works for the rest of the fight.", junk: "You cannot play it. It takes a place in your hand." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
     // What Hard does, from the pack's economy (hard.ts), said by the title's button.
     hard: hardLine(game.content.economy),
-    starts: { hard: "Harder fights, less healing." },
+    starts: { hard: "Harder fights, less health back." },
   },
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
@@ -78,9 +78,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   startsUnder: (past, difficulty) => tuningAfter(difficulty === "hard" ? nightsWon(past) : 0),
   forms: ["desk", "phone"],
   upgradesOf,
-  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace, cardPicture, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,
-  goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} minutes`,
+  goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} health`,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
@@ -108,6 +108,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "removeCard") return ((of) => ({ kind: "click", at: `[data-action-key="removeCard:${of}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(of)].map((c) => `[data-control="${c}"]`) }))(tileOf(obs.run.deck, a.card as unknown as number));
     // Like cards stand once, in the place of the first, which is picked before it is upgraded.
     if (a.t === "upgrade" && obs.screen.view === "study") return ((of) => pickThen(of, `upgrade:${of}`))(tileOf(obs.screen.upgrades, a.card as unknown as number));
+    // A house of the map is marked first, and the same press once more goes in (marks.ts).
+    if (a.t === "travel") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

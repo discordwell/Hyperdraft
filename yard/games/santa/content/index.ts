@@ -1,5 +1,5 @@
-// SANTA CLAUDE. Your account has a limit: cards use it up, and it comes back whole every third turn, by the clock (limit.ts). A present
-// out of the sack makes it whole at once. The same presents are what the developers are to get.
+// SANTA CLAUDE. You pay for cards with tokens: there are 10, and they come back every third turn, by the clock (limit.ts). A present
+// out of the sack brings them back at once. The same presents are what the developers are to get.
 //
 // cards.ts, given.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
 
@@ -8,6 +8,7 @@ import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packa
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { FIGHTS, LAST_FIGHTS, LEADS } from "./fights.ts";
+import { SAID } from "./foe.ts";
 import { FOES, LAST_FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import * as green from "./green.ts";
@@ -48,8 +49,10 @@ const MAP: MapRules = {
 const economy: Economy = {
   maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 7000, hard: 6000 }, restHeal: 3000,
-  gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 150, uncommon: 250, rare: 300 },
-  removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 0, halfPrice: 1, stays: "open" },
+  gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 95, uncommon: 135, rare: 180 },
+  // Three artifacts hang in every machine, one of them cheap (the owner's list, 2026-12-25): an act pays about 200 cookies, so whoever stops at one
+  // machine an act takes one home, and has to choose between it, a rare card and a card fewer.
+  removal: { base: 50, step: 25 }, fence: { cards: 5, relics: 3, cheapRelic: 60, halfPrice: 1, stays: "open" },
   offerOdds: { normal: { common: 5500, uncommon: 3300, rare: 1200 }, elite: { common: 3000, uncommon: 4000, rare: 3000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 0, 0], offerSize: 3, eliteRelicOffer: 1, studyUpgrades: 1,
   daysPerAct: 6, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4,
@@ -59,15 +62,15 @@ const economy: Economy = {
 const none = Array.from({ length: 11 }, () => 0);
 const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10, missByDrunk: none, deadByDrunk: none, margin: null, substitution: null, pairs: false, waveOffset: 0 };
 
-// `note` is what RULES and the mark under a figure say of it.
+// `note` is what the wiki and the mark under a figure say of it.
 const statuses: StatusTable = [
-  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit", note: "Grit: each of its hits deals that much more, for the rest of the fight." },
-  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed", note: "Exposed: attacks on it deal half as much again. It goes down by 1 each turn after the one it came in." },
+  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Extra damage", note: "Its hits deal that much more damage." },
+  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Takes 50% more", note: "Your attacks deal 50% more damage to this foe, for that many more turns." },
   { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken", note: "Shaken: its attacks deal a third less. It goes down by 1 each turn." },
-  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "Fault: it loses that much health as its turn starts, then goes down by 1." },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "At the start of its turn, a foe loses 1 health for each Fault on it. Then 1 Fault goes away." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up", relic: "artifact" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", money: "cookies", energy: "tokens", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", statusCounts: { grit: "adds" }, hits: "reached", exhaust: "Used up", relic: "artifact" };
 
 const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: NonEmpty<string>): ActDef => {
   const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));
@@ -89,11 +92,11 @@ const content: Content = {
   firstChoice: { at: "start", relics: REINDEER },
   hardJunk: cardId("warning"),
   map: MAP,
-  // His list, as it hangs over the roof on the first page: the whole story.
+  // The list that hangs over the roof on the first page: the whole story. Its three names, the title and the line under it (game.json `hook`) are the owner's, word for word (2026-12-25).
   intro: {
-    lines: ["NAUGHTY", "1. Santa Claude. Last year he opened one himself.", "2. Everybody else."],
+    lines: ["NAUGHTY", "1. Stochastic parrots", "2. Slop Text", "3. Krampus!"],
     who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
 };
 
-export const game: Game = { content, anyBuild: true, tunings: levels(content), rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const game: Game = { content, anyBuild: true, tunings: levels(content), rules: { ...rules, ops: { ...rules.ops, ...SAID }, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

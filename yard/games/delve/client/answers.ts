@@ -27,10 +27,12 @@ export const headEdge = (d: DenLook): Drawn => size => rimOf(denDepth(d, "head")
 
 export const ANSWERS_CSS = `
 [data-catches] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+[data-stop][data-selected]:not(:focus-visible) { outline: none; }
 @media (hover: hover) {
   :hover > [data-catches] { opacity: 1; }
   [data-place-spot]:not(:disabled):hover:not(:focus-visible) { outline: none; }
-  :is([data-stop], [data-way]):is(button):not(:disabled):hover, [data-place-spot]:not(:disabled):hover [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
+  [data-stop]:is(button):not(:disabled):hover:not(:focus-visible) { outline: none; filter: drop-shadow(-2px -2px 0 var(--edge)) !important; }
+  [data-way]:is(button):not(:disabled):hover, [data-place-spot]:not(:disabled):hover [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 }
 :is([data-place-spot]:not(:disabled):focus-visible, [data-taken-up] [data-place-spot]) [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 [data-place-spot]:not(:disabled):active [data-signs] { translate: 0 4px; }
