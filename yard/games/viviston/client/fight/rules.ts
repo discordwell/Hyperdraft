@@ -20,6 +20,7 @@ import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, moveOf, open, outFor, stowedIn, thingOf } from "./seam.ts";
+import { inFile } from "./kinds.ts";
 import { nextTurn } from "./laid.ts";
 import { lateAs, lateSlot } from "./late.ts";
 
@@ -54,6 +55,8 @@ const PARTS_OF: Readonly<Record<string, (foe: Foe) => readonly Sign[]>> = {
   cable: () => [{ icon: "hauls", n: KINDS["cable"]?.n["haul"] as number, says: line("cable") }],
   station: (foe) => (foe.acts.some((a) => a.t === "load") ? [{ icon: "block", dots: 1, says: "Opens next turn and strikes, unless a hand holds it shut." }] : []),
 };
+/** In the turn one of the row breaks nothing hurts the others on Hard: the sign of a limit, with 0, until the turn ends (asked for so, 2026-12-25). */
+const spared = (f: Fight, foe: Foe): readonly Sign[] => (inFile(foe) && foe.memo?.["gone"] === f.turn ? [{ icon: "limits", n: 0, says: "Can't be hurt this turn: one of the row broke." }] : []);
 /** What stands at an icon where the act itself has no number for it, or its own words leave out what then happens. The number is what comes of it as things lie. */
 const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => Partial<Sign>>> = {
   snip: () => ({ says: "Cuts the strongest hand that's holding: it lets go, and is no use next turn." }),
@@ -350,7 +353,7 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe) ?? [])], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe) ?? []), ...spared(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
