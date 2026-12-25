@@ -17,7 +17,6 @@ type Folded = { readonly encounter: { readonly statuses: unknown; readonly enemi
 type Fold = (view: never, event: never) => unknown;
 
 const { engine: template } = await import("../../../harness/scaffold/client/engine.tsx");
-const { engine: bench } = await import("./bench/engine.tsx");
 
 const START = { e: "encounterStarted", case: "scaffold_first", beats: [], meter: null, augie: "start", opening: null } as never;
 const ARRIVED = { e: "arrived", enemy: 3, def: "scaffold_dummy", hp: 10, cast: null, from: null } as never;

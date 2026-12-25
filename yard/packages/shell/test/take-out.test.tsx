@@ -28,17 +28,14 @@ const drawn = (box: DesignBox, more: Partial<ComponentProps<typeof TakeOut>> = {
   render(testStore().store, createElement(BoxContext.Provider, { value: box }, createElement(TakeOut, { cards: CARDS, words: WORDS, price: "50", zone: "remove", top: 0, onBack: () => {}, ...more })));
 
 describe("the deck a card is taken out of", () => {
-  for (const [form, box] of [["desk", at(1440, 900)], ["phone", at(750, 340)]] as const)
-    it(`opens with nothing one press from gone, and a way back (${form})`, () => {
+  it("opens with nothing one press from gone, and a way back, on a desk and on a phone", () => {
+    for (const box of [at(1440, 900), at(750, 340)]) {
       const m = drawn(box);
       expect(tagsWith(m, { "data-control": TAKE_OUT.pick(1), [TAP_WHOLE]: "" }), "a tap anywhere on a card picks it").toHaveLength(1);
       expect(m, "no key of a removal is on the page before a card is picked").not.toContain("data-action-key");
       expect(tagsWith(m, { "data-control": WAY_BACK })).toHaveLength(1);
-    });
-
-  // Regression (every game's removal, photographed at 1728x934, 2026-12-22): until a card was picked the column beside the
-  // deck held Back alone, so a third of the page was bare and the price stood nowhere on it.
-  for (const [form, box] of [["desk", at(1440, 900)], ["phone", at(750, 340)]] as const)
+    }
+  });
 
   it("a card that stays in can be read and not picked, and says why", () => {
     const m = drawn(at(1440, 900));

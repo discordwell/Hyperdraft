@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { PressAhead } from "../src/app/ahead.ts";
 
-const WAITS = () => true, OPEN = () => false;
+const WAITS = () => true;
 const at = (clientX: number, clientY = 0) => ({ pointerId: 1, clientX, clientY });
 
 /** A page on which AGAIN will stand from 100 to 200, once `comes` is called. */
