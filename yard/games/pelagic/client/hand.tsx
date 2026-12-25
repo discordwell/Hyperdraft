@@ -15,6 +15,7 @@ import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
+import { moreOf } from "../content/more.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import { NO_HUSH } from "../mechanics/fall/observe.ts";
 import type { Colour } from "../mechanics/types.ts";
@@ -39,7 +40,7 @@ import { lesson } from "./ends.ts";
 import { armsOut, colourAt, eitherWay, giveInk, inkOf, inkSoFar, keyNow, namesOf, offers, playsOf, seatAt, takesPlace, withSeats } from "./play.ts";
 import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
-import { DROP, mechOf } from "./shape.tsx";
+import { DROP, THING, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead, doesAgain } from "./turn.tsx";
@@ -158,7 +159,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const often = times < 2 ? null : <Often n={times} works={keysOf(view!, (key) => listed.has(key), held?.now.uid === h.uid ? held.key : null).some((key) => doesAgain(t!, key))} />;
     const face = faceInHand(h, h.uid, then ?? view);
     // One that finds nothing to cross out says so before it is played.
-    const rule = [meant(o.terms, face.text), view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
+    const rule = [meant(o.terms, face.text), moreOf(THING.card(face.card)), view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
     const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);

@@ -330,7 +330,7 @@ export const entries: OwnEntries = {
   wordGroups: [
     { id: "side", name: "Your animals", words: ["follower", "power-and-toughness", "strike", "guard", "eat", "wait", "act", "floor", "new", "tapped", "join", "sink", "leave", "grows", "size", "creature"] },
     { id: "mana", name: "Mana and cards", words: ["source", "mana", "glow", "drift", "heat", "ink", "trick", "held", "mana-stones", "the-draw", "look", "hand-limit", "spent-pile", "practised"] },
-    { id: "card", name: "On a card", words: ["the-fall", "drop", "gulp", "vent", "shoal", "rise", "young", "guest", "quick", "through", "fry", "pup", "ghost", "copy"] },
+    { id: "card", name: "On a card", words: ["the-fall", "drop", "gulp", "gulps", "vent", "shoal", "rise", "young", "guest", "quick", "through", "fry", "pup", "ghost", "copy"] },
     { id: "hunt", name: "The hunter's side", words: ["hunter", "kin", "foe", "stages", "strike-intent", "eat-intent", "wait-intent", "grow", "block", "beckon", "gape", "tail", "swallow", "threads", "shell"] },
     { id: "wears", name: "On an animal or a foe", words: ["grown", "stung", "dazzled", "round"] },
     { id: "map", name: "On the way down", words: ["fight", "hard-fight", "rest", "treasure", "unknown", "the-cleaners", "catch", "keepsake", "deeds", "kit"] },
