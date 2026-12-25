@@ -3,7 +3,7 @@
 // opens it; it is quiet stone, for one block of a page is yellow; and where the browser has no room, its place is the file's.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -19,6 +19,9 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { script } from "./scripted.ts";
+
+// A picture is painted a while after it is asked for, which here is after the page has gone.
+vi.mock("../skin/stills.ts", async (real) => ({ ...(await real<typeof import("../skin/stills.ts")>()), askStill: () => {} }));
 
 const frames = script(null).frames, frame = (id: string): DelveState => frames.find((f) => f.id === id)!.save as DelveState;
 const hard = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, difficulty: "hard" } } }) as DelveState;
