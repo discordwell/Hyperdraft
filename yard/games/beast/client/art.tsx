@@ -97,6 +97,10 @@ const WHOLES = wholesIn(FINALS);
 export const paintingOf = (key: string): string | null => WHOLES[key] ?? null;
 export const deepOf = (key: string): string | null => FINALS[`deep.${key.replaceAll("/", ".")}`] ?? null;
 
+/** Each page's painting 48 points wide, in the code itself (cwebp -resize 48 0 -q 70 -sharp_yuv, from its file of the same name): what stands there, blurred, until the painting is whole. */
+const TINY: Readonly<Record<string, string>> = import.meta.glob("../../../../art-runs/yard-beast/final/gloss/tiny/*.webp", { eager: true, query: "?inline", import: "default" });
+export const tinyOf = (key: string): string | null => TINY[`../../../../art-runs/yard-beast/final/gloss/tiny/whole.${key.replaceAll("/", ".")}.webp`] ?? null;
+
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 

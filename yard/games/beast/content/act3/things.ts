@@ -219,11 +219,11 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_ch
 /**
  * The nerve of each limb that comes through, first to last (mechanics/types.ts `WholeGate.nerves`). 2026-12-24, as asked: each
  * is harder to put away than the one before it, the first a little under the 125 of the example and the fifth well over: 20
- * more each time on Regular, 35 on Hard. Counted on Hard with 47 decks that had just beaten the Doorman there: the
- * strongest player brings 19 of them through, 12 of those with less than half his health. That count is older than its field
- * of two, Beast Mode and the full health before it (2026-12-25).
+ * more each time on Regular. On Hard the first is over it since 2026-12-25, and each has 55 more than the last. Counted there
+ * with 47 decks that had just beaten the Doorman: the strongest player brings 43 through the first fight and 19 through both,
+ * and 3, 11 and 10 fall as the third, fourth and fifth limb comes; on Regular 45 and 30 (one draw a deck, about 3 either way).
  */
-export const LIMB_NERVES = { regular: [110, 130, 150, 170, 190], hard: [110, 145, 180, 215, 250] } as const;
+export const LIMB_NERVES = { regular: [110, 130, 150, 170, 190], hard: [165, 220, 275, 330, 385] } as const;
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {

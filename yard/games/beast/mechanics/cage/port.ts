@@ -49,7 +49,7 @@ const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es
 const foeNow = (es: EncSim, uid: number): FoeState | undefined => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid];
 const watchedNow = (es: EncSim, uid: number): boolean => foeNow(es, uid)?.lostBy === "watched";
 
-function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
+export function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number" || op.amount <= best.hit) continue;

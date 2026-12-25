@@ -22,6 +22,9 @@ const READS = { least: 300, letter: 24 } as const;
 /** A letter said aloud, ms. */
 const SAYS = 24;
 export const readsIn = (text: string): number => READS.least + READS.letter * text.length;
+/** How long a line of what the two of them say as she comes in stands before the next, over their heads in the room (2026-12-25, as asked: each long enough to be read); a press takes the next. */
+const TALK = { least: 850, letter: 48 } as const;
+const standsFor = (l: ScriptLine): number => (RUTH_COMES.includes(l) ? TALK.least + TALK.letter * l.text.length : readsIn(l.text));
 
 /** The window comes up out of the lid, and goes back in; the verb stands alone this long; a letter of hers and one of the machine's; ENTER; hers stand on. */
 export const TERMINAL = { opens: 260, shuts: 200, verb: 380, hers: 42, its: 19, enter: 190, sent: 520 } as const;
@@ -63,7 +66,7 @@ export function linesAt(turn: number, seen: boolean): readonly ScriptLine[] {
 
 /** Lines one after another. `still`: all at once, for as long as they all take to read (motion off, and Instant). */
 export function timed(lines: readonly ScriptLine[], still = false): readonly Timed[] {
-  const all = lines.reduce((a, l) => a + readsIn(l.text), 0);
+  const all = lines.reduce((a, l) => a + standsFor(l), 0);
   if (still) return lines.map((line) => ({ line, place: placeOf(line), hand: null, at: 0, from: 0, whole: 0, upto: Math.max(all, STANDS) }));
   const out: Omit<Timed, "upto">[] = [];
   let t = 0;
@@ -72,7 +75,7 @@ export function timed(lines: readonly ScriptLine[], still = false): readonly Tim
     if (place !== "machine") {
       const at = before === undefined ? 0 : t + (before.place === place ? BREATHS.adds : BREATHS.answer);
       out.push({ line, place, hand: null, at, from: at, whole: at });
-      t = at + readsIn(line.text);
+      t = at + standsFor(line);
       return;
     }
     const typed = line.by === "terminal" || TYPED.includes(line);
@@ -91,7 +94,8 @@ export function timed(lines: readonly ScriptLine[], still = false): readonly Tim
     t = whole + (hand === "its" ? STANDS + TERMINAL.shuts : i === lines.length - 1 || placeOf(lines[i + 1]!) !== "machine" ? TERMINAL.sent : TERMINAL.enter);
   });
   // What was said stands until the talk is over: until the machine's window comes up, or the last of it is read.
-  return out.map((x, i) => ({ ...x, upto: (x.place === "machine" ? undefined : out.slice(i).find((y) => y.place === "machine")?.at) ?? t }));
+  // And the machine's window is back in it before anybody speaks again: a line of hers would stand behind it.
+  return out.map((x, i) => ({ ...x, upto: out.slice(i).find((y) => (y.place === "machine") !== (x.place === "machine"))?.at ?? t }));
 }
 
 /** How much of a line stands at `ms`: its letters, or null before it is said and once it is gone. */

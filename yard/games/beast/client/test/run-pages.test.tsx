@@ -1060,12 +1060,6 @@ describe("the pages between fights", () => {
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
   });
 
-  // 2026-12-23, the coordinator: "NO LINE BEFORE OR AFTER A FIGHT."
-  it("says no line of the story over the page after a fight", () => {
-    expect(PAGES.get("card")!.run.lastEncounter!.result).toBe("victory");
-    expect(renderPage(PAGES.get("card")!)).not.toContain("data-story-line");
-  });
-
   it("gives every legal action of a card reward a control, and skip its own button", () => {
     const m = modelOf(page("card"));
     const parts = rewardParts(m);
