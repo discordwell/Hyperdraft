@@ -450,6 +450,8 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^Your tricks spend (\d+) Grip\.$/.exec(x)) !== null) {
       // Those of her own, those done again among them (Stunt Double, Ghost Ride), each say so as they do it.
       if (!line(d, LINE_EV.fired).some((y) => /spend (\d+|all your|a) Grip/i.test(y.told ?? ""))) out("ride/cards-grip", `"${x}", and none of them does`);
+      const theirs = Number(/Their turn takes (\d+) Grip/.exec(e.words)?.[1] ?? 0);
+      if (Number(m[1]) + theirs > v.grip) out("ride/grip-twice", `"${x}" and their ${theirs}, and she had ${v.grip}`);
     } else if ((m = /^Tearing loose takes (\d+) Grip/.exec(x)) !== null) {
       if (!line(d, FOE_EV.torn).some((y) => y.n === 0)) out("ride/tearing", x);
     } else if (/^You tear loose\.$/.test(x)) {

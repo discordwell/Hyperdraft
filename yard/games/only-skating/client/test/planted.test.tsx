@@ -141,7 +141,7 @@ const PLANTED: Readonly<Record<string, Plant>> = {
   "and where the drag fells him": { at: "a2-first-scouts", plain: 2000, then: (es, line) => void ((line.grip = 1), (es.enc.player.block = 80)) },
   "landing with Grip left has its price though the way out is shut": { at: "a3-rewrite", plain: 260, then: grip(5), ends: "land:" },
   "a ride mends her": { at: "a1-first-boots", opts: { hp: 30 }, plays: ["salad_grind", "ghost_ride"] },
-  "her own trick spends Grip in their turn": { at: "a1-first-boots", plays: ["kick_out", "yank"], then: grip(3) },
+  "her own trick spends Grip in their turn, and a Bailiff takes the rest": { at: "a1-first-boots", owes: ["upTheSleeve"], plays: ["kick_out", "yank"], then: (es, line) => void ((line.grip = 2), es.enc.enemies.unshift(es.enc.enemies.pop()!)) },
   "a debt is paid as they hit her": { at: "a1-first-boots", owes: ["callus", "afterglow"], plays: ["kick_out", "hang_on", "kickflip", "kickflip", "kickflip", "kickflip"], foes: () => ({ ...hp(900), justIn: false }) },
   "Chicken costs Grip once, whatever goes round again": { at: "a1-first-boots", plays: ["chicken", "lap_of_honour"], then: grip(5) },
   "and holds nobody off late": { at: "a1-first-boots", plays: ["chicken"], then: (es, line) => (late(es), void (line.grip = 5)) },

@@ -3,31 +3,36 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { legalActions } from "../../../packages/core/src/index.ts";
 import { FIGHT_KEYS } from "../content/keys.ts";
 import { game } from "../content/index.ts";
-import { edit, lineIn } from "./helpers/fight.ts";
+import { edit, endTurn, lineIn } from "./helpers/fight.ts";
 import { spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const silent = (s: GameState): readonly number[] => viewOf(s).unreached.map((x) => x.foe);
 const uids = (s: GameState): number[] => standing(s).map((e) => e.uid);
 
 describe("who cannot be landed on", () => {
-  // Regression (2026-12-23, a player on Hard): behind the Oathless's sword there was no LAND and not a word of why.
-  it("says why in every fight, and says it before the first card as it does after", () => {
-    const why = new Map<string, string>();
+  // Regression (2026-12-23, a player on Hard): behind the Oathless's sword there was no LAND and not a word of why. He is in the last room.
+  it("says why in every room of every fight, and says it before the first card as it does after", () => {
+    const why = new Set<string>();
     for (const key of FIGHT_KEYS) {
-      const s = unhurt(spotFight(key)), one = tricksFor(s, [[5, "flip"]]);
-      const { lands, unreached } = viewOf(one);
-      const reached = new Set(lands.map((l) => l.foe));
-      expect(unreached.map((x) => x.foe), key).toEqual(uids(one).filter((uid) => !reached.has(uid)));
-      for (const x of unreached) {
-        expect(x.name, key).not.toBe("");
-        expect(x.says, `${key}: ${x.name}`).toMatch(/^[A-Z].*\.$/);
-        why.set(key, x.name);
+      let s = spotFight(key);
+      for (let turn = 1; turn <= 5 && s.screen.screen === "encounter"; turn++) {
+        // The last boss wants something first.
+        if (!legalActions(game, s).some((l) => l.action.t === "endTurn")) break;
+        s = edit(game, unhurt(s), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)));
+        const one = tricksFor(s, [[900, "flip"]]), { lands, thing, unreached } = viewOf(one), reached = new Set(lands.map((l) => l.foe)), at = `${key}, turn ${turn}`;
+        expect(unreached.map((x) => x.foe), at).toEqual(uids(one).filter((uid) => !reached.has(uid)));
+        for (const x of unreached) {
+          expect([x.name, x.says], at).toEqual([expect.stringMatching(/./), expect.stringMatching(/^[A-Z].*\.$/)]);
+          why.add(x.name);
+        }
+        expect(silent(s), `${at}, before a card`).toEqual(unreached.map((x) => x.foe));
+        s = endTurn(game, one, lands.length > 0 ? `land:${lands[0]!.foe}` : thing != null ? "thing" : "ride").state;
       }
-      expect(silent(s), `${key}, before a card`).toEqual(unreached.map((x) => x.foe));
     }
-    expect([...why.keys()], "some do have one who can't be reached").toEqual(expect.arrayContaining(["a3-blind", "a3-boss", "a2-pots", "a2-gap"]));
+    expect([...why]).toEqual(expect.arrayContaining(["Behind his sword", "Behind the pots", "Across the gap", "At the back"]));
   });
   // Regression (2026-12-24, two players): somebody had hold of her, and the page said that she could land on nobody but him, while the pot's LAND
   // stood there, worked, and got her loose.
