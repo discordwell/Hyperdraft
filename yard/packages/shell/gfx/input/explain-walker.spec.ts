@@ -23,7 +23,7 @@ const html = (fault: Fault | null) => `<!doctype html><body style="margin:0;font
       }, 50));
     };
     const word = document.querySelector("[data-term]");
-    word.addEventListener("pointerenter", () => { if (at(1) === null) { first(false); if (fault === "flickers") setTimeout(shut, 100); } });
+    word.addEventListener("pointerenter", () => { if (at(1) === null) { first(false); if (fault === "flickers") setTimeout(shut, 250); } });
     word.addEventListener("pointerleave", () => { if (at(1)?.dataset.pinned === "false") shut(); });
     document.addEventListener("contextmenu", (e) => { if (e.target === word) { e.preventDefault(); first(true); } });
     document.addEventListener("click", (e) => { if (e.target !== word) rev++; });
@@ -45,12 +45,14 @@ const html = (fault: Fault | null) => `<!doctype html><body style="margin:0;font
 test("a page that keeps the rules has nothing said of it, and a broken one is named by its rule", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 700 });
   const read = async (fault: Fault | null) => {
+    // A page of its own each time: a script set into the last one stands beside that one's.
+    await page.goto("about:blank");
     await page.setContent(html(fault));
     return [...(await hoverShows(page, { kinds: ["word"] })), ...(await rightClickHolds(page)), ...(await nestedToWiki(page))];
   };
   expect(faultLines(await read(null))).toEqual([]);
-  // Each of the three passed once, in the kit's own checks (2026-12-20, 21): words that went by themselves 100 ms after they
-  // opened, a level out of sight as the next opened, and a click outside that moved the run on.
+  // Each of the three passed once, in the kit's own checks (2026-12-20, 21): words that went by themselves as soon as they
+  // had opened, a level out of sight as the next opened, and a click outside that moved the run on.
   expect(faultLines(await read("flickers")).join()).toMatch(/rule 1: word "Bell": its explanation showed and closed by itself/);
   expect(faultLines(await read("hides")).join()).toMatch(/rule 3: word "Bell": level 1 went out of sight/);
   expect(faultLines(await read("acts")).join()).toMatch(/rule 5: .*did more than close/);

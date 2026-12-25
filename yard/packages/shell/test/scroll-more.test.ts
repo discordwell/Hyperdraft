@@ -129,6 +129,12 @@ describe("the strip under a list that scrolls", () => {
       expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: 300 - (strip ? STRIP : 0) + out }))), `${out} px out, as tall as its room`).toBe(true);
     }
   });
+
+  it("goes once all of it is in sight, though the strip itself still takes some of the room", () => {
+    let reads = 0;
+    const holds = () => (reads++ < 8 ? 360 : 290);
+    expect(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: holds() })).at(-1)).toBe(false);
+  });
 });
 
 describe("the strip under a list where a thing moves", () => {

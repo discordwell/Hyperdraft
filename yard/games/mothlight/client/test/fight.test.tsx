@@ -122,6 +122,29 @@ it.each(FORMS)("on a %s, in every room, a card held says what playing it does, a
   for (const words of ["N health", "No damage", "You will fall", "You win"]) expect([...told].join("; ")).toContain(words);
 });
 
+// KEEP 36 (2026-12-24): the Choir Gull showed 13 and hit for 22, the last card having been an attack.
+it.each(FORMS)("on a %s, a foe that answers your last card shows both of its blows", (on) => {
+  for (const room of ["1_deep", "2_mast", "2_beacon"]) {
+    const struck = play(fight(["firefly", "fold", "firefly", "fold", "fold"], { room }), "play:1:e1"), turned = play(struck, "play:2");
+    const [after, other] = [struck, turned].map((s) => signOver(onPage(s).html(on), `e${page(s).enemies[0]!.uid}`).split(/ ?data-chip-glyph="last-(?:other|attack)"(?: data-chip-[a-z]+="\d*")* ?/));
+    expect(after![0], room).not.toBe(other![0]);
+    expect(after, room).toEqual([...other!].reverse());
+  }
+});
+
+// KEEP 66 (2026-12-22): one read "When dusk, if spark is exactly 1".
+it("says of every Power in play what it goes on doing, in its card's own words", () => {
+  for (const c of Object.values(game.content.cards)) if (c.type === "habit") {
+    let s = withEnergy(fight([c.id.replace("moth_", ""), "fold", "fold", "fold", "fold"]), 9);
+    const { text: card } = page(s).hand[0]!;
+    s = play(s, "play:1");
+    while (page(s).pending) s = play(s, legal(s)[0]!);
+    const [, said = ""] = /aria-label="[^"]*, in play: ([^"]*)"/.exec(onPage(s).html("desk")) ?? [];
+    expect(said, c.name).not.toBe("");
+    expect(said.replace(/ \(\d+ now\)/, "").split(/(?<=\.) /).filter((line) => !card.includes(line)), c.name).toEqual([]);
+  }
+});
+
 // KEEP 14 (2026-12-24): "falls" was said of the Buoy King on the blow after which he stood there again.
 it.each(FORMS)("on a %s, the Buoy King is said to get up again where he does, by a card and by the turn's end", (on) => {
   const by = { card: [] as boolean[], end: [] as boolean[] };

@@ -46,6 +46,8 @@ it("has a picture and a page of the wiki for every card, relic, foe and stop", (
   for (const { id, name } of Object.values(cards)) if (/NaN|undefined/.test(decodeURIComponent(picture(`card/${id}`))) || ![`c:${id}`, `t:${name.toLowerCase()}`].includes(thingPage(`Play ${name}`) ?? "")) wants.push(name);
   for (const { id, name } of Object.values(relics)) if (!painted(`relic/${id}`) || thingPage(name) !== `r:${id}`) wants.push(name);
   for (const { id, name } of Object.values(enemies)) if (sheet(`enemy/${id}`) === null || !thingPage(name)?.startsWith("e:")) wants.push(name);
+  // The map names two of a kind, and that led to the page of dark water (2026-12-24).
+  if (thingPage("Ambush: 2 Dewbells") !== thingPage("Dewbell")) wants.push("Ambush: 2 Dewbells");
   for (const kind of Object.keys(map!.kinds)) if (stopPage(kind) === null || (kind !== "fight" && thingOf(kind) === thingOf("fight"))) wants.push(kind);
   expect(wants).toEqual([]);
 });

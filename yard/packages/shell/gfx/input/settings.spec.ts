@@ -13,8 +13,8 @@ type Win = { readonly __yard: { ready(): Promise<void>; audio(): { readonly log:
 type Slide = (page: Page, box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, from: number, to: number) => Promise<void>;
 
 const settings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("yard.") && k.endsWith(".settings"))!)!) as { music: number; effects: number });
-/** The game's own effects heard since the last look, at no step of a run: its blow. The hand's own touches are the interface's. */
-const blows = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.audio()!.log.filter((l) => l.bus === "effects" && l.outcome === "played").length);
+/** The game's own effects a touch made since the last look (a look empties the log): its blow. The hand's other touches are the interface's, and what a title plays by itself is the page's. */
+const blows = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.audio()!.log.filter((l) => l.from === "touch" && l.bus === "effects" && l.outcome === "played").length);
 
 const at = (box: Parameters<Slide>[1], n: number) => [box.x + 8 + (box.width - 16) * n, box.y + box.height / 2] as const;
 const WAYS: Readonly<Record<string, Slide>> = {
@@ -45,10 +45,10 @@ for (const [by, slide] of Object.entries(WAYS))
       const blocks = Number(await slider.getAttribute("step")) === 10;
       await slide(page, box, 1, 0.4);
       await expect.poll(async () => (await settings(page))[id]).toBeCloseTo(0.4, 1);
-      const heard = expect.poll(() => blows(page), { timeout: 20_000 });
-      await (blocks ? heard.toBeGreaterThanOrEqual(1) : heard.toBe(1));
+      let heard = 0;
+      await expect.poll(async () => (heard += await blows(page)), { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
       await page.waitForTimeout(400);
-      if (!blocks) expect(await blows(page), "once").toBe(0);
+      if (!blocks) expect(heard + (await blows(page)), "once").toBe(1);
     }
   });
 
