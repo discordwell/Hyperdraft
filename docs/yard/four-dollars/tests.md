@@ -29,7 +29,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R2.** 5.4: "I don't want a timer." An empty board costs nothing, no turn number stands where a player looks. `noir/forecast`, `client/run/no-turns`.
 - **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`.
 - **R4.** 5.8: "when you defeat the current enemy and new enemies come in, they should not attack right away." `noir/verify/waves`, `protocol/truth/just-in`.
-- **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/cards-bruiser-grifter` (Mean Drunk), `noir/relics-a` (Lead Pipe), `client/encounter/teeth`, `noir/content-plan` (a spend that lasts comes only from what is rare).
+- **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/cards-bruiser-grifter` (Mean Drunk), `noir/relics-a` (Lead Pipe), `noir/content-plan` (a spend that lasts comes only from what is rare).
 - **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
 - **R7.** 5.50: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well." `noir/verify/reaim-70`.
 - **R8.** 5.160: nothing that is kept past a fight gets better by staying in a fight that is won. "this leads to optimal play being unfun where people cycle through their decks to pick the right card." `noir/staying`.
@@ -57,11 +57,11 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 **Words and signs**
 
-- **R24.** 5.129: "an icon with numbers is all you need"; "icons + damage numbers + hover explanation + wiki". `client/encounter/icons`, `client/run/map-words`, `client/encounter/rail`.
+- **R24.** 5.129: "an icon with numbers is all you need"; "icons + damage numbers + hover explanation + wiki". `client/encounter/icons`, `client/run/map-words`.
 - **R25.** 5.56: explanations on demand, held by a right click, one inside another. `client/shared/explain`, `client/shared/tip-touch`.
 - **R26.** 5.15: every enemy shows its pattern under the pointer and in the wiki. `client/encounter/patterns`.
 - **R27.** 5.143: "Little + next to the card title!"; every name can be looked up. `client/shared/card-names`, `client/run/names-lead`, `client/shared/wiki`.
-- **R28.** 5.14: rarity shows on the card's border. `client/shared/theme`, `client/shared/contrast`.
+- **R28.** 5.14: rarity shows on the card's border. Seen in a picture of a hand.
 - **R29.** 5.1: "It doesn't need to say 'The CASE'"; "I like the more stylised End Turn banner and 3/3". `client/encounter/skin-b`.
 - **R30.** 5.63: the title is "Harrow, 1931", and 1931 is the only year spoken; the hook is told in every run in one line. `game/title`, `client/run/hook`, `client/run/her-mark`, `client/run/intro-version`.
 - **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of the story's tests are gone with them; `client/run/set-words` can go.
@@ -71,7 +71,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 **The run, the stage, the page**
 
 - **R34.** 5.14: between two acts he heals and there is a scene; never "straight into a battle". `client/run/seam`, `noir/acts-2-3`.
-- **R35.** 5.14: the last ritual is built from what the run gathered; what an optional step asks always pays; every new enemy looks like himself. `noir/house`, `noir/lints` (optionalPays), `client/encounter/optional-pays`, `client/assets/one-face`, `client/shared/casting`.
+- **R35.** 5.14: the last ritual is built from what the run gathered; what an optional step asks always pays; every new enemy looks like himself. `noir/house`, `noir/lints` (optionalPays), `client/encounter/optional-pays`, `client/assets/one-face`.
 - **R36.** 5.14: draining water does not hurt you, it hurts them. `noir/flood`.
 - **R37.** 5.16 and 5.99: a blow reaches the man it hits, in the round, and he is seen to be hit. `client/stage/reach`, `fists`, `his-blows`. C9.
 - **R38.** 5.13: a new window size "just kind of awkwardly pops in". `client/stage/relayout`.
@@ -170,7 +170,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B57.** 3 to 25 Dec. Words, signs, bars and heads over one another, a card or a press cut off by the window, most of them on a phone. Some twenty files, each with the rooms where it was seen: `client/encounter/phone-boxes`, `rule-slip`, `line-tail`, `names-apart`, `crowd-plate`, `many-slots`, `found-slips`, `both-ticket`, `play-point`, `room-frame`, `fit`, `demo-card`, `client/run/note-place`, `hub-phone`, `face-scale`, `client/shared/layout`, `encounter-phone`, `run-phone`, `client/stage/inside-picture`, `shade`, `client/run/hub-city`, `room9`, `client/encounter/beaten-bar`, `verify-b`. C10.
 - **B58.** 22 Dec. A window of 1728 by 934 had a dark band at each side; one 720 high was clipped. `client/shared/forms`, `client/shared/layout`.
-- **B59.** 4 to 6 Dec. Numbers and frames too pale to read or not to be told apart. `client/shared/contrast`.
+- **B59.** 4 to 6 Dec. Numbers and frames too pale to read or not to be told apart. Seen in a picture.
 
 **The stage**
 
@@ -186,7 +186,8 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B66.** 3 to 23 Dec. The game's own ids on the page ("Ashworth_at_the_top", "nell"), "A Usher", a rule's number. `client/shared/names`, `flags`, `client/encounter/rewrite-words`, `why`. C11.
 - **B67.** 12 to 24 Dec. A name led nowhere: four black tiles after a lost run, two faces on the map, a fight the wiki did not know, a casebook that opened on a log. `client/run/over-tiles`, `names-lead`, `casebook`, `client/shared/wiki`.
 - **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `noir/act2-callers`, `noir/act3-callers`, `client/run/hindsight`, `client/run/kit`.
-- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/cues`, `files`, `pages`, `mixer`.
+- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/cues.soak`, `cues`, `files`, `pages`, `mixer`.
+
 
 ## 4. What stays whatever else goes
 

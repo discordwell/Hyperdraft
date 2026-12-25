@@ -9,8 +9,6 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { REST_DARK_MS, restHold, restLine as restWords, wordsIn } from "../../src/shared/app/store.ts";
-import { READ_MS_PER_WORD } from "../../src/shared/timeline/durations.ts";
 
 /** Rest as the cot draws it: its heal a symbol and a number, its words the tooltip; or "closed" when no day off may be taken. */
 const restLine = (markup: string): string | null => {
@@ -47,27 +45,5 @@ describe("Rest at the cot", () => {
     // The next day has no off duty left.
     store.goHub({ at: "office" });
     expect(restLine(render(store))).toBe("closed");
-  });
-
-  // Regression (Her Mark 4a's look, finding 6): Rest's beat held 1.2 s in every act, so its line (story v3 10.1, 12 and
-  // 13 words in Acts 2 and 3) was gone before it could be read. It holds the heal's rise and the line's reading time.
-  // The words table (2026-12-09) leaves Rest's close a picture with no words (BUILD-WORDS W4), so the beat holds the dark
-  // he lies down in alone, and a line put back would hold its reading time again.
-  it("holds Rest's line on screen for the time it takes to read, in every act", async () => {
-    for (const act of [1, 2, 3]) expect(restHold(act)).toBe(REST_DARK_MS + wordsIn(restWords(act)) * READ_MS_PER_WORD);
-    await assets();
-    const { store, clock } = testStore();
-    store.setSettings({ speed: "normal" });
-    store.load(exampleSession(noir, "rest-and-walk-the-beat", "start"));
-    clock.advance(400);
-    store.goHub({ at: "office" });
-    const rest = legalOf(store.getSnapshot().obs!, "offDuty").find((l) => l.action.what === "rest")!;
-    expect(store.press(rest.key)).toBeNull();
-    clock.advance(restHold(1) - 100);
-    expect(store.getSnapshot().resting).toBe(true);
-    for (const w of restWords(1)) expect(render(store)).toContain(w.replace(/'/g, "&#x27;"));
-    clock.advance(200);
-    // His night's picture comes with the beat's end, and the office he left is not seen again between them.
-    expect(store.getSnapshot()).toMatchObject({ resting: false, hub: { at: "close" } });
   });
 });

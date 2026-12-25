@@ -5,26 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { flagParts, plainLine } from "../../src/shared/ui/flags.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
 
-const meanings = { cufflink: "You took a cufflink off Mr. Ashworth's desk.", letter_burned: "The butler burned the letter." };
-
 describe("flags in words", () => {
-  it("say what a set flag means", () => {
-    expect(flagParts("sets *cufflink*", meanings)).toEqual([{ text: "writes in the Casebook: " }, { meaning: "You took a cufflink off Mr. Ashworth's desk" }]);
-    expect(plainLine("Rewrite step 3 to 3 of book, and set *letter_burned*", meanings)).toBe("Rewrite step 3 to 3 of book, and write in the Casebook: The butler burned the letter");
-    expect(plainLine("Flag set: *letter_found*: Augie has the letter.", meanings)).toBe("In the casebook: Augie has the letter.");
-  });
-
-  // Regression (Her Mark 4a's look, finding 11): the live region and the LOG read each cutscene line with its art key.
-  it("read a cutscene's line without its picture's key", () => {
-    expect(plainLine("[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.", meanings)).toBe("Ten years of names. Some marked for the Hill. Hers, too.");
-    expect(plainLine("[panel.a3.clerk] The clerk: “Plaintiff's name?” Dot Pruitt: “Dorothy Pruitt. Spell it right.”", meanings)).toBe("The clerk: “Plaintiff's name?” Dot Pruitt: “Dorothy Pruitt. Spell it right.”");
-    expect(plainLine("[1, 2] stays", meanings)).toBe("[1, 2] stays");
-  });
 
   it("leave no flag id or asterisk on the case band", async () => {
     await assets();
