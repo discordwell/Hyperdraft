@@ -349,7 +349,7 @@ export const fishSlice = part({
   // These words: asked for so, 2026-12-24.
   own: { name: "Full Strip", grip: 7, n: { every: 1 }, text: "It cuts the wreck of every other ship, too." },
   metal: {
-    name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
+    name: "Loose Plate", grip: 7, /* without its second sentence, which the board shows and "drifts" says: asked for so, 2026-12-25 */ text: "The hull it squeezes off a ship drifts as a missile of that size.",
     on: { work: (c, a, _n, id, g) => { const f = c.foe(id); const off = f ? Math.min(c.squeezeOn(a, f, g), f.hull) : 0; if (off > 0) c.shell(off); return undefined; } },
   },
 });

@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../content/foes.ts";
+import { rules } from "../client/fight/rules.ts";
+import type { Fight } from "../client/fight/seam.ts";
 import { step, start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { tell } from "../fight/words.ts";
@@ -37,6 +39,15 @@ describe("the row of the Rank", () => {
     const [hard, regular] = both(row).map(after) as [readonly number[], readonly number[]];
     expect(hard).toEqual([9]);
     expect(regular[0] ?? 0).toBeLessThan(9);
+  });
+
+  // What the board foretells is what happens (a promise of the game, 2026-12-25): on Regular the next one can be hurt in the same turn.
+  it("in the turn one of them broke, the next one says that nothing hurts it where that is so", () => {
+    const [hard, regular] = both({ hand: ["sling", "palm"], crates: 1, foes: [{ kind: "turretA", hull: 1 }, "turretB"], on: { a1: "f2" } }).map((s) => {
+      const t = press(press(s, "grab:a0:c0"), "throw:c0:f1") as unknown as Fight, next = t.foes[0]!, then = rules.ends(t);
+      return { says: rules.signs(t, next, then).icons.some((q) => q.icon === "limits"), hurt: then.state.foes[0]!.hull < next.hull };
+    });
+    expect([hard, regular]).toEqual([{ says: true, hurt: false }, { says: false, hurt: true }]);
   });
 
   it("the next one can be hurt the turn after", () => {
