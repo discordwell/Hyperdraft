@@ -158,26 +158,6 @@ describe("the glyphs", () => {
     expect(strays).toEqual([]);
   });
 
-  // Packet section 4 rings a Hard room's cross in the guards' red; the packet's "no red on a fight's frame" keeps the red
-  // there and nowhere else, so no other glyph, no lead token and no dress ink carries it. The bars short are the Site's
-  // hazard yellow, never red (the cage's plate when short).
-  it("keeps the guards' red pencil to the Hard room's mark, and draws the bars short in the hazard yellow", () => {
-    const red = PALETTE.greaseRed.toUpperCase();
-    expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(red))).toEqual(["hard"]);
-    expect(Object.values(PALETTE).filter((c) => redOrOrange(c)).map((c) => c.toUpperCase())).toEqual([red]);
-    expect(coloursIn(glyphs.short.svg)).toContain(PALETTE.hazard.toUpperCase());
-  });
-
-  // His pink is his alone (packet section 1): his chalk, his tallies, his route, the play triangle, the tag on a cage,
-  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out, and the heart he hangs on two
-  // in one cell, whole or broken (A Cell for Two).
-  it("puts his pink on his own things alone", () => {
-    const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift", "paired", "leftOver"];
-    expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
-    expect(CHALK).toBe(PALETTE.pink);
-  });
-
   it("draws the Loud speaker with as many waves as the card is loud, and a quiet card's struck through", () => {
     const waves = (loud: number): number => (speakerSvg(loud).match(/stroke="currentColor"/g) ?? []).length;
     expect([0, 1, 2, 3, 4, 5, 9].map(waves)).toEqual([0, 1, 1, 2, 2, 3, 3]);

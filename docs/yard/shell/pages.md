@@ -245,6 +245,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- Where what it draws reaches over a card's words, `clear(face, w, h, at, reads)` in the skin's `card` keeps them off it: `[left,
+  right, foot]`, in px beside the card's own margin, and undefined where nothing does. `<Card wordsClear>` says the same for one card.
 - On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
   what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its

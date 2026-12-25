@@ -9,7 +9,7 @@ import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { laidBox } from "../course.tsx";
 import client from "../index.tsx";
-import { readsAt } from "../skin.tsx";
+import { readsAt } from "../reads.ts";
 import { HAND_LAID, cellAt, fightLayout, handCardOf, handFull, handSlots } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {

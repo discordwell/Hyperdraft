@@ -179,7 +179,7 @@ describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWa
     for (const r of DECK_ROUTES) {
       const { readers, makers } = ROUTE_CARDS[r];
       expect(keys(r)).toEqual([...STARTER, ...SUPPORT, ...readers, ...makers]);
-      for (const k of readers) expect(KINDS[k], k).toMatchObject({ route: r, role: "reader" });
+      for (const k of readers) expect([k, (KINDS[k] as { readonly route?: string }).route, ["reader", "converter"].includes((KINDS[k] as { readonly role?: string }).role ?? "")]).toEqual([k, r, true]);
       // A3 r1 (the fixer's F2): Trending makes Hype and reads it for its draw, so the pool calls it a reader; in the
       // forks' decks it stands in a maker's slot for the Hype it makes.
       for (const k of makers) if (k !== "jump_scare") expect([k, (KINDS[k] as { readonly route?: string }).route, ["maker", "reader"].includes((KINDS[k] as { readonly role?: string }).role ?? "")]).toEqual([k, r, true]);

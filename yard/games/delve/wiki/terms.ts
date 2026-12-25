@@ -424,6 +424,8 @@ const PAYS = ((g: typeof game.content.economy.gold) => `A Fight pays ${goldText(
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 /** A foe first met in the last act: the wiki hides it until asked (packages/wiki/src/ask.ts `spoilerFoe`), so no page names it. */
 const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.content.enemies[r.id as keyof typeof game.content.enemies]?.acts ?? [0])) === LAST_ACT;
+/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page (entries.ts `without`), and nothing here sends a player to one. */
+export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? []).map((id) => `c:${id}`));
 /** A line of `makerLines` with "lay" and "carry" said once each: "To gain Rise, lay A, B or C, or carry D or E." */
 const saidOnce = (line: string): string => {
   const at = line.search(/, (?:lay|carry) /);
@@ -432,7 +434,7 @@ const saidOnce = (line: string): string => {
   const by = ["lay", "carry"].map((verb) => things.filter((x) => x.startsWith(`${verb} `)).map((x) => x.slice(verb.length + 1))).flatMap((xs, i) => (xs.length === 0 ? [] : [`${["lay", "carry"][i]} ${xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} or ${xs.at(-1)}`}`]));
   return `${line.slice(0, at)}, ${by.join(", or ")}.`;
 };
-const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref)), say).map(saidOnce);
+const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref) && !(m.ref.kind === "card" && GONE.has(`c:${m.ref.id}`))), say).map(saidOnce);
 
 type Row = Omit<GameTerm, "makes" | "reads">;
 /** The words whose meaning a player has to learn, which a card's face sets bold (as asked, 2026-12-23): "dig", "the next card", "to its right" and "every foe" mean what they say. */
@@ -565,7 +567,7 @@ export const terms: GameTerms = {
   asks: ASKS,
   pages: RUN_PAGES,
   ruleTitles: RULE_TITLES,
-  questions: QUESTIONS,
+  questions: Object.fromEntries(Object.entries(QUESTIONS).filter(([page]) => !GONE.has(page))),
   terms: [
     row({
       id: T.work,

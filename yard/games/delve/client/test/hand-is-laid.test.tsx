@@ -24,7 +24,7 @@ import { laidWords, rowFace } from "../course.tsx";
 import { nextFace } from "../peek.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import type { DelveObs } from "../shape.tsx";
-import { tierPinned } from "../skin.tsx";
+import { tierPinned } from "../pins.ts";
 import { faceOf, fireMarks, liftWords } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { upgradesOf } from "../wiki.tsx";

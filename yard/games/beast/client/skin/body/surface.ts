@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import { meshesOf } from "../../../../../packages/shell/src/cinema/figure/read.ts";
+import { inHisLamp } from "./lamp.ts";
 
 type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> };
 export type Surface = {
@@ -48,5 +49,6 @@ export function surfaceOf(): Surface {
 function worn(shader: Shader, uniforms: Record<string, THREE.IUniform>): void {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = `varying float vHisHigh;\n${shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n\tvHisHigh = (modelMatrix * vec4(transformed, 1.)).y;")}`;
+  shader.fragmentShader = inHisLamp(shader.fragmentShader);
   shader.fragmentShader = `uniform float hisPale; uniform vec4 hisDark, hisLit; varying float vHisHigh;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1., .98, .9), hisPale);\n\toutgoingLight = mix(outgoingLight, mix(hisDark.rgb, hisLit.rgb, step(hisLit.a, vHisHigh) * smoothstep(.34, .5, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))), hisDark.a);\n\t#include <opaque_fragment>")}`;
 }
