@@ -91,7 +91,9 @@ const race: Way = {
 // ---- the shutter ----
 
 const down = (es: EncSim): number => red(es).down ?? COMES_DOWN;
-const pushCosts = (es: EncSim): number => PUSH + (red(es).pushed ?? 0);
+/** What the next push of the shutter uses, and what lies in the bank's flap: what the page writes on the two buttons. */
+export const presses = (s: Fight): { readonly push: number; readonly loan: number } => ({ push: PUSH + (s.red?.pushed ?? 0), loan: LENDS[turnNow(s)] });
+const pushCosts = (es: EncSim): number => presses(now(es)).push;
 const update: Way = {
   after: (es) => { if (here(es, "update").length > 0) put(es, { down: Math.max(0, down(es) - 1) }); },
   // Shown after it has come down a bit.
@@ -227,13 +229,13 @@ export const WAYS: Readonly<Record<string, Way>> = {
   parcel: { follows: true },
   debt: {
     after: (es) => { if (turnNow(now(es)) === "dry") put(es, { loans: 0 }); },
-    traits: (es) => { const n = LENDS[turnNow(now(es))]; return [canLend(es) ? { id: "flap", name: "In the flap", says: `${n} of your limit, if you want it. Your next reset gives ${n + 1} less, and on the dry turn it collects with one blow more.`, n } : { id: "taken", name: "Taken", says: "There is more in the flap next turn." }]; },
+    traits: (es) => { const n = presses(now(es)).loan; return [canLend(es) ? { id: "flap", name: "In the flap", says: `${n} of your limit, if you want it. Your next reset gives ${n + 1} less, and on the dry turn it collects with one blow more.`, n } : { id: "taken", name: "Taken", says: "There is more in the flap next turn." }]; },
     click: {
       loan: {
         menu: (es) => (here(es, "debt").length > 0 && canLend(es) ? ["loan"] : []),
         problem: (es) => (here(es, "debt").length === 0 ? "Nobody lends you anything here." : canLend(es) ? null : "You have taken what was in it."),
-        name: (es) => { const n = LENDS[turnNow(now(es))]; return `Take the ${n}: your next reset gives ${n + 1} less`; },
-        apply: (es) => { const n = LENDS[turnNow(now(es))]; put(es, { loans: (red(es).loans ?? 0) + 1, lent: es.enc.turn }); set(es, { owed: now(es).owed + n + 1 }); changeEnergy(es, n); },
+        name: (es) => { const n = presses(now(es)).loan; return `Take the ${n}: your next reset gives ${n + 1} less`; },
+        apply: (es) => { const n = presses(now(es)).loan; put(es, { loans: (red(es).loans ?? 0) + 1, lent: es.enc.turn }); set(es, { owed: now(es).owed + n + 1 }); changeEnergy(es, n); },
       },
     },
   },

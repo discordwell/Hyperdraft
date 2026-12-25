@@ -62,7 +62,8 @@ const DRAWN: GlyphSet = {
 export const glyphs: GlyphSet = { ...DRAWN, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a mark a foe carries, by the trait's id. What a boss carries is drawn on the boss (carried.tsx). */
-const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps", steps2: "steps", steps3: "steps", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around" };
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback", gift: "letters", bin: "junk", locked: "time", byturns: "act", inside: "arrive", upright: "rises", steps0: "steps", steps1: "steps", steps2: "steps", steps3: "steps", carriages: "around", zone: "time", glass: "open", above: "letters", string: "eats", ants: "around",
+  due: "time", copies: "act", warming: "time", printing: "act", bar: "steps", opens: "time", ajar: "open", down: "time", weak: "open", quiet: "letters", sleeve: "wants", nobody: "eats", rings: "arrive", floor: "steps", sooner: "time", flap: "letters", lane: "act", waiting: "time", line: "around", vote: "eats", outsoon: "time" };
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
