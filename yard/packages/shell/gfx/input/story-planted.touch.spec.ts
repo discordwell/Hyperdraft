@@ -65,7 +65,8 @@ async function tap(page: Page, what: string, times = 1): Promise<void> {
   // The script may take the page over between a look and the next.
   let box: Awaited<ReturnType<ReturnType<typeof on>["boundingBox"]>> = null;
   await expect.poll(async () => (box = await on(page, what).boundingBox())).not.toBeNull();
-  for (let i = 0; i < times; i++) await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  // Both at once: one after the other a slow machine makes two presses of them.
+  await Promise.all(Array.from({ length: times }, () => page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2)));
 }
 /** What stands on the glass: the story's screen, or "title", or "the run"; its picture, the file or its small copy; which button is kept, and whether the script's page is it. */
 const glass = (page: Page) =>

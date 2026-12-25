@@ -6,5 +6,6 @@ import { tells } from "./story-ways.ts";
 test.use({ viewport: { width: 750, height: 340 } });
 
 tells(async (page, at, times = 1) => {
-  for (let i = 0; i < times; i++) await page.touchscreen.tap(at.x, at.y);
+  // Both at once: one after the other a slow machine makes two presses of them.
+  await Promise.all(Array.from({ length: times }, () => page.touchscreen.tap(at.x, at.y)));
 });

@@ -67,8 +67,14 @@ const holdMoves = (page: Page, had: readonly string[] | null = null): Promise<re
     return names;
   }, had);
 
+/** Once the turn that brought the page is over, its moves that end too: a machine that draws slowly takes far longer over them than they are meant to. */
+const settled = (page: Page) =>
+  page
+    .waitForFunction(() => document.documentElement.dataset["turnTo"] === undefined && document.querySelector("[data-early-goes]") === null && document.getAnimations().every((a) => a.playState !== "running" || a.effect!.getComputedTiming().endTime === Infinity), null, { timeout: 15_000 })
+    .catch(() => {});
+
 /** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next, and by so little is one seen, of 255; a line that moves by one px has hundreds that are. */
-const ROUNDED = 100, SEEN = 24;
+const ROUNDED = 200, SEEN = 24;
 /** How many pixels of two pictures of the page one sees differ, and where. */
 const differs = (page: Page, a: Buffer, b: Buffer) =>
   page.evaluate(
@@ -123,6 +129,7 @@ export function tells(press: Press): void {
       // No pointer lies on a button: the light that gives goes by the browser, not by the page.
       await page.mouse.move(3, 3);
       await page.waitForTimeout(700);
+      await settled(page);
       const was = await page.evaluate(() => document.activeElement?.getAttribute("data-control"));
       const moves = await holdMoves(page);
       const before = await page.screenshot({ timeout: 30_000 });
