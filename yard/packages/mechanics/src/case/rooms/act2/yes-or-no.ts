@@ -22,7 +22,8 @@ export const yesOrNoRule: RoomRule<Said | null> = {
     attack: (es, s, foe, as) => {
       const { enemy, each } = dataOf(es);
       const he = es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy);
-      return he ? { amount: each * Math.max(s?.kinds ?? 0, es.enc.turn > 1 ? 1 : 0), times: as.times } : null;
+      // Silence is the least he asks for, or the first symbol: whatever you say past it adds to it.
+      return he ? { amount: each * Math.max(s?.kinds ?? 0, es.enc.turn > 1 ? 1 : 0), times: as.times, more: `${each} for each different symbol after the first you spend` } : null;
     },
     traits: (es, _s, foe) => {
       const { enemy, each } = dataOf(es);

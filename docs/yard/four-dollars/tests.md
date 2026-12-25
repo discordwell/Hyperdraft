@@ -233,14 +233,6 @@ The game moved on and the test did not, as far as can be seen from here:
 - `game/events`: mended on 25 December, 15:57. The wiki's list has the cases in it now, and the sealed letter is a Junk card.
 - `core/determinism`: a division each in `engine/damage.ts` and `run/door.ts` that does not go through `math.ts`. `core/manifest`: Harrow's names no recorded run any more.
 
-Faults of the game that the new tests of the page found on 25 December. None is a line to mend, so each is left out of its test by name:
-
-- **Yes or No:** the grey number over Counselor Rooke for the turn after counts the kinds of the cards you laid this turn. 12 stood there, and 6 came. `client/truth/foretold`, `WRONG_IN_GREY`.
-- **The Judge's Private Bottle:** the nephews' grey 10 counts a Drunk that wears off as that turn begins. They then showed 8. The same place.
-- **Dead Letter Office:** Loom's grey 28 leaves out the Exhausted cards that come back with the next turn. It was 34. The same place.
-- **Down in the Third:** Kid Donnelly climbs out as the last man there, and a Mugger and a Goon come in at once with no sign at any door. `NO_SIGN` in the same file.
-- **Smoked Glasses at Both Sides of the Street:** "At least −15" stood on the button where the strikers closed the case among themselves, and nothing came off.
-
 Red a day ago and green here: `phone-boxes`, `rule-slip`, `theme`, `old-saves`, `upgrades` (lint 13), the wiki's "hard-last".
 
 ## 8. What came in during the last hours

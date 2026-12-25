@@ -359,6 +359,8 @@ export type AttackOp = {
   readonly counting?: true;
   /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
   readonly landed?: true;
+  /** The engine's own too (`SizedAttack.more`): what the player's own turn may still add to it. */
+  readonly more?: string;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on

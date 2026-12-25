@@ -19,10 +19,6 @@ import type { Told } from "./page.ts";
 import { before, cameIn, holds, landed, sorted, startDoes, told } from "./page.ts";
 
 const TURNS = 3;
-/** Rooms whose sign for the turn after is known to be wrong (tests.md, section 7): it counts what this turn makes and the next one does not. */
-const WRONG_IN_GREY: ReadonlySet<string> = new Set(["yes_or_no", "the_judges_private_bottle", "dead_letter_office"]);
-/** Kid Donnelly climbs out as the last man in the ring, and the two who come in then have no sign at the door (tests.md, section 7): it says what his fall brings. */
-const NO_SIGN: ReadonlySet<string> = new Set(["down_in_the_third"]);
 
 /** From the turn `from` on everybody he may hit is on his last legs, so that rooms are cleared and cases close; he never is. */
 function frail(game: Game, state: GameState, from: number): GameState {
@@ -43,6 +39,8 @@ function emptied(state: GameState, was: GameState): GameState {
 }
 
 const fightOf = (game: Game, s: GameState) => { const { screen } = observe(game, s); return screen.view === "encounter" ? screen : null; };
+/** Whether it still is that fight: the next one can be in the same room again. */
+const sameFight = (a: GameState, b: GameState): boolean => a.screen.screen === "encounter" && b.screen.screen === "encounter" && a.run.day === b.run.day && a.screen.enc.key === b.screen.enc.key;
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 /** A name or a sentence that is not the player's: an id, a rule's number, a flag between asterisks, "A Usher", a step that turns into itself. */
 const NOT_WORDS = /[A-Za-z]_[A-Za-z]|\(rules? \d|\*\w+\*|\b[Aa] (?:[AEIO]|[aei])[a-z]|(\b[A-Z][^.]*?) turns into \1\b/;
@@ -77,16 +75,18 @@ function walk(hard: boolean) {
       s = res.state;
       for (const line of narrate(res.events, observe(game, was), observe(game, s), { turns: "rule", content: game.content }).map((x) => plainLine(x, observe(game, was).run.flagMeanings))) if (NOT_WORDS.test(line)) words.add(line);
       // Whom a step calls in stands on that step; and one who comes and falls in the turn that closes the case is nobody's news.
-      const came = s.screen.screen === "encounter" ? cameIn(res.events).filter((c) => c.why !== "called") : [];
+      const came = sameFight(was, s) ? cameIn(res.events).filter((c) => c.why !== "called") : [];
       if (came.length === 0) return res.events;
       // Of a card that turns something up on its way the page says no more than comes before that, and nothing of one picked for another.
       if (l.action.t !== "play" && l.action.t !== "endTurn") return res.events;
       if (l.action.t === "play" && sessionAt(game, was).previewPlay(l.key)?.cut !== "arrival") return res.events;
       const p = drawn();
       for (const c of came) {
+        // With his glasses on nobody knows that the last of them is about to leave.
+        if (c.why === "cleared" && l.action.t === "endTurn" && p.unknown?.includes("hiddenIntents") === true) continue;
         seen.came++;
         // One sign may stand for them all: who the clear brings, and whom the step it fills calls in after them (Gold Tooth fills three in a row).
-        if (!NO_SIGN.has(id) && !p.doors.concat(p.planned).some((door) => door === c.who || (c.all !== c.who && holds(door, c.all)))) say(`${l.key}: ${c.who} came in (${c.why}), and the page said [${p.doors.join(" | ")}] ${p.planned}`);
+        if (!p.doors.concat(p.planned).some((door) => door === c.who || (c.all !== c.who && holds(door, c.all)))) say(`${l.key}: ${c.who} came in (${c.why}), and the page said [${p.doors.join(" | ")}] ${p.planned}`);
         if (l.action.t !== "play" || c.why !== "cleared" || p.tell?.who !== c.who) continue;
         seen.now++;
         if (p.tell.comes !== "now") say(`${l.key}: ${c.who} came in at once, and the door said at the end of the turn`);
@@ -117,7 +117,7 @@ function walk(hard: boolean) {
       const events = does(end, () => p);
       if (events === null) return;
       const got = landed(events), after = fightOf(game, s), what = `turn ${now.turn}, ${end.key}`;
-      const over = after === null || after.case.id !== now.case.id;
+      const over = !sameFight(was, s);
       seen.turns++;
       if (over) seen.closed++;
       const signs = p.rows.filter((x) => !x.later && !x.nothing).flatMap((x) => x.hits.map((h) => h.n));
@@ -128,8 +128,8 @@ function walk(hard: boolean) {
         // Whoever plays cards at him has one number for them all (the Other Mr. Sloane).
         const alike = id === "the_other_mr_sloane" ? sum(signs) === sum(got.hits) : sorted(signs.map(String)) === sorted(got.hits.map(String));
         if (!alike) say(`${what}: the signs say ${signs.join(" ") || "no blow"}, and ${got.hits.join(" ") || "none"} fell`);
-      } else if (p.unknown === "hiddenIntents" && !over && got.lost < p.loss) say(`${what}: at least −${p.loss} by his health, and ${got.lost} came off`);
-      if (over || p.unknown !== null) continue;
+      } else if (p.least && got.lost < p.loss) say(`${what}: at least −${p.loss} by his health, and ${got.lost} came off`);
+      if (over || after === null || p.unknown !== null) continue;
       if (p.meter !== null && after.meter !== null && now.meter?.page !== true) {
         if (p.meter.next > 0) seen.boxes++;
         if (Math.max(0, after.meter.filled - p.meter.filled) !== p.meter.next) say(`${what}: ${p.meter.next} boxes dashed, and ${after.meter.filled - p.meter.filled} filled`);
@@ -146,7 +146,7 @@ function walk(hard: boolean) {
         seen.counts++;
         if (p.count !== count) say(`${what}: the room's sign goes to ${p.count}, and says ${count}`);
       }
-      if (startDoes(events) || WRONG_IN_GREY.has(id)) continue;
+      if (startDoes(events)) continue;
       // What stands in grey is the number he shows as that turn comes, or wears a plus and is the least of it, with no card left in the hand too.
       for (const there of [after, fightOf(game, emptied(s, was))!])
         for (const g of p.rows.filter((x) => x.later && !x.nothing)) {
