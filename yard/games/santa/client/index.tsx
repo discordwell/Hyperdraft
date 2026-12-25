@@ -8,6 +8,7 @@
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
@@ -19,10 +20,11 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
+import { heardIn } from "./music/heard.ts";
+import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
@@ -79,7 +81,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
   // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
   // plays a card); END TURN and every other action clicked.
@@ -87,6 +89,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // Goods are taken up first, and the button beside them pays.
+    if (a.t === "buyCard" || a.t === "buyRelic") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
+    // A card of a list is picked, and the button by the large one does it.
+    if ((a.t === "removeCard" || a.t === "copyCard") && obs.screen.view === "study") return ((of) => pickThen(of, `${a.t}:${of}`))(tileOf(obs.run.deck, a.card as unknown as number));
+    if (`${l.key}`.includes("desk:first:")) return pickThen(Number(`${l.key}`.slice(`${l.key}`.lastIndexOf(":") + 1)), l.key);
     // The deck opens on its own button, and the card is picked before it is taken.
     if (a.t === "removeCard") return ((of) => ({ kind: "click", at: `[data-action-key="removeCard:${of}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(of)].map((c) => `[data-control="${c}"]`) }))(tileOf(obs.run.deck, a.card as unknown as number));
     // Like cards stand once, in the place of the first, which is picked before it is upgraded.
@@ -95,8 +102,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  // The shell's nine sounds, by the page's beats, and no track yet: a game gives its own track's built files.
-  audio: sharedAudio<Shape>({}),
+  audio,
+  numbers,
   hooks: null,
 };
 

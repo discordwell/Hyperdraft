@@ -43,14 +43,14 @@ ${roofs(8, wx - 20, ww * 0.14, wy + wh * 0.82, wh * 0.17, 2)}${roofs(6, wx - 50,
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
   const { rect, feet, apron, night } = props, w = rect.w, painted = PICTURES[`room.${ROOM[props.backdrop.replace("bg/", "")] ?? "living"}`];
-  const drawn = useMemo(() => (painted === undefined ? drawnRoom(w, apron, Math.round(feet - 46)) : ""), [painted, w, apron, feet]);
+  const drawn = useMemo(() => (painted === undefined ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, w, apron, feet, props.u]);
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = painted === undefined ? 0 : Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - STANDS), feet / STANDS), wide = painted === undefined ? 0 : (high * painted.w) / painted.h;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];
   const s = sleeperAt(rect.w, feet, props.u);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
-      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * STANDS, width: wide, height: high, maxWidth: "none" }} /> : <div dangerouslySetInnerHTML={{ __html: drawn }} />}
+      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * STANDS, width: wide, height: high, maxWidth: "none" }} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
       <Sky night={night.night} u={props.u} />
       {who !== undefined && <img src={who.url} alt="" style={{ position: "absolute", right: 0, bottom: apron - feet + 14, height: s.h, maxWidth: s.w, objectFit: "contain", objectPosition: "right bottom" }} />}
     </div>
@@ -78,6 +78,9 @@ function Sky({ night, u }: { readonly night: number; readonly u: number }) {
   );
 }
 
+/** What the lamp's light does to all it falls on: it makes it that much brighter, its red and green more than its blue, and leaves black black. Laid over it as a pale yellow it lay there like gauze (the lead, 2026-12-25). */
+const LIT = "rgb(122, 100, 38)";
+
 /** What lies over everybody. `lamp`: where the lamp on his forehead is. */
 export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: { readonly x: number; readonly y: number }; readonly left: number; readonly of: number; readonly out: number }) {
   const { w, h, lamp, left } = props, share = Math.max(0, Math.min(1, left / props.of));
@@ -87,7 +90,7 @@ export function Dark(props: { readonly w: number; readonly h: number; readonly l
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
       <div style={{ position: "absolute", inset: 0, background: INK.ink, opacity: 0.14 + 0.52 * (1 - share) ** 1.15, clipPath: `polygon(evenodd, 0px 0px, ${w}px 0px, ${w}px ${h}px, 0px ${h}px, 0px 0px, ${cone.join(", ")}, ${cone[0]}, 0px 0px)`, transition: moves }} />
-      <div style={{ position: "absolute", inset: 0, background: INK.lightPale, opacity: left <= 0 ? 0 : 0.1 + 0.08 * share, clipPath: `polygon(${cone.join(", ")})`, transition: moves }} />
+      <div style={{ position: "absolute", inset: 0, background: LIT, mixBlendMode: "color-dodge", opacity: left <= 0 ? 0 : 1, clipPath: `polygon(${cone.join(", ")})`, transition: moves }} />
       {left <= 0 && <span style={{ position: "absolute", left: lamp.x - props.out, top: lamp.y - props.out * 1.1, width: props.out * 2, height: props.out * 2.2, borderRadius: "50%", background: INK.grey, boxShadow: `inset -3px -3px 0 ${INK.night}` }} />}
     </div>
   );
