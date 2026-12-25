@@ -90,7 +90,7 @@ import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts"
 import { moonBy, moonOf } from "./moonlight.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pays, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, SoakEvent, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
-import { BLOCK, PAGED, berthOfPayload, isHouse, layKey, liftKey, moveOf, openKey, readKey } from "./shape.tsx";
+import { BLOCK, PAGED, berthOfPayload, isHouse, layKey, liftKey, moveOf, ofBurnUp, openKey, readKey } from "./shape.tsx";
 import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -460,11 +460,14 @@ const LASTLY: ReadonlySet<string> = new Set(["lined", "replied"]);
  * - Its answer to something, from its `reply` to its `replied` (mechanics/train/hear.ts). One that comes to nothing is none:
  *   the carriage stands still. Nor is one that only activates the carriage itself, which is seen to do that; nor what one
  *   does as it burns up, which lands with its burst (beats.tsx `ridingBeats`).
- * What is bolted on is told as it answers (`works`), where something comes of it. The order of all that is told is kept, so
- * the fold ends where it did.
+ * What is bolted on is told as it answers (`works`), where something comes of it, and what it strikes a foe with is a
+ * `bolted` block after that; but in a carriage's burning up all that lands on them lands with its burst. The order of all
+ * that is told is kept, so the fold ends where it did.
  */
 function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
   const out: LogEntry[] = [];
+  // Where each thing bolted on that is answering began to.
+  const works: number[] = [];
   const last = (ev: string, card?: unknown): number => out.findLastIndex((y) => isTold(y, ev, card));
   for (const x of entries) {
     if ("block" in x) {
@@ -472,8 +475,13 @@ function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
       continue;
     }
     const e = trainEvent(x) ? x : null;
+    if (e?.ev === "works") works.push(out.length);
     if (e?.ev === "worked") {
-      if (e.n === 0 && last("works") === out.length - 1) out.pop();
+      const [told, ...did] = out.splice(works.pop()!) as [Train, ...LogEntry[]];
+      const strikes = did.some((y) => !("block" in y) && y.e === "hit" && y.target.unit === "enemy");
+      const before = out.findLast((y) => !("block" in y) && !ofBurnUp(y));
+      if (strikes && (before === undefined || !isTold(before, "burnUp"))) out.push(told, { block: BLOCK.bolted, label: String(told.n), children: did } as unknown as EventBlock);
+      else if (did.length > 0 || e.n > 0) out.push(told, ...did);
       continue;
     }
     const [flatcar, opening] = e === null ? [null, undefined] : [flatcarOf(e), OPENS[e.ev]];

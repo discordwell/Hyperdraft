@@ -236,9 +236,10 @@ describe("the cue table on the train's whistle", () => {
   });
 
   // Regression (a stranger's look, 2026-12-24): Beef Up, Cow Pie, Tune-Up, Return Ticket and Dine and Dash only hopped, turn after
-  // turn: their rule holds all along, so nothing of it is told in their own turn.
+  // turn: their rule holds all along, so nothing of it is told in their own turn. But the Slingshot is painted as it shoots a
+  // Cinder, which was seen to fly at the foe each turn and hit nobody (2026-12-25): it is at work as one is thrown.
   it("shows a carriage whose rule holds all along in its picture at work each time it has its turn", () => {
-    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while"));
+    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while") && k !== "slingshot");
     expect(kinds).toEqual(expect.arrayContaining(["beef_up", "cow_pie", "tune_up", "return_ticket", "dine_and_dash"]));
     for (const kind of kinds) {
       expect(paintedAtWork(kind), kind).toBe(true);

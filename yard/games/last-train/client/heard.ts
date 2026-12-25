@@ -24,7 +24,7 @@ import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Shot, Size } from "./blow.ts";
 import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, shotOf, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
-import { COAL } from "./thrown.tsx";
+import { COAL, isThrownSign } from "./thrown.tsx";
 import type { Stumbler } from "./rail/ride.ts";
 import { flungOf } from "./flung.ts";
 import { gaitOf, stumblerOf } from "./rail/ride.ts";
@@ -406,9 +406,9 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : at.level === "off" ? {} : { after: PLATE_SITS_MS, real: true }));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
-    // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
+    // One taken out of the ash pan is heard where it gets to, as a fitting's sign is, and one thrown away as a card is.
     if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
-    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
+    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed && !isThrownSign(b.glyph)) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);

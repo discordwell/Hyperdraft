@@ -10,12 +10,11 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { relicRules } from "../mechanics/train/bolted.ts";
 import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
@@ -233,9 +232,6 @@ function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["tur
   const view = shown?.inner.screen.view;
   return view === "reward" || (view === "encounter" && local.land !== undefined && obs?.inner.screen.view === "reward") ? null : shown;
 }
-
-/** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
-const fittingOf = (o: Shape["obs"] | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
 
 /** Whether the foe of that uid goes down under what it says (said.ts `saysFalling`). */
 const fallsSaying = (l: Local, uid: number): boolean => encounterOf(l.before ?? null)?.enemies.some((e) => (e.uid as unknown as number) === uid && saysFalling(String(e.enemy))) === true;
