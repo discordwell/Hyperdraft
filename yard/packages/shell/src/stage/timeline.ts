@@ -537,7 +537,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       next = 0;
       t = 0;
       rate = 1;
-      pace = STEADY;
+      pace = { ...STEADY, rate: replay.rate ?? 1 };
       skips = 0;
       passed = 0;
       running = true;

@@ -61,7 +61,8 @@ import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { THROW } from "./skin/lock-throw.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
-import { quietOf } from "./quiet.ts";
+import { cageOf } from "./card-now.ts";
+import { byTheDoor, quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
 import { RISE_MS } from "./chained.tsx";
@@ -127,8 +128,10 @@ function hold(ms: number, at: At, n: number | null = null): Beat {
  * The quiet before a boss (quiet.ts). The tape is laid from its end, so where the replay plays faster it begins part way
  * in and never runs on over his name. A press is over the quiet at once, and he comes in as ever.
  */
-const quietBeats = (q: Quiet): readonly Beat[] => [
+const quietBeats = (q: Quiet, door: boolean): readonly Beat[] => [
   { beat: "sound", sound: q.sound, lands: q.tape + q.still },
+  // The great door is heard low under the tape as it stirs, and not in what is still (as asked, 2026-12-25).
+  ...(door ? [{ beat: "sound", sound: "door.opens", rate: 0.5, gain: -4 } as const] : []),
   { beat: "hold", ms: q.tape + q.still, press: "over" },
 ];
 
@@ -185,6 +188,13 @@ function outOfItsMother(e: Of<"arrived">, cue: EventCue): { readonly out?: WayOu
   const mother = lays?.kind === "lays" ? lays.foe : e.def === actTwoThingId("scp_3199") ? before.flatMap((x) => (x.e === "arrived" && x.def === e.def ? [x.enemy as number] : []))[0] : undefined;
   return mother === undefined ? {} : { out: { of: thingFigure(mother), laid: true } };
 }
+
+/** The great door in a hall's wall, whose boss comes out of it (quiet.ts `byTheDoor`; as asked, 2026-12-25): where its foot is on the stage, and how large the stage's camera sees one who stands so far off; and how long he walks from there till the floor gives under him, in ms. */
+const GREAT_DOOR: WayOut = { at: [0.5, 0.656], looks: 0.463 }, FROM_THE_DOOR = 800;
+const byTheGreatDoor = (e: Of<"arrived">, at: At): WayOut | undefined => {
+  const kase = at.obs?.screen.view === "encounter" ? (at.obs.screen.case.id as string) : null;
+  return kase !== null && byTheDoor(kase) && quietOf(kase)!.who(e.def as string) ? GREAT_DOOR : undefined;
+};
 
 /** One more SCP-3586 comes out of the beak of the first (mechanics/cage/foes/gull.ts; 2026-12-24), whole and small, and not in from the side: who that is, or null for one that was there from the start. */
 const OUT_OF_A_BEAK = { ahead: 0.44, up: 0.84, fits: 0.34 };
@@ -380,10 +390,12 @@ const TOGETHER = { heard: 3, softer: 3 } as const;
 const DOOR_FIRST = 220;
 /** One who walks in as its kind does: a boss and the figures of the last room have an arrival of their own (audio/cues.ts `soundOf`). */
 const walksIn = (e: BeastEvent): e is Of<"arrived"> => e.e === "arrived" && !PACK_BOSSES.has(e.def) && [null, "door.opens"].includes(soundOf(e as GameEvent));
+/** One asleep in a one-hand room sits there from the first picture (table.tsx `standing`): no way in and no step (as asked, 2026-12-25). */
+const sitsThere = (e: Of<"arrived">, at: At): boolean => cageOf(at.obs)?.oneHand?.asleep.includes(e.enemy as number) === true;
 /** What one who walks in is heard as: its kind of body's own, else the strip lights' stutter; out of a door, once that has opened. */
 function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): readonly Beat[] {
   if (!walksIn(e)) return [];
-  const nth = placeOf(cue).list.filter(walksIn).indexOf(e);
+  const nth = placeOf(cue).list.filter(walksIn).filter((x) => !sitsThere(x, at)).indexOf(e);
   if (nth >= TOGETHER.heard) return [];
   const door = soundOf(e as GameEvent) !== null;
   const own = ENTERS_SOUND[kindHeard(defById(e.def as string, at.obs)) ?? "stands"];
@@ -1555,6 +1567,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived": {
       const back = backIn(e as unknown as GameEvent);
       if (back !== null) return stepsBack(back, cue, at);
+      if (sitsThere(e, at)) return [];
       if (isRisen(e.def as string) && at.level !== "off") {
         // He is another only where he comes back unlocked; with the fire he is who he was.
         const first = e.def === BOSSES_LATER.enemies.unlocked ? firstForm(at) : null;
@@ -1574,7 +1587,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // SCP-3199 itself comes in as any boss does; the sound table knows only its eggs (audio/cues.ts `soundOf`). Nothing was heard (2026-12-24).
       if (e.def === actTwoThingId("scp_3199") && at.level === "off") return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }];
       const first = at.level === "off" ? undefined : BOSS_FIRST[e.def as string];
-      if (first !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right" }, { beat: "sound", ...first }, { beat: "sound", ...bossStands(e.def as string), instead: true }];
+      if (first !== undefined) {
+        const out = byTheGreatDoor(e, at), stands = bossStands(e.def as string);
+        const [late, there] = out === undefined ? [{}, {}] : [{ after: DOORWAY.out }, { after: DOORWAY.out + FROM_THE_DOOR }];
+        return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...(out === undefined ? {} : { out }) }, { beat: "sound", ...first, ...late }, { beat: "sound", ...stands, ...there, instead: true }];
+      }
       const way = outOfHisDoor(e.enemy as number, at);
       return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...way }, ...entersBeats(e, cue, at, way.out !== undefined)];
     }
@@ -1629,7 +1646,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
     case "encounterStarted": {
       const quiet = at.level === "off" ? null : quietOf(e.case as string);
-      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : []), ...(quiet === null ? [] : quietBeats(quiet))];
+      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : []), ...(quiet === null ? [] : quietBeats(quiet, byTheDoor(e.case as string)))];
     }
     case "day":
     case "runEnded":
