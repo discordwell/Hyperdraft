@@ -13,7 +13,7 @@ export const OLD_TUESDAY: Witness = {
   exactly: `Your Drunk never drops under ${DRUNK}. An Attack card that isn't marked to miss does everything on it twice, for one price. A Steady one never misses.`,
   deal: {
     name: WITNESS_NAMES["old-tuesday"],
-    face: `You're at ${DRUNK} Drunk or worse in every case. An attack that misses, misses. One that lands, lands twice.`,
+    face: `You're at ${DRUNK} Drunk or worse in every case. An attack marked to miss does nothing. Any other lands twice.`,
     sets: {},
     leaves: ["breath_mints", "smelling_salts"],
     rules: { drunkAtLeast: DRUNK, landsTwice: true },

@@ -457,6 +457,8 @@ export type DrinkingView = {
   readonly free: number;
   /** Rule 81: at this Drunk you refuse another drink, and nothing takes Drunk above it (10). */
   readonly cap: number;
+  /** It never drops below this (content `DealRules` drunkAtLeast); absent where it drops to 0. */
+  readonly least?: number;
   /** Rule 81: your Drunk is at the cap, so no Drink card can be played. */
   readonly refuses: boolean;
   /**
@@ -1567,9 +1569,11 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
   const mayRise = hidden && pourer;
   const chances = drunkChances(drunk, tuning);
   const read = es.enc.turnState.drunkRead;
+  const least = dealRule(es.game, "drunkAtLeast");
   const base = {
     free,
     cap: tuning.drunkCap,
+    ...(least === undefined ? {} : { least }),
     refuses: drunk >= tuning.drunkCap,
     chances,
     debuff: chances.miss === 0 && chances.dead === 0 ? null : readText(drunk, chances),
