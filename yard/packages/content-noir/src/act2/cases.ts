@@ -218,7 +218,7 @@ export const lastCallAtTheGildedBell: CaseDef = {
   // In order: the briefcase first, then the way out.
   beats: [
     together(step("the_coat_check", "The coat check", [symbols(4, "lens", "lips")], { at: 0.24, pose: "lens", faces: "left", subject: { thing: "the coat room's half door", at: 0.12 }, onFill: [call] })),
-    { steps: [step("out_the_back", "Out the back", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } })] },
+    { steps: [step("out_the_back", "Out the back", [symbols(4, "boot", "key")], { at: 0.1, out: 0.03, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

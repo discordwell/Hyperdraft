@@ -26,6 +26,7 @@ import { UNSURE } from "./num.tsx";
 import { markGlyph } from "./place-marks.ts";
 import type { End, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { DROP, FIG, KINDS, VALUE, foeOfFigure } from "./shape.tsx";
+import { COSTS } from "./skin/palette.ts";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -40,10 +41,11 @@ export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
 /**
- * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
- * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ * A press on LAND or RIDE ON does what the button says though an explanation is open, which closes with it (ui/Tip.tsx
+ * `tapWhilePinned`): nobody presses one of them to be rid of the words. Regression (played by thumb, 2026-12-24): it only
+ * closed them, and a turn was thought ridden that was not; three taps rode once.
  */
-export const LANDS_THROUGH = { "data-tip-through": "" } as const;
+export const ENDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
@@ -62,12 +64,15 @@ export const KIND_FOR: Readonly<Record<Kind, string>> = {
   flip: "Every flip saves one symbol when the line decays.",
 };
 
-/** The god trick each kind has at four, as a person says it (2.5). */
+/**
+ * What four of a kind on the bar do, beside the star that stands for it (2.5): what they are and what it does, and no
+ * name of it before that. A fresh player (2026-12-24) read "Four Under" and "Ultimate" before anything had said what they are.
+ */
 export const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
-  spin: "Land four spins and it's a 720.",
-  grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
-  hands: "Ride with four hand tricks leading and Dead Hang hangs the closing-in hit over you until you come down.",
-  flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
+  spin: "Four spins on the bar make the multiplier leap. Landed, that's a 720.",
+  grind: "Four grinds on the bar, more than of any other kind: ride on, and your Block stays up.",
+  hands: "Four hand tricks on the bar, more than of any other kind: ride on, and the closing-in hit hangs over you until you come down.",
+  flip: "Four flips on the bar, more than of any other kind: ride on, and nothing comes off it.",
 };
 
 // ---- a thing that anchors its term (LN496) --------------------------------------------------------------------------------
@@ -143,7 +148,7 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
 
 /** What the line says of it. */
-export const ultimateWords = (stars: LineView["stars"]): string => stars.map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
+export const ultimateWords = (stars: LineView["stars"]): string => stars.map((k) => ` The star is for the four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
 /**
  * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
  * stand after it, and are never written into them, multiplied or not.
@@ -156,18 +161,23 @@ export const showsTricks = (s: Pick<ReturnType<typeof sumOf>, "points" | "times"
  * stood alone in the middle of the wall, and after a landing the sum that was, for as long as the page took to draw.
  */
 export const noSum = (v: Pick<LineView, "cards" | "points">): boolean => v.cards.length === 0 && v.points.tricks === 0;
-/** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
-export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
+/** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same, or nobody can be landed on: "9 ×2.33 +4 = 25". */
+export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes">): string {
   const s = sumOf(v);
   const written = !showsTricks(s) ? figure(s.plain) : `${figure(s.points)}${s.times === 1 ? "" : ` ×${figure(s.times)}`}${s.plain > 0 ? ` +${figure(s.plain)}` : ""}`;
-  const deals = [...new Set(v.lands.map((l) => l.landing.deals))];
+  const deals = v.lands.length === 0 && v.comes !== null ? [v.comes.deals] : [...new Set(v.lands.map((l) => l.landing.deals))];
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+
+/** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
+export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
 
 /** What a stamp says on a card whose trick would score nothing now. */
 export const NOTHING = "0";
+/** On a card's place in the hand: its picture goes out (stickers.ts) for the turn she cannot play it in, and where its kind counts for nothing. */
+export const darkened = (s: Stamp | null): Readonly<Record<string, string>> => (s?.barred === true ? { "data-roped": "" } : s?.out === true ? { "data-kind-out": "" } : {});
 export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
@@ -176,7 +186,8 @@ export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING |
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
-    <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+    <span data-stale="" {...(props.stamp.next === undefined ? {} : { "data-next-turn": props.stamp.next })} aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.stamp.next), fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+      {props.stamp.next !== undefined && <Glyph name="turns" size={props.brief === true ? 12 : 16} />}
       {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
       {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>

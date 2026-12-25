@@ -28,7 +28,7 @@ export type PoolTag = DelveArchetype | "starter" | "neutral";
 export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
 
 /** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
-export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "on" | "unlaid" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
+export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "on" | "unlaid" | "firstHand" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
 
 /** One card of the decided pool. */
 export type CardSkeleton = {
@@ -192,7 +192,7 @@ export const POOL = {
   cavein: { name: "Cave-In", part: "P-neutral", arch: "neutral", rarity: "rare", width: 3, kind: "move", type: "attack", shape: ["hit", "stone", "noise"], usedUp: true, for: ["any"], decided: "hit(every, 5M), stone(every, 0), noise(3); used up." },
   // The integrator (2026-12-12): P-neutral's `hits` (one hit, noting what it fells), since a plain hit tells its ops nothing.
   luckyfind: { name: "Lucky Find", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hits", "oreOnFall"], for: ["any", "ahead"], decided: "hit(front, M), oreOnFall(1)." },
-  commission: { name: "Keld's Favour", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["guard", "forgeFree"], usedUp: true, for: ["any", "ahead"], decided: "forgeFree; used up. 2026-12-22: and guard(M); the first raise after this fight, a yes or no, so firing it again gives none more." },
+  commission: { name: "Keld's Favour", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["guard", "forgeFree"], usedUp: true, fields: ["firstHand"], for: ["any", "ahead"], decided: "forgeFree; used up. 2026-12-22: and guard(M); the first raise after this fight, a yes or no, so firing it again gives none more. 2026-12-24: always in the first hand." },
   crust: { name: "Crust of Bread", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["mend", "hitPer"], usedUp: true, for: ["any"], decided: "mend(2M), of what she lost last turn, and hit the front foe for what it took from her and her walls; used up (2026-12-22)." },
   clear: { name: "Clear the Rubble", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer", "exhaustJunk"], for: ["any", "answer"], decided: "hitPer(every, hand, D); exhaustJunk (2026-12-22)." },
   // 2026-12-24: three cards that each ask something the row did not ask yet: when to break what stands, which turn to dig in, two copies in one row.
@@ -258,7 +258,7 @@ export const KEEPSAKE_POOL = {
   saltpouch: { name: "Deep Pocket", part: "P-keepsakes", rarity: "common", hook: "course@stay", decided: "after each Work the first card left in the hand stays there for next turn (2026-12-22)" },
   wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   gloves: { name: "Heavy Gloves", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "rise", decided: "Wren gains Rise 2 as each fight opens" },
-  strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "each dig on the face also shakes 1 ore loose" },
+  strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "2026-12-24: a fight's first dig also shakes 2 ore loose. Was each dig on the face, 1." },
   oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more 2026-12-23: and any fight won pays 1" },
   file: { name: "Keld's File", part: "P-keepsakes", rarity: "common", hook: "course@forge", decided: "raising an edge costs 1 ore less" },
   goodstone: { name: "Keld's Good Stone", part: "P-keepsakes", rarity: "common", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench's card comes a tier up" },
@@ -380,7 +380,7 @@ export const ROAD_POOL = {
   lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
   // LN167 R5: the ore dug beyond the seam's own; 2026-12-22: and each ore dug in its Work, so a Deep Drill on the face feeds
   // it. A3 r2 fixer (F11): Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
-  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "shake", "lode", "motherlode"] },
+  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "lode", "motherlode"] },
   // A4 r2 (LN452): the new starters of Cracks are Crack It Open's partners too, and A4 r3's Cracking Hammer (LN465).
   quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "brittle"] },
 } as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
@@ -398,7 +398,7 @@ export const RUN_POOL = {
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["drill", "drawedge", "adze"],
     lightroom: ["glowworm", "moonstone", "niche"],
-    burst: ["auger", "follow", "shake"],
+    burst: ["auger", "follow", "motherlode"],
     featherplug: ["wedge", "drill", "scoring"],
   },
   bench: ["cairn", "wall", "lamp"],

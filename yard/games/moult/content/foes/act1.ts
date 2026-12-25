@@ -127,7 +127,9 @@ export const beasts1: EnemyDef[] = [
     moves: [move("rolls", "Rolls the ball back", null, does("rolls")), move("butts", "Butts you, and rolls", "club", strikes(15), does("rolls"))],
     put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(15), ball())],
     order: { cycle: ["rolls", "butts", "butts"] },
-    rules: [{ is: "ball", far: 60, from: 30, back: 40, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
+    // It came 40 a turn, as much as a deck of the first act deals: whoever could not keep it off was dead by turn 5, and whoever could lost
+    // nothing. It ended 8 of 30 who plan a turn, and the other four bosses 1 to 7 of them (the newcomers' own decks, 2026-12-24); now 2.
+    rules: [{ is: "ball", far: 60, from: 30, back: 30, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
   }),
   beast("forty_legs", "Forty-legs", {
     hp: 300, role: "boss",

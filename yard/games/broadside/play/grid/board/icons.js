@@ -38,10 +38,11 @@ export const ICONS = {
   load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
+  double: { name: 'All twice', says: 'Theirs go, strike and fire twice this turn.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
-  leaves: { name: 'Breaks off', says: 'He gets away when these turns are over, and nobody has won.' },
-  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he breaks off after these turns.' },
+  leaves: { name: 'Leaves', says: 'He gets away when these turns are over, and nobody has won.' },
+  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he leaves after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   // why one of hers does not go where it is held (the lead's letter 53, 2026-12-24: "too far: how many spaces are missing; full")
   far: { name: 'Too far', says: 'So many spaces are missing: it does not go so far in one turn.' },
@@ -106,7 +107,7 @@ export function icon(id, n = null, { turns = null, his = false, harm = false, pi
   const k = turns ?? n; return `<span class="ic${his ? ' his' : ''}${harm ? ' harm' : ''}${cls ? ` ${cls}` : ''}" ${on ? `data-on="${id}"` : told(id, { n, turns, ...how })}>${pic || drawn(id)}${turns === null ? '' : '<i class="in"></i>'}${k === null || k === '' ? '' : `<b>${esc(k)}</b>`}</span>`
 }
 /** A thing as one sees it from above, small: a small foe, a ship, a torpedo (table.js draws it; its rule fills --small), or the picture of a card or a part. */
-export const small = (id, his = false) => `<i class="ic-small" data-small="${his ? 'his' : 'her'}:${esc(id)}"></i>`
+export const small = (id, his = false, large = false) => `<i class="ic-small" data-small="${his ? 'his' : 'her'}:${esc(id)}${large ? ':large' : ''}"></i>`
 /** What makes an element that is there already open the box of a sign. */
 export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 

@@ -12,8 +12,8 @@ const foes = Object.keys(game.content.enemies);
 /** What each foe does as it is struck, and as it is felled, which begins on the frame of the blow and not from its stand; one that is felled lies there. */
 const TAKEN = new Set<string>(Object.values(FOE_BLOWS).map(([strikes]) => takesBlow(strikes, 10, false).blow)), FALLEN = new Set<string>(Object.values(FOE_BLOWS).map(([strikes]) => fallsBy(strikes)));
 
-/** What begins where the picture before it left off, as the picture changes with it: the Geode's lid falls open from where it lay on the ore, and comes up from shut (geode.test.tsx holds both). */
-const CHANGED = new Set<string>(["gapes", "fills"]);
+/** What begins where the picture before it left off, as the picture changes with it: the Geode's lid falls open from where it lay on the ore, and comes up from shut (geode.test.tsx holds both); and the Badger is woken as he lies. */
+const CHANGED = new Set<string>(["gapes", "fills", "rouses"]);
 
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {

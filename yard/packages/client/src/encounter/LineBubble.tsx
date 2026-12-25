@@ -28,6 +28,8 @@ import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
 import { SIGNS } from "../run/hub/note-place.ts";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import type { StageReach } from "../stage/reach.ts";
+import { stageReach } from "../stage/reach.ts";
 import { wiki } from "../shared/wiki/store.ts";
 
 type Line = Said;
@@ -60,6 +62,9 @@ export function speakerHead(m: EncounterModel, line: Pick<Line, "who">): { reado
   if (line.who.by === "augie") {
     // On his back his head is a little over half his height behind where he would stand, near the floor (stage/app.ts).
     if (ON_HIS_BACK_IN.has(m.enc.case.id)) return { x: l.augie.feet.x - 0.53 * l.augie.height, top: l.augie.feet.y - 0.28 * l.augie.height, h: l.augie.height };
+    // Where the stage draws it; until then where the layout and his pose put it.
+    const at = m.augie.head;
+    if (at !== undefined) return { ...at, h: l.augie.feet.y - at.top };
     // His head where his pose puts it: the crouch is lower than his idle (Act 2's The Hill Account, beat 3: the tail
     // stopped a head over his crouch, at his idle's face).
     const h = l.augie.height * (POSE_TOP[m.augie.pose] ?? 1);
@@ -286,7 +291,7 @@ export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: num
 const CHIP_HALF = 58;
 
 /** What the page draws that a bubble keeps off, in design pixels: `walls` it is never on, `blocks` on only where nothing else is left. */
-type Drawn = { readonly walls: readonly Rect[]; readonly blocks: readonly Rect[] };
+type Drawn = { readonly walls: readonly Rect[]; readonly blocks: readonly Rect[]; /** Augie's head (`headDrawn`). */ readonly head?: EncounterModel["augie"]["head"] };
 
 /**
  * What the page draws that a bubble stands on none of, in design pixels: the case band's panel and its tabs, and every
@@ -320,6 +325,22 @@ export function drawnAt(selector: string, whole = false): Rect[] {
     const y0 = Math.min(...rs.map((r) => r.top));
     return [{ x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k }];
   });
+}
+
+/**
+ * Augie's head where the stage draws him at rest, if that is far from where his pose puts it, so that a bubble already up
+ * hops for nothing less; undefined too while the stage draws him nowhere near his place. Regression
+ * (2026-12-24, seen at the barber's): his crouch had not come over the line yet, he stood there, and the tail of his line
+ * ended on his belly, where the crouch has its face.
+ */
+export function headDrawn(m: EncounterModel, face: ReturnType<StageReach["face"]>): EncounterModel["augie"]["head"] {
+  if (face === null || ON_HIS_BACK_IN.has(m.enc.case.id)) return undefined;
+  const { feet, height } = m.layout.augie;
+  // The face box begins 0.12 of his height behind the middle of his head (stage/app.ts `face`).
+  const head = { x: Math.round(face.x + 0.12 * height), top: Math.round(face.y) };
+  if (Math.abs(head.top - (feet.y - height * (POSE_TOP[m.augie.pose] ?? 1))) < 0.15 * height) return undefined;
+  // On the way in the stage may still hold him where the last fight had him.
+  return Math.abs(head.x - feet.x) < 0.4 * height && head.top > feet.y - 1.15 * height && head.top < feet.y - 0.4 * height ? head : undefined;
 }
 
 /**
@@ -381,20 +402,21 @@ function shapesOf(e: HTMLElement, px: number, u: number, widths: readonly number
 
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
-  const { m } = props;
+  const store = useStore();
   const hook = useHook();
-  const said = useTurns(snap.stage !== null ? snap.stage.said : m.enc.stage.line === null ? [] : [m.enc.stage.line], hook !== null);
+  const said = useTurns(snap.stage !== null ? snap.stage.said : props.m.enc.stage.line === null ? [] : [props.m.enc.stage.line], hook !== null);
   const line = hook ?? (said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) });
   const el = useRef<HTMLDivElement>(null);
-  const u = m.layout.u;
+  const u = props.m.layout.u;
   const px = useTextPx()(WORDS);
   /** As wide as `w` lets it be at the normal size, its words `px` high. */
-  const widest = (w: number, px: number): number => Math.min(((w * px) / WORDS) * u, m.layout.backdrop.w - 16);
+  const widest = (w: number, px: number): number => Math.min(((w * px) / WORDS) * u, props.m.layout.backdrop.w - 16);
   const key = `${line?.says ?? ""}@${u}@${px}`;
   const [size, setSize] = useState<{ readonly key: string; readonly drawn: string; readonly shapes: readonly (readonly Shape[])[] } | null>(null);
   const ready = size !== null && size.key === key;
-  const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : m.enc.scene.intent;
+  const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : props.m.enc.scene.intent;
   const drawn = ready ? (JSON.parse(size.drawn) as Drawn) : null;
+  const m: EncounterModel = drawn?.head === undefined ? props.m : { ...props.m, augie: { ...props.m.augie, head: drawn.head } };
   // The hook's place is looked for once for all the page draws, and not again at each picture of the deal; at the largest size that has a clear one.
   const clear = useMemo(() => {
     if (hook === null || drawn === null) return null;
@@ -410,7 +432,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
     if (e === null || placed === null) return;
     const whole = (r: Rect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
     const now = measured();
-    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole) } satisfies Drawn);
+    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), head: headDrawn(props.m, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
     const same = ready && Math.abs(placed.w - e.offsetWidth) <= 0.5 && Math.abs(placed.h - e.offsetHeight) <= 0.5;
     if (!same || size.drawn !== drawn) setSize({ key, drawn, shapes: same ? size.shapes : sizesDown(WORDS, px).map((size) => shapesOf(e, size, u, (hook === null ? [MAX_W] : HOOK_W).map((w) => widest(w, size)))) });
   });

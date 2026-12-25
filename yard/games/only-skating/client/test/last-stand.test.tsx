@@ -1,9 +1,11 @@
-// Whoever ends a run stands over her on its last page however long the page stood still on the way there: played on the
-// stage's own director, by its own replayer, with a clock that leaps as a stalled page's does. From yard/:
+// The blow that ends a run: she goes down from it, whoever strikes it, and he stands over her on the last page however long
+// the page stood still on the way there. Played on the stage's own director, by its own replayer, with a clock that leaps as
+// a stalled page's does. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/last-stand.test.tsx
 
 import { act, createElement, useLayoutEffect } from "react";
-import { describe, expect, it } from "vitest";
+import { Vector3 } from "three";
+import { describe, expect, it, vi } from "vitest";
 import type { EncounterView, GameState } from "../../../../packages/core/src/index.ts";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -21,9 +23,12 @@ import { whoseBody } from "../bodies.ts";
 import client from "../index.tsx";
 import { FightEnds, darkAt, lightOf } from "../last.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { FIG, pageObs } from "../shape.tsx";
+import { DRAWN_SHARE, FIG, pageObs } from "../shape.tsx";
+import { isFall } from "../skin/plays.ts";
+import { vigil } from "../skin/theatre.tsx";
 import { laidEnd } from "../stood.ts";
 import { layoutFor } from "../table.tsx";
+import { blankCanvas } from "./canvas.ts";
 
 const DECK = ["kickflip", "kickflip", "ollie", "ollie", "ollie"];
 const RIDE = "endTurn:ride";
@@ -181,4 +186,39 @@ describe("whoever ends a run", () => {
     }
     expect(out).toEqual([]);
   }, 60000);
+
+  const spot = new Vector3();
+  /** How high the crown of her head and her hips are on every picture from the blow until she lies, in her heights over her place, as the stage has her drawn; and by which fall she goes. */
+  async function goesDown(s: GameState): Promise<{ readonly by: string; readonly held: readonly [head: number, hips: number]; readonly falls: readonly (readonly [head: number, hips: number])[] }> {
+    // Her surfaces are painted on canvases nobody looks at here.
+    vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() });
+    const cast = vigil.makeCast("player");
+    vi.unstubAllGlobals();
+    const p = await rides(s, DESK, PLAIN), { director, time } = p.driver, r = director.rigs.get(FIG.hero)!, falls: (readonly [number, number])[] = [];
+    let held: readonly [number, number] = [0, 0], by = "";
+    while (!over(p)) {
+      const t = time.now(), move = director.actAt(r, t), up = (cast.animate(t / 1000, 0, 0, move, director.toldOf(r, t)) ?? [0, 0])[1];
+      cast.root.updateMatrixWorld(true);
+      const high = (name: string): number => (cast.root.getObjectByName(name)!.getWorldPosition(spot).y + up) * DRAWN_SHARE, is = [high("crown"), (high("leg1") + high("leg-1")) / 2] as const;
+      if (move !== null && isFall(move.name)) falls.push(is), (by = move.name);
+      else held = is;
+      await p.run(20, 20);
+    }
+    return { by, held, falls };
+  }
+  // Regression (the owner's watcher's film, 2026-12-24): after a bayonet, a rifle's butt or a jet of fire she came upright on her
+  // board, unhurt and as if she jumped, and only then sank.
+  it("has her go down from the pose his blow has her in: she never comes up again before she lies", async () => {
+    const out: string[] = [], ways = new Set<string>();
+    for (const [kind, s] of all) {
+      const { by, held, falls } = await goesDown(s), most = [0, 1].map((i) => Math.max(...falls.map((f) => f[i]!)) - held[i]!), ends = falls.at(-1)!;
+      ways.add(by);
+      // A crate with all of a Greedygut behind it, and both the Prizefighter's fists, throw her up off her feet.
+      if (by.endsWith("thrown")) expect(["brute", "prizefighter"], kind).toContain(kind);
+      else if (Math.max(...most) > 0.03) out.push(`${kind}, ${by}: her head comes up by ${most[0]!.toFixed(2)} and her hips by ${most[1]!.toFixed(2)}`);
+      if (ends[0] > held[0] - 0.4) out.push(`${kind}, ${by}: her head is ${ends[0].toFixed(2)} up as she lies`);
+    }
+    expect(out).toEqual([]);
+    expect(ways.size).toBe(4);
+  }, 120000);
 });

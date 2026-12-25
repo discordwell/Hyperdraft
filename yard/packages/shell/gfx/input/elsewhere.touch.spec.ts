@@ -108,6 +108,26 @@ test("a place that goes away in the middle of a visit is not missed", async ({ p
   expect(files(own)).toEqual(expect.arrayContaining(["assets/late-aaaaaaaa.gif", "assets/late2-aaaaaaaa.gif"]));
 });
 
+// Seen as one visit in ten of a slow machine whose second place lacked several files (2026-12-25): a browser tells of a failed
+// sheet a little after it failed, and the link had been given the page's own address in between.
+test("a later sheet comes from the page's own server too where the place is given up before the sheet's failure is told", async ({ page }) => {
+  const { own, at } = await small();
+  await page.goto(at);
+  expect(await said(page)).toEqual(WHOLE);
+  const heard = await page.evaluate((name) => new Promise<string>((on) => {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = new URL(name, document.baseURI).href;
+    sheet.onload = () => on("it came");
+    sheet.onerror = () => on("it failed");
+    document.head.append(sheet);
+    dispatchEvent(new Event("vite:preloadError"));
+    sheet.dispatchEvent(new Event("error"));
+  }), SINGLE.sheetLater);
+  expect(heard).toBe("it came");
+  expect(files(own)).toContain(SINGLE.sheetLater);
+});
+
 const GAME = process.env["YARD_GAME"] ?? "";
 test("a built game begins a run with every file from the second place", async ({ page, browserName }) => {
   test.skip(GAME === "", "YARD_GAME names a built game");

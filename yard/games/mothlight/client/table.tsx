@@ -206,7 +206,7 @@ const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", 
  * him, 8 arms up ... I never made these agree" (a stranger, 2026-12-23).
  */
 export const signsOf = (marks: readonly Mark[], i: IntentView | null): readonly Mark[] => marks.filter((m) => (m.id !== "arms" || i === null || i.hesitate) && (orOf(marks, i) === undefined || m.or === undefined)).map((m) => (m.adds !== undefined ? { ...m, n: m.adds } : m.n === 0 && QUIET.has(m.id) ? { ...m, n: null } : m));
-const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.line === undefined ? {} : { line: m.line }), ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
+const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
