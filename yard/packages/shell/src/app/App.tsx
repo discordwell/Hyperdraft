@@ -719,7 +719,10 @@ export function App() {
           {scene !== null && !unready && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           {!unready && (
-            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+            // Nothing of a page that the introduction covers comes over that, whatever stands highest on it. Regression (filmed
+            // on a phone, 2026-12-25): a game's dark curtain over its first page, which lifts once that has its pictures, lay over
+            // the story he was reading for half a second as the script came.
+            <div inert={inert.page} style={{ position: "absolute", inset: 0, ...(intro !== null && introCovers(store.game, intro, f.form) ? { isolation: "isolate" } : {}) }}>
               <PresenceContext.Provider value={present}>
                 <AlongContext.Provider value={store.stageAlong()}>
                   {!alone && <Page box={f} />}
