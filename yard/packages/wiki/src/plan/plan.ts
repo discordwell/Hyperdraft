@@ -84,6 +84,11 @@ export type Held = {
    * any other it has that weight from the start (absent, every act).
    */
   readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true; readonly acts?: readonly number[] };
+  /**
+   * Of all in the pool that name the same here, one offer lays no second while the pool holds others (core `RelicDef.apart`).
+   * Absent: it lies beside any (Harrow, 2026-12-25: its two that take the Hunch stood in 50 runs of a hundred, and came in 44).
+   */
+  readonly apart?: string;
 };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */

@@ -572,7 +572,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
-      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
