@@ -1,6 +1,7 @@
 // The great ships of act 2 as they are on Hard (asked for so, 2026-12-24), played.
 
 import { describe, expect, it } from "vitest";
+import { lastOfRow, PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ask, board, type Board, end, events, press } from "./board.ts";
 
@@ -50,5 +51,48 @@ describe("the Orchard", () => {
     const burns = (s: State): number | undefined => ship(s, "orchard").acts.find((a) => a.t === "graze")?.n, s = on({ foes: ["orchard"] }), fruit = s.things.filter((x) => x.kind === "fruit");
     expect([fruit.length, burns(s), burns(press(s, `grab:a0:${fruit[0]!.id}`))]).toEqual([3, 17, 12]);
     expect(burns(on({ foes: ["orchard"] }, false))).toBe(8);
+  });
+});
+
+describe("the Glasshouse", () => {
+  /** With so many whole panes, and hands that hold wrecks each of which breaks one. */
+  const at = (panes: number, hard = true, turn = 3, wrecks = 4): State => {
+    const s = on({ foes: ["glasshouse"], turn, blood: 500, things: Array.from({ length: wrecks }, (_, i) => ({ kind: "wreck", of: "picket", n: PANE, in: `a${i}` })) }, hard);
+    ship(s, "glasshouse").hull = panes * PANE;
+    return s;
+  };
+  const throws = (s: State, many: number): State => press(s, ...s.things.filter((x) => x.kind === "wreck").slice(0, many).map((x) => `throw:${x.id}:f1`));
+  const glass = (s: State): readonly Act[] => ship(s, "glasshouse").acts.filter((a) => a.t === "shot" && a.always === true);
+
+  it("loses no more than a row of panes in a turn", () => {
+    expect(ship(throws(at(PANES), 4), "glasshouse").hull).toBe((PANES - ROW) * PANE);
+    // Of a row that is begun, what is left of it.
+    expect(ship(throws(at(PANES - 2), 4), "glasshouse").hull).toBe((PANES - ROW) * PANE);
+    expect(ship(throws(at(PANES, false), 4), "glasshouse").hull).toBe((PANES - 4) * PANE);
+  });
+  it("shows the glass of a row on every bay from the moment that row is gone, and it falls the turn after", () => {
+    const two = throws(at(PANES), 2), three = throws(at(PANES), 3);
+    expect([glass(two).length, glass(three).map((a) => [a.rib, a.in, a.n])]).toEqual([0, ALL.map((rib) => [rib, 1, 16])]);
+    const next = end(three);
+    expect(ship(next, "glasshouse").acts.map((a) => [a.t, a.rib, a.in ?? 0])).toEqual(ALL.map((rib) => ["shot", rib, 0]));
+    expect(struck(next, "glasshouse")).toBe(5);
+  });
+  it("lets the glass fall though it is caught", () => {
+    const s = end(throws(at(PANES), 3)), held = structuredClone(s);
+    Object.assign(ship(held, "glasshouse"), { kept: 9 });
+    expect(ask(held).caught(ship(held, "glasshouse"))).toBe(true);
+    expect(struck(held, "glasshouse")).toBe(5);
+  });
+  it("starts again with one planter once the glass is down", () => {
+    const after = end(end(throws(at(PANES), 3)));
+    expect(ship(after, "glasshouse").acts.map((a) => a.t)).toEqual(["lob"]);
+  });
+  it("lets no glass fall on Regular, nor with the last row", () => {
+    expect(glass(throws(at(PANES, false), 3))).toEqual([]);
+    expect(throws(at(1), 1).over ?? end(throws(at(1), 1)).over).toBe("won");
+  });
+  it("knows the pane that brings the glass", () => {
+    expect(Array.from({ length: PANES }, (_, i) => PANES - i).filter((left) => lastOfRow(left * PANE))).toEqual([7, 4]);
+    expect(lastOfRow(7 * PANE - 5)).toBe(true);
   });
 });

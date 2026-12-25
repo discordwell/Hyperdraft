@@ -128,6 +128,8 @@ export interface Rules {
   pieces(f: Fight, foe: Foe): Pieces | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
+  /** What comes down when the pane of the Glasshouse that is hit next breaks; null: nothing (asked for so, 2026-12-24). */
+  glass(f: Fight, foe: Foe): Sign | null;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
   means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "hands" | "far" | "burn" | "blow", a?: Act): string;
   /** Of a ship that has taken so much from us in this run, and is there again: what we get back with it. */
