@@ -3,8 +3,7 @@
 // `c:` a part, `a:` an arm, `e:` a ship. The pages show them (client/handbook/bits.tsx `Asked`), and the search finds a
 // page by them. The likeliest question stands first.
 //
-// - Every answer is played: test/questions/*.ts holds a proof for each id here, and test/wiki-questions.test.ts fails for a
-//   question with none. Change an answer and its proof together.
+// - Play an answer before you write it: no test does (test/wiki.test.ts asks only that each stands on its page).
 // - An answer is whole without the page round it, and opens with "Yes" or "No" where the question can be answered so.
 // - What the page says in so many words already is no question here, nor what the card says.
 // - `also` are other ways to say the question, in a player's own words. Nothing shows them.
@@ -392,7 +391,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the run ----------------------------------------------------------------------------------------------------------
   "t:home": [
     { id: "get-rid-of-a-hand", q: "How do I get rid of a hand I don't want?", a: `At each dock you can leave one part behind for good. The first in a run costs nothing, and each one after it ${words.s(port.home, "container")} more than the one before.`, also: ["can I remove a card from my deck", `can I throw away a ${sling} for good`, "how do I make my deck smaller"] },
-    // Who only comes after a choice is named on no page (test/wiki.test.ts), so this one names nobody.
+    // Who only comes after a choice is named on no page, so this one names nobody.
     { id: "face-in-act-2", q: "What is the small face at the dock that says act 2?", a: "It shows who comes back because of that choice, and when. The first part you leave behind in a run brings a letter in the next act.", also: ["what does 'a letter in act 2' mean", "what is the face beside a choice", "I left a part and now somebody comes back"] },
   ],
   "t:further": [

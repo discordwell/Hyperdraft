@@ -47,7 +47,7 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
-/** By act, how often none, one, two or three of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 to 30,000 charts of the rules; test/wiki.test.ts draws some and compares. */
+/** By act, how often none, one, two or three of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 to 30,000 charts of the rules (2026-12-24); count again when rules/chart.ts changes, for no test does. */
 export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 1], [0.337, 0.503, 0.152, 0.008], [0.337, 0.503, 0.152, 0.008]];
 /** How often a group that stands late (`late`) is dealt to a fight, against one that may stand anywhere but beside the way in. Counted as the numbers above are. */
 export const LATE = 0.23;
