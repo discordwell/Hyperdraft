@@ -31,10 +31,11 @@ export type Ahead = {
   /**
    * Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not
    * given. Eight reach the end of nearly every fight, and the lines are told apart by the health it ends with, which the
-   * leaf hardly tells (Pelagic: a point of leaf between a turn's best lines was 0.2 of health). In the same fights of
-   * Act 2 on the same luck (2026-12-25, `4,4,STEPS,8` against no look) the Beast lost 3.9 (+-1.2) of 11.3 health a fight
-   * less at 300 steps, in a third more time; Pelagic 2.4 (+-0.9) of 13 less at 600, in six times the time, and at 300
-   * nothing sure.
+   * leaf hardly tells (Pelagic: a point of leaf between a turn's best lines was 0.2 of health). Whole runs on Hard from
+   * the same starts (2026-12-25): the Beast won 26 of 40 with `4,4,300,8` for 12 without a look, and 23 in about the
+   * same time where the turn's own search was cut to 5,000 steps; one turn on (`4,4,600`) gave him nothing. Pelagic won 9 of
+   * 20 with `4,4,600,8` for 3, in seven times the time, and 10 one turn on, in three times: look to the end only where
+   * it was measured to win more than one turn on.
    */
   readonly turns?: number;
 };
