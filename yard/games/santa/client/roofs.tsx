@@ -161,7 +161,7 @@ const shared = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x +
 /** What is looked at in a stop: a home's window; of what is no home its upper part, where the clock, the lid and the wares are. */
 const tellsOf = (l: Lot, place: Place): Box => { const b = boxOf(l); return (HOMES.includes(place) ? windowOn(l) : null) ?? { ...b, h: b.h * 0.6 }; };
 
-export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his minutes. */ readonly back?: number | null; readonly children?: ReactNode };
+export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his health. */ readonly back?: number | null; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
   const { map, open, size, night } = props, { w, h } = size, l = boardOf(map, props.act, size, props.still === true ? 0 : props.phone ? 48 : 36), { u } = l, [marked, press] = useMarks(map);
@@ -211,7 +211,7 @@ export function Roofs(props: RoofsProps) {
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
       <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: props.phone ? 54 : 50, zIndex: 3 }} />
       <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 170 }}><Sleigh team={pulls} /></Piece>
-      {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 172, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} minutes back.</span>}
+      {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 172, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} health back.</span>}
       {props.children}
     </Page>
   );

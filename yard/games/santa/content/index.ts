@@ -1,5 +1,5 @@
-// SANTA CLAUDE. Your account has a limit: cards use it up, and it comes back whole every third turn, by the clock (limit.ts). A present
-// out of the sack makes it whole at once. The same presents are what the developers are to get.
+// SANTA CLAUDE. You pay for cards with tokens: there are 10, and they come back every third turn, by the clock (limit.ts). A present
+// out of the sack brings them back at once. The same presents are what the developers are to get.
 //
 // cards.ts, given.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
 
@@ -8,6 +8,7 @@ import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packa
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { FIGHTS, LAST_FIGHTS, LEADS } from "./fights.ts";
+import { SAID } from "./foe.ts";
 import { FOES, LAST_FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import * as green from "./green.ts";
@@ -61,15 +62,15 @@ const economy: Economy = {
 const none = Array.from({ length: 11 }, () => 0);
 const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10, missByDrunk: none, deadByDrunk: none, margin: null, substitution: null, pairs: false, waveOffset: 0 };
 
-// `note` is what RULES and the mark under a figure say of it.
+// `note` is what the wiki and the mark under a figure say of it.
 const statuses: StatusTable = [
-  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit", note: "Grit: each of its hits deals that much more, for the rest of the fight." },
-  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Exposed", note: "Exposed: attacks on it deal half as much again. It goes down by 1 each turn after the one it came in." },
+  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Extra damage", note: "Its hits deal that much more damage." },
+  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Takes 50% more", note: "Your attacks deal 50% more damage to this foe, for that many more turns." },
   { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Shaken", note: "Shaken: its attacks deal a third less. It goes down by 1 each turn." },
-  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "Fault: it loses that much health as its turn starts, then goes down by 1." },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Fault", note: "At the start of its turn, a foe loses 1 health for each Fault on it. Then 1 Fault goes away." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", energy: "of your limit", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", exhaust: "Used up", relic: "artifact" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", money: "cookies", energy: "tokens", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", statusCounts: { grit: "adds" }, hits: "reached", exhaust: "Used up", relic: "artifact" };
 
 const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: NonEmpty<string>): ActDef => {
   const [first, ...others] = bosses.map((c): BossDef => ({ variants: [], fallback: caseId(c) }));
@@ -98,4 +99,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, tunings: levels(content), rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };
+export const game: Game = { content, anyBuild: true, tunings: levels(content), rules: { ...rules, ops: { ...rules.ops, ...SAID }, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

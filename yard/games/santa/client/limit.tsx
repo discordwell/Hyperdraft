@@ -33,7 +33,7 @@ function Over({ n, cost, h, wide }: { readonly n: number; readonly cost: number;
 /** `full`: the whole bar; `back`: what the clock's next reset gives of it. `cost`: what the card pointed at would use, or null; `by`: what would pay for it. `turn`: the fight's turn as presented, which the clock's hand goes on by. */
 export function LimitRow(props: { readonly left: number | null; readonly full: number; readonly back: number; readonly cost: number | null; readonly marks: readonly Marked[]; readonly by: Marked["by"] | null; readonly turn: number; readonly resetsIn: number; readonly h: number; /** With Sonnet in front what is left comes on top. */ readonly saves: boolean; /** What stands there in the last fight, where the clock does not make it whole. */ readonly clock?: ReactNode }) {
   const { left, resetsIn, h, full, back } = props, n = left ?? 0, cost = props.cost === null ? 0 : Math.min(props.cost, n);
-  const lights = useTip(limitIs(n, full, props.saves), { page: "t:limit" }), clock = useTip(clockIs(back, full, resetsIn, props.saves), { page: "t:reset" });
+  const lights = useTip(limitIs(n, full, props.saves), { page: "t:token" }), clock = useTip(clockIs(back, full, resetsIn, props.saves), { page: "t:reset" });
   // Ten lights and what is over them take the room of twelve, or of ten beside the last fight's clock.
   const over = Math.max(0, n - full), room = props.clock === undefined ? 12 : 10, each = h * 0.72 * Math.min(1, over > 0 ? room / (full + 5.5) : room / full);
   const num = { fontSize: h * 0.98, lineHeight: 0.8, minWidth: h * 0.86, textAlign: "center" } as const;

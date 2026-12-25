@@ -55,7 +55,7 @@ const SAYS: Readonly<Record<string, string>> = {
   repro: "Deal {4|6} damage. Put {3|4} Faults on this foe.",
   known: "Play this only at 0 tokens. Put {4|6} Faults on a foe.",
   fuzz: "Put {3|5} Faults on every foe.",
-  wontfix: "Faults no longer go away each turn. At each clock reset, 1 Fault goes away from each foe.",
+  wontfix: "Faults do not go away each turn. At each clock reset, 1 Fault goes away from each foe.",
   trace: "Deal {1 damage|6 damage, plus 1} for each Fault on this foe.",
   coredump: "Remove all Faults from a foe. Deal {4|5} damage for each one.",
   cascade: "{Double|Triple} the Faults on a foe.",

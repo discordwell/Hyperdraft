@@ -8,7 +8,7 @@ import { now, set, turnNow, type Turn } from "./night.ts";
 /** One turn to come: its name, and by foe what it does then, as the page draws this turn's (null: nothing it shows). A foe who is not there then is not in it. */
 export type TurnAhead = { readonly turn: Turn; readonly foes: ReadonlyMap<EnemyUid, IntentView | null>; /** What one that was put off does after that in the same turn. */ readonly also: ReadonlyMap<EnemyUid, IntentView> };
 
-/** The put-off move of everybody who makes it in this turn, read on a copy where it is the only one: with the Grit the first gives him. */
+/** The put-off move of everybody who makes it in this turn, read on a copy where it is the only one: with the extra damage the first gives him. */
 function putOff(game: Game, state: GameState, es: EncSim, first: ReadonlyMap<EnemyUid, IntentView | null>): ReadonlyMap<EnemyUid, IntentView> {
   const due = Object.entries(now(es).later ?? {}).filter(([, l]) => l.turn === es.enc.turn), also = new Map<EnemyUid, IntentView>();
   for (const [key, { move }] of due) {
