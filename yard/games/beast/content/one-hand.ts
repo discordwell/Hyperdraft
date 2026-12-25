@@ -42,6 +42,9 @@ const DINNER: OneHand = { ...FEEDING, bars: 8 };
  */
 const CANTEEN: OneHand = { ...FEEDING, bars: 7, dreams: 2 };
 
+/** Four Bowls, Act 3's: the door at the front dreams badly, so one hand in Hard's Yard, where they all have more nerve, still has two in as often as one (2026-12-24). */
+const BOWLS: OneHand = { ...FEEDING, dreams: 8 };
+
 /**
  * Three asleep on what they found, each on another prize, and the trophy under the one that takes the best hand. With a
  * trophy under both big ones SCP-650 gave its own to 12 of 20 boards of real runs for no health at all,
@@ -53,7 +56,7 @@ const lost = (on: readonly EnemyId[], act: ActNo): OneHand => ({ bars: act === 2
 
 /** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none, and in the Yard none of them does: a parked truck would lean on the bars in its sleep, and the dog would fetch (2026-12-24). In the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
 const ROOMS: Readonly<Record<OneHandRoom, (things: readonly EnemyId[], act: ActNo) => Pick<CaseData, "oneHand" | "plain">>> = {
-  feeding: (things, act) => ({ oneHand: act === 1 ? DINNER : act === 2 ? CANTEEN : FEEDING, plain: things }),
+  feeding: (things, act) => ({ oneHand: act === 1 ? DINNER : act === 2 ? CANTEEN : BOWLS, plain: things }),
   lost: (things, act) => ({ oneHand: lost(things, act), plain: act === 3 ? things : things.slice(0, 1) }),
   more: (things) => ({ oneHand: ONE_MORE, plain: things }),
   copies: (things) => ({ oneHand: copyRoom(things), plain: things.slice(0, 2) }),
