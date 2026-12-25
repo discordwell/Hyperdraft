@@ -12,7 +12,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cardLabel } from "../../../packages/core/src/index.ts";
-import type { Point } from "../../../packages/shell/src/game.ts";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
@@ -23,7 +23,7 @@ import { Splash } from "./cost.tsx";
 import type { thingGlyph } from "./place-marks.ts";
 import { HourFlies } from "./hour.tsx";
 import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, madeOf, placeTimes, playbackOf, stepAt } from "./playback.ts";
-import { reachedAt, wouldCome } from "./num.tsx";
+import { wouldCome } from "./num.tsx";
 import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
@@ -269,19 +269,33 @@ ${blows} [data-fx-sign] { display: none; }
   );
 }
 
+/** A number that lies on one of them while a landing is pointed at: `n`, as it is written, its middle, its size and the room it takes. */
+type OnHim = { readonly uid: number; readonly n: number; readonly says: string; readonly at: Point; readonly px: number; readonly rect: Rect };
+/** Between two of them, px at a desk. */
+const BETWEEN = 10;
 /**
- * While she points at a landing its number lies faintly on whoever it falls on, where the blow's own stands a moment later and
- * as large, and what he leaves of it on the next it runs on to, one after another: what new players asked most was whether the
- * number on LAND, which is what it costs her, is what they do to him.
+ * While she points at a landing its number lies faintly on whoever it falls on, where the blow's own stands a moment later, and
+ * what he leaves of it on the next it runs on to: what new players asked most was whether the number on LAND, which is what
+ * it costs her, is what they do to him. Each is as large as that blow's own, or as he has room for: it lies on nobody else.
  */
-export function WillHit(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number; readonly end: End | undefined }) {
-  const { end, unit: u = 1 } = props;
-  return (end?.over ?? []).map(({ uid, n }, i) => {
-    const f = props.layout.foes.find((x) => x.uid === uid);
-    if (f === undefined || n <= 0) return null;
-    const at = blowOn(f, u), says = figure(n);
-    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.72, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
+export function willHit(l: Pick<FightLayout, "foes">, wide: number, u: number, end: Pick<End, "over"> | undefined): readonly OnHim[] {
+  return (end?.over ?? []).flatMap(({ uid, n }): OnHim[] => {
+    const f = l.foes.find((x) => x.uid === uid);
+    if (f === undefined || n <= 0) return [];
+    const at = blowOn(f, u), says = figure(n), next = Math.min(...l.foes.filter((x) => x !== f).map((x) => Math.abs(blowOn(x, u).x - at.x)));
+    const px = blowPx(forceOf(n), says.length, u, Math.min(roomAt(at, wide), next - BETWEEN * u)), w = says.length * SIGN_EM * px;
+    return [{ uid, n, says, at, px, rect: { x: at.x - w / 2, y: at.y - px / 2, w, h: px } }];
   });
+}
+/**
+ * All of them at once. Regression (2026-12-25, a picture of the Two Brothers read by somebody new): they came one after
+ * another, and so did the marks on the bars; for the third of a second before the next one came a landing that felled three
+ * showed one of them down, and she chose by that.
+ */
+export function WillHit(props: { readonly hits: readonly OnHim[] }) {
+  return props.hits.map(({ uid, n, says, at, px }) => (
+    <span key={uid} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.72, pointerEvents: "none" }}>{says}</span>
+  ));
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. `thing`: where the place's own thing is, for a landing on that. */

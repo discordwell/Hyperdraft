@@ -23,7 +23,7 @@ import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
 import { Claim, ENDS_THROUGH, LAND, SKATE_WITH_HER, claimsOf } from "./line.tsx";
 import { whole } from "./sum.tsx";
-import { UNSURE, reachedAt } from "./num.tsx";
+import { UNSURE } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
 import { pointing } from "./pointed.ts";
 import type { End, FightLayout } from "./shape.tsx";
@@ -287,12 +287,15 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   );
 }
 
+/** Whether something of the line is lost on the thing: it gives each of them less than she made, and nothing goes on into anybody. */
+const loses = (g: { readonly n: unknown; readonly of: unknown; readonly rest?: unknown }): boolean => g.n !== g.of && g.rest === undefined;
+
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. Its price ends before the first of them, on whom his number stands. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = sizes(look), hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
   // With the card looked at, what that would make of it.
   const now = e.gives, will = then == null || then.gives === UNSURE ? now : (then.gives ?? undefined);
-  const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${e.gives !== undefined && e.gives.n !== e.gives.of ? ` of ${whole(e.gives.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
+  const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${now !== undefined && loses(now) ? ` of ${whole(now.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: "translateX(-60%)", position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
@@ -300,7 +303,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
             <span style={will?.pours !== now?.pours ? WOULD_LINE : undefined}>×{will?.pours === undefined ? hit : figureOf(will.pours)}</span>
-            {will !== undefined && will.n !== will.of && (
+            {will !== undefined && loses(will) && (
               <span data-gives={`${will.n}/${will.of}`} style={{ ...CHIP, margin: `0 ${u(2)} 0 ${u(6)}`, fontSize: u(z.part * 0.86), color: COSTS.bone }}>
                 <span style={will.n !== now?.n || will.of !== now.of ? WOULD_LINE : undefined}>{figureOf(will.n)}/{figureOf(will.of)}</span>
               </span>
@@ -367,7 +370,7 @@ export function NoLanding(props: { readonly why: NoLand; readonly at: Point; rea
  * would fall had the reddest bar on the page.)
  */
 export function Scrape(props: { readonly of: Left; readonly wide: number; readonly high: number; readonly f: number }) {
-  const { hp, max, leaves, falls, nth, signs, up, would } = props.of, { wide, high } = props;
+  const { hp, max, leaves, falls, signs, up, would } = props.of, { wide, high } = props;
   if (leaves >= hp && !falls && up === null) return null;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(max, n))) / max}%`, out = leaves <= 0 || falls;
   const px = high * 0.92, line = would ? { borderBottom: `2px solid ${COSTS.bone}` } : {};
@@ -378,7 +381,7 @@ export function Scrape(props: { readonly of: Left; readonly wide: number; readon
   // After it then, and no further on than the bar's end: past that the next one's health begins.
   const after = Math.min((wide * leaves) / max + 3, wide - says - 6);
   return (
-    <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} data-signs={signs.join(" ")} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}`, ...reachedAt(nth) }}>
+    <span aria-hidden="true" data-scrape={leaves} {...(falls ? { "data-falls": "" } : {})} data-signs={signs.join(" ")} style={{ position: "relative", width: wide, height: high, pointerEvents: "none", fontFamily: "var(--font-display)", fontSize: props.f, lineHeight: 1, color: COSTS.bone, whiteSpace: "nowrap", textShadow: `0 1px 0 ${COSTS.under}, 0 0 4px ${COSTS.under}` }}>
       <span style={{ position: "absolute", top: 0, bottom: 0, left: out ? 0 : share(leaves), width: out ? "100%" : `calc(${share(hp)} - ${share(leaves)})`, background: out ? `repeating-linear-gradient(112deg, ${COSTS.theirsDeep} 0 2px, transparent 2px 6px), ${COSTS.ink}` : `repeating-linear-gradient(112deg, ${COSTS.bone} 0 2px, transparent 2px 6px), ${COSTS.theirsDeep}` }} />
       {out ? (
         <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
