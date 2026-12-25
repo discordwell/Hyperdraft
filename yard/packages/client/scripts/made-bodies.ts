@@ -5,10 +5,18 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { unpack } from "../src/stage/body-file.ts";
 import { pack, traced } from "../src/stage/outline.ts";
+import { heldBodies } from "./held.ts";
 
 const FOLDER = fileURLToPath(new URL("../public/bodies/", import.meta.url));
 
-export const madeBodies = (): string[] => readdirSync(FOLDER).filter((f) => f.endsWith(".bin")).map((f) => f.slice(0, -4)).sort();
+/** Every body in the folder. */
+export const bodyFiles = (): string[] => readdirSync(FOLDER).filter((f) => f.endsWith(".bin")).map((f) => f.slice(0, -4)).sort();
+
+/** Those the page may show: not the ones held back (held.ts). */
+export const madeBodies = (): string[] => {
+  const held = heldBodies(FOLDER);
+  return bodyFiles().filter((f) => !held.includes(f));
+};
 
 /** The outline of every body somebody stands in: a fighter's rest, or the one of somebody who stands by. */
 export async function bodyOutlines(): Promise<Record<string, string>> {

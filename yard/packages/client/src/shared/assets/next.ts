@@ -14,6 +14,7 @@ import { awakeIn, figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { castFigure, catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
 import { ON_THE_FLOOR, enemyShare } from "../layout/figures.ts";
+import { pageStory } from "../told.ts";
 import { faceCopyOf, smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
@@ -174,7 +175,7 @@ export const receiptHead = (id: string): string | null => {
 const WAY_OUT = "office/prop/tag";
 /** What a case's close can show in front: its pictures, however it is closed. */
 function closeKeys(id: string): string[] {
-  const p = noirStory.cases.find((c) => c.case === id)?.picture;
+  const p = pageStory.cases.find((c) => c.case === id)?.picture;
   return p === undefined ? [] : [p.cracked, p.passed, ...(p.when ?? []).map((w) => w.then)].filter((k) => k !== undefined);
 }
 
@@ -191,10 +192,12 @@ export function beatKeys(b: Beat): readonly string[] {
   const p = noirStory.intro[b.panel];
   return p === undefined ? [] : [p.panel, ...(p.line === undefined ? [] : spoken(p.by ?? "augie")), ...spoken(p.then?.by)];
 }
-/** All of a run's opening in its order; its panels only for whoever is `shown` them. */
-const opening = (shown = true): string[] => [{ phase: "black" } as const, ...(shown ? noirStory.intro.map((_, panel) => ({ phase: "panel", panel }) as const) : []), { phase: "act" } as const].flatMap(beatKeys);
-/** Whether this one is shown the panels: until he has seen them once (shared/app/store.ts `advancePrologue`). */
-const shownPanels = (here: Here): boolean => here.prologue?.replay === true || here.profile.introSeen < INTRO_VERSION;
+/** All of a run's opening in its order (shared/app/store.ts `advancePrologue`); its panels only for whoever is `shown` them. */
+const opening = (shown = true): string[] => [...(shown ? noirStory.intro.map((_, panel) => ({ phase: "panel", panel }) as const) : []), { phase: "black" } as const, { phase: "act" } as const].flatMap(beatKeys);
+/** Whether this one is shown the panels: until he has seen them once. */
+const shownPanels = (here: Pick<Here, "prologue" | "profile">): boolean => here.prologue?.replay === true || here.profile.introSeen < INTRO_VERSION;
+/** What the first beat of a run he begins is drawn with. */
+export const firstBeatKeys = (profile: ClientProfile): readonly string[] => beatKeys(shownPanels({ prologue: null, profile }) ? { phase: "panel", panel: 0 } : { phase: "black" });
 
 /** The fights a page can open on: the tutorial's, and the first act's cold opens, one of which is a run's first. */
 export const openingCases = (content: Content): readonly string[] => [...new Set([LESSON_CASE, ...content.acts[0].coldOpens, ...(content.acts[0].firstRun === undefined ? [] : [content.acts[0].firstRun])])];

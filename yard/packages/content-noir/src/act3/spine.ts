@@ -89,7 +89,7 @@ export const theCivicImprovementBall: CaseDef = {
       people: [hisPortrait],
       panel: "panel.ball",
     },
-    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
+    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, out: 0.03, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

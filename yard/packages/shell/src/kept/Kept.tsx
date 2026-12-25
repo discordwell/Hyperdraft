@@ -127,9 +127,10 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
   useLayoutEffect(() => void strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), []);
   return (
     <header style={{ flex: "none", height: h, display: "flex", alignItems: "center", gap: phone ? 8 : 16 }}>
-      <h2 style={{ flex: "none", display: "flex", alignItems: "baseline", gap: 10, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {/* One block of words, not a row of boxes: a game's sheet may write a heading's first letter large (`::first-letter`). */}
+      <h2 style={{ flex: "none", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
         {how}
-        {when !== null && <small style={{ fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
+        {when !== null && <small style={{ marginLeft: 10, fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
       </h2>
       <div ref={strip} role="group" aria-label="The runs you kept, the oldest first" data-region="kept-runs" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
         {runs.length > 1 &&

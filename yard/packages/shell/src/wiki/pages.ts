@@ -213,6 +213,13 @@ export const subscribePages = (l: () => void): (() => void) => {
 /** Whether the build holds a page of this id. */
 export const hasPage = (id: string | null | undefined): id is string => id != null && now.ids.has(id);
 
+/**
+ * Whether a press on a thing opens this page: the build holds it, or what it holds is still on its way, and the wiki says so
+ * until it is here (Framed.tsx). Regression (2026-12-24, somebody new): for the first seconds of a visit nothing on the map
+ * but the kinds of its stops had a page, and a boss led to the word Boss.
+ */
+export const opensPage = (id: string | null | undefined): id is string => hasPage(id) || (id != null && framed && ENTRIES.now().it === null);
+
 /** A card's page: `c:<id>` where the face names its id, else the card page of its title (an upgrade's "+" left off). */
 export function cardPage(face: CardFace, pages: Pages = now): string | null {
   if (face.id !== undefined) return `c:${face.id}`;

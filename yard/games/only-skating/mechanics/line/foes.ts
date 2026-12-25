@@ -186,7 +186,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "grab":
         if (by === null) return;
         s.grabbedBy = by as number;
-        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you land only on it until it falls or you tear loose.`);
+        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you can land on no other foe until it falls or you tear loose.`);
         return;
       case "whistle":
         s.whistled = true;
@@ -250,7 +250,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "rope":
         return "stops you playing grinds next turn";
       case "grab":
-        return "holds you: you land only on this foe, and to ride on you tear loose";
+        return "holds you: you can land on no other foe, and to ride on you tear loose";
       case "whistle":
         return "stops you riding next turn";
       case "net":
