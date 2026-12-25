@@ -4,9 +4,9 @@
 
 import { PARK_LEVEL } from "../../content/park-level.ts";
 import { atHer, hitsWith, isRising, turnsTop } from "./park.ts";
-import { numberWord, shareWord } from "./say.ts";
+import { numberWord, ofHit, shareWord, tollsSaid } from "./say.ts";
 import { type SpotRow, costs, figure, isHard } from "./spot-verbs.ts";
-import { ofHit, tollView, tollsSaid } from "./tolls.ts";
+import { tollView } from "./tolls.ts";
 
 const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
 /** The four things it takes on Hard. */

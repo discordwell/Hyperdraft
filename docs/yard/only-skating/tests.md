@@ -250,6 +250,7 @@ would have met. After the colon stands the test that shows it; **class** means t
   and the page said that it had stopped (12-25): `c/steps-in`
 - A word the browser's shader language keeps for itself: `c/shader-words`
 - Links to pictures that were not in the store: the site could not be built (12-23): `c/pictures-in-git`
+- A ring of files that closed: the wiki could not be built, nor the site with it, and every test was green (12-25): `c/doors`
 
 ### A saved run
 
