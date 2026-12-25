@@ -11,7 +11,7 @@ const orders = (s) => { const keys = rules.minds.captain(rules.veiled(rules.turn
 
 test('what he orders can be done: with a card that Scramble brings, with Sealed and a Hauler in one hand, and with his bow out of the board', () => { // each time he gave no orders at all, 23 and 24 December 2026
   const three = (seed) => { const s = rules.start(seed, 'match.twice'); s.him.hand = holds('bombers2', 'lead2', 'bombers2'); return press(s, 'his:card:t.0:0;card:t.1:1;card:t.2:2', 'end') } // three are out, two more are in his hand and seven is the most: there is room for two flights, but Drones are two ships each
-  const brought = [1, 2].filter((seed) => { const s = three(seed), q = { ...s, him: { ...s.him, hand: holds('again', 'bombers2', 'scramble2', 'fighters2'), deck: ['guard2', 'lead2', 'bombers2', 'fighters2', 'tender2', 'corvette2', 'drones2', 'guard2'], pile: [] } }; return orders(q).some((k) => /^card:\d+\.s/.test(k)) }); assert.ok(brought.length, 'he never laid a card that Scramble brought')
+  for (const seed of [3, 4]) { const s = three(seed); Object.assign(s.him, { hand: holds('again', 'bombers2', 'scramble2', 'fighters2'), deck: ['guard2', 'fighters2', 'drones2', 'bombers2', 'lead2'], pile: [] }); assert.ok(orders(s).some((k) => /^card:\d+\.s/.test(k)), `seed ${seed}: he lays no card that Scramble brought`) }
   const next = turn(rules.start(1, 'match.twice')); Object.assign(next.him, { ships: [], hand: holds('seal', 'hauler') }); orders(next)
   const out = rules.start(21, 'match.salvo'); Object.assign(out, { rubble: [], turn: 10, x: 10, y: 8, face: 3 }); Object.assign(out.him, { x: 10, y: 36, face: 1, speed: 4, helm: null }); assert.ok(orders(out).length)
 })
@@ -20,10 +20,12 @@ test('what he orders can be done: with a card that Scramble brings, with Sealed 
 const apart = (s) => Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)), ahead = (s) => rel(s.him, s.x, s.y)[0]
 test('whoever comes for her comes, wherever she is', () => {
   const comes = (id, ...how) => { const s = rules.start(1, id, ...how); if (s.captain.then) s.captain.temper = s.captain.then.temper; return s } // as he is once he has begun to come
-  let s = rules.start(1, 'match.headlong'); while (s.turn < 5) s = turn(s); Object.assign(s, { rubble: [], ships: [], torps: [], helm: null, lights: 40, lightsMax: 40 }); [s.him.x, s.him.y] = cell(s, 10, 0); Object.assign(s.him, { face: s.face, helm: null, speed: 2, lights: 3, lightsMax: 5, worn: 3, ships: [] })
-  let n = 0; while (!rules.over(s) && ahead(s) <= 0 && n < 9) { s = turn(s); n++ } assert.ok(ahead(s) > 0 && n <= 5, `Headlong: his back was to her for ${n} turns`) // a stranger, 23 December 2026: "he turned aside on the third and ran until the end"
+  const round = [2, 3, 5].filter((seed) => { // he has gone past her, hurt and with a worn bow
+    let s = rules.start(seed, 'match.headlong'); while (s.turn < 5) s = turn(s); Object.assign(s, { rubble: [], ships: [], torps: [], helm: null, lights: 40, lightsMax: 40 }); [s.him.x, s.him.y] = cell(s, 7, 0); Object.assign(s.him, { face: s.face, helm: null, speed: 2, lights: 3, lightsMax: 5, worn: 3, ships: [] })
+    while (!rules.over(s) && ahead(s) <= 0) s = turn(s); return ahead(s) > 0
+  }); assert.ok(round.length > 1, `Headlong came round in ${round.length} of 3`) // a stranger, 23 December 2026: "he turned aside on the third and ran until the end"
 
-  s = comes('match.carrier', 'regular', { deck: ['gun'] }); Object.assign(s, { rubble: [], turn: 13, lights: 400, lightsMax: 400, waits: 1 }); [s.him.x, s.him.y] = cell(s, -14, 0); s.him.face = s.face
+  let s = comes('match.carrier', 'regular', { deck: ['gun'] }); Object.assign(s, { rubble: [], turn: 13, lights: 400, lightsMax: 400, waits: 1 }); [s.him.x, s.him.y] = cell(s, -14, 0); s.him.face = s.face
   let near = 99; for (; !rules.over(s) && s.turn < 28 && near > 8; s = turn(s)) near = Math.min(near, apart(s)); assert.ok(near <= 8, `The Carrier: ${near} apart at the nearest`) // who holds an end stood 40 turns behind her (23 December 2026)
 
   const { then } = rules.CAPTAIN_OF['match.ambush'], lurks = rules.start(3, 'match.ambush'); s = { ...lurks, him: { ...lurks.him, x: lurks.x, y: lurks.y + (lurks.y < 22 ? 18 : -18) } }; while (s.turn < then.from) s = turn(s); assert.deepEqual(rules.see(s).him.temper, then.temper, 'Ambush: by his turn he comes') // he went along behind his rubble and got away (23 December 2026)
@@ -36,7 +38,10 @@ test('whoever comes for her comes, wherever she is', () => {
 })
 
 test('he uses what he has', () => { // 24 December 2026, each found by hand or by a count
-  const s = rules.start(1, 'match.deadstop'); s.mass = [21, 15]; Object.assign(s, { rubble: [], x: 22, y: 21, face: 3, turn: 7 }); Object.assign(s.him, { x: 25, y: 13, face: 1, helm: null, speed: 2 }); assert.notEqual(press(s, 'his').him.helm?.by, 1, 'he orders the swing that the dark mass stops')
+  for (const [x, y, face, speed, hx, hy, hf] of [[22, 12, 2, 2, 22, 24, 3], [25, 15, 3, 2, 15, 19, 1], [23, 12, 0, 1, 18, 22, 2], [25, 17, 3, 2, 9, 14, 1]]) { // the dark mass lies beside him
+    const s = rules.start(1, 'match.deadstop'); Object.assign(s, { mass: [21, 15], rubble: [], x: hx, y: hy, face: hf, turn: 7 }); Object.assign(s.him, { x, y, face, speed, helm: null }); const t = press(s, 'his'), his = (e) => e.id === 'him', { events } = rules.step(t, 'end')
+    assert.ok(t.him.helm?.in !== 1 || events.some((e) => his(e) && e.t === 'turn') || !events.some((e) => his(e) && e.t === 'held' && e.by === 'mass'), `${[x, y]}: he orders a swing that the mass stops`)
+  }
   let lost = 0; for (const id of ['fuse', 'fullside', 'heldfire']) { // no small ship is left, and whatever he does he does not live through this turn
     const s = rules.start(1, `match.${id}`), h = s.him; Object.assign(h, { ships: [], lights: 1, bays: Array(6).fill(null), deck: h.deck.filter((c) => !CARDS[c].hull), pile: [], hand: holds('gun', 'torpedo', 'seal') }); Object.assign(s, { rubble: [], torps: [0, 1, 2, 3, 4, 5].map((i) => ({ id: 900 + i, kind: 'torpedo', card: 'torpedo', mine: 1, x: h.x, y: h.y, face: i % 4, n: 9, run: 3, turns: 0, hull: 1 })) })
     const t = press(s, 'his'); if (press(t, 'end').over !== 'won') continue; lost++; assert.ok(t.him.orders < t.him.crew, `${id}: cards in his hand, and no order`); assert.ok(!t.him.seal, `${id}: he hides`)

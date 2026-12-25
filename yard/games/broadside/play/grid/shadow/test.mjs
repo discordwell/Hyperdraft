@@ -76,6 +76,8 @@ test('a key that is offered is taken and changes nothing in the state it is give
     for (const q of rules.worth(s)) assert.ok(keys.some((k) => k.key === q.key), q.key)
     for (const c of v.hand) for (const { cells: [own], bay } of v.me.bays) assert.ok(keys.some((k) => k.card === c.uid && k.to.own?.some((q) => String(q) === String(own))) || rules.refuses(s, c.uid).some((r) => String(r.to.own ?? r.to.cell) === String(own)), `${at}: ${c.id} on bay ${bay}: no key and no reason`)
   }
+  let s = rules.start(1, 'road.minefield', 'regular', { deck: ['grapple2'] }); s = press(s, legal(s).find((k) => k.kind === 'card' && k.to.id).key, 'end'); const layer = s.foes.find((f) => f.to.lays); put(s, 'burglar', [layer.x + 1, layer.y], { on: layer.id })
+  const was = JSON.stringify(s), { events } = step(s, 'end'); assert.ok(events.some((e) => e.how === 'rob') && events.some((e) => e.by === 'grapple'), 'one is robbed and one is drawn'); for (const { key } of legal(s)) step(s, key); assert.equal(JSON.stringify(s), was) // 25 December 2026: a theft that was only tried took the mine of a Minelayer, and a Grapple+ the way of a foe, on the page and in the saved run
 })
 
 const brought = (hits) => sum(hits, (e) => (e.side || e.took !== undefined ? e.n : e.dmg)) // a side of a great ship and a foe that breaks by its size count all that comes in one turn

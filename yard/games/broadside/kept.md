@@ -75,3 +75,4 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `lessons` are `g
 | 24 Dec | A Grapple on the back of The Halves stopped the ram of that very turn and held for three | ends: "The Halves: a Grapple on the back" |
 | 25 Dec | A Close Gun broke the Grapple that held her: "she goes ahead" stood there, her way was drawn, and she stayed | fight: "she is told to go ahead" |
 | 25 Dec | Two or three cards that went for his guns were told as 1 hull | fight: "what an order is said to stop" |
+| 25 Dec | A Burglar and a Grapple+ that were only tried changed the fight they were tried from: a Minelayer lost its mine, a foe its way | fight: "a key that is offered" |
