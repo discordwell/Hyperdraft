@@ -1,0 +1,180 @@
+// What can be done now, in the page's words, and the names of whoever and whatever is there. The way back from words to a key is
+// HOLD FAST's (../hold/words.ts `read`). A place is told from the middle of her as she lies now, for the grid's own numbers stand nowhere on the page.
+
+import { read } from "../hold/words.ts";
+import type { Offer, Read } from "../hold/words.ts";
+import { cardName, inFight, partName } from "./game.ts";
+import type { Cell, Fight, Happening, Key, Run, RunSeen, Seen, Ship, Stop } from "./game.ts";
+import { UNDO } from "./store.ts";
+import type { Kept } from "./store.ts";
+
+/** An offer with what the list may join: `words` is `head` and `tail`, and those of one head that come to the same stand in one line. */
+export type Choice = Offer & { readonly head: string; readonly tail: string };
+
+// ---------------------------------------------------------------------------
+// Places and names in a fight.
+
+/** So far ahead of her middle, and so far to starboard: below 0 is astern, and to port. */
+export function from(v: Seen, [x, y]: Cell): Cell {
+  const [u, w] = v.me.facing, [dx, dy] = [x - v.me.at[0], y - v.me.at[1]];
+  return [dx * u + dy * w, dy * u - dx * w];
+}
+const along = (n: number): string => (n < 0 ? `${-n} astern` : `${n} ahead`), across = (n: number): string => (n < 0 ? `${-n} port` : `${n} starboard`);
+/** A space: "3 ahead, 2 port". What is 0 is left out. */
+export function place(v: Seen, cell: Cell): string {
+  const [a, o] = from(v, cell);
+  return [...(a === 0 ? [] : [along(a)]), ...(o === 0 ? [] : [across(o)])].join(", ") || "her middle";
+}
+/** Spaces that lie together: "2 to 3 ahead, 1 port to 1 starboard". */
+export function spaces(v: Seen, cells: readonly Cell[]): string {
+  if (cells.length === 1) return place(v, cells[0]!);
+  const its = cells.map((c) => from(v, c)), span = (all: readonly number[], says: (n: number) => string): string => {
+    const [lo, hi] = [Math.min(...all), Math.max(...all)];
+    return lo === hi ? says(lo) : lo < 0 && hi < 0 ? `${-hi} to ${says(lo)}` : lo >= 0 ? `${lo} to ${says(hi)}` : `${says(lo)} to ${says(hi)}`;
+  };
+  return `${span(its.map((c) => c[0]), along)}, ${span(its.map((c) => c[1]), across)}`;
+}
+const HEADINGS = ["her way", "to her starboard", "against her", "to her port"];
+export const heading = (v: Seen, face: number): string => HEADINGS[(((face - v.me.face) % 4) + 4) % 4]!;
+
+/** What anything in a fight is called, by its id. */
+export type Names = (id: string) => string;
+/** `events`: what is to come, for whoever is not there yet, as a torpedo that leaves its bay now and strikes next turn. It has no number, for that depends on what else is laid. */
+export function namesIn(g: Ship, v: Seen, events: readonly Happening[] = []): Names {
+  const by = new Map<string, string>([["me", "she"], ["him", v.him?.name ?? "he"], ["guns", v.him === null ? "their guns" : "his guns"], ["ram", "his bow"], ["arm", "his arm"]]);
+  for (const q of [...v.small, ...v.ships]) by.set(q.id, `${g.words.cards[q.card ?? ""]?.name ?? g.called(q.kind, g.words)} ${q.id}`);
+  for (const q of v.foes) by.set(q.id, `${g.called(q.kind, g.words)} ${q.id}`);
+  for (const q of v.comes) by.set(q.id, g.called(q.kind, g.words));
+  for (const e of events) if (e.t === "new" && !by.has(e["piece"].id)) by.set(e["piece"].id, `${g.words.cards[e["piece"].card ?? ""]?.name ?? g.called(e["piece"].kind, g.words)}`);
+  return (id) => by.get(id) ?? g.called(id, g.words);
+}
+export const bayName = (g: Ship, b: number): string => g.fight.ROAD.bays[b] ?? "";
+/** A part of a great ship: one of its bays, a side or an end. */
+export const partOfHer = (g: Ship, part: number | string): string => (typeof part === "number" ? bayName(g, part) : part);
+
+/** What a key of the hand or of a ship is called, in two halves, and what else is understood. */
+type Said = { readonly head: string; readonly tail: string; readonly also?: readonly string[] };
+const SIDES = ["ahead", "to starboard", "astern", "to port"], OUT = ["", "1 space out", "2 spaces out", "3 spaces out"];
+
+function cardSaid(g: Ship, name: string, target: readonly string[], v: Seen, names: Names, k: Key): Said {
+  const [to = "", more = ""] = target, bay = (b: string): string => bayName(g, Number(b)), turn = (n: string): string => (n.startsWith("-") ? "port" : "starboard");
+  if (/^[0-5]$/.test(to)) return { head: `${name} at `, tail: more === "" ? bay(to) : `${bay(to)}, ${OUT[Number(more)]}`, also: [`${name}, ${bay(to)}`, `lay ${name} at ${bay(to)}`, `${name} to ${bay(to)}`, `${name} in ${bay(to)}`, ...(more === "" ? [] : [`${name} at ${bay(to)} ${more}`])] };
+  if (to === "bow") return { head: `${name} at `, tail: "her bow", also: [`${name} at bow`, `${name} bow`] };
+  if (to === "me") return { head: name, tail: "", also: [`${name} on her`, `play ${name}`] };
+  if (/^(w|go|call)-?1$/.test(to)) return { head: `${name} to `, tail: turn(to.replace(/^[a-z]+/, "")), also: [`${name} ${turn(to.replace(/^[a-z]+/, ""))}`] };
+  if (/^off\d?$/.test(to)) return { head: `${name} `, tail: to === "off" ? "out of every side" : SIDES[Number(to[3])]! };
+  if (/^guns\d$/.test(to)) return { head: `${name} on the guns to `, tail: to === "guns0" ? "port" : "starboard" };
+  if (/^gun\d$/.test(to)) return { head: `${name} on the gun at `, tail: bay(to[3]!), also: [`${name} at ${bay(to[3]!)}`] };
+  if (to === "him") return { head: `${name} on `, tail: "him", also: [`${name} on ${v.him?.name}`] };
+  if (/^[sf]\d+$/.test(to)) return { head: `${name} on `, tail: names(to), also: [`${name} on ${to}`] };
+  const cell = k.to?.cell;
+  return { head: `${name} at `, tail: cell === undefined ? target.join(" ") : place(v, cell) };
+}
+
+function sendSaid(g: Ship, target: readonly string[], v: Seen, names: Names, k: Key): Said {
+  const [to = "", more = ""] = target;
+  if (to === "him") return { head: "to ", tail: `his ${/^\d$/.test(more) ? bayName(g, Number(more)) : more}`, also: [`at his ${/^\d$/.test(more) ? bayName(g, Number(more)) : more}`] };
+  if (/^b\d$/.test(to)) return { head: "aboard at ", tail: bayName(g, Number(to[1])), also: [`home at ${bayName(g, Number(to[1]))}`, `aboard ${bayName(g, Number(to[1]))}`, `home to ${bayName(g, Number(to[1]))}`] };
+  if (/^c-?\d/.test(to)) return { head: "to ", tail: place(v, k.to!.cell!), also: [`at ${place(v, k.to!.cell!)}`] };
+  if (/^c-?\d/.test(more)) {
+    const cell = more.slice(1).split(",").map(Number) as unknown as Cell, what = to[0] === "r" ? `the rubble at ${place(v, k.to?.cell ?? cell)}` : names(to);
+    return { head: `takes ${what} to `, tail: place(v, cell), also: to[0] === "r" ? [] : [`takes ${to} to ${place(v, cell)}`] };
+  }
+  return { head: more === "pull" ? "pulls " : "to ", tail: names(to), also: [`${more === "pull" ? "pulls" : "to"} ${to}`] };
+}
+
+/** All orders of this turn. Every space that a ship can be sent to is understood, and only those are listed that the page marks when the ship is picked. */
+function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
+  const names = namesIn(g, v), marked = new Set(g.fight.worth(f).map((w) => w.key)), first = new Map<string, string>();
+  for (const c of v.hand) if (!first.has(c.id)) first.set(c.id, c.uid);
+  const nth = (uid: string, id: string): number => v.hand.filter((c) => c.id === id).findIndex((c) => c.uid === uid) + 1;
+  const make = (key: string, said: Said, listed = true): Choice => ({ key, words: `${said.head}${said.tail}`, head: said.head, tail: said.tail, also: said.also ?? [], listed });
+  const all = g.fight.legal(f).map((k): Choice => {
+    const [verb = "", who = "", ...target] = k.key.split(":");
+    if (verb === "end") return make(k.key, { head: "End turn", tail: "", also: ["end the turn", "end"] });
+    if (verb === "fire") return make(k.key, { head: "Fire", tail: "" });
+    if (verb === "load") return make(k.key, /^\d$/.test(who) ? { head: "Load the gun at ", tail: bayName(g, Number(who)), also: [`load ${bayName(g, Number(who))}`, `load gun ${bayName(g, Number(who))}`] } : { head: "Load ", tail: names(who), also: [`load ${who}`] });
+    if (verb === "twice") return make(k.key, { head: `${names(who)} works twice`, tail: "", also: [`${who} works twice`, `${names(who)} twice`, `${who} twice`] });
+    if (verb === "tugs") return make(k.key, { head: `${partName(g, k.part ?? "")}: `, tail: k.text ?? "" });
+    if (verb === "card") {
+      const id = v.hand.find((c) => c.uid === who)?.id ?? "", n = nth(who, id), name = n > 1 ? `${cardName(g, id)} (${n})` : cardName(g, id);
+      return make(k.key, cardSaid(g, name, target, v, names, k), first.get(id) === who);
+    }
+    if (verb === "send") {
+      const said = sendSaid(g, target, v, names, k), name = names(who), kind = name.slice(0, name.lastIndexOf(" ")), one = v.ships.filter((q) => q.mine && names(q.id).startsWith(`${kind} s`)).length === 1;
+      const says = [`${said.head}${said.tail}`, ...(said.also ?? [])], also = says.flatMap((x) => [`${name} ${x}`, `${who} ${x}`, `send ${name} ${x}`, `send ${who} ${x}`, ...(one ? [`${kind} ${x}`, `send ${kind} ${x}`] : [])]);
+      return make(k.key, { head: `${name} ${said.head}`, tail: said.tail, also }, !/^c-?\d/.test(target[0] ?? "") && target.length < 2 || target[0] === "him" || target[1] === "pull" || marked.has(k.key));
+    }
+    return make(k.key, { head: k.text ?? k.key, tail: "", also: k.undo === undefined ? [] : [k.undo] });
+  });
+  // The dark mass and a hard swing have the same words for two keys: the second says which it is.
+  const had = new Map<string, number>();
+  return all.map((o) => { const n = (had.get(o.words) ?? 0) + 1; had.set(o.words, n); return n === 1 ? o : { ...o, words: `${o.words} (${n})`, tail: `${o.tail} (${n})` }; });
+}
+
+// ---------------------------------------------------------------------------
+// Between fights.
+
+export const LANES = ["a", "b", "c", "d", "e"];
+/** A stop of the map: its row, counted from 1, and its lane. */
+export const stopId = (row: number, lane: number): string => `${row}${LANES[lane]}`;
+export function stopName(g: Ship, s: Run, q: Stop): string {
+  return q.kind === "captain" || q.kind === "end" ? g.run.captain(q.id!, s.left, s.lost).name : q.kind === "fight" ? `Fight, ${g.fight.ROAD.trades[q.trade!]}` : (g.table.STOPS[q.kind] ?? q.kind);
+}
+
+function stopOffers(g: Ship, s: Run, r: RunSeen): Choice[] {
+  const h = s.here!, w = s.want, name = (id: string): string => (id in g.run.PARTS ? partName(g, id) : cardName(g, id));
+  const find = (i: number): string => { const x = h.finds![i]!; return x.steel !== undefined ? `${x.steel} steel` : name((x.part ?? x.card)!); };
+  const at = (row: number, lane: number): readonly string[] => { const q = s.chart.rows[row - 1]?.[lane]; return q === undefined ? [] : [stopId(row, lane), stopName(g, s, q)]; };
+  return g.run.legal(s).map(({ key }): Choice => {
+    const [verb = "", arg = ""] = key.split(":"), n = Number(arg);
+    const say = (head: string, tail = "", ...also: string[]): Choice => ({ key, words: `${head}${tail}`, head, tail, also, listed: true });
+    switch (verb) {
+      case "card": return arg === "none" ? say("Take no card", "", "no card") : say("Take ", name(h.offer![n]!), name(h.offer![n]!));
+      case "part": return say("Take ", name(h.one!.parts[n]!), name(h.one!.parts[n]!));
+      case "crew": return say("Take his crew", "", "his crew", "crew");
+      case "none": return say(h.one!.crew > 0 && h.one!.parts.length > 0 ? "Take neither part nor crew" : h.one!.crew > 0 ? "Take no crew" : "Take no part", "", "no part", "neither");
+      case "pick": { const c = r.choices!.find((x) => x.id === arg)!; return say(c.text); }
+      case "refit": return say("Refit ", name(arg));
+      case "strip": return say("Break up ", name(arg));
+      case "strike": return w.strike === arg && h.stock !== undefined ? say("Keep ", name(arg)) : say("Strike off ", name(arg));
+      case "clear": return say("Clear a Jammed card", "", "clear");
+      case "mend": return say("Mend");
+      case "not": { const [what = "", id = ""] = (w.does?.[n] ?? "").split(":"); return say(`Give back hour ${n + 1}: `, { mend: "Mend", clear: "Clear a Jammed card", refit: `Refit ${name(id)}`, strip: `Break up ${name(id)}` }[what] ?? what, `give back hour ${n + 1}`); }
+      case "keep": return say("Take ", find(n));
+      case "leave": return say("Leave ", find(n));
+      case "further": return w.further ? say("Do not look further in") : say("Look further in");
+      case "look": return say("Look now", "", "look");
+      case "buy": return w.buys?.includes(arg) ? say("Give back ", name(arg)) : say("Buy ", name(arg));
+      case "build": return w.builds?.includes(n) ? say("Do not build ", name(s.wrecked[n]!)) : say("Build again ", name(s.wrecked[n]!));
+      case "plates": return arg === "more" ? { ...say("Mend 1 hull more"), listed: false } : arg === "less" ? { ...say("Mend 1 hull less"), listed: false } : n === 0 ? say("Mend no hull") : say("Mend ", `${n} hull`);
+      case "place": { const open = r.seats?.open ?? r.seats?.come.at(-1); return say(`Hang ${open === undefined ? "it" : name(open)} at `, bayName(g, n), bayName(g, n), `hang it at ${bayName(g, n)}`); }
+      case "next": return say("Next stop: ", stopId(s.at + 1, n), ...at(s.at + 1, n).flatMap((x) => [`next ${x}`, `next stop ${x}`]));
+      case "after": return say("Then: ", stopId(s.at + 2, n), ...at(s.at + 2, n).flatMap((x) => [`then ${x}`, `after ${x}`]));
+      case "sail": return say("Go", "", "go on", "sail");
+      default: return say(key);
+    }
+  });
+}
+/** Two cards of one kind in a list of the same words are one and the same choice. */
+const alone = (all: readonly Choice[]): Choice[] => all.filter((o, i) => all.findIndex((x) => x.words === o.words) === i);
+
+/** All that can be done now, the listed ones in the order in which the screen numbers them. */
+export function offersOn(g: Ship, kept: Kept): readonly Choice[] {
+  const s = kept.run, f = inFight(s);
+  const all = s.place === "end" ? [] : f !== null ? fightOffers(g, f, g.fight.see(f)) : alone(stopOffers(g, s, g.run.see(s)));
+  return kept.keys.length === 0 ? all : [...all, { key: UNDO, words: "Undo", head: "Undo", tail: "", also: ["take back", "take it back"], listed: true }];
+}
+
+/** `read`, and for a place where a ship cannot go the game's own reason. */
+export function readOn(g: Ship, kept: Kept, offers: readonly Choice[], typed: string, byNumber: boolean): Read {
+  const r = read(offers, typed, byNumber), f = inFight(kept.run);
+  if (r.ok || f === null) return r;
+  const v = g.fight.see(f), names = namesIn(g, v), said = typed.toLowerCase(), it = v.ships.find((q) => q.mine && new RegExp(`\\b${q.id}\\b`).test(said)), spot = /\bto\b(.*)$/.exec(said)?.[1] ?? "";
+  const nth = (one: string, other: string): number | null => { const a = new RegExp(`(\\d+) ${one}`).exec(spot), b = new RegExp(`(\\d+) ${other}`).exec(spot); return a !== null ? Number(a[1]) : b !== null ? -Number(b[1]) : null; };
+  const [a, o] = [nth("ahead", "astern"), nth("starboard", "port")];
+  if (it === undefined) return r;
+  const no = g.fight.refuses(f, it.id).find(({ to }) => (to?.cell !== undefined ? (a !== null || o !== null) && from(v, to.cell).join() === `${a ?? 0},${o ?? 0}` : to?.id !== undefined && to.id !== "him" && new RegExp(`\\b${to.id}\\b`).test(spot)));
+  if (no !== undefined) return { ok: false, why: `${names(it.id)} can't go there: ${no.why}` };
+  return a === null && o === null ? r : { ok: false, why: `${names(it.id)} can't be sent there; it goes ${it.move} from where it was as the turn began` };
+}
