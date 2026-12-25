@@ -74,6 +74,16 @@ describe("what waits for the reset", () => {
   });
 });
 
+describe("a card that stays on top of the five", () => {
+  it.each(["refund", "byhand"])("takes the place of none, by the clock and at a present: %s", (card) => {
+    const s = until(into("clock", fill(12, card)), card);
+    for (const next of [END, OPEN]) {
+      expect(held(after(s, next), card)).toBeDefined();
+      expect(hand(after(s, next)).length).toBe(6);
+    }
+  });
+});
+
 describe("the limit", () => {
   it("is never above what a reset makes it by a card, and nothing is borrowed that is not there", () => {
     const s = play(into("legacy", fill(5, "borrow", "borrow", "borrow")), "borrow");

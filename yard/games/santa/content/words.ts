@@ -6,7 +6,7 @@ import type { Amount, Op } from "../../../packages/core/src/index.ts";
 type OfTheLimit = "owe" | "onlyEmpty" | "later" | "eats" | "owes" | "letters" | "around" | "rises" | "gone" | "warmsFirst" | "warmsLast" | "warms" | "reads" | "takes" | "links";
 /** The cards' own: what each does is in deeds.ts, what it says there too. */
 export type DeedWord =
-  | "gain" | "alarm" | "lights" | "cached" | "onTop" | "stays" | "delegate" | "weakest" | "home" | "callHome" | "dryFree" | "bothNext" | "pays" | "forGood" | "thrown" | "stash" | "triage" | "redraw" | "mine"
+  | "gain" | "alarm" | "lights" | "cached" | "onTop" | "stays" | "above" | "delegate" | "weakest" | "home" | "callHome" | "dryFree" | "bothNext" | "pays" | "forGood" | "thrown" | "stash" | "triage" | "redraw" | "mine"
   | "firstCard" | "lessPlayed" | "plug" | "stopAll" | "clear" | "skip" | "cherry" | "squash" | "more" | "split" | "half" | "stake" | "present" | "reboot" | "shift" | "put" | "paste"
   | "allLeft" | "memo" | "pick" | "build" | "fan" | "playsHome" | "refund" | "friday";
 /** On no card: what a play does beside its own words. */

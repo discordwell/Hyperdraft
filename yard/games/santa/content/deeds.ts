@@ -112,7 +112,7 @@ function paidFor(es: EncSim, uid: CardUid): boolean {
   return free;
 }
 /** What a card says of itself, which is not what it does. */
-const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessPlayed", "firstCard"];
+const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "above", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessPlayed", "firstCard"];
 /** It is paid for, `cost` of it: what it does now, an attack into the press where there is one, and what is remembered of it. */
 export function playing(es: EncSim, uid: CardUid, cost: number, effect: Effect): Effect {
   const gift = its(es).gifts.includes(uid), free = paidFor(es, uid), face = faceOf(es.game, es.run, uid)!, { type } = defOf(es.game, es.run, uid);
@@ -213,15 +213,15 @@ export function afterReset(es: EncSim): void {
 // ---- the hand ------------------------------------------------------------------------------------------------------------
 
 /** These lie in his hand from one turn to the next, each as one of the five. */
-const stay = (es: EncSim, uid: CardUid): boolean => says(es, uid, "stays") || says(es, uid, "mine") || its(es).fixed[uid] !== undefined;
+const stay = (es: EncSim, uid: CardUid): boolean => says(es, uid, "stays") || its(es).fixed[uid] !== undefined;
 const context = (es: EncSim): boolean => inForce(es, "context").length > 0;
-export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || its(es).skip === "stays" || half(es, uid) || stay(es, uid));
-/** Half a present lies on top of the five. */
-const half = (es: EncSim, uid: CardUid): boolean => says(es, uid, "half");
+export const keepsHand = (es: EncSim): readonly CardUid[] => handOf(es, null, (uid) => (context(es) && now(es).left === 1) || its(es).skip === "stays" || above(es, uid) || stay(es, uid));
+/** These stay as well, but on top of the five. */
+const above = (es: EncSim, uid: CardUid): boolean => says(es, uid, "half") || says(es, uid, "above") || says(es, uid, "mine");
 /** How many of the new hand are in it already, less what an artifact deals on top. */
 export const inHandAlready = (es: EncSim, reset: boolean): number => (reset && context(es) ? 0 : handOf(es, null, (uid) => stay(es, uid)).length) - cardsMore(es, reset);
 /** A present is opened: what goes out of the hand for the new one, unless all of it `stays`. */
-export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !says(es, uid, "stays") && !half(es, uid) && its(es).fixed[uid] === undefined)); };
+export const makesRoom = (es: EncSim, stays: boolean): void => { if (!stays && !context(es)) throws(es, handOf(es, null, (uid) => !stay(es, uid) && !above(es, uid))); };
 
 /** Cards are thrown away, by him or with the hand: what some of them do then, and what a power makes of each. */
 function thrown(es: EncSim, cards: readonly CardUid[]): void {
@@ -375,6 +375,7 @@ export function saysOf(ev: string, n: Amount): string {
     case "cached": return "Goes back into your draw pile at cost 0 until the reset";
     case "onTop": return "Goes on top of your draw pile at cost 0 until the reset";
     case "stays": return "Stays in your hand";
+    case "above": return "Stays on top of the five";
     case "delegate": return `Send somebody: ${k} damage to the weakest foe next turn, or ${k} to every foe in 2 turns`;
     case "weakest": return `Deal ${k} damage to the weakest foe`;
     case "callHome": return `Everybody who is away comes home now${k > 0 ? ". Draw a card for each" : ""}`;
@@ -385,11 +386,11 @@ export function saysOf(ev: string, n: Amount): string {
     case "thrown": return `If you discard it, it deals ${k} to every foe`;
     case "stash": return `Put a card from your hand aside. At the reset it is back and costs ${k} less`;
     case "triage": return `Discard up to ${k} card${s} and draw as many`;
-    case "mine": return "Next turn it is back in your hand";
+    case "mine": return "Next turn it is back, on top of the five";
     case "memo": return "Choose a card in your hand. Once each turn it costs 0, until the reset";
     case "fan": return `Send ${k >= 10 ? "any" : `up to ${k}`} cards from your hand for 1 turn. Coming home they are played on this foe, at cost 0`;
     case "playsHome": return "It is played, at cost 0";
-    case "refund": return "Puts a present you opened this turn back into your sack";
+    case "refund": return "Puts a present you opened this turn back into the sack";
     case "friday": return `Your next ${k} cards this turn cost 0. The next reset by the clock gives nothing`;
     case "firstCard": return "Only as your first card this turn";
     case "lessPlayed": return "Costs 1 less for each card you played this turn";
