@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { LIMIT } from "../content/limit.ts";
-import { say } from "./audio.ts";
+import { lamp, say } from "./audio.ts";
 import type { Size } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { PICTURES } from "./painted.ts";
@@ -101,7 +101,7 @@ export function LastHouse(props: { readonly size: Size; readonly step: Step; rea
   useEffect(() => here.current?.focus({ preventScroll: true }), []);
   useEffect(() => {
     if (step === "on") {
-      const each = moves ? T.each : 0, ts = Array.from({ length: LIMIT }, (_, i) => setTimeout(() => (setN(i + 1), say({ sound: "light.on", rate: 1 + i * 0.045 })), i * each));
+      const each = moves ? T.each : 0, ts = Array.from({ length: LIMIT }, (_, i) => setTimeout(() => (setN(i + 1), lamp(i)), i * each));
       ts.push(setTimeout(() => onStep("types"), LIMIT * each + T.still));
       return () => ts.forEach(clearTimeout);
     }

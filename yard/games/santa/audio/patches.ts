@@ -281,8 +281,12 @@ export const PATCHES = {
   won: fx(3400, -3, (s) => { for (const [k, at] of [[82, 0], [81, 0.25], [82, 0.375], [79, 0.5], [83, 0.86]] as const) note(s, "box", k, at, at === 0.86 ? 0.95 : 0.8); note(s, "bell", 55, 0.86, 0.5); note(s, "piano", 43, 0.86, 0.6); }, 1),
   lost: fx(3600, -3, (s) => { note(s, "bell", 38, 0, 0.9); cold(s, 0.1, 2.4, 0.6); note(s, "box", 79, 1.5, 0.4); }, 1),
   // A key of the piano at the desk, and what lies under it: the last note of what was played there (client/music/pieces.ts `lastNote`).
-  "desk.last": fx(3000, -4, (s) => note(s, "piano", 65, 0, 1), 1),
-  "desk.low": fx(3000, -7, (s) => note(s, "piano", 46, 0, 1), 1),
+  "desk.last.1": fx(3000, -4, (s) => note(s, "piano", 65, 0, 1), 1),
+  "desk.low.1": fx(3000, -7, (s) => note(s, "piano", 46, 0, 1), 1),
+  "desk.last.2": fx(2000, -4, (s) => note(s, "pluck", 65, 0, 1), 1),
+  "desk.low.2": fx(2000, -7, (s) => note(s, "pluck", 46, 0, 1), 1),
+  "desk.last.3": fx(1400, -8, (s) => note(s, "pager", 65, 0, 1, 0.9, 0.1), 1),
+  "desk.low.3": fx(900, -9, (s) => note(s, "pulse", 46, 0, 1), 1),
   // A window goes dark, and comes on.
   "window.dark": fx(520, -7, (s) => { note(s, "relay", 56, 0, 0.6); s.tone({ type: "sine", freq: 196, to: 98, at: 0.01, dur: 0.4, peak: 0.5, attack: 0.006 }); s.burst({ at: 0.03, dur: 0.34, type: "bandpass", freq: 700, to: 260, q: 1.4, attack: 0.08, peak: 0.3 }); }),
   "window.lit": fx(1500, -7, (s) => { note(s, "relay", 63, 0, 0.5); note(s, "box", 74, 0.03, 0.6); note(s, "celesta", 79, 0.05, 0.5); note(s, "celesta", 83, 0.09, 0.4); }, 1),

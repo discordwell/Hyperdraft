@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import { Band, type Piece } from "../client/music/band.ts";
-import { BOSS, DAWN, DESK, FIGHT, HOME, HUT, MACHINE, ROOFS, STABLE, TITLE, tonight } from "../client/music/pieces.ts";
+import { BOSSES, DESKS, FIGHTS, HUTS, MAPS, ONCE, STABLES, tonight } from "../client/music/pieces.ts";
 
 const RATE = 48_000;
 type Night = typeof tonight;
@@ -24,20 +24,19 @@ const TURNS: readonly Deed[] = [
   [31, { foes: false, turn: 3 }], [34, { lights: 0 }], [42, { foes: true }], [45.3, { foes: false, turn: 1, lights: 10 }, true],
   [56, { lights: 6 }], [60, { lights: 1 }], [64, { foes: true }], [67, { foes: false, turn: 2 }], [69, { lights: 0 }], [73, { lights: 10, wide: true }, true], [92, { lights: 8 }],
 ];
+/** The last fight: eight give it back one after the other, one a turn, and the clock gives 10, 7, 4 and 2. */
+const LAST: readonly Deed[] = [
+  [0, { gives: 10, back: 0, lights: 10 }], [12, { lights: 6 }], [18, { back: 1, lights: 10, wide: true }, true], [30, { lights: 3, turn: 2 }], [34, { back: 2, lights: 10 }, true], [45, { lights: 0, turn: 3 }], [48, { gives: 7, lights: 7, wide: false, turn: 1 }, true],
+  [60, { back: 3, lights: 10, wide: true }, true], [75, { back: 4 }, true], [90, { back: 5, turn: 3 }, true], [95, { lights: 0 }], [100, { gives: 4, lights: 4, wide: false, turn: 1 }, true], [112, { back: 6, lights: 10, wide: true }, true], [130, { back: 7 }, true], [145, { back: 8 }, true],
+  [160, { gives: 2, lights: 2, wide: false, turn: 1 }, true], [166, { lights: 0 }],
+];
+const inAll = (name: string, pieces: readonly Piece[], seconds: number, deeds?: readonly Deed[]) => Object.fromEntries(pieces.map((piece, i) => [`${name}${i + 1}`, { piece, seconds, ...(deeds === undefined ? {} : { deeds }) }]));
 const SCENES: Readonly<Record<string, { readonly piece: Piece; readonly seconds: number; readonly deeds?: readonly Deed[] }>> = {
-  title: { piece: TITLE, seconds: 48, deeds: [[12, { dark: 1 }], [23, { dark: 2 }], [34, { dark: 3 }]] },
-  fight: { piece: FIGHT, seconds: 104, deeds: TURNS },
-  full: { piece: FIGHT, seconds: 40, deeds: Array.from({ length: 10 }, (_, i): Deed => [i * 5, {}]) },
-  dry: { piece: FIGHT, seconds: 24, deeds: [[0, { lights: 0, turn: 3 }]] },
-  thinks: { piece: FIGHT, seconds: 110, deeds: [[0, { lights: 10 }]] },
-  boss: { piece: BOSS, seconds: 104, deeds: TURNS },
-  roofs: { piece: ROOFS, seconds: 60 },
-  desk: { piece: DESK, seconds: 24 },
-  machine: { piece: MACHINE, seconds: 56 },
-  hut: { piece: HUT, seconds: 34 },
-  stable: { piece: STABLE, seconds: 32 },
-  dawn: { piece: DAWN, seconds: 26 },
-  home: { piece: HOME, seconds: 30 },
+  title: { piece: ONCE.title, seconds: 48, deeds: [[12, { dark: 1 }], [23, { dark: 2 }], [34, { dark: 3 }]] },
+  ...inAll("fight", FIGHTS, 104, TURNS), ...inAll("dry", FIGHTS, 24, [[0, { lights: 0, turn: 3 }]]), ...inAll("thinks", FIGHTS, 110, [[0, { lights: 10 }]]), ...inAll("boss", BOSSES, 104, TURNS),
+  last: { piece: ONCE.last, seconds: 180, deeds: LAST }, "last.none": { piece: ONCE.last, seconds: 72, deeds: [[0, { back: 0, gives: 2 }]] }, "last.all": { piece: ONCE.last, seconds: 75, deeds: [[0, { back: 12, gives: 0 }]] },
+  ...inAll("roofs", MAPS, 60), ...inAll("desk", DESKS, 24), ...inAll("hut", HUTS, 34), ...inAll("stable", STABLES, 32),
+  machine: { piece: ONCE.machine, seconds: 56 }, dawn: { piece: ONCE.dawn, seconds: 40 }, home: { piece: ONCE.home, seconds: 40, deeds: [[0, { end: "roofs" }], [5, { end: "house" }], [14, { end: "page" }, true]] },
 };
 /** The voices alone, to see which covers which. */
 const solo = process.argv.includes("--solo") ? process.argv[process.argv.indexOf("--solo") + 1]! : null;
@@ -69,7 +68,8 @@ async function drawn(name: string): Promise<{ sides: Float32Array[]; took: numbe
 const [, , out = "/tmp/santa-music", only = ""] = process.argv;
 if (out === "--read") {
   const { piece } = SCENES[only]!;
-  for (let bar = 0; bar < Number(process.argv[4] ?? 8); bar++) console.log(`${String(bar).padStart(3)}  ${[...piece.bar({ bar, round: 0, since: 0 })].sort((a, b) => a.at - b.at).map((n) => `${n.on}:${n.key}@${n.at.toFixed(2)}`).join(" ")}`);
+  Object.assign(tonight, START, SCENES[only]!.deeds?.[0]?.[1]);
+  for (let bar = 0; bar < Number(process.argv[4] ?? 8); bar++) console.log(`${String(bar).padStart(3)}  ${[...piece.bar({ bar, round: 0, since: 0, gone: bar })].sort((a, b) => a.at - b.at).map((n) => `${n.on}:${n.key}@${n.at.toFixed(2)}`).join(" ")}`);
 } else {
   mkdirSync(out, { recursive: true });
   console.log("page       laid ms   LUFS  range   peak  loudness every 3 s, dB");

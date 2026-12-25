@@ -7,8 +7,8 @@ import { type Name, kindOf, noteOf, roomOf } from "./instruments.ts";
 
 /** A note: when in its bar, in beats; on what; which key; how hard, 0 to 1; and how long it is held, in beats (absent: it rings). */
 export type Note = { readonly at: number; readonly on: Name; readonly key: number; readonly hard: number; readonly held?: number };
-/** Where a bar stands: how many have gone by since the music last began anew, how often it has, and how many since the last deed. */
-export type Where = { readonly bar: number; readonly round: number; readonly since: number };
+/** Where a bar stands: how many have gone by since the music last began anew, how often it has, how many since the last deed, and how many in all, for a piece that goes on where it is. */
+export type Where = { readonly bar: number; readonly round: number; readonly since: number; readonly gone: number };
 export type Piece = {
   readonly bpm: number;
   /** Beats in a bar. */
@@ -41,6 +41,8 @@ export class Band {
   private zero: number;
   private next = 0;
   private round = 0;
+  /** Bars that were begun before it last began anew. */
+  private gone = 0;
   /** When the last deed was. */
   private deed: number;
   /** Nothing is laid before this. */
@@ -100,7 +102,7 @@ export class Band {
     if (this.laid.length > 300) this.laid = this.laid.filter((l) => l.at > this.ctx.currentTime - 7);
     for (; this.zero + this.next * this.long < until; this.next++) {
       const at = this.zero + this.next * this.long;
-      for (const n of this.piece.bar({ bar: this.next, round: this.round, since: Math.max(0, Math.floor((at - this.deed) / this.long)) })) {
+      for (const n of this.piece.bar({ bar: this.next, round: this.round, gone: this.gone + this.next, since: Math.max(0, Math.floor((at - this.deed) / this.long)) })) {
         const t = at + n.at * this.beat;
         if (t >= this.from - 1e-6) this.strike(n, t);
       }
@@ -126,6 +128,7 @@ export class Band {
   anew(now: number): void {
     const to = Math.max(this.zero, this.zero + Math.ceil((now + HAND - this.zero) / this.beat - 1e-6) * this.beat);
     this.back(to);
+    this.gone += Math.max(0, Math.ceil((to - this.zero) / this.long - 1e-6));
     [this.zero, this.deed, this.next] = [to, to, 0];
     this.round++;
   }
