@@ -10,7 +10,8 @@ import type { Action, CardId, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
 import { defaultsFor } from "./bots.ts";
 import { publicModel } from "./model.ts";
-import type { Trial, TrialResult } from "./trials.ts";
+import { madeBigger } from "./shown.ts";
+import type { Trial, TrialResult, Trials } from "./trials.ts";
 import type { T2Params } from "./turn-search.ts";
 import { runTrials, t2Pilot, trialScore, trialSet, trialsOf } from "./trials.ts";
 
@@ -116,19 +117,30 @@ export function answersOn(game: Game, state: GameState): { readonly answer: Answ
   return [...by.values()];
 }
 
-/** What is weighed on a run's screen: its answers, and the fights each of them is tried in. */
-function tableOf(game: Game, state: GameState, pilot: Partial<T2Params>) {
+/** What is weighed on a run's screen: its answers, and the fights each of them is tried in. `by`: those, in place of the ones that can still come. */
+function tableOf(game: Game, state: GameState, pilot: Partial<T2Params>, by?: readonly Trial[]) {
   if (state.screen.screen === "encounter") throw new Error("in a fight there is nothing to weigh: look ahead instead (ahead.ts)");
-  const set = trialSet(game, state), t = trialsOf(game, set, t2Pilot(game, defaultsFor(game), { ...PILOT, ...pilot })), answers = answersOn(game, state);
+  const real = trialSet(game, state), set = by === undefined ? real : { ...real, trials: by }, answers = answersOn(game, state);
+  const sizes = new Map<string, Trials>();
+  /** The trials' game, as much bigger as this one is asked for. */
+  const trialsFor = ({ bigger = { health: 1, blows: 1 } }: Trial): Trials => {
+    const id = `${bigger.health} ${bigger.blows}`;
+    let t = sizes.get(id);
+    if (t === undefined) {
+      const its = madeBigger(game, bigger);
+      sizes.set(id, (t = trialsOf(its, set, t2Pilot(its, defaultsFor(its), { ...PILOT, ...pilot }))));
+    }
+    return t;
+  };
   // One of each first: what is soon settled was still settled over all of them.
   const fights = Array.from({ length: Math.max(...Object.values(TIMES)) }, (_, i) => i).flatMap((i) => set.trials.filter((x) => TIMES[x.role] > i).map((trial) => ({ trial, i }))), at = (round: number) => fights[round % fights.length]!;
-  return { answers, roles: [...new Set(set.trials.map((x) => x.role))], least: fights.length, roleAt: (round: number): Trial["role"] => at(round).trial.role, fight: (which: number, round: number): TrialResult => runTrials(t, state, answers[which]!.action, 10 * Math.floor(round / fights.length) + at(round).i, [at(round).trial])[0]! };
+  return { answers, roles: [...new Set(set.trials.map((x) => x.role))], least: fights.length, roleAt: (round: number): Trial["role"] => at(round).trial.role, fight: (which: number, round: number): TrialResult => runTrials(trialsFor(at(round).trial), state, answers[which]!.action, 10 * Math.floor(round / fights.length) + at(round).i, [at(round).trial])[0]! };
 }
 type Table = ReturnType<typeof tableOf>;
 
 /** Some fights of one answer on a run's screen: what a worker is asked for. */
-export function weighStretch(game: Game, state: GameState, { which, from, to }: Stretch, pilot: Partial<T2Params> = {}): readonly TrialResult[] {
-  const { fight } = tableOf(game, state, pilot);
+export function weighStretch(game: Game, state: GameState, { which, from, to }: Stretch, by?: readonly Trial[]): readonly TrialResult[] {
+  const { fight } = tableOf(game, state, {}, by);
   return Array.from({ length: to - from }, (_, i) => fight(which, from + i));
 }
 
@@ -142,15 +154,15 @@ function triedOf({ answers, roles, roleAt }: Table, its: readonly Weighed[], see
 }
 
 /** Every answer on a run's screen, tried against what is to come. */
-export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing> = {}, pilot: Partial<T2Params> = {}): readonly Tried[] {
-  const table = tableOf(game, state, pilot), seen: TrialResult[][] = table.answers.map(() => []);
+export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing> = {}, pilot: Partial<T2Params> = {}, by?: readonly Trial[]): readonly Tried[] {
+  const table = tableOf(game, state, pilot, by), seen: TrialResult[][] = table.answers.map(() => []);
   const its = weigh(table.answers.length, (which, round) => trialScore((seen[which]![round] = table.fight(which, round))), { least: table.least, ...ask });
   return triedOf(table, its, seen);
 }
 
 /** The same, its fights fought by `fight` as many at once as that likes, so it looks who is out only after each round of all of them. */
-export async function weighChoiceBy(game: Game, state: GameState, fight: (asked: readonly Stretch[]) => Promise<readonly (readonly TrialResult[])[]>, ask: Partial<Weighing> = {}): Promise<readonly Tried[]> {
-  const table = tableOf(game, state, {}), seen: TrialResult[][] = table.answers.map(() => []), least = ask.least ?? table.least, its = weighing(table.answers.length, { ...ask, least }, least);
+export async function weighChoiceBy(game: Game, state: GameState, fight: (asked: readonly Stretch[]) => Promise<readonly (readonly TrialResult[])[]>, ask: Partial<Weighing> = {}, by?: readonly Trial[]): Promise<readonly Tried[]> {
+  const table = tableOf(game, state, {}, by), seen: TrialResult[][] = table.answers.map(() => []), least = ask.least ?? table.least, its = weighing(table.answers.length, { ...ask, least }, least);
   for (let next = its.next(); ; ) {
     if (next.done === true) return triedOf(table, next.value, seen);
     const got = await fight(next.value);
@@ -166,19 +178,30 @@ const RARE = 0.5;
 const KIND: Readonly<Record<Trial["role"], string>> = { plain: "in plain fights", hard: "in hard fights", boss: "against the boss", ready: "in what comes after this act" };
 /** So many answers are told one by one. */
 const SAID = 8;
-/** What was tried, in words, the best first. `names` has the words of a key. */
+/** So much of full health a fight, and nobody need ask what else speaks for the other. */
+const CLEAR = 0.1;
+/**
+ * What was tried, in words, the best first and by name, for somebody has to choose. "no difference" is said only where every fight went
+ * the same: after forty fights the error is still 3 of 100 health, and a reader took "not to be told apart" for "alike" (SEARCH.md 3, 2026-12-25).
+ * `names` has the words of a key.
+ */
 export function tellWeighed(tried: readonly Tried[], names: (key: string) => string): string[] {
   const by = (n: number): string => `${Math.round(100 * n)}`;
   // What the mean of all fights hides: a kind of fight where it is certainly otherwise, and a card that was hardly played.
   const also = (x: Tried): string => [
     ...x.apart.filter((a) => x.verdict === "open" || x.verdict === "same" || a.behind < 0).map((a) => `${KIND[a.role]} alone ${by(Math.abs(a.behind))} ${a.behind < 0 ? "ahead" : "behind"}, give or take ${by(2 * a.sure)}`),
-    ...(x.played !== null && x.played < RARE ? [`the card was played ${x.played.toFixed(1)} times a fight, so this says little of it`] : []),
+    ...(x.played !== null && x.played < RARE ? [`the card was played ${x.played.toFixed(1)} times a fight, so it was hardly tried`] : []),
   ].map((said) => `; ${said}`).join("");
   const nameOf = ({ key, also }: Answer): string => (key === null ? `as it is now${also.length > 0 ? ` (${also.map(names).join("; ")})` : ""}` : [key, ...also].map(names).join(", or "));
+  const alike = (x: Tried): boolean => x.behind === 0 && x.sure === 0;
   // By how far each lies behind: `score` is over the fights each had, and not all had the same.
-  const its = [...tried].sort((a, b) => a.behind - b.behind), rest = its.slice(SAID);
-  return [...its.slice(0, SAID).map((x) => {
-    const than = `${by(x.behind)} of 100 health a fight behind the best, give or take ${by(2 * x.sure)}`;
-    return `${nameOf(x)}: ${x.verdict === "best" ? "the best" : x.verdict === "same" ? "no difference to the best" : x.verdict === "open" ? `not to be told from the best (${than})` : than}; ${x.fights} fights${also(x)}`;
-  }), ...(rest.length === 0 ? [] : [`further behind: ${rest.map(nameOf).join("; ")}`])];
+  const [best, ...its] = [...tried].sort((a, b) => Number(b.verdict === "best") - Number(a.verdict === "best") || a.behind - b.behind), rest = its.slice(SAID - 1), close = its.filter((x) => x.verdict !== "less" && !alike(x));
+  return [
+    `${nameOf(best!)}: ahead${close.length > 0 ? `, but too close for ${best!.fights} fights to tell from ${close.length === 1 ? "the next" : `the next ${close.length}`}` : its.every(alike) ? "" : its.every((x) => alike(x) || x.behind >= CLEAR) ? ", and clearly" : ", if by little"}${also(best!)}`,
+    ...its.slice(0, SAID - 1).map((x) => {
+      const than = `${by(x.behind)} of 100 health a fight behind, give or take ${by(2 * x.sure)}`;
+      return `${nameOf(x)}: ${alike(x) ? "no difference, every fight went the same" : x.verdict !== "less" ? `too close to tell (${than})` : `${x.behind >= CLEAR ? "clearly worse" : "a little worse"} (${than})`}; ${x.fights} fights${also(x)}`;
+    }),
+    ...(rest.length === 0 ? [] : [`further behind: ${rest.map(nameOf).join("; ")}`]),
+  ];
 }

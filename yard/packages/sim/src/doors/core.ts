@@ -3,13 +3,14 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
-import { actionDef, actionKey, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
+import { actionDef, actionKey, actionText, blowsToCome, cardUid, caseDef, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, isLastAct, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
-import { type Bot, planActions } from "../bots.ts";
+import { type Bot, defaultsFor, planActions } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
 import { EVAL_WEIGHTS, evaluate } from "../eval.ts";
 import type { Body, FightDoor, Key, Over, Seen } from "../fight-door.ts";
 import { Fingerprint } from "../fingerprint.ts";
+import { LOOKAHEAD_DEFAULTS, rolloutBot } from "../lookahead.ts";
 import { applyInPlace, publicModel, simIn, simOf } from "../model.ts";
 import { restKey } from "../rest-key.ts";
 import { pendingChoice, type SearchCounter, searchTurn, T2_DEFAULTS, takeChoice, takesOne, type T2Params } from "../turn-search.ts";
@@ -285,7 +286,7 @@ const QUICK: T2Params = { ...T2_DEFAULTS, beam: 3, maxNodes: 8, chanceSamples: 0
  * A plan as keys, up to the first that shows something new: a card off the pile, a choice, or luck that falls otherwise on
  * another sample. Never held against the truth: how far it went would tell a move that the page hides.
  */
-function keysOf(game: Game, sample: GameState, other: GameState, actions: readonly Action[]): readonly Key[] {
+function keysOf(game: Game, sample: GameState, other: GameState, actions: Iterable<Action>): readonly Key[] {
   const keys: Key[] = [], both = [cloneState(sample, game), cloneState(other, game)];
   for (const action of actions) {
     keys.push(actionKey(action));
@@ -304,17 +305,38 @@ const handOf = (s: Encounter): string => `${s.screen.enc.piles.hand.map((c) => c
 const guessOf = (game: Game, s: Encounter, deals: Deals, n: number): GameState => deal(game, s, deals, ~n);
 
 /** Its turn from here. */
-function quickTurn(game: Game, s: Encounter, deals: Deals, n: number): readonly Key[] {
-  const sample = guessOf(game, s, deals, n), es = simIn(game, sample), counter: SearchCounter = { steps: 0 };
+function quickTurn(base: Game, by: (s: GameState) => Game, s: Encounter, deals: Deals, n: number): readonly Key[] {
+  const sample = guessOf(base, s, deals, n), game = by(sample), es = simIn(game, sample), counter: SearchCounter = { steps: 0 };
   if (es.enc.pending !== null) return [actionKey(takesOne(es) ? takeChoice(es, QUICK, counter).action : pendingChoice(es))];
-  return keysOf(game, sample, guessOf(game, s, deals, n + 1), planActions(searchTurn(game, sample, QUICK, counter).plans[0]!));
+  return keysOf(game, sample, guessOf(base, s, deals, n + 1), planActions(searchTurn(game, sample, QUICK, counter).plans[0]!));
 }
+
+/**
+ * The same from the pilot of the trials (lookahead.ts `rolloutBot`), a key at a time. Pelagic is played on with it: there it keeps
+ * as much health as the search or a little more (0.92 and 0.90 of it over twelve fights of act 1) in less time (2.9 and 3.6 s a fight; SEARCH.md 4, 2026-12-25).
+ */
+const PILOTED: ReadonlySet<string> = new Set(["pelagic"]);
+function pilotTurn(base: Game, by: (s: GameState) => Game, pilotOf: (game: Game) => Bot, s: Encounter, deals: Deals, n: number): readonly Key[] {
+  const sample = guessOf(base, s, deals, n), game = by(sample);
+  return keysOf(game, sample, guessOf(base, s, deals, n + 1), piloted(game, pilotOf(game), sample));
+}
+/** Asked for one by one: what it would do after something new has shown is not wanted. */
+function* piloted(game: Game, pilot: Bot, from: GameState): Generator<Action> {
+  const at = cloneState(from, game);
+  pilot.reset();
+  for (let i = 0; i < MOST_KEYS && inFight(at); i++) {
+    const action = actionOf(pilot.decide(observe(game, at), publicModel(game, at)).key);
+    yield action;
+    make(game, at, action);
+  }
+}
+const MOST_KEYS = 60;
 
 /** The turn's search as a player has it, but for the plays that show something new: those a look ahead tries on deals of its own. Whoever asks wants to be told of a win. */
 const WHOLE: T2Params = { ...T2_DEFAULTS, chanceSamples: 0, habitSamples: 0, finish: 0.6 };
 
-function wholeTurns(game: Game, s: Encounter, deals: Deals, n: number, few: number): readonly (readonly Key[])[] {
-  const sample = guessOf(game, s, deals, n), other = guessOf(game, s, deals, n + 1);
+function wholeTurns(base: Game, by: (s: GameState) => Game, s: Encounter, deals: Deals, n: number, few: number): readonly (readonly Key[])[] {
+  const sample = guessOf(base, s, deals, n), other = guessOf(base, s, deals, n + 1), game = by(sample);
   if (simIn(game, sample).enc.pending !== null) return [];
   const best = new Map<string, readonly Key[]>();
   for (const plan of searchTurn(game, sample, WHOLE, { steps: 0 }).plans) {
@@ -326,13 +348,21 @@ function wholeTurns(game: Game, s: Encounter, deals: Deals, n: number, few: numb
 
 // ---------------------------------------------------------------------------
 
-export function coreDoor(game: Game, id: string): FightDoor<GameState> {
+/** `guesses`: the game as several people may take it who do not know all of it (shown.ts); each deal is played by one of them, and its seed says which. */
+export function coreDoor(game: Game, id: string, guesses: readonly Game[] = [game]): FightDoor<GameState> {
+  const by = (s: GameState): Game => guesses[s.run.seed % guesses.length]!;
   // A search deals one position many times over.
   const known = new WeakMap<GameState, Deals>();
   const dealsFor = (s: Encounter): Deals => {
     let deals = known.get(s);
     if (deals === undefined) known.set(s, (deals = dealsOf(game, s)));
     return deals;
+  };
+  const pilots = new Map<Game, Bot>();
+  const pilotOf = (its: Game): Bot => {
+    let pilot = pilots.get(its);
+    if (pilot === undefined) pilots.set(its, (pilot = rolloutBot(its, defaultsFor(its), LOOKAHEAD_DEFAULTS)));
+    return pilot;
   };
   const over = (s: GameState): Over => {
     if (s.screen.screen === "encounter") return null;
@@ -342,22 +372,29 @@ export function coreDoor(game: Game, id: string): FightDoor<GameState> {
   return {
     game: id,
     might: (s, n) => (inFight(s) ? deal(game, s, uncompared(() => dealsFor(s)), n) : s),
-    legal: (s) => (inFight(s) ? uncompared(() => legalActions(game, s)).map((l) => l.key) : []),
+    legal: (s) => (inFight(s) ? uncompared(() => legalActions(by(s), s)).map((l) => l.key) : []),
     ...(payloadsOf(game).search.grow === undefined ? {} : { longer: (s: GameState, end: Key) => longer(game, s, end) }),
     play: (s, key) => {
       const next = cloneState(s, game);
-      uncompared(() => make(game, next, actionOf(key)));
+      uncompared(() => make(by(s), next, actionOf(key)));
       return next;
     },
-    quick: (s, n) => (inFight(s) ? uncompared(() => quickTurn(game, s, dealsFor(s), n)) : []),
-    turns: (s, n, few) => (inFight(s) ? uncompared(() => wholeTurns(game, s, dealsFor(s), n, few)) : []),
+    quick: (s, n) => (inFight(s) ? uncompared(() => (PILOTED.has(id) ? pilotTurn(game, by, pilotOf, s, dealsFor(s), n) : quickTurn(game, by, s, dealsFor(s), n))) : []),
+    turns: (s, n, few) => (inFight(s) ? uncompared(() => wholeTurns(game, by, s, dealsFor(s), n, few)) : []),
     worth: (s) => {
       const o = over(s);
-      return (o === "lost" ? EVAL_WEIGHTS.loss : o === "won" ? EVAL_WEIGHTS.win + EVAL_WEIGHTS.hp * s.run.hp : uncompared(() => evaluate(simOf(game, s)))) / EVAL_WEIGHTS.hp;
+      return (o === "lost" ? EVAL_WEIGHTS.loss : o === "won" ? EVAL_WEIGHTS.win + EVAL_WEIGHTS.hp * s.run.hp : uncompared(() => evaluate(simOf(by(s), s)))) / EVAL_WEIGHTS.hp;
     },
     ends: (key) => key.startsWith(END),
     over,
-    health: (s) => ({ you: s.run.hp, foes: inFight(s) ? s.screen.enc.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) : 0 }),
+    health: (s) => {
+      const its = inFight(s) ? s.screen.enc.enemies : [];
+      return { you: s.run.hp, youMax: s.run.maxHp, foes: its.reduce((n, e) => n + Math.max(0, e.hp), 0), foesMax: its.reduce((n, e) => n + e.maxHp, 0) };
+    },
+    // By the names a typed play takes, which always have the number.
+    foes: (s) => (inFight(s) ? s.screen.enc.enemies.flatMap((e) => (e.hp > 0 ? [{ id: `e${e.uid}`, name: `${e.cast ?? enemyDef(game.content, e.enemy).name} ${e.uid}`, health: e.hp }] : [])) : []),
+    last: (s) => inFight(s) && isLastAct(game, s.run) && caseDef(game.content, s.screen.enc.caseId).tier === "boss",
+    leaves: (s) => observe(game, s).run.carried?.join("; ") ?? "",
     alike: (s) => (inFight(s) ? alike(game, s) : `${over(s)}|${s.run.hp}`),
     says: (s, key) => spokenName(observe(game, s), key),
     seen: (s) => seen(game, s),

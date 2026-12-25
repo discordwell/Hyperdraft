@@ -76,8 +76,14 @@ export type FightDoor<S> = {
   /** Whether this key ends the turn. */
   ends(key: Key): boolean;
   over(s: S): Over;
-  /** The two numbers a search asks at every leaf, without the words of `seen`: your health and what is left of all the foes'. */
-  health(s: S): { readonly you: number; readonly foes: number };
+  /** The numbers a search asks at every leaf, without the words of `seen`: your health and what is left of all the foes', each with the most it can be. */
+  health(s: S): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };
+  /** Who stands against you, none when the fight is over: each by a name that no other has. */
+  foes(s: S): readonly Pick<Body, "id" | "name" | "health">[];
+  /** Whether the run is won with this fight, so that health is worth nothing after it. Absent: that cannot be told here. */
+  last?(s: S): boolean;
+  /** After a fight that is won: what it leaves you besides health and pay, in the page's words (a lit lantern); "" for nothing. */
+  leaves?(s: S): string;
   /** Equal for two positions from which the same can come: a search looks at the second no more. */
   alike(s: S): string;
   /** What the key does, in the page's words. */

@@ -11,8 +11,8 @@
 # RUNDIR/../manual.md (`pnpm wiki:manual --out <batch>/manual.md` writes one),
 # and touches RUNDIR/DONE when it ends, whatever the reason; DONE holds the reason.
 #
-# RUNDIR afterwards: the session (session.json, state.json, log.jsonl,
-# rejects.jsonl), player.json, the player's notes.md and report.json, and
+# RUNDIR afterwards: the session (session.json, log.jsonl, rejects.jsonl; its
+# seed and state are kept apart, src/kept.ts), player.json, the player's notes.md and report.json, and
 # Codex's transcript.jsonl, codex.stderr.log and last-message.md.
 #
 # Rerunning on a RUNDIR that holds a session continues that run.
