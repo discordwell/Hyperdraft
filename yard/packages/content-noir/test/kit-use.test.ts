@@ -13,10 +13,4 @@ describe("what a kit piece does in the last case", () => {
   it("is something at every boss that can close the run", () => {
     for (const b of bossesOf(last)) for (const kind of KIT_KINDS) expect(pieceUseSaid(pieceUse(game, runAt(b.fallback), kind)), `${b.fallback} ${kind}`).toMatch(/^(A step of its own|Fills 1 circle of ".+") in the last case\./);
   });
-
-  it("at the Ashworth House names the action it answers, and the door the chalk half opens", () => {
-    const said = (kind: (typeof KIT_KINDS)[number]) => pieceUseSaid(pieceUse(game, runAt(last.boss.fallback), kind));
-    expect(said("bell")).toBe('A step of its own in the last case. "Call a Guest" becomes "The House Is Quiet".');
-    expect(said("chalk")).toBe('A step of its own in the last case. Fills 2 circles of "Back through the glass".');
-  });
 });

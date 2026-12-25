@@ -27,7 +27,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 
 - **R1.** 1.4: the symbols are matched "in the right order"; "Elite encounters: defeat the elite and also resolve the symbols." `noir/verify/case`, `noir/content` (rule 183).
 - **R2.** 5.4: "I don't want a timer." An empty board costs nothing, no turn number stands where a player looks. `noir/forecast`, `client/run/no-turns`.
-- **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`, `noir/lints` (lint 25).
+- **R3.** 5.4: "you can pass just by fighting"; "more or harder enemies show up". `noir/verify/case`.
 - **R4.** 5.8: "when you defeat the current enemy and new enemies come in, they should not attack right away." `noir/verify/waves`, `protocol/truth/just-in`.
 - **R5.** 5.10: "Why not just let Mean Drunk scale indefinitely?" No cap that is there only for safety. `noir/cards-bruiser-grifter` (Mean Drunk), `noir/relics-a` (Lead Pipe), `client/encounter/teeth`, `noir/content-plan` (a spend that lasts comes only from what is rare).
 - **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
@@ -64,7 +64,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R28.** 5.14: rarity shows on the card's border. `client/shared/theme`, `client/shared/contrast`.
 - **R29.** 5.1: "It doesn't need to say 'The CASE'"; "I like the more stylised End Turn banner and 3/3". `client/encounter/skin-b`.
 - **R30.** 5.63: the title is "Harrow, 1931", and 1931 is the only year spoken; the hook is told in every run in one line. `game/title`, `client/run/hook`, `client/run/her-mark`, `client/run/intro-version`.
-- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of `noir/story`, `noir/seams` and `client/run/set-words` can go.
+- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of the story's tests are gone with them; `client/run/set-words` can go.
 - **R32.** 24 December: three sizes of text in Settings, and at the largest nothing lies over a number. That it is his **stands only in `client/shared/text` and `client/encounter/rule-slip`**; it goes into the code with its date.
 - **R33.** 24 December: a sign is found in the wiki by how it looks. `client/shared/wiki-looks`. The words also stand in `games/four-dollars/wiki/looks.ts`.
 
