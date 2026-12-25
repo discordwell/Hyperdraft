@@ -193,14 +193,17 @@ export const WORTH: WorthNumbers = {
  */
 export type Rival = { readonly name: string; readonly after: GameState; readonly guess: number; readonly pays: number };
 export type Question = { readonly most: number; readonly times: number };
-/** What the contest says of it: its worth, a share of full health a fight over the deck as it stands, and its bouts, each against that deck. */
-export type Said<R extends Rival> = { readonly rival: R; readonly worth: number; readonly bouts: readonly number[] };
+/**
+ * What the contest says of it: its worth, a share of full health a fight over the deck as it stands, and its bouts, each against that deck.
+ * `played`: how often a fight the card it brings was played, null where it brings none new to the deck or the game's cards are not played one by one.
+ */
+export type Said<R extends Rival> = { readonly rival: R; readonly worth: number; readonly bouts: readonly number[]; readonly played: number | null };
 
 /** The variance of the difference between two decks in one bout: at a reward they lay 0.6 of full health apart from bout to bout. */
 const LUCK = 0.36;
 /** Bouts against the deck as it stands: the sum of what they said of a change, and how many bouts of the change made once they are worth. */
 type Known = { readonly sum: number; readonly n: number };
-type Entry<R> = { readonly rival: R; readonly state: GameState; readonly times: number; readonly was: Known; sum: number; n: number; readonly bouts: number[] };
+type Entry<R> = { readonly rival: R; readonly state: GameState; readonly times: number; readonly was: Known; sum: number; n: number; readonly bouts: number[]; readonly brings: CardId | null; plays: number | null };
 
 export class Contest {
   private readonly game: Game;
@@ -234,7 +237,8 @@ export class Contest {
   fight<R extends Rival>(state: GameState, rivals: readonly R[], key: number, { most, times }: Question): readonly Said<R>[] {
     const { n } = this, { run } = state, now = run.act, over = actIsOver(this.game, run), stays = between(this.game, state, state);
     const foes = foesAhead(this.game, run).filter((f) => this.wanted(f, now) > 0 && !(over && f.act === now));
-    const its = rivals.map((rival): Entry<R> => ({ rival, ...again(between(this.game, rival.after, state), run, times), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [] }));
+    const had = new Set(kept(run).map((c) => c.card));
+    const its = rivals.map((rival): Entry<R> => ({ rival, ...again(between(this.game, rival.after, state), run, times), was: this.said.get(rival.name) ?? { sum: 0, n: 0 }, sum: 0, n: 0, bouts: [], brings: kept(rival.after.run).find((c) => !had.has(c.card))?.card ?? null, plays: null }));
     // An answer that leaves the deck as it is needs no fight: it is worth what it pays.
     const same = new Set(its.filter((e) => standOf(e.state) === standOf(stays)));
     const count = (e: Entry<R>): number => e.n + e.was.n + n.guess;
@@ -251,7 +255,8 @@ export class Contest {
       // A round the game itself broke off, by a fault of its own, says nothing of anybody.
       if (got === null) continue;
       for (const [i, e] of fighting.entries()) {
-        const bout = got[i + 1]! - got[0]!;
+        const bout = scoreOf(got[i + 1]!) - scoreOf(got[0]!), { plays } = got[i + 1]!;
+        if (e.brings !== null && Object.keys(plays).length > 0) e.plays = (e.plays ?? 0) + (plays[e.brings] ?? 0);
         e.bouts.push(bout);
         e.sum += bout * e.times;
         e.n += e.times ** 2;
@@ -263,7 +268,7 @@ export class Contest {
       left = left.filter((e) => e === lead || worth(lead) - worth(e) <= n.behind * Math.sqrt((unsure(lead) + unsure(e)) / (same.has(lead) || same.has(e) ? 1 : 2)));
     }
     for (const e of its) if (e.n > 0) this.said.set(e.rival.name, { sum: n.holds * (e.was.sum + e.sum), n: n.holds * (e.was.n + e.n) });
-    return [...best(left), ...best(its.filter((e) => !left.includes(e)))].map((e) => ({ rival: e.rival, worth: worth(e), bouts: e.bouts }));
+    return [...best(left), ...best(its.filter((e) => !left.includes(e)))].map((e) => ({ rival: e.rival, worth: worth(e), bouts: e.bouts, played: e.plays === null ? null : e.plays / e.bouts.length }));
   }
 
   private wanted(f: Foe, now: ActNo): number {
@@ -279,11 +284,11 @@ export class Contest {
     return its[Math.floor(unit(mix(key, FOE)) * its.length)]!;
   }
 
-  /** What one fight comes to for each deck; the first is the deck as it stands, and the foe is sized by it. */
-  private round({ run }: GameState, decks: readonly GameState[], foe: Foe, key: number, k: number): readonly number[] | null {
+  /** One fight of each deck; the first is the deck as it stands, and the foe is sized by it. */
+  private round({ run }: GameState, decks: readonly GameState[], foe: Foe, key: number, k: number): readonly TrialResult[] | null {
     try {
-      const got = this.ring.fight(decks, { role: "ready", caseId: foe.case, bigger: steps(this.sizes.of(foe, run.act)), grows: this.ring.growth(run, foe.act - run.act, PART[foe.tier]) }, key, k).map(scoreOf);
-      this.sizes.learn(foe, run.act, got[0]!);
+      const got = this.ring.fight(decks, { role: "ready", caseId: foe.case, bigger: steps(this.sizes.of(foe, run.act)), grows: this.ring.growth(run, foe.act - run.act, PART[foe.tier]) }, key, k);
+      this.sizes.learn(foe, run.act, scoreOf(got[0]!));
       return got;
     } catch {
       this.broken++;

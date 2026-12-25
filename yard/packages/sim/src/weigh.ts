@@ -220,7 +220,9 @@ export function tellWeighed(tried: readonly Tried[], names: (key: string) => str
     `${nameOf(best!)}: ahead${close.length > 0 ? `, but too close for ${best!.fights} fights to tell from ${close.length === 1 ? "the next" : `the next ${close.length}`}` : its.every(alike) ? "" : its.every((x) => alike(x) || x.behind >= CLEAR) ? ", and clearly" : ", if by little"}${also(best!)}`,
     ...its.slice(0, SAID - 1).map((x) => {
       const than = `${by(x.behind)} of 100 health a fight behind, give or take ${by(2 * x.sure)}`;
-      return `${nameOf(x)}: ${alike(x) ? "no difference, every fight went the same" : x.verdict !== "less" ? `too close to tell (${than})` : `${x.behind >= CLEAR ? "clearly worse" : "a little worse"} (${than})`}; ${x.fights} fights${also(x)}`;
+      // Put out by one that was ahead then: against the best of them its few fights may be too few for "worse".
+      const worse = x.behind <= 2 * x.sure ? "fell behind early and was left out" : x.behind >= CLEAR ? "clearly worse" : "a little worse";
+      return `${nameOf(x)}: ${alike(x) ? "no difference, every fight went the same" : `${x.verdict !== "less" ? "too close to tell" : worse} (${than})`}; ${x.fights} fights${also(x)}`;
     }),
     ...(rest.length === 0 ? [] : [`further behind: ${rest.map(nameOf).join("; ")}`]),
   ];
