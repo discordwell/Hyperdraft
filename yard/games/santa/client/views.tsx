@@ -23,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import type { Model, Shape } from "./engine.tsx";
+import type { Model, Shape, Tried } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
@@ -115,7 +115,7 @@ const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone"
 /** The road: the office while the run rests at one, and else the map. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><OfficePage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><OfficePage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} improves={(o as Tried).improves ?? 1} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}

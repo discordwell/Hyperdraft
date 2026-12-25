@@ -13,6 +13,8 @@ import { PULLERS } from "./ink.tsx";
 export type Night = {
   readonly at: (stop: string) => Developer | null;
   readonly got: (dev: string) => boolean;
+  /** At whose desk he stands and is asked, by id. */
+  readonly asks: string | null;
   readonly sack: number;
   /** At how many desks he left nothing: their light is in Krampus's basket. */
   readonly left: number;
@@ -25,7 +27,7 @@ export type Night = {
 const byId = (id: string | undefined): Developer | null => DEVELOPERS.find((d) => d.id === id) ?? null;
 export function nightOf(o: Observation | null): Night {
   const c = (o ?? {}) as Partial<Tried>, gave = c.gave ?? [];
-  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), sack: c.onMap ?? 0, left: c.left ?? 0, brings: c.brings ?? null, pulls: (o?.run.relics ?? []).map((r) => r.relic as unknown as Puller).filter((r) => PULLERS.includes(r)), gave: gave.flatMap((id) => byId(id) ?? []) };
+  return { at: (stop) => byId(c.lives?.[stop]), got: (dev) => gave.includes(dev), asks: c.desk ?? null, sack: c.onMap ?? 0, left: c.left ?? 0, brings: c.brings ?? null, pulls: (o?.run.relics ?? []).map((r) => r.relic as unknown as Puller).filter((r) => PULLERS.includes(r)), gave: gave.flatMap((id) => byId(id) ?? []) };
 }
 
 /** What stands at a stop of the map, by what the chassis does there. */
