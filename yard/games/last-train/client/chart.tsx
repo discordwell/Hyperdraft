@@ -396,14 +396,24 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   );
 }
 
+/** How long a fitting's sign is lit as it answers something, ms: the page's own time, which nothing waits for. */
+const LIT_MS = 900;
+/** The light round a sign, once: it flares and dies down, and with the motion off it is there and then it is not. */
+const LIGHTS = `
+@keyframes lt-sign-lights { 0% { opacity: 0; scale: .8 } 12% { opacity: 1; scale: 1.16 } 45% { opacity: 1; scale: 1 } 100% { opacity: 0; scale: 1 } }
+@keyframes lt-sign-lit { 0%, 99% { opacity: 1 } 100% { opacity: 0 } }
+.lt-sign-lights { position: absolute; left: 50%; top: 50%; width: ${FITTING}px; height: ${FITTING}px; margin: ${-FITTING / 2}px; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px ${INKS.white}, 0 0 14px 6px ${INKS.lemon}, inset 0 0 12px 3px ${INKS.lemon}; animation: lt-sign-lights ${LIT_MS}ms ease-out; }`;
+const Lights = (props: { readonly of: string; readonly still: boolean }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={props.still ? { animationName: "lt-sign-lit" } : undefined}><style>{LIGHTS}</style></span>;
+
 /** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
-export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
+export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][]; /** Those that have answered something, by their pictures, each with what told it last: its sign lights at each. */ readonly lit?: Readonly<Record<string, string>>; /** With the motion off. */ readonly still?: boolean }) {
   if (props.things.length === 0) return null;
   return (
     <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
       {props.things.map((thing) => (
-        <span key={thing.picture} style={{ display: "flex", flex: "0 1 auto", minWidth: 0 }}>
+        <span key={thing.picture} style={{ position: "relative", display: "flex", flex: "0 1 auto", minWidth: 0 }}>
           <ThingHeld thing={thing} size={FITTING} />
+          {props.lit?.[thing.picture] !== undefined && <Lights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
         </span>
       ))}
     </span>

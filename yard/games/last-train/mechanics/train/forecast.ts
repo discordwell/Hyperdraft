@@ -265,6 +265,8 @@ const byTrain = (e: GameEvent): e is Mech => e.e === "mech" && e.by === TRAIN;
 const flatcarOf = (e: Mech): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 /** The foe a `hire` tells of: with no card, one nobody knows to have been about to hit. */
 const hiresOf = (e: Mech): Hires => ({ foe: e.about!.foe as number, blow: e.about?.card === undefined ? null : e.n, flatcar: flatcarOf(e) });
+/** The page's marks of an answer (hear.ts): a forecast reads what is done between them, and passes them over. */
+const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
 /** What the turn's end tells past a car's loss: what was done for the last car lost ends there, as it does where a step of the turn's end begins. */
 const STEPS: ReadonlySet<string> = new Set(["couple", "out", "highball", "later", "laterEnergy", "laterBlock"]);
 /** When a carriage acts in each step of the turn's end. */
@@ -730,6 +732,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   };
 
   const onTurn = (e: GameEvent): void => {
+    if (byTrain(e) && MARKS.has(e.ev)) return;
     if (s.turn.ending !== null && s.turn.ending !== step) {
       step = s.turn.ending;
       when = STEP_AT[step];

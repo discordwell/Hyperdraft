@@ -25,7 +25,7 @@ import type { Size } from "../blow.ts";
 import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { roomAhead } from "../reach.ts";
-import { isCoal } from "../thrown.tsx";
+import { inTheOpen } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
@@ -400,8 +400,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     }
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
-      // Coal is thrown over the whole page (thrown.tsx).
-      if (isCoal(b.glyph)) return;
+      // Coal and a fitting's sign go over the whole page (thrown.tsx).
+      if (inTheOpen(b.glyph)) return;
       pass.shown(t);
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k, () => {

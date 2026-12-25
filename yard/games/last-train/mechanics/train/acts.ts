@@ -11,7 +11,7 @@
 
 import type { Act, ActOf, By, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
-import { hear, tallied } from "./hear.ts";
+import { hear, replies, tallied } from "./hear.ts";
 import { cowsAboard, held, holding, holdsNow } from "./holds.ts";
 import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
@@ -19,7 +19,7 @@ import { newChain } from "./run.ts";
 import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
 import { drunk, isBottle } from "./foe-words/bottles.ts";
 import { settleFoes } from "./foes.ts";
-import { isLastPlayed, playedActs, startsPlay } from "./family/play.ts";
+import { isLastPlayed, playedActs, startsPlay, thrownFrom } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
 import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
@@ -79,7 +79,10 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
-  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  const does = (): void => void doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
+  const by = thrownFrom(ctx, card);
+  if (by === null) does();
+  else replies(ctx, by, does);
   if (isBottle(ctx, card)) drunk(ctx, card);
   settleFoes(ctx);
   isLastPlayed(ctx, card);

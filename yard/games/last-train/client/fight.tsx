@@ -279,8 +279,8 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: string; reado
 }
 
 /** The fittings the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
-export function Held(props: { readonly o: Observation }) {
-  return <FittingsHeld things={props.o.run.relics.map((r) => ({ picture: `relic/${r.relic}`, name: r.name, text: r.text }))} />;
+export function Held(props: { readonly o: Observation; /** Those that have answered in this step (shape.tsx `Local`). */ readonly rung?: Readonly<Record<string, string>> | undefined; readonly still: boolean }) {
+  return <FittingsHeld still={props.still} lit={Object.fromEntries(Object.entries(props.rung ?? {}).map(([key, told]) => [`relic/${key}`, told]))} things={props.o.run.relics.map((r) => ({ picture: `relic/${r.relic}`, name: r.name, text: r.text }))} />;
 }
 
 /**
@@ -1300,7 +1300,7 @@ export function Fight(props: Props) {
             {/* A line said on the bar takes the room of both, for as long as there is nothing to undo. */}
             {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: asText(13), flex: "none" }} />}
             {phone !== null && !(onBar && undos === 0) && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap, fontSize: asText(12) }} />}
-            {idleSaid?.alone !== true && <Held o={o.inner} />}
+            {idleSaid?.alone !== true && <Held o={o.inner} rung={m.rung} still={levelOf(m.shell.settings.motion) === "off"} />}
           </>
         }
         variant={run.tuning?.name ?? null}

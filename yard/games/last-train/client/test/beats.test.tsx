@@ -32,7 +32,7 @@ import { throwsOf } from "../rail/ride.ts";
 import { slice } from "../slice.tsx";
 import { PAN_LUMP, presentedHand } from "../table.tsx";
 import { hurryShows } from "../taught.tsx";
-import { COAL, COAL_MS, poursFor } from "../thrown.tsx";
+import { COAL, poursFor } from "../thrown.tsx";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -178,12 +178,12 @@ describe("the Cinders of the ash pan", () => {
     const aims = (at: LtState) => slice.onSettle!(engine.observe(at), slice.update(slice.init(), { t: "aim", card: PAN_LUMP }, null)).aim;
     expect([aims(s), aims(panned(s, 0))]).toEqual([PAN_LUMP, null]);
     const { state, laid } = stepLaid(s, key);
-    // It is the shot itself: it sets out at the press, and the blow lands as it gets there.
+    // It sets out at the press, to the carriage that throws it, which is at work as it gets there and whose shot it is.
     const out = first(laid, (b) => b.beat === "status" && b.glyph === COAL.out);
     const hit = first(laid, (b) => b.beat === "hit" && b.who === FIG.foe(foe));
-    expect([laid[out.i]!.at, laid[hit.i]!.at]).toEqual([0, COAL_MS.out]);
-    expect(out.b).toMatchObject({ who: FIG.foe(foe) });
-    expect(beats(laid).filter(({ b }) => b.beat === "scenery" && b.cue.startsWith("shot:"))).toEqual([]);
+    expect(out.b).toMatchObject({ who: FIG.car(1) });
+    expect(laid[out.i]!.at).toBe(0);
+    expect(first(laid, (b) => b.beat === "attack").b).toMatchObject({ who: FIG.car(1), at: [FIG.foe(foe)], swing: "shot" });
     expect(hit.b).toMatchObject({ blocked: false });
     expect(engine.present(state).pan).toBe(1);
     const r = engine.step(s, key as ActionKey);
@@ -236,9 +236,10 @@ describe("the cue table on the train's whistle", () => {
   });
 
   // Regression (a stranger's look, 2026-12-24): Beef Up, Cow Pie, Tune-Up, Return Ticket and Dine and Dash only hopped, turn after
-  // turn: their rule holds all along, so nothing of it is told in their own turn.
+  // turn: their rule holds all along, so nothing of it is told in their own turn. But the Slingshot is painted as it shoots a
+  // Cinder, which was seen to fly at the foe each turn and hit nobody (2026-12-25): it is at work as one is thrown.
   it("shows a carriage whose rule holds all along in its picture at work each time it has its turn", () => {
-    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while"));
+    const kinds = (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k as keyof typeof KINDS].coupled[0].length > 0 && KINDS[k as keyof typeof KINDS].coupled[0].every((a) => a.do === "while") && k !== "slingshot");
     expect(kinds).toEqual(expect.arrayContaining(["beef_up", "cow_pie", "tune_up", "return_ticket", "dine_and_dash"]));
     for (const kind of kinds) {
       expect(paintedAtWork(kind), kind).toBe(true);

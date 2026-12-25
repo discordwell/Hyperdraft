@@ -28,6 +28,7 @@ import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload, moveOf as moveRead } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
+import { relicRules } from "../mechanics/train/bolted.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Lesson, Miss, Step } from "./lesson.ts";
@@ -120,11 +121,18 @@ export type TakenEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { rea
 export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent | TakenEvent;
 
 /**
- * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
+ * The blocks the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
  * then the train's `fire` event (label: its flatcar, as text), so the cue table sets the car's pose and attack on the
- * block's start, before its hits.
+ * block's start, before its hits; `bolted` what something bolted on strikes with as it answers (label: the `n` of its
+ * `works`, as text), so that leaves its sign in the bar before it hits.
  */
-export const BLOCK = { car: "car" } as const;
+export const BLOCK = { car: "car", bolted: "bolted" } as const;
+
+/** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
+export const fittingOf = (o: LtObs | null | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
+
+/** What comes with a carriage's burning up, told after it: its cows gone on, its damage to each foe with that of whatever answers it, and what that does to them. */
+export const ofBurnUp = (e: LtEvent): boolean => (e.e === "mech" ? e.by === TRAIN && ["cows", "cab", "works"].includes(e.ev) : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
 
 /** The pictures a step's panels are drawn as: what one scene says in panels one after another is said under one picture of it, gone on from once. */
 export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel[] =>
@@ -319,6 +327,8 @@ export type Local = {
    * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
    */
   readonly near?: true;
+  /** The fittings that have answered something in the step that plays out, or in the last one, each with the cue that told it last: its sign in the bar lights at each (absent: none has). */
+  readonly rung?: Readonly<Record<string, string>>;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
@@ -451,6 +461,7 @@ export type Model = {
   readonly removing?: true | "sell";
   readonly ending?: Ending;
   readonly near?: true;
+  readonly rung?: Readonly<Record<string, string>>;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson, in the tutorial's fight alone. */
