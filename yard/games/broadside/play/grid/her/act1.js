@@ -23,7 +23,7 @@ function headlong(g) {
 function fullside(g) {
   spine(g, 118); frame(g)
   both(g, (o, s) => {
-    for (const [a, b] of GAPS) { const m = (a + b) / 2; hue(g, O.deck).prism(o([[a, 23], [b, 23], [b, 46], [b - 6, 52], [a + 6, 52], [a, 46]]), -6, 19, { bev: 1.2, taper: 1.8 }); hue(g, O.slab).prism(o([[a + 7, 27], [b - 7, 27], [b - 7, 34], [a + 7, 34]]), 18, 24, { bev: 1, taper: 1 }); hue(g, O.slab).prism(o([[a + 7, 39], [b - 7, 39], [b - 7, 46], [a + 7, 46]]), 18, 24, { bev: 1, taper: 1 }) }
+    for (const [a, b] of GAPS) { hue(g, O.deck).prism(o([[a, 23], [b, 23], [b, 46], [b - 6, 52], [a + 6, 52], [a, 46]]), -6, 19, { bev: 1.2, taper: 1.8 }); hue(g, O.slab).prism(o([[a + 7, 27], [b - 7, 27], [b - 7, 34], [a + 7, 34]]), 18, 24, { bev: 1, taper: 1 }); hue(g, O.slab).prism(o([[a + 7, 39], [b - 7, 39], [b - 7, 46], [a + 7, 46]]), 18, 24, { bev: 1, taper: 1 }) }
     hue(g, O.side).prism(o([[152, 0], [152, 34], [128, 57], [104, 57], [104, 0]]), -18, 4, { bev: 0.6 }); plate(g, o([[152.6, 0.8], [152.6, 35], [128, 58], [104, 58], [104, 0.8]]), (x, z) => 13 - 0.12 * Math.abs(z), O.slab, { thick: 9 }); rim(g, o([[154, 0], [154, 36], [128, 60], [126, 57], [151, 34], [151, 0]]), () => 9)
   })
   for (const x of [-63, 35]) hue(g, O.slab).prism([[x - 19, -11], [x - 13, -17], [x + 13, -17], [x + 19, -11], [x + 19, 11], [x + 13, 17], [x - 13, 17], [x - 19, 11]], 10, 32, { bev: 1.2, taper: 2.4 })
