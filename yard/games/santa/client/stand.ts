@@ -2,7 +2,7 @@
 // plates, their signs) and for the stage (their pictures).
 
 import type { FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
-import { PICTURES } from "./pictures.ts";
+import { PICTURES } from "./painted.ts";
 
 export type Body = { readonly uid: number; readonly enemy: string };
 

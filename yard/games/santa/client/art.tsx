@@ -1,11 +1,11 @@
 // The template's art table (packages/shell/src/game.ts `ArtTable`): a game with no pictures yet draws a stand-in for
 // every key, made in code, the same for a key every time: a figure for the hero and each enemy, a ground and a wall for
 // a fight's backdrop, a motif for a card. Its inks are the skin's (skin.tsx `DRAW`). Its painted
-// pictures are in pictures.ts, which art/pictures.py writes; a key with none keeps its stand-in.
+// pictures are in painted.ts, which art/pictures.py writes; a key with none keeps its stand-in.
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { PICTURES } from "./pictures.ts";
+import { PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
 import { pictureOf } from "./stand.ts";
 import { Theatre } from "./theatre.tsx";
@@ -71,7 +71,7 @@ const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" heig
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
-/** The art run's id of the hero's figure (pictures.ts). */
+/** The art run's id of the hero's figure (painted.ts). */
 const HERO_ART = "santa";
 
 /** Which painted pose stands for a pose the stage asks for: his two blows by turns, a foe's one. */

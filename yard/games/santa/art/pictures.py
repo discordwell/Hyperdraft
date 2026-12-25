@@ -2,14 +2,14 @@
 
 Figures, cut out (art-runs/yard-santa/cut): trimmed to what is painted and made as large as the page draws them on a sharp screen, all poses of one
 figure at one scale, so that the stage can lay one in the other's place. Rooms (art-runs/yard-santa/rooms): as wide as a page. Writes
-client/pictures/*.webp and client/pictures.ts, which names each. Run it again when a picture comes or changes.
+client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes.
 """
 import re, sys
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]
-RUN, OUT = ROOT / "art-runs/yard-santa", ROOT / "yard/games/santa/client/pictures"
+RUN, OUT = ROOT / "art-runs/yard-santa", ROOT / "yard/games/santa/client/painted"
 HIM = ("act", "swing", "guard", "hit", "open", "dry")
 # A picture's pixel against the page's at the largest a figure is drawn, twice over for a sharp screen.
 SCALE = 0.5
@@ -43,8 +43,8 @@ def main():
     for p in sorted((RUN / "rooms").glob("*.webp")):
         im = Image.open(p).convert("RGB"); rows[f"room.{p.stem}"] = im
     for k, im in rows.items(): im.save(OUT / f"{k}.webp", quality=84, method=6)
-    lines = [f'  "{k}": {{ url: new URL("./pictures/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {foot(im)}" if im.mode == "RGBA" else ""} }},' for k, im in sorted(rows.items())]
-    (OUT.parent / "pictures.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture of the fight, by who and in which pose, its size, and where its feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n")
+    lines = [f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {foot(im)}" if im.mode == "RGBA" else ""} }},' for k, im in sorted(rows.items())]
+    (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture of the fight, by who and in which pose, its size, and where its feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")
 
 main()

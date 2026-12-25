@@ -5,8 +5,8 @@
 import { useMemo } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { INK } from "./skin.tsx";
-import type { Night } from "./night.ts";
-import { PICTURES } from "./pictures.ts";
+import type { Night } from "./told.ts";
+import { PICTURES } from "./painted.ts";
 
 /** Which room a fight is in, by its case (content/fights.ts). */
 const ROOM: Readonly<Record<string, string>> = {

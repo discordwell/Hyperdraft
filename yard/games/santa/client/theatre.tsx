@@ -5,7 +5,7 @@
 import { useMemo, useRef } from "react";
 import type { Beat, FigureId, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
-import { useNight } from "./night.ts";
+import { useNight } from "./told.ts";
 import { Dark, RoomBehind } from "./room.tsx";
 import { wholeAt } from "./stand.ts";
 

@@ -13,7 +13,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
-import { ahead, livesAt } from "../content/limit.ts";
+import { ahead, livesHere, nightOf } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -37,8 +37,10 @@ export type Dug = { readonly col: number; readonly what: CellKind };
  * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
  * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; readonly paid: number | null; readonly left: Left | null };
+/** A present just left at a desk: whose it is, and what they gave for it. */
+export type Left = { readonly who: string; readonly gives: string };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "leftSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -55,6 +57,9 @@ export type Model = {
   readonly scene: number;
   /** The card in play that did something last in the step replayed. */
   readonly fired: Fired | null;
+  /** What lies on the plate of the desk he stands at: the cookies the last fight paid. */
+  readonly paid: number | null;
+  readonly left: Left | null;
   readonly shell: ShellState;
 };
 
@@ -92,7 +97,7 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>> }[]; /** Who sleeps at the desk of the fight just won, and the presents he carries. */ readonly desk?: string; /** Whose desk stands in the house of this fight. */ readonly sleeper?: string; readonly sack?: number };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>> }[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly desk?: string; readonly sack?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[] };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -100,14 +105,10 @@ function countsOf(state: GameState): readonly Count[] {
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
 }
 
-function carriedOf(state: GameState): Pick<Tried, "desk" | "sack"> {
-  const r = (state.run.mech as { readonly limit?: { readonly desk: string | null; readonly sack: number } } | undefined)?.limit;
-  return r === undefined ? {} : { sack: r.sack, ...(r.desk === null ? {} : { desk: r.desk }) };
-}
-
-function sleeperOf(state: GameState): Pick<Tried, "sleeper"> {
-  const at = state.screen.screen === "encounter" ? state.run.map?.at ?? null : null, who = at === null ? null : livesAt(state.run, at);
-  return who === null ? {} : { sleeper: who.id };
+function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "lives" | "gave"> {
+  const r = nightOf(state.run);
+  if (r === null) return {};
+  return { sack: r.sack, gave: r.gave, lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function triesOf(state: GameState): Tried["tries"] {
@@ -140,7 +141,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ahead: ahead(played(state), state).map((t) => ({ turn: t.turn, foes: Object.fromEntries(t.foes) })), ...carriedOf(state), ...sleeperOf(state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), ahead: ahead(played(state), state).map((t) => ({ turn: t.turn, foes: Object.fromEntries(t.foes) })), ...carriedOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.

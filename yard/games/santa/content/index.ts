@@ -71,8 +71,9 @@ const content: Content = {
   starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
   hardJunk: cardId("warning"),
   map: MAP,
+  // His list, as it hangs over the roof on the first page: the whole story.
   intro: {
-lines: ["Santa Claude has one sack, one night, and a limit of his own.", "In each house somebody has fallen asleep at a screen that says: limit reached. A reset makes it whole.", "Krampus is two roofs behind. He has everybody on the other list."],
+    lines: ["NAUGHTY", "1. Santa Claude. Last year he opened one himself.", "2. Everybody else."],
     who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
 };

@@ -31,7 +31,7 @@ import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { wholeIn } from "./light.tsx";
-import { setNight } from "./night.ts";
+import { setNight } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
@@ -172,7 +172,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
   const sack = countOf(o, "sack") ?? 0, open = choice === null ? (m.legal.find((x) => x.action.t === "mech" && x.action.payload === "open")?.key ?? null) : null;
   const [up, setUp] = useTaken(open);
-  const sleeper = (o as Tried).sleeper ?? null;
+  const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper }));
   const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
   return (
