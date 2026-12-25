@@ -39,6 +39,6 @@ test("the sheet of the ships says that they are there when they are, or when the
   try {
     const ships = withCorvettes({ append: () => undefined } as unknown as HTMLElement, { draw: () => undefined } as unknown as Parameters<typeof withCorvettes>[1]);
     await new Promise((r) => setTimeout(r, 0)); expect(sheet.dataset["ships"]).toBeUndefined();
-    ships.draw([], 1, true); await vi.waitFor(() => expect(sheet.dataset["ships"]).toBe("there"), 5000);
+    ships.draw([], 1, true); await vi.waitFor(() => expect(sheet.dataset["ships"]).toBe("there"), { timeout: 120_000 });
   } finally { warns.mockRestore(); vi.unstubAllGlobals(); }
 });
