@@ -124,6 +124,36 @@ describe("his own blows", () => {
     expect(step).toBeLessThan(0.25);
   });
 
+  // Regression (2026-12-25): after END TURN he stood on between two gunmen while the others had their turn, for the next blow of his.
+  it("leave him nowhere among them: where their turn comes before his next, he goes home", () => {
+    const m = fight(THREE, { relics: ["sap_gloves"] }, (enc, state) => {
+      enc.enemies.splice(2);
+      for (const e of enc.enemies) e.hp = e.maxHp = 90;
+      enc.player.block = 9;
+      has(state, enc, "airtight_case", "habits");
+    });
+    const home = m.look("augie", m.now())!.x;
+    const off = () => Math.abs(m.look("augie", m.now())!.x - home);
+    endTurnEmpty(m);
+    let seen = m.cues.length, struck = 0, near = Number.POSITIVE_INFINITY, theirs = false, times = 0;
+    for (let i = 0; i < 1500 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      near = Math.min(near, off());
+      for (; seen < m.cues.length; seen++) {
+        const { cue } = m.cues[seen]!.d;
+        if (cue.t === "block" && cue.block === "enemyTurn") theirs = struck > 0;
+        if (cue.t !== "event" || cue.event.e !== "hit" || cue.blow?.by !== "you") continue;
+        if (theirs) {
+          times++;
+          expect(near / struck).toBeLessThan(0.1);
+        }
+        struck = near = off();
+        theirs = false;
+      }
+    }
+    expect(times).toBeGreaterThan(0);
+  });
+
   // Regression (2026-12-25): the Duchess goes for whoever comes in, and struck them at the picture's edge, black shapes yet on
   // their way, with their number on his own chest.
   it("wait for whoever comes in until he stands in his place and in his light", () => {

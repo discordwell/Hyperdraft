@@ -217,10 +217,11 @@ function dashMs(px: number, pace = 1): number {
 
 /**
  * Between two blows of his, in ms at Normal: with no more than `quick` he is under way from the one to the other all the time;
- * with more he stands by the man he has hit until it is time for the next, and with more than `stays` he goes home first. Two
- * men closer than `near` px (at 1440 wide) he strikes from one place.
+ * with more he stands by the man he has hit until it is time for the next, and with more than `stays` from when he is done with
+ * that one he goes home first: he is not left standing among them. Two men closer than `near` px (at 1440 wide) he strikes from
+ * one place.
  */
-const BETWEEN = { quick: 420, stays: 1500, near: 40 } as const;
+const BETWEEN = { quick: 420, stays: 300, near: 40 } as const;
 /** So long before he sets out for a blow it is settled, in ms. */
 const SETS_OUT = 60;
 /** A man who stands so many px (at 1440 wide) from where he was when Augie set out for him is gone after. */
@@ -2588,7 +2589,7 @@ export class Director {
     this.nextBlow = null;
     const goesOn = a?.who === "augie" && (a.throws === "sweep" || a.throws === "blow") && coming !== null && !this.reduced;
     const onward = goesOn && coming.t - t - hs <= BETWEEN.quick && this.comesTo(a, coming, t + LEAVES * (coming.t - t)) ? coming : null;
-    const stands = goesOn && onward === null && a.approach !== 0 && coming.t - t <= BETWEEN.stays;
+    const stands = goesOn && onward === null && a.approach !== 0 && coming.t - t - dur <= BETWEEN.stays;
     const last = coming === null || coming.extra === true;
     if (a?.who === "augie") this.waits = stands ? t + dur : null;
     if (a?.who === "augie") this.laid = onward === null ? null : { t: onward.t, from: t, on: onward.on };
