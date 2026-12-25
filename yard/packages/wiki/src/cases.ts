@@ -130,7 +130,7 @@ export function cycleTurns(opener: number, length: number, at: readonly number[]
  * (describePattern), so the simulator checks them like an enemy's: a Scene's
  * pattern starts on turn 1 and moves one action a turn.
  */
-export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behaviour {
+function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): Behaviour {
   const base = describePattern(game, pattern, "scene");
   const act = (id: string) => pattern.actions.find((a) => a.id === id)!;
   const sentences: Sentence[] = [];
@@ -498,7 +498,7 @@ export function openingView(game: Game, c: CaseDef, difficulty: Difficulty = "re
 }
 
 /** openingView's flags: every flag but those that choose a boss case listed before this one (rule 107). */
-export function openingFlags(game: Game, c: CaseDef): FlagId[] {
+function openingFlags(game: Game, c: CaseDef): FlagId[] {
   const earlier = new Set<FlagId>();
   for (const act of game.content.acts) {
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));

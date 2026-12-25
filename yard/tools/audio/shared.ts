@@ -94,7 +94,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
 const PEAK = { effects: -10, ui: -16 } as const;
 
 /** The first game's track `id` as a bed the shared build makes. */
-export function trackBed(id: TrackId): PinnedBed {
+function trackBed(id: TrackId): PinnedBed {
   const f = trackOf(id);
   const t = TRACKS[id];
   return { id, file: id, title: f.title, author: f.author, licence: "CC0", evidence: f.evidence, source: f.source, sha256: t.sha256, bus: t.bus, seconds: f.seconds, page: t.source, cut: t.cut, channels: t.channels };

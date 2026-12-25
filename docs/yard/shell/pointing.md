@@ -61,5 +61,4 @@ the wiki" (LN537).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
   of two quick taps takes whatever came to stand under the finger.
 
-`test/marks.test.ts` holds every mark on every page of every game to a page its wiki has. `gfx/explain.ts` walks them in a
-browser.
+`gfx/explain.ts` walks every mark on a game's pages in a browser.

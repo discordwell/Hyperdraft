@@ -13,7 +13,7 @@ import { DARK_K, SHADOW_ALPHA } from "./light.ts";
 import { ease } from "./motion.ts";
 
 /** How far a hit's flash turns a figure toward the flash colour, 0 to 1: lit, still itself, not a flat cut-out. */
-export const FLASH_K = 0.6;
+const FLASH_K = 0.6;
 /** How far a figure gone to stone is turned toward grey. */
 export const STONE_K = 0.75;
 
