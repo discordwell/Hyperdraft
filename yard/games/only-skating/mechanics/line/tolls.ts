@@ -15,7 +15,7 @@ import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { loseHealth } from "./effects.ts";
 import { bailsAt } from "./fit.ts";
 import { FOE_EV, foeName } from "./foes.ts";
-import { atHer, itsHit, itsParts } from "./park.ts";
+import { atHer, growsBy, itsHit, itsParts } from "./park.ts";
 import { type Terms, numberWord, ofHit, shareWord } from "./say.ts";
 import { tricksOf } from "./spot-verbs.ts";
 
@@ -24,6 +24,9 @@ const tollIn = (payload: string): Toll | null => TOLLS.find((t) => payload === `
 
 /** What it hasn't had yet of the four; none where the setting asks for nothing. */
 export const tollsLeft = (es: EncSim, s: LineState): readonly Toll[] => (itsParts(es)?.tolls === undefined ? [] : TOLLS.filter((t) => s.tolls?.had.includes(t) !== true));
+
+/** What it asks for on this setting, and what its hits grow by where it is about to hit for so much; none where it asks for nothing. */
+const asksOf = (es: EncSim, hit = 0): Asks | undefined => ((its) => (its?.tolls === undefined ? undefined : { ...its.tolls, grows: hit >= its.turn.most ? 0 : growsBy(es) }))(itsParts(es));
 
 /** It has got up, out of her or from where something put it down: it will ask for that, by the tricks her line had then. */
 export function risen(es: EncSim, s: LineState): void {
@@ -41,7 +44,7 @@ export const GIVE_FIRST = "The Receiver is up and wants something. Give it that 
 
 /** What each of those it hasn't had takes with `hp` health, `maxHp` at the most, and so many tricks, and what that is a part of; where it is all she has, whether Bail Money pays. */
 function prices(es: EncSim, s: LineState, tricks: number, hp: number, maxHp = es.run.maxHp): readonly TollPrice[] {
-  const t = itsParts(es)?.tolls, hit = itsHit(es, s), up = bailsAt(es, s, maxHp);
+  const hit = itsHit(es, s), t = asksOf(es, hit), up = bailsAt(es, s, maxHp);
   const ends = (n: number): Pick<TollPrice, "fatal" | "stands"> => (n < hp ? { fatal: false } : up > 0 ? { fatal: false, stands: up } : { fatal: true });
   const of = (toll: Toll, { flat, trick, share, hit: part }: Terms): readonly [n: number, of: number] => (toll === "flat" ? [flat, flat] : toll === "tricks" ? [trick * tricks, tricks] : toll === "share" ? [Math.floor(hp / share), hp] : [Math.ceil(hit / part), hit]);
   return t === undefined ? [] : tollsLeft(es, s).map((toll) => ((x) => ((idle) => ({ toll, n: x[0], of: x[1], ...ends(x[0]), says: `${(idle ? IDLE : SAYS[toll])(t, x[1])}${x[0] >= hp && up > 0 ? ` ${bailWords(up)}` : ""}`, ...(idle ? { idle: true as const } : {}) }))(toll === "hit" && atHer(es)?.intent?.hesitate === true))(of(toll, t)));
@@ -49,22 +52,25 @@ function prices(es: EncSim, s: LineState, tricks: number, hp: number, maxHp = es
 
 /** A price that is all she has, where Bail Money pays. */
 const bailWords = (up: number): string => `That takes all your health: Bail Money pays all your coin, and you stand up at ${up}.`;
+/** Its terms, and what each of its hits grows by a turn: it decides when to give it that hit. None once it hits as hard as it ever does. */
+type Asks = Terms & { readonly grows: number };
+const grow = (t: Asks, wait = ""): string => (t.grows === 0 ? "It never hits harder than that." : `Each of its hits grows by ${t.grows} every turn${wait}.`);
 const first = (says: string): string => says.replace(/^./, (c) => c.toUpperCase());
 /** Each of the four in a sentence or two, for `n` tricks, so much health, such a hit. */
-const SAYS: Readonly<Record<Toll, (t: Terms, n: number) => string>> = {
+const SAYS: Readonly<Record<Toll, (t: Asks, n: number) => string>> = {
   flat: (t) => `${t.flat} health, whatever you do.`,
   tricks: (t, n) => `${t.trick} health for each trick of the line that put it down: ${n === 0 ? "there was none" : n === 1 ? "one" : numberWord(n)}.`,
   share: (t, n) => `${first(shareWord(1 / t.share))} of the ${n} health you have. It never takes the last of it.`,
-  hit: (t, n) => `${first(ofHit(t, `the ${n} it's about to hit you for`))}, and then it makes no move this turn. Its hits grow each turn you wait.`,
+  hit: (t, n) => `${first(ofHit(t, `the ${n} it's about to hit you for`))}, and then it makes no move this turn. ${grow(t, " you wait")}`,
 };
 /** Its hit where it has lost this turn already (Provost's Whistle, a ride with Chicken in it): it takes as much, and spares her nothing. */
-const IDLE = (t: Terms, n: number): string => `${first(ofHit(t, `the ${n} it shows`))}. It has lost this turn already, so that spares you nothing. Its hits grow each turn you wait.`;
+const IDLE = (t: Asks, n: number): string => `${first(ofHit(t, `the ${n} it shows`))}. It has lost this turn already, so that spares you nothing. ${grow(t, " you wait")}`;
 /** The same before it asks: by the line as it stands, and the health she has now. Its hit is the one it shows by then, which nobody knows yet. */
-const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => string>> = {
+const TELLS: Readonly<Record<Toll, (t: Asks, tricks: number, hp: number) => string>> = {
   flat: SAYS.flat,
   tricks: (t, tricks) => `${t.trick} health for each trick of the line that puts it down${tricks === 0 ? "" : `: ${numberWord(tricks)} so far`}.`,
   share: (t, _, hp) => `${first(shareWord(1 / t.share))} of the health you have then, and you have ${hp}.`,
-  hit: (t) => `${first(ofHit(t, "its next hit"))}, and then it makes no move that turn. Its hits grow each turn.`,
+  hit: (t) => `${first(ofHit(t, "its next hit"))}, and then it makes no move that turn. ${grow(t)}`,
 };
 /** Its name on the slip she presses. */
 export const TOLL_NAME: Readonly<Record<Toll, string>> = { flat: "A fixed price", tricks: "By the trick", share: "A share of you", hit: "Its own hit" };
@@ -99,7 +105,7 @@ export const tollActs: Acts<LineState> = {
 
 /** What a screen shows of it: what it asks for now, and what each of those it hasn't had would take if this line put it down. */
 export function tollView(es: EncSim, s: LineState): TollView | null {
-  const t = itsParts(es)?.tolls;
+  const t = asksOf(es);
   if (t === undefined) return null;
   const due = asksFor(es, s), tricks = tricksOf(s).length;
   return { asks: due === null ? null : prices(es, s, due.tricks, es.run.hp).map((p) => ({ ...p, key: `mech:${LINE}:${PAYLOAD}${p.toll}` })), left: prices(es, s, tricks, es.run.hp).map(({ toll, n }) => ({ toll, n: toll === "hit" ? null : n, says: TELLS[toll](t, tricks, es.run.hp) })) };

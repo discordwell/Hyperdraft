@@ -2,7 +2,7 @@
 // with her, for whoever owes the gods nothing; and what is in her, which gets up again as often as its parts say.
 
 import { expect, it } from "vitest";
-import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import type { CardUid, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
@@ -57,6 +57,19 @@ it("Bolts says that her last trick is still in the line where it is, and nothing
     return [lineIn(game, state).cards.some((c) => c.uid === last), flat(events as unknown as LogEntry[]).some((e) => e.e === "mech" && e.about?.relic === "bolts")];
   });
   expect(lines).toEqual([[true, true], [false, false]]);
+});
+
+// Regression (2026-12-25): a card of the line had come round again and lay in her hand. On Regular it hit her twice, and LAND
+// said nowhere that the last boss takes it out of her hand (played on Hard: two cards were counted on, and gone).
+it.each(LEVELS)("takes a card of the line that lies in her hand again once, hits her with it once, and LAND says that it takes it, on %s", (difficulty) => {
+  const s = unhurt(edit(game, tricksFor(atOne({ difficulty }), KINDS.map((k) => [5, k])), (es) => {
+    const p = es.enc.piles, line = lineIn(game, es.state).cards.map((c) => c.uid as CardUid), out = (uid: CardUid): boolean => !line.includes(uid);
+    p.hand = [...p.hand.filter((c) => out(c.uid)).slice(0, 3), ...line.slice(0, 2).map((uid) => ({ ...p.hand[0]!, uid }))];
+    [p.window, p.unseen, p.discard] = [p.window.filter(out), p.unseen.filter(out), line.slice(2)];
+  })), hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.length : 0;
+  const { state } = endTurn(game, s, `land:${first(s).uid}`);
+  expect(viewOf(s).lands[0]!.words).toContain("keeps the four cards you land until your next turn ends, two of them out of your hand");
+  expect([lineIn(game, state).seized.length, s.run.hp - state.run.hp]).toEqual([4, PARK_LEVEL[difficulty].card * (4 + hand - 2)]);
 });
 
 // LN621: with eight blessings free and clear she can skate with Velvet at 1 instead of hitting her, once the 8x4 is in the line or landed.

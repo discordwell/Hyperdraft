@@ -3,7 +3,7 @@
 // do it and in the wiki. Its numbers are content/park-level.ts's.
 
 import { PARK_LEVEL } from "../../content/park-level.ts";
-import { atHer, hitsWith, isRising, turnsTop } from "./park.ts";
+import { atHer, cardsOut, hitsWith, isRising, turnsTop } from "./park.ts";
 import { numberWord, ofHit, shareWord, tollsSaid } from "./say.ts";
 import { type SpotRow, costs, figure, isHard } from "./spot-verbs.ts";
 import { tollView } from "./tolls.ts";
@@ -28,7 +28,7 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
         const left = fight === null ? at(h).parts.length : (tollView(fight.es, fight.s)?.left.length ?? 0);
         return left === 0 ? figure(null) : figure(`×${left}`, [{ does: "costs" }, { does: "up" }]);
       }
-      const cards = fight === null ? 0 : fight.s.cards.length + fight.es.enc.piles.hand.length;
+      const cards = fight === null ? 0 : ((out) => out.takes.length + out.hand.length)(cardsOut(fight.es, fight.s.cards));
       const takes = fight === null ? at(h).card : hitsWith(fight.es, fight.s, cards);
       return figure(fight === null ? null : cards, [{ does: "up" }, ...(takes <= 0 ? [] : [costs(takes)])]);
     },
@@ -43,11 +43,12 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     ],
     landCosts: ({ es, s }, { keeps }) => {
       if (keeps === undefined) return null;
-      const n = hitsWith(es, s, keeps + es.enc.piles.hand.length);
+      // Regression (2026-12-25): a card of the line that had come round again and lay in her hand hit her twice.
+      const n = hitsWith(es, s, keeps.n + es.enc.piles.hand.length - keeps.hand.length);
       if (n <= 0) return null;
       // Where its turn has a top, no more of them hit her than it has room for: those she lands first (park.ts `throwsThem`).
       const strike = Math.ceil(n / at(isHard(es)).card);
-      const landed = Math.min(keeps, strike), hand = strike - landed;
+      const landed = Math.min(keeps.n, strike), hand = strike - landed;
       const cards = (of: number): string => (of === 1 ? "the card" : `the ${numberWord(of)} cards`);
       const with_ = [...(landed === 0 ? [] : [`${cards(landed)} you land`]), ...(hand === 0 ? [] : [landed === 0 ? `${cards(hand)} in your hand` : `the ${numberWord(hand)} in your hand`])].join(" and ");
       return { n, noHit: true, says: `It hits you with ${with_} for ${n}.`, cards: { landed, hand } };
