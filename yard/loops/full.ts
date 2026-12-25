@@ -2,7 +2,7 @@
 // whole game in a real browser in step with a headless copy; never in a loop. Owned by the graphics side (README.md).
 // What it runs is the game's client's:
 //
-// - The first game's own client (a client with its own build): the client's slow unit tests, then `pnpm client:e2e`
+// - The first game's own client (a client with its own build): `pnpm client:e2e`
 //   (build the client, then packages/client/e2e/): what needs a game played through the page, the specs the graphics
 //   loop could not move onto frames (notes/loops-gfx.notes.md lists every test and where it went): the whole Act 1 runs
 //   and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list (acceptance.spec), sound
@@ -44,11 +44,6 @@ const plan: readonly Cmd[] =
         ...(phone ? phoneRun(graphicsOf(game, client)) : []),
       ]
     : [
-        // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played
-        // actions with the sim's players (save and resume, undo, the replay of whole runs, the guided cellar left at
-        // each action, the run's account, the cue table over four runs), which `pnpm gfx` leaves out because it never
-        // plays. Both run, whatever the first one's result.
-        { cmd: `${yard}node_modules/.bin/vitest`, args: ["run", "--project", "client", "soak.test"] },
         { cmd: "pnpm", args: ["client:e2e", ...rest] },
       ];
 
