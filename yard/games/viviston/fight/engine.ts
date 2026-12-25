@@ -7,7 +7,7 @@
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { fullHull, GUARDED } from "./types.ts";
+import { fullHull, GUARDED, leastHull, onHard } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -71,7 +71,11 @@ export type Known = {
   readonly people: ReadonlyMap<string, RuleDef>;
   readonly places: ReadonlyMap<string, RuleDef>;
   readonly foes: ReadonlyMap<string, Kind>;
+  /** The same ships on Hard. */
+  readonly hard: ReadonlyMap<string, Kind>;
 };
+/** A kind of ship as it is in this fight. */
+export const kindIn = (k: Known, s: Pick<State, "hard">, id: string): Kind | undefined => (s.hard === true ? k.hard : k.foes).get(id);
 
 const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
   const out = { id, ...d, alone: [] as Def[] };
@@ -113,9 +117,10 @@ export function know(book: FightBook): Known {
       const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined });
       return [[id, { ...d(r.on), text: r.text, asks: r.asks ? { text: r.asks.text, d: d(r.asks.on) } : null }]];
     }));
+  const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => [id, { ...as(f), hooks: f.on ?? {} }]));
   return {
     book, parts: new Map(Object.values(book.parts).map((p) => [p.id, kit(p)])), people: rules(book.people), places: rules(book.places),
-    foes: new Map(Object.entries(book.foes).map(([id, f]) => [id, { ...f, hooks: f.on ?? {} }])),
+    foes: ships((f) => f), hard: ships(onHard),
   };
 }
 
@@ -220,7 +225,7 @@ export class Fight implements C {
     return a.way === null ? kit.base : kit[a.way];
   }
   kind(f: SeenFoe): Kind {
-    return this.k.foes.get(f.kind) as Kind;
+    return kindIn(this.k, this.s, f.kind) as Kind;
   }
   /** The records whose words a hand has: its part's, what it has learned, its place's. */
   private defs(a: Hand): readonly Def[] {
@@ -718,6 +723,7 @@ export class Fight implements C {
     if (k.hooks.felt !== undefined) this.foeCall(f, "felt", y, squeeze ? "hands" : who);
     if (k.hooks.hurts !== undefined) y = k.hooks.hurts(this, f, k.n, y, who, Math.max(y, whole));
     y = Math.max(0, Math.floor(y));
+    if (k.pieces !== undefined) y = Math.min(y, f.hull - leastHull(k, f));
     f.hull -= y;
     f.lost += y;
     if (y > 0) f.hurt = true;
@@ -821,7 +827,7 @@ export class Fight implements C {
   }
   enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
-    const k = this.k.foes.get(kind);
+    const k = kindIn(this.k, this.s, kind);
     if (!k) throw new Error(`no foe "${kind}"`);
     // Whoever waits behind the row has no place kept in it.
     const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.row), behind = kept !== undefined && kept >= RULES.row;
@@ -1673,7 +1679,7 @@ export class Fight implements C {
     this.all("fightEnd");
     for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
     this.s.over = "won";
-    this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length });
+    this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length, ...(this.s.follows === undefined ? {} : { next: true }) });
   }
 
   // -------------------------------------------------------------------------
@@ -2592,6 +2598,8 @@ export class Fight implements C {
     if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe }));
     if (back.length > 0) this.s.comes = back.map((x, i) => ({ ...x, in: 0, slot: foes.length + i, sent: true }));
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
+    // The ship that lets them out has as many of them as there are.
+    if (back.length > 0) for (const f of this.s.foes) if (this.kind(f).lets === true) f.hull = f.max = back.length;
     if (back.length > 0) this.arrive();
     if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
     // The first of its group is the ship at the way out, whoever stands beside it with more hull: at Appeal the mark was on a ship that had come back (asked for so, 2026-12-24).
@@ -2629,6 +2637,8 @@ export type Laid = {
   readonly city: number;
   readonly hits: number;
   readonly hulls?: number;
+  readonly hard?: boolean;
+  readonly follows?: true;
   readonly cubicles?: readonly number[];
   readonly begins: readonly string[];
   readonly carry: State["carry"];
@@ -2640,7 +2650,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, cost: {}, over: null,
   };
 }

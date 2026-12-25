@@ -53,23 +53,30 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
   stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
 
-/** Who comes back to a group: the ships that have cost her the most blood in this run, the worst last. */
+/** No more of them have a place beside the ship that lets them out. */
+const BACK_MOST = 5;
+/** Who comes back to a group: the ships that have cost her the most blood in this run, the worst last. On Hard every one with a name that she has broken comes, in that order, and those before them only where they are fewer than it needs (asked for so, 2026-12-24). */
 export function comesBack(book: Book, s: RunState, { back = [] }: Group): readonly ComesBack[] {
   const cost = new Map<string, number>();
   for (const [kind, n] of Object.entries(s.cost ?? {})) { const as = book.foes[kind]?.back; if (as !== undefined && n > 0) cost.set(as, (cost.get(as) ?? 0) + n); }
-  const most = [...cost].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, back.length).map(([kind, blood]): ComesBack => ({ kind, blood }));
-  return [...back.filter((kind) => !cost.has(kind)).slice(0, back.length - most.length).map((kind) => ({ kind, blood: 0 })), ...most.reverse()];
+  const broken = s.story.flatMap((l) => (s.difficulty === "hard" && l.what === "won" && l.rank === "hard" ? (book.groups[l.id]?.foes ?? []) : [])).filter((kind) => book.foes[kind]?.back !== undefined);
+  const named = [...new Set(broken)].slice(-BACK_MOST), few = Math.max(0, back.length - named.length);
+  const most = [...cost].filter(([kind]) => !named.includes(kind)).sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, few).map(([kind]) => kind);
+  const others = back.filter((kind) => !cost.has(kind) && !named.includes(kind)).slice(0, few - most.length);
+  return [...others, ...most.reverse(), ...named].map((kind) => ({ kind, blood: cost.get(kind) ?? 0 }));
 }
 export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** The parts she has with her by a day: those in her deck, and those that are back by then. */
 export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
+/** Who comes at once as this one breaks: on Hard, behind the last ship (asked for so, 2026-12-24). */
+export const behindIt = (book: Book, s: Pick<RunState, "act" | "second">, rank: Rank, group: string): string | null => (rank !== "boss" || s.act !== book.numbers.acts || s.second === undefined || s.second === group ? null : s.second);
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood, the lights and the day by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number } = s): Meeting {
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group), ...backIn(book, s, book.groups[group] as Group),
     deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), difficulty: s.difficulty, ...(behindIt(book, s, rank, group) === null ? {} : { follows: true }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 
