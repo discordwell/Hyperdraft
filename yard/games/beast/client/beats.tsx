@@ -56,7 +56,7 @@ import { FRY_COMES } from "../audio/fry.ts";
 import { SCPS_COMES } from "../audio/scps.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, LUNGES, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
@@ -1383,7 +1383,7 @@ function pullsSwitch(uid: number, at: At): boolean {
 /** Who strikes him in a move of its own whatever its move is, there and home (2026-12-24; skin/foe-acts.ts). */
 const OWN_BLOWS: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.scp3125]: GRASPS, [actOneThingId("scp_1048")]: STRUTS, [BOSSES_LATER.enemies.director]: COMMANDS, [BOSSES_LATER.enemies.doorman]: SLAMS, [RISEN.chains]: SLAMS, [BOSSES_LATER.enemies.unlocked]: POURS, [actTwoThingId("scp_914")]: DRIVES };
 /** The move a thing strikes him in, or null for a blow the stage walks it over with. */
-const ownBlow = (uid: number, at: At): string | null => (at.level === "off" ? null : hunts(uid, at) ? LEAPS : bares(uid, at) ? BARES : weeps(uid, at) ? WEEPS : pullsSwitch(uid, at) ? COMMANDS_ALL : (OWN_BLOWS[(standing(uid, at)?.def?.id ?? "") as string] ?? null));
+const ownBlow = (uid: number, at: At): string | null => (at.level === "off" ? null : hunts(uid, at) ? LEAPS : bares(uid, at) ? BARES : weeps(uid, at) ? WEEPS : standing(uid, at)?.def?.id === actThreeThingId("scp_682") ? LUNGES : pullsSwitch(uid, at) ? COMMANDS_ALL : (OWN_BLOWS[(standing(uid, at)?.def?.id ?? "") as string] ?? null));
 
 /** SCP-939 back on its feet after the last of its leaps, heard as it is seen to land (2026-12-24); not once that blow has ended the run. */
 function leaptHome(cue: EventCue, at: At): readonly Beat[] {

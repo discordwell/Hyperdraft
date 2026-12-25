@@ -134,6 +134,8 @@ export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_a2_sec
 export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: number }>> = {
   "enemy/beast_a2_scp_1471": { reach: 0.2, low: 0.48, least: 0.32, whole: true },
   "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.62, least: 0.41, out: 1.14 },
+  // Its length goes away from us there, its head at the front bars (big/scp_682.ts `BENT`), so it is as large as the cage holds.
+  "enemy/beast_a3_scp_682": { reach: 0.52, low: 0.84, least: 0.42 },
   "enemy/beast_scp_939": { reach: 0.42, low: 0.35, least: 0.32 },
 };
 
