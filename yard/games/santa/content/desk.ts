@@ -33,13 +33,18 @@ export function deskApply(sim: Sim, r: Night, payload: string): Night {
   if (payload.startsWith("desk:first:")) return { ...r, first: Number(payload.slice("desk:first:".length)) as CardUid };
   const d = at(r), gone: Night = { ...r, desk: null };
   if (d === undefined || payload === "desk:keep") return gone;
+  if (has(sim.state.run, "blanket")) give(sim, "blanket", { heal: 8 });
+  return { ...lightsUp(sim, gone, d), sack: r.sack - 1 };
+}
+
+/** Somebody has their light again, and gives him what they have for it. */
+export function lightsUp(sim: Sim, r: Night, d: Developer): Night {
   const run = sim.state.run;
   if (d.also === "cookies" && run.gold > 0) gainGold(sim, -run.gold);
-  if (has(run, "blanket")) give(sim, "blanket", { heal: 8 });
   // Each gift by a key of its own: two of a kind are two rolls.
   const later: RewardRoll[] = [...d.gives.flatMap((g, i) => give(sim, `${d.id}${i}`, g)), ...(d.also === "forNow" ? twoForNow(sim) : [])];
   if (later.length > 0) openGifts(sim, later);
-  return { ...gone, sack: r.sack - 1, gave: [...r.gave, d.id], ...(d.also === "first" ? { first: "choose" } : {}) };
+  return { ...r, gave: [...r.gave, d.id], ...(d.also === "first" ? { first: "choose" } : {}) };
 }
 
 /** Two choices of three rare cards that stay as they are and stay in the deck (given.ts `forNow`). */

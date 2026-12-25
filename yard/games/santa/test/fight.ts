@@ -2,10 +2,9 @@
 
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { caseId, createLog, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import { santa } from "../content/index.ts";
+import { game } from "../content/index.ts";
 
-/** With the last house, which a night does not go on to yet. */
-export const game = santa(true);
+export { game };
 
 /** A fight as he comes in, with health enough to stand there for as long as one likes. */
 export function into(room: string, deck?: readonly string[], relics: readonly string[] = []): GameState {

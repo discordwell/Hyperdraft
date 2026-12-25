@@ -3,7 +3,7 @@
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, FoePut, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, lendToHand, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
-import { forGood } from "./deeds.ts";
+import { forGood, marks, sitsOut, sizeOf } from "./deeds.ts";
 import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, type Click, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
@@ -12,6 +12,8 @@ import * as red from "./red.ts";
 import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
 
+/** What it does first of all, given what its order says. */
+export const firstMove = (es: EncSim, e: EnemyState, picked: string) => actionId(goesByClock(es, e) ? byClock(es, e, "full") : (WAYS[e.enemy]?.move?.(es, e, picked) ?? picked));
 const letters = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === LETTER).map((h) => h.uid);
 
 /** As much health in one turn shuts the leak's tap. */
@@ -123,7 +125,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   daemon: { follows: true, beaten: (es) => set(es, { owed: now(es).owed + COLD }) },
   firewall: {
     turn: doors,
-    takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(faceOf(es.game, es.run, source.card)?.cost ?? 0) === now(es).doors?.[0] ? amount : 0),
+    takes: (es, _, amount, source) => (source?.src !== "card" || doorFor(sizeOf(es, source.card)) === now(es).doors?.[0] ? amount : 0),
     traits: (es) => (now(es).doors ?? []).map((d, i) => ({ id: `door${i}`, name: `${d[0]!.toUpperCase()}${d.slice(1)} door`, says: i === 0 ? `Open this turn: only ${DOOR_SAYS[d]} do it damage. Everything else you play works as always.` : `Open ${i === 1 ? "next turn" : `in ${i} turns`}: ${DOOR_SAYS[d]}.` })),
   },
   captcha: {
@@ -161,7 +163,7 @@ export const foes: FoeRules<Fight> = {
     const owed = now(es).later?.[uid];
     if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
-    const its = goesByClock(es, e) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
+    const its = goesByClock(es, e) && !sitsOut(es) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
   acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
@@ -171,7 +173,7 @@ export const foes: FoeRules<Fight> = {
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
     const owed = s.later?.[uid], late = owed === undefined || owed.turn < es.enc.turn ? [] : [{ id: "both", name: "Does both", says: `${owed.turn === es.enc.turn ? "This" : "Next"} turn it does what it did not do last turn as well.` }];
-    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
+    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...marks(es, uid), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
   },
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
@@ -206,7 +208,8 @@ export const dealt = (es: EncSim): void => { for (const w of inPlay(es)) w.dealt
 export const turnEnds = (es: EncSim): void => { for (const w of inPlay(es)) w.ends?.(es); };
 export const played = (es: EncSim): void => { for (const w of inPlay(es)) w.played?.(es); };
 /** Everybody has had their turn. */
-export const foesDone = (es: EncSim): void => { for (const w of inPlay(es)) { w.after?.(es); if (now(es).left === 1) w.reset?.(es); } };
+/** `acted`: they have had their turn; it can be over without it. */
+export const foesDone = (es: EncSim, acted: boolean): void => { for (const w of inPlay(es)) { if (acted) w.after?.(es); if (now(es).left === 1) w.reset?.(es); } };
 export const dropLetters = (es: EncSim): void => { for (const uid of letters(es)) toExhausted(es, uid); };
 export { letters };
 

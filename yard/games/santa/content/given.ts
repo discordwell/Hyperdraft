@@ -13,6 +13,8 @@ const both = (f: CardFace): [CardFace, CardFace] => [f, f];
 export const GIVEN: readonly CardDef[] = [
   given("letter", "Your Sleigh's Warranty", { cost: 1, keywords: ["exhaust"], effect: [] }),
   given("parcel", "You Have Won", ...both({ cost: 0, keywords: ["exhaust"], effect: [{ op: "damage", amount: 24, times: 1, target: { sel: "chosen" } }, limit("minutes", 6)] }), "attack"),
+  // Out of the drawer: it stays until a vending machine takes it.
+  { type: "junk", id: cardId("later"), name: "Later", rarity: "special", leaves: "shop" },
   given("notest", "Take Out the Test", skip(), skip({ op: "draw", n: 1 })),
 ];
 

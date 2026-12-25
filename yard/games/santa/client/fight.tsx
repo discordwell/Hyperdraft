@@ -115,13 +115,13 @@ function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonl
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.says}</span>;
 }
 
-/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
 const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number) => string }[] = [
   { foe: "update", does: "push", says: (n) => `PUSH IT UP: ${n} OF YOUR LIMIT` },
-  { foe: "debt", does: "loan", says: (n) => `TAKE THE ${n}` },
+  { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
 ];
 
+/** Who it is, over its plate: half the joke is in the name, and it stands where one looks for the health. */
 const NameTag = (props: { readonly name: string; readonly of: Placed; readonly h: number }) => (
   <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: props.of.plate.x, top: props.of.plate.y - props.h + 1, maxWidth: props.of.plate.w, padding: "0 7px", height: props.h, lineHeight: `${props.h}px`, fontSize: props.h * 0.86, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{props.name}</span>
 );
@@ -177,8 +177,9 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
-  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them.
-  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < 126 * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))));
+  // Eight forks in a row have no room for the turns after this one: the sign of the next would lie over them. One with nothing over it takes no room.
+  const speaks = (e: { readonly uid: number }): boolean => ((o as Tried).ahead ?? []).some((t) => (intentOf(t.foes[e.uid] ?? null, false)?.chips.length ?? 0) > 0);
+  const cramped = (f: Placed): boolean => f.whole === undefined && enemies.some((e) => ((g) => g !== f && Math.abs(g.intent.x - f.intent.x) < 126 * l.signs && Math.abs(g.intent.y - f.intent.y) < 26 * l.signs)(placed(enemyId(e.uid))) && speaks(e));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
