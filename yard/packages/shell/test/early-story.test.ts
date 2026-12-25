@@ -16,6 +16,7 @@ import { giveOver, rounded, startScript } from "../src/app/early.ts";
 import type { DesignBox, GameClient, GameShape } from "../src/game.ts";
 import { boxOf, withBleed } from "../src/layout/screens.ts";
 import { tiny } from "./fixture/game.tsx";
+import { checkoutAt } from "./left-out.ts";
 
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const PLACE = { w: 1000, h: 440 };
@@ -56,6 +57,8 @@ describe("a game's opening story", () => {
     const m = readManifest(id), { client, other, sheets } = await clientForEarly(m, true);
     // One that has none, and one whose page waits for the script as before: the build says why.
     const story = await storyOf(client, other, BUILT, other.lookOf(client).css, [], sheets).catch((why: Error) => why.message);
+    // Its pictures lie apart from the code, and a sparse checkout, or a copy of the code alone, has none of them (left-out.ts).
+    if (typeof story === "string" && story.endsWith(" has no small copy") && (checkoutAt(import.meta.dirname)?.sparse ?? true)) return;
     if (story === null || typeof story === "string") return expect(["the run's own page stands round it", "its pages are laid out by what their lines measure", null]).toContain(story);
     for (const as of [{ still: false, text: "normal" }, { still: true, text: "large" }] as const) {
       const played = apart(client, story.data, PLAYED, as, other), any = apart(client, story.data, WINDOWS, as, other);
