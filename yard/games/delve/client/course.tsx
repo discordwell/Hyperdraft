@@ -1291,7 +1291,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const onKey = useOnKey(), dragged = onKey ? null : inAir;
   // With Names on a row of marks is drawn whole: each chip's name (the shell's ChipFace) is wider than its chip, so the
   // row reaches over the gaps beside its block either way, and shrunk to fit it the names fell under the text floor
-  // (T7 r9 integrator, 2026-12-11, the input spec names.spec.ts: the Cairn's name under Drive Home's count chip read
+  // (T7 r9 integrator, 2026-12-11: the Cairn's name under Drive Home's count chip read
   // 6.7 px at 1024 by 768, and 12.9 against 13 at 2560 by 1440 with the row held at 0.74).
   const named = useSnap().shell.settings.labels;
   const held = onKey ? null : up, overDrop = useDropUnder(), places = useHeldPlaces(props.real, up);

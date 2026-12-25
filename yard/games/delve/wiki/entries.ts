@@ -232,8 +232,6 @@ const SIGN_LOOKS: NonNullable<OwnEntries["signLooks"]> = {
   digs: "a pickaxe on a rock", ore: "a blue gem, a pentagon", forge: "a hammer over a fire", noise: "sound waves, like wifi",
   ring: "a white circle", arrive: "a yellow horn", relic: "a red bag with dots", gold: "a coin with a hole",
   hit: "an orange arrowhead", waits: "an arrow to a pause", stretch: "three blocks over a line",
-  ice: "a snowflake", sand: "a heap with grains over it", marked: "three slanted cuts", drilled: "a block with a hole in it",
-  flaw: "a block split by a jagged line", balance: "a slab on a point",
 };
 
 /** Each section by the thing it is about, so nobody has to read to know which it is (client/skin/wiki-things.ts; as asked, 2026-12-24). */
