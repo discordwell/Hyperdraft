@@ -1,14 +1,14 @@
 {
- "commit": "894933a9c38cf477749daca83e0f2619b93b4cb6",
+ "commit": "91717295bd0f56679159e8c6cb6ffc3967d68019",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T02:00:43Z",
+ "moved": "2026-12-25T02:16:47Z",
  "news": {
-  "said": "Crack Wise can be taken back",
-  "at": "2026-12-25T02:00:43Z"
+  "said": "One signature buys a relic",
+  "at": "2026-12-25T02:16:47Z"
  }
 }
