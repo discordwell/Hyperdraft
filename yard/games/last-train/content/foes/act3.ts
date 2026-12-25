@@ -111,9 +111,9 @@ export const ACT3_FOES = {
     name: "The Drovers", role: "elite", hp: 620, data: { at: "alongside", smoke: true },
     cycle: [move("Stampede", "club", [hit(28)], 3), move("Turn the Herd", "club", [drag(1), hit(21)], 3), move("Cut One Out", "reach", [onCar(34, "car:middle")], 3)],
   },
-  // grown: 185; 18, 15, 25
+  // On Hard his Strength gets past Block, as the Devil's does: here she meets it once before him. grown: 185; 18, 15, 25
   trestle_foreman: {
-    name: "The Foreman", role: "elite", hp: 260, data: { at: "ahead" },
+    name: "The Foreman", role: "elite", hp: 260, data: { at: "ahead", past: true },
     cycle: [move("Rough Cut", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
   },
   // The saw is for a train that goes round twice in a turn: one that Highballs over the trestle leaves its back carriage
