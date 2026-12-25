@@ -156,14 +156,14 @@ const LOW = 864;
 
 /**
  * A desk's name and his line under it, in the room that is left between the keys at the head and what the page says under
- * them: in a low window the name gives of its size (`usual`, over `lines` lines), and stands in one line, at `inOne` at the most, where that is
+ * them: in a low window the name gives of its size (the least of `usual`, over `lines` lines), and stands in one line, at `inOne` at the most, where that is
  * larger. The browser measures that room (`cqh`), so the page before the script has the same name, whatever is said there and however large.
  * Regression (1024 by 768 with larger words, 2026-12-24; 1440 by 789 with a run to go on with, 2026-12-25): EVERYBODY stood under SETTINGS.
  */
-function nameSizes(usual: number, lines: number, inOne: number): { readonly name: string; readonly chalk: string } {
+function nameSizes(usual: readonly number[], lines: number, inOne: number): { readonly name: string; readonly chalk: string } {
   const besides = APART + CHALKED.marginTop, both = (n: number): string => `(100cqh - ${besides}px) / ${(n * NAME.lineHeight + CHALK_SHARE).toFixed(2)}`;
-  const name = `min(${usual}px, max(${NAME_LEAST}px, (100cqh - ${besides + CHALKED.fontSize}px) / ${(lines * NAME.lineHeight).toFixed(2)}, ${both(lines)}, min(${inOne.toFixed(2)}px, ${both(1)})))`;
-  return { name, chalk: `min(${Math.min(CHALKED.fontSize, Math.round(usual * CHALK_SHARE))}px, ${name} * ${CHALK_SHARE} + 0.5px)` };
+  const name = `min(${usual.map((n) => `${n}px`).join(", ")}, max(${NAME_LEAST}px, (100cqh - ${besides + CHALKED.fontSize}px) / ${(lines * NAME.lineHeight).toFixed(2)}, ${both(lines)}, min(${inOne.toFixed(2)}px, ${both(1)})))`;
+  return { name, chalk: `min(${CHALKED.fontSize}px, ${usual.map((n) => `${Math.round(n * CHALK_SHARE)}px`).join(", ")}, ${name} * ${CHALK_SHARE} + 0.5px)` };
 }
 
 /** How high over a desk's foot the ways to begin stand with larger words: over the lines under them and the `notice`. */
@@ -218,8 +218,9 @@ export function Cover(props: ViewProps<Shape>) {
   // A desk's name goes over as many lines as it has long words, each whole left of the hand with the money.
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = reachOn(props.box.size, !desk).money - H * 0.02 - edge;
-  // A low window's gives some of its size to what stands under it.
-  const sizes = desk ? nameSizes(Math.floor(Math.min(H * 0.24 - 76, aroundHim / longest)), wrap(words.title, 1, longest, "display").lines, Math.min(aroundHim, W * COLUMN.share, COLUMN.most) / across(words.title)) : { name: phone!.titlePx, chalk: phone!.linePx };
+  // A low window's gives some of its size to what stands under it. Regression (2026-12-25): of the two sizes the page had the
+  // least alone, whose bend lies between two widths, and at 1920 by 970 the name moved 2 px as the script came.
+  const sizes = desk ? nameSizes([Math.floor(H * 0.24 - 76), Math.floor(aroundHim / longest)], wrap(words.title, 1, longest, "display").lines, Math.min(aroundHim, W * COLUMN.share, COLUMN.most) / across(words.title)) : { name: phone!.titlePx, chalk: phone!.linePx };
   const hooked = phone?.hooked ?? !(save.kind === "stale" && finished && H < LOW);
   const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))`;
   // The gate's heading on its one line keeps left of that hand as the name does.
