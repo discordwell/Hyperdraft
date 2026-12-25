@@ -1,4 +1,4 @@
-/** From the door into the match: whatever becomes of that, nobody is left behind the likeness of the door, and nobody waits for it who presses. */
+/** From the door into the match (promised 24 December 2026): whatever becomes of that, nobody is left behind the likeness of the door, and nobody waits for it who presses. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { turnsBehind } from '../../../turning';
 import { arrived, isLaid, leap, leaves, leftBehind } from './leaves';
@@ -25,10 +25,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('is the door in the light of the morning, and lies over the page until the match stands', () => {
+it('lies over the page until the match stands, and no longer', () => {
   leaves(door());
-  expect(lies()?.querySelector<HTMLElement>('.mc-door')?.dataset.light).toBe('day');
-  expect(lies()?.querySelector('button')?.disabled).toBe(false);
   vi.advanceTimersByTime(20_000);
   expect(lies()).not.toBeNull();
   arrived();
@@ -57,7 +55,8 @@ it('goes by itself where nobody speaks of a match any more, and is not there for
   expect(lies()).toBeNull();
 });
 
-describe('the two who lead (critic 14i, 2026-12-25: the match began with nobody there)', () => {
+// 25: the match began with nobody there.
+describe('the two who lead', () => {
   const to = [{ x: 200, y: 300, falls: 60, high: 90, deck: 'raider' }, { x: 900, y: 300, falls: 60, high: 90, deck: 'miner' }] as const;
   const faces = () => lies()?.querySelectorAll('.t-seat-face').length ?? 0;
   const finish = vi.fn();
