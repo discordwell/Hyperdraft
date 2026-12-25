@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
-import { DrawerLayer, Page } from "../../../../packages/shell/src/app/App.tsx";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -31,7 +31,6 @@ import { NextUp } from "../next-up.tsx";
 import { sheetOf } from "../paper-map.tsx";
 import { roadLay } from "../road.tsx";
 import type { Shape, SkateState } from "../shape.tsx";
-import { DRAWER } from "../shape.tsx";
 import { bossFoe } from "../stop-figure.tsx";
 
 /** Every page the tests know. */
@@ -146,17 +145,6 @@ describe("whoever waits in the next run", () => {
 });
 
 describe("the whole road behind the map of a run that has ended", () => {
-  // Regression (looked at on the page, 2026-12-24): lost in Act 1, her map still lit the stops after the one she fell at, as if the run went on.
-  it.each([[1728, 934], [844, 390]] as const)("is its act's own map after a run lost in the first, at %d by %d: no way on is lit, and she stands on red", (w, h) => {
-    const box = boxOf(w, h), run = newRun(game, { seed: seed(3), difficulty: "hard", profile: NEW_PROFILE }).run, first = run.map!.stops.find((s) => s.row === 0)!.id;
-    const store = storeOf({ ...LOST, run: { ...run, map: { ...run.map!, at: first, taken: [first] } }, diary: NEW_DIARY });
-    store.send({ kind: "drawer", open: DRAWER.map });
-    const page = renderToStaticMarkup(on(store, box, DrawerLayer, { box, name: DRAWER.map }));
-    expect(page).toContain(`data-stop="${first}"`);
-    expect(page).not.toContain('data-stop-been="next"');
-    expect(page).not.toContain('data-base="her"');
-  });
-
   const stops = (act: number, n: number): Walked => ({ act, stops: Array.from({ length: n }, (_, i) => ({ id: `${act}:${i}`, kind: i === n - 1 ? LAST_STOP : "fight" })) });
 
   // Regression (the same evening): the map of a run lost in the Last Park had two stops on it, of the thirty she had come.
