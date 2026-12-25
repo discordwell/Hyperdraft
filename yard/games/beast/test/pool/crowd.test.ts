@@ -92,7 +92,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(r.s.fam?.crowd?.guests).toEqual({});
   });
 
-  it("under Collector's Shelf each guest counts two more heads, not one", () => {
+  it("under Lord Blackwood each guest counts two more heads, not one", () => {
     const r = room([{ nerve: 8, push: 3, fright: 2 }], ["collector_shelf"]);
     playKind(r, "plus_one", 1);
     r.s.bars = 10;

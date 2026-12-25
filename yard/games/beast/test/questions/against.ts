@@ -521,7 +521,7 @@ export const PROOFS: Proofs = {
   },
   "hype-next-fight": {
     says: "no",
-    shows: "A fight won with 9 Hype, 7 bars and a card used up: the next starts with no Hype and no bars, and every card of the deck is in its piles. With the Biscuit Tin and the Complete Multitool it starts with 3 and 8.",
+    shows: "A fight won with 9 Hype, 7 bars and a card used up: the next starts with no Hype and no bars, and every card of the deck is in its piles. With the Tickle Monster and the Complete Multitool it starts with 3 and 8.",
     run: () => {
       for (const [relics, hype, up] of [[[], 0, 0], [["biscuit", "toolbox"], 3, 8]] as const) {
         const s = edit(onto("fight", (run) => void run.relics.push(...relics.map(trophyId))), (es, cage) => {

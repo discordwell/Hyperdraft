@@ -34,7 +34,16 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, string>>> = {
   folding_chairs: "Folding Chairs",
   name_tags: "Name Tags",
   late_checkout: "Late Checkout",
-  // Until 2026-12-25, when they became SCPs.
+  // SCPs since 2026-12-25.
+  biscuit: "Biscuit Tin",
+  clipboard: "Clipboard",
+  creepy_doll: "Creepy Doll",
+  feedback_loop: "Feedback Loop",
+  snack_bag: "Snack Bag",
+  sticky_note: "Sticky Note",
+  collector_shelf: "Collector's Shelf",
+  boombox: "Old Boombox",
+  gift_bag: "Gift Bag",
   clown_car: "Clown Car",
   spare_key: "Doorstop",
   night_light: "Night Light",
