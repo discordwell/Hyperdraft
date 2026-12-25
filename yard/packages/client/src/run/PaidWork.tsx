@@ -26,7 +26,7 @@ const cards = (n: number, held: boolean): string => `${n === 1 ? "a card" : `${n
 /** Each kind of work: its picture at the page's head, one for each card it takes, and what that says pointed at: any of the deck's, or `held`, those still in your hand as the case closed. */
 const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
   upgrade: { sym: "upgrade", head: (n, held) => `Make ${cards(n, held)} better`, press: "Upgrade", does: "UPGRADE" },
-  remove: { sym: "remove", head: (n, held) => `Lose ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
+  remove: { sym: "remove", head: (n, held) => `Take ${cards(n, held)} out of your deck for good`, press: "Take out", does: "TAKE IT OUT" },
   copy: { sym: "copy", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
   letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
