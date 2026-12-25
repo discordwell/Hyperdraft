@@ -50,7 +50,7 @@ export function Stone(props: { readonly colour: Colour | null; readonly size: nu
 
 const ROUND: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", color: "inherit", display: "inline-flex", alignItems: "center", justifyContent: "center", touchAction: "none" };
 /** A stone offered, and the water between two. */
-const OFFERED = { desk: { size: 76, gap: 34, lift: 16 }, phone: { size: 52, gap: 22, lift: 6 } } as const;
+const OFFERED = { desk: { full: 76, least: 56, gap: 34, lift: 16 }, phone: { full: 52, least: 44, gap: 22, lift: 6 } } as const;
 /** How far from the pool a stone let go still falls into it. */
 const NEAR = 48;
 
@@ -71,8 +71,10 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   const looming = useSyncExternalStore(live.subscribe, live.looming, live.looming);
   const waits = fall.stones.wait && !props.asked && !board.playing && looming !== "dark";
   const pace = paceOf(m.shell.settings);
-  const { size, gap, lift } = OFFERED[phone ? "phone" : "desk"];
-  const row = n > 0 ? offerPlaces(stage, board, u, { w: size, h: size }, COLOURS.length, gap, stage.x + u.bed.r * u.k + (phone ? 8 : 16)).map((r) => ({ ...r, y: r.y - lift })) : [];
+  const { full, least, gap, lift } = OFFERED[phone ? "phone" : "desk"];
+  // They stand a little over the bed, and smaller beside one of the kin that swims as low.
+  const row = n > 0 ? offerPlaces(stage, board, u, { w: full, h: full + lift, least }, COLOURS.length, gap, stage.x + u.bed.r * u.k + (phone ? 8 : 16)).map((r) => ({ ...r, y: r.y + full - r.w, h: r.w })) : [];
+  const size = row[0]?.w ?? full;
   const homeOf = (c: Colour): Rect => row[COLOURS.indexOf(c)]!;
   /** The colours chosen, first to last, and the stones under way. */
   const [set, setSet] = useState<readonly Colour[]>([]);
