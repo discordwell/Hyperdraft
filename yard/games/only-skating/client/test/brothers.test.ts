@@ -152,7 +152,7 @@ describe("the Two Brothers' plank", () => {
     const o = engine.observe(s), enc = encOf(s), left = enc.enemies[0]!, uid = left.uid as number, end = o.turn!.ends.find((e) => e.kind === "land" && e.foe === uid)!, n = PLANK.level[1] + Math.floor(300 / PLANK.each[1]);
     const says = (hp: number): string => landLine(end, () => "The Left Brother", 900, hp);
     expect(says(60)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and you take ${n}.`);
-    expect(says(10)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and that takes all you have left: you go down, and the run is over.`);
+    expect(says(10)).toBe(`The Left Brother stands at 600. You end your turn, his brother hits you for ${n}, and that takes all your health: the run is over.`);
     const tip = (presses: typeof end | null): string => foePlate(left, enc, null, null, o.gods, [], false, undefined, null, hitsBackFor(o.turn, uid, presses)).tip!;
     expect(tip(end)).toBe(`Health 900 of 1200. Land on him and his brother hits you for ${n}.`);
     expect(tip(null)).toContain("Next: ");

@@ -117,7 +117,7 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
   if (a.bail !== undefined) return `${comes === null ? "That" : `${comes}that`} takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
-  if (hp !== null && a.takes >= hp && hp > 0) return `${comes === null ? `That takes ${a.takes} of your health,` : `${comes}that takes`} all you have left: you go down, and the run is over.`;
+  if (hp !== null && a.takes >= hp && hp > 0) return comes === null ? OVER : `${comes}${OVER.charAt(0).toLowerCase()}${OVER.slice(1)}`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
   // Regression (played by thumb, 2026-12-25): with all three down on the page it said "you take 15", and nobody was left to take it from.
   const takers = [...(end.bill?.blows.filter((b) => b.n !== 0) ?? []), ...(end.bill?.parts.filter((p) => p.n > 0 && SUM[p.why] !== undefined) ?? [])];
@@ -146,9 +146,13 @@ const both = (...said: readonly string[]): string => said.filter((s) => s !== ""
 const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
 /** One told in the end's own sentence after another: "Suet falls, and the line goes back on top of your draw pile." */
 const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever|What) /, (w) => w.toLowerCase())}`));
+/** What an end that takes all her health says: the number is on the end itself. */
+const OVER = "That takes all your health: the run is over.";
 /** What an end costs her where whoever is next steps in beside the one it leaves (`End.beside`), in one sentence with that: "One is left: the next steps in and hits you for 15, and in all you take 4." */
-function withBeside(beside: string | undefined, after: string): string {
-  if (beside === undefined) return after;
+function withBeside(beside: string | undefined, said: string): string {
+  if (beside === undefined) return said;
+  if (said === OVER) return andSo(beside, "and the run is over.");
+  const after = said.replace(` ${STEPS_IN}`, "");
   const on = after.startsWith("You take nothing") ? "but" : after.startsWith("You ") ? "and in all" : "and";
   return andSo(beside, `${on} ${after.charAt(0).toLowerCase()}${after.slice(1)}`);
 }

@@ -83,7 +83,7 @@ describe("the keywords", () => {
   // the tuning plays them, so a tuned number never leaves a meaning behind (test/terms.test.tsx tunes them).
   it("take their meanings from the game's terms, at the pack's tuning", () => {
     const terms = termsOf(game);
-    expect(terms["720"]).toMatch(/^Four spins .* ×4\.$/);
+    expect(terms["720"]).toMatch(/^Four spins .* brings 2\.5 to the multiplier/);
     expect(terms["closing in"]).toContain("2 at first, doubling each turn");
     expect(terms["Grip"]).toContain("wipe-out");
     // The keywords are those of the terms the rules text says, each meaning the term's own.

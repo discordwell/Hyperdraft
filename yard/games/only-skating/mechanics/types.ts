@@ -413,6 +413,8 @@ export type LineCard = {
   readonly put: Bar;
   /** What its own words put on the bar besides, for its sticker to say (`LineView.cards`); no rule reads it. */
   also?: Bar;
+  /** The Grip its own words gave besides its hand tricks', for its sticker to say what it brought where Grip multiplies (`landing.ts` `lineWith`); no rule reads it. */
+  grips?: number;
   /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
   readonly stale?: true;
   /** How much of itself it counts for, where that is less than the whole: the same card again in one line (`line/stale.ts`). */
@@ -1078,6 +1080,8 @@ export type LineView = {
   readonly stamps: { readonly most: number; readonly last: string | null; readonly firsts: readonly { readonly uid: number; readonly name: string }[] } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, whether that is every turn or each time the move comes round, and whether it comes in his next turn (`soon`). */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean; readonly soon: boolean }[];
+  /** Whoever gets himself ready this turn for the next (a Greedygut ties his bib on): what he does then, by his own order, and what it hits her for. */
+  readonly readied: readonly { readonly uid: number; readonly move: string; readonly n: number; readonly times: number }[];
   /** What each foe owes her under the Hit List: what it has hit her for since she last landed on it. */
   readonly owes: readonly Owes[];
   /** What is off the first card she plays this turn and off no other: `first` energy off whichever it is (Up the Sleeve), and the whole of the first grind trick (`grind`, Wax). `full`: what each card in her hand costs once that is spent, where it is more than now. */
