@@ -10,10 +10,10 @@ import { NOISE_TUNING } from "./tuning.ts";
 
 /** The noise keepsakes, by their skeleton key. */
 export const NOISE_KEEPSAKE_KEYS = ["feltboots", "ropebell", "cloth", "loudhammer", "crackedbell", "listening", "toll", "felt"] as const;
-export type NoiseKeepsake = (typeof NOISE_KEEPSAKE_KEYS)[number];
+type NoiseKeepsake = (typeof NOISE_KEEPSAKE_KEYS)[number];
 
 /** P-keepsakes's keepsakes whose noise side the noise reads by id. */
-export type NoiseSide = "bottomless" | "bargain" | "echostone" | "mossy";
+type NoiseSide = "bottomless" | "bargain" | "echostone" | "mossy";
 
 /** A keepsake's relic id: `delve_<key>`, as the skeleton names it. */
 export const keepsakeId = (key: NoiseKeepsake | NoiseSide): RelicId => `delve_${key}` as RelicId;
@@ -40,7 +40,7 @@ const WORDS: Readonly<Record<NoiseKeepsake, { readonly name: string; readonly ra
 };
 
 /** The relic a noise keepsake makes: its id, name, rarity and words (core `RelicDef.says`), no passives. */
-export const noiseKeepsake = (key: NoiseKeepsake): RelicDef => ({ id: keepsakeId(key), name: WORDS[key].name, rarity: WORDS[key].rarity, passives: { triggers: [], statics: [] }, says: WORDS[key].says });
+const noiseKeepsake = (key: NoiseKeepsake): RelicDef => ({ id: keepsakeId(key), name: WORDS[key].name, rarity: WORDS[key].rarity, passives: { triggers: [], statics: [] }, says: WORDS[key].says });
 
 /** The eight, in the skeleton's order. content/keepsakes/index.ts joins them into the pack's keepsakes. */
 export const NOISE_KEEPSAKES: readonly RelicDef[] = NOISE_KEEPSAKE_KEYS.map(noiseKeepsake);

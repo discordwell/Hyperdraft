@@ -20,9 +20,9 @@ import { mark, rowMarks } from "./marks.ts";
 
 // Written out and typed, as the other families write them: a value import of scales.ts or value.ts from a family closes
 // a cycle through data.ts and ops/index.ts that leaves this family undefined when a graph is entered here.
-// test/pool/mason.test.ts holds each equal to its source.
+// Change each with its source.
 /** What the walls' ops grow with: scales.ts `SCALES.wall`, the word the Fold's count gives the measure. */
-export const WALLS_SCALE: ScaleWord = "course:drystone walls standing on the course";
+const WALLS_SCALE: ScaleWord = "course:drystone walls standing on the course";
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP_AT_LEAF = 0.6;
 

@@ -3,8 +3,7 @@
 // hits after the Work, so the digger on the face feeds it). The player arranges the count with loose ore (Struck Lode,
 // Shake Loose) and Mother Lode's second count on every seam ore, dug on the face, by Follow the Vein, by a Deep Drill at any metal or by
 // Strip the Seam all at once. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops, its
-// identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts, which
-// test/pool/contract.test.ts holds it to). Muffle, Burst the Vein and Struck Lode came here from kinds.ts unchanged (the
+// identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts). Muffle, Burst the Vein and Struck Lode came here from kinds.ts unchanged (the
 // contract seat); every number is the synthesis's draft, sized by M where its peers scale (cap 6, bold B9).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";

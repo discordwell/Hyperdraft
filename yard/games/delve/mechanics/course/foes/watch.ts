@@ -7,7 +7,7 @@ import { inHerWork } from "./foe.ts";
 import { go, ready, take, under } from "./place.ts";
 
 /** The spear, Regular and Hard. */
-export const SPEAR = [8, 12] as const;
+const SPEAR = [8, 12] as const;
 
 /** The move he opens on where a fight says so (content/act2/fights.ts `turnOne`), by name: until he has made it his spear is up. */
 export const LOWERS = "Lower the Spear";

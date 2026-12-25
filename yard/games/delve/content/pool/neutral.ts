@@ -1,7 +1,6 @@
 // The pool's neutral cards (A3 r1; part P-neutral): the neutral cards (synthesis 8.7): the row, the run and the
 // answers. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops at draft numbers, its
-// identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts, which
-// test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5 built here from kinds.ts
+// identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts). The contract seat moved the kinds T3 and T5 built here from kinds.ts
 // unchanged (2026-12-12); P-neutral wrote the rest of the archetype's skeleton entries here (2026-12-12).
 //
 // Every number is the synthesis's draft, sized by M where a peer scales (cap 6); Undermined's stacks count turns, so

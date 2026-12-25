@@ -18,7 +18,6 @@ import { digOf } from "../mechanics/course/dug.ts";
 import { eventHere, metOf } from "../mechanics/course/events.ts";
 import { freeOf } from "../mechanics/course/forge.ts";
 import { waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
 import { waitsView } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState } from "../mechanics/types.ts";

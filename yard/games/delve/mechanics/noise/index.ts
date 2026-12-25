@@ -59,7 +59,7 @@ const markUnits = (t: NoiseTuningAll): number => t.mark * t.unit;
  * The level an arrival woken at fight level `level` comes at, as the keepsakes the run holds change it: Night's Bargain
  * two higher, Listening Stick one lower, which at the first level is one under it (2026-12-23).
  */
-export function arrivalLevel(game: Game, run: RunState, level: number): number {
+function arrivalLevel(game: Game, run: RunState, level: number): number {
   const t = noiseTuning(game);
   const up = holds(run, "bargain") ? t.bargainLevels : 0;
   const down = holds(run, "listening") ? t.stickLower : 0;
@@ -601,10 +601,10 @@ const weightText = (a: ArrivalView): string => `${oneOf(a.name)} (${a.hp} health
 
 /**
  * The leaf's prices, in one point of Wren's health (sim eval.ts `EVAL_WEIGHTS`: `enemyHp`, `enemyAlive`, and an enemy's
- * Grit, the leaf's hit bonus). Stated here, not imported, so the pack never loads the sim; the noise's test holds them
- * to the leaf's.
+ * Grit, the leaf's hit bonus). Stated here, not imported, so the pack never loads the sim: change them
+ * with the leaf's.
  */
-export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
+const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
 
 /**
  * What one who comes in strikes with first, in health: the move his kind opens with, each hit with his Rise (2026-12-22).

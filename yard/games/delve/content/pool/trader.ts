@@ -5,7 +5,7 @@
 // R1: one bridge to a pair, naming neither; LN546: "things that enable multi-strat"), out of the course's own ops, so the
 // pool grows by no mechanic. The starter lays an edge, a wall and a light, so each does something in a deck that has
 // taken nothing of either road yet. Each is a kind (mechanics/course/kinds.ts `Kind`) at draft numbers sized by M or D,
-// so the forge raises every one; content/pool/skeleton.ts holds its identity and test/pool/trader.test.ts its words.
+// so the forge raises every one; content/pool/skeleton.ts holds its identity.
 //
 //   cairn and mason      Cairn Wall        a wall that counts as a Cairn too
 //   cairn and edge       Cairn Hammer      an edge that hits harder for each Cairn standing

@@ -162,7 +162,7 @@ function edgesTouch(v: RowView, row: readonly Laid[]): boolean {
 }
 
 /** Every place `card` fits now: the blocks that take it (`takes`) and that no other card of the row takes. */
-export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Span[] {
+function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Span[] {
   const taken = new Set<number>(), close = new Set<number>();
   for (const o of row) {
     if (o.uid === card.uid) continue;

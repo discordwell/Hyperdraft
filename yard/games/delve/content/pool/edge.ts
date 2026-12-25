@@ -1,6 +1,6 @@
 // The pool's edge cards (A3 r1; part P-edge): the smith's road (synthesis 8.3). Each entry is a kind
 // (mechanics/course/kinds.ts `Kind`) written in the course's ops at draft numbers, its identity (name, width, kind,
-// rarity, archetype) the decided pool's (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The
+// rarity, archetype) the decided pool's (content/pool/skeleton.ts). The
 // contract seat moved the kinds T3 and T5 built here from kinds.ts unchanged (2026-12-12); P-edge wrote the rest of the
 // archetype (2026-12-12). Every number errs high, on the ladder (M and D by tier), so tuning comes down from strong.
 //

@@ -208,7 +208,7 @@ export function dig(x: FireCtx): void {
  */
 const DIG_SHARE = 0.5;
 
-/** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, which test/pool/lode.test.ts holds this to). */
+/** The leaf's price of one point of a foe's health (value.ts `FOE_HP`: change the two together). */
 export const FOE_HP_AT_LEAF = 0.6;
 
 /** The seam ore a Work digs at the leaf: D at the place's own tier, up to the ore left, at `DIG_SHARE`. */

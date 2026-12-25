@@ -1,7 +1,7 @@
 // A fight for the proofs of the wiki's answers (test/questions/first.ts and against.ts): a deck small enough to be the whole
 // hand, against foes of the pack or of the proof's own, each turn the game's real `step`.
 
-import type { ActionDef, CardUid, CaseDef, CaseId, EnemyDef, EnemyState, EventBlock, FlagId, Game, GameEvent, GameState, Json, LogEntry, Op } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, CaseId, EnemyDef, EnemyState, EventBlock, FlagId, Game, GameEvent, GameState, Json, Op } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, actionId, caseId, contentHash, createLog, encSim, endTurnPlan, enemyId, gameForRun, initialRun, legalAction, newRun, observe, payloadsOf, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { IDS } from "../../content/act1/index.ts";
 import type { FoeKey } from "../../content/foes.ts";

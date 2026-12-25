@@ -107,7 +107,7 @@ export const names = (id: CardId, thing: MadeOf): boolean => MADE_OF[thing].test
  * How often a page of `size` cards has at least one whose words name a thing, before any common card has raised the
  * chance of a rare: every page followed through as core deals it (run/rewards.ts `rollOffer`), no card twice in it.
  */
-export function pageNames(tier: "normal" | "elite", thing: MadeOf, size: number): number {
+function pageNames(tier: "normal" | "elite", thing: MadeOf, size: number): number {
   const eco = game.content.economy, odds = eco.offerOdds[tier], pool = rewardCards(game);
   type Left = Readonly<Record<string, number>>;
   const key = (c: { readonly id: CardId; readonly rarity: string }): string => `${c.rarity}|${names(c.id, thing) ? 1 : 0}|${walls(c.id) ? t.wallOffers : 1}`;

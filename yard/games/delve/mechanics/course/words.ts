@@ -495,7 +495,7 @@ export function digFace(name: string, { digs: _, onFace = [], ...data }: CourseC
 }
 
 /** What a card's counts come to in the turn as it stands (client/table.tsx `LaidCounts`): each count it reads, the hits of a card whose hits climb (`times`), and what Wren's Rise adds to a hit that is one count's worth. */
-export type CountsNow = Counted & { readonly times?: number; readonly rise?: number };
+type CountsNow = Counted & { readonly times?: number; readonly rise?: number };
 
 /**
  * A card's face at a tier (client/card.tsx): the first thing it does, and the rest. With `now`, `first` of a card that opens on a

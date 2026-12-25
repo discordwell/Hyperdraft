@@ -207,7 +207,7 @@ function standing(run: RunState, d: Dig, dug: readonly number[], price: Prices, 
  * The worth of a swing at each block she can reach: the best she could make of the site by starting with it, against
  * walking on now. A block of plain stone on the way to the heart is worth what the way is.
  */
-export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<number, number> {
+function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<number, number> {
   const price = pricesOf(game, run, d);
   if (d.def.arrow !== undefined) return arrowWorths(run, d, d.def.arrow, reach(d), { noise: price.noise * SWING_NOISE, waits: price.waits(1) });
   const holding = findWorths(game, run, d);
