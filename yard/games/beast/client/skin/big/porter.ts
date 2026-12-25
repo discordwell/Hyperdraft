@@ -51,7 +51,7 @@ export function porter(cut: Cut, white: readonly [number, number, number, number
     [[3.0, 7.8, 0, .5], [3.8, 6.8, -.6, .8], [3.6, 5.4, -1.2, .7], [2.9, 4.2, -1.8, .4], [2.6, 3.5, -1.7, .06]], [[-1.4, 6.6, -3, .5], [-1.6, 5.2, -3.7, .8], [-1.2, 3.8, -3.3, .6], [-1.4, 2.9, -2.9, .08]], [[1.4, 6.6, -3, .5], [1.6, 5.2, -3.7, .8], [1.2, 3.8, -3.3, .6], [1.4, 2.9, -2.9, .08]],
   ];
   for (const [n, line] of locks.entries()) cut.cord(line, 13, 8, on, { uv: white, coat: DULL, tint: (u, v) => times(HAIR, .62 + .55 * abs(sin(v * TAU * 1.5 + u * 3 + n))) });
-  // The cap: a round low box, gold round both its edges, the ring of a key on its front. It sits a little to one side.
+  // The cap: a round low box, gold round both its edges, a round badge on its front. It sits a little to one side.
   const cap = (up: number, r: number): ((v: number) => V3) => v => { const a = v * TAU, x = sin(a) * r, z = cos(a) * r - .5; return [x + .35 + .10 * up, 8.3 + up + .13 * x - .07 * z, z]; };
   const wall = [[0, 3.05], [.12, 3.2], [2.9, 3.32], [3.05, 3.2], [3.15, 0]] as const;
   cut.sheet(4, 30, (u, v) => { const [up, r] = wall[4 - Math.round(u * 4)]!; return cap(up, r)(v); }, on, { uv: [0, 0, 1.2, .3], coat: DULL, tint: u => times(CLOTH, u === 0 ? 1.1 : 1) });

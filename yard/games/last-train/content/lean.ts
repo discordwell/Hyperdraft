@@ -31,8 +31,16 @@ function wantsHeat(run: RunState): boolean {
   return held.some(usesHeat) && !held.some(makesHeat);
 }
 
+/** The builds the last deck asked about leans to: a page asks it of the same deck for every card of the pool. */
+let last: { readonly cards: readonly string[]; readonly builds: readonly Build[] } | null = null;
+function leaning(run: RunState): readonly Build[] {
+  const cards = deckCards(run).map((c) => c.card as string);
+  if (last === null || last.cards.length !== cards.length || cards.some((c, i) => c !== last!.cards[i])) last = { cards, builds: leansTo(run) };
+  return last.builds;
+}
+
 /** A card's weight among those of its rarity (core `Mechanic.offerWeight`). */
 export const offerWeight: NonNullable<Mechanic["offerWeight"]> = (_game, run, id) => {
   const key = id as string as CardKey;
-  return (leansTo(run).includes(buildOf(key)) ? LEAN.weight : LEAN.other) * (makesHeat(key) && wantsHeat(run) ? LEAN.maker : 1);
+  return (leaning(run).includes(buildOf(key)) ? LEAN.weight : LEAN.other) * (makesHeat(key) && wantsHeat(run) ? LEAN.maker : 1);
 };

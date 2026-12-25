@@ -6,12 +6,14 @@
 // what they hit for afterwards are under the pointer.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Lot, SpotArrival } from "../mechanics/types.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import { cutOut, headOf } from "./art.tsx";
+import { useLiesOnChalk } from "./chalked.ts";
 import { Deed, Splash, Strip, splashIn, u, unitOf } from "./cost.tsx";
 import { useTermTip } from "./line.tsx";
 import { cornerSizes, marginOf } from "./margins.ts";
@@ -153,6 +155,8 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
   const stays = out === 0 ? "" : out === 1 ? "Land now and they stay out. " : `Land now and the next ${numberWord(out)} lots stay out. `;
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
   const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
+  const el = useRef<HTMLSpanElement>(null);
+  useLiesOnChalk("next", el);
   if (next.length === 0) return null;
   const shown = nextShown(props.line, props.room, phone), rest = heads(nextThen.slice(shown.lots)), much = doesMuch(props.line), deed = deedOf(props.line);
   const row: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(z.gap) };
@@ -165,7 +169,7 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
     ));
   const hit = splashOf(z.hit, props.line);
   return (
-    <span {...tip} {...attrs} data-next-in="" style={{ position: "absolute", top: u(z.y), zIndex: "var(--z-live)", ...props.at }}>
+    <span ref={el} {...tip} {...attrs} data-next-in="" style={{ position: "absolute", top: u(z.y), zIndex: "var(--z-live)", ...props.at }}>
       <Strip h={z.h} f={z.word} end="Next" endPad={`0 ${u(z.wordPad)}`} pad={`0 ${u(z.pad)}`}>
         <span style={row}>
           <Kept out={out > 0} style={row}>
@@ -186,7 +190,7 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
               <Kept out={out > i + 1} style={row}>{lot(l, z.head, true)}</Kept>
             </span>
           ))}
-          {rest > 0 && <span data-next-rest={rest}>+{rest}</span>}
+          {rest > 0 && <Kept out={out > nextThen.length} style={row}><span data-next-rest={rest}>+{rest}</span></Kept>}
         </span>
       </Strip>
     </span>

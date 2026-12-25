@@ -1,0 +1,52 @@
+[
+ {
+  "prompt": "One half of a white parcel, sawn clean through from top to bottom, stands alone on a snowy roof ridge; on its lid sits one half of a big red push button, on its side hangs the cut end of a green string.\n\nNo person is in it.\n\nSeen from the front, at the height of the parcel, very near; its cut side is turned a little toward us. The moment: it stands by itself, the sawdust still falls. Light: out of the cut side comes one hard band of light to the right. Size: the half parcel is two thirds as high as the field, upright, left of the middle, the light fills the right. The large tone: deep blue. The only red is the half button; the only yellow is the light out of the cut.\n\nNot to be taken for: a house, a slice of cake, a lamp.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/half.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A round white smoke alarm hangs open from a ceiling on its two thin wires; under it his hand holds the small square battery he has just taken out of it, and a flat band of black smoke creeps along the ceiling.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from a little below, near. The moment: the battery has just come free, its two contacts show, the smoke reaches the edge of the open alarm. Light: moonlight from the left, hard. Size: the alarm in the upper middle and the hand under it fill two thirds of the field. The large tone: stone grey. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: a lamp, a camera, a bomb.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/notest.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A brass letter slot in a dark green door is stuffed far too full: a thick fan of long white envelopes all alike hangs out of it, and in the small clear window of the foremost one is the drawing of an old sleigh.\n\nNo person is in it.\n\nSeen from straight in front, very near, from inside the house. The moment: one more envelope is pushed through from outside, the lowest are sliding out. Light: hard moonlight from the right. Size: the slot goes from one side of the field to the other, the fan of envelopes hangs down over two thirds of the height. The large tone: fir green. Nothing in it is yellow; the only red is the little sleigh.\n\nNot to be taken for: a mouth with teeth, a Christmas card, a book.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/letter.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "An open cardboard parcel with its string undone; in it, on the round plate of an iron spring trap, stands a shining silver cup with two handles, and the toothed jaws of the trap stand wide open around it.\n\nNo person is in it.\n\nSeen from above at a slant, near. The moment: nothing has touched it yet, the jaws are drawn back as far as they go. Light: one hard beam from the upper left falls on the cup alone. Size: the parcel fills three quarters of the field, the cup stands in the middle. The large tone: black. The only red is the wax on the loose string; the only yellow is one hard gleam on the cup.\n\nNot to be taken for: a mousetrap with cheese, a crown, a flower.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/parcel.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A wooden desk drawer is jammed half open, so full of folded paper slips that they swell high over its edge; his hand pushes one more slip in on top, and others spring out at the side.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from the front, a little above the drawer, near. The moment: three slips are in the air. Light: moonlight from the left, hard. Size: the drawer goes from one side of the field to the other, the heap of slips is half as high as the field, the hand comes in at the upper right. The large tone: deep blue. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: money, a cash box, a bird's nest.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/later.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "An old wooden ladder leans against a snowed-in house wall; only its two highest rungs are left, the others hang broken from one side, and a strip of red and white striped tape is tied straight across it at the height of the hands.\n\nNo person is in it.\n\nSeen from straight in front, a little from below. The moment: still, the loose end of the tape blows to the right. Light: moonlight from the left, the ladder throws a hard black shadow on the wall. Size: the ladder is as high as the field and stands in the middle, the tape crosses the whole field. The large tone: white snow and grey stone. The only red is in the tape; nothing in it is yellow.\n\nNot to be taken for: a railway, a fence, a film set.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/warning.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ }
+]

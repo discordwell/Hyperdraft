@@ -7,8 +7,9 @@ import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";
 
 export const guard: Foe = {
-  says: () => "He shuts your cage's door the moment anything runs in: too few bars up, and it walks straight out.",
+  says: () => "He shuts your cage's door the moment anybody else runs in: too few bars up, and they walk straight out.",
   more: [
+    "Nobody shuts it behind him when he runs in himself: that door is yours, at the end of your turn.",
     "He waits until your card is done, so the bars it puts up count, and everything it ran in is in there together.",
     "It's a door like any you shut in the middle of your turn, and the cell takes every bar. A prize doesn't stop him.",
     IS_OUT,

@@ -12,7 +12,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
 import { edit, lineIn } from "../../test/helpers/fight.ts";
-import { lineFor, spotFight, unhurt } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
@@ -43,4 +43,13 @@ describe("the energy falls have taken of her next turn", () => {
       }
     }
   }, 60_000);
+});
+
+// Regression (played by hand on Hard, 2026-12-25): beside the energy a fall had taken there was room for one part more, and it was the 1 of Blood In, not the 15 of whoever steps in, all of which her Block took.
+it("has the hit of whoever steps in before a smaller part, though her Block takes all of it", () => {
+  const s = edit(game, tricksFor(unhurt(spotFight("a2-debt", { debt: (d) => ({ ...d, blessings: [{ id: "bloodIn", god: "spin", act: 1, debt: 9 }] }) })), [[60, "spin"], [40, "grind"]]), (es) => {
+    lineIn(game, es.state).next.energy = -1;
+    es.enc.player.block = 17;
+  });
+  for (const [w, h] of [[1728, 934], [844, 390]] as const) expect([...drawn(s, w, h).matchAll(/data-part="(\w+)" data-part-n="(\d+)"/g)].filter((m) => ["enters", "asks"].includes(m[1]!)).map((m) => `${m[1]} ${m[2]}`)).toContain("enters 15");
 });

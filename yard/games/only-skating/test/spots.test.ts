@@ -56,15 +56,13 @@ describe("the table", () => {
 // Regression (2026-12-23, the test players' count): the hardest blows of a room fell in one turn, the turn after an easy
 // one, so it cost nothing most times and the run the next.
 describe("a room's hardest blows", () => {
-  it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
-    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
-    const regular = { difficulty: "regular" } as const;
-    expect(turns(spotFight("a2-gravy", regular), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
-    expect(turns(spotFight("a2-trench", regular), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
-    // On Hard he bites on her second turn, and the other has his light one to make.
-    expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Take a Bite", "Pass It On"], ["Bib Up", "Lash Out"]]);
-    expect(turns(spotFight("a2-trench"), 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
-    expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
+  it.each(["hard", "regular"] as const)("fall in different turns on %s, and two Greedyguts tie their bibs on in front of her before they bite", (difficulty) => {
+    const of = (key: string, n: number) => turns(spotFight(key, { difficulty }), n);
+    expect(of("a2-larder", 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"], ["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Grab", "Take a Bite"]]);
+    // He bites on her second turn, and the other has his light one to make.
+    expect(of("a2-gravy", 3)).toEqual([["Grab", "Pass It On"], ["Take a Bite", "Pass It On"], ["Bib Up", "Lash Out"]]);
+    expect(of("a2-trench", 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
+    expect(of("a2-air", 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
 });
 
@@ -519,6 +517,14 @@ describe("The Bought", () => {
     expect(trickNow(after)!.n).toBe(1);
     expect(hpOf(after, him)).toBe(112);
   });
+  // Regression (played by hand, 2026-12-25): a line that ended on his kind took its price all the same where he fell by it, and said "Not his trick", while his own sign had just let it go.
+  it("takes nothing for a landing that ends on his kind, though he falls by it", () => {
+    const him = first(S), still = edit(game, S, (es) => es.enc.enemies.forEach((e) => (e.intent!.hesitate = true)));
+    const ending = (on: number): GameState => edit(game, tricksFor(still, [[500, KINDS[on]!]]), (es) => void (lineIn(game, es.state).tricksThisTurn = 1));
+    const his = trickNow(S)!.on[0]!, lost = (s: GameState): number => s.run.hp - endTurn(game, s, `land:${him}`).state.run.hp;
+    expect(lost(ending(his))).toBeLessThan(lost(ending((his + 1) % KINDS.length)));
+    expect(landing(ending(his), him).words).not.toContain("you lose");
+  });
   it("is out of the fight at the third, for 40 coin where she owes nothing", () => {
     let s = S;
     for (let i = 0; i < 2; i++) s = endTurn(game, same(s), "ride").state;
@@ -620,10 +626,11 @@ describe("The Larder", () => {
   });
   it("comes down on the one she lands on, who does nothing that turn but eat", () => {
     const s = tricksFor(S, pair("spin"));
-    const [him, other] = standing(S).map((e) => e.uid) as [number, number];
+    // The second grabs on her first turn; the first is tying his bib on.
+    const him = standing(S)[1]!.uid;
     expect(landing(s, him).landing.trick?.says).toBe("All spins: a shelf comes down, and he stops to eat.");
-    expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([other]);
-    expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource).toHaveLength(2);
+    expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource).toEqual([]);
+    expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([him]);
   });
   it("wants two at the least, and no other kind", () => {
     expect(landing(tricksFor(S, [[3, "spin"]]), first(S)).landing.trick).toBeUndefined();

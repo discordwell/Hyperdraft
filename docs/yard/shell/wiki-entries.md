@@ -144,6 +144,12 @@ plays every fight for the turns. `games/<id>/wiki/entries.ts` adds what no rule 
 `packages/wiki/src/entries-own.ts`, says of each field what comes when it is left out. An empty object is enough to begin
 with. `events.ts` (`events`, `eventKinds`, `stops`) and `hints.ts` beside it are read where they are there, and win over it.
 
+A builder that throws stops no build. The game then goes out with no wiki in it, and whoever presses WIKI is told that it did
+not come. The build says so in one line, and `pnpm yard playable` among the first of its advice (`site.no-wiki`).
+
+A foe that is kept for saved runs alone goes on the list `undealt` (`PackWikiData`, `packages/wiki/src/pack.ts`): nothing is
+told of it, nor of a fight that holds it.
+
 A line written by hand links by an id in brackets: `[c:coal_shovel]` says the name the card has now, and leads there. Write
 names in this way, and a renaming changes no text.
 

@@ -1600,7 +1600,7 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3:hb"), now(seen("beside", PLACES + 1), foeHp("Devil", healthOf("devil_table") - 3 * BUTTS))] },
       { setup: fightOf("a3_devil_table", TABLE, [c("Open", "open_her_up"), ...spare(29)]), script: [play("Open"), now(seen("beside", PLACES + 1))] },
-      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), end(), now(seen("beside", 1))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30), { hp: 900 }), script: [end(), end(), now(seen("beside", 1))] },
     ],
   },
   "table-dinner": {
@@ -1615,8 +1615,8 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With 3 places beside him as turn 2 starts, ending it loses her the Headbutt on carriage 2, and a Highball the one on carriage 3.",
     plays: [
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
-      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)], { hp: 900 }), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
     ],
   },
   "table-half": {
@@ -1849,7 +1849,7 @@ export const PROOFS: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack the foes have more health between them on Hard, those that wait behind others among them, and each hit of the first turn does more; from Act 2 on some have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of Acts 1 and 2 the foes have more health on Hard, in none of Act 3 less, and each hit of the first turn does more; from Act 2 on some fights bring more foes, and some foes have words of their own there. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
         const dealt = (difficulty: Difficulty): { readonly health: number; readonly lost: number } => {
@@ -1858,7 +1858,9 @@ export const PROOFS: Proofs = {
           return { health: (s.screen.screen === "encounter" ? s.screen.enc.enemies : []).reduce((n, e) => n + e.maxHp, more === undefined ? 0 : more.data.behind! * more.hp), lost: s.run.hp - take(s, "endTurn:").state.run.hp };
         };
         const [plain, hard] = [dealt("regular"), dealt("hard")];
-        expect(hard.health, room).toBeGreaterThan(plain.health);
+        const { act, onHard } = FIGHTS[room as FightKey];
+        expect(hard.health, room).toBeGreaterThanOrEqual(plain.health + (act < 3 || onHard !== undefined ? 1 : 0));
+        expect(act === 1 && onHard !== undefined, room).toBe(false);
         // Every hit of the first turn, on an empty train: each foe's, from the move it starts on.
         const hits = foes.map((k, i) => {
           const f = FOES[k];

@@ -14,7 +14,7 @@
 //   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2). A3 r2 (judge-bold B16): each
 //   thing it so brings to its nerve passes its own Fright on to the loose thing to its right in turn, down the row, until
 //   the row ends or a link falls short of its nerve. `passBoth` goes both ways.
-// - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
+// - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in, or its own noise does.
 // - Switcheroo (`swap`, `swapNear` n; 2026-12-24): what ran in last goes back out, halfway to its nerve or n short of it, and the
 //   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`. With nobody in there
 //   he goes in himself for the turn, and the bars take each hit first (`CageState.heHides`; as asked, 2026-12-24).
@@ -71,6 +71,8 @@ export type CrowdState = {
   firsts?: number[];
   /** Stampede: the percent of the cage's push that a burst this turn frightens everything with, every copy's added; absent for none. */
   stampede?: number;
+  /** Conga Line, until its own noise has landed: who was still loose, and what it frightens them with if that runs one of them in. */
+  conga?: { loose: number[]; n: number; harder: number };
 };
 
 const fresh = (): CrowdState => ({ guests: {}, shutIn: 0, plays: {}, onRun: 0, ran: 0 });
@@ -173,15 +175,21 @@ function passDown(w: WordAct, aim: ThingView, step: 1 | -1): boolean {
 /** How much harder Conga Line's better face frightens each time it goes again. */
 const HARDER = 3;
 
-/** Conga Line: n on every loose thing, and again, `harder` more each time, while that runs one in. */
-function scareRun(w: WordAct, harder: number): void {
-  for (let n = w.n; ; n += harder) {
-    const loose = w.kit.loose().length;
-    if (loose === 0) return;
-    w.kit.frightenLoose(n);
-    w.kit.runIn();
-    if (w.kit.loose().length === loose) return;
+/** Conga Line: n on every loose thing, and again, `harder` more each time, while that runs one in. Returns what it would frighten them with next, or null where nobody is left. */
+function scareRun(kit: WordAct["kit"], start: number, harder: number): number | null {
+  for (let n = start; ; n += harder) {
+    const loose = kit.loose().length;
+    if (loose === 0) return null;
+    kit.frightenLoose(n);
+    kit.runIn();
+    if (kit.loose().length === loose) return n + harder;
   }
+}
+
+/** The same with what it does if the noise that follows runs one in. Regression (a player by mouse, 2026-12-25): the card says "If one runs in, do it again", and did not where its own Loud was what ran it in. */
+function conga(w: WordAct, harder: number): void {
+  const n = scareRun(w.kit, w.n, harder);
+  if (n !== null) stateOf(w.s).conga = { loose: w.kit.loose().map((th) => th.uid), n, harder };
 }
 
 /** Its words that count the heads in the cage. */
@@ -264,9 +272,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       kit.frightenLoose(n * stateOf(s).shutIn);
       return;
     case "scareRun":
-      return scareRun(w, 0);
+      return conga(w, 0);
     case "scareRunUp":
-      return scareRun(w, HARDER);
+      return conga(w, HARDER);
     case "usedUpOn": {
       const card = port.card();
       if (card === null) return;
@@ -750,6 +758,12 @@ export const crowd: Family = {
         for (const th of kit.loose()) frightenShort(s, port, ctx, th.uid, n);
       }
       for (const uid of out) kit.stop(uid);
+    },
+    ranIn: ({ s, kit }) => {
+      const on = s.fam?.crowd?.conga;
+      if (on === undefined) return;
+      delete s.fam!.crowd!.conga;
+      if (on.loose.some((uid) => s.inCage.includes(uid))) scareRun(kit, on.n, on.harder);
     },
     played: ({ s }) => {
       if (s.fam?.crowd !== undefined) s.fam.crowd.shutIn = 0;

@@ -123,7 +123,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
-- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Left alone they mend 8, and they came hungry. Every other turn they sit down again."
+- **Says:** "Every other turn is supper: hit one then, and all three get up with 2 Grit." Pointed at: "Only a card's blow gets them up. Left alone at supper they mend 8." On Hard: "They're at supper: hit one, and all three get up with 2 Grit." and "Only a card's blow gets them up; left alone they mend 8. Every other turn they sit down again."
 - **On Hard** they are at supper as you walk in, on T1, each 8 short of his health. Left alone they have it back; hit one, and none of them ever does. So a deck that turns the table over on T1 pays 2 Grit for it and has 24 less to beat. A relic or a Habit that hits by itself spoils no supper, there or anywhere: only what you do does.
 - **Who:** her three boys, from the left: Francis, 26: 4 and 2 Exposed. Little Pat, 42: 5 twice. Big Pat, 52: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
 - **Asks:** *Ask Ma about the girl*, lips or lens 6, or put Little Pat on the floor: either way she sends the two younger boys to bed. Beat Big Pat.
@@ -197,13 +197,13 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win 8 gold. Miss it and you pay 4." Beside End Turn, all the while: "He has 4, you hold 3: -4".
-- **Who:** Silk Dunphy, dealer, 45, never swings. His number is up as your turn starts: 3, 4, 5, 4, 5, and round again. Two Goons on the door, both here when you walk in.
-- **Asks:** three pots won, or *Clean him out*, lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
-- **Pays:** the pots and a card.
+- **Says:** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
+- **Who:** Silk Dunphy, dealer, 45, never swings. His number is 7 on T1, then 6, 5, 4, and 3 from T5 on. Two Goons on the door, both here when you walk in.
+- **Asks:** *Clean him out*: one hand won, or lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
+- **Pays:** what any case of the act pays, 12 to 20 gold and a card, however it is closed. A hand that falls short costs nothing.
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
-- **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
-- **Cost** 6 · its own pay · Built
+- **Best:** hold the dear cards, Block with the cheap ones, and be out on T3 or T4. **Wrong:** hit Silk.
+- **Cost** 6 · Built (rule `his_number`)
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, a person's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
@@ -339,14 +339,14 @@ The man who would have to pay has sent two fellows with a saw.
 #### 19. The Pot
 A dice game behind the fish market · plate `act/2`
 
-*The bigger the pot, the harder they hit, and you can leave whenever you like.*
+*All of it lies there as you walk in. The question is how much of it is left at the corner.*
 
-- **Says:** "The pot grows 10 gold a turn while they both roll. Each of them hits for 4, and 1 more for every 10 in it."
-- **Who:** Nickels, 22, and the Butcher, 30. The pot starts at 10 and grows to 100. From T2 both swing. It takes two to roll: put one of them down and the pot stays as it is.
-- **Asks:** *Take the pot and go*, boot or key 6, whenever you like. Optional *Switch his dice*, lens or lips 3: 20 more in the pot, at once.
+- **Says:** "There's 40 gold in the pot. Every blow that hurts you knocks 10 out of it."
+- **Who:** Nickels, 22, who hits for 5, and the Butcher, 30, who hits for 7, on both settings. From T2 both swing. A blow your Block stops whole takes nothing, and nothing puts anything back.
+- **Asks:** *Take the pot and go*, boot or key 6, whenever you like.
 - **Pays:** the pot, and no card. What it holds stands beside END TURN.
-- **Rewards:** Block, and knowing when you have enough.
-- **Best:** fill the way out to 5 of 6, then stay one turn longer than feels right. **Wrong:** knock one down early and find you are fighting for 20 gold.
+- **Rewards:** being quick, and Block while you are not.
+- **Best:** all your cards on the way out, and Block for one of the two. **Wrong:** a fight to the end over an empty pot.
 - **Cost** as much as you like · its own pay · Built (rule `the_pot`, `PayWay.counts`)
 - **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on a person's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
@@ -596,7 +596,7 @@ A campaign train on the lake trestle, election eve · a room of its own, `case/t
 
 *He is worth as much as the people clapping for him, and so are they to you.*
 
-- **Says:** "Read them the paymaster's book, and everyone clapping turns on him: 40 each." On Hard, 50. Then, where its sign is pointed at: "Until then each of them mends him 8 and puts 7 on his speech." On Hard, 9. The sign counts who is clapping. With nobody clapping, the sign under the file is struck out.
+- **Says:** "Read them the paymaster's book, and everyone clapping turns on him: 40 each." On Hard, 50. Then, where its sign is pointed at: "Until then each of them mends him 8 and puts 7 on his speech. Once it's read, no more of them get on." On Hard, 9. The sign counts who is clapping. With nobody clapping, the sign under the file is struck out.
 - **Who:** Mayor Hale, 273 (301 on Hard). From T2, in turn: a speech, 5, and 7 more for each one clapping (11 and 9 on Hard); he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman and a committee lady, 30 each, clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car, who puts nothing on the speech. Every turn the train slows at a halt and a well-wisher (30) gets on, never more than two of them.
 - **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4 (5 on Hard): everyone clapping turns on him, one after another, hits him and is off the train, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
@@ -860,7 +860,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 - **Who:** one of Hale's Divers (42), after the same trunk: 8, then 5 and 8 Block. Another on T3, a third on T5.
 - **Look:** Augie in a brass helmet with his face at the front glass and a hose up out of the picture. His bubbles thin out as the ten go down; at the last two the glass fogs.
 - **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 3 (4 on Hard). To the strongroom, one more: *The strongroom*, key or boot 6 (8 on Hard), and every turn takes 3 energy from the one after the trunk is done; where there is not that much left he is hauled up with what he has. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
-- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a relic as well. To the strongroom, the trunk pays the slab and no relic; the strongroom pays 35 to 45 gold, the card, the slab and two relics.
+- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a relic as well. To the strongroom, the trunk pays the slab and no relic; the strongroom pays 35 to 45 gold, the card, the slab and two relics, both common ones: they are handed over, so neither may ask anything of him.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
 - **Cost** 9 played carefully, 14 blind · Comes as its own pay · Built (rule `tank`)
@@ -1092,7 +1092,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
-- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 22 with nothing in writing. Each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
+- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 25 with nothing in writing. Each Mover's first turn is *Carries One Out*: 21, and your newest Habit is his until he's down, *answer: boot*.
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money

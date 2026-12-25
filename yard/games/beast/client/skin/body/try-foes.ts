@@ -7,6 +7,7 @@
 //   &rig                                       the ones drawn in code, whose bones the bodies go by
 //   http://localhost:5242/?foe=a3_scp_682      anybody else of the cast, by its key behind `enemy/beast_` (or `enemy/`), drawn in code or not
 //   &so=cranes,tiny &acts=lays,rams:-3         its own ways to stand, and its own acts (foe-acts.ts; behind the colon how far to its right it goes, in its heights)
+//   &as=switches,tooth_3                       ways it stands all the while, in every row
 //   &wide=2 &px=260                            for one that is broader than it is high; larger
 
 import * as THREE from "three";
@@ -17,7 +18,7 @@ import { BURSTS, FLEES, RUNS_OFF, foeActOf, stanced, type Stance } from "../foe-
 import { dressedAs } from "../prisoners.ts";
 import { LAMPS } from "../theatre.tsx";
 import { foeHere } from "./foe-files.ts";
-import { FOES, foeIs, foeNow, hasFoe, type FoeId } from "./foes.ts";
+import { FOES, foeIs, foeNow, foeOf, hasFoe, type FoeId } from "./foes.ts";
 
 /** How long the way into the cage takes, ms. */
 const WALK = 700;
@@ -47,9 +48,9 @@ const RULES: Readonly<Partial<Record<FoeId, Readonly<Record<string, readonly Mom
 };
 
 /** Stands one as he is at a moment of a move, having come there as a stage would have him: sixty pictures a second. */
-function stood(key: string, m: Moment): THREE.Object3D {
-  const { root, animate, becomes } = makeCast(m.since === undefined ? stanced(key, m.so ?? null) : key), home = { at: root.position.clone(), turn: root.quaternion.clone(), size: root.scale.clone() };
-  const act = (name: string, at: number, to: number | null): Act => ({ name, began: 0, at, to: to === null ? null : { across: to, up: 0, tall: 1, who: "e2" }, blows: { landed: 0, of: 1, next: 0 } });
+function stood(bare: string, m: Moment, as: readonly Stance[]): THREE.Object3D {
+  const key = stanced(bare, ...as), { root, animate, becomes } = makeCast(m.since === undefined ? stanced(key, m.so ?? null) : key), home = { at: root.position.clone(), turn: root.quaternion.clone(), size: root.scale.clone() };
+  const act = (name: string, at: number, to: number | null): Act => ({ name, began: 0, at, to: to === null ? null : { across: to, up: 0, tall: 1, who: "e2" }, blows: { landed: at < 0.5 ? 0 : 1, of: 1, next: 0 } });
   const draw = (time: number): void => {
     root.position.copy(home.at);
     root.quaternion.copy(home.turn);
@@ -69,7 +70,7 @@ function stood(key: string, m: Moment): THREE.Object3D {
 }
 
 /** The key it has on the stage, or null for a name the cast does not know. */
-const keyOf = (id: string): string | null => [`enemy/beast_${id}`, `enemy/${id}`].find((key) => castKind(key) !== null) ?? null;
+const keyOf = (id: string): string | null => [`enemy/beast_${id}`, `enemy/${id === "a3_gate_one" ? "villain" : id}`].find((key) => castKind(key) !== null) ?? null;
 
 export async function tryFoes(): Promise<void> {
   const asked = new URLSearchParams(location.search), page = document.createElement("div"), canvas = document.createElement("canvas");
@@ -77,7 +78,8 @@ export async function tryFoes(): Promise<void> {
   document.body.append(page);
   const want = asked.get("foe")!, listed = (name: string): readonly string[] => asked.get(name)?.split(",").filter((one) => one !== "") ?? [];
   const isFoe = (id: string): id is FoeId => Object.hasOwn(FOES, id) && hasFoe(id as FoeId);
-  const ids = want === "all" || want === "" ? Object.keys(FOES).filter(isFoe) : want.split(",").filter((id) => keyOf(id) !== null), files = ids.filter(isFoe);
+  const as = listed("as") as readonly Stance[], bodyOf = (id: string): FoeId | null => { const key = keyOf(id), kind = key === null ? null : castKind(key), foe = kind === null ? null : foeOf(kind); return foe !== null && hasFoe(foe) ? foe : null; };
+  const ids = want === "all" || want === "" ? Object.keys(FOES).filter(isFoe) : want.split(",").filter((id) => keyOf(id) !== null), files = [...new Set(ids.flatMap((id) => bodyOf(id) ?? []))];
   await Promise.all(files.map(foeHere));
   if (asked.has("rig")) for (const id of files) foeIs(id, null);
   const own = Object.fromEntries([
@@ -93,7 +95,7 @@ export async function tryFoes(): Promise<void> {
   light(scene, LAMPS);
   eye.position.z = 10;
   rows.forEach(({ id, at }, r) => at.forEach((m, k) => {
-    const one = stood(dressedAs(keyOf(id)!, k), m), x = ((r % per) * 5 + k) * wide, y = h - (Math.floor(r / per) + 1) * high;
+    const one = stood(dressedAs(keyOf(id)!, k), m, as), x = ((r % per) * 5 + k) * wide, y = h - (Math.floor(r / per) + 1) * high;
     one.rotation.y += THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
     scene.add(one);
     renderer.setViewport(x, y, wide, high);

@@ -452,7 +452,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:shop": [{ id: "shop-remove", q: "How do I take a card out of my deck?", a: `Pay the shop: ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit. It also buys one card a visit, at half its price, but none you started with.`, also: ["how do I remove a card", "remove a card", "sell a card", "how do I get rid of a Headbutt", "how do I thin my deck", "can I sell a Headbutt"] }],
   "t:hard": [
-    { id: "hard-what", q: "What changes on Hard?", a: `On Hard the foes of a fight have more health between them, and nearly every hit does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
+    { id: "hard-what", q: "What changes on Hard?", a: `On Hard nearly every hit does more, and in Acts 1 and 2 the foes have more health. From Act 2 on some fights bring more foes, and some foes have a rule of their own there, which a sign on them says. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
   ],
   "u:train.cars": [
     { id: "carriage-when", q: "Do my carriages activate on the turn I couple them?", a: "Yes. A carriage activates once as you end the turn you couple it, then once at the start of every turn after, unless a foe stands on it or Drag holds it.", also: ["do my cars fire the turn I put them down", "does a new car fire right away", "when do my cars fire", "when do my cars go off"] },

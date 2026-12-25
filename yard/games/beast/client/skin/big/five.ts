@@ -59,7 +59,7 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
         // Its root goes over into the dark, and has no end there.
         if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;`)
       // Light comes through the thin skin where it turns away from him.
-      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse * mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse;\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
   return { material, gone, beat, hides, drains };
 }

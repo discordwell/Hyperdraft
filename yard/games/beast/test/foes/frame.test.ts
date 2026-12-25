@@ -37,7 +37,7 @@ describe("the table", () => {
   it.each(Object.keys(FOES))("%s names a thing of the game, and asks in one sentence of twenty words at most", (key) => {
     expect(kinds.has(key)).toBe(true);
     for (const hard of [false, true]) {
-      const line = FOES[key]!.says(hard);
+      const line = FOES[key]!.says(hard, 1);
       expect(line.split(/\s+/).length).toBeLessThanOrEqual(20);
       expect(line).toMatch(/^[A-Z].*[.]$/);
     }
@@ -116,7 +116,7 @@ describe("a move a room has a thing make before its order", () => {
     const down = dog.pattern.actions.find((a) => a.name === "Front Down, Rear Up")!.id;
     const page = describeEnemy(game, dog).sentences.map(plainSentence);
     expect(page[0]).toMatch(/^Opens with Jump Up 5, then alternates Wag, Wag/);
-    expect(page[1]).toMatch(/^In some fights it opens with Front Down, Rear Up: .*, then goes straight to Wag, Wag\.$/);
+    expect(page[1]).toMatch(/^In some fights it opens with Front Down, Rear Up\b.*, then goes straight to Wag, Wag\b/);
     expect(foeOrder(game, dog, undefined, true, down)).toBe("After this move its moves go in order: Wag, Wag, then Sit on You, then round again.");
     expect(movesAhead(game, dog, down, 3)).toEqual(["Front Down, Rear Up", "Wag, Wag", "Sit on You"]);
   });

@@ -12,7 +12,7 @@ import { content } from "../src/index.ts";
 import { DEEP_SHIFT, DIVER, MAYOR_HALE, TORPEDO } from "../src/act2/enemies.ts";
 import { CLOSE_IT, GET_THE_MEN_OUT, SLUICE_GATE_NINE } from "../src/act2/spine.ts";
 import { STRIKERS } from "../src/act2/people.ts";
-import { edit, enc, end, gameWith, start } from "./verify/helpers.ts";
+import { blow, edit, enc, end, gameWith, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
 const gate = content.cases[SLUICE_GATE_NINE]!;
@@ -51,8 +51,8 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
     expect(Object.fromEntries(enc(s).enemies.map((e) => [`${e.enemy}#${e.uid}`, e.block]))).toEqual({
       "mayor_hale#1": 24, "diver#2": 0, "diver#3": 0, "deep_shift#4": 0, "torpedo#5": 0,
     });
-    // Augie: the Deep Shift's Dig 12, the Torpedo's Spray 4 x 3, the water's 5; Hale opens the gate and the Divers stand between.
-    expect(s0.run.hp - s.run.hp).toBe(12 + 12 + 5);
+    // Augie: the Deep Shift, the Torpedo and the water's 5; Hale opens the gate and the Divers stand between.
+    expect(s0.run.hp - s.run.hp).toBe(blow("deep_shift", "dig") + blow("torpedo", "spray") + 5);
   });
 
   // The task's item 2 (Her Mark 4b): the step names the fight the plan built, Mayor Hale's, not the old Dunne's.
@@ -101,9 +101,8 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
       "mayor_hale#1": 0, "diver#2": 0, "diver#3": 0, "deep_shift#4": 4, "torpedo#5": 4,
     });
     expect(meter(s1)).toBe(1);
-    // Augie: Hale's Hold Him Under 14 x 2 in place of Open the Gate (8 x 2 before Her Mark 5's whole run), the Dig and the
-    // Spray; no water.
-    expect(s0.run.hp - s1.run.hp).toBe(28 + 12 + 12);
+    // Augie: Hale's Hold Him Under in place of Open the Gate, the Dig and the Spray; no water.
+    expect(s0.run.hp - s1.run.hp).toBe(blow("mayor_hale", "hold_him_under") + blow("deep_shift", "dig") + blow("torpedo", "spray"));
     // At none the water does nothing: no hurt, and the meter stays at 0.
     const dry = gateClosed(s1, 0);
     const dryBefore = hpOf(dry);

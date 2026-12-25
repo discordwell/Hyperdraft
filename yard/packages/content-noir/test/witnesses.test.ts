@@ -35,7 +35,7 @@ describe("the witnesses", () => {
 
   it("a run under one saved by an earlier build goes on under it", () => {
     const s = opened("dot");
-    expect(continueRetired(shipped, s)).toBeNull();
+    expect(continueRetired(shipped, s)).toEqual(s);
     expect(continueRetired(shipped, { ...s, contentHash: "of-yesterday" })).toEqual(s);
   });
 });
