@@ -53,6 +53,8 @@ export const wikiData: PackWikiData = {
   listed,
   sheet,
   partGlyphs: { block: "guard", arrives: "arrive" },
+  // The words beside a foe's signs stay as they were before the signs were drawn (2026-12-25).
+  glyphs: { hit: { title: "hit" }, guard: { title: "block" }, arrive: { title: "arrives" } },
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
 };
