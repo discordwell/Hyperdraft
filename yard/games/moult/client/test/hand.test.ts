@@ -1,0 +1,62 @@
+// The hand on the page: what an entry says, which of them she can play, and that every one has room for what it says.
+
+import { expect, it } from "vitest";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { sumOf } from "../hand/Entry.tsx";
+import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, linesOf, wordsFrom } from "../hand/lay.ts";
+import { measure } from "../hand/measure.ts";
+import { HAND_H, encounterOf, faceOf } from "../table.tsx";
+import type { Size } from "./page.tsx";
+import { begin, draw, encOf, fight, open } from "./page.tsx";
+
+const ALL = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")).map((c) => c.id as string);
+/** Hands of so many, every card of the game in one of them. */
+const handsOf = (n: number): readonly (readonly string[])[] => Array.from({ length: Math.ceil(ALL.length / n) }, (_, k) => Array.from({ length: n }, (_x, i) => ALL[(k * n + i) % ALL.length]!));
+/** A fight with these cards in her hand, and so much energy. */
+function holding(ids: readonly string[], energy: number) {
+  const state = fight("a1_tempers", { cards: ids.join(" ") }), { piles, player } = encOf(state);
+  Object.assign(piles, { hand: ids.map((_, i) => ({ uid: i + 1, paired: false })), unseen: [], discard: [] });
+  player.energy = energy;
+  return state;
+}
+
+// "+1 ..." and "2 ...": one could compare no two cards (the owner, 2026-12-23). What she could play and what she could not looked alike (the same day).
+it.each([["desk", 5], ["desk", 10], ["phone", 10]] as const)("has all of a card's words or its cost, its name and its sum, and is painted if she can play it: %s, %i cards", (size: Size, n) => {
+  const wrong: string[] = [];
+  handsOf(n).forEach((ids, k) => {
+    const state = holding(ids, k % 4), hand = encounterOf(observe(game, state))!.hand, cards = draw(open(state), size).split(/(?=<span[^>]*data-card-zone="hand")/).slice(1);
+    expect(cards.length).toBe(n);
+    cards.forEach((card, i) => {
+      const words = card.includes('data-words="rules"'), said = /data-card-marks.*?<\/svg>([^<]*)</.exec(card)?.[1], sum = words ? undefined : sumOf(faceOf(hand[i]!))?.text;
+      if (said !== sum || !card.includes("data-card-name")) wrong.push(`${ids[i]}: "${said}" and not "${sum}"`);
+      if (/data-paint="on"/.test(card) !== hand[i]!.playable) wrong.push(`${ids[i]} with ${k % 4} energy: ${hand[i]!.playable ? "not painted" : "painted"}`);
+    });
+  });
+  expect(wrong).toEqual([]);
+});
+
+// Moult was pressed with limbs gone: every blow said "(Might x2)" while the button was pointed at, in a place measured for the words before.
+// A word wider than its place takes no number of lines, and the page stopped (2026-12-24).
+it("each entry has room for what it would say after the moult that is pointed at", () => {
+  const wrong: string[] = [];
+  for (const n of [1, 5, 7, 10]) for (const ids of handsOf(n)) for (const w of [1000, 730]) {
+    const hand = encounterOf(observe(game, holding(ids, 3)))!.hand.map(faceOf).map((f) => ({ title: f.title, text: f.text, sum: sumOf(f) })), drawn = hand.map((c) => ({ ...c, text: c.text.replace(/Deal \d+ damage\./, "Deal 130 damage. (Might ×2)") }));
+    layDrawn(hand, drawn, { w, h: HAND_H, high: 274 }, measure).at.forEach(({ as, w: wide }, i) => {
+      const room = as.form === "long" ? { from: HEAD + as.mini, x: WORDS_X, px: as.px } : as.form === "close" && as.whole ? { from: wordsFrom(as.head), x: CLOSE_X, px: as.px } : null;
+      if (room !== null && room.from + linesOf(drawn[i]!.text, room.px, wide - room.x, "book", measure) > linesIn(HAND_H)) wrong.push(`${ids[i]} of ${n} on ${w} px`);
+    });
+  }
+  expect(wrong).toEqual([]);
+});
+
+// It said "34 → 37": it counted from before the blow that was being told (a film, 2026-12-23).
+it("a card taken up while a blow is told says what it leaves after both", () => {
+  const store = open(holding(["cut", "cut"], 3)), health = () => encounterOf(store.getSnapshot().obs)!.enemies[0]!.hp, before = health();
+  begin(store, "play:1");
+  store.send({ kind: "local", msg: { t: "aim", card: 2 } } as never);
+  const after = 2 * health() - before;
+  expect(store.getSnapshot().model.shown).not.toBe(store.getSnapshot().obs);
+  expect(after).toBeLessThan(health());
+  expect(/data-region="play-says"[^>]*>\d+ → (\d+)/.exec(draw(store))?.[1]).toBe(`${after}`);
+});
