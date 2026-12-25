@@ -652,7 +652,7 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
       if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
-      // Head Start's Rest is what Regular's is anyway, and on Hard the road's own reckoning has it (route-chain.ts `restOf`).
+      // Head Start's smaller Rest is in the road's own reckoning (route-chain.ts `restOf`).
       if (s.field === "restHeal") return;
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
     case "blockStays":

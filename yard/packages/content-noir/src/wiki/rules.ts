@@ -160,7 +160,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Encounters and the run
   95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
   175: "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
-  96: "When you close a case, you heal 5 HP, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+  96: "When you close a case, you heal 5 HP in Act 1 and none after that, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
@@ -221,7 +221,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
   132: "On Hard, each act offers 3 hard cases. The third arrives on a rolled day from 3 to 10 other than day 4 and the others' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case.",
-  133: "On Hard, you heal 3 HP after a case in Act 1 and none after that, and 90% of your missing HP between acts, rounded down.",
+  133: "On Hard, you heal 3 HP after a case in Act 1, and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
