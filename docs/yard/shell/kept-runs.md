@@ -69,6 +69,10 @@ measures of its own, and one game's rule for a drawer at the side stretched it.
 
 - A run is told right after it is kept, a few milliseconds at a time, and the story is stored beside it. A later build of the game,
   which could not step the run again, draws the same page from that.
+- A run that was begun on an older build than it ended on cannot be stepped again. Its page has what the last page of the run showed:
+  the map of the act it ended in with the way it took, the deck, the relics, health and gold. In place of the stops it says that they
+  can't be told. An ending of your own that keeps the run itself hands that page over as the last argument of `tellKept`:
+  `tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs)`.
 - The browser has about 5 MB for all games together. A run of 280 to 490 steps takes 14 to 24 KB and its story 42 to 55 KB (Last Train, measured). A run is kept only while the
   save of the next one still fits beside it.
 - `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `look.ts` what it is
