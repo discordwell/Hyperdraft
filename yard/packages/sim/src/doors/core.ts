@@ -3,17 +3,18 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
+// A kit file (../kit.ts): it reaches the build's own sim by ../../src/, which from here is the same.
 import { actionDef, actionKey, actionText, blowsToCome, cardUid, caseDef, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, isLastAct, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
-import { type Bot, defaultsFor, planActions } from "../bots.ts";
+import { type Bot, defaultsFor, planActions } from "../../src/bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
-import { EVAL_WEIGHTS, evaluate } from "../eval.ts";
+import { EVAL_WEIGHTS, evaluate } from "../../src/eval.ts";
 import type { Body, FightDoor, Key, Over, Seen } from "../fight-door.ts";
-import { Fingerprint } from "../fingerprint.ts";
-import { LOOKAHEAD_DEFAULTS, rolloutBot } from "../lookahead.ts";
-import { applyInPlace, publicModel, simIn, simOf } from "../model.ts";
-import { restKey } from "../rest-key.ts";
-import { pendingChoice, type SearchCounter, searchTurn, T2_DEFAULTS, takeChoice, takesOne, type T2Params } from "../turn-search.ts";
+import { Fingerprint } from "../../src/fingerprint.ts";
+import { LOOKAHEAD_DEFAULTS, rolloutBot } from "../../src/lookahead.ts";
+import { applyInPlace, publicModel, simIn, simOf } from "../../src/model.ts";
+import { restKey } from "../../src/rest-key.ts";
+import { pendingChoice, type SearchCounter, searchTurn, T2_DEFAULTS, takeChoice, takesOne, type T2Params } from "../../src/turn-search.ts";
 
 export const GAMES = ["last-train", "delve", "pelagic", "mothlight", "only-skating", "four-dollars", "beast"] as const;
 
@@ -426,7 +427,7 @@ export function* fightsOf(game: Game, bot: Bot, runSeed: number): Iterable<Opene
 }
 
 export async function openDoor(id: string): Promise<Doorway<GameState>> {
-  const [{ gameRefOf, manifestOf }, { loadGame, makeBot }] = await Promise.all([import("../cli.ts"), import("../task.ts")]);
+  const [{ gameRefOf, manifestOf }, { loadGame, makeBot }] = await Promise.all([import("../../src/cli.ts"), import("../../src/task.ts")]);
   const game = await loadGame(gameRefOf(manifestOf(id)));
   return { door: coreDoor(game, id), fights: (runSeed) => fightsOf(game, makeBot(game, { bot: "greedy" }), runSeed) };
 }
