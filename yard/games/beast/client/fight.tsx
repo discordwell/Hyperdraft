@@ -50,6 +50,7 @@ import { HAND_KEYS, takeHandKeys, takeLayBack } from "../../../packages/shell/sr
 import { keyDoes } from "../../../packages/shell/src/ui/hand/keys.ts";
 import { wornBy } from "./plate-signs.ts";
 import { CAGE_BODY } from "./shares.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -107,8 +108,9 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
-import { wordsSize } from "./reads.ts";
-import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useLarger, useRead, withoutLoud } from "./skin.tsx";
+import type { HandRead } from "./reads.ts";
+import { readTogether, sizesAt, throughTurn } from "./reads.ts";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, saidBy, useLarger, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { aimsAt as eyesAt } from "./skin/body/aims.ts";
@@ -1949,7 +1951,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const won = fightWon(m), ended = won ? "won" : fell(m) ? "fell" : null;
   // What the Doorman pays is counted once it is over with him: nothing moves before that (table.tsx `inForGood`).
   const counted = useCounted(inForGood(m) === "still" ? 0 : shutNow?.prices.length ?? 0, (n) => send({ kind: "local", msg: { t: "heard", what: "counts", step: n - 1 } }));
-  const places = useRef<Places | null>(null);
+  const places = useRef<Places | null>(null), handRead = useRef<HandRead | null>(null);
   const firstUses = useRef<Come | null>(null);
   const latest = useRef(m);
   latest.current = m;
@@ -2184,7 +2186,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // While the turn's hand is dealt the row is as long as the hand it is dealt to, so it is laid once and nothing slides as
   // each card lands. Regression (gfx:input tip-open at 1024 by 768, round 1, 2026-12-12).
   const dealtHand = dealtTo(m.obs, v?.turn ?? enc.turn);
-  const slotCount = Math.max(one ? 2 * ONE_AT + 2 : 1, held.hand.length, dealtHand.length);
+  const slotCount = Math.max(one ? 2 * ONE_AT + 2 : 1, held.hand.length, dealtHand.length), textLarger = useTextFactor();
   const laidAway = !one && sameTurn && encounterOf(m.obs)?.turn !== (v?.turn ?? enc.turn);
   const inSlot: readonly (HandCard | undefined)[] = (one ? Array.from({ length: slotCount }, (_, i) => uids.find((uid) => kept.at.get(uid) === i)) : inRow(kept, uids, laidAway ? row.now.uids : null)).map((uid) => held.hand.find((h) => h.uid === uid));
   handKeys.current = (e) => {
@@ -2217,6 +2219,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (one || !sameTurn) row.left(true);
   const lies: Row<HandSpot> = laidAway ? { ...row.now, uids: names } : row.lay(names, l.slots(slotCount), manners);
   const slots = lies.spots;
+  // For a player who has the text larger, what the cards in the row are read at: as large as the wordiest of this turn's hand lets them all be.
+  const first = slots[0];
+  handRead.current = textLarger <= 1 || first === undefined ? null : throughTurn(handRead.current, `${turnKey} ${first.w} ${first.h} ${textLarger}`, readTogether([...dealtHand, ...held.hand].map((x) => saidBy(faceOf(x, x.uid, onIt))), first.w, first.h, textLarger, slotCount));
   const inHand = slots.filter((_, i) => inSlot[i] !== undefined);
   // The card that is up: the one pointed at, else the one the keys or a finger took up.
   const upAt = (inAir !== null && aiming === null) || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (aiming ?? peek ?? aim));
@@ -2546,7 +2551,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const drawn = covered ? (
               <StripCard face={whole} inSight={r.inSight} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
             ) : (
-              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read reads={isUp ? undefined : { words: wordsSize(size.w, size.h, slotCount) }} selected={aim === h.uid} says={says} onPointerDown={down} />
+              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read {...(isUp ? { among: [whole] } : { reads: handRead.current?.sizes ?? sizesAt(size.w, size.h, slotCount) })} selected={aim === h.uid} says={says} onPointerDown={down} />
             );
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
@@ -2689,7 +2694,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23); over a key that
         // ends the turn far more so, for the key and its price are read there and the press plays no card.
-        draw={(f, w, h) => <Card face={f} w={w} h={h} />}
+        draw={(f, w, h) => <Card face={f} w={w} h={h} among={[f]} />}
         clear={(over) => (onEnd !== null ? 0.2 : over !== null && over !== DROP.stage ? 0.72 : false)}
         foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, on))}
         faceOf={(uid) => {

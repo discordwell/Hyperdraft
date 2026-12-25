@@ -48,7 +48,7 @@ import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSign
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
 import { widthOf } from "../letters.ts";
-import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
+import { useTextFactor, useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -1152,9 +1152,9 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   const picture = useCardPicture(h.card as string);
   const paper = props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))";
   const says = r.w >= TAB_SAYS_W;
-  const named = cardLabel(h), name = tabName(named, r.w);
+  const named = cardLabel(h), larger = useTextFactor(), name = tabName(named, r.w, larger);
   // A narrow tab's picture begins under the name; a wider one's is behind it.
-  const inner = { w: r.w - 4, h: r.h - 4 }, sky = says ? TAB_SKY : Math.ceil(tabNamePx(r.w) * TAB_LINE) + TAB_TOP + 2;
+  const inner = { w: r.w - 4, h: r.h - 4 }, sky = says ? TAB_SKY : Math.ceil(tabNamePx(r.w, larger) * TAB_LINE) + TAB_TOP + 2;
   // On a picture the words and the marks stand on strips of the tab's own paper, where they stand without one.
   const strip: CSSProperties | undefined = picture === null ? undefined : { background: paper, boxShadow: `0 0 0 2px ${paper}`, borderRadius: 1, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" };
   const style: CSSProperties = {
@@ -1295,7 +1295,7 @@ function saysOf(s: NonNullable<ReturnType<typeof playSays>>): Readonly<Record<st
  * as the stage under it takes one, and a hold.
  */
 function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readonly at: Rect; /** Beside it: why it can't be played, or, while a finger is held on it, that it has been seen before or that its dare can't be won. */ readonly says: string | null; readonly press: { readonly tap: () => void; readonly hold: HeldRead } | null }) {
-  const { at, press } = props;
+  const { at, press } = props, face = faceOf(props.card, props.card.uid, props.o);
   const holding = useRef<(() => void) | null>(null), held = useRef(false);
   const stop = () => {
     holding.current?.();
@@ -1329,7 +1329,7 @@ function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readon
       <div {...handlers} data-card-read={press === null ? "held" : "picked"} style={{ ...box(at), ...(press === null ? {} : { pointerEvents: "auto", touchAction: "manipulation" }) }}>
         {/* The press is this box's alone: the card's own explanation opened over the page its hold opens (2026-12-23). */}
         <div style={{ pointerEvents: "none" }}>
-          <Card face={faceOf(props.card, props.card.uid, props.o)} w={at.w} h={at.h} zone="held" textLeast={HELD_PX} wordsFirst />
+          <Card face={face} among={[face]} w={at.w} h={at.h} zone="held" textLeast={HELD_PX} wordsFirst />
         </div>
       </div>
       {props.says !== null && (
