@@ -96,7 +96,7 @@ const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMove
 export type Count = { readonly id: string; readonly name: string; readonly says: string; readonly of: number | null; readonly n: number | Readonly<Record<number, number>> };
 
 /** What the rule of this fight has laid out, for what is drawn on a foe: the doors of the fireplace, the squares of the big window, who is out of reach until the next turn; what a push of the shutter uses and what lies in the bank's flap; and the card that stays in the hand. */
-export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly presses: ReturnType<typeof presses>; readonly holds: number | null; /** What the cards keep (content/deeds.ts `Deeds`), as far as it has a sign. */ readonly deeds: Pick<Fight["deeds"], "alarm" | "lights" | "free" | "first" | "skip" | "shift" | "stake" | "halves" | "parts"> };
+export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly presses: ReturnType<typeof presses>; readonly holds: number | null; /** So many red lamps are on the house front. */ readonly lamps: number | undefined; /** What the cards keep (content/deeds.ts `Deeds`), as far as it has a sign. */ readonly deeds: Pick<Fight["deeds"], "alarm" | "lights" | "free" | "first" | "skip" | "shift" | "stake" | "halves" | "parts"> };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
@@ -120,7 +120,7 @@ function ruleOf(state: GameState): Pick<Tried, "rule"> {
   const s = fightOf(state);
   if (s === null || state.screen.screen !== "encounter") return {};
   const { turn, enemies } = state.screen.enc, { squares } = s;
-  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, deeds: s.deeds } };
+  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null, lamps: s.lamps, deeds: s.deeds } };
 }
 
 function triesOf(state: GameState): Tried["tries"] {
