@@ -250,6 +250,6 @@ describe("whoever ends a run", () => {
       if (ends[0] > held[0] - 0.4) out.push(`${kind}, ${by}: her head is ${ends[0].toFixed(2)} up as she lies`);
     }
     expect(out).toEqual([]);
-    expect(ways.size).toBe(4);
+    expect(ways.size).toBe(3);
   }, 120000);
 });

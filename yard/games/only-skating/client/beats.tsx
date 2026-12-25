@@ -867,7 +867,7 @@ function madeWith(uid: number, at: At): string | undefined {
 /** What a blow on her would do to her as her last one (bodies.ts): of the foe whose act it is in, or the boot of the front one as she rides by. */
 function downedBy(e: Of<"hit">, cue: EventCue, at: At): Downed {
   const uid = e.attack ? actorAt(cue, at) : bootOf(at.view.encounter?.enemies ?? [], at)?.uid, foe = foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy;
-  return foe === undefined ? "folds" : downsHer(foe as string, e.attack ? madeWith(uid as number, at) : BOOT, swingOf(uid as number, at));
+  return foe === undefined ? "back" : downsHer(foe as string, e.attack ? madeWith(uid as number, at) : BOOT, swingOf(uid as number, at));
 }
 
 /**
@@ -1404,7 +1404,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
           return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
         // Her last health spent, with no blow to it.
-        if (last && !ofHerHit(cue)) return goesDownForGood(at, "folds");
+        if (last && !ofHerHit(cue)) return goesDownForGood(at, "under");
       }
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "encounterStarted": {
