@@ -7,8 +7,9 @@ The Stag ends 4. Tried on 2026-12-25, one on top of the other: health 250 in pla
 Shell in place of 55. It still ended 18. So its numbers are not the reason. Watch what those decks do while it is behind its door before
 anything else about it is changed.
 
-**On Hard no first run is won yet.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 in each of six counts, with softer rooms, a softer Loy and
-once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 34. So less of everything is not the way: it helps who
+**On Hard hardly a first run is won.** The aim is about 4 of 100. On 2026-12-25 it was 0 of 98 in each of six counts, with softer rooms, a softer Loy and
+once with 3 health back after every won fight, while the strongest player went from 19 of 96 to 34. With the Gentlemen of the Seam softer it was 1 of 98
+(Regular: 25 of 98). So less of everything is not the way: it helps who
 does not need it. Nor is Loy's strength: 65 decks of such runs were set before Loy on Hard, played by the same player. As it is they won 0. With
 the health he has on Regular they won 5, with one sure hit in place of three 6, and with no hit gained by the turn none of the first 15. The
 point below is the likelier one.
@@ -17,7 +18,7 @@ point below is the likelier one.
 times in 4.0 turns and loses 4.6 health in a fight of Act 1, the strongest 4.4 times in 5.8 turns and loses 1.7 (players, 2026-12-25). Something among
 the first cards, or on the page, has to show that the round goes on.
 
-**On Hard whoever goes by habit wins too seldom.** The aim is 10 to 20 runs of 100. Over 96 starts it was 4 on 2026-12-25. About two in five of those
+**On Hard whoever goes by habit wins too seldom.** The aim is 10 to 20 runs of 100. Over 96 starts it was 4 on 2026-12-25, and 9 once Act 2's bosses hit less hard. About two in five of those
 runs get to Loy, and their decks beat Loy one time in ten, whatever was tried: three hits less, half the health, a gentler start. Each of these gave the
 strongest player's decks half as many wins again. Both kinds of player fight equally well and differ in what they take between fights, so the next thing
 to look at is what the offers hold for a deck that is not planned.
