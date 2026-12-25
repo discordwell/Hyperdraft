@@ -34,6 +34,7 @@ const JOBS: Readonly<Record<string, Job>> = {
   delve_bridge: "hit",
   delve_runaway: "dig",
   delve_bone: "crack",
+  delve_kit: "light",
 };
 
 /** What the picture of `card` says it is for. */
