@@ -222,6 +222,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A ribbon looped and crossed, as worn for a cause (a bow is the waiter's, and in her fight somebody pours).
   the_temperance_league:
     '<path d="M17.4 21.2 8.4 9.6C6.6 7 8.2 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M6.6 21.2 15.6 9.6" stroke="var(--cut)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 21.2 15.6 9.6C17.4 7 15.8 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>',
+  // Two hands, clapping.
+  loves_a_crowd:
+    '<g opacity="0.55"><g transform="translate(15.6 14.2) rotate(-24) scale(-1 1)" ><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g></g><g transform="translate(8.8 14.2) rotate(24) scale(1 1)" stroke="var(--cut)" stroke-width="1.4"><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g><path d="M12 .9v3M6.6 1.9 7.9 4.6M17.4 1.9 16.1 4.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>',
   // One man, and those in line behind him.
   at_the_front:
     '<g transform="translate(.4 0)"><g opacity="0.55"><g><circle cx="18.8" cy="3.8" r="2.5"/><path d="M14.05 12.3v-2c0-2.38 1.5-3.25 4.75-3.25s4.75 0.88 4.75 3.25v2Z"/></g><g stroke="var(--cut)" stroke-width="1.4"><circle cx="13.2" cy="7" r="3.1"/><path d="M7.31 17.54v-2.48c0-2.94 1.86-4.03 5.89-4.03s5.89 1.08 5.89 4.03v2.48Z"/></g></g><g stroke="var(--cut)" stroke-width="1.5"><circle cx="7.4" cy="10.6" r="4"/><path d="M-0.2 24.2v-3.2c0-3.8 2.4-5.2 7.6-5.2s7.6 1.4 7.6 5.2v3.2Z"/></g></g>',

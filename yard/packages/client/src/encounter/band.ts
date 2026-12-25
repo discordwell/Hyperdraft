@@ -178,8 +178,10 @@ const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
  * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Glyphs alike in a row are
  * one with all their faces (three who leave; the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
  * Regression (seen on the Mayor's Special, 2026-12-24): one a face, the tab was twice its step's width and ran into the next step's.
+ * `crowd`: who is there now to turn on him as it fills (mechanics rooms/act2/clapped.ts), one for each: their faces, and how many hits it is.
+ * Absent: what each of them does, as while the symbol that fills it is still on its way.
  */
-export function tabOf(parts: readonly PartView[]): TabPart[] {
+export function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
   const all = parts.map((p): TabPart => {
     switch (p.part) {
       case "arrives":
@@ -190,6 +192,7 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
       default: {
+        if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd === undefined ? `${p.n}` : crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
         const n = tabNumber(p);
         return { sym: partSymbol(p), faces: [], ...(n === null ? {} : { n }) };
       }
@@ -339,6 +342,8 @@ function fistOf(enc: EncounterView): Band["fist"] {
 
 /** The case band of one snapshot. */
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
+  // What the room's own rule says of its steps: how much more one that comes back asks, and who turns as one fills.
+  const room = (enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number; readonly crowd?: readonly EnemyId[] } | null | undefined;
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
@@ -367,7 +372,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         name: state === "open" && !s.goals.every((g) => g.goal === "defeat" || (g.goal === "symbols" && g.worth !== undefined)) ? s.name : null,
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
-        tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
+        tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag"), s.filled ? undefined : room?.crowd),
         life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
         over,
         reward: [],
@@ -398,7 +403,6 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const found = o.filled ? foundIn(enc.case.id, o.key) : null;
-          const regrows = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number } | null | undefined)?.regrows;
           const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
           return {
             key: o.key,
@@ -409,7 +413,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             tab: tabOf(o.onFillParts),
             // One that comes back once filled, asking more, says so by its pencil. Regression (2026-12-24, a first player):
             // the wheel asked 3, was filled, and stood there asking 4 without a word.
-            reward: [...rewardMarks(o.rewardParts), ...(regrows === undefined ? [] : [{ sym: "rewrite" as const, n: `+${regrows}` }])],
+            reward: [...rewardMarks(o.rewardParts), ...(room?.regrows === undefined ? [] : [{ sym: "rewrite" as const, n: `+${room.regrows}` }])],
             life: null,
             over: false,
             piece: null,

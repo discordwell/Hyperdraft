@@ -66,8 +66,8 @@ const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 const A_MAN = 2;
 
 /**
- * They are the men who never came up, and one more comes out of the dark every turn: each of them on his feet when the
- * cage goes up is home, so whoever you put down is one you leave there.
+ * They are the men who never came up, and each step you fill brings one more out of the dark: each of them on his feet
+ * when the cage goes up is home, and asks 1 of it, so whoever you put down is one you leave there.
  *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
  * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
@@ -76,7 +76,7 @@ const A_MAN = 2;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
-  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
+  mech: says(["Every step you fill brings a man out of the dark, and the cage asks 1 for each man on his feet.", `Each one who rides up is ${A_MAN} more max health. Fill none in a turn, and one comes anyway.`], "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
   opening: null,
   people: [{ who: NELL, at: 0.06 }],
@@ -102,7 +102,7 @@ export const downNumberNine: CaseDef = {
       step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
       step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
     ),
-    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, out: 0.07, pose: "boot", faces: "left", subject: THE_CAGE })),
+    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(2, "boot", "key")], { at: 0.16, out: 0.07, pose: "boot", faces: "left", subject: THE_CAGE })),
   ],
   optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
   rival: null, onClose: [], followUps: [],

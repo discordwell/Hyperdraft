@@ -158,16 +158,26 @@ export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor):
 }
 
 /** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch: of one just in with no room for both side by side, his pause and over it what he does then. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip.
- * And (on a phone, 2026-12-24) what Come On In takes off whoever it calls in lay under the second line of the Runner's row. */
-export function rowsAt(m: EncounterModel): Rect[] {
+ *
+ * `file`: the case's file as it is drawn. A big head's row that it hangs over goes beside the head (IntentChips.tsx
+ * `placeRow`), and that place is given too. Regression (seen on a phone, 2026-12-24): at Box Forty-One the first digger's
+ * stood there, on the rule's "Nine".
+ * And (on a phone, 2026-12-24) what Come On In takes off whoever it calls in lay under the second line of the Runner's row.
+ */
+export function rowsAt(m: EncounterModel, file?: Rect): Rect[] {
   const u = m.layout.u;
-  return m.layout.chips.map((c, i) => {
-    const e = m.enc.enemies[i], one = chipBox(c, u);
+  return m.layout.chips.flatMap((slot, i) => {
+    const e = m.enc.enemies[i];
     const n = e?.intent === null || e === undefined ? 1 : intentChips(e.intent, { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
-    const two = e?.justIn === true && n > 0 && (arrivalW(n, true) + APART) * u > c.w;
-    const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), (two ? behindW(n) : arrivalW(n, e?.justIn === true)) * u));
-    const over = two ? (GAP + CHIP_H * AHEAD) * u : 0;
-    return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y - over, w, h: one.h + over };
+    const at = (c: ChipSlot): Rect => {
+      const one = chipBox(c, u);
+      const two = e?.justIn === true && n > 0 && (arrivalW(n, true) + APART) * u > c.w;
+      const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), (two ? behindW(n) : arrivalW(n, e?.justIn === true)) * u));
+      const above = two ? (GAP + CHIP_H * AHEAD) * u : 0;
+      return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y - above, w, h: one.h + above };
+    };
+    const over = at(slot);
+    return slot.beside !== undefined && file !== undefined && overlaps(file, over) ? [over, at(slot.beside)] : [over];
   });
 }
 

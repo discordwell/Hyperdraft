@@ -81,8 +81,13 @@ function tells(story: KeptStory, store: Store): void {
   expect([last.act, last.day]).toEqual([run.act, run.day]);
   const days = story.stops.map((s) => `${s.act}.${s.day}`);
   expect(new Set(days).size).toBe(days.length);
+  for (const act of new Set(story.stops.map((s) => s.act))) expect(story.stops.filter((s) => s.act === act).map((s) => s.day)).toEqual(Array.from({ length: story.stops.findLast((s) => s.act === act)!.day! }, (_, i) => i + 1));
   for (const s of story.stops) {
-    expect(s.name, JSON.stringify(s).slice(0, 200)).toBeTruthy();
+    // A day he gave to somebody who called is told by what he did, and lies nowhere on the map.
+    if (s.name === null) {
+      expect(s.parts).not.toEqual([]);
+      continue;
+    }
     expect(noirCity.districts).toHaveProperty(s.at!);
     for (const x of s.spot!) expect(x).toBeGreaterThanOrEqual(0), expect(x).toBeLessThanOrEqual(1);
   }

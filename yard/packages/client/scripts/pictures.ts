@@ -14,7 +14,7 @@ import { copySize, shapeOf, wholeShape } from "../src/stage/shape.ts";
 import type { Press } from "./press.ts";
 import { openPress } from "./press.ts";
 import { sha } from "./paintings.ts";
-import { smallWidth, LIGHTER, pressedAnyway, qualityOf, servedWidth } from "./picture-sizes.ts";
+import { smallQuality, smallWidth, LIGHTER, pressedAnyway, qualityOf, servedWidth } from "./picture-sizes.ts";
 
 /** A WebP's or PNG's size, read from its head; null for a file that is neither. */
 export function sizeOf(b: Buffer): { readonly w: number; readonly h: number } | null {
@@ -41,8 +41,8 @@ async function each<T>(list: readonly T[], n: number, fn: (t: T) => Promise<void
 export type Picture = { readonly stem: string; readonly file: string; readonly at: string };
 
 /**
- * Puts every picture into `out` by its own name, pressed to its served width, and beside each card's and
- * face's its small copy, and beside whoever's face is cut from his figure (`heads`, by the figure's id: heads.ts HEADS) that
+ * Puts every picture into `out` by its own name, pressed to its served width, and beside each card's,
+ * face's and place's its small copy, and beside whoever's face is cut from his figure (`heads`, by the figure's id: heads.ts HEADS) that
  * face alone (small-copy.ts). Returns the files' new names, what each is
  * called in a build (`made`, by its new name: the painting's hash and how it was pressed, so the same painting keeps its
  * name whichever browser pressed it), and a line for the log. `press` is opened only when something is not in the cache yet.
@@ -93,7 +93,7 @@ export async function placePictures(pictures: readonly Picture[], out: string, c
       pressed++;
     }
     const less = size === null ? null : smallWidth(stem, size.w, size.h);
-    const small = less === null ? null : await copy(less, qualityOf(stem));
+    const small = less === null ? null : await copy(less, smallQuality(stem));
     if (small !== null) put(`${stem}.${SMALL_NAME}`, small, `${stem}.${SMALL_NAME}.webp`, sha(basename(small)));
     const head = /^char\.([^.]+)\.idle$/.exec(stem)?.[1];
     const [x, y, r] = (head === undefined ? undefined : heads[head]) ?? [0, 0, 0];

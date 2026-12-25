@@ -42,14 +42,14 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept > i, .kept-top, .kept-spread, .kept > .kept-note { position: absolute; }
 .kept-under { inset: 34px 26px 14px 34px; background: var(--form-under); box-shadow: 9px 10px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
 .kept-paper { inset: 60px 34px 22px; background-size: 100% 100%; }
-.kept-top { inset: 20px 30px auto; height: 80px; box-sizing: border-box; padding: 0 18px 0 30px; display: flex; align-items: center; gap: 22px; background-size: 100% 100%; color: var(--slip); }
+.kept-top { inset: 20px 30px auto; height: 80px; box-sizing: border-box; padding: 0 146px 0 30px; display: flex; align-items: center; gap: 22px; background-size: 100% 100%; color: var(--slip); }
 .kept-top h2 { font-size: 50px; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
 .kept-top .serif { font-size: var(--small); white-space: nowrap; }
 .kept-staples { left: 34px; right: 34px; top: 92px; height: 28px; background-size: 335px 28px; pointer-events: none; }
 .kept button { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; letter-spacing: inherit; }
 .kept-does { margin-left: auto; display: flex; align-items: center; gap: 26px; }
 .kept .kept-word { font-family: var(--font-display); font-size: max(28px, calc(var(--small) * 1.15)); line-height: 1; min-height: max(48px, var(--tap)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; white-space: nowrap; }
-.kept .kept-word:disabled { opacity: 0.4; text-decoration: none; }
+.kept .kept-word:disabled { opacity: 0.4; background: none; filter: none; text-decoration: none; }
 .kept .kept-others { display: flex; align-items: center; gap: 12px; font-size: var(--small); }
 .kept .kept-others .kept-word { width: max(40px, var(--tap)); font-size: 40px; text-decoration: none; }
 .kept-asks { display: grid; text-align: center; }
@@ -59,7 +59,7 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept .kept-shut { width: max(56px, var(--tap)); height: max(56px, var(--tap)); font-family: var(--font-body); font-size: 40px; line-height: 1; }
 .kept button:focus-visible { outline: 3px solid var(--form-bar); outline-offset: 2px; box-shadow: none; }
 .kept > .kept-note { inset: 45% 20% auto; margin: 0; text-align: center; font-size: calc(var(--small) * 1.2); text-wrap: balance; }
-.kept-spread { inset: 122px 58px 34px; display: grid; grid-template-columns: 830px 1fr; gap: 34px; }
+.kept-spread { inset: 122px 58px 34px; display: grid; grid-template-columns: 740px 1fr; gap: 34px; }
 .kept-city, .kept-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .kept-side { padding-left: 32px; border-left: 2px solid color-mix(in srgb, var(--form-ink) 40%, transparent); }
 .kept-acts { flex: none; display: flex; gap: 26px; height: 44px; align-items: center; }
@@ -92,22 +92,30 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept-turn { box-sizing: border-box; min-width: 46px; height: 48px; padding: 3px 6px; display: inline-flex; flex-direction: column; align-items: center; justify-content: space-between; line-height: 1; color: var(--form-ink); border: 1.5px solid color-mix(in srgb, var(--form-ink) 60%, transparent); }
 .kept-turn small { font-size: 17px; opacity: 0.8; }
 .kept-turn b { font-weight: 400; font-size: 24px; color: var(--form-stamp); }
+.kept-turn b[data-got] { color: var(--form-ink); }
 .kept-card { position: relative; flex: none; display: inline-block; width: 92px; height: 70px; border: 2px solid var(--form-ink); background: var(--ink); }
 .kept-card > b { position: absolute; right: 0; bottom: 0; padding: 1px 4px; background: var(--slip); }
-.kept-relic { position: relative; display: inline-block; width: 52px; height: 52px; }
+.kept-relic { position: relative; display: inline-flex; }
 .kept-relic > span { display: block; }
 .kept [data-kept-card="left"] { opacity: 0.45; }
 .kept-ring { position: absolute; inset: -7px -8px; width: calc(100% + 16px); height: calc(100% + 14px); fill: none; stroke: var(--form-stamp); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
 .kept-ring path { vector-effect: non-scaling-stroke; }
 .kept-ends { flex: 1 1 0; min-height: 0; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .kept-ends .kept-sum { margin-left: 8px; }
-.kept-deck { display: flex; flex-wrap: wrap; gap: 5px; }
+.kept-ends .kept-row { flex: none; gap: 6px 10px; }
+/* The whole deck in what the map leaves: the more cards, the smaller each. */
+.kept-deck { display: flex; flex-wrap: wrap; gap: 5px; --card: 88px; }
+.kept-deck[data-many="more"] { --card: 69px; }
+.kept-deck[data-many="most"] { --card: 56px; }
+.kept[data-kept="desk"] .kept-deck .kept-card { box-sizing: border-box; width: var(--card); height: calc(var(--card) * 0.76); }
+/* The strip that says there is more, on this paper. */
+.kept [data-scroll-more] { background: none !important; border-top: 2px dotted color-mix(in srgb, var(--form-ink) 45%, transparent) !important; color: var(--form-ink); }
 .kept[data-kept="desk"] .kept-ends { overflow-y: auto; }
 /* On a phone the days have most of the page, and what he had at the end lies under the last of them. */
 .kept[data-kept="phone"] { font-size: ${asText(13)}; }
 .kept[data-kept="phone"] :is(.kept-under, .kept-staples) { display: none; }
 .kept[data-kept="phone"] .kept-paper { inset: 30px 0 0; }
-.kept[data-kept="phone"] .kept-top { inset: 0 0 auto; height: 46px; padding: 0 4px 0 14px; gap: 12px; }
+.kept[data-kept="phone"] .kept-top { inset: 0 0 auto; height: 46px; padding: 0 104px 0 14px; gap: 12px; }
 .kept[data-kept="phone"] .kept-top h2 { font-size: 24px; }
 .kept[data-kept="phone"] .kept-does { gap: 14px; }
 .kept[data-kept="phone"] .kept-word { font-size: 19px; min-height: 44px; min-width: 44px; text-underline-offset: 4px; }

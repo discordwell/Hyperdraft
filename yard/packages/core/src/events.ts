@@ -264,6 +264,8 @@ export type EventBlock = {
   readonly block: BlockKind;
   /** A short label for logs, such as a card name. */
   readonly label: string;
+  /** Whose act an `enemyAct` is where he acts out of the row's turn, as a step's fill has him do. Absent: the next of the row. */
+  readonly actor?: EnemyUid;
   readonly children: readonly (GameEvent | EventBlock)[];
 };
 
