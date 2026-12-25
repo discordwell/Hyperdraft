@@ -13,8 +13,9 @@ import { partsOf } from "../flung.ts";
 import { DRAW, PAINT } from "../skin.tsx";
 import { FLY_CUTS, type FlyCut } from "./fly-cuts.ts";
 import { pictureOf } from "./gear.ts";
-import type { Pen, Point } from "./marks.ts";
-import { Marks, out, over, scrap, star } from "./marks.ts";
+import type { Broken } from "./broken.ts";
+import type { Point } from "./marks.ts";
+import { Marks, Pen, out, over, scrap, star } from "./marks.ts";
 import { rings } from "./shots.ts";
 
 /** How large a thing is by its blow's size, of its `reach`; and how long it is on him, ms at Normal. */
@@ -37,7 +38,7 @@ const PACE = 0.4;
 /** How far a thing that goes for him front first is turned from how it is painted, at the most: a head stays a head. */
 const TILT = 1.08;
 /** What swings: how it is turned from its painting as it strikes, and from how far round it comes, radians; the left end up is more. */
-const SWINGS: Readonly<Record<string, readonly [rest: number, arc: number]>> = { trip_hammer: [0.06, 1.7], rake: [0.12, 1.6], shovel: [-1.42, 2], pan: [0.1, 1.8], bogie: [0, -1.2] };
+const SWINGS: Readonly<Record<string, readonly [rest: number, arc: number]>> = { trip_hammer: [0.06, 1.7], rake: [0.12, 1.6], shovel: [-1.42, 2], pan: [0.1, 1.8], crane_arm: [-0.05, 1.25] };
 /** Jaws: how far each is turned from its painting when they are wide open, and shut. */
 const JAWS: Readonly<Record<string, { readonly open: number; readonly shut: number }>> = { punch: { open: 0.3, shut: -0.04 } };
 /** What tips over on its way down, head first: how far it is turned from its painting as it strikes. */
@@ -74,8 +75,17 @@ export interface Throw {
   readonly lands: number;
   /** How large it is drawn (`largeOn`). */
   readonly k: number;
-  /** The ink of a noose: its card's paint. */
+  /** The ink of a lasso: its card's paint. */
   readonly ink?: string;
+  /** What is hurled, where that is a carriage of the train. */
+  readonly carriage?: Hurled;
+}
+
+/** A carriage of the train as something to throw: its painting and what it breaks into (rail/broken.ts), and how long it stands on its rail, px of the page. */
+export interface Hurled {
+  readonly texture: Texture;
+  readonly breaks: Broken;
+  readonly long: number;
 }
 
 /** A throw with what all its pieces go by. */
@@ -319,6 +329,11 @@ function darts(f: Flight, cut: FlyCut, i: number, n: number, sticks: boolean): (
       const shakes = 0.16 * Math.sin((t - f.lands) / 7) * (1 - over(t, f.lands, 110));
       return { x: ex - Math.cos(f.way) * 16 * f.K, y: ey - Math.sin(f.way) * 16 * f.K + 95 * q * q * f.K, turn: points + 0.12 * own(4) + shakes + 0.9 * own(5) * q, k: 1 - 0.3 * q, alpha: ends(q) };
     }
+    if (f.flung.goes === "spreads") {
+      // A flame stands up on him where it struck, licks, and burns down.
+      const q = over(t, f.lands + 20 * f.pace, 260 * f.pace);
+      return { x: ex, y: ey - 20 * q * f.K, turn: wrap(points) * (1 - smooth(Math.min(1, 2.4 * q))) + 0.14 * Math.sin(t / 19 + i), k: 1.12 - 0.5 * q, wide: 1 + 0.12 * Math.sin(t / 15 + 2 * i), tall: 1 + 0.16 * Math.sin(t / 17 + i), alpha: ends(q, 0.8) };
+    }
     const q = over(t, f.lands + 14 * f.pace, 230 * f.pace);
     return { x: ex + (70 + 90 * hash01(f.by, i + 3)) * q * f.K, y: ey + (-150 - 70 * own(6)) * q * f.K + 260 * q * q * f.K, turn: points + (4 + 3 * own(5)) * q, k: 1 - 0.45 * q, tall, alpha: ends(q, 0.8) };
   };
@@ -337,14 +352,45 @@ function passes(f: Flight, face: 1 | -1): (t: number) => Lay | null {
   };
 }
 
+/** A jet of fire: its tail stays at the mouth it comes out of while its nose goes to him, and then goes into him after it. */
+function roars(f: Flight, cut: FlyCut, base: number): (t: number) => Lay | null {
+  const long = Math.abs(cut.hits[0]! - (cut.pivot?.[0] ?? 0)) * base;
+  return (t) => {
+    const [a, b] = [f.from(), f.to()];
+    const way = Math.atan2(b.y - a.y, b.x - a.x), far = Math.hypot(b.x - a.x, b.y - a.y) + 16 * f.K;
+    const u = near(f, t), q = gone(f, t, LEAVES.spreads);
+    const [tail, nose] = [q ** 1.4, t < f.lands ? u ** 1.4 : 1];
+    if (nose - tail < 0.03) return null;
+    // It licks, as fire does.
+    const licks = 1 + 0.08 * Math.sin(t / 11) + 0.05 * Math.sin(t / 5.3);
+    return { x: a.x + Math.cos(way) * far * tail, y: a.y + Math.sin(way) * far * tail, turn: f.side === 1 ? way - Math.PI : way, k: 1, wide: ((nose - tail) * far) / long, tall: mix(0.5, 1, u) * licks * (1 + 0.14 * pressed(f, t)) * (1 - 0.35 * q), alpha: ends(q, 0.85) };
+  };
+}
+
+/** How a carriage is turned as it comes down on him: the end it goes first with is down. */
+const tipped = (f: Flight): number => -f.side * (0.62 + 0.12 * f.own[0]);
+/** A carriage, off its rail as large as it stood there, over, and down on him end first. */
+function hurls(f: Flight, stood: number): (t: number) => Lay | null {
+  const last = tipped(f);
+  return (t) => {
+    const b = f.to();
+    if (t >= f.off) return null;
+    if (t >= f.lands) return { x: b.x, y: b.y + 10 * f.K * (1 - pressed(f, t)), turn: last, k: 1, wide: 1 - 0.1 * pressed(f, t), tall: 1 + 0.05 * pressed(f, t) };
+    const a = f.from(), u = near(f, t), p = u ** 1.5;
+    const high = Math.max(130, 90 + 0.12 * Math.abs(b.x - a.x)) * f.K * 4 * p * (1 - p);
+    return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p) - high, turn: last * smooth(u), k: mix(stood, 1, p) };
+  };
+}
+
 /** One piece of what broke on him, off to its own side and down. */
 function broken(f: Flight, off: readonly number[], base: number, i: number, turn: number): (t: number) => Lay | null {
+  const [px, py] = [off[0]! * base, off[1]! * base];
+  const [ox, oy] = [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)];
   return (t) => {
     if (t < f.off) return null;
     const q = gone(f, t, LEAVES.breaks);
     if (q === 1) return null;
     const b = f.to();
-    const [ox, oy] = [off[0]! * base, off[1]! * base];
     const far = Math.max(1, Math.hypot(ox, oy));
     const fling = (95 + 40 * hash01(f.by, i + 11)) * f.K * out(q);
     return { x: b.x + ox + (ox / far) * fling + 46 * q * f.K, y: b.y + oy + (oy / far) * fling * 0.8 - 60 * f.K * out(q) + 170 * f.K * q * q, turn: turn + (ox < 0 ? -1 : 1) * (1.4 + 1.6 * hash01(f.by, i + 17)) * q, k: 1 - 0.35 * q, alpha: ends(q, 0.8) };
@@ -369,13 +415,16 @@ function falls(f: Flight, i: number, flutters: boolean): (t: number) => Lay | nu
 const CRUMBS: Readonly<Record<string, readonly string[]>> = {
   crate: [PAINT.azure, DRAW.paper], barrel: [PAINT.azure, DRAW.steel], log: [PAINT.lemon, DRAW.paper], stool: [DRAW.iron, DRAW.steel], chip: [DRAW.steel, DRAW.paper], stone_head: [PAINT.bone, DRAW.steel], slag: [DRAW.lamp, DRAW.white],
   calf: [PAINT.pink, DRAW.steel], powder: [DRAW.lamp, PAINT.azure], rake: [DRAW.steel, DRAW.paper], clinker: [DRAW.lamp, DRAW.white], lump: [DRAW.lamp, DRAW.devil], horns: [PAINT.bone, DRAW.steel], door: [PAINT.azure, DRAW.white], sack: [PAINT.bone, DRAW.paper],
+  blast: [DRAW.lamp, PAINT.azure], stove_flame: [PAINT.azure, DRAW.white], ash: [DRAW.lamp, DRAW.iron], carriage: [DRAW.wash, DRAW.steel],
 };
+/** What a gush of ash is made of: puffs, lumps of clinker, flakes. */
+const ASHES = { puffs: 30, lumps: 7, flakes: 12 } as const;
 /** What is wet, by its ink. */
 const WET: Readonly<Record<string, string>> = { pie: DRAW.devil, pot: DRAW.patch, bucket: DRAW.white, can: DRAW.white, milk: DRAW.white };
 /** Hot irons, that leave their print; what rings, grinds or crackles, sparks; what goes off, a burst. */
 const PRINTS: ReadonlySet<string> = new Set(["branding_iron", "foreleg"]);
-const SPARKS: ReadonlySet<string> = new Set(["prod", "grindstone", "saw", "trip_hammer", "axle", "flywheel", "spikes"]);
-const BURSTS: ReadonlySet<string> = new Set(["powder", "fire_door", "buffalo"]);
+const SPARKS: ReadonlySet<string> = new Set(["prod", "grindstone", "saw", "trip_hammer", "axle", "flywheel", "spikes", "crane_arm"]);
+const BURSTS: ReadonlySet<string> = new Set(["powder", "fire_door", "buffalo", "blast"]);
 
 /** A cloven hoof's print, `r` high. */
 function print(pen: Pen, r: number, fill: string, line: number): void {
@@ -418,13 +467,13 @@ export class Flies {
 
   /** Whether what strikes him at `t` comes down on him. */
   fromAbove(who: FigureId, t: number): boolean {
-    return this.flights.some(({ f }) => f.who === who && f.flung.way === "drops" && Math.abs(t - f.lands) < 40);
+    return this.flights.some(({ f }) => f.who === who && (f.flung.way === "drops" || f.flung.way === "hurls") && Math.abs(t - f.lands) < 40);
   }
 
   /** Throws it; false where a picture of it is not in, and nothing is thrown. */
   throws(o: Throw): boolean {
     const names = partsOf(o.flung.thing);
-    const cuts = names.map((n) => this.cuts.get(n));
+    const cuts = o.flung.way === "hurls" ? [o.carriage === undefined ? undefined : cutOf(o.carriage)] : names.map((n) => this.cuts.get(n));
     if (cuts.some((c) => c === undefined)) return false;
     const have = cuts as Cut[];
     const n = (this.count.get(o.by) ?? 0) + 1;
@@ -443,20 +492,21 @@ export class Flies {
     return true;
   }
 
-  private piece(tex: Texture, row: FlyCut, f: Flight, face: 1 | -1, lay: (t: number) => Lay | null, by: "hits" | "pivot" | "middle" = "hits", bit = false): Piece {
+  /** `bit`: it is a piece of it, so many px of its picture to one of the whole's. */
+  private piece(tex: Texture, row: FlyCut, f: Flight, face: 1 | -1, lay: (t: number) => Lay | null, by: "hits" | "pivot" | "middle" = "hits", bit = 0): Piece {
     const sprite = this.spare.pop() ?? new Sprite();
     sprite.texture = tex;
-    const p = bit || by === "middle" ? [0, 0] : by === "pivot" ? row.pivot ?? [0, 0] : row.hits;
+    const p = bit > 0 || by === "middle" ? [0, 0] : by === "pivot" ? row.pivot ?? [0, 0] : row.hits;
     const { width, height } = tex.frame;
     sprite.anchor.set(0.5 + p[0]! / width, 0.5 + p[1]! / height);
     sprite.visible = false;
     this.root.addChild(sprite);
-    return { sprite, face, base: base(row, f), lay };
+    return { sprite, face, base: base(row, f) / (bit || 1), lay };
   }
 
   private pieces(f: Flight, cuts: readonly Cut[], nth: number): Piece[] {
     const { flung } = f;
-    if (flung.way === "pours") return [];
+    if (flung.way === "pours" || flung.way === "showers") return [];
     const first = cuts[0];
     if (first === undefined) return [];
     const { row, whole } = first;
@@ -494,16 +544,20 @@ export class Flies {
           const face = Math.cos(f.way) <= 0 ? 1 : -1;
           return [this.piece(whole, row, f, face, passes(f, face))];
         }
+        case "roars":
+          return [this.piece(whole, row, f, f.side, roars(f, row, k), "pivot")];
+        case "hurls":
+          return [this.piece(whole, row, f, 1, hurls(f, (f.carriage?.long ?? 0) / (row.whole[2]! * k)))];
         case "loops":
           return [0.16, 0.36, 0.58, 0.8].map((u, i) => this.piece(whole, row, f, 1, (t) => {
-            const r = noose(f, t);
+            const r = lasso(f, t);
             const p = r === null ? null : along(r.line, u);
             return p === null ? null : { x: p.x, y: p.y, turn: i * 0.7 + 0.2, k: 1 };
           }));
       }
     })();
     const later: Piece[] = [];
-    if (flung.goes === "breaks") first.bits.forEach((tex, i) => later.push(this.piece(tex, row, f, 1, broken(f, row.bits[i]!.off, k, i, 0.13 * f.own[0]), "middle", true)));
+    if (flung.goes === "breaks") first.bits.forEach((tex, i) => later.push(this.piece(tex, row, f, 1, broken(f, row.bits[i]!.off, k, i, flung.way === "hurls" ? tipped(f) : 0.13 * f.own[0]), "middle", f.carriage?.breaks.k ?? 1)));
     if (flung.thing === "safe") {
       const [, open, hat, note] = cuts as [Cut, Cut, Cut, Cut];
       later.push(
@@ -526,7 +580,7 @@ export class Flies {
     const { K, lands, size } = f;
     const line = Math.max(1.6, 3 * f.k);
     if (way === "darts") for (const p of pieces) this.streaks(f, [DART], p.lay, 0.4 * (row?.reach ?? 0) * K);
-    else if (row !== undefined && way !== "loops" && way !== "pours" && way !== "passes" && way !== "slams" && pieces[0] !== undefined) {
+    else if (row !== undefined && way !== "loops" && way !== "pours" && way !== "passes" && way !== "slams" && way !== "roars" && pieces[0] !== undefined) {
       const { base: k, face, lay } = pieces[0];
       // What swings is watched at its head, and the streaks go round with it.
       const [vx, vy] = way === "swings" ? [(row.hits[0]! - (row.pivot?.[0] ?? 0)) * k * face, (row.hits[1]! - (row.pivot?.[1] ?? 0)) * k] : [0, 0];
@@ -539,6 +593,7 @@ export class Flies {
         return l === null ? null : { x: l.x + (vx * Math.cos(l.turn) - vy * Math.sin(l.turn)) * l.k, y: l.y + (vx * Math.sin(l.turn) + vy * Math.cos(l.turn)) * l.k };
       }, behind);
     }
+    if (way === "showers") this.showers(f);
     const inks = CRUMBS[thing];
     if (inks !== undefined) this.flings(f, 3 + 2 * size, (i, pen, u) => pen.poly(scrap(i, (8 + 2 * size) * (1 - 0.5 * u)), inks[i % 2]!, 2.4 * f.k));
     const wet = WET[thing];
@@ -555,6 +610,17 @@ export class Flies {
         }
       });
     }
+    if (thing === "ash")
+      // It goes up round him in a cloud.
+      marks.add(lands, lands + 300 * f.pace, (pen, t) => {
+        const u = over(t, lands, 300 * f.pace), b = f.to();
+        const rounds = Array.from({ length: 11 }, (_, i) => {
+          const [a, far] = [2.4 * i, (12 + (28 + 16 * hash01(f.by, i + 31)) * out(u)) * K];
+          return [b.x + Math.cos(a) * far, b.y + (Math.sin(a) * far - 34 * u * K) * 0.8, (18 + 7 * hash01(f.by, i + 37)) * (1 - u ** 3) * K] as const;
+        });
+        pen.at(0, 0).puff(rounds, DRAW.soot, line);
+        for (const [x, y, r] of rounds) pen.dot(x, y - 0.24 * r, 0.88 * r, DRAW.wash);
+      });
     if (PRINTS.has(thing))
       marks.add(f.off, f.off + 330 * f.pace, (pen, t) => {
         const u = over(t, f.off, 330 * f.pace);
@@ -645,12 +711,13 @@ export class Flies {
   }
 
   private ropes(f: Flight, t: number): void {
-    const r = noose(f, t);
+    const r = lasso(f, t);
     if (r === null) return;
     this.roped = true;
     const wide = Math.max(3, 6 * f.k);
     for (const [ink, w] of [[DRAW.steel, wide + 10 * f.k], [DRAW.line, wide + 5.4 * f.k], [f.ink ?? DRAW.hide, wide]] as const)
       for (const points of [r.line, r.ring]) this.rope.poly(points, false).stroke({ color: ink, width: w, cap: "round", join: "round" });
+    this.rope.circle(r.knot.x, r.knot.y, wide + 2.7 * f.k).fill({ color: DRAW.line }).circle(r.knot.x, r.knot.y, wide).fill({ color: f.ink ?? DRAW.hide });
   }
 
   /** A gush over the land from her side to him: thick at its head, thin at its tail, which comes after it into him. */
@@ -662,6 +729,7 @@ export class Flies {
     this.roped = true;
     const high = (62 + 18 * f.own[1]) * f.K;
     const spot = (u: number): Point => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u) - high * 4 * u * (1 - u) });
+    if (f.flung.thing === "ash") return this.ashes(f, t, (s) => spot(mix(tail, head, s)), head - tail);
     const edge = (side: 1 | -1, share: number): number[] => Array.from({ length: 13 }, (_, i) => {
       const s = i / 12;
       const u = mix(tail, head, s), [p, q] = [spot(u), spot(u + 0.01)];
@@ -676,6 +744,73 @@ export class Flies {
     const line = Math.max(2.6, 5.4 * f.k);
     this.rope.poly(shape, true).stroke({ color: DRAW.steel, width: line + 6 * f.k, join: "round" }).poly(shape, true).fill({ color: DRAW.white }).stroke({ color: DRAW.line, width: line, join: "round" });
     this.rope.poly([...edge(1, 0.72), ...back(edge(1, 0.42))], true).fill({ color: DRAW.steel });
+  }
+
+  /** A gush of ash: small grey puffs rolling over each other, more and more toward its head, with lumps of clinker tumbling in it and flakes adrift behind. `spot`: along it from its tail to its head; `share`: how much of the way it covers. */
+  private ashes(f: Flight, t: number, spot: (s: number) => Point, share: number): void {
+    const pen = new Pen(this.rope);
+    const thick = Math.min(1, 0.45 + share);
+    const own = (i: number, salt: number): number => hash01(`${f.by}.${i}`, salt);
+    const wide = (s: number): number => (6 + 37 * s ** 0.85) * thick;
+    /** So far along it and so far across, 1 at its edge. */
+    const at = (s: number, across: number): Point => {
+      const [p, q] = [spot(s - 0.02), spot(s + 0.02)];
+      const far = Math.max(0.01, Math.hypot(q.x - p.x, q.y - p.y));
+      const [x, y] = [(p.x + q.x) / 2, (p.y + q.y) / 2];
+      return { x: x - ((q.y - p.y) / far) * across * wide(s) * f.K, y: y + ((q.x - p.x) / far) * across * wide(s) * f.K };
+    };
+    const { puffs, lumps, flakes } = ASHES;
+    const clouds = Array.from({ length: puffs }, (_, i) => {
+      const s = (i + own(i, 5)) / puffs, r = wide(s) * (0.34 + 0.3 * own(i, 6)) * f.K;
+      const p = at(s, (i % 3 === 1 ? 0.15 : 0.72) * Math.sin(t / 70 + 2.4 * i));
+      return [p.x, p.y, r] as const;
+    });
+    for (let i = 0; i < flakes; i++) {
+      const s = 0.9 * own(i, 11), p = at(s, (i % 2 === 0 ? 1 : -1) * (1.15 + 0.8 * own(i, 12)));
+      pen.at(p.x, p.y, t / 80 + i, f.K * thick).poly([-5, 0, -1, -2.6, 5, -1, 3, 2.2, -2, 2.6], DRAW.paper, 1.6 * f.k);
+    }
+    pen.at(0, 0).puff(clouds, DRAW.soot, Math.max(2.2, 4 * f.k));
+    // One grey mass lit from above, dark under each roll of it.
+    for (const [x, y, r] of clouds) pen.dot(x, y - 0.24 * r, 0.88 * r, DRAW.wash);
+    for (const [i, [x, y, r]] of clouds.entries()) if (i % 3 === 0) pen.dot(x + 0.1 * r, y + 0.1 * r, 0.5 * r, DRAW.soot).dot(x + 0.04 * r, y - 0.1 * r, 0.5 * r, DRAW.wash);
+    for (let i = 0; i < lumps; i++) {
+      const s = 1.02 - (0.8 * i) / lumps, p = at(s, 0.95 * Math.sin(2.1 * i + 0.6)), r = (8 + 9 * s * own(i, 13)) * thick;
+      pen.at(p.x, p.y, t / 55 + i, f.K).poly([-1, -0.3, -0.4, -0.95, 0.5, -0.85, 1, -0.1, 0.7, 0.75, -0.3, 0.95, -0.95, 0.45].map((v) => v * r), DRAW.ironDeep, 2.4 * f.k);
+      pen.poly([-0.75, -0.1, -0.1, -0.35, 0.05, 0.1, 0.7, -0.2, 0.1, 0.42, -0.12, -0.02].map((v) => v * r), DRAW.lamp);
+    }
+  }
+
+  /** Sparks: they fly up from the train in a sheaf, over him, and rain down on him one after another, each with its tail, and go out where they strike. */
+  private showers(f: Flight): void {
+    const n = 7 + 2 * f.size;
+    for (let i = 0; i < n; i++) {
+      const own = (salt: number): number => 2 * hash01(`${f.by}.${f.who}.${i}`, salt) - 1;
+      const lands = f.lands + (i / (n - 1)) * 110 * f.pace, starts = f.starts + 14 * f.pace * (i % 3);
+      const [dx, dy] = [(((i * 5) % n) / (n - 1) - 0.5) * 118 + 8 * own(1), i === 0 ? 0 : 26 * own(2)];
+      const high = 225 + 50 * own(3), r = 9.4 + 2.6 * own(4);
+      const spot = (u: number): Point => {
+        const [a, b] = [f.from(), f.to()];
+        return { x: mix(a.x, b.x + dx * f.K, u), y: mix(a.y, b.y + dy * f.K, u) - high * f.K * 4 * u * (1 - u) };
+      };
+      this.under.add(starts, lands + 90 * f.pace, (pen, t) => {
+        if (t >= lands) {
+          const q = over(t, lands, 90 * f.pace), at = spot(1);
+          pen.at(at.x, at.y, own(5), f.K * (1 - 0.7 * q)).poly(star(2.7 * r, 0.42, 6), DRAW.lamp, 2.2 * f.k).poly(star(1.3 * r, 0.42, 6), DRAW.white);
+          return;
+        }
+        const u = over(t, starts, lands - starts) ** 1.15, back = Math.max(0, u - 0.2);
+        const [one, other] = [[] as number[], [] as number[]];
+        for (let j = 0; j <= 6; j++) {
+          const p = spot(mix(u, back, j / 6)), q = spot(mix(u, back, j / 6) + 0.01);
+          const across = Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2, wide = 0.72 * r * f.K * (1 - j / 6);
+          one.push(p.x + Math.cos(across) * wide, p.y + Math.sin(across) * wide);
+          other.unshift(p.x - Math.cos(across) * wide, p.y - Math.sin(across) * wide);
+        }
+        const head = spot(u);
+        pen.at(0, 0).poly([...one, ...other], DRAW.lamp, 2.2 * f.k);
+        pen.at(head.x, head.y, 0, f.K).dot(0, 0, r, DRAW.lamp, 2.2 * f.k).dot(-0.15 * r, -0.15 * r, 0.52 * r, DRAW.white);
+      });
+    }
   }
 
   private drop(s: Sprite): void {
@@ -728,41 +863,69 @@ function trail(spot: (t: number) => Point | null, t: number, since: number): { r
   return { far: at, back };
 }
 
+/** A carriage as a thing to throw: whole, and then the pieces of its load with what is left of it under them. */
+function cutOf({ texture, breaks: { wreck, pieces } }: Hurled): Cut {
+  const all = [wreck, ...pieces];
+  return { row: { whole: [0, 0, wreck.w, wreck.h], bits: all.map((p) => ({ at: [0, 0, p.w, p.h], off: [p.x - wreck.w / 2, p.y - wreck.h / 2] })), reach: CARRIAGE, front: null, hits: [0, 0], pivot: null }, whole: texture, bits: all.map((p) => p.texture) };
+}
+/** How long a carriage is as it comes down on him, px at a blow of the middle size. */
+const CARRIAGE = 235;
+
 /** Px of the page to one of its written picture, at its largest. */
 const base = (row: FlyCut, f: { readonly K: number }): number => (row.reach * f.K) / Math.max(row.whole[2]!, row.whole[3]!);
 
-/** The noose and its rope: open over him, down round him, pulled tight with a jerk, and home. */
-function noose(f: Flight, t: number): { readonly line: number[]; readonly ring: number[] } | null {
+/** How large a lasso's loop is open, and pulled tight round him, px at a blow of the middle size; and how high it lies, as a share of its width. */
+const LOOP = { open: 82, shut: 40, flat: 0.28 } as const;
+/** It is over his head by this share of its way, so many px over where it closes. */
+const OVERHEAD = { at: 0.7, by: 96 } as const;
+
+/**
+ * The lasso and its rope at `t`, and where its knot is (flung.ts `loops` says what it must be). It leaves as wide as it is
+ * over him, comes down level round his middle, and only there it shuts; what of it is behind him then is not drawn.
+ */
+function lasso(f: Pick<Flight, "from" | "to" | "starts" | "lands" | "off" | "pace" | "K" | "side" | "own">, t: number): { readonly line: number[]; readonly ring: number[]; readonly knot: Point } | null {
   const [a, b] = [f.from(), f.to()];
   const far = Math.hypot(b.x - a.x, b.y - a.y);
   const back = over(t, f.off + 50 * f.pace, LEAVES.back * f.pace);
   if (back === 1) return null;
-  const u = near(f, t);
-  const p = t < f.lands ? u ** 1.3 : 1 - 0.75 * smooth(back);
-  const high = t < f.lands ? 0.2 * far * 4 * u * (1 - u) : 0;
-  const shut = smooth(over(t, f.lands - 0.18 * (f.lands - f.starts), 0.4 * (f.lands - f.starts)));
+  const u = over(t, f.starts, f.lands - f.starts);
+  const goes = over(u, 0, OVERHEAD.at), down = over(u, OVERHEAD.at, 1 - OVERHEAD.at);
+  const top = b.y - OVERHEAD.by * f.K;
+  const shut = smooth(over(t, f.lands - 0.05 * (f.lands - f.starts), 46 * f.pace));
   const jerk = t < f.lands ? 0 : Math.sin(over(t, f.lands, 90 * f.pace) * Math.PI);
-  const at = { x: mix(a.x, b.x, p) + 10 * jerk * f.side * f.K, y: mix(a.y, b.y, p) - high - 7 * jerk * f.K };
-  const r = mix(74, 40, shut) * f.K * (t < f.lands ? mix(0.5, 1, u) : 1 - 0.6 * back);
-  const tilt = 0.22 * f.own[0];
-  const ring: number[] = [];
+  const home = 0.75 * smooth(back);
+  const at =
+    t < f.lands
+      ? { x: mix(a.x, b.x, goes ** 1.15), y: down > 0 ? mix(top, b.y, down ** 1.5) : mix(a.y, top, goes) - 0.1 * far * 4 * goes * (1 - goes) }
+      : { x: mix(b.x, a.x, home) + 10 * jerk * f.side * f.K, y: mix(b.y, a.y, home) - 7 * jerk * f.K };
+  // Pulled off him it is no more than the knot's own eye, along the rope.
+  const off = smooth(Math.min(1, 3 * back));
+  const r = mix(mix(LOOP.open, LOOP.shut, shut), 15, off) * f.K;
+  // It rocks from side to side as it turns, and is level where it closes.
+  const tilt = mix(0.12 * Math.sin((1.5 * u + 0.25 * f.own[0]) * Math.PI * 2) * (1 - down) * (t < f.lands ? 1 : 0), 0, shut) + off * Math.atan((a.y - at.y) / (Math.abs(a.x - at.x) + 1)) * f.side;
   const spot = (w: number): Point => {
-    const [x, y] = [r * Math.cos(w), r * 0.46 * Math.sin(w)];
+    const [x, y] = [r * Math.cos(w), r * LOOP.flat * Math.sin(w)];
     return { x: at.x + x * Math.cos(tilt) - y * Math.sin(tilt), y: at.y + x * Math.sin(tilt) + y * Math.cos(tilt) };
   };
-  for (let i = 0; i <= 28; i++) {
-    const s = spot((i / 28) * Math.PI * 2);
+  const ring: number[] = [];
+  // From his right end round before him to his left, and a little on behind him.
+  const past = mix(0.6, 0.2, shut);
+  const [from, long] = down > 0.8 && back === 0 ? [-past, Math.PI + 2 * past] : [0, Math.PI * 2];
+  for (let i = 0; i <= 32; i++) {
+    const s = spot(from + (i / 32) * long);
     ring.push(s.x, s.y);
   }
-  const end = spot(Math.atan2(a.y - at.y, a.x - at.x));
-  const hangs = (t < f.lands ? 0.13 * (1 - u) : 0.16 * back) * far;
-  const swing = t < f.lands ? 0.05 * far * f.own[1] * Math.sin(u * Math.PI * 2) : 0;
+  // The rope is made fast on her side of it, and its knot goes once round on the way.
+  const near = a.x >= at.x ? 0 : Math.PI;
+  const [end, knot] = [spot(near), spot(near + f.side * u * Math.PI * 2)];
+  // Paid out it hangs in a bow under the two, so that it comes up to the loop from below; pulled in, it is tight.
+  const slack = t < f.lands ? Math.min(0.3 * Math.abs(end.x - a.x), 0.1 * far * (1 - 0.75 * u) + Math.max(0, end.y - a.y) / 4) : 0.12 * back * far;
   const line: number[] = [];
   for (let i = 0; i <= 16; i++) {
     const v = i / 16;
-    line.push(mix(a.x, end.x, v) + 4 * swing * v * (1 - v), mix(a.y, end.y, v) + 4 * hangs * v * (1 - v));
+    line.push(mix(a.x, end.x, v), mix(a.y, end.y, v) + 4 * slack * v * (1 - v));
   }
-  return { line, ring };
+  return { line, ring, knot };
 }
 
 /** The point so far along a line of corners. */

@@ -15,7 +15,7 @@ import { LEANS, PAN, inTheAir, onPan, topOf } from "./pan.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
-/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or for Daisy's own card, over the pan; one is thrown away, to the discard pile; all of them go into the furnace `who`. */
+/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or where it burns for no blow, over the pan; one is thrown away, to the discard pile; all of them go into the furnace `who`. */
 export const COAL = { falls: "cinder", pours: "cinder:pours", out: "cinder:out", tossed: "cinder:tossed", fed: "cinder:fed" } as const;
 const SIGN = "sign:";
 /** The same for a fitting that strikes the foe `who`: its sign flies out of the bar at him. */
@@ -181,7 +181,7 @@ const Sparks = (props: { readonly u: number; readonly way: (v: number) => At; re
     return <circle key={i} cx={s.x} cy={s.y} r={4.6 * props.k * (1 - i * 0.25)} fill={ink} stroke={DRAW.line} strokeWidth={1.6 * props.k} />;
   });
 
-/** One goes out of the pan alight: up over the train to the carriage that burns it, in an arc at the foe it hits, over to the discard pile; or, where nothing takes it, it burns up over the pan. */
+/** One goes out of the pan alight: up over the train to the carriage that burns it or into the firebox, in an arc at the foe it hits, over to the discard pile; or, where nothing takes it, it burns up over the pan. */
 function Out({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
   // One thrown by hand flies on from where it was let go.
   const [by] = useState(() => (letGo !== null && performance.now() - letGo.when < LET_GO_MS ? letGo : null));
@@ -193,8 +193,8 @@ function Out({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
   const n = Number(document.querySelector<SVGElement>("[data-ash-pan]")?.dataset["ashPan"] ?? 0);
   const top = topOf(pan.s, n + 1, pan.lean) ?? { x: 0, y: -pan.s.lump };
   const from = by ?? pan.at(top.x, top.y);
-  const goal = to === null ? { x: from.x, y: from.y - 70 * k } : { x: to.x + to.w / 2, y: to.y + to.h * 0.44 };
-  const up = to === null ? 0 : tossed ? 20 * k : by !== null ? Math.max(0, from.y - goal.y) + 1 : who.startsWith("car") ? from.y - goal.y + UP.burns * k : Math.max(UP.thrown * k, from.y - goal.y + UP.burns * k);
+  const goal = to === null ? { x: from.x, y: from.y - 70 * k } : who === FIG.engine ? { x: to.x + DOOR.x * to.w, y: to.y + 0.6 * to.h } : { x: to.x + to.w / 2, y: to.y + to.h * 0.44 };
+  const up = to === null ? 0 : tossed ? 20 * k : by !== null ? Math.max(0, from.y - goal.y) + 1 : who === FIG.engine || who.startsWith("car") ? from.y - goal.y + UP.burns * k : Math.max(UP.thrown * k, from.y - goal.y + UP.burns * k);
   const way = (v: number): At => (up === 0 ? { x: goal.x, y: from.y + (goal.y - from.y) * (1 - (1 - v) ** 2) } : lumpAt(from, goal, up, v));
   const at = way(u), was = way(Math.max(0, u - 0.02));
   const deg = u < 0.02 ? 0 : (Math.atan2(at.y - was.y, at.x - was.x) * 180) / Math.PI + 90;

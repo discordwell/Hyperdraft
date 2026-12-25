@@ -113,7 +113,7 @@ const ON_BODY = 0.3;
  * drawing it is struck in is at that height. Regression (a player's look, 2026-12-24): a crane's arm is flung up and
  * back as it is hit, and the star burst in the air where the arm had been.
  */
-function landsOn(f: Extract<Fx, { kind: "impact" | "guard" }>, sp: Spot): { readonly x: number; readonly y: number } {
+export function landsOn(f: Pick<Extract<Fx, { kind: "impact" | "guard" }>, "high" | "over">, sp: Spot): { readonly x: number; readonly y: number } {
   const y = sp.feetY - sp.height * f.high;
   if (f.over !== true) return { x: sp.skin, y };
   const x = sp.x + (sp.skin - sp.x) * ON_BODY;

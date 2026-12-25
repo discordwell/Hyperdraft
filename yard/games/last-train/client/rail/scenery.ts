@@ -56,7 +56,7 @@ import { Light } from "./light.ts";
 import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
-import { Marks, over, thud } from "./marks.ts";
+import { Marks, thud } from "./marks.ts";
 import { MOUTHS } from "./mouths.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
@@ -70,6 +70,8 @@ import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { HALTS_HEARD, says } from "./says.ts";
 import { crossesAs, rings, shoot } from "./shots.ts";
+import type { Throw } from "./flies.ts";
+import type { Slung } from "./lost.ts";
 import { Flies, largeOn } from "./flies.ts";
 import { flungOf, thrownBy } from "../flung.ts";
 import { Show } from "./show.ts";
@@ -209,11 +211,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   /** The stage's time this frame, which every beat's times are in, and where each figure's place is. */
   let stage = 0;
   let where: SceneryFrame["where"] = () => null;
+  let knocks: SceneryFrame["knocks"] = () => 0;
+  let onBody: SceneryFrame["struck"] = () => 0;
   /** Who struck last, and the card Daisy plays: a blow comes from the one, and is the other's. */
   let striker: FigureId | null = null;
   let played: string | null = null;
   /** How many blows the card at work has struck: the crate, and then the barrel. */
   let struck = 0;
+  /** A carriage of hers that is hoisted, until the shot that hurls it. */
+  let slung: Slung | null = null;
   /** Where the shell last drew each of them, its blow and all, px, and when. */
   const drawnAt = new Map<FigureId, { readonly x: number; readonly t: number }>();
 
@@ -436,23 +442,27 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const size = Number(b.cue.slice(5)) as Size;
       const nth = struck++;
       const flung = flungOf(kind, from === FIG.hero, nth);
-      // It goes for him where the shell's star stands (the stage's director, `react`; effects.ts, `landsOn`): ahead of his
-      // middle while he is upright, about on it as he lies there, and off the ground as high as that is, however he hops.
-      // The blow throws him back, or into the page where the hurt drawing has no room before its edge: so from the blow on
-      // it goes by where he was last drawn.
+      // It goes for him where the blow's star will stand on him (the shell's effects.ts, `landsOn`), as he will be drawn
+      // then: one who leans far back in his saddle as he is hit is not where he sat. Off the ground as high as that is,
+      // however he hops.
+      // The blow throws him back, or into the page where the hurt drawing has no room before its edge, and it comes down
+      // where that puts him: once he has been drawn struck, it goes by where he was last drawn.
+      // Regression (a player's look, 2026-12-25): it flew to where he would be with all the room there is, and on one at
+      // the page's edge it hopped some 100 px sideways as the blow landed.
       const struckOne = scene?.figures.find((f) => f.id === who);
-      const { knock, high, hold, recover } = CLASS[struckOne?.weight ?? "medium"];
-      const ahead = struckOne?.faces === "right" ? 1 : -1, gait = gaitOf(struckOne?.art ?? "");
-      const [before, up] = [size === 0 || gait === "wheels" || gait === "trolley" ? 0.12 : 0.03, nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7];
+      const { high } = CLASS[struckOne?.weight ?? "medium"];
+      const up = nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7;
       const at = (): Point => {
         const s = figure(who) ?? inPlace(who), foot = inPlace(who)?.y ?? s?.y;
         if (s === null || foot === undefined) return { x: 0, y: 0 };
-        const thrown = knock * (size === 0 ? 0.4 : 0.9) * ((view.right - view.left) / 1440) * (1 - over(stage, t + dur + hold, recover));
-        const was = drawnAt.get(who);
-        return { x: (was !== undefined && was.t >= t + dur ? was.x : s.x - ahead * thrown) + ahead * before * s.w, y: foot - up * s.h };
+        const was = drawnAt.get(who), lands = t + dur;
+        return { x: (was !== undefined && was.t >= lands ? was.x : s.x + knocks(who, lands, size === 0)) + onBody(who, size === 0, up), y: foot - up * s.h };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
-      const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
+      const thrown: Throw | null = flung === null ? null : { flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) };
+      const carriage = thrown?.flung.way === "hurls" && slung !== null ? slung.goes(t) : {};
+      if (thrown?.flung.way === "hurls") slung = null;
+      const flown = thrown !== null && flies.throws({ ...thrown, ...carriage });
       if (!flown) shoot(marks, { kind: crossesAs(kind), size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
       return true;
     }
@@ -569,12 +579,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         thud(marks, t, () => inPlace(who), 2, k);
         return true;
       case "torn":
+      case "slung":
       case "hooked":
         if (at === null) return true;
         ride.strike(t, place(who) ?? 0, 0, -1.6 * DEG, 50);
         ride.strike(t, (place(who) ?? 0) - 1, -TORN_PUSH, 0, 0);
-        if (b.cue === "torn") lost.torn(at, t, paintOn(at.art), () => travel.way * k, k);
-        else if (b.n !== undefined) {
+        if (b.cue === "slung") slung = lost.slung(at, t, paintOn(at.art), k);
+        if (b.cue === "torn" || (b.cue === "slung" && slung === null)) lost.torn(at, t, paintOn(at.art), () => travel.way * k, k);
+        else if (b.cue === "hooked" && b.n !== undefined) {
           const { hold, off, there } = lost.hooked(FIG.foe(b.n), at, t, paintOn(at.art), ground(), k, Math.min(1, dur / HOOKED_MS));
           drives.holds(FIG.foe(b.n), off, there, hold);
         }
@@ -819,7 +831,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       moving = f.moving;
       const staged = f.t - stage;
       stage = f.t;
-      where = f.where;
+      ({ where, knocks, struck: onBody } = f);
       if (moving) {
         const { hard, stands } = travel;
         // Into the last field she comes from past the page's right side.

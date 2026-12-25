@@ -10,15 +10,19 @@ export type Strike = keyof typeof STRIKES;
 /**
  * How it goes for him. `butts`: front first, faster and faster. `drops`: from over him, straight down. `swings`: round a
  * point of its own. `slams`: a leaf on its hinge, flat into him. `flies`: thrown, turning over as it goes. `bites`: two jaws,
- * open, that shut on him. `presses`: laid flat on him and leant on. `darts`: a handful, points first. `loops`: a noose on
- * its rope. `pours`: a gush of it, its head on him and its tail after it. `passes`: right through him.
+ * open, that shut on him. `presses`: laid flat on him and leant on. `darts`: a handful, points first. `loops`: a lasso on
+ * its rope. `pours`: a gush of it, its head on him and its tail after it. `passes`: right through him. `roars`: a jet of
+ * fire from the mouth it leaves all the way to him. `showers`: sparks, up over him and down on him like rain. `hurls`: a
+ * whole carriage, off its rail and over.
+ *
+ * `loops`, 2026-12-25 (417): a lasso, never a noose: open, wide, spun flat, closing round him; it never hangs down.
  */
-export type Way = "butts" | "drops" | "swings" | "slams" | "flies" | "bites" | "presses" | "darts" | "loops" | "pours" | "passes";
+export type Way = "butts" | "drops" | "swings" | "slams" | "flies" | "bites" | "presses" | "darts" | "loops" | "pours" | "passes" | "roars" | "showers" | "hurls";
 /** And how it leaves him: `back` the way it came; `bounces` off him with the land; `rolls` over him and on; `breaks` in pieces; `spreads` over him and runs down. */
 export type Goes = "back" | "bounces" | "rolls" | "breaks" | "spreads";
 
 export interface Flung {
-  /** Its picture, a row of rail/fly-cuts.ts; a noose and a gush are drawn. */
+  /** Its picture, a row of rail/fly-cuts.ts; a lasso, a gush and a shower are drawn, and a carriage is the one she gives up for it. */
   readonly thing: string;
   readonly way: Way;
   readonly goes: Goes;
@@ -32,6 +36,7 @@ const f = (thing: string, way: Way, goes: Goes, by: Strike, n?: number): Flung =
 /** By card: what its blows throw, one after another and round again, as it is played and as its carriage strikes; one list where they are the same. */
 export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[]; readonly coupled: readonly Flung[] } | readonly Flung[]>> = {
   headbutt: { played: [f("daisy", "butts", "back", "by.brow")], coupled: [f("ram_head", "butts", "back", "by.brow")] },
+  ash_hopper: [f("ash", "pours", "spreads", "by.fire")],
   barbed_wire: [f("barb", "loops", "back", "by.whip")],
   branding_iron: [f("branding_iron", "presses", "back", "by.steam")],
   buffalo_gun: [f("buffalo", "butts", "bounces", "by.shot")],
@@ -46,6 +51,7 @@ export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[];
   cowhand: [f("rope", "loops", "back", "by.whip")],
   cowlossus: [f("stone_head", "drops", "breaks", "by.brow")],
   crankshaft: { played: [f("spikes", "butts", "back", "by.hammer")], coupled: [f("rod_head", "butts", "back", "by.hammer")] },
+  firebox_blast: [f("blast", "roars", "spreads", "by.fire")],
   flywheel: [f("flywheel", "drops", "rolls", "by.hammer")],
   friction: [f("grindstone", "presses", "back", "by.iron")],
   full_freight: [f("crate", "drops", "breaks", "by.crate"), f("barrel", "flies", "bounces", "by.crate")],
@@ -69,6 +75,8 @@ export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[];
   round_up: [f("rope", "loops", "back", "by.whip")],
   scrap_heap: [f("axle", "flies", "bounces", "by.hammer")],
   slag_shot: { played: [f("slag", "drops", "breaks", "by.shot")], coupled: [f("lump", "darts", "bounces", "by.shot", 4)] },
+  slow_roast: [f("stove_flame", "darts", "spreads", "by.steam", 3)],
+  spark_shower: [f("sparks", "showers", "bounces", "by.fire")],
   stampede: [f("hoof_a", "drops", "back", "by.stamp"), f("hoof_b", "drops", "back", "by.stamp")],
   steam_hammer: [f("steam_hammer", "drops", "back", "by.hammer")],
   ticket_punch: [f("punch", "bites", "back", "by.jaws")],
@@ -76,7 +84,9 @@ export const FLUNG: Readonly<Record<string, { readonly played: readonly Flung[];
   trip_hammer: [f("trip_hammer", "swings", "back", "by.hammer")],
   udder_destruction: [f("bucket", "flies", "bounces", "by.iron"), f("stool", "flies", "bounces", "by.crate")],
   well_done: [f("flame", "butts", "spreads", "by.fire")],
-  wrecking_crane: [f("bogie", "swings", "back", "by.hook")],
+  // The hook, and then the very carriage she gives up for it. Regression (a player's look, 2026-12-25): it threw the wheels
+  // that hang on the hook in its picture, twice, and they were taken for a motorcycle.
+  wrecking_crane: { played: [f("crane_arm", "swings", "back", "by.hook"), f("carriage", "hurls", "breaks", "by.crate")], coupled: [f("carriage", "hurls", "breaks", "by.crate")] },
   youre_hired: [f("shovel", "swings", "back", "by.iron")],
 };
 const ROWS = FLUNG as Readonly<Record<string, (typeof FLUNG)[string] | undefined>>;
@@ -95,6 +105,9 @@ export function flungOf(kind: string | null, played: boolean, nth = 0): Flung | 
 const PARTS: Readonly<Record<string, readonly string[]>> = {
   rope: [],
   milk: [],
+  ash: [],
+  sparks: [],
+  carriage: [],
   punch: ["punch_down", "punch_up"],
   safe: ["safe", "safe_open", "hat", "note"],
   calf: ["calf", "coin"],
