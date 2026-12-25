@@ -654,6 +654,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (under) return under;
     }
     if (athome(x, y)) return null;
+    // A finger on what can be taken up means that, and not a neighbour it nearly reaches: their shadow took the touch on a Flagship 33.8 px away (2026-12-25).
+    const on = held ? null : dataset(top, 'thing');
+    if (on !== null && live.current.moves.some((m) => can(m) && m.source === on)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const [spot, leads] of q.spots) {
