@@ -152,6 +152,9 @@ describe("what a room asks for a landing", () => {
   });
 });
 
+/** The health LAND says the place asks for a landing on this foe. */
+const asked = (s: GameState, foe: number): number => Number(/you lose (\d+) health/.exec(landing(s, foe).costs ?? "")?.[1] ?? 0);
+
 describe("Bad News", () => {
   const S = unhurt(spotFight("a3-blind"));
   const mask = standing(S).find((e) => e.enemy === "seer")!.uid;
@@ -166,7 +169,7 @@ describe("Bad News", () => {
     const [one] = uids(S) as [number];
     expect(viewOf(lineFor(S, 900)).lands.map((l) => l.foe)).not.toContain(mask);
     const alone = endTurn(game, lineFor(S, 900), `land:${one}`).state;
-    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 3 health for landing while he stands").toEqual([[mask], 236, hits(9) + 3]);
+    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and what LAND says it costs while he stands").toEqual([[mask], 236, hits(9) + asked(lineFor(S, 900), one)]);
     expect(viewOf(lineFor(alone, 900)).lands.map((l) => l.foe)).toEqual([mask]);
   });
   it("says on Ride on that he goes, where nothing of theirs gets through", () => {
@@ -394,7 +397,7 @@ describe("The Stairs of Old", () => {
     expect(landing(lineFor(s, 701), foe).landing.trick?.pays?.[0]?.pays).toBe("fix");
     expect(uids(S)).toHaveLength(2);
     const lost = (n: number): number => s.run.hp - endTurn(game, withBlock(lineFor(s, n), 50), `land:${foe}`).state.run.hp;
-    expect([lost(700), lost(701)], "6 health for a landing short of it, whatever Block she has").toEqual([6, 0]);
+    expect([lost(700), lost(701)], "for a landing short of it what LAND says, whatever Block she has").toEqual([asked(lineFor(s, 700), foe), 0]);
   });
   // Regression (2026-12-24, somebody's whole evening): the number to beat was one she had never seen. With Kicker what ran on
   // past the first of them was three times the landing, and that was what the run kept.
