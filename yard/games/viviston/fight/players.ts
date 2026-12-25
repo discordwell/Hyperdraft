@@ -142,6 +142,12 @@ function dusk(k: Known, s: State): number {
   return Math.max(value(k, f.s) + WORTH.next * promised(k, f.s), flung(k, f.s)) - (slept ? WORTH.idle : 0);
 }
 const wordsOf = (f: Fight, a: Arm, ...hooks: readonly (keyof Hooks)[]): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => hooks.some((h) => d.on[h] !== undefined));
+/** The board after an act: won, if that broke the last ship. A fight is won only as the turn ends, and until then a board without a ship, and with great hands come free on it, looked better than any win: she put the win off for it, turn after turn (2026-12-25). */
+function settled(k: Known, s: State): State {
+  if (s.over !== null || s.foes.some((x) => kindIn(k, s, x.kind)?.meek !== true)) return s;
+  const ended = step(k, s, "end", true).state;
+  return ended.over === null ? s : ended;
+}
 /**
  * What the next turn can begin with, thanks to a hand's words: what is held is thrown by a hand whose words make more of a throw, and an act of
  * a hand's own. `value` sees grip and hull, and neither of these: a container that a Growth Gland or a Slow Fuse had held for turns was worth to it what any other is (asked for so, 2026-12-24). One after the other, each for
@@ -158,7 +164,7 @@ function promised(k: Known, s: State): number {
   let [at, now, sum] = [s, tries.length > 0 ? value(k, s) : 0, 0];
   for (const keys of tries) {
     let top: { readonly s: State; readonly v: number } | null = null;
-    for (const key of keys) if (at.over === null && can(k, at, key)) { const { state } = step(k, at, key, true), v = value(k, state); if (v > (top?.v ?? now)) top = { s: state, v }; }
+    for (const key of keys) if (at.over === null && can(k, at, key)) { const state = settled(k, step(k, at, key, true).state), v = value(k, state); if (v > (top?.v ?? now)) top = { s: state, v }; }
     if (top !== null) { sum += top.v - now; [at, now] = [top.s, top.v]; }
   }
   return sum;
@@ -170,7 +176,7 @@ function flung(k: Known, s: State): number {
   const f = new Fight(k, s);
   s.wounds.forEach((x, r) => {
     const id = `w${r}`;
-    if (x.n > 0 && s.arms.some((a) => holds(a, id) && throwsAtOnce(f, a))) for (const g of s.foes) if (f.can(`throw:${id}:${g.id}`)) top = Math.max(top, value(k, step(k, s, `throw:${id}:${g.id}`, true).state));
+    if (x.n > 0 && s.arms.some((a) => holds(a, id) && throwsAtOnce(f, a))) for (const g of s.foes) if (f.can(`throw:${id}:${g.id}`)) top = Math.max(top, value(k, settled(k, step(k, s, `throw:${id}:${g.id}`, true).state)));
   });
   return top;
 }
