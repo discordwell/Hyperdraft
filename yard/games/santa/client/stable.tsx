@@ -57,7 +57,7 @@ function Paid({ phone, style }: { readonly phone: boolean; readonly style: CSSPr
 }
 
 export function StablePage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly moves: boolean; readonly of: readonly Pulls[]; readonly none: ActionKey | null; readonly again: boolean }) {
-  const { size, phone, of } = props, bar = phone ? 48 : 36, edge = phone ? 12 : size.w * 0.035, gap = phone ? 10 : size.w * 0.016, w = (size.w - 2 * edge - gap * (of.length - 1)) / of.length, told = props.again ? 0 : phone ? 32 : 86, head = bar + (phone ? 42 : 92), top = head + (told === 0 ? 4 : told + (phone ? 6 : 10)), high = size.h - top - (phone ? 118 : 178), cut = painted("reindeer.opus") === null ? 0 : phone ? LOW + (told === 0 ? 0 : 44) : told === 0 ? 0 : LOW, k = Math.min(w / 320, high / (430 - cut));
+  const { size, phone, of } = props, bar = phone ? 48 : 36, edge = phone ? 12 : size.w * 0.035, gap = phone ? 10 : size.w * 0.016, w = (size.w - 2 * edge - gap * (of.length - 1)) / of.length, told = props.again ? 0 : phone ? 32 : 86, head = bar + (phone ? 42 : 92), top = head + (told === 0 ? 4 : told + (phone ? 6 : 10)), high = size.h - top - (phone ? 134 : 178), cut = painted("reindeer.opus") === null ? 0 : phone ? LOW + (told === 0 ? 0 : 44) : told === 0 ? 0 : LOW, k = Math.min(w / 320, high / (430 - cut));
   return (
     <Page act={props.act} region="reward">
       <style>{CSS}</style>
@@ -69,7 +69,7 @@ export function StablePage(props: { readonly size: Size; readonly phone: boolean
         {of.map((p, i) => (
           <ActionButton key={p.id} actionKey={p.key} moveOn="relic" className="i-bare s-stall" tip={null} style={{ left: edge + i * (w + gap), top, width: w, bottom: phone ? 8 : 26 }}>
             <svg aria-hidden="true" width={w} height={(430 - cut) * k} viewBox={`0 ${cut} 320 ${430 - cut}`} preserveAspectRatio="xMidYMin meet" style={{ display: "block", overflow: "visible" }} strokeLinejoin="round"><Stall who={p.id as Puller} moves={props.moves} i={i} cut={cut} /></svg>
-            <span className="i-note" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: phone ? 112 : 168, boxSizing: "border-box", padding: phone ? "4px 11px" : "12px 20px", overflow: "hidden" }}>
+            <span className="i-note" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: phone ? 128 : 168, boxSizing: "border-box", padding: phone ? "4px 11px" : "12px 20px", overflow: "hidden" }}>
               <span className="display" style={{ display: "block", fontSize: phone ? 21 : 38, lineHeight: 1.1 }}>{p.name}</span>
               <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 20, lineHeight: phone ? 1.18 : 1.28, marginTop: phone ? 0 : 4, whiteSpace: "normal" }}>{p.text}</span>
             </span>

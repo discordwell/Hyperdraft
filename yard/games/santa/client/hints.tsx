@@ -12,7 +12,7 @@ const SAYS = {
   out: (when: string) => `What you used stays used. All of it is back ${when}.`,
   // Nothing in the hand can be played any more, with a present to open.
   dry: () => `Not enough left? Open a present: all ${LIMIT} back, and ${HAND} new cards.`,
-  desk: () => "The same presents. One you leave here is one less to open yourself.",
+  desk: () => "These are the presents you open in a fight. One you leave here is one less.",
 } as const;
 export type HintId = keyof typeof SAYS;
 
