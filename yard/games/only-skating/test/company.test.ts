@@ -76,18 +76,15 @@ describe("who came up with her", () => {
     expect(Object.values(won.run.deck).map((c) => c.card as string)).toEqual(["pebble", "ollie"]);
   });
 
-  it("Finders Keepers holds the dearest card left in her hand, over the fight's end too; the fight she plays it in she has it every turn, for what it costs, once more for each turn it waited", () => {
+  it("Finders Keepers holds the dearest card left in her hand; once she plays it she has it every turn of that fight, for what it costs, once more for each turn it waited, and it lets go with the fight", () => {
     let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty", "kickflip"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const dear = one(s, "five_forty");
     s = endTurn(game, s, "ride").state;
     expect(hand(s)).toContain(dear);
     expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 1 });
-    // The winning turn is one it waited too, and what came to her hand after it is not held in its place.
-    s = plantHand(game, s, ["kickflip", "ollie", "five_forty"]);
-    let next = goesOn(wins(s, ["kickflip"]));
-    expect(hand(next)).toContain(dear);
-    expect(lineIn(game, next).company.waits).toEqual({ uid: dear, turns: 2 });
-    next = edit(game, next, (es) => void (es.enc.enemies[0]!.hp = 9000));
+    s = plantHand(game, endTurn(game, edit(game, s, (es) => void (es.enc.player.block = 500)), "ride").state, ["kickflip", "ollie", "five_forty"]);
+    expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 2 });
+    const next = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = 9000));
     const plays = (x: GameState): GameState => {
       const played = play(game, x, dear).state;
       expect(energy(played)).toBeLessThan(energy(x));
@@ -100,14 +97,9 @@ describe("who came up with her", () => {
     on = endTurn(game, on, `land:${firstFoe(on)}`).state;
     expect(hand(on)).toContain(dear);
     on = plays(on);
-    // The fight won, it is a card like any other, and the dearest of what is left is held in its turn.
-    const [other] = hand(on).slice(-1);
+    // The fight won, it is a card like any other, and nothing is held.
     on = edit(game, on, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    const won = endTurn(game, on, `land:${firstFoe(on)}`).state;
-    const after = lineRunOf(won.run)!.company!.waits ?? null;
-    expect(other).toBeDefined();
-    expect(after?.uid).not.toBe(dear);
-    expect(after?.turns).toBe(1);
+    expect(lineRunOf(endTurn(game, on, `land:${firstFoe(on)}`).state.run)?.company?.waits ?? null).toBeNull();
   });
 
   it("a held card she has back and does not play waits one turn more", () => {
@@ -145,14 +137,13 @@ describe("who came up with her", () => {
     expect(lineIn(game, play(game, s, dear).state).cards).toHaveLength(keepTurns + 1);
   });
 
-  // A card kept and then taken out at a Shop stayed kept for the rest of the run (found by whole runs, 2026-12-22).
-  it("a card that waits and has left her deck before the next fight waits no longer", () => {
-    const s = at(["finders_keepers"], ["ollie", "five_forty"]);
-    const gone = one(s, "five_forty");
-    const won = wins(s, ["ollie"]);
-    const { [gone]: _, ...deck } = won.run.deck as Record<number, unknown>;
-    const next = goesOn({ ...won, run: { ...won.run, deck: deck as typeof won.run.deck } });
-    expect(lineIn(game, next).company.waits).toBeNull();
+  // A card kept and then taken out at a Shop stayed kept for the rest of the run (found by whole runs, 2026-12-22). Only a run an earlier build saved still has one.
+  it("a card an earlier build held from one fight into the next is let go, in her deck or gone from it", () => {
+    const won = wins(at(["finders_keepers"], ["ollie", "five_forty"]), ["ollie"]), line = lineRunOf(won.run) ?? { bar: null, notches: {} };
+    for (const uid of [one(at(["finders_keepers"], ["ollie", "five_forty"]), "five_forty"), 999]) {
+      const next = goesOn({ ...won, run: { ...won.run, mech: { ...won.run.mech, line: { ...line, company: { meals: [], stamped: [], waits: { uid, turns: 2 } } } } } } as unknown as GameState);
+      expect(lineIn(game, next).company.waits).toBeNull();
+    }
   });
 
   it("the Stamp of Approval turns cards of turn 1's line into free copies of its last trick, in her next hand and at no cost from then on, and nothing after that turn", () => {

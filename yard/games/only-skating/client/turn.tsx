@@ -271,7 +271,7 @@ function goesOver(g: Game, state: GameState, blows: readonly Of<"hit">[], landin
   return first.map((e, i) => ({ uid: on(e), n: thing ? his.filter((x) => on(x) === on(e)).reduce((n, x) => n + blowSays(x, null), 0) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
 }
 
-/** The tricks a landing makes better for good, and what it says of them: by the golden hand (High Five), and by what she skates on (the Notched Deck). */
+/** The tricks a landing makes better for good, and what it says of them: by a card of the line (High Five), and by what she skates on (the Notched Deck). */
 function betterBy(price: LandPrice | ThingPrice | null): Pick<End, "fixes"> {
   const notches = price !== null && "notches" in price ? price.notches : undefined, by = [...(price?.fixes === undefined ? [] : [price.fixes]), ...(notches === undefined ? [] : [{ of: [notches.of], says: notches.says }])];
   return by.length === 0 ? {} : { fixes: { of: [...new Set(by.flatMap((b) => b.of))], says: by.map((b) => b.says).join(" ") } };
@@ -315,6 +315,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
+  const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -322,6 +323,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     name,
     words,
     ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, n: did.n, ...(did.then === undefined ? {} : { then: did.then }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
+    ...(r.won || beside === undefined ? {} : { beside }),
     ...(land?.arrives === undefined || r.won || (land.landing.door?.shuts ?? 0) > 0 ? {} : { arrives: land.arrives }),
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
@@ -340,11 +342,12 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
     ...betterBy(land ?? thing),
-    ...(land?.landing.door === undefined ? {} : { door: land.landing.door }),
+    ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
+    ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),
     ...(by?.signs === undefined || hidden ? {} : { signs: by.signs }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
-    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
+    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.onLine === undefined ? {} : { onLine: line.ride.onLine }), ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
     bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),

@@ -18,6 +18,7 @@ import { dealsOf, goldRange, opsIn } from "../../../packages/core/src/index.ts";
 import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { gods, story } from "../bible/story.ts";
+import { BESIDE2 } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
@@ -245,14 +246,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. And there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
       id: "new-ones-hit",
       q: "Do the new ones hit me as soon as they come in?",
-      a: "In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit.",
-      also: ["I cleared the room and still got hit", "Who hit me, they had only just come in?", "Do I need Block when I clear the room?", "Why did I get hit when I beat everybody?", "Do foes who step in attack at once?"],
+      a: `In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit. On Hard, where NEXT says “at 1 left”, they come as soon as only one still stands, and hit for ${BESIDE2}.`,
+      also: ["I cleared the room and still got hit", "Why did the next one come in while one was still standing?", "Who hit me, they had only just come in?", "Do I need Block when I clear the room?", "Why did I get hit when I beat everybody?", "Do foes who step in attack at once?"],
     },
     {
       id: "in-one-turn",
@@ -347,7 +348,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
-      a: "No. When the fight is won the line and the bar are gone, and you start the next one with nothing up.",
+      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the bar of your first line that could win is up as the next fight starts.`,
       also: [
         "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
         "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",
@@ -1064,10 +1065,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:crumple_zone": [
     {
-      id: "what-comes-off",
-      q: `What do I lose when ${card("crumple_zone")} takes a hit?`,
-      a: `Points, and nothing else. Your Block goes first, then the points of your line, and only what is left hits you. The cards and their symbols stay, so the multiplier stays too. It works while you ride on, not after a landing.`,
-      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone lower my multiplier?"],
+      id: "one-ride",
+      q: `How long does ${card("crumple_zone")} keep hits off me?`,
+      a: `For one ride. No hit reaches you on it, even when your line has no points left. What gets past your Block comes off the line's points. The other tricks and their symbols stay. Then the card leaves the line, with its own points and its symbol. With two in the line, the second is there for the next ride. It doesn't help you when you land.`,
+      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone work for more than one ride?"],
     },
   ],
   "c:one_of_these_days": [
@@ -1080,18 +1081,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:on_the_nose": [
     {
-      id: "to-spare",
-      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
-      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
-      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+      id: "who-stays-out",
+      q: `When does ${card("on_the_nose")} keep somebody out?`,
+      a: `When you land and everybody goes down, and without this card, its points and its symbol, somebody would still stand. LAND shows it before you press. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Why did the next ones come in with On the Nose in my line?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
     },
   ],
   "c:high_five": [
     {
-      id: "when-the-hand-comes",
-      q: `When does ${card("high_five")} fix a trick?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
-      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+      id: "what-it-fixes",
+      q: `What does ${card("high_five")} fix?`,
+      a: `The trick before it in the line. It is Fixed as you land, for this fight too. If it is Fixed already, it gets 4 more points for good. Then ${card("high_five")} is gone from your deck. With no trick before it, it fixes nothing and you keep it.`,
+      also: ["Do I lose High Five?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?", "Does High Five need a long line?"],
     },
   ],
   "c:doing_great": [

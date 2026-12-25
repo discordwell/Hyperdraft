@@ -1,6 +1,6 @@
 # Staying in a won fight: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built. Eight changes, the most-met first. Each can be built without asking.
+Written on 2026-12-25 and built the same day, all eight; `test/staying.test.ts` holds them. The most-met comes first. "Now" is what stood before, "Then" is what stands.
 
 **The question** (the owner, 24 December 2026: "this leads to optimal play being unfun"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended. Every card, part, gift, deal and place was held against it.
 
@@ -32,9 +32,9 @@ Paths below are inside `yard/games/only-skating/`. "Never stays" is the game's q
 
 **Steps.**
 
-1. `mechanics/types.ts`, beside `wonWith`: an optional `firstWin`, a bar. `mechanics/line/state.ts` copies it with the rest. A saved fight has none and goes on as it was.
+1. `mechanics/types.ts`, beside `landedWith`: an optional `firstWin`, a bar. `mechanics/line/state.ts` copies it with the rest. A saved fight has none and goes on as it was.
 2. `mechanics/line/payload.ts`, `lineTurnEnd`, before anything is landed or ridden: if she rides on, nothing is noted yet and `landRefusal(es, s)` is null, note `{ ...s.bar }` where one of her landings would end the fight. That is `endsFight` of `landingUntold` for each foe in `landable`, and for the thing in the row.
-3. `state.ts`, `keepLine`: `s.firstWin ?? s.wonWith ?? s.bar`. The "after turn 1" there stays.
+3. `state.ts`, `keepLine`: `s.firstWin ?? s.landedWith ?? s.bar`. The "after turn 1" there stays.
 4. The sentence in `mechanics/line/parts.ts`, and `players/acts.ts`.
 5. `wiki/hints.ts` tells people to stay. It says then: "A ride takes nothing off the bar with Folded Deck, so the bar you start on is still whole when your line can win."
 6. `pool.md` (its row and its note), `acts.md`, `pairs.md` ("Between two fights").
@@ -140,9 +140,9 @@ What is left of the pull: a turn more for the one 720, where the winning line ha
 
 **Now.** "It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most."
 
-**Then.** "Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin and health come once."
+**Then.** "Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin, health and a Fix come once."
 
-**Why.** A won fight ridden out winds a card up, for this fight and for the next one. After three turns a fixed Photo Incentive paid 112 coin at once, and a fixed Salad Grind healed 48. Those two are the only cards that pay coin or health as they are played. The test player never did it. A person who reads the sentence will.
+**Why.** A won fight ridden out winds a card up, for this fight and for the next one. After three turns a fixed Photo Incentive paid 112 coin at once, and a fixed Salad Grind healed 48. Those two are the only cards that pay coin or health as they are played. Lunch Money pays as the landing fells somebody, and High Five gives its Fix with the landing: one turn's wait made 40 coin of the 20, three turns 80, and a High Five that had waited three turns put 24 points for good on two tricks. The test player never did it. A person who reads the sentence will.
 
 **Counted.** The same hands with the new rule: 28 coin, and 12 health. Points, Block and symbols go off as often as before. Forty fights of Act 2, who never stays:
 
@@ -158,7 +158,7 @@ What is left of the pull: a turn more for the one 720, where the winning line ha
 
 1. `mechanics/line/state.ts`, `keepLine`: the run keeps the company with nobody waiting.
 2. `mechanics/line/company.ts`: `takesLeft` is for a turn that ends and not for a fight that is won, so the won half of `takesNow` goes, and the waiting half of `companyOpens`. A run saved with a card held lets it go.
-3. `waited` there leaves the call for a Bailiff out of what goes off once more. It leaves out a card's own words (`fx`) as well, where all they do is pay coin or heal. `linePlaying` in `cardop.ts` knows the card's clauses and tells it.
+3. `waited` there leaves the call for a Bailiff out of what goes off once more. A card's own coin, health and Fix come from its own place in the line and from none that it has for a turn it waited (`LineCard.waited`, `effects.ts` `happen`).
 4. `client/quits.tsx`: between two fights Lost Property has nothing in his hands.
 5. The sentence in `parts.ts`, the head of `company.ts`, `players/acts.ts`, `pool.md`, `acts.md`, `pairs.md`.
 

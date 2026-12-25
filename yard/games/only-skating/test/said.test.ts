@@ -170,14 +170,21 @@ it("what is in her comes out on a landing that deals something, and on no other"
   }
 });
 
-it("what pays for the landing that wins a fight pays where the place wins it by that landing", () => {
+it("what pays for the landing that wins a fight pays where the place wins it by that landing, or later in that turn", () => {
+  const parts = ["hat_on_the_ground", "strongbox"] as const;
   // The Sergeant's men go home once he is down.
-  const s = edit(game, tricksFor(unhurt(spotFight("a1-sacks", { parts: ["hat_on_the_ground", "strongbox"] })), [[40, "spin"]]), (es) => {
+  const men = edit(game, tricksFor(unhurt(spotFight("a1-sacks", { parts })), [[40, "spin"]]), (es) => {
     for (const e of es.enc.enemies) e.hp = e.maxHp = (e.enemy as string) === "sergeant" ? 5 : 4000;
   });
-  const boss = foeOf(s, "sergeant"), said = Number(/ (\d+) coin in the hat\./.exec(landsOn(s, boss))![1]), to = endTurn(game, s, `land:${boss}`);
-  expect(said).toBe(lineTuning(game).parts.hatWin);
-  expect(to.state.run.gold - s.run.gold).toBe(said + lineTuning(game).parts.strongboxPays);
+  // Regression (2026-12-25): the tram felled them after the landing and nothing was paid, so a turn more was worth 60 coin.
+  const tram = tricksFor(edit(game, endTurn(game, unhurt(spotFight("a1-again", { parts })), "ride").state, (es) => {
+    for (const e of es.enc.enemies) e.hp = 20;
+  }), [[1, "spin"]]);
+  for (const s of [men, tram]) {
+    const boss = foeOf(s, "sergeant"), said = Number(/ (\d+) coin in the hat\./.exec(landsOn(s, boss))![1]), to = endTurn(game, s, `land:${boss}`);
+    expect(said).toBe(lineTuning(game).parts.hatWin);
+    expect(to.state.run.gold - s.run.gold).toBe(said + lineTuning(game).parts.strongboxPays);
+  }
 });
 
 it("he is said to get back up where a sign of his that falls first is up again before the landing is on him", () => {

@@ -17,12 +17,12 @@ import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
+import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
@@ -34,7 +34,6 @@ import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } fro
 import { playOnCopy } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
-import { handAsks } from "./hand.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -113,7 +112,7 @@ export function toThird(fx: readonly Clause[], tricks: number): { readonly has: 
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks. The same card again counts for its
  * `share` (`stale.ts`), and at none of it is no trick either.
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true, waited = false): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
   const { d, tier } = at;
@@ -135,7 +134,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}), ...(waited ? { waited } : {}) });
   laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
@@ -215,7 +214,7 @@ export const lineCardOp: {
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
 } = {
   apply: (es, s, ev, n, at) => {
-    if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
+    if (ev === "trick" || ev === WAITED) return join(es, s, at.card, n, shareNow(es, s, at.card), true, ev === WAITED);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);
@@ -401,9 +400,6 @@ export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[
  * is played, all its times together (`tried.ts`); null for a card that counts nothing.
  */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
-  const clauses = clausesOf(es, card);
-  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
-  if (clauses.some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
   // Regression (2026-12-24): what comes before a card's own clause as it is played is all in its number. Quick Feet draws two on the third trick
   // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
@@ -413,7 +409,7 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   const after = (d: Do, c: Clause): string => (holds(es, "best_trick_medal") ? medalSaid(perSaid(d, c.purse)) : perSaid(d, c.purse));
   const lies = closingNow(es, s, card);
   if (lies !== null) return { n: lies.n * brings.goes, after: after(lies.d, lies.c) };
-  const first = countsFirst(clauses);
+  const first = countsFirst(clausesOf(es, card));
   // A move of theirs that is hidden is not told by a card that counts what is coming.
   return first === null ? null : { n: first.d.per === "coming" && comesHidden(es) ? null : n, after: after(first.d, first.c) };
 }

@@ -22,7 +22,7 @@
 //
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
-import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef, WaveDef } from "../../../packages/core/src/index.ts";
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
@@ -491,7 +491,7 @@ export function leadTo(key: string, kind: LeadKind): LeadDef {
 
 /** Who steps in later in a fight: into a cleared room, or sooner at a foe's call (act2.ts `calls`), and the move each kind of them opens on where it is not its first. Never on a turn's number (L75). */
 /** `onIn`: what they do as they come in, on Regular and on Hard; they sit that turn out all the same (core `WaveDef.onIn`; the screen says it from the turn before). */
-export type Later = { readonly foes: NonEmpty<FoeKey>; readonly opensOn?: Readonly<Partial<Record<FoeKey, ActionId>>>; readonly onIn?: { readonly regular: readonly Op[]; readonly hard: readonly Op[] } };
+export type Later = { readonly foes: NonEmpty<FoeKey>; /** On Hard alone, after the others (core `CaseDef.hardWaves`). */ readonly onHard?: true; readonly opensOn?: Readonly<Partial<Record<FoeKey, ActionId>>>; readonly onIn?: { readonly regular: readonly Op[]; readonly hard: readonly Op[] } };
 /**
  * The moves each foe of a fight's room makes before its own order begins, left to right; "late", he watches the first turn. Two of a kind on one order
  * swing together, and their two hardest blows are one of twice the size, the turn after an easy one: a room that cost
@@ -537,7 +537,10 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // T5 r7: each act's foes at the act's level (content/level.ts).
   // The first move of a room's own order is a light one, whatever it is.
   const opensOn = new Set<string>([orders, hardOrders].flatMap((o) => Object.values(o)).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x.slice(0, 1)))));
-  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k], hardOrders[k], names[k])), leads, act: actDef };
+  const lot = (w: Later): WaveDef => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) });
+  const lots = (k: string, onHard: boolean): readonly WaveDef[] => (later[k] ?? []).filter((w) => (w.onHard === true) === onHard).map(lot);
+  const hardWaves = (k: string): Partial<CaseDef> => { const [first, ...rest] = lots(k, true); return first === undefined ? {} : { hardWaves: [first, ...rest] }; };
+  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: lots(k, false), ...hardWaves(k) }, orders[k], hardOrders[k], names[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------

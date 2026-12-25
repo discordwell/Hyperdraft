@@ -80,7 +80,7 @@ const OF_PART: Partial<Readonly<Record<PartKey, readonly [does: readonly Four[],
   pro_model: [["gives"], "a card and an energy for each Style, once a fight"],
   unbending_plate: [["saves"], "all her Block, every turn"],
   can_of_worms: [["saves"], "the symbols of the last 3 cards eaten, on every line"],
-  finders_keepers: [["gives", "returns"], "1 card a turn, and once more for each turn it waited, 5 at most"],
+  finders_keepers: [["gives", "returns"], "1 card a turn, and once more for each turn it waited, 5 at most, coin, health and a Fix once"],
   stamp_of_approval: [["gives", "returns"], `${N.stampCards} of her last trick as turn 1 ends, for good; ${N.stampFree} free`],
   bald_grip_tape: [["gives"], "2 cards for each Grip"],
 };
