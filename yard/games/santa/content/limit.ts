@@ -48,6 +48,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "present you opened here": (_, s) => s.opened,
   "present you have given tonight": (es) => nightOf(es.run)?.gave.length ?? 0,
   "letter in your hand": (es) => letters(es).length,
+  "reset so far": (_, s) => s.resets,
   "square you missed": (_, s) => (s.squares === undefined ? 0 : s.squares.of - s.squares.marked),
 };
 

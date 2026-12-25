@@ -1,22 +1,18 @@
 // Who stands in which house.
 
-import type { CaseDef, EnemyId, EnemySlot, LeadDef } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, leadId } from "../../../packages/core/src/index.ts";
+import type { CaseDef, LeadDef } from "../../../packages/core/src/index.ts";
+import { caseId, enemyId, leadId } from "../../../packages/core/src/index.ts";
 
-type Slot = Partial<EnemySlot> & { readonly enemy: EnemyId };
-const who = (id: string, more: Partial<EnemySlot> = {}): Slot => ({ ...more, enemy: enemyId(id) });
-const fight = (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly (string | Slot)[]): CaseDef => ({
+const fight = (id: string, name: string, tier: CaseDef["tier"], ...foes: readonly string[]): CaseDef => ({
   id: caseId(id), name, act: 1, tier, street: false,
   place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => ({ cast: null, ownStep: null, ...(typeof f === "string" ? { enemy: enemyId(f) } : f) })),
+  enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })),
   // The rest of a case is the first game's; a plain fight has none of it.
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
 
-/** A row of icicles that fall one after the other, from the second turn on. */
-const row = (n: number): readonly Slot[] => Array.from({ length: n }, (_, i) => who("icicle", { skip: 2 - i }));
-/** A goose: its second head is always one move on. */
-const goose = [who("goose"), who("goose", { opensOn: actionId("eat") })] as const;
+/** Three icicles on a piece of gutter: the small one falls on the first middle turn, the next on the dry one, the big one on the dry turn after. */
+const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
 
 /** Everybody is met alone, or with one other that makes what he asks sharper: the reason stands beside it. */
 export const FIGHTS: readonly CaseDef[] = [
@@ -26,18 +22,18 @@ export const FIGHTS: readonly CaseDef[] = [
 
   fight("puddle", "The Bathroom Floor", "normal", "leak"),
   fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
-  fight("pantry", "The Goose in the Pantry", "normal", ...goose),
+  fight("pantry", "The Goose in the Pantry", "normal", "merge", "merge2"),
   fight("door", "The Front Door", "normal", "spam"),
   // A drop that grows while something else has to be guarded against every other turn.
   fight("both", "The Night Kitchen", "normal", "flaky", "leak"),
   // It grows behind the tablecloth, where nobody can get at the tap.
-  fight("table", "The Laid Table", "normal", "banner", "leak"),
+  fight("table", "The Laid Table", "normal", "cookie", "leak"),
   // The banner is back with the reset, and the clock strikes just before.
-  fight("parlour", "The Parlour", "normal", "banner", "cron"),
+  fight("parlour", "The Parlour", "normal", "cookie", "cron"),
   // Whoever breaks an icicle off has it fall on what lies there.
-  fight("porch", "The Porch", "normal", ...row(3), "zombie"),
+  fight("porch", "The Porch", "normal", ...GUTTER, "zombie"),
   // He strikes his own neighbours: whatever still hangs there on the dry turn he breaks off over his own head.
-  fight("landing", "The Landing", "normal", "cron", ...row(3)),
+  fight("landing", "The Landing", "normal", "cron", ...GUTTER),
   // Letters on the dry turn, and a blow on every other.
   fight("mat", "The Doormat", "normal", "spam", "flaky"),
   // The clock ends the one on the floor, if it lies there when it strikes.
@@ -46,7 +42,7 @@ export const FIGHTS: readonly CaseDef[] = [
 
   fight("web", "The Desk by the Wall", "elite", "heisenbug"),
   // Nothing to spare for an icicle when only the first blow lands.
-  fight("eaves", "Under the Eaves", "elite", ...row(2), "heisenbug"),
+  fight("eaves", "Under the Eaves", "elite", "timeout", "timeout_big", "heisenbug"),
   fight("yard", "The Yard", "elite", "watchdog"),
   // Letters are something one can feed to a dog.
   fight("kennel", "The Dog and the Post", "elite", "spam", "watchdog"),

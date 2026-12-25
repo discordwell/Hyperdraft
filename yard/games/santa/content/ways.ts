@@ -18,10 +18,10 @@ type Way = {
   readonly takes?: (es: EncSim, foe: EnemyState, amount: number, source: EffectSource | null) => number;
   /** Whether your hand gets at this one, whoever's rule it is. */
   readonly reach?: (es: EncSim, foe: EnemyState) => boolean;
-  readonly move?: (es: EncSim, foe: EnemyState, own: string) => string;
+  readonly move?: (es: EncSim, foe: EnemyState, its: string) => string;
   /** It has just been beaten, and is off the board: `at` is the place it stood. `fell`: and so is everybody who fell with it. */
   readonly beaten?: (es: EncSim, foe: EnemyState, at: number) => void;
-  readonly fell?: (es: EncSim) => void;
+  readonly fell?: (es: EncSim, foe: EnemyState) => void;
   /** Everybody has had their turn, and the reset comes with the next one. */
   readonly reset?: (es: EncSim) => void;
   readonly traits?: (es: EncSim, foe: EnemyState) => readonly FoeTrait[];
@@ -41,20 +41,17 @@ function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
 }
 /** Its move for this of the three turns; one that opened on another place of its order stays that far on. */
 const byClock = (es: EncSim, e: EnemyState, turn: Turn): string => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly string[] }; return order[(TURNS.indexOf(turn) + (e.cursor.from ?? 0)) % order.length]!; };
-const goesByClock = (es: EncSim, e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.["limit"] as { readonly clock?: boolean } | undefined)?.clock === true;
 const letters = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === LETTER).map((h) => h.uid);
 
 /** As much health in one turn shuts the leak's tap. */
 const TAP = 14;
-/** Broken off, an icicle hits as hard as it would have hit you. */
-const ICE = 14;
 /** To have the cookie banner gone at once, in cookies; and how much smaller it is each time it is back. */
 const CONSENT = 12, SMALLER = 8;
 const COLD = 3;
 
 const DOORS: readonly Door[] = ["small", "middling", "large"];
-const DOOR_SAYS: Readonly<Record<Door, string>> = { small: "cards that use 0 or 1", middling: "cards that use 2 or 3", large: "cards that use 4 or more" };
-const doorFor = (cost: number): Door => (cost <= 1 ? "small" : cost <= 3 ? "middling" : "large");
+const DOOR_SAYS: Readonly<Record<Door, string>> = { small: "cards that use 1 or nothing", middling: "cards that use 2", large: "cards that use 3 or more" };
+const doorFor = (cost: number): Door => (cost <= 1 ? "small" : cost === 2 ? "middling" : "large");
 /** The door of each turn, this one's first and three more: each kind opens once between two resets. */
 function doors(es: EncSim): void {
   const list = [...(now(es).doors ?? [])].slice(1);
@@ -66,7 +63,7 @@ function doors(es: EncSim): void {
 }
 
 const squares = (es: EncSim) => now(es).squares ?? { of: 0, marked: 0, open: 0 };
-const isOpen = (es: EncSim): boolean => squares(es).open >= es.enc.turn;
+const isOpen = (es: EncSim): boolean => squares(es).open === es.enc.turn;
 
 const CORDS: Readonly<Record<Cord, { readonly says: string; readonly pull: (es: EncSim, foe: EnemyState) => void }>> = {
   nothing: { says: "Nothing hangs on it.", pull: () => undefined },
@@ -82,6 +79,25 @@ const strung = (n: number): readonly Cord[] => (n > 3 ? ["nothing", "next", "you
 
 const wants = (es: EncSim, dog: EnemyState): number => Math.max(0, Math.min(3, now(es).resets) - (keptOf(es, dog.uid).fed ?? 0));
 
+/** The head of the goose that lost more this turn draws back; both alike, or neither, and both do what they show. */
+function headHit(es: EncSim): void {
+  const [a, b] = heads(es);
+  if (a === undefined || b === undefined) return;
+  const more = (keptOf(es, a.uid).lost ?? 0) - (keptOf(es, b.uid).lost ?? 0);
+  holdBack(es, a.uid, more > 0);
+  holdBack(es, b.uid, more < 0);
+}
+const heads = (es: EncSim): readonly EnemyState[] => [...here(es, "merge"), ...here(es, "merge2")];
+/** One head by itself has nobody to argue with: it does what it shows. */
+const headsAgree = (es: EncSim): void => { for (const e of heads(es)) holdBack(es, e.uid, false); };
+
+const own = (es: EncSim, foe: EnemyState): { readonly clock?: boolean; readonly hits?: number; readonly hangs?: number } => (enemyDef(es.game.content, foe.enemy).mech?.["limit"] ?? {}) as never;
+const ICICLE: Way = {
+  follows: true,
+  fell: (es, foe) => { const under = es.enc.enemies.find((e) => own(es, e).hangs === undefined); if (under !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: under.uid }, own(es, foe).hits!, false); },
+  traits: (es, foe) => { const n = Math.max(1, own(es, foe).hangs! - foe.cursor.taken + 2); return [{ id: "time", name: "Its time", says: n === 1 ? "It falls as this turn ends." : `It falls in ${n} turns, this one counted.`, n }]; },
+};
+
 const WAYS: Readonly<Record<string, Way>> = {
   leak: {
     hit: (es, foe, { lost = 0 }) => { const grit = (foe.statuses as Record<string, number>)["grit"] ?? 0; if (lost >= TAP && grit > 0) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", -grit); },
@@ -94,40 +110,26 @@ const WAYS: Readonly<Record<string, Way>> = {
     },
   },
   body: { traits: (es) => [{ id: "up", name: "Gets up at the reset", says: "End it while it lies there, or it gets up again.", n: now(es).left }] },
-  banner: {
+  cookie: {
     follows: true,
     beaten: (es, foe) => leaves(es, foe),
     reset: (es) => {
       const hp = now(es).banner ?? 0;
       if (hp <= 0 || es.enc.enemies.length === 0) return;
       set(es, { banner: 0 });
-      addEnemy(es, enemyId("banner"), { origin: arrivalOrigin(es, enemyId("banner")), cast: null, ownStep: null, from: null, at: 0, hp });
+      addEnemy(es, enemyId("cookie"), { origin: arrivalOrigin(es, enemyId("cookie")), cast: null, ownStep: null, from: null, at: 0, hp });
     },
     click: {
       accept: {
-        menu: (es) => (es.run.gold >= CONSENT ? here(es, "banner").map((e) => `accept:${e.uid}`) : []),
-        problem: (es) => (here(es, "banner").length === 0 ? "There is nothing to accept." : es.run.gold < CONSENT ? `That costs ${CONSENT} cookies.` : null),
+        menu: (es) => (es.run.gold >= CONSENT ? here(es, "cookie").map((e) => `accept:${e.uid}`) : []),
+        problem: (es) => (here(es, "cookie").length === 0 ? "There is nothing to accept." : es.run.gold < CONSENT ? `That costs ${CONSENT} cookies.` : null),
         name: () => `Accept: ${CONSENT} cookies and the banner is gone until the reset`,
-        apply: (es) => { const [foe] = here(es, "banner"); gainGold(es, -CONSENT); leaves(es, foe!); defeatEnemies(es, [foe!.uid], "fled"); },
+        apply: (es) => { const [foe] = here(es, "cookie"); gainGold(es, -CONSENT); leaves(es, foe!); defeatEnemies(es, [foe!.uid], "fled"); },
       },
     },
   },
-  goose: {
-    hit: (es) => {
-      const [a, b] = here(es, "goose");
-      if (a === undefined || b === undefined) return;
-      const more = (keptOf(es, a.uid).lost ?? 0) - (keptOf(es, b.uid).lost ?? 0);
-      holdBack(es, a.uid, more > 0);
-      holdBack(es, b.uid, more < 0);
-    },
-    // One head by itself has nobody to argue with: it does what it shows.
-    beaten: (es) => { for (const e of here(es, "goose")) holdBack(es, e.uid, false); },
-  },
-  icicle: {
-    follows: true,
-    fell: (es) => { const under = es.enc.enemies.find((e) => e.enemy !== "icicle"); if (under !== undefined) dealHit(es, BY, null, { unit: "enemy", uid: under.uid }, ICE, false); },
-    traits: (_, foe) => { const n = Math.max(1, 4 - foe.cursor.taken + 1); return [{ id: "time", name: "Its time", says: n === 1 ? "It falls as this turn ends." : `It falls in ${n} turns, this one counted.`, n }]; },
-  },
+  merge: { hit: headHit, beaten: headsAgree }, merge2: { hit: headHit, beaten: headsAgree },
+  timeout_small: ICICLE, timeout: ICICLE, timeout_big: ICICLE,
   spam: { traits: (es) => [{ id: "post", name: "Post", says: "A letter stays in your hand, takes the place of a card you would draw, and uses 1 of your limit to throw away. At a reset they go by themselves.", n: letters(es).length }] },
   heisenbug: { takes: (es, foe, amount) => ((keptOf(es, foe.uid).blows ?? 0) > 0 ? 0 : amount), reach: (es, foe) => (keptOf(es, foe.uid).blows ?? 0) === 0 },
   watchdog: {
@@ -156,9 +158,9 @@ const WAYS: Readonly<Record<string, Way>> = {
   },
   captcha: {
     turn: (es, fresh) => { const s = squares(es); if (fresh) set(es, { squares: { of: Math.min(7, 3 + now(es).resets), marked: 0, open: s.open } }); },
-    hit: (es) => { const s = squares(es); if (s.marked < s.of) set(es, { squares: { ...s, marked: s.marked + 1, open: s.marked + 1 === s.of ? es.enc.turn + 1 : s.open } }); },
+    hit: (es) => { const s = squares(es); if (s.marked < s.of) set(es, { squares: { ...s, marked: s.marked + 1, open: s.marked + 1 === s.of ? es.enc.turn + now(es).left : s.open } }); },
     takes: (es, _, amount) => (isOpen(es) ? amount * 2 : amount),
-    traits: (es) => { const { of, marked } = squares(es), open: FoeTrait = { id: "open", name: "The window is open", says: "Hits on it do double, until your next turn is over." }; return [...(isOpen(es) ? [open] : []), ...(marked < of ? [{ id: "squares", name: "Mark all squares with chimneys", says: `Each hit on it marks one, however small. ${of - marked} of ${of} are left. Mark them all before the reset and the window opens: hits on it do double until the turn after is over.`, n: of - marked }] : [])]; },
+    traits: (es) => { const { of, marked } = squares(es), open: FoeTrait = { id: "open", name: "The window is open", says: "Hits on it do double, for this turn." }; return [...(isOpen(es) ? [open] : []), ...(marked === of && !isOpen(es) ? [{ id: "marked", name: "All marked", says: "The window opens with the reset." }] : []), ...(marked < of ? [{ id: "squares", name: "Mark all squares with chimneys", says: `Each hit on it marks one, however small. ${of - marked} of ${of} are left. Mark them all before the reset and the window stands open for your whole next full turn: hits on it do double. It hits once for each one you miss.`, n: of - marked }] : [])]; },
   },
   legacy: {
     turn: (es, fresh) => {
@@ -169,7 +171,7 @@ const WAYS: Readonly<Record<string, Way>> = {
     },
     hit: (es, foe, { blows }) => { if (blows === 1) CORDS[now(es).cords?.[foe.uid] ?? "nothing"].pull(es, foe); },
     // It is one thing with many drawers: the first that still stands does what it does.
-    move: (es, foe, own) => (here(es, "legacy")[0]?.uid === foe.uid ? own : "shut"),
+    move: (es, foe, its) => (here(es, "legacy")[0]?.uid === foe.uid ? its : "shut"),
     traits: (es, foe) => { const cord = now(es).cords?.[foe.uid]; return cord === undefined ? [] : [{ id: `cord_${cord}`, name: "Its cord", says: (keptOf(es, foe.uid).blows ?? 0) > 0 ? "Pulled for this turn." : CORDS[cord].says }]; },
   },
 };
@@ -186,14 +188,14 @@ export const foes: FoeRules<Fight> = {
     const e = enemyByUid(es, uid);
     if (e === null) return picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
-    const own = goesByClock(es, e) ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
-    return (WAYS[e.enemy]?.move?.(es, e, own) ?? own) as typeof picked;
+    const its = own(es, e).clock === true ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
+    return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
   takes: (es, _, uid, amount, source) => { const w = wayOf(es, uid); return w?.[0].takes?.(es, w[1], amount, source) ?? amount; },
-  reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "banner" || (here(es, "banner").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
+  reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "cookie" || (here(es, "cookie").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
-    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "banner" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
+    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
   },
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
@@ -211,7 +213,7 @@ export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, 
   keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1 });
   WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe));
 };
-export const fell = (es: EncSim, foe: EnemyState): void => WAYS[foe.enemy]?.fell?.(es);
+export const fell = (es: EncSim, foe: EnemyState): void => WAYS[foe.enemy]?.fell?.(es, foe);
 export const turnStarts = (es: EncSim, fresh: boolean): void => {
   // Letters go by themselves with the reset, whoever's they were.
   if (fresh) dropLetters(es);
@@ -234,7 +236,9 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "owes": return set(es, { owed: s.owed + n });
       case "letters": for (let i = 0; i < n; i++) lendToHand(es, LETTER); return;
       case "around": for (const e of others) dealHit(es, BY, null, { unit: "enemy", uid: e.uid }, n, false); return;
-      case "stokes": for (const e of others) { healEnemy(es, e.uid, n); changeStacks(es, { unit: "enemy", uid: e.uid }, "grit", 1); } return;
+      case "warmsFirst": case "warmsLast": case "warms":
+        for (const e of ev === "warms" ? others : ev === "warmsFirst" ? others.slice(0, 1) : others.slice(-1)) { healEnemy(es, e.uid, n); changeStacks(es, { unit: "enemy", uid: e.uid }, "grit", 2); }
+        return;
       case "gone": return void defeatEnemies(es, [by!], "fled");
       case "rises": {
         const at = es.enc.enemies.findIndex((e) => e.uid === by);
@@ -249,7 +253,9 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "owes": return `your next reset gives ${n} less`;
       case "letters": return n === 1 ? "pushes a letter into your hand" : `pushes ${n} letters into your hand`;
       case "around": return `everybody beside it takes ${n} too`;
-      case "stokes": return `everybody else gets ${n} health and 1 Grit`;
+      case "warmsFirst": return `the first of the others gets ${n} health and 2 Grit`;
+      case "warmsLast": return `the last of the others gets ${n} health and 2 Grit`;
+      case "warms": return `everybody else gets ${n} health and 2 Grit`;
       case "gone": return "is gone";
       case "rises": return `gets up with ${n} health`;
       default: return "";
