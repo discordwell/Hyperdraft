@@ -6,9 +6,9 @@
 // key as a match begins, and after that the end of a turn has them in it.
 //
 // WHAT THE PAGE HIDES, and `might` deals again: the order of her draw pile and every reshuffle to come; his hand (not who came
-// home, who is seen to lie in it), his piles, the swing he may have sealed, the side of hers he may have named; where a small foe
-// comes that is not told yet (its turn and its kind the map tells); when a Minelayer has its next mine. And what they do after
-// the moves they show: where a small foe goes, and all of his later orders.
+// home, who is seen to lie in it), his piles, the swing he may have sealed; when and where a small foe comes that is not told yet
+// (the map tells only its kind); when a Minelayer has its next mine. And what they do after the moves they show: where a small
+// foe goes, and all of his later orders.
 // A dealt position has the deal's number on it (`guess`), and from there on its turns end by that number: the same in any two lines.
 
 import type { Doorway, Opened } from "../doors.ts";
@@ -28,7 +28,7 @@ type Torp = { readonly id: number; readonly kind: string; readonly mine: number;
 /** What each of the two great ships has for itself. */
 type Side = Place & {
   readonly lights: number; readonly lightsMax: number; readonly crew: number; orders: number; helm: Helm | null;
-  hand: Card[]; deck: string[]; pile: string[]; readonly ships: Ship[]; call: { readonly by: number; readonly right?: boolean } | null;
+  hand: Card[]; deck: string[]; pile: string[]; readonly ships: Ship[];
 };
 export type Fight = Side & {
   seed: number; readonly turn: number; readonly over: "won" | "lost" | "away" | null; waits?: number;
@@ -54,6 +54,8 @@ type Rules = {
 type Core = {
   clone(s: Fight): Fight;
   shuffle(s: Fight, ids: string[]): string[];
+  /** told: so many turns before it comes the page shows who comes and where. */
+  readonly RULES: { readonly told: number };
   end(s: Fight): Fight;
   grid(s: Fight): Grid;
   course(s: Fight): unknown;
@@ -176,10 +178,13 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
 
   const { W, H, D, CARDS } = C;
 
-  /** Every place where a foe of this kind comes up in some fight of the game, on either side of her. */
-  const places = new Map<string, (readonly [number, number, number])[]>();
+  /** Every place where a foe of this kind comes up in some fight of the game, on either side of her, and every turn. */
+  const places = new Map<string, (readonly [number, number, number])[]>(), turns = new Map<string, number[]>();
   for (const foes of Object.values(rules.FOES_OF)) {
-    for (const [t, kind, ahead, off, face = 2] of foes) if (t > 0) places.set(kind, [...(places.get(kind) ?? []), [ahead, off, face], [ahead, 1 - off - C.FOES[kind]!.wide, face % 2 ? 4 - face : face]]);
+    for (const [t, kind, ahead, off, face = 2] of foes) if (t > 0) {
+      places.set(kind, [...(places.get(kind) ?? []), [ahead, off, face], [ahead, 1 - off - C.FOES[kind]!.wide, face % 2 ? 4 - face : face]]);
+      turns.set(kind, [...(turns.get(kind) ?? []), t]);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -207,8 +212,12 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
 
   function comeAnew(s: Fight, die: Dice): void {
     if (!s.late.some((q) => q.from)) return;
-    const untold = s.late.filter((q) => q.from).sort((a, b) => a.t - b.t || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
-    s.late = [...s.late.filter((q) => !q.from), ...untold.map(({ t, kind }) => ({ t, kind, from: die.one(places.get(kind)!) }))];
+    // Whoever came sooner would have been told by now.
+    const soonest = s.turn + C.RULES.told, untold = s.late.filter((q) => q.from).map((q) => q.kind).sort();
+    s.late = [...s.late.filter((q) => !q.from), ...untold.map((kind) => {
+      const then = turns.get(kind)!.filter((t) => t >= soonest);
+      return { t: then.length > 0 ? die.one(then) : soonest, kind, from: die.one(places.get(kind)!) };
+    })];
   }
 
   /** So often he gives the order to swing, of the turns in which he may: once in so many. The captains of 296 fights did in one of five. */
@@ -224,7 +233,6 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     h.hand = [...cards.splice(0, held).map((id, i) => ({ uid: `${s.turn}.${i}`, id })), ...seen];
     h.pile = cards.splice(0, spent).sort();
     h.deck = cards;
-    if (h.call !== null && h.call.right === undefined) h.call = { ...h.call, by: die.of(2) ? 1 : -1 };
     if (s.waits) return;
     if (h.helm !== null && h.helm.in >= 2) {
       h.helm = null;
@@ -419,13 +427,13 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   /** What nobody at the page knows, taken out: what is left is the same for two positions that look alike. */
   function shown(s: Fight): unknown {
     const { seed: _, him, late, foes, deck, pile, ...rest } = s;
-    const kept = him === null ? null : (({ hand, deck: d, pile: p, helm, orders: left, call, ...h }) => ({
-      ...h, helm: helm !== null && helm.in >= 2 ? null : helm, orders: helm !== null && helm.in >= 2 ? left + 1 : left, called: call !== null,
+    const kept = him === null ? null : (({ hand, deck: d, pile: p, helm, orders: left, ...h }) => ({
+      ...h, helm: helm !== null && helm.in >= 2 ? null : helm, orders: helm !== null && helm.in >= 2 ? left + 1 : left,
       home: hand.filter((c) => c.home || c.part || c.uid.includes(".h")), held: hand.length, spent: p.length, cards: [...d, ...p, ...hand.map((c) => c.id)].sort(),
     }))(him);
     return {
       ...rest, him: kept, deck: [...deck].sort(), pile: [...pile].sort(),
-      late: late.map((q) => (q.from ? { t: q.t, kind: q.kind } : q)).sort((a, b) => a.t - b.t || (a.kind < b.kind ? -1 : 1)),
+      late: late.filter((q) => !q.from), untold: late.filter((q) => q.from).map((q) => q.kind).sort(),
       foes: foes.map((f) => (C.FOES[f.kind]!.lays && !f.aims ? { ...f, count: 0, to: f.to && { ...f.to, count: 0 } } : f)),
     };
   }

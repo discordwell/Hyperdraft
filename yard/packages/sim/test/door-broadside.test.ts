@@ -59,7 +59,7 @@ function twin(s: Fight): Fight {
   t.seed = (s.seed + 12345) >>> 0;
   t.deck.reverse();
   t.pile.reverse();
-  t.late = t.late.map((q) => (q.from ? { ...q, from: [-q.from[0], -q.from[1], q.from[2]] as const } : q));
+  t.late = t.late.map((q) => (q.from ? { ...q, t: q.t + 1, from: [-q.from[0], -q.from[1], q.from[2]] as const } : q));
   if (t.him === null) return t;
   const h = t.him, held = h.hand.filter((c) => !known(c));
   const cards = [...h.deck, ...h.pile, ...held.map((c) => c.id)].reverse();
