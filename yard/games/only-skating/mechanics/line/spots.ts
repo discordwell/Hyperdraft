@@ -157,7 +157,9 @@ export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
 
 /** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
 export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
-  const trick = would(es, s, foe === null ? { t: "thing", landing: l } : { t: "land", foe, landing: l });
+  // A Bailiff who goes with his debt is nobody left to fight: the row is asked of the landing as the one that wins.
+  const landing = !l.endsFight && openAt(es, s) !== null && leavesNobody(es, s, l) ? { ...l, endsFight: true } : l;
+  const trick = would(es, s, foe === null ? { t: "thing", landing } : { t: "land", foe, landing });
   if (trick === null) return l;
   if (trick.ends === true) return { ...l, trick, endsFight: true, heldLands: 0 };
   return clears && openAt(es, s)!.row.alone === true ? { ...l, trick, endsFight: true, heldLands: 0 } : { ...l, trick };

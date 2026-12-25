@@ -48,10 +48,5 @@ player stumbles over it. One line each, the most-met first.
 - Lord Alabaster's slip on the map gives only his rule in Act 3; that he takes the best places to skate and keeps them in his dome is one
   touch further, in the wiki.
 - On its fall page the Giant still stands with its eyes lit while the line says it is down.
-- NEXT shows a ringed board for a man who ropes nothing off; in the hand the same sign says that a card doesn't count here. A rope of its own would do.
-- From Lord Alabaster's fall to DROP IN (parts, a card, one out of the deck, the Rest) no page says that he is beaten and that one more waits.
-- The tutorial shows Grip at 0 and what that costs, and not that hand tricks give it; a run says so only once she rides without any.
 - The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
-- A dare's prize of a rare card (a card, a gift, +1) reads as two prizes.
-- Locals Only's sentence took three readings: "the first" is the first of the kinds the place favours.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.

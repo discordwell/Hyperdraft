@@ -143,7 +143,7 @@ const both = (...said: readonly string[]): string => said.filter((s) => s !== ""
 /** A sentence with more told in it, not after it: an end is told in two. */
 const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
 /** One told in the end's own sentence after another: "Suet falls, and the line goes back on top of your draw pile." */
-const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever) /, (w) => w.toLowerCase())}`));
+const andThen = (said: string, more: string | undefined): string => (more === undefined ? said : said === "" ? more : andSo(said, `and ${more.replace(/^(The|It|Whoever|What) /, (w) => w.toLowerCase())}`));
 /** What an end costs her where whoever is next steps in beside the one it leaves (`End.beside`), in one sentence with that: "One is left: the next steps in and hits you for 15, and in all you take 4." */
 function withBeside(beside: string | undefined, after: string): string {
   if (beside === undefined) return after;
@@ -152,7 +152,7 @@ function withBeside(beside: string | undefined, after: string): string {
 }
 /** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
-  const does = [e.door?.says, e.fixes?.says, e.pile].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
+  const does = [e.besides, e.door?.says, e.fixes?.says, e.pile].reduce(andThen, e.brings ? "What's in her comes out." : doesLine(e, name, his));
   const steps = e.beside ?? stepsIn(e, hp);
   const after = withBeside(steps, afterLine(e, hp, e.goesOn !== true && !e.wins && steps === undefined)), last = hp !== null && e.after !== null && e.after.takes >= hp;
   return both(does, last ? after : andSo(after, comesLine(e)));
