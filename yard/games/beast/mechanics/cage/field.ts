@@ -78,7 +78,9 @@ export function fieldAfterCard(es: EncSim): readonly CardUid[] {
   const on = es.enc.outcome === null ? fieldOn(es) : null, place = es.enc.turnState.played + 1;
   if (on === null || place % on.every !== 0) return [];
   const taken: CardUid[] = [];
-  for (let pick = fieldPick(es, place); pick !== null && taken.length < on.takes; pick = fieldPick(es, place)) {
+  while (taken.length < on.takes) {
+    const pick = fieldPick(es, place);
+    if (pick === null) break;
     const name = cardSaid(es, pick);
     toDiscard(es, pick);
     taken.push(pick);

@@ -622,7 +622,8 @@ describe("the text game's lines for the view", () => {
       const list = text.slice(text.indexOf("Enemies:"));
       const listed = [...list.matchAll(/^ {2}([^:\n]+): /gm)].map((m) => m[1]!);
       const caged = [...text.matchAll(/^ {2}(\S.*?) \(class (?:Safe|Euclid|Keter)\): Fright /gm)].map((m) => m[1]!);
-      expect([id, caged.length]).toEqual([id, o.screen.enemies.length]);
+      // The gap in SCP-3125's room is nobody's nerve.
+      expect([id, caged.length]).toEqual([id, o.screen.enemies.filter((e) => thingDataOf(pack, e.enemy)?.aside !== true).length]);
       expect([id, caged.filter((x) => !listed.includes(x))]).toEqual([id, []]);
       const seen = new Map<string, number>();
       for (const e of o.screen.enemies) {

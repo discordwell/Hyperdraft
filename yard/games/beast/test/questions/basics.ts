@@ -415,7 +415,7 @@ export const PROOFS: Proofs = {
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Giant Limb"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);

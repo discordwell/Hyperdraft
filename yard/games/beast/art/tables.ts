@@ -508,7 +508,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_scp_3125: actThing({
     name: "SCP-3125", act: 3, height: 1.4, noun: "hand", wide: true,
     kind: "the part of SCP-3125 that fits into the world, an idea so large that anyone who sees it forgets it",
-    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have the long hooked nails of a spider and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
+    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have long hooked nails and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
     idle: "walking on nothing, one finger at a time, the pupil flicking sideways",
     caged: "only the five reaching fingers and the eye shut in the cage, the rest of it far beyond the bars",
     contact: `all five fingers curling toward screen-left at once and closing over the eye like a fist. ${LEFT}`,

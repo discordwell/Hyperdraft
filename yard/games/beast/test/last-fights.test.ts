@@ -66,7 +66,10 @@ describe("the run's last fights", () => {
     expect(legalActions(game, s).map((l) => l.key).sort()).toEqual(["mech:cage:enter", "mech:cage:leave"]);
     const over = act(s, "mech:cage:leave").state;
     expect([over.screen, over.run.onward, over.run.flags.includes(WHOLE.won as never)]).toEqual([{ screen: "over", result: "won" }, undefined, false]);
-    expect(board(act(s, "mech:cage:enter").state)).toEqual([PART]);
+    const hurt = structuredClone(s);
+    hurt.run.hp = 20;
+    const { state } = act(hurt, "mech:cage:enter");
+    expect([board(state), state.run.hp]).toEqual([[PART], s.run.maxHp]);
   });
 
   // "two separate fights so your deck & properties are reset after each one"
@@ -82,11 +85,13 @@ describe("the run's last fights", () => {
     };
     let s = begin(FIRST, ["unboxing"], ["clipboard"]);
     fresh(s);
-    // One card used up, Hype and bars standing, and half his health gone.
+    // One card used up, Hype and bars standing, and most of his health gone.
     const spoil = structuredClone(s), es = sim(spoil), used = es.enc.piles.hand.shift()!;
     es.enc.piles.exhausted.push(used.uid);
     cage(spoil).hype = 5;
-    const r = act(Object.assign(caged(spoil, [PART])), "endTurn:press");
+    const shuts = caged(spoil, [PART]);
+    shuts.run.hp = 20;
+    const r = act(shuts, "endTurn:press");
     s = r.state;
     expect(board(s)).toEqual([WHOLE.portal]);
     expect(r.events.find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", onward: AGAIN });
