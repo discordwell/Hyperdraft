@@ -188,7 +188,7 @@ export function takeLine(slots: readonly OfferSlot[]): string {
 function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean; /** On a button, which is what the keys reach. */ readonly onButton?: true }) {
   const p = props.pay;
   const focus = props.onButton === true ? { focusable: false } : {};
-  const size = props.phone ? 17 : 20;
+  const size = props.phone || props.onButton === true ? 17 : 20;
   const nothing = p.says !== undefined && p.gold === 0 && !p.card && !p.relic && p.owes === undefined && p.gives === undefined;
   return (
     <span className="pay-gets">

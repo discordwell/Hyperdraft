@@ -186,9 +186,9 @@ ${WORDS_CSS}
 @container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* Where they don't pay alike they stand one over the other, each its name and what it pays. */
 .lead-go[data-split="pays"] { flex-direction: column; }
-.lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 10px; font-size: ${asText(17)}; }
+.lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 8px; font-size: ${asText(17)}; }
 .lead-go[data-split="pays"] .lead-route { white-space: nowrap; }
-.lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; }
+.lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; gap: 4px; }
 .lead-go[data-split="pays"] .fact { color: inherit; --cut: var(--ink); }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
