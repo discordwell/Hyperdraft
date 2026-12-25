@@ -115,6 +115,15 @@ With 70 health a Rest is 31 on Hard where it was 21.
 
 Five Chairs, the quick player: ten strong boards 6.4 health before and 8.8 after, nine middling ones 18.6 and 15.2, and nobody fell. Of the middling ones six paid 4 to 11 more, and one went from 88 to 21. Free for seven of the ten strong ones before and for four after. With nobody touched the room's worst hands swing 39, 62, 70, 69 and 67 on turns 2 to 6, where it was 33, 54, 60, 76 and 77. At 16 and 8 for the razor the strong ones paid 12.3 and the middling ones 30.6, and one of nine fell, in the act's first room. The careful player on eight strong boards paid 0.5 before and 1.5 even then. So the razor is for whoever has no Block, and it is not what makes this room ask a strong deck something.
 
+**Built** on 2026-12-25 as it stands above, the two holes first. The proof that a Rest with Head Start is Regular's stands in `rest-heals.test.ts`, beside the board it is read off. Counted on the build, the quick player on the same boards of Five Chairs:
+
+| | Boards | Before | With the bishop and the razor | With the whole rule | Free (5 or less) |
+| --- | --- | --- | --- | --- | --- |
+| Strong | 10 | 6.4 | 10.0 | 12.2 | 7, now 4 |
+| Middling | 9 | 18.6 | 17.7 | 19.3 | 3, now 1 |
+
+Nobody fell. The last step is the 3 a closed case gave back. Three strong boards stood in the room for eight to twelve turns and left it 4 healthier than they came. They stand there as long today, and pay 9 to 13. Whole runs are still to be played.
+
 **The next number.** See the end of the page.
 
 ## 2. Two men your Block only half stops
