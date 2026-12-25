@@ -162,7 +162,7 @@ describe("his body", () => {
     expect(Math.abs(gaze() - picture)).toBeGreaterThan(0.2);
     expect(furthest).toBeLessThan(0.3);
     expect(hero.planted).toBe(true);
-    expect(inFight("hero").planted).toBe(true);
+    expect(inFight("hero")).toHaveProperty("planted", true);
     const feet = Array.from({ length: 90 }, (_, k) => { hero.animate(10 + k / 30, 0, 0); return one!.body.at("shoe1").y; });
     expect(Math.max(...feet) - Math.min(...feet)).toBeLessThan(0.003);
   });

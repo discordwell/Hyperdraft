@@ -174,7 +174,7 @@ function sinks(skin: THREE.SkinnedMesh, much: THREE.IUniform<number>, long: numb
       before.call(material, shader, renderer);
       shader.uniforms["furGrown"] = much;
       shader.vertexShader = `attribute vec4 _fur; attribute vec3 furOut; uniform float furGrown; varying float vFur;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n\tvFur = _fur.w * _fur.w * ${long.toFixed(4)} * furGrown;\n\ttransformed -= furOut * (vFur * ${SINKS.toFixed(2)});`)}`;
-      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .55 + .12) * vec3(.42, .36, .34), smoothstep(.01, .06, vFur));")}`;
+      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .5 + .3) * vec3(.62, .52, .46), smoothstep(.01, .06, vFur));")}`;
     };
     material.customProgramCacheKey = () => `${key} under fur ${long}`;
   }

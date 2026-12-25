@@ -131,6 +131,8 @@ export interface Cinema {
   rim:number;
   key:number;
   accent:number;
+  /** What darkens the edges of the stage's picture, as a CSS background, in place of the shell's own, whose foot goes over the shoes of everybody who stands there. */
+  dusk?:string;
   lightWorld?:boolean;
   /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
   over?:boolean;

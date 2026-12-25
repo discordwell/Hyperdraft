@@ -4,11 +4,12 @@
 
 import * as THREE from "three";
 import type { Roots } from "./fur-roots.ts";
+import { HIS_LAMP } from "./lamp.ts";
 
 /** The skin is pulled in by this share of the fur that grows on it, so that he is as large with it as he was painted. */
 export const SINKS = 0.4;
 /** How wide a strand of the longest fur is at its root, how far the tufts are apart (both in the file's lengths, metres), and of how many pieces a strand is made. */
-export const STRAND = { wide: 0.0045, tuft: 0.042, pieces: 4 } as const;
+export const STRAND = { wide: 0.0052, tuft: 0.058, pieces: 4 } as const;
 
 type Holds<T> = THREE.IUniform<T>;
 export type FurUniforms = {
@@ -94,7 +95,7 @@ mat4 held(highp sampler2D from) {
 	return by * bound;
 }
 /** The lamp behind him lights his cloth in its own colour. On fur of that colour's opposite it would be green, so there it is nearly white. */
-vec3 pales(vec3 color, float behind) { return mix(color, vec3(dot(color, vec3(.25, .5, .25))), .7 * smoothstep(-.2, .4, behind)); }
+vec3 pales(vec3 color, float behind) { return mix(color, vec3(dot(color, vec3(.25, .5, .25))) * ${HIS_LAMP.warm}, ${HIS_LAMP.behind} * smoothstep(-.2, .4, behind)); }
 /** What one lamp gives a place on a strand. N: the way the tuft faces there, T: the strand's own way, V: to the eye, t: how far out on it. */
 vec3 lamp(vec3 L, vec3 color, vec3 N, vec3 T, vec3 V, float t, float open, float edge, float wild, float shaggy) {
 	color = pales(color, -dot(L, V));
@@ -109,12 +110,15 @@ vec3 lamp(vec3 L, vec3 color, vec3 N, vec3 T, vec3 V, float t, float open, float
 void main() {
 	float t = corner.y, share = way.w * way.w, L = share * longest * grown * mix(.72, 1.08, seed.x) * (1. + .12 * seed.w);
 	vec3 N = normalize(facing.xyz), D = normalize(way.xyz), side = normalize(cross(N, D));
+	// What the workshop pressed flat lies under a cuff or a hem: it stays there. What is free of them is shaggier than it was modelled.
+	float free_ = smoothstep(.2, .5, dot(N, D));
+	L *= mix(1., 1.25, free_ * smoothstep(.05, .09, share * longest));
 	float lean = seed.z * 2. - 1., own = seed.y * 2. - 1.;
 	// Short fur is a velvet: no dark between its strands, and no tufts that show.
 	float shaggy = smoothstep(.01, .075, share * longest);
 	// A tuft has a lean of its own, and each strand a little one.
-	vec3 leaves = normalize(D + N * .55), ends = normalize(D - N * .3 + side * (lean * .28 + own * .14 + seed.w * own * .5) + N * lean * .12);
-	vec3 gathers = pull * mix(.35, .74, shaggy) * grown;
+	vec3 leaves = normalize(D + N * mix(.1, .55, free_)), ends = normalize(D - N * .3 + side * (lean * .28 + own * .14 + seed.w * own * .5) + N * lean * .12);
+	vec3 gathers = pull * mix(.35, .86, shaggy) * mix(.3, 1., free_) * grown;
 	vec3 out_ = L * (leaves * t + (ends - leaves) * t * t * .5) + gathers * t * t * (3. - 2. * t);
 	vec3 goes = L * (leaves + (ends - leaves) * t) + gathers * 6. * t * (1. - t);
 	vec3 stands = root - N * (${SINKS} * share * longest * grown);
@@ -143,9 +147,12 @@ void main() {
 	vec3 lies = normalize((viewMatrix * vec4(normalize(Nw + round_ * mix(.2, .75, shaggy) * (1. - .3 * t) + across * corner.x * .25), 0.)).xyz), runs = normalize((viewMatrix * vec4(T, 0.)).xyz), eye = normalize((viewMatrix * vec4(V, 0.)).xyz);
 	// Looked at from its tips it is a bright pile and no hole.
 	float down = pow2(dot(runs, eye));
-	vec3 paint = textureLod(map, laid, 2.).rgb, deep = mix(paint, paint * (paint * .55 + .12) * vec3(1., .86, .8), shaggy * (1. - .45 * down)), tip = paint * vec3(1.55, 1.52, 1.38) + vec3(.06, .04, .013) * shaggy;
-	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + .12 * shaggy + mix(.12, .28, shaggy) * (fract(seed.z * 7.3 + seed.y * .6) - .5));
-	float open = mix(mix(1., .42 + .26 * down, shaggy), 1., pow(t, .7)), edge = pow2(1. - clamp(dot(lies, eye), 0., 1.));
+	// His caramel is light at its tips; his beard stays chestnut to its ends.
+	vec3 paint = textureLod(map, laid, 2.).rgb;
+	float gold = smoothstep(.2, .5, paint.r);
+	vec3 deep = mix(paint, paint * (paint * .5 + .32) * vec3(1., .88, .8), shaggy * (1. - .45 * down)), tip = paint * mix(vec3(1.18), mix(vec3(1.3, 1.25, 1.2), vec3(1.55, 1.58, 1.5), gold), shaggy) + vec3(.07, .055, .025) * shaggy * gold;
+	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + .12 * shaggy + mix(.12, .28, shaggy) * (fract(seed.z * 7.3 + seed.y * .25) - .5));
+	float open = mix(mix(1., .56 + .22 * down, shaggy), 1., pow(t, .7)), edge = pow2(1. - clamp(dot(lies, eye), 0., 1.));
 	vLit = getAmbientLightIrradiance(ambientLightColor) * vBase * open * RECIPROCAL_PI;
 	#if NUM_HEMI_LIGHTS > 0
 	for (int i = 0; i < NUM_HEMI_LIGHTS; i++) vLit += mix(hemisphereLights[i].groundColor, hemisphereLights[i].skyColor, .5 * dot(lies, hemisphereLights[i].direction) + .5) * vBase * open * RECIPROCAL_PI;
@@ -156,8 +163,11 @@ void main() {
 	#if NUM_POINT_LIGHTS > 0
 	vec3 seen = (viewMatrix * vec4(at, 1.)).xyz;
 	IncidentLight falls;
-	for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], seen, falls); vLit += lamp(falls.direction, falls.color, lies, runs, eye, t, open, edge, own, shaggy); }
+	for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], seen, falls); vLit += lamp(falls.direction, falls.color * ${HIS_LAMP.red}, lies, runs, eye, t, open, edge, own, shaggy); }
 	#endif
+	// His own lamp (lamp.ts): a pile of fur takes it as a round soft thing does, however its strands lie.
+	float before = clamp((dot(lies, ${HIS_LAMP.way}) + ${HIS_LAMP.round}) / (1. + ${HIS_LAMP.round}), 0., 1.);
+	vLit += vBase * ${HIS_LAMP.color} * before * before * mix(open, 1., .35) * ${HIS_LAMP.chestnut("paint.r")} * (1. - clamp(vLit, 0., 1.));
 	if (glow.r + glow.g + glow.b > 0.) vLit += textureLod(glowMap, laid, 2.).rgb * glow * open;
 	vAcross = corner.x;
 	vec3 transformed = (inward * vec4(at, 1.)).xyz;

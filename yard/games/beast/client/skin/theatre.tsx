@@ -60,6 +60,8 @@ export const LAMPS = { rim: 0x84ffff, key: 0xffdcc8 } as const;
 
 const show = {
   makeWorld, makeCast: cast, ...LAMPS, accent: 0xff526c,
+  // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
+  dusk: "linear-gradient(to top,#071529a0,transparent 2%),radial-gradient(ellipse at center,transparent 57%,#01071666)",
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
