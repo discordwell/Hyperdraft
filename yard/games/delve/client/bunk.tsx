@@ -28,6 +28,7 @@ import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/c
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { useSignPx } from "./sign-px.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
@@ -37,7 +38,7 @@ import { OverPage } from "./frame/over.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { useStillHere } from "./gave.tsx";
 import { WaysOn, placeOfAct } from "./grid.tsx";
-import { LISTED, LISTS, Strip, markedNew } from "./listed.tsx";
+import { LISTED, Strip, markedNew, useListed } from "./listed.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
@@ -300,17 +301,29 @@ export type AsListed = { readonly strip?: Size };
 /** A listed card's place: a face's is its own size, a strip's as tall as its row. */
 const LISTED_IN: CSSProperties = { position: "relative", display: "block", height: "100%" };
 
-/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list, nor has a word of it (2026-12-24: one lay over three other cards); a right click or a finger's hold keeps them all. */
+/**
+ * What a card of a night's list says, held by its place and not by the card drawn there. It says all it does itself, so
+ * none of it opens under a mouse that passes, over the rest of the list, nor has a word of it (2026-12-24: one lay over
+ * three other cards); a right click or a finger's hold keeps them all. Regression (2026-12-25): the card had lost its
+ * words' tooltips and kept its own, which lay over three others of the second row; a card opens none where what stands
+ * round it has the words.
+ */
+function useNightCard(c: CardView, o: DelveObs) {
+  const { face, said } = faceOf(c, c.uid as unknown as number, o.inner);
+  return { face, tip: useListed(said, cardPage(face)) };
+}
+
+/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. */
 export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly send: Props["send"] }) {
   const { pick, strip } = props;
   const c = pick.card;
   const uid = c.uid as unknown as number;
-  const words = pickWords(pick);
+  const words = pickWords(pick), { face, tip } = useNightCard(c, props.o);
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
-        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${cardLabel(c)}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
-          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips={false} kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
+        <UiButton control={TAKE_OUT.pick(uid)} tip={tip} label={`Pick ${cardLabel(c)}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+          {strip === undefined ? <Card face={face} {...LISTED} zone="sit" tips={false} kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
       {strip === undefined && <Alike n={pick.alike} hangs="under" />}
@@ -321,16 +334,16 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
 /**
  * A card the forge can't raise tonight, in the list after those it can: dim, with the reason over its picture. The coordinator,
  * 2026-12-23, from a first-time player's words: "cards that are already raised are not on it, and nothing says why or
- * whether they can go higher. Show them, greyed, with the reason on them".
+ * whether they can go higher. Show them, greyed, with the reason on them". A press on it does nothing.
  */
 export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly o: DelveObs }) {
   const { strip } = props;
   const { card: c, alike, why, line } = props.kept;
-  const uid = c.uid as unknown as number;
+  const uid = c.uid as unknown as number, { face, tip } = useNightCard(c, props.o);
   return (
     <span data-night-kept={String(uid)} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: cardLabel(c), line }}>
-        <span role="img" aria-label={`${cardLabel(c)}. ${line}`} style={LISTED_IN}>
+        <span {...tip} {...{ [TAP_WHOLE]: "" }} role="img" aria-label={`${cardLabel(c)}. ${line}`} style={LISTED_IN}>
           {strip !== undefined ? (
             <Strip card={c} o={props.o.inner} alike={alike} dim>
               <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{why}</span>
@@ -338,7 +351,7 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
           ) : (
             <>
               <span style={{ display: "block", opacity: 0.6 }}>
-                <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="kept" tips={false} kindWord={false} />
+                <Card face={face} {...LISTED} zone="kept" tips={false} kindWord={false} />
               </span>
               <span data-words="rules" style={{ position: "absolute", left: 6, right: 6, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 15, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>
                 {why}
