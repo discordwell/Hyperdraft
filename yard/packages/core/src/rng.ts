@@ -72,7 +72,7 @@ export function shuffled<T>(seed: Seed, key: RngKey, items: readonly T[]): T[] {
  * id. It reads nothing about the other candidates, so a pool or a pile that
  * gains or loses a member leaves every other member's roll where it was.
  */
-export function itemRoll(seed: Seed, key: RngKey, n: number, item: string): number {
+function itemRoll(seed: Seed, key: RngKey, n: number, item: string): number {
   return itemsRoll(hash32(seed, key, n), item);
 }
 
@@ -113,7 +113,7 @@ export function drawFrom<T>(seed: Seed, key: RngKey, n: number, pool: readonly T
 }
 
 /** The most a candidate of `drawWeighted` may weigh: a draw rolls once for each unit of weight in its pool. */
-export const WEIGHT_MOST = 1000;
+const WEIGHT_MOST = 1000;
 
 /**
  * Rule 129's draw with a weight on each candidate (ask T3-weights: a pack's lean toward the deck's colours). A candidate

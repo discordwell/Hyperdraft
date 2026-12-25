@@ -15,7 +15,7 @@ import { dealRule } from "../content.ts";
 import { isAbout, laterFirst, nobodyComes } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
-export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
+function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   for (const g of goals) if (g.goal === "symbols") return g;
   return null;
 }
