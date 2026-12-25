@@ -13,6 +13,7 @@
 import type { CSSProperties } from "react";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { ART_STEPS } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { STICKER } from "./skin/inks.ts";
 import { WENT_THERE } from "./pointed.ts";
 
@@ -136,12 +137,16 @@ const FACE = `${CARD} > div:has(> .card-bar)`;
 const SPINE = `${CARD}:has(> [data-card-marks])`;
 /** One of a row whose names lie on one line. */
 const LINED = `:is([data-one-line] > ${CARD}, ${CARD}[data-one-line]):not(:has(> [data-card-marks]))`;
+/** One too low for a picture over its words: the shell says so on them. */
+const BARE_TOP = `${CARD}:not([data-one-line]):not([data-one-line] > *):not(:has(> [data-card-marks])):has(> div > .card-text[data-fit-art="${ART_STEPS.length - 1}"] > div:not(:empty))`;
 /** Of those, one of her hand, which gives its picture what its own words leave. */
 const OWN = `[data-own-words] > ${CARD}`;
 
 export const STICKERS = `
 .card { --cut: ${cutPath([])}; --cut-top: ${topPath([])}; }
 ${CUTS.slice(1).map((k) => `.card:has([data-cut="${k.join("-")}"]) { --cut: ${cutPath(k)}; --cut-top: ${topPath(k)}; }`).join("\n")}
+/* Its cut is its picture's: where a low card has no room for one its name stands at the top, and there the cut went through it (2026-12-25, a phone's scry of five: ROAST BEEF, LEDGE HOG+). */
+${BARE_TOP} { --cut: ${cutPath([])}; --cut-top: ${topPath([])}; }
 ${CARD} { --card: var(--game-tape); --on-card: var(--game-tape-ink); --card-frame: var(--game-tape-line); --edge: var(--game-bone); container-type: inline-size; isolation: isolate; rotate: var(--askew, 0deg); }
 ${CARD}[data-rarity="uncommon"] { --edge: var(--rarity-uncommon); }
 ${CARD}[data-rarity="rare"] { --edge: var(--rarity-rare); }

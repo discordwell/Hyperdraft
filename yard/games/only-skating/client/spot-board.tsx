@@ -368,7 +368,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
           <Scrape of={{ hp: wants!, max: wants!, leaves: lacks, falls: lacks === 0, nth: 0, signs: lacks === 0 ? ["land"] : [], up: null, would: will !== made }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
         </span>
       )}
-      {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
+      {own && <RingSays trick={trick} lacks={lacks === null ? null : Math.max(0, wants! - made)} at={to} r={Math.max(props.phone === true ? FINGER : 0, Math.round((props.l.stage.h * RING_R) / 1000))} />}
       <ChalkedNumbers trick={trick} paid={props.paid} l={props.l} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );
@@ -379,10 +379,12 @@ const LACKS = { desk: { wide: 116, high: 22, under: 10 }, phone: { wide: 66, hig
 
 /** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
 const RING_R = 60;
-/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is. A card held over the stage goes to the stage. */
-function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
-  const { trick, at: to, r } = props;
-  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: trick.rule, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
+/** As much about its middle as a finger finds it by, px. */
+const FINGER = 22;
+/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is, and the one on its bar (`lacks`). A card held over the stage goes to the stage. */
+function RingSays(props: { readonly trick: SpotTrickView; readonly lacks: number | null; readonly at: Point; readonly r: number }) {
+  const { trick, lacks, at: to, r } = props;
+  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: `${lacks === null ? "" : `Your line is ${lacks} short of it. `}${trick.rule}`, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
