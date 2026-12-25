@@ -120,10 +120,10 @@ describe.each(['mouse', 'touch'])('with a %s', (by) => {
   });
 });
 
-it('a card laid when nobody could attack any more says nothing of the battle', async () => {
-  await sit('over');
-  carry('Mirror Force', () => place('set'));
-  await waitFor(() => expect(find('[data-thing="Mirror Force"][data-held]')).toBeTruthy());
+it.each([['over', 'Mirror Force'], ['king', 'Mobius the Frost Monarch']] as const)('a card that ends no battle says nothing of it (%s)', async (scene, card) => {
+  await sit(scene);
+  carry(card, () => place('set'));
+  await waitFor(() => expect(find(`[data-thing="${card}"][data-held]`)).toBeTruthy());
   expect([find('path[d^="M15.2 14"]'), find('.t-note')]).toEqual([null, null]);
 });
 
