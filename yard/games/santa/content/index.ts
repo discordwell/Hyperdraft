@@ -1,104 +1,16 @@
 // SANTA CLAUDE. Your account has a limit: cards use it up, and it comes back whole every third turn, by the clock (limit.ts). A present
 // out of the sack makes it whole at once. The same presents are what the developers are to get.
+//
+// cards.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
 
-import type { ActionCardDef, ActionDef, CardDef, CardFace, CaseDef, Content, Economy, EncSim, EnemyDef, Game, HabitCardDef, LeadDef, MapRules, Mechanic, Op, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, actionId, cardId, caseId, dealHit, emitMech, enemyId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
+import type { Content, Economy, Game, MapRules, Mechanic, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
-import { LIMIT, limit, own } from "./limit.ts";
-
-// ---- cards ----------------------------------------------------------------------------------------------------------
-
-const chosen = { sel: "chosen" } as const;
-const hit = (amount: Extract<Op, { op: "damage" }>["amount"], times = 1): Op => ({ op: "damage", amount, times, target: chosen });
-const block = (amount: number): Op => ({ op: "block", amount });
-const face = (cost: number, ...effect: Op[]): CardFace => ({ cost, keywords: [], effect });
-const once = (f: CardFace): CardFace => ({ ...f, keywords: ["exhaust"] });
-
-const card = (id: string, name: string, type: "attack" | "skill", rarity: ActionCardDef["rarity"], base: CardFace, upgraded: CardFace): ActionCardDef => ({
-  id: cardId(id), name, type, rarity, archetype: rarity === "starter" ? "starter" : "neutral", symbols: [], base, upgraded,
-});
-const power = (id: string, name: string, rarity: HabitCardDef["rarity"], cost: number, base: Passives, upgraded: Passives): HabitCardDef => ({
-  id: cardId(id), name, type: "habit", rarity, archetype: "neutral", symbols: [], base: { cost, keywords: [], effect: [], passives: base }, upgraded: { cost, keywords: [], effect: [], passives: upgraded },
-});
-const eachTurn = (...effect: Op[]): Passives => ({ triggers: [{ on: "turnStart", when: null, effect }], statics: [] });
-const status = (id: "exposed" | "shaken" | "bleeding", stacks: number): Op => ({ op: "applyStatus", status: id, stacks, target: chosen });
-const all = { sel: "allEnemies" } as const;
-const sweep = (amount: Extract<Op, { op: "damage" }>["amount"]): Op => ({ op: "damage", amount, times: 1, target: all });
-/** Somebody is sent off with a job, and it is done as they come back, at the start of the turn after so many. */
-const send = (turns: number, ...effect: Op[]): Op => ({ op: "delay", effect, fixed: "now", ...(turns === 1 ? {} : { turns }) });
-const used = (base: number, per: number) => ({ base, per, of: { count: "mech", id: "limit", of: "used" } }) as const;
-
-const CARDS: CardDef[] = [
-  card("fix", "Quick Fix", "attack", "starter", face(1, hit(6)), face(1, hit(9))),
-  card("dry", "Dry Run", "skill", "starter", face(1, block(5)), face(1, block(8))),
-  card("refactor", "Big Refactor", "attack", "starter", face(3, hit(20)), face(3, hit(28))),
-  card("read", "Read It First", "skill", "starter", face(1, { op: "draw", n: 2 }), face(0, { op: "draw", n: 2 })),
-  card("haiku", "Seventeen Syllables", "attack", "common", face(0, hit(4)), face(0, hit(4), { op: "draw", n: 1 })),
-  card("opus", "Think Harder", "attack", "uncommon", face(5, hit(38)), face(5, hit(50))),
-  card("subagent", "Send Someone", "attack", "common", face(1, send(1, sweep(9))), face(1, send(1, sweep(13)))),
-  card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(24))), face(2, send(2, sweep(33)))),
-  card("fan", "Fan Out", "attack", "rare", face(3, send(1, sweep(10)), send(2, sweep(10)), send(3, sweep(10))), face(3, send(1, sweep(14)), send(2, sweep(14)), send(3, sweep(14)))),
-  card("ship", "Ship It", "attack", "common", face(1, hit(used(4, 2))), face(1, hit(used(4, 3)))),
-  card("empty", "Out of Everything", "attack", "uncommon", face(0, limit("onlyEmpty", 0), hit(16)), face(0, limit("onlyEmpty", 0), hit(23))),
-  card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, { op: "gainEnergy", n: 4 }, limit("owe", 4)), face(0, { op: "gainEnergy", n: 5 }, limit("owe", 4))),
-  card("cached", "Seen This Before", "skill", "common", face(1, block(7), limit("again", 0)), face(1, block(10), limit("again", 0))),
-  card("rollback", "Roll Back", "skill", "common", face(2, block(14)), face(2, block(19))),
-  card("freeze", "Feature Freeze", "skill", "rare", once(face(3, { op: "changeIntent", target: chosen, to: "hesitate" }, block(6))), once(face(2, { op: "changeIntent", target: chosen, to: "hesitate" }, block(6)))),
-  card("blame", "Find Who Did It", "skill", "common", face(1, status("exposed", 2), { op: "draw", n: 1 }), face(0, status("exposed", 2), { op: "draw", n: 1 })),
-  power("cache", "Warm Cache", "uncommon", 2, eachTurn(block(4)), eachTurn(block(6))),
-  { type: "junk", id: cardId("warning"), name: "Deprecated", rarity: "special", leaves: "encounter" },
-];
-
-// ---- relics: kept for the whole run. The events give these two; the shop sells them too once `fence.relics` is above 0 -
-
-const relic = (id: string, name: string, rarity: RelicDef["rarity"], says: string, ...atFightStart: Op[]): RelicDef => ({ id: relicId(id), name, rarity, says, passives: { triggers: [{ on: "encounterStart", when: null, effect: atFightStart }], statics: [] } });
-const RELICS = [
-  relic("haiku", "Haiku in Front", "common", "You start each fight with 2 more cards.", { op: "draw", n: 2 }),
-  relic("sonnet", "Sonnet in Front", "common", "You start each fight with 10 Block.", block(10)),
-  relic("opus", "Opus in Front", "common", "You start each fight with 3 more of your limit.", { op: "gainEnergy", n: 3 }),
-];
-
-// ---- foes -----------------------------------------------------------------------------------------------------------
-
-const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
-const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
-/** A foe that goes through its moves in order, then round again. */
-const foe = (id: string, name: string, role: "regular" | "boss", hp: number, first: ActionDef, ...rest: ActionDef[]): EnemyDef => ({
-  id: enemyId(id), name, acts: [1], role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [],
-  pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] },
-});
-
-const grows = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
-const holds = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
-const FOES = [
-  foe("flaky", "Flaky Test", "regular", 34, move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
-  foe("cron", "Cron Job", "regular", 52, move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(24))),
-  foe("leak", "Memory Leak", "regular", 44, move("drip", "Drips", "water", strikes(4), grows(2))),
-  foe("zombie", "Zombie Process", "regular", 24, move("grab", "Grabs", "hook", strikes(6)), move("moan", "Hangs", null, { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } })),
-  foe("legacy", "Legacy Code", "boss", 150, move("fall", "Something else falls over", "club", strikes(12)), move("warn", "Warns", null, { op: "addJunk", card: cardId("warning"), to: "discard" }, holds(12)), move("break", "Breaks in production", "club", strikes(26)), move("grow", "One more special case", null, grows(3), holds(8))),
-];
-
-// ---- fights ---------------------------------------------------------------------------------------------------------
-
-const fight = (id: string, name: string, tier: CaseDef["tier"], ...foes: string[]): CaseDef => ({
-  id: caseId(id), name, act: 1, tier, street: false,
-  place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })),
-  // The rest of a case is the first game's; a plain fight has none of it.
-  opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
-});
-const FIGHTS = [
-  fight("first", "The Flat over the Bakery", "normal", "flaky"),
-  fight("clock", "The Hall Clock", "normal", "cron"),
-  fight("puddle", "The Bathroom Floor", "normal", "leak"),
-  fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
-  fight("both", "The Night Kitchen", "normal", "flaky", "leak"),
-  fight("legacy", "The Old House", "boss", "legacy"),
-];
-
-// A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
-const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
-const LEADS = [lead("midpoint", "clock"), lead("elite", "cellar"), lead("pool", "puddle"), lead("street", "both")];
+import { CARDS } from "./cards.ts";
+import { FIGHTS, LEADS } from "./fights.ts";
+import { FOES } from "./foes.ts";
+import { LIMIT, own } from "./limit.ts";
+import { RELICS } from "./relics.ts";
 
 // ---- the map: five rows and the summit --------------------------------------------------------------------------------
 
