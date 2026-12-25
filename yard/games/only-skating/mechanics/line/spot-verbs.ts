@@ -290,7 +290,7 @@ export function payOf(p: SpotPay): Paying {
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
-      return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
+      return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick from", gives: (_, s) => mark(s, "tip") };
     case "better":
       return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":

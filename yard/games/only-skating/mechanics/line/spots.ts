@@ -11,7 +11,7 @@
 // what any one trick is.
 
 import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
@@ -487,7 +487,7 @@ export function leftAt(kase: Pick<CaseDef, "tier" | "enemies" | "waves" | "hardW
   const men = kase.tier === "boss" ? homeTrait(of.home ?? 0, hard) : null;
   return [
     ...(men !== null && (of.home ?? 0) > 0 ? [{ mark: "home" as const, n: men.name, says: told(men) }] : []),
-    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: `${capitalize(payOf({ pays: "tip" }).short!)} here.` }] : []),
+    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: `Here there's ${payOf({ pays: "tip" }).short!}.` }] : []),
     ...((of.licence ?? 0) > 0 && any(caseSlots(kase as CaseDef), "privateer") ? [{ mark: "licence" as const, n: "", says: told(LICENCE_TRAIT) }] : []),
     ...((of.unseen ?? 0) > 0 && any(kase.enemies, "provost", "marshal") ? [{ mark: "unseen" as const, n: "", says: `${rowOf("a1-poster")!.name}: every Provost loses his first move.` }] : []),
   ];
