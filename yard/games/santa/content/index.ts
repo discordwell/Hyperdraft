@@ -1,7 +1,7 @@
 // SANTA CLAUDE. Your account has a limit: cards use it up, and it comes back whole every third turn, by the clock (limit.ts). A present
 // out of the sack makes it whole at once. The same presents are what the developers are to get.
 //
-// cards.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
+// cards.ts, given.ts, foes.ts, fights.ts, relics.ts, developers.ts, events.ts hold what there is; this file puts it together with the map and the numbers.
 
 import type { Content, Economy, Game, MapRules, Mechanic, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
@@ -9,7 +9,7 @@ import { rules } from "../../../packages/mechanics/src/index.ts";
 import { CARDS } from "./cards.ts";
 import { FIGHTS, LEADS } from "./fights.ts";
 import { FOES } from "./foes.ts";
-import { GIVEN } from "./given.ts";
+import { GIVEN, forNow } from "./given.ts";
 import { LIMIT, own } from "./limit.ts";
 import { RELICS } from "./relics.ts";
 
@@ -62,11 +62,11 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Bug", note: "Bug: it loses that much health as its turn starts, then goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Santa Claude", health: "health", heroHealth: "minutes", money: "cookies", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
 
 const content: Content = {
   name: "santa", economy, tuning,
-  cards: indexById([...CARDS, ...GIVEN]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
+  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
   acts: [{ act: 1, name: "The Old Houses", coldOpens: [caseId("first")], boss: { variants: [], fallback: caseId("legacy") }, others: { bosses: ["fireplace", "window"].map((c) => ({ variants: [], fallback: caseId(c) })) }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["fix", "fix", "fix", "fix", "dry", "dry", "dry", "dry", "refactor", "read"].map((k) => cardId(k)),
   hardJunk: cardId("warning"),

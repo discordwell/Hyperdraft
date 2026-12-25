@@ -13,7 +13,6 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
-import { givesOf } from "./gives.ts";
 import type { Size } from "./ink.tsx";
 import { Fir, Ink, Page, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
@@ -43,8 +42,8 @@ export type Phase =
 /** The painted desks' size, and where things stand in every one of them: the drawn one keeps to the same places. */
 const PICTURE = { w: 1672, h: 941, screen: [540, 275, 588, 268], place: [1204, 742], plate: [118, 592] } as const;
 /** What lies over the picture, on a page of 1440 by 810 and on a phone's of 844 by 390: notes, papers, and his list on the chair. */
-const DESK = { of: [1440, 810], drop: 0.5, card: [872, 58, 178, 248, 188], paper: [1106, 470, 318], strip: [474, 722, 470], parcel: 128, light: 44 } as const;
-const PHONE = { of: [844, 390], drop: 0.62, card: [440, 54, 124, 173, 132], paper: [580, 58, 252], strip: [262, 342, 280], parcel: 70, light: 24 } as const;
+const DESK = { of: [1440, 810], drop: 0.5, card: [872, 58, 178, 248, 188], paper: [1106, 470, 318], strip: [440, 20, 620], parcel: 128, light: 44 } as const;
+const PHONE = { of: [844, 390], drop: 0.62, card: [440, 54, 124, 173, 132], paper: [580, 58, 252], strip: [214, 5, 354], parcel: 70, light: 24 } as const;
 
 const CSS = `
 @keyframes d-drop { 0% { transform: translateY(-420px); } 80% { transform: translateY(6px); } 100% { transform: none; } }
@@ -161,21 +160,21 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   const [cx, cy, cw, ch, step] = l.card, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, w = cw * u, h = ch * u, c = coverOf(size, l), pic = ([x, y]: readonly [number, number]) => ({ left: c.left + x * c.k, top: c.top + y * c.k }), parcel = l.parcel * u, stands = pic(PICTURE.place);
   useEffect(() => { if (phase.at !== "left") return; const t = setTimeout(phase.onGo, phase.moves ? T.go : 1600); return () => clearTimeout(t); }, [phase.at]);
   const paper = (children: ReactNode, wide = pw): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: (px + pw - wide) * kx, top: py * ky, width: wide * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
-  const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{who.name} gives you</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
+  const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{left ? `From ${who.name}` : `${who.name}, for a reset`}</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
   return (
     <Page act={props.act} region="desk">
       <style>{CSS}</style>
       <Room size={size} l={l} who={who} lit={left} runs={runs} />
       {props.paid !== null && props.paid > 0 && <span className="display" style={{ position: "absolute", ...pic([PICTURE.plate[0], PICTURE.plate[1] - (phone ? 92 : 78)]), transform: "translateX(-50%)", fontSize: phone ? "var(--fs-lg)" : "var(--fs-title)", lineHeight: 1, textShadow: "2px 2px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 4px 5px 0 var(--k)" }}>+{props.paid}</span>}
       {!left && <svg aria-hidden="true" width={parcel} height={parcel * 0.84} viewBox="0 0 100 84" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, overflow: "visible" }}><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--k)" strokeWidth="6" strokeLinejoin="round" /><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--sheet)" strokeWidth="2.6" strokeDasharray="6 4.6" strokeLinejoin="round" /></svg>}
-      <div data-region="developer" style={{ position: "absolute", left: tx * kx, top: ty * ky, width: tw * kx, transform: "rotate(-1.2deg)", padding: phone ? "4px 12px" : "11px 22px 12px", boxSizing: "border-box", background: "var(--sheet)", color: "var(--letters)", borderTop: "3px dashed var(--k)", borderBottom: "3px dashed var(--k)", boxShadow: "5px 6px 0 var(--k)" }}>
+      <div data-region="developer" style={{ position: "absolute", left: tx * kx, bottom: ty * ky, width: "max-content", maxWidth: tw * kx, transform: "rotate(-1.2deg)", padding: phone ? "4px 12px" : "11px 22px 12px", boxSizing: "border-box", background: "var(--sheet)", color: "var(--letters)", borderTop: "3px dashed var(--k)", borderBottom: "3px dashed var(--k)", boxShadow: "5px 6px 0 var(--k)" }}>
         <p className="d-words" data-words="story" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-xl)" }}><b>{who.name}.</b> {who.did}</p>
       </div>
       {phase.at === "notes" && (
         <>
           <div data-zone="reward" data-region="options">{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
           {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>Take none</ActionButton>}
-          {!phone && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>For a reset {who.name} gives you</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{givesOf(who)}</p></div></div>}
+          {!phone && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>{who.name}, for a reset</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
         </>
       )}
       {phase.at === "drawer" && (

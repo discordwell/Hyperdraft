@@ -15,7 +15,6 @@ import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow,
 import { painted } from "./pictures.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
-import { givesOf } from "./gives.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 type At = { readonly x: number; readonly y: number; readonly s: number; readonly row: Row };
@@ -110,7 +109,7 @@ type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly
 
 /** What one is told of a house: what stands in the way; who sleeps there, what they did, what they give for a reset. */
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
-  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${givesOf(who)}.`}`;
+  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${who.gets}`}`;
   const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined;
   return { title: s.name ?? (says === "" || who !== null ? word : `${word}: ${says}`), line: [people, who === null ? stopLine({ ...s, ...(s.name === undefined ? {} : { name: says === "" ? word : says }) }) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }

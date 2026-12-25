@@ -32,7 +32,6 @@ import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
 import { DeskPage, deskOf, sleeperOf } from "./desk.tsx";
-import { givesOf } from "./gives.ts";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
@@ -412,7 +411,7 @@ export function Study(props: Dressed) {
 /** Something on the road, and a choice with a price (event.tsx). */
 function Event(props: Dressed) {
   const at = eventOf(props.model), desk = deskOf(props.model);
-  if (desk !== null) return <><DeskPage {...deskProps(props)} who={desk.who} sack={desk.sack} phase={{ at: "ask", leave: desk.leave?.key ?? null, keep: desk.keep.key, gives: desk.leave?.gives ?? givesOf(desk.who) }} /><Bar {...props} /></>;
+  if (desk !== null) return <><DeskPage {...deskProps(props)} who={desk.who} sack={desk.sack} phase={{ at: "ask", leave: desk.leave?.key ?? null, keep: desk.keep.key, gives: desk.who.gets }} /><Bar {...props} /></>;
   if (at === null) return null;
   return (
     <>
