@@ -76,11 +76,16 @@ describe("a case that is won", () => {
   });
 
   // The rooms that give health. He is nearly dead: one turn more was worth 55 of it.
-  it.each([
-    "the_funhouse",
-    "around_the_block",
-  ])("leaves him no more health three turns later than now: %s", (id) => {
-    const now = edit(won({ case: id }), (s) => { s.run.hp = 5; });
-    expect(closes(stayed({ case: id }, now), OTHER).run.hp).toBeLessThanOrEqual(closes(now, ONE).run.hp);
+  it.each<Room>([
+    { case: "the_funhouse" },
+    { case: "around_the_block" },
+    // The papers are served, and the bishop is out of his chair.
+    { case: "five_chairs", as: (s) => {
+      for (const st of progressSteps(enc(s).progress).slice(0, 2)) st.filled = true;
+      Object.assign(enc(s).enemies.find((e) => e.enemy === "red_sandals")!, { enemy: "bishop_carrow", intent: { action: "forgives_you", hesitate: false } });
+    } },
+  ])("leaves him no more health three turns later than now: $case", (r) => {
+    const now = edit(won(r), (s) => { s.run.hp = 5; });
+    expect(closes(stayed(r, now), OTHER).run.hp).toBeLessThanOrEqual(closes(now, ONE).run.hp);
   });
 });

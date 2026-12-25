@@ -1,6 +1,6 @@
 # Staying in a case that is won: what pays for it, and what changes
 
-Written on 2026-12-25, before any of it was built. A change that is in the game says **Built** under its title.
+Written on 2026-12-25, before any of it was built. A change that is in the game says **Built** under its title, and all of them are since that day.
 
 **The question** (the owner, 24 December 2026, on the last card of a case coming along to the next: "this leads to optimal play being unfun where people cycle through their decks to pick the right card"). Would somebody who plays as well as possible stay a turn longer for it, or lay a card for nothing? If yes, it goes or it is mended.
 
@@ -13,7 +13,7 @@ Where nobody is left who strikes, a turn costs nothing, so in Harrow a small pri
 
 Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is built as it stands here, a landing each, and says so under its title.
 
-**How sure this is.** Each rule is argued from the rules of the game, not played. The proof planned for it, hands dealt at random with the question asked after every card, was not run. The figures come from fights counted on 24 December, before Act 3 got harder on Hard. Count the three of Act 3 again once they are built.
+**How sure this is.** Each rule is argued from the rules of the game, not played. The proof planned for it, hands dealt at random with the question asked after every card, was not run. The figures under **Counted** come from 24 December, before Act 3 got harder on Hard. Those under **Built** are of the build. Each case was held open up to four turns on the boards of whole runs, by a planner that keeps its health up and gathers what the case pays, and then closed. That is 8 to 13 boards a case: enough to see a prize for waiting, too few for a point of health.
 
 **The last blow, once for all of Act 3.** On Hard whoever shows a blow lands it as an ordinary case closes. He lands it this turn too if the case stays open, so waiting alone saves nothing. The cards that would have closed the case can stop the blow instead, and then a turn more is worth what they stop, if the next turn is a quiet one. That is so in every ordinary case of the act. It is a price for closing, no pay for waiting, and it stays.
 
@@ -86,6 +86,8 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 5. `content-noir/test/act3-fights.test.ts`: in the two of the Funhouse the turns before the change go.
 
 ### Five Chairs
+
+**Built** 2026-12-25. On Regular, held open on 11 boards of Act 3: closing at once left 52 health on the average (54 by the old rule), and no turn more left a point more. By the old rule three turns more made 45 of 31 and 74 of 68. Hard plays as it did.
 
 **Now.** On Hard it is mended already (`hard-round-2.md`): Bishop Carrow heals nobody, and while he is up every blow at you is 5 less. On Regular he still heals 5 every turn, for as long as one sits there.
 
@@ -295,9 +297,13 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ## The test
 
-One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. A Lesson, The Reading Room, Ring the Bell and Too Heavy, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
+One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. The Pot, Dunphy's, A Lesson, The Reading Room, Ring the Bell and Too Heavy, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
 
 Plant the old prizes of Ring the Bell, and then `loseForRun` in the fire, and see it go red each time.
+
+The three rooms that gave health have a row each beside it: nearly dead, he leaves with no more three turns later than now.
+
+**For the whole game** there is a list and no test: `node tools/level/stays.ts`, run in `yard/`. It goes through every case, card, relic and person for whatever gives health, money, max health, a card or a better deck and can come round again in one fight. It says why each may stay, and puts the ones nobody has given a reason for at the top. It advises and stops nothing.
 
 ## The order
 

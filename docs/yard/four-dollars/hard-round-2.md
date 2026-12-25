@@ -57,7 +57,7 @@ With 70 health a Rest is 31 on Hard where it was 21.
 
 **The two holes it would leave**, closed first:
 
-- *Bishop Carrow.* In Five Chairs he heals 5 a turn for as long as you stay. In the forty runs the room was free 24 times of 26, and on the average it gave 2 back. With nothing coming back anywhere else, that is a reason to stay. On Hard he heals nobody. While he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting.
+- *Bishop Carrow.* In Five Chairs he heals 5 a turn for as long as you stay. In the forty runs the room was free 24 times of 26, and on the average it gave 2 back. With nothing coming back anywhere else, that is a reason to stay. On Hard he heals nobody. While he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting. (Since 2026-12-25 on Regular as well: `staying.md`.)
 - *Head Start.* "You heal no HP when you close a case" is no price where nobody does. On Hard a Rest stays at 30% for whoever has it. He plays as he does today, and everybody else sleeps better than he.
 
 **Where, the holes.**

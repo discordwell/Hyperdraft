@@ -3,10 +3,10 @@
 Nothing here is promised, and nobody works on it. Something is taken from this list when the owner asks for it, or when a
 player stumbles over it. One line each, the most-met first.
 
-**Regular, one more step, once the owner has said how hard it should be** (25 December). It has the heavier blows of Acts 2 and 3,
-nothing heals after a case there and a Rest heals 45 of 100 ([level.md](level.md)); it is counted once and rests. A little over 50
-first runs won of 100 are expected, and no size of the blows reaches 40: that wants about 9 health more from every fight, and 54 of
-100 cost 5 or less, since on Regular a case closes before its people act. Two things would reach those, and neither is built:
+**Regular, only if the owner wants it harder still** (25 December). With the heavier blows of Acts 2 and 3, nothing healing after a
+case there and a Rest of 45 of 100 ([level.md](level.md)) it is counted: 35 of 100 first runs are won, which is what was wanted. The
+cases that cost nothing stay free, 54 of 100 at 5 or less, since on Regular a case closes before its people act. Two things would
+reach those, and neither is built:
 
 - Hard's rule from Act 2 on, that a blow already shown still lands as the case closes. Not reckoned. Against it: on Regular
   somebody who closes a case in time has earned the quiet.
