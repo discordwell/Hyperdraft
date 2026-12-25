@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { covered, type Box } from '../../kit/clear';
 import { goesOn, makesRoom, swept } from '../../magic/held';
 import type { MagicBoard } from '../../magic';
-import { abreast, amid, drawnUp, layout, line, outside, rows, under, type Body, type Layout, type Spot } from './layout';
+import { abreast, amid, drawnUp, joins, layout, line, outside, rows, under, type Body, type Layout, type Spot } from './layout';
 
 const DESK = layout(1728, 894), PHONE = layout(390, 800);
 const body = (id: string, more: Partial<Body> = {}): Body => ({ ids: [id], w: 190, h: 190, tag: 90, bare: 78, ...more });
@@ -41,6 +41,7 @@ it.each(BOTH)('on %s nobody moves when one more comes or one goes, and who is br
     for (const b of all) expect(now.get(b.ids[0])).toMatchObject({ x: was.get(b.ids[0])!.x, y: was.get(b.ids[0])!.y, k: was.get(b.ids[0])!.k });
     for (const b of all) if (now.get(b.ids[0])!.y === now.get('new')!.y) expect(Math.abs(now.get(b.ids[0])!.x - now.get('new')!.x)).toBeGreaterThan(40);
     for (const b of all.slice(1)) expect(less.get(b.ids[0])!.x).toBe(was.get(b.ids[0])!.x);
+    expect(joins(one, all.map((b) => [b, was.get(b.ids[0])!] as const), row)!.x).toBe(now.get('new')!.x); // held over the table it is shown where it will stand
     if (n > 1) expect(drawnUp([...all, one], row, 0, less).get('c0')!.x).toBe(was.get('c0')!.x);
   }
   const all = bodies(3, { w: 200, h: 140, tag: 52, bare: 44 }), was = drawnUp(all, l.row.you, 0, null), flies = drawnUp([...all, body('new', { w: 310, h: 219, air: 14 })], l.row.you, 0, was).get('new')!;

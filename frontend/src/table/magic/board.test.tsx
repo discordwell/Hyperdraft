@@ -242,7 +242,10 @@ it('who looks back at a lost match sees the table as it stood', async () => {
 // 2026-12-24: "To combat" cost somebody the land that was still to be played, and beside it stood a hand without a word. A Copter played and crewed in one turn stood there bright, would not attack, and nothing said why.
 it.each(TABLES)('%s: only "All attack" stands beside the big button until the menu is told otherwise; what came this turn wears the snail', async (game) => {
   const kinds = ['combat', 'send_all', 'hold', 'end'], beside = () => [...document.querySelectorAll<HTMLElement>('.mx-beside [data-move], .ty-beside [data-move]')].map((e) => e.dataset.move);
-  await sit(game, board({ ask: asks('main'), you: side('p1', { creatures: ['seer', 'hawk'], others: ['copter'] }), cards: { hawk: card('Hawk', 1, 1, { sick: true }), copter: card('Copter', 3, 3, { sick: true, types: ['Artifact'] }) } }), kinds.map((kind) => move(kind, kind)));
+  const own = (hold: boolean) => board({ ask: asks('main'), stops: { hold, you: [], foe: [] }, you: side('p1', { creatures: ['seer', 'hawk'], others: ['copter'] }), cards: { hawk: card('Hawk', 1, 1, { sick: true }), copter: card('Copter', 3, 3, { sick: true, types: ['Artifact'] }) } }), moves = kinds.map((kind) => move(kind, kind));
+  await sit(game, own(true), moves);
+  expect(beside()).toContain('hold'); // the hand that is up can be put down
+  await sit(game, own(false), moves);
   expect(beside()).toEqual(['send_all']);
   if (game === 'draft') expect([...document.querySelectorAll<HTMLElement>('[data-thing]:has(.mx-snail)')].map((e) => e.dataset.thing).sort()).toEqual(['copter', 'hawk']);
   fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
