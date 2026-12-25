@@ -82,6 +82,15 @@ export function weigh(count: number, play: (which: number, round: number) => num
   }
 }
 
+/** The same with `fight` for as many at once as that likes: it is asked for some of each answer's and gives their scores. It looks who is out after every `at` rounds. */
+export async function weighBy(count: number, fight: (asked: readonly Stretch[]) => Promise<readonly (readonly number[])[]>, ask: Partial<Weighing>, at: number): Promise<readonly Weighed[]> {
+  const its = weighing(count, ask, at);
+  for (let next = its.next(); ; ) {
+    if (next.done === true) return next.value;
+    next = its.next(await fight(next.value));
+  }
+}
+
 /**
  * Who plays these fights. The quickest (a beam of 1, 10 nodes) did not see what cards do for one another, and lost so many fights that its
  * luck hid the rest: at one offer of Mothlight's act 2 it was sure to 8 of 100 health, this one to 3 for 27% more fights and 65% more
@@ -144,12 +153,17 @@ export function weighStretch(game: Game, state: GameState, { which, from, to }: 
   return Array.from({ length: to - from }, (_, i) => fight(which, from + i));
 }
 
+/** For each answer the kinds of fight in which it is certainly ahead of the best or behind it, those alone. `scores`: of all its fights, by round. */
+export function apartIn(its: readonly Weighed[], scores: readonly (readonly number[])[], roles: readonly Trial["role"][], roleAt: (round: number) => Trial["role"]): readonly Tried["apart"][] {
+  const best = its.findIndex((x) => x.verdict === "best"), of = (role: Trial["role"], which: number): number[] => scores[which]!.slice(0, its[which]!.fights).filter((_, n) => roleAt(n) === role);
+  return its.map((_, i) => roles.map((role) => ({ role, n: of(role, i).length, ...apart(of(role, best), of(role, i)) })).filter((a) => i !== best && a.n >= PLENTY && Math.abs(a.behind) > 2 * a.sure).map(({ role, behind, sure }) => ({ role, behind, sure })));
+}
+
 function triedOf({ answers, roles, roleAt }: Table, its: readonly Weighed[], seen: readonly (readonly TrialResult[])[]): readonly Tried[] {
-  const best = its.findIndex((x) => x.verdict === "best");
+  const by = apartIn(its, seen.map((rs) => rs.map(trialScore)), roles, roleAt);
   return its.map((x, i) => {
-    const { answer, brings } = answers[i]!, of = (role: Trial["role"], which: number): number[] => seen[which]!.slice(0, x.fights).flatMap((r, n) => (roleAt(n) === role ? [trialScore(r)] : []));
-    const by = roles.map((role) => ({ role, n: of(role, i).length, ...apart(of(role, best), of(role, i)) })).filter((a) => i !== best && a.n >= PLENTY && Math.abs(a.behind) > 2 * a.sure);
-    return { ...answer, ...x, apart: by.map(({ role, behind, sure }) => ({ role, behind, sure })), played: brings === null ? null : mean(seen[i]!.map((r) => r.plays[brings] ?? 0)) };
+    const { answer, brings } = answers[i]!;
+    return { ...answer, ...x, apart: by[i]!, played: brings === null ? null : mean(seen[i]!.map((r) => r.plays[brings] ?? 0)) };
   });
 }
 
@@ -162,13 +176,13 @@ export function weighChoice(game: Game, state: GameState, ask: Partial<Weighing>
 
 /** The same, its fights fought by `fight` as many at once as that likes, so it looks who is out only after each round of all of them. */
 export async function weighChoiceBy(game: Game, state: GameState, fight: (asked: readonly Stretch[]) => Promise<readonly (readonly TrialResult[])[]>, ask: Partial<Weighing> = {}, by?: readonly Trial[]): Promise<readonly Tried[]> {
-  const table = tableOf(game, state, {}, by), seen: TrialResult[][] = table.answers.map(() => []), least = ask.least ?? table.least, its = weighing(table.answers.length, { ...ask, least }, least);
-  for (let next = its.next(); ; ) {
-    if (next.done === true) return triedOf(table, next.value, seen);
-    const got = await fight(next.value);
-    next.value.forEach(({ which }, i) => seen[which]!.push(...got[i]!));
-    next = its.next(got.map((rs) => rs.map(trialScore)));
-  }
+  const table = tableOf(game, state, {}, by), seen: TrialResult[][] = table.answers.map(() => []), least = ask.least ?? table.least;
+  const its = await weighBy(table.answers.length, async (asked) => {
+    const got = await fight(asked);
+    asked.forEach(({ which }, i) => seen[which]!.push(...got[i]!));
+    return got.map((rs) => rs.map(trialScore));
+  }, { ...ask, least }, least);
+  return triedOf(table, its, seen);
 }
 
 /** Fights of one kind before anything is said of them alone. */
