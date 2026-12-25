@@ -319,7 +319,8 @@ const WORK_GLYPHS: Readonly<Record<WorkKind, string>> = { hit: "hit", heat: "hea
  * One carriage's own numbers, as chips, in the order a card lists them: what it does if it works now, as the train stands
  * (mechanics/train/works-now.ts). What comes of it is the lever's to say, and the plates'. With the turn only ended a carriage
  * coupled before works after the foes have acted, and then the hollow number is the one that comes; the full one stands there
- * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it.
+ * all the same, for a foe that goes for the hardest hitter goes by it (`hitsFirst`), and a pull of the lever gives it. With a
+ * card held that sets the carriage off, the full number is what the card has it do, as it is let go.
  * 2026-12-24, asked for: "what this carriage does the next time it works, and nothing else ... full is now, hollow is the
  * turn after". Regression (a stranger's run, the same day): it was all that would still land, this turn's work and the
  * next's in one sum and less what Block took: 5 over a Headbutt that hits for 2, and 2 over a Cowhand that hits for 10.
