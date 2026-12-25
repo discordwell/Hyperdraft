@@ -164,7 +164,7 @@ ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 
 [data-form="phone"] ${LEAVES} { height: 44px; min-width: 40px; padding: 0 ${px(9)} !important; font-size: ${px(23)} !important; }
 @media (hover: hover) { ${WENT_THERE} ${LEAVES}:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 ${LEAVES}${HELD}:not(:disabled) { transform: translateY(2px); filter: brightness(.8); transition-duration: 0s; }
-${LEAVES}[${FILLS}] { filter: none; }
+${LEAVES}[${FILLS}]:not(:disabled) { filter: none; }
 [data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
 :is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
 @keyframes skate-nearer { to { scale: 1.04; } }
@@ -223,6 +223,8 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 @keyframes skate-sticks { from { scale: 1.3; opacity: 0; } }
 ${PLAIN}${HELD} { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 ${PLAIN}[${FILLS}] { filter: none; }
+/* What she pressed is the one lit thing until the next page stands: while it fills, every other button steps back, as on the title. */
+:root[data-waits]:has([${FILLS}]) button:not([${FILLS}], [${DOWN}], :has([${FILLS}])) { filter: brightness(.6) saturate(.8); transition: filter 200ms linear; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
