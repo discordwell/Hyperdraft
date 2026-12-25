@@ -139,8 +139,15 @@ const set: SpotSet = {
 
     // ---- the road behind, four lanes and nothing on them but dinner ----
     const road = k.back(-.4); box(road, P.dusk, 0, -262, -1300, 5200, 14, 3300); for (const c of [-700, -350, 350, 700, 1050]) for (let i = 0; i<9; i++) box(road, P.ash, c, -254, 200-i*330, 13, 2, 150); for (const c of [-1080, 0, 1420]) box(road, P.ash, c, -254, -1300, 9, 2, 3300);
-    // Everybody else's fires, and what they have hung over them.
-    for (const [c, z, s] of [[430, -6.4, 1], [700, -8.2, .8], [900, -5.2, 1.15], [1180, -7.2, .9], [-760, -6.6, 1], [-1060, -5.4, 1.1], [-520, -8.4, .7]] as const) { const g = k.back(z), h = -92-(8.6+z)*11; for (const t of [-1, 1]) rod(g, P.deep, [c+t*34*s, h-8, 0], [c+t*4, h+72*s, 0], 3); loft(g, P.deep, [[h+14*s, 10*s, 10*s], [h+24*s, 20*s, 20*s], [h+40*s, 17*s, 17*s]], 1, 0, 0, 10).position.x = c; push(flames(g, 46*s, 44*s, [c, h+10*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36); }
+    // Everybody else's fires, and what turns over them on a spit: a joint, or somebody's board.
+    for (const [i, [c, z, s]] of ([[430, -6.4, 1], [700, -8.2, .8], [900, -5.2, 1.15], [1180, -7.2, .9], [-760, -6.6, 1], [-1060, -5.4, 1.1], [-520, -8.4, .7]] as const).entries()) {
+      const g = k.back(z), h = -92-(8.6+z)*11, up = h+52*s;
+      for (const t of [-1, 1]) { const fork = c+t*38*s; rod(g, P.deep, [fork+t*5*s, h-8, 0], [fork, up-4*s, 0], 3); for (const q of [-1, 1]) rod(g, P.deep, [fork, up-4*s, 0], [fork+q*6*s, up+9*s, 0], 2.4); }
+      rod(g, P.deep, [c-52*s, up, 0], [c+54*s, up, 0], 2.4); rod(g, P.deep, [c+54*s, up, 0], [c+54*s, up-14*s, 0], 2.4);
+      if (i%3 === 2) { box(g, P.deep, c, up+2*s, 0, 54*s, 5*s, 16*s, 2); for (const q of [-1, 1]) egg(g, P.deep, c+q*17*s, up-6*s, 6, 5.5*s); }
+      else { egg(g, P.deep, c-5*s, up, 0, 20*s, 13*s, 12*s); egg(g, P.deep, c+17*s, up, 0, 9*s, 5*s, 5*s); }
+      push(flames(g, 46*s, 38*s, [c, h+8*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36);
+    }
 
     const stands = k.id === 'camp-plank' ? seesaw(k) : dinner(k, clock);
 
