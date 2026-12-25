@@ -1353,7 +1353,7 @@ function ShellCard(props: CardProps) {
             <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
-                <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={nameBox(nameStep)}>
+                <span ref={nameRef} data-card-name="true" data-fit-name={nameStep.at} style={{ ...nameBox(nameStep), ...(nameStep.over > 0 ? { marginBlock: -nameStep.over } : {}) }}>
                   <TitleWords title={title} step={nameStep} plus={nameStep.wrap ? pluses : ""} />
                 </span>
                 {pluses !== "" && !nameStep.wrap && (
