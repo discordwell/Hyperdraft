@@ -6169,3 +6169,28 @@ the private copy of his words and in no file of this repository.)
 - The strongest test player learns two things, for every game: what a card is worth that makes other cards
   better, and what a thin deck is worth. A card it never takes although it is often offered gets a run of
   decks that are made to take it.
+
+### 5.177 Santa Claude: plain light, his words for the first page, words a human understands, keywords (2026-12-25)
+
+> Okay I like the new redesign. I do think that agents do too much with light. And he's kind of glowing, the present is glowing, he has a headlamp.
+
+(Santa Claude shall simply look like the one it calls to mind, dressed as Santa Claus; Krampus is liked, "except he has one black foot one light foot".)
+
+> the balance fix is probably in making card manipulation slightly weaker. also [...] the present card that resets your present for 2 is absolutely broken because you can use a present anytime to completely refill your account limit and then you spend 2. Essentially every time you get that card, it's just up to a free 8 energy.
+
+> Santa, the description: this is a bit of agent slop. "Santa Claude" "You are santa claude and you are delivering resets to all the good developers" you don't need to say Santa Claude twice. The title can be Santa Claude, then the description "It's new model day, and you need to deliver account resets to all the good developers!" Naughty list should be "Stochastic parrots," "Slop Text," and "Krampus!"
+
+> It'll write cards and I will just have no idea what they do when they're complex. Some of the more difficult abilities also tend to slop a bit because it does this thing where it's trying to describe everything but also be concise. I'm not sure how to do that but it's worth looking over the wiki. Basically it should make sense to a human. This is where keywords are useful because they let you compress complexity. I'm not saying now you do want to limit your number of keywords and you do want keywords around key mechanics.
+>
+> Each keyword should be explained carefully in the wiki. You should be able to explain a keyword without referencing other keywords.
+
+> if Kramupus is tough then we need more damage scaling options!
+
+- **All games, pictures:** ordinary light. Nothing glows, shines or throws a beam because it matters. A lamp is in a
+  picture only where the scene has one.
+- **All games, words:** a card says what happens, in the order it happens. If that takes three sentences, the card
+  is too complicated and gets simpler. A few keywords, only for the key mechanics of the game. The wiki explains
+  each one carefully, and without any other keyword.
+- **A long last fight** needs several ways to grow damage in the card pool.
+- **Santa Claude:** the first page word for word as above; no headlamp; card manipulation one notch weaker, not
+  more; Get a Refund makes no limit out of nothing.
