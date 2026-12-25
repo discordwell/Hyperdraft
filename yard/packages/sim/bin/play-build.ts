@@ -26,12 +26,16 @@
 //   --camp SHARE       where a rest and better cards are both open: a rest under this share of health, better cards otherwise,
 //                      whatever the player, its road or its habits would do there (src/camp.ts); 0 never rests
 //   --turned HOW       the player with a choice turned round, by the choice's name in a row of --acts (src/turned.ts):
-//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between
+//                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between.
+//                      "once take card:x" takes it wherever it is offered until the deck holds one ("twice": two), so a list
+//                      of them, and "never take card:" after it, forces a deck
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
-//                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
-//                      was measured
+//                      from a collection made better by them between fights (src/deck-trials.ts), or weigh: by what each answer is
+//                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
+//                      better, bought or put out (src/weigh-draft.ts), or raise: by trials, and the card to be made better
+//                      is the one that reads best in the deck. --draft own: strongest by its own choice, whatever was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
@@ -103,7 +107,7 @@ import { mendBuild } from "../src/kit-mend.ts";
 import { boldOf } from "../src/road.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
-import { draftTakenUp, flagsTakenUp, routeTakenUp } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, routeTakenUp, wholeOf } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -319,12 +323,17 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
     ...(a["look"] === undefined ? {} : { look: text(a, "look")! }),
   };
+  // Every trial was on Hard, and a fight there costs what it costs there.
+  const hard = starts.every((s) => s.difficulty === "hard");
+  const whole = player.trim() === "strongest" && hard && asked === undefined && draft === undefined && Object.keys(laid).length === 0 ? wholeOf(YARD, game) : null;
+  if (whole !== null) {
+    console.error(`${game} ${build.commit.slice(0, 9)}: strongest is ${nameOf(whole)}, which won most of this game`);
+    return { game, pack, ...whole };
+  }
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
   const more = words.includes("--bot") ? [] : await flagsHere(game, build);
   const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
-  // Every trial was on Hard, and a fight there costs what it costs there.
-  const hard = starts.every((s) => s.difficulty === "hard");
   // One that overlooks things goes the way it would without, so that the two differ in the fights alone.
   const { overlooks: _, ...way } = laid;
   const name = nameOf({ player: who, laid: way });

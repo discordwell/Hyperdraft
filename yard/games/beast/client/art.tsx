@@ -534,7 +534,7 @@ export function lensGrown(act: number, day: number): number | null {
  * Act 2 on in every shot, standing in the yard at the gate (a3-boss), small under a cage in the ending (a3-end); in Act 1,
  * in no shot.
  */
-export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
+function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
   if (scene === undefined) return null;
   if (scene.key === "a3-boss") return "standing";
   if (scene.key === "a3-end") return "caged";

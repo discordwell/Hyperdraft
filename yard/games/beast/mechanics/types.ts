@@ -588,7 +588,7 @@ export type Cell = {
  * the bars it needs, and each copy past the first puts up bars as it shuts (B5); a big card's Loud counts once more for
  * each Make Some Noise! down (B2), a better copy's from the Loud it names (`ampFrom`, one entry a copy; absent for none). The pool's new powers keep their counts in their family's state (`CageState.fam`).
  */
-export type Powers = { scaffold: number; echo: number; wild: number; amp: number; ampFrom?: number[] };
+type Powers = { scaffold: number; echo: number; wild: number; amp: number; ampFrom?: number[] };
 
 /**
  * Each family's fight state (`CageState.fam`), by the family's id: its shape is the family file's own (`DreadState` in

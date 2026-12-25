@@ -37,12 +37,6 @@ const PLAYER: UnitRef = { unit: "player" };
 /** A thing's stacks of a status of the game's own table (core's `Statuses` type names the classic four). */
 export const stacksOf = (e: EnemyState, id: StatusKey): number => (e.statuses as unknown as StatusStacks)[id] ?? 0;
 
-/**
- * A thing's shown move's largest hit and how many times it lands, before any status: what Cornered is sized from (2.6).
- * 0 and 0 for a thing that shows no move, hesitates (a prize: the move does not land) or shows a move with no hit.
- */
-export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } => largestHit(moveShown(es, e));
-
 /** The move a thing shows, or undefined for none and for one it loses. */
 const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
 const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);

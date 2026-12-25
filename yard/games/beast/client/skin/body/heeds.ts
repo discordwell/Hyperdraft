@@ -5,11 +5,11 @@ import type { StageScene } from "../../../../../packages/shell/src/game.ts";
 import { startles, winksAt } from "./aims.ts";
 
 /** What a door pays that is worth a wink, as much as three heads in one cell do; and how long after it he has the time, a boss's door later (../../last-door.ts), ms. */
-export const MUCH = 9, WINKS = { plain: 950, boss: 2100 } as const;
+const MUCH = 9, WINKS = { plain: 950, boss: 2100 } as const;
 
 /** What the room had in it at the last look: a thing that is new in the same fight has just come in, and a door that is new has just been paid. */
 export type Seen = { readonly room: string; readonly who: readonly string[]; readonly doors: number };
-export type Looked = Pick<StageScene, "figures" | "backdrop" | "quiet"> & { /** What each door shut in this fight pays. */ readonly doors?: readonly number[]; readonly lights?: "dim" | "low" };
+type Looked = Pick<StageScene, "figures" | "backdrop" | "quiet"> & { /** What each door shut in this fight pays. */ readonly doors?: readonly number[]; readonly lights?: "dim" | "low" };
 
 /** Looks at the scene as it is now, `now` on the page's clock in ms, with what it was before (null: a page just opened, on which nothing has just happened). */
 export function looksRound(was: Seen | null, scene: Looked, now: number): Seen {

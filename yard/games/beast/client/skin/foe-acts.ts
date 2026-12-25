@@ -4,7 +4,7 @@
 // answers (`ANSWERS`, or the hit it takes). A row says where the body goes and how it stands from moment to moment; its
 // limbs are its own blow's (`attack`). It runs under whatever comes after it, so it never holds up his next click: what
 // the rule does lands `FOE_LEAD` in, all the page waits for it (beats.tsx `HOLD.foe`). None is played with motion off.
-// No three here: the beats read the table too. test/foe-acts.test.ts holds every sign to a row.
+// No three here: the beats read the table too.
 
 import type { Weight } from "../../../../packages/shell/src/game.ts";
 import type { SignKind } from "../../mechanics/types.ts";
@@ -533,7 +533,7 @@ const grown = (n: number) => (t: number): FoePose => {
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
  */
-export const STANCES = {
+const STANCES = {
   // SCP-049-2 lies down in the cage, its head to him, and breathes.
   lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.12 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
   // Asleep in a room one hand long (../one-hand.tsx): it has sunk down over what it lies on, and breathes slowly.
@@ -729,15 +729,13 @@ export const STANCES = {
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
-export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
+const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
 /** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut till it opens, or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
 export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "empty" || so === "talks" || so === "behind" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The doors there are in the Doorman's corridor, in the order they open. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a door open in a coat, a tooth of a lever, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "empty" || so === "talks" || so === "behind" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|tooth|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The doors open in his coat now, and those he has reached through, as the words of his art key; none for a thing with no such coat. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);

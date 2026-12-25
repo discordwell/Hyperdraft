@@ -1891,7 +1891,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
-    nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
+    nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)).filter((l) => l !== ""),
     ...(enc.turnState.sleepsOn === undefined || !spentNone(es) ? {} : { sleepsOn: enc.turnState.sleepsOn }),
     ...(enc.turnState.twice === undefined ? {} : { twice: enc.turnState.twice }),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,

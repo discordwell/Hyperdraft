@@ -16,6 +16,7 @@ import { act, after, card, endTurn, expect as check, play } from "../../../packa
 import { boss as bossRun } from "../../../packages/wiki/src/examples/run.ts";
 import { DEAD_FROM, HARD_HP, MISS_FROM, REST_HP, eco, floor, tune } from "../wiki/numbers.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { behind, rules } from "../wiki/rules.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Play, Proof, Proofs } from "./helpers/proof.ts";
 import { SOURED_FOR, bothWays, hitOf, inCase, level, playedOn } from "./helpers/proof.ts";
@@ -727,6 +728,11 @@ const PROOFS: Proofs = Object.assign({}, ...FILES);
 const IN_CLIENT = ["wiki-signs", "wiki-undo"].flatMap((f) => [...readFileSync(new URL(`../../../packages/client/test/shared/${f}.test.ts`, import.meta.url), "utf8").matchAll(/\bproves\("([\w-]+)"/g)].map((m) => m[1]!));
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 const saysOf = (a: string): Proof["says"] => (/^Yes\b/.test(a) ? "yes" : /^No\b/.test(a) && !/^Not\b/.test(a) ? "no" : "fact");
+
+it("each rule stands on the wiki under a title of its own, and names no other by its number", () => {
+  expect(behind()).toEqual([]);
+  expect(rules.filter((r) => /\brules? \d|\(order\)|\*/.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
+});
 
 describe("the questions the wiki answers, each answer played", () => {
   it("each question has one id and one proof, and each proof a question", () => {

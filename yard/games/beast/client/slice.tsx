@@ -22,6 +22,7 @@ import { scriptTurn } from "./script-shots.ts";
 import { worked } from "./trophy-lives.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { HYPE_GAINS } from "../mechanics/cage/words.ts";
 import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
@@ -34,13 +35,16 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
 /** What each moment of the front gate's chain gives way to as the next thing is told, later in the replay. */
 const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free" };
 
-/** The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told. */
+/**
+ * The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told.
+ * What brings Hype is the rules' own list. Regression (a reader, 2026-12-25): this one had a list of its own, so what On
+ * Camera and Live Stream brought was heard and counted only as the step ended, as were the bars of Whistle and Poker Chip.
+ */
 const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | -1]>>> = {
   barsUp: ["bars", 1], barsDown: ["bars", -1], cut: ["bars", -1], breaks: ["bars", -1], taken: ["bars", -1],
   "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
-  "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1],
-  "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
-  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], "show:filmed": ["hype", 1], hypeSpent: ["hype", -1],
+  "plain:whistle": ["bars", 1], "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1], "dares:chip": ["bars", 1],
+  ...Object.fromEntries([...HYPE_GAINS].map((ev) => [ev, ["hype", 1] as const])), hypeSpent: ["hype", -1],
 };
 
 /**
@@ -149,6 +153,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
   if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
+  if (sign?.kind === "eatsBar") return { ...was, bars: (was.bars ?? 0) - (sign.n ?? 0) };
   if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
   if (sign?.kind === "throws") return { ...was, strikes: thingFigure(sign.foe), threw: { foe: sign.foe } };
   if (sign?.kind === "chainOff") {
@@ -195,7 +200,7 @@ export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim:
  * on from a stop with one way on, the fight it came to in the same step (ask beast T7-rest-seen: the heal happened off
  * screen, the page opening on the next fight).
  */
-export function healedBefore(shown: Log<GameEvent>): number | null {
+function healedBefore(shown: Log<GameEvent>): number | null {
   let heal = 0;
   const walk = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => {
     for (const x of xs) {
@@ -221,7 +226,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
  * Regression (LN674, 2026-12-20): every heal off a fight was the Rest room's, so after Fetch it a blanket the page said
  * "YOU SLEPT.", and after an act's boss room the heal between acts stood over the seam as a sleep.
  */
-export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
+function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
   if (step.action.t === "offDuty" && step.action.what === "rest") return { heal: step.after.run.hp - step.before.run.hp, by: "rest" };
   if (step.before.screen.view === "encounter") return null;
   const heal = healedBefore(step.shown);
@@ -241,7 +246,7 @@ export const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["
  * Regression (seen on film, 2026-12-24): it went at the press that took the card, so the room behind the offer was black
  * and the cards sprang to the page's middle before the one taken had left it.
  */
-export function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
+function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
   const paid = OVER_THE_ROOM.has(step.after.screen.view);
   if (step.before.screen.view !== "encounter") return paid || won === undefined ? won : { ...won, leaves: true };
   return paid ? { shown: step.before, obs: step.after, view: null, told: null, ...(paidBonus(step.shown) ? { bonus: true as const } : {}) } : undefined;

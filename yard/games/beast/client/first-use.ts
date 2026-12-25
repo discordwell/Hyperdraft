@@ -10,7 +10,7 @@ export type FirstUsed = "discard" | "played" | "exhausted" | "undo";
 export type Come = { readonly fight: string; readonly has: ReadonlySet<FirstUsed> };
 
 /** How much each holds now: the cards of a pile, the steps UNDO could take back. */
-export type InUse = Readonly<Record<FirstUsed, number>>;
+type InUse = Readonly<Record<FirstUsed, number>>;
 
 /**
  * What stands on the page now. A fight met past its first turn (a save read back) has had its hand put away, its cards

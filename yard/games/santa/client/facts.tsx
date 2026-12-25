@@ -15,12 +15,13 @@ import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { neverSaid, partsShown } from "../content/signs.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { wordGlyph } from "./glyphs.tsx";
 import { eventOf } from "./event.tsx";
-import { HERO, countChips, countField, enemyId, neverSaid, partsShown } from "./table.tsx";
+import { HERO, countChips, countField, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
