@@ -66,6 +66,13 @@ describe("a card in hand", () => {
     expect(desk!.slice(desk!.indexOf('data-idle=""')).replace(/<[^>]*>/g, "")).toMatch(/^[^>]*>Spend\W+2\W+Grip\W+to\W+draw\W+2\W+cards\./);
     expect(phone).toMatch(/data-idle=""[^>]*><[^>]*data-glyph="draw"/);
   });
+  // Regression (dealt fights, 2026-12-25): with no points before it, a fixed Bluntslide's second Block comes to nothing, and the sign with the whole of its Block was faint.
+  it("has its Block in full ink where another of its sentences gives some", () => {
+    const s = plantHand(game, fightOf(game, fight("a1-first-boots"), ["bluntslide", ...Array.from({ length: 9 }, () => "ollie" as const)], { fixed: [0] }), ["bluntslide", "ollie", "ollie", "ollie", "ollie", "ollie"], 20);
+    const phone = drawn(s, PAGES[1]);
+    expect(phone).toMatch(/data-glyph="guard"/);
+    expect(phone).not.toMatch(/data-idle=""[^>]*><[^>]*data-glyph="guard"/);
+  });
   it("is cut at the sentence, whatever number of this moment stands in it", () => {
     expect(idleCut("A grind. Spend all your Block to add 1 for every 6 (0 now). Gain 4.", ["Spend all your Block to add 1 for every 6."])).toEqual([
       { text: "A grind. ", idle: false }, { text: "Spend all your Block to add 1 for every 6 (0 now).", idle: true }, { text: " Gain 4.", idle: false },

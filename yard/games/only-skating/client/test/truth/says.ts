@@ -262,7 +262,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!won) out("land/goes-home", `"${x}", and it goes on`);
     }
     else if (/^The Inspector (?:turns|makes) /.test(x)) stamps("land", x, s, d, out);
-    else if ((m = /you lose (\d+) health\.$/.exec(x)) !== null) {
+    else if ((m = /(?:you lose|costs you) (\d+) health\.$/.exec(x)) !== null) {
       // What the place takes, and never a hit.
       const lost = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.cause !== "damage" ? [-y.e.delta] : []));
       if (!lost.includes(Number(m[1])) && sum(lost) !== Number(m[1]) && !dead) out("land/place-takes", `"${x}", and she lost ${lost}`);
@@ -487,7 +487,7 @@ export function told(then: unknown, comes: unknown, at = ""): { readonly at: str
 }
 
 /** The numbers that stand on the page as costs and as what each foe is left with, against each end's own. */
-function pageAdds({ s, o, out }: Look): void {
+function pageAdds({ g, s, o, out }: Look): void {
   const turn = o.turn, enc = encOf(s)!;
   if (turn === null || o.screen.view !== "encounter") return;
   const costs = costsOf(turn, null, null, { hp: s.run.hp, block: enc.player.block }, null);
@@ -496,11 +496,41 @@ function pageAdds({ s, o, out }: Look): void {
     const c = costs.prices.get(e.key)?.comes;
     if (c === undefined || e.after === null) continue;
     if (c !== "hidden" && "n" in c && !c.fatal && c.n !== e.after.takes - (e.gains ?? 0)) out("page/price", `${e.key} is priced ${JSON.stringify(c)}, and takes ${e.after.takes}`);
-    if (e.kind !== "land" || e.wins) continue;
-    const left = leftsOf(turn, null, e.key, foes).get(e.foe!);
-    const t = e.took.find((x) => x.uid === e.foe);
-    if (left !== undefined && t !== undefined && t.up === undefined && t.goes !== true && left.leaves !== Math.max(0, left.hp - hitOf(t))) out("page/left", `${e.key} leaves him ${left.leaves}`);
+    // Whose blow every LAND has as a number of its own has it on RIDE ON besides.
+    if (e.kind === "ride") for (const { uid, name } of turn.hitsBack ?? []) {
+      const says = sum(costs.tail.flatMap((x) => (x.key === `blow:${uid}` ? [x.part.n] : []))), comes = e.bill.blows.find((b) => b.uid === uid)?.n ?? 0;
+      if (says !== comes) out("page/blow", `RIDE ON has ${says} for ${name}'s blow, and it is ${comes}`);
+    }
+    if (e.wins) continue;
+    // Pointed at, it is on the bar of everybody it takes health from, and on nobody's else.
+    const lefts = leftsOf(turn, null, e.key, foes), d = does(g, s, e.key), after = healthAfterOwn(s, d);
+    for (const f of foes) {
+      const left = lefts.get(f.uid), t = e.took.find((x) => x.uid === f.uid), hp = after.get(f.uid) ?? 0;
+      if (left !== undefined && t !== undefined && t.up === undefined && t.goes !== true && left.leaves !== Math.max(0, left.hp - hitOf(t))) out("page/left", `${e.key} leaves ${f.uid} ${left.leaves}`);
+      if (e.kind !== "ride" && left === undefined && hp < f.hp) out("page/left-", `${e.key} leaves ${f.uid} ${hp} of ${f.hp}, and nothing on his bar says so`);
+      // Her blow has its number on each of them it falls on, and on nobody else; what one of hers hits him for besides is on his bar.
+      const on = e.over?.find((x) => x.uid === f.uid)?.n ?? 0, hits = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "hit" && x.e.target.unit === "enemy" && x.e.target.uid === f.uid && x.e.amount > 0 ? [x.e.attack] : []));
+      if (e.kind !== "ride" && (on > 0 ? hits.length === 0 : hits.includes(true))) out("page/over", `${e.key} has ${on} on ${f.uid}, and ${hits.length === 0 ? "nothing falls on him" : "her blow does"}`);
+    }
   }
+}
+
+/** What the sign of the place says is to come, against the turn that this end leads to. */
+function signComes({ s, line: v, out }: Look, e: End, d: Did): void {
+  const was = encOf(s)!, now = encOf(d.to), sign = v.spot.trick?.sign, after = now === null || now.outcome !== null || now.turn === was.turn || d.to.run.hp <= 0 ? null : mechOf(engine.observe(d.to))?.line.spot.trick?.sign;
+  if (sign === undefined || after == null) return;
+  // The tricks that would stay in her hand as she stands, and their price: a ride that puts none in it, and takes none out, keeps and costs as many.
+  const kept = e.kind === "ride" ? line(d, LINE_EV.spotMoved).find((x) => x.at === "own" && e.trick?.mark?.does === "stays") : undefined;
+  if (kept !== undefined && !d.evs.some((x) => x.at === "own" && x.e.e === "cardMoved" && (x.e.to === "hand" || (x.e.from === "hand" && x.e.to !== "discard")))) {
+    // A blessing may take something of hers in the same step, a loss of its own.
+    const price = Number(/\d+/.exec(sign.marks.find((m) => m.does === "costs")?.n ?? "")?.[0] ?? 0), took = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "hp" && x.e.unit.unit === "player" && x.e.delta < 0 ? [-x.e.delta] : []));
+    if (Number(sign.n) !== kept.n) out("sign/stays", `says ${sign.n}, and ${kept.n} stay`);
+    if (price > 0 && !took.includes(price)) out("sign/stays-costs", `says ${price}, and it took ${took.join() || "nothing"}`);
+  }
+  const all = was.enemies.every((f) => now!.enemies.some((x) => x.uid === f.uid)), has = (x: string) => sign.marks.find((m) => m.does === x);
+  const nets = has("nets"), grows = has("grows");
+  if (nets !== undefined && all && after.kind !== nets.kind) out("sign/nets", `says ${nets.kind}, and his net goes over ${after.kind ?? "nothing"}`);
+  if (grows !== undefined && e.kind === "ride" && after.n !== `${grows.n}+`) out("sign/grows", `says ${grows.n}, and it is ${after.n}`);
 }
 
 /** Who comes in once the room is cleared, by the page: who they are, what they hit for as they come and on their first turn. */
@@ -552,6 +582,7 @@ export function endsHold(l: Look): void {
     const at = { ...l, out };
     endAdds(at, e, d);
     nextComes(at, e, d);
+    signComes(at, e, d);
     if (e.kind === "ride") rideSays(at, e, l.line.ride, d);
     else if (e.kind === "land" || e.kind === "thing") {
       const p = e.kind === "thing" ? l.line.thing : l.line.lands.find((x) => x.foe === e.foe);
@@ -579,7 +610,9 @@ function givesNow({ o, out }: Look, uid: number, d: Did): void {
   const c = o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid) : undefined;
   const own = (ev: string): number[] => line(d, ev).flatMap((x) => (x.about?.card === uid ? [x.n] : []));
   // A card that goes off more than once says all of it: each time's sum, and the whole.
-  const fired = own(LINE_EV.fired), sums = fired.length > 1 ? [sum(fired), ...fired] : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
+  const fired = own(LINE_EV.fired), goes = mechOf(o)?.line.brings[String(uid)]?.goes ?? 1;
+  // One that asks her something has the rest of its times once it is answered.
+  const sums = fired.length > 1 ? [sum(fired), ...fired] : encOf(d.to)?.pending != null ? fired.map((n) => n * goes) : fired, points = own(LINE_EV.trick), habits = o.screen.view === "encounter" ? o.screen.habits : [];
   for (const m of (c?.text ?? "").matchAll(/([^.]*)\((\d+) now\)([^.]*)/g)) {
     // What it gives for as long as it lies there is in the line's own numbers; so is Block that No Pads makes points of.
     if (/In the line/.test(m[1]!) || (/Block/.test(m[1]!) && habits.some((h) => h.name.startsWith("No Pads")))) continue;
