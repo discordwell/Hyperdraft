@@ -272,8 +272,7 @@ number from the same constant as its rule (most rooms do: `A_DRINK`, `STAKE`, `P
 | Ring the Bell (ring_the_bell) | pays 20 to 30 → 4 to 6 |
 | He Can't Talk With His Jaw Broke (he_cant_talk) | pays 32 to 40 → 6.4 ✗ to 8, 12 to 20 → 2.4 ✗ to 4 |
 | The Tin Derby (the_tin_derby) | on the way 8 → 1.6 ✗, 20 → 4, 30 → 6, 42 → 8.4 ✗, 60 → 12 |
-| The Back Room at Dunphy's (the_back_room_at_dunphys) | its rule's stake 4 → 0.8 ✗ |
-| The Pot (the_pot) | pays 10 to 100 → 2 to 20 |
+| The Pot (the_pot) | pays 0 to 40 → 0 to 8 |
 | The Man on the Flagpole (day_twenty) | pays 28 to 40 → 5.6 ✗ to 8, 4 to 24 → 0.8 ✗ to 4.8 ✗ |
 | Mrs. Abernathy Goes In (mrs_abernathy_goes_in) | pays 14 to 20 → 2.8 ✗ to 4 |
 | Four Pieces of a Letter (four_pieces_of_a_letter) | pays 10 to 14 → 2 to 2.8 ✗ |
@@ -364,8 +363,7 @@ number from the same constant as its rule (most rooms do: `A_DRINK`, `STAKE`, `P
 | The Shell Game: his take, less each turn | 36 → 7.2 ✗; 6 → 1.2 ✗ |
 | The bottles in the rising water (act1/street.ts): each one fished out | 3 → 0.6 ✗ |
 | Dips on the Trolley: each point not blocked; drinks are on you, a man | 2 → 0.4 ✗ |
-| The Back Room at Dunphy's: a pot won, a pot missed | 8 → 1.6 ✗; 4 → 0.8 ✗ |
-| The Pot: opens, grows, at most | 10 → 2; 10 → 2; 100 → 20 |
+| The Pot: opens, a blow that hurts takes | 40 → 8; 10 → 2 |
 | Mrs. Toth's Furniture: radio, stove, mattress | 8 → 1.6 ✗; 10 → 2; 12 → 2.4 ✗ |
 | The Numbers Man: for each 10 damage, at most | 4 → 0.8 ✗; 40 → 8 |
 | Five at Table: saying it wrong | 15 → 3 |

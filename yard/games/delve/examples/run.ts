@@ -5,6 +5,7 @@
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import { KING } from "../content/act3/foes.ts";
+import { bossHpOnRegular } from "../content/hard.ts";
 import { KIT } from "../content/kit.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
 import { outPayload, swingPayload } from "../mechanics/course/digsite.ts";
@@ -161,9 +162,9 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
-      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] }),
+      expect({ check: "enemyHp", enemy: "King", is: bossHpOnRegular(KING.hp[0]) }),
       work("{Sledgehammer}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] - 15 }),
+      expect({ check: "enemyHp", enemy: "King", is: bossHpOnRegular(KING.hp[0]) - 15 }),
     ],
   },
 ];

@@ -13,6 +13,8 @@ function houseCases(): readonly string[] {
 export const act3Look: ActLook = {
   asleep: { the_midnight_incline: { nell: "nell_asleep", doc: "doc_asleep", rosa: "rosa_asleep", tuesday: "tuesday_asleep", ida: "ida_asleep" } },
   onHisBack: ["ten_cards"],
+  // In the stand, his feet on its boards behind the rail (art/room-cuts.ts): as near as the detective, not a step upstage.
+  speaksFrom: { pruitt_against_the_ashworth_trust: { x: 0.127, lift: -0.055 } },
   // The room as painted is a box with its lid up out of the picture, so he sits in it, a step back. In a picture that shows the
   // lid under him, at 52% of its height, his seat is at 0.3.
   seats: { ten_cards: { man_on_the_lid: { x: 0.65, lift: 0.03 } } },

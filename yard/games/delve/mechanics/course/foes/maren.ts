@@ -12,6 +12,7 @@
 // Strong decks felled him in three or four turns and never met him, so it asks in the turn they meant to win: which cards
 // go on his steps. Walls that did not meet him cost no deck anything, and steps on bare blocks leave a full course alone.
 
+import { rulesBlow } from "../../../content/hard.ts";
 import { oreDugOf } from "../ops/dig.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
@@ -21,7 +22,7 @@ const LOOSENS = 4;
 /** What each ore she digs takes off his next Break. */
 export const ORE_OFF_BREAK = 3;
 /** What his Break strikes for, Regular and Hard (content/act2/foes.ts). */
-export const BREAKS_FOR = [25, 38] as const;
+export const BREAKS_FOR = rulesBlow(25, 38);
 /**
  * The moves he lays steps with, how many each time, and what each one he treads strikes for, Regular and Hard. On Hard 10
  * until 2026-12-24: he took 27.8 health in 16 meetings of the strongest player and 21.2 in 20 others, and ended 5 of the
@@ -29,7 +30,7 @@ export const BREAKS_FOR = [25, 38] as const;
  */
 const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
-export const TREADS_FOR = [7, 8] as const;
+export const TREADS_FOR = rulesBlow(7, 8);
 /** The ore dug since his last Break, or since he came. */
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 

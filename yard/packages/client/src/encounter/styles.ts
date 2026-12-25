@@ -178,7 +178,7 @@ button.enc-block { --tick: 1.05; }
 .enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
 .enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
-.enc-sign-n[data-won="false"] { opacity: 0.75; }
+.enc-sign-n[data-preview] { outline: none; opacity: 0.75; }
 .enc-sign-word { font-size: 0.72em; text-transform: uppercase; }
 [data-ends] .enc-sign { display: none; }
 .enc-rule { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 2px 8px; background: var(--panel); --cut: var(--panel); }
@@ -317,6 +317,8 @@ button.enc-block { --tick: 1.05; }
 .enc-laid [data-preview] { font-size: calc(26 * var(--u)); opacity: 0.8; outline: none; border-bottom: 2px dashed currentColor; }
 .enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
+/* Under a step's name it is as high as the symbols with their rings. Regression (somebody new by thumb, 2026-12-25): it pushed the name into the tile's upper edge. */
+.enc-tile-name + .enc-ways .enc-ko > svg { width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
 /* His own head where the man on the floor has his. */
 .enc-ko-face { position: absolute; left: calc(-4 * var(--u)); bottom: calc(5.5 * var(--u)); display: inline-flex; }
 .enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }

@@ -121,6 +121,8 @@ describe("a run's last page", () => {
         const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
         store.loadFixture(structuredClone(frames.find((f) => f.id === id)!.save) as Shape["state"]);
         store.settleNow();
+        // The story's pages come before it.
+        store.send({ kind: "local", msg: { t: "scene", to: 99 } });
         const markup = pageOf(store, box);
         for (const sign of ["map", "rules", "settings"]) expect(markup.split(`data-control="${sign}"`).length - 1, `${id}, ${form}: ${sign}`).toBe(1);
         expect(markup, `${id}, ${form}: nothing goes back from here`).not.toContain('data-control="undo"');

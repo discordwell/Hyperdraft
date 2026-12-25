@@ -8,8 +8,11 @@ import { gameForRun, legalActions, observe } from "@yard/core";
 import { actionNames } from "@yard/protocol";
 import { greedyPolicy, rand } from "@yard/sim";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { FILES, applyBatch, createStore, load, newSession, readLog, readMeta, record, replay, replayKeys, summarize, turnRecord } from "../src/index.ts";
+import { FILES, applyBatch, createStore, hiddenIn, load, newSession, readLog, readMeta, record, replay, replayKeys, summarize, turnRecord } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { keepApart } from "./apart.ts";
+
+keepApart();
 
 /** A run begun in a folder of its own. */
 function begin(game: Game = scaffold, tuning?: string): string {
@@ -51,7 +54,7 @@ describe("a run played by commands", () => {
   // Promise: a command the game refuses changes nothing (2026-12-03).
   it("stands where it stood after a command the game refuses", () => {
     const dir = begin();
-    const files = (): string[] => [FILES.state, FILES.log].map((f) => readFileSync(join(dir, f), "utf8"));
+    const files = (): string[] => [join(hiddenIn(dir), FILES.state), join(dir, FILES.log)].map((f) => readFileSync(f, "utf8"));
     const before = files();
     expect(act(dir, ["play Nothing #99"]).stop).toMatchObject({ stop: "rejected", command: "play Nothing #99" });
     expect(files()).toEqual(before);
@@ -80,9 +83,9 @@ describe("a run played by commands", () => {
   // Promise: a run stopped between its two files goes on where it was (2026-12-03).
   it("goes on from its log where the state beside it fell behind", () => {
     const dir = begin();
-    const old = readFileSync(join(dir, FILES.state), "utf8");
+    const old = readFileSync(join(hiddenIn(dir), FILES.state), "utf8");
     const live = act(dir, ["end turn"]).state;
-    writeFileSync(join(dir, FILES.state), old);
+    writeFileSync(join(hiddenIn(dir), FILES.state), old);
     expect(load(scaffold, dir).state).toEqual(live);
   });
 

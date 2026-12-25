@@ -82,6 +82,27 @@ describe("what the page says before", () => {
     }
     expect(out).toEqual([]);
   });
+  // Regression (played, 2026-12-25): with the Twin Tail a card said "Snap up to three cards from your hand" and asked for three twice.
+  it("is all the cards one asks her for, where it goes off twice", () => {
+    const COUNT = ["a card", "two cards", "three cards", "four cards", "five cards", "six cards"];
+    for (const fixed of [[], [0]]) {
+      const hand = ["sweep_the_spot", ...Array.from({ length: 8 }, () => "brace")];
+      let s = plantHand(game, fightOf(game, fight("a3-collection"), [...hand, ...STARTER], { hp: 300, act: PLACES["a3-collection"]!.act, parts: ["twin_tail"], fixed }), hand, 30), asked = 0;
+      s = edit(game, s, (es) => {
+        const line = lineIn(game, es.state);
+        line.company = { ...line.company, stamped: es.enc.piles.hand.map((h) => h.uid as number) };
+      });
+      const o = lookAt(game, s, () => {})!.o, sweep = o.screen.view === "encounter" ? o.screen.hand[0]! : null;
+      for (let l = legalActions(game, s).find((x) => x.action.t === "play" && x.action.card === sweep!.uid); l !== undefined; l = legalActions(game, s).find((x) => x.action.t === "chooseCard")) {
+        if (l.action.t === "chooseCard") asked++;
+        const r = step(game, s, l.action);
+        if (!r.ok) throw new Error(`${l.key} was refused`);
+        s = r.state;
+      }
+      expect(asked).toBeGreaterThan(1);
+      expect(sweep!.text).toContain(`Snap up to ${COUNT[asked - 1]} from your hand.`);
+    }
+  });
   it("is what then comes, in every fight", () => {
     const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();

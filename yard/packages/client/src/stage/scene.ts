@@ -18,10 +18,12 @@ import { STAGE } from "../shared/layout/encounter.ts";
 import { enemyFile } from "../shared/assets/catalog.ts";
 import { awakeIn, figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
-import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
+import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, SPEAKS_FROM, WAITING_FIGURES } from "../assets/cast.ts";
 import { stepsOf } from "../encounter/beats.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
+import type { RoomStrikes } from "./room-blow.ts";
+import { roomStrikes } from "./room-blow.ts";
 import type { CaseView } from "@yard/mechanics";
 import { MADE } from "./made.ts";
 import type { Stand } from "../shared/layout/stand.ts";
@@ -137,6 +139,8 @@ export type StageScene = {
   readonly reducedMotion: boolean;
   /** Acts 2 and 3's grade, lights, overlays and the rival read in the picture (look.ts). */
   readonly look: StageLook;
+  /** What the room strikes with by the move it shows; null for one that has no blow of its own. */
+  readonly strikes?: RoomStrikes | null;
   /** The breaths left of so many, in a fight had under water: Augie is in a diving dress (`augie.as`, diver.ts). */
   readonly air?: Air;
 };
@@ -220,6 +224,8 @@ function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: 
   const step = kase === undefined ? undefined : everyBeat(kase).flatMap((b) => b.steps).find((s) => s.key === i.step);
   if (step?.out !== undefined) return { to: { out: standAt(i.layout.picture, step.out), need: stepsOf(i.enc.beats).find((s) => s.key === i.step)?.size ?? 1 } };
   if (step?.subject !== undefined && "thing" in step.subject) {
+    // Whoever is called to speak there comes and stands in it: that is what answers him, and nothing flies off the empty rail.
+    if (SPEAKS_FROM[i.enc.case.id] !== undefined && step.line?.who.by === "person") return {};
     const { x, y, scale } = standAt(i.layout.picture, step.subject.at);
     return { to: { thing: { x, y: y - (i.pose === "lens" ? LOOKS_AT.lens : LOOKS_AT.else) * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };
   }
@@ -307,6 +313,8 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const drawn = PAINTED_IN.includes(p.who) ? null : awake ? awakeIn(caseId, p) : figureIn(caseId, p);
     const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
+    // One who was called to speak goes from where he stood, back into the dark he came out of.
+    const door = p.at === SPEAKS_FROM[caseId] ? { x: markX(p.at), lift: markLift(p.at) + UPSTAGE } : GOES_OUT_BY[caseId]?.[p.who];
     if (ON_POLE.has(p.who)) {
       const topped = MADE.has(`person.${p.who}`);
       const top = upstage(p.at, share * (topped ? PERCH.tall : UP_THERE));
@@ -315,7 +323,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       const by = LEANS * (stage.lean ?? 0);
       return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: { ...foot, topped } };
     }
-    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(GOES_OUT_BY[caseId]?.[p.who] === undefined ? {} : { door: GOES_OUT_BY[caseId]![p.who]! }), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
+    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(door === undefined ? {} : { door }), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   // Where each figure of a wave to come was put, and its spot and size, for `clearOfFighters`.
   const spots = new Map<string, { readonly at: Mark; readonly share: number }>();
@@ -521,6 +529,7 @@ export function sceneOf(i: SceneInput): StageScene {
     waiting: standers.waiting.map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
     reducedMotion: i.reducedMotion,
     look,
+    strikes: roomStrikes(plateKey, i.roomIntent?.action ?? null, layout.picture, place.mirror),
     ...airOf(enc),
   };
 }

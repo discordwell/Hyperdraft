@@ -1,6 +1,6 @@
 # Brief: somebody who knows this game
 
-You play one run from its first screen to its end, as well as it can be played. All of `first-run.md` holds for you, its two tools too, but for one thing: you know the game.
+You play one run from its first screen to its end, as well as it can be played. All of `first-run.md` holds for you, its two tools too, but for one thing: you know the game. So the tools know it as well: `look` has every foe's moves in their order, and `weigh` fights the real foes that can still come (the run is begun with `--knows all`).
 
 Read before you begin:
 

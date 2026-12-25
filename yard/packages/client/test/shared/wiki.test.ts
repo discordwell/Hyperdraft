@@ -37,9 +37,10 @@ beforeAll(async () => {
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {
+  // A card no run offers any more has no page (packages/wiki): only a run saved long ago holds one.
   it("leads to an entry, for every word, card, relic and foe the game explains", () => {
-    const held = { t: e.words, c: e.cards, r: e.relics, e: e.foes }, { cards, relics, enemies } = noir.content;
-    const asked = { t: GAME_TERMS.terms.map((t) => t.id), c: Object.keys(cards), r: Object.keys(relics), e: Object.keys(enemies) };
+    const held = { t: e.words, c: e.cards, r: e.relics, e: e.foes }, { cards, relics, enemies, notOffered = [] } = noir.content;
+    const asked = { t: GAME_TERMS.terms.map((t) => t.id), c: Object.keys(cards).filter((id) => !notOffered.some((x) => x === id)), r: Object.keys(relics), e: Object.keys(enemies) };
     for (const k of ["t", "c", "r", "e"] as const) {
       const has = new Set(held[k].map((x) => x.id));
       expect(asked[k].filter((id) => !hasPage(`${k}:${id}`)), k).toEqual([]);

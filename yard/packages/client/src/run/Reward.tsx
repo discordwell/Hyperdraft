@@ -560,6 +560,8 @@ export function Reward(props: { readonly frame: Frame }) {
   const sheet = !filed ? undefined : !phone && sheetBeside(props.frame.size.w, choice.choice === "card" ? n : choice.options.length) ? "side" : "edge";
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n, filed) : rewardFaceScale(props.frame.size.w, n);
   const floor = phone ? phoneTextFloor(faceK) : undefined;
+  // Then they stand close, and the next one shows by a good part. Regression (somebody new by thumb, 2026-12-25): of five
+  // cards the fifth was a strip at the page's edge.
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK, filed);
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
   const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} beside={choice.choice === "card" && choice.beside === true} />;
@@ -585,7 +587,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={row.current?.page ?? JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={row.current?.page ?? JSON.stringify(choice)} data-region="options" data-card-list={n > 4 ? "" : undefined} data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: scrolls ? 0 : phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? [...places.map((o, i) => {
                   if (o === null) return <Taken key={`taken.${i}`} k={faceK}>{phone && i === places.indexOf(null) && <>TAKE<br />{left} MORE</>}</Taken>;

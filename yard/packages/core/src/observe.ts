@@ -73,7 +73,7 @@ import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
 import { casesOfLead } from "./run/deal.ts";
 import { bossCase, bossHint, mustFollow, oneHint, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
-import { asTraded, keptNames } from "./run/fence.ts";
+import { askedNow, asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { KIND_SYMBOL, REFUSED_FIND_GOLD, actKeepsKit, dealFind, pieceUse, piecesToLeave } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
@@ -2066,7 +2066,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r, run)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
     }
     case "fence": {
-      const tag = (c: FenceCard | FenceRelic) => ({ price: c.price, ...(c.full === undefined ? {} : { full: c.full }), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
+      const asked = (price: number): number => askedNow(game, run, screen.stock, price);
+      const tag = (c: FenceCard | FenceRelic) => ({ price: asked(c.price), ...(c.full !== undefined ? { full: c.full } : asked(c.price) < c.price ? { full: c.price } : {}), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
       const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), ...tag(c) });
       const second = screen.stock.secondShelf;
       const trade = game.content.economy.fence.trade;
@@ -2076,7 +2077,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic, run), ...tag(r) })),
-        removalPrice: screen.stock.removalPrice,
+        removalPrice: asked(screen.stock.removalPrice),
         removalUsed: screen.stock.removalUsed,
         ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
         ...(keptNames(game, run).length === 0 || game.content.economy.fence.removal === "none" ? {} : { kept: keptNames(game, run) }),

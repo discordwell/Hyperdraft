@@ -556,7 +556,11 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
       quick: quickTurn,
       worth: (s) => (s.him === null ? worth(alone, s, CARE) / CARE : standing(M, s, PLAIN) / PLAIN.care),
       ends: (key) => key === "end",
-      health: (s) => ({ you: Math.max(0, s.lights), foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), 0) + s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0) }),
+      health: (s) => {
+        const late = s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0);
+        return { you: Math.max(0, s.lights), youMax: s.lightsMax, foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), late), foesMax: (s.him?.lightsMax ?? 0) + s.foes.reduce((n, f) => n + C.FOES[f.kind]!.size, late) };
+      },
+      foes: (s) => (s.over !== null ? [] : [...(s.him === null ? [] : [{ id: "him", name: s.captain?.name ?? "He", health: Math.max(0, s.him.lights) }]), ...s.foes.map((f) => ({ id: `${f.id}`, name: `${nameOf(f.kind)} ${f.id}`, health: strength(f) }))]),
     },
   };
 }

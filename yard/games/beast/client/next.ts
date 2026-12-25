@@ -9,8 +9,11 @@
 
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import type { EndingSlot } from "../../../packages/core/src/index.ts";
+import { BEFORE_LAST } from "../content/act3/index.ts";
+import { AFTER_THE_DOORMAN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
-import { FINAL_URLS, art, look } from "./art.tsx";
+import { FINAL_URLS, art, deepOf, look } from "./art.tsx";
 import { INTRO } from "./intro.tsx";
 import type { BeastObs } from "./shape.tsx";
 
@@ -34,12 +37,25 @@ const filesIn = (key: string): readonly string[] => {
   return kept;
 };
 
-/** The pictures the story shows in an act: its opening's, its rooms' in their order, its close's and the run's end's. */
+/** A story page's files: its painting, and how far away each point of it is, which its film waits for (film/pages.tsx). */
+const pageOf = (key: string): readonly string[] => [...filesIn(key), ...[deepOf(key)].filter((x) => x !== null)];
+const pagesOf = (slots: readonly EndingSlot[] | undefined): readonly string[] => (slots ?? []).flatMap((slot) => slot.flatMap((c) => pageOf(c.panel)));
+
+/** The pictures the story shows in an act: its opening's, its rooms' in their order, and what follows its boss. */
 function storyOf(act: number): readonly string[] {
   const def = game.content.acts[act - 1];
-  const rows = (game.content.map?.scenes ?? []).filter((r) => r.act === act).map((r) => r.panels);
-  return [def?.opening, ...rows, def?.closing, def?.ending].flatMap((slots) => (slots ?? []).flatMap((slot) => slot.flatMap((c) => filesIn(c.panel))));
+  return [...pagesOf(def?.opening), ...(game.content.map?.scenes ?? []).filter((r) => r.act === act).flatMap((r) => pagesOf(r.panels)), ...closeOf(act)];
 }
+
+/** What the story shows once an act's boss is beaten: its close, and the next one's opening; after the Doorman the scene there, the pages before the last two fights, and the ending either way comes to. */
+function closeOf(act: number): readonly string[] {
+  const def = game.content.acts[act - 1];
+  if (def?.ending == null) return [...pagesOf(def?.closing), ...pagesOf(game.content.acts[act]?.opening)];
+  return [...pagesOf(def.closing), ...AFTER_THE_DOORMAN.flatMap((p) => pageOf(`scene/${p.picture}`)), ...Object.values(BEFORE_LAST).flatMap(pagesOf), ...pagesOf(def.ending)];
+}
+
+/** Whether what follows the act's boss is next: his fight is under way, or he is beaten and the run is asked how it goes on. */
+const atItsBoss = (o: BeastObs | null): boolean => o !== null && (o.run.onward !== undefined || (o.screen.view === "encounter" && game.content.cases[o.screen.case.id]?.tier === "boss"));
 
 export function nextPictures(o: BeastObs | null, painted: boolean = unavailable()): readonly Picture[] {
   const run = o?.run;
@@ -47,7 +63,9 @@ export function nextPictures(o: BeastObs | null, painted: boolean = unavailable(
   const { first, later } = fightsOf(act);
   const opens = first.map(placeOf), others = later.map(placeOf);
   return [
-    ...(run === undefined ? (INTRO.screens ?? []).flatMap((s) => filesIn(s.picture)) : []),
+    // While he fights the act's boss, what comes after him, before anything else (asked for so, 2026-12-25).
+    ...(atItsBoss(o) ? closeOf(act) : []),
+    ...(run === undefined ? (INTRO.screens ?? []).flatMap((s) => pageOf(s.picture)) : []),
     ...(painted ? opens : []),
     ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
     ...storyOf(act),

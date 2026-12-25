@@ -39,7 +39,7 @@ describe("a place's sign", () => {
         expect(new Set(figure.marks.map((m) => m.does)).size, key).toBe(figure.marks.length);
         expect((figure.n ?? "").length, key).toBeLessThanOrEqual(8);
         // A sign that is its thing alone pays something, or has its prices on tags, or the thing is all there is to say.
-        expect(figure.n !== undefined || figure.marks.length > 0 || figure.tags !== undefined || pays.length > 0, key).toBe(true);
+        expect(figure.n !== undefined || figure.marks.length > 0 || figure.tags !== undefined || figure.priced !== undefined || pays.length > 0, key).toBe(true);
       }
   });
 
@@ -47,10 +47,13 @@ describe("a place's sign", () => {
   it("is explained in two sentences at most, that stand beside its own", () => {
     for (const key of spotKeys())
       for (const hard of [true, false]) {
-        const { rule, says } = viewOf(spotFight(key, { difficulty: hard ? "hard" : "regular" })).spot.trick!;
-        expect(rule.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${rule}`).toBeLessThanOrEqual(2);
-        expect(rule.length, `${key}: ${rule}`).toBeLessThanOrEqual(160);
-        expect(rule, key).not.toBe(says);
+        const { rule, says, sign } = viewOf(spotFight(key, { difficulty: hard ? "hard" : "regular" })).spot.trick!, tag = sign.priced;
+        // A price tag says its own under the pointer, and where a place has nothing else the tag speaks for it.
+        for (const x of [rule, ...(tag === undefined ? [] : [`${tag.rule} ${tag.says}`])]) {
+          expect(x.split(/[.!?](?:\s|$)/).filter((y) => y !== "").length, `${key}: ${x}`).toBeLessThanOrEqual(2);
+          expect(x.length, `${key}: ${x}`).toBeLessThanOrEqual(160);
+        }
+        expect(rule === says && tag === undefined, key).toBe(false);
       }
   });
 

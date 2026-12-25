@@ -206,10 +206,11 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 /**
  * A state saved by an earlier build of the game, moved onto the game as it is: the state's own numbers stay (an enemy in
  * a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to come is read from the content
- * as it is; a foe about to make a move that is gone makes the one its pattern has there now, and what a
- * module did not keep yet it starts anew. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
+ * as it is; a foe about to make a move that is gone makes the one its pattern has there now, what a module did not keep
+ * yet it starts anew, and what a fight no longer keeps goes. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
  * with `anyBuild` takes a state of any other build too, under the tuning or the deal its run was started with, where the
- * game still has it. Null when the state is this build's, or a build's the game does not take, when it names a tuning,
+ * game still has it, and one of the same content: a build may keep more of a run than the last one did, or less, and leave
+ * the content alone. Null when the state is a build's the game does not take, when it names a tuning,
  * a card, a relic or a fight ahead that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
  * 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that held it was continued and then
  * threw "unknown relic four_dollars" as it was shown; the Beast's lead, 2026-12-22: a run with a deal was refused, and a
@@ -223,26 +224,30 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   // A run that names none stays on the game it is asked under: a caller may have put that under the run's deal itself.
   const under = listed === undefined && named !== null ? withNamedTuning(game, named) : game;
   const hash = contentHash(under.content);
-  if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved = (): GameState => noneComesAlong(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
+  const moved = (): GameState => asKeptNow(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
   if (!stillHere(under.content, state.run)) return null;
   // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
   return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
 }
 
 /**
+ * What a run or a fight kept once and keeps no more goes. This build's steps leave such a field as it was, so the steps
+ * played again would not end in a state saved with it, and UNDO, which goes back by them, would be gone (2026-12-25:
+ * `closer`, the card a fight was closed with, kept since the 22nd; most runs saved in a fight lost some of UNDO or all of it).
+ *
  * For part of 2026-12-24 the last card played before a case closed came along to the next case in Harrow, for nothing until
  * it was used. In a run saved then it is a card like any other: in the deck, or in the hand for what it costs.
  */
-function noneComesAlong(state: GameState): GameState {
-  type Along = { along?: CardUid; lastPlayed?: CardUid };
-  delete (state.run as Along).along;
+function asKeptNow(state: GameState): GameState {
+  type Gone = { along?: CardUid; lastPlayed?: CardUid; closer?: CardUid };
+  delete (state.run as Gone).along;
   if (state.screen.screen !== "encounter") return state;
-  const enc = state.screen.enc as typeof state.screen.enc & Along;
+  const enc = state.screen.enc as typeof state.screen.enc & Gone;
   for (const h of enc.piles.hand) if (h.uid === enc.along) delete h.free;
   delete enc.along;
   delete enc.lastPlayed;
+  delete enc.closer;
   return state;
 }
 

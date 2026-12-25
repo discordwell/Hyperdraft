@@ -219,7 +219,8 @@ export type RewardGrant =
    */
   /** `beside`: the optional step paid it, marked as it is paid (ops/reward.ts), so the page that offers the cards can say what for. */
   | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power"; readonly beside?: true }
-  | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
+  /** `normal`: one of any ordinary rarity. `common`: one of the commons, as the way a case ends pays (`PayWay.relic`). */
+  | { readonly grant: "relic"; readonly tier: "normal" | "common" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   /**
@@ -740,11 +741,11 @@ export type StaticMod =
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
- * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * `fenceRelics`, `fenceLess`, `fenceFirst` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
+ * many hundredths off everything there, so many off the first thing bought on each visit, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

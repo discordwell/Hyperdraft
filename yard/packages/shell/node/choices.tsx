@@ -97,9 +97,11 @@ const pendingOf = (s: GameState): ChoiceKind | null => (s.screen.screen === "enc
 /** A fight where playing `card` from the hand leaves the engine waiting on `choice`, or null. */
 function raisedByCard(game: Game, card: string, choice: ChoiceKind): GameState | null {
   for (const place of placesOf(game)) {
-    for (const upgraded of [false, true]) {
+    for (const [upgraded, thrown] of [[false, false], [true, false], [false, true]] as const) {
       const s = fightOf(game, place, card, upgraded);
       if (s === null) continue;
+      // A card that takes one out of the discard pile asks only once something lies there.
+      if (thrown && s.screen.screen === "encounter") s.screen.enc.piles.discard.push(...s.screen.enc.piles.unseen.splice(0, 1));
       const plays = legalActions(game, s).filter((l) => l.action.t === "play");
       for (const l of plays.slice(0, 4)) {
         const r = step(game, s, l.action);

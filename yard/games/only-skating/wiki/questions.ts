@@ -33,10 +33,11 @@ import { POOL } from "../mechanics/line/cards.ts";
 import { crowdAdds } from "../mechanics/line/crowd.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
+import { PRICE } from "../mechanics/line/priced.ts";
 import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
 import { gateOf } from "../mechanics/line/spot-verbs.ts";
 import { heldAt } from "../mechanics/line/spots2.ts";
-import { KEPT_FROM, keptAt } from "../mechanics/line/spots3.ts";
+import { KEPT_AT, KEPT_FROM } from "../mechanics/line/spots3.ts";
 import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -210,7 +211,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-hard-changes",
       q: "What does Hard change?",
-      a: "Foes have half as much health again, and most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      a: "Foes have half as much health again, and in Act 1 most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
       also: [
         "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
         "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
@@ -246,7 +247,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. You get back more health when an act ends, and there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard, and in Act 1 they hit about half as hard. In Acts 2 and 3 their own hits are as hard as there. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
@@ -1481,7 +1482,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tricks-kept",
       q: `At ${place("a3-first-brooms")}, why do I lose health as my turn ends?`,
-      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${keptAt(true)} health on Hard and ${keptAt(false)} on Regular. Block doesn't stop it. The landing that wins the fight costs nothing.`,
+      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${KEPT_AT} health. Block doesn't stop it. The landing that wins the fight costs nothing. On Hard a price tag hangs there instead.`,
       also: ["Why did my cards stay in my hand?", "I had Block and still lost health", "Do I keep the tricks I don't play?", "How do I stop paying for the cards in my hand?", "Why is my hand so full?"],
     },
   ],
@@ -1561,6 +1562,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Which kind of trick does a spot favour?",
       a: `One or two of spins, grinds, hand tricks and flips. They stand at the end of its sign, at the top left, where they count for more. ${PARTS.locals_only.name} makes your plain cards tricks of the first, so an ${card("ollie")} shows its symbol.`,
       also: ["What does “this spot's kind” mean?", "What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+    },
+    {
+      id: "price-tag",
+      q: "What is a price tag?",
+      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. The first trick you play of any other kind costs you ${PRICE} health, each turn. A second one of that kind costs nothing, and Block doesn't stop it.`,
+      also: ["Why did my trick cost me health?", "Why do I lose health when I play a trick?", "What does the tag on the map mean?", "How do I not pay a price tag?", "Which kind of trick costs nothing here?", "Does Block stop a price tag?"],
     },
   ],
   "t:act": [
