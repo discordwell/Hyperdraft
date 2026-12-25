@@ -268,9 +268,6 @@ export const entries: OwnEntries = {
   does,
   goes,
   unhidden,
-  without: {
-    ...Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
-    ...Object.fromEntries([...GONE].map((card) => [card, "no run is offered it any more"])),
-  },
+  without: Object.fromEntries(TOLD_AS_STOP.map(([page, stop]) => [page, `the stop ${stop} says it`])),
   questionsOn: Object.fromEntries(TOLD_AS_STOP),
 };

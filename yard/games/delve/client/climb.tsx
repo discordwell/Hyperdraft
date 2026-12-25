@@ -42,7 +42,7 @@ import { climbs, stirs } from "./skin/quiet.ts";
 export const CLIMB = { least: 620, room: 130, most: 3000, back: 520, opens: 380 } as const;
 const PACE: { readonly [S in Speed]: number } = { normal: 1, fast: 1 / 3, instant: 0 };
 /** How long a run's climb takes, in ms; 0 where the page is at the top at once. */
-export const climbMs = (rooms: number, speed: Speed): number => Math.round(Math.min(CLIMB.most, CLIMB.least + CLIMB.room * rooms) * PACE[speed]);
+const climbMs = (rooms: number, speed: Speed): number => Math.round(Math.min(CLIMB.most, CLIMB.least + CLIMB.room * rooms) * PACE[speed]);
 /** From one of her steps to the next, in ms, at any speed: over a longer way, or a slower page, she takes more of them. And how long before the grass is there its wind comes. */
 const STEP = 190, WIND = 220;
 
@@ -83,7 +83,7 @@ function glide(u: number, on: number, off: number): number {
  * The page's way from her last room up to the grass: how it lies at each moment, the fight's picture as it draws back into
  * the room, written out for the page's sheet, and what is heard on it.
  */
-export function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: DesignBox, body: Size & { readonly top: number }, speed: Speed): Way {
+function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: DesignBox, body: Size & { readonly top: number }, speed: Speed): Way {
   const high = highOf(f, form), shaft = shaftOf(f, dug, high), low = shaft.rooms.at(-1)!, grass = grassAt(f, 0), { w, h } = body;
   const ms = climbMs(dug.hollows.length, speed), back = Math.min(CLIMB.back * PACE[speed], ms * 0.4), opens = Math.round(Math.min(CLIMB.opens * PACE[speed], ms * 0.35));
   // The middle of her last room on the page at rest, from its left and top.

@@ -1155,7 +1155,7 @@ const LANDS = 170;
  * deeper, and its feet one after the other, the first the loudest.
  */
 const FEET = { apart: 70, wide: [{ rate: 1, gain: 0 }, { rate: 0.9, gain: -1 }, { rate: 0.8, gain: -1 }], softer: [0, -5, -8] } as const;
-export function laidDown(wide: number, after: number): readonly Beat[] {
+function laidDown(wide: number, after: number): readonly Beat[] {
   const feet = Math.min(Math.max(wide, 1), 3), { rate, gain } = FEET.wide[feet - 1]!;
   return FEET.softer.slice(0, feet).map((softer, i) => ({ beat: "sound", sound: "row.lay", after: after + i * FEET.apart, ...(feet === 1 ? {} : { rate: rate * (1 - 0.06 * i), gain: gain + softer }) }) as const);
 }

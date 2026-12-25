@@ -56,7 +56,7 @@ const id = env["VITE_YARD_GAME"] ?? "delve";
  *
  * `keywords` are the course's terms in the cards' own text (course/words.ts `cardText`), each a tooltip away: the shell
  * marks a keyword wherever a card's text says it, any case, with a plural s (packages/shell/src/ui/card/keywords.ts), and
- * nowhere else. A term no card says is left out, since nothing would ever show it (test/words.test.tsx holds it): so no
+ * nowhere else. A term no card says is left out, since nothing would ever show it: so no
  * "King's Folk" (the run page counts them). A4 r2 (2026-12-18; LN449): no card, rule or tooltip says "worked edge".
  * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
@@ -70,7 +70,6 @@ export const words: GameWords = {
   // The owner, 2026-12-20 (LN670): "Let's compromise and make the title "Delve!" I will probably change it a couple
   // more times :-/" (it was The King Below). He expects to change it again, so game.json is its one home (LN12) and no
   // code or test spells it: the build hands it in, and outside a build it is read from there too.
-  // test/title.test.tsx holds that every place a player reads it reads the manifest.
   title: env["VITE_YARD_TITLE"] ?? MANIFEST.title,
   hook: env["VITE_YARD_HOOK"] ?? null,
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.

@@ -13,8 +13,8 @@ const ROCK = I.granite, BOWL = I.mist;
 /** The stones it lies on. */
 const FEET = [[-17,-8,9],[7,-9,10],[-5,6,9]] as const;
 /** How far its lid stands up (degrees): on the ore, and empty. Each step of its `jaw` (foes.ts) is 6 on its way open, and two down from either have it shut. */
-export const AJAR = 17, OPEN = 66, SHUT = 5;
-export const lidAt = (stands: number, jaw: number): number => Math.min(OPEN+10, jaw < 0 ? Math.max(SHUT, stands+(stands-SHUT)*jaw/2) : stands+jaw*6);
+const AJAR = 17, OPEN = 66, SHUT = 5;
+const lidAt = (stands: number, jaw: number): number => Math.min(OPEN+10, jaw < 0 ? Math.max(SHUT, stands+(stands-SHUT)*jaw/2) : stands+jaw*6);
 /** The most points it shows; the number over its head tells the rest. */
 export const POINTS = 14;
 

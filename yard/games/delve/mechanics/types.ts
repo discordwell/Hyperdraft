@@ -1176,6 +1176,8 @@ export type BasePort = {
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
   /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
   readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
+  /** `card` strikes, once: at the foe it finds, or at each there is of a kind (`all`), made one foe at a time where `one` is given (2026-12-25). Only a watched port has it. */
+  readonly strikes?: (card: number, all: boolean, one?: FoeRef) => void;
   /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
   readonly lifts?: (by: number, to: number, n: number) => void;
   /** The two cards that `by` has go again, one on each side of it (2026-12-24, Both Hands). Only a watched port has it. */

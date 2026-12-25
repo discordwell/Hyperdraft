@@ -94,7 +94,7 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
  * coordinator: "As a fight opens with a larger hand than the last one had, the card more is seen to come in as the extra
  * one (once, no words)"). Any other step keeps the count and has none more.
  */
-export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
+function handOpened(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "hand">): { readonly hand: number | null; readonly more: readonly number[] } {
   const was = step.before.inner.screen;
   const now = step.after.inner.screen;
   const last = local.hand ?? null;
@@ -111,7 +111,7 @@ const leavesReward = (step: Pick<Committed<Shape>, "before" | "after">): boolean
  * pressed, and the line beside them jumped), so the reward can say it, or from the choice taken at an event, while its page stands (2026-12-23) (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
  * top bar's health changed with no word).
  */
-export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
+function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
   const chose = (step.after.event?.chose ?? null) !== null;
   if (leavesReward(step)) return local.healed ?? 0;
   if (step.after.inner.screen.view !== "reward" && !chose) return 0;
@@ -155,7 +155,7 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
 }
 
 /** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night at the forge (`night`); null for any other step. */
-export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night: ReturnType<typeof nightOf>): GivenNow | null {
+function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night: ReturnType<typeof nightOf>): GivenNow | null {
   const { relics: hadRelics, deck: hadCards } = step.before.inner.run;
   const { relics, deck } = step.after.inner.run;
   if (night !== null) return night.on === "sit" ? { relics: [], cards: [night.uid] } : null;
@@ -168,7 +168,7 @@ export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night:
 }
 
 /** What a step at the stall, or at an event's place, paid with; null for any other step, and for one that leaves it. */
-export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
+function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
   const { before, after, action: a } = step;
   if (paysAt(before.event, after.event)) {
     const left = before.inner.run.deck.find((c) => after.inner.run.deck.every((x) => x.uid !== c.uid));

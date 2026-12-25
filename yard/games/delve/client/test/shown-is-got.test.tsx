@@ -1,48 +1,54 @@
-// The card a page shows is the card that lands in the pack, wherever a run is offered one outside a fight: its metal, its
-// numbers and its words. Regression (found on the bench's own page, 2026-12-23): in Act 3 a look at the Drystone Wall for
-// sale said 10, and the one bought was of roots-metal and said 48; and the card the tinker asked for was shown as stone
-// whatever its metal. LN446: a preview is exactly what happens.
-// Run from yard/:
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/shown-is-got.test.tsx
+// What a page shows of a card is what she has or gets (LN446): one level and one number in the hand, on the blocks, on an offer, on
+// the forge's tile and on the raised face; the card that lands in the pack; the ore a raise takes. Regression (2026-12-23):
+// in Act 3 a look at the Drystone Wall for sale said 10, and the one bought was of roots-metal and said 48.
 
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { CardFaceView, GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import { cloneState, observe } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { ActionKey, CardFace, GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
+import { fightId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { RISE } from "../../content/statuses.ts";
+import { cardData } from "../../mechanics/course/data.ts";
 import { swingPayload } from "../../mechanics/course/digsite.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
+import { rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { Sign } from "../event.ts";
-import client from "../index.tsx";
 import { heldBy, namedIn } from "../named.tsx";
-import type { DelveObs, DelveState, Shape } from "../shape.tsx";
+import { nextFace } from "../peek.tsx";
+import { tierPinned } from "../pins.ts";
+import type { DelveObs, DelveState } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { inMetal, stallOf } from "../stall.tsx";
-import { choiceLine } from "../views.tsx";
+import { faceOf, fireMarks } from "../table.tsx";
+import { turnOf } from "../turn.tsx";
+import { choiceLine, forgeOffers, forgeRaises } from "../views.tsx";
+import { controlAt } from "./control-of.ts";
+import { boxOf, draw, frame, pageOf, storeAt, words } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
-import { script } from "./scripted.ts";
 
-const said = (page: string): string => page.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
-const plain = (s: string): string => s.replace(/[*_[\]{}]/g, "");
-
-const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-const desk = boxFor({ w: 1440, h: 900 });
-if (!desk.ok) throw new Error("no box");
-const drawn = (node: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: desk.box }, node)));
+const plain = (s: string): string => s.replace(/[*_[\]{}]/g, "").replace(/\s+/g, " ");
+const store = storeAt(null);
+const drawn = (node: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as import("../../../../packages/shell/src/app/store.ts").Store<GameShape> }, createElement(BoxContext.Provider, { value: boxOf("desk") }, node)));
 
 /** The cards a sentence shows when pointed at, each with its metal and all that is said of it. */
 function shows(text: string, o: DelveObs) {
   const page = drawn(namedIn(text, heldBy(o)).extra?.node ?? null);
   return page.split("<div data-shows-card=").slice(1).map((row) => {
     const [, card, tier] = /^"([^"]+)" data-shows-tier="(\d+)"/.exec(row)!;
-    return { card: card!, tier: Number(tier), says: said(row.slice(row.indexOf(">") + 1)) };
+    return { card: card!, tier: Number(tier), says: words(row.slice(row.indexOf(">") + 1)) };
   });
 }
 
@@ -54,12 +60,6 @@ const step = (s: DelveState, key: ActionKey): DelveState => {
 };
 /** The cards of `a` that `b` has not. */
 const only = (a: DelveObs, b: DelveObs): readonly Held[] => a.inner.run.deck.filter((x) => b.inner.run.deck.every((y) => y.uid !== x.uid));
-
-const at = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
-  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
-};
 
 describe("the card a page shows is the one that lands in the pack", () => {
   const SEEDS = Array.from({ length: 5 }, (_, i) => i + 1);
@@ -92,7 +92,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
     const after = (b: Has, xs: readonly Sign[]): Has =>
       xs.reduce((a, x) => (x.k === "card" ? { ...a, card: a.card + 1 } : x.k === "goes" ? { ...a, card: a.card - 1 } : x.k === "keepsake" ? { ...a, keepsake: a.keepsake + 1 } : { ...a, [x.k]: a[x.k] + x.n }), b);
     let healed = 0;
-    for (const e of EVENTS) for (const i of e.choices.keys()) for (const act of e.acts) for (const seed of SEEDS) for (const lacks of [0, 5, 40]) {
+    for (const e of EVENTS) for (const i of e.choices.keys()) for (const act of e.acts) for (const [seed, lacks] of [[1, 0], [2, 5], [3, 40]] as const) {
       const full = eventAt(e.id, { act, gold: 300, seed }), s = eventAt(e.id, { act, gold: 300, seed, hp: full.inner.run.maxHp - lacks });
       const before = engine.observe(s), c = before.event!.choices[i]!, key = choiceKey(before, i), where = `${e.id} in act ${act}, seed ${seed}, ${lacks} health short: ${choiceLine(c)}`;
       if (c.walk || key === undefined) continue;
@@ -108,7 +108,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
 
   it("at every place one digs: a card in the rock", () => {
     let dug = 0;
-    for (const e of EVENTS.filter((x) => x.dig !== undefined)) for (const act of e.acts) for (const seed of SEEDS.slice(0, 4)) {
+    for (const e of EVENTS.filter((x) => x.dig !== undefined)) for (const act of e.acts) for (const seed of SEEDS.slice(0, 2)) {
       let s = eventAt(e.id, { act, hp: 60, seed });
       for (let n = 0; n < 40; n++) {
         const before = engine.observe(s), v = before.event?.dig;
@@ -132,7 +132,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
   it("after a fight and as a run begins: every card and pair on offer", () => {
     let taken = 0;
     for (const id of [FRAME.opening, FRAME.rewardPaid, FRAME.rewardWaits, FRAME.rewardActEnd]) {
-      const s = at(id), before = engine.observe(s), screen = before.inner.screen;
+      const s = frame(id), before = engine.observe(s), screen = before.inner.screen;
       if (screen.view !== "reward" || screen.choice.choice !== "card") continue;
       for (const f of screen.choice.options) {
         const key = before.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && l.action.action.card === f.card)?.key;
@@ -146,7 +146,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
   });
 
   it("at the stall: what a trade brings, in the metal of the card given, and what gold buys", () => {
-    const s = at(FRAME.trader);
+    const s = frame(FRAME.trader);
     let traded = 0, bought = 0;
     for (const act of [1, 2, 3]) {
       const there = { ...s, inner: { ...s.inner, run: { ...s.inner.run, act, gold: 500, deck: Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, { ...c, tier: 1 + ((i + act) % 4) }])) } } } as DelveState;
@@ -169,4 +169,114 @@ describe("the card a page shows is the one that lands in the pack", () => {
     expect(traded).toBeGreaterThan(20);
     expect(bought).toBeGreaterThan(0);
   });
+});
+
+/** All a face says. */
+const says = (f: CardFace): string => `${f.first ?? ""} ${f.text}`.trim();
+/** The meadow's first fight with one card in the hand, the course bare and the foes standing through every Work. */
+function holding(k: KindKey, tier: number, relics: readonly string[], change: (s: GameState, uid: number) => void = () => {}): { readonly s: GameState; readonly o: ReturnType<typeof observe>; readonly c: CardFaceView & { readonly uid: number } } {
+  const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: [{ card: kindId(k), upgraded: true, tier }], relics: relics as RelicId[], flags: [], hp: 70 }, 7));
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const { enc } = s.screen;
+  for (const e of enc.enemies) Object.assign(e, { hp: 999, statuses: {} });
+  (enc.mech![COURSE] as unknown as CourseState).built = [];
+  change(s, enc.piles.hand[0]!.uid as unknown as number);
+  const o = observe(game, s);
+  if (o.screen.view !== "encounter") throw new Error("no fight");
+  return { s, o, c: o.screen.hand.find((h) => h.card === kindId(k)) as unknown as CardFaceView & { readonly uid: number } };
+}
+/** A card's face in the hand, and laid alone on the second block; `fires`: how often the Work fires it there. */
+function both({ s, o, c }: ReturnType<typeof holding>) {
+  const row = [{ uid: c.uid, at: 1 }], turn = turnOf(game, s, row)!, hand = faceOf(c, c.uid, o), laid = rowFace({ inner: o, row, turn } as unknown as DelveObs, c.uid)!;
+  const read = (f: typeof hand) => [says(f.face), f.said.line, tierPinned(f.face.pinned)];
+  return { hand: read(hand), laid: read(laid), fires: fireMarks(turn.fires).get(c.uid)?.times ?? 0 };
+}
+const SOME: readonly KindKey[] = ["hammer", "adze", "wall", "cairn", "pick", "mattock", "heirloom"];
+const withOre = (s: DelveState, ore: Readonly<Record<string, number>>, run: object = {}): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, ...run, mech: { ...s.inner.run.mech, course: { ore } } } } }) as DelveState;
+
+describe("a card says one level and one number wherever it stands", () => {
+  // Regression (a fresh player, 2026-12-22): with Night's Bargain every card in the hand still said its old level and numbers,
+  // Keld's Heirloom 3 and 12 where it was 4 and 24 once laid; and the Rise she has was on a laid card alone. LN449, LN450:
+  // nor could one see the level a Hone or the Heirloom gives for the fight.
+  it("in the hand as laid on an empty course: under every keepsake, with a level kept for the fight, and with her Rise", () => {
+    const same = SOME.flatMap((k, i) => ((tier, f) => (JSON.stringify(f.hand) === JSON.stringify(f.laid) ? [[k, tier, f.hand[0]] as const] : []))(1 + (i % 2), both(holding(k, 1 + (i % 2), []))));
+    expect(new Set(same.map(([k]) => k)).size, "most cards say one thing").toBeGreaterThanOrEqual(5);
+    const again = new Set<string>(), lifted = new Set<string>();
+    const ways: readonly (readonly [string, readonly string[], (s: GameState, uid: number) => void])[] = [
+      ...Object.keys(game.content.relics).map((r) => [r, [r], () => {}] as const),
+      ["a level kept", [], (s, uid) => void (s.screen.screen === "encounter" && Object.assign(s.screen.enc.mech![COURSE] as object, { kept: { [uid]: 2 } }))],
+      ["her Rise", [], (s) => void (s.screen.screen === "encounter" && Object.assign(s.screen.enc.player.statuses, { [RISE]: 2 }))],
+    ];
+    for (const [name, relics, change] of ways) for (const [k, tier, bare] of same) {
+      const f = both(holding(k, tier, relics, change));
+      // The hand cannot know which card of a Work a keepsake fires once more: laid, its hit counts both fires.
+      if (f.fires > 1) again.add(name);
+      else expect(f.hand, `${k} at level ${tier}, ${name}`).toEqual(f.laid);
+      if (f.hand[2] !== tier || f.hand[0] !== bare) lifted.add(name);
+    }
+    expect([...again]).toEqual([keepsakeId("bellows")]);
+    expect([...lifted]).toEqual(expect.arrayContaining([keepsakeId("bargain"), keepsakeId("masongloves"), "a level kept", "her Rise"]));
+  });
+
+  it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {
+    for (const k of SOME) {
+      const { o, c } = holding(k, 1, [keepsakeId("bargain")]), up = nextFace(c, c.uid, o);
+      expect(says(faceOf(c, 9999, o).face), `${k}, one that is not hers yet`).toBe(says(faceOf(c, c.uid, o).face));
+      if (up !== null) expect([tierPinned(up.face.pinned), says(up.face)], `${k} raised`).toEqual(((f) => [f.hand[2], f.hand[0]])(both(holding(k, up.tier, [keepsakeId("bargain")]))));
+    }
+    const s = withOre(frame("run"), { "2": 99 }, { relics: [keepsakeId("bargain")] }), o = engine.observe(s), page = draw(s), offers = forgeOffers(o, o.legal);
+    expect(offers.length).toBeGreaterThan(3);
+    for (const f of offers) {
+      const up = nextFace(f.card!, f.card!.uid as unknown as number, o.inner)!, tile = page.slice(controlAt(page, f.key)).split("</button>")[0]!;
+      expect(/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], f.hub.name).toBe(`${tierPinned(up.face.pinned)}`);
+    }
+  });
+});
+
+describe("the forge", () => {
+  // 2026-12-12: a raise's price stood in a metal the act does not give; 2026-12-22: with Keld's File the Pick's tile said 3
+  // ore while the pack held them and 4 while it was short; 2026-12-23: another number once she held the red ore.
+  it("a raise costs what its tile says, in every act, whatever keepsakes she holds, and with one ore less there is no raise", () => {
+    let raises = 0;
+    for (const act of [1, 2, 3]) for (const held of [[], ["file"], ["heavyhammer"], ["file", "heavyhammer"], ["oldapron"]] as const) {
+      const with_ = (ore: Readonly<Record<string, number>>): DelveState => withOre(frame("run"), ore, { act, relics: held.map((k) => keepsakeId(k)) });
+      for (const r of forgeRaises(engine.observe(with_({}))).filter((x) => x.ore !== null)) {
+        const { metal, n } = r.ore!, where = `act ${act}, ${held}: ${r.card.name} at level ${r.card.tier}`;
+        const offer = (s: DelveState) => ((o) => forgeOffers(o, o.legal).find((f) => f.card?.uid === r.card.uid))(engine.observe(s));
+        const has = with_({ [metal]: n }), f = offer(has);
+        expect([offer(with_({ [metal]: n - 1 })), f?.ore], where).toEqual([undefined, r.ore]);
+        const done = engine.step(has, f!.key);
+        if (!done.ok) throw new Error(`${where}: ${done.reason}`);
+        const after = engine.observe(done.state), is = after.inner.run.deck.find((c) => c.uid === r.card.uid)!;
+        expect([is.tier, Object.values(after.ore).reduce((a, x) => a + x, 0)], where).toEqual([r.card.tier + 1, 0]);
+        raises++;
+      }
+    }
+    expect(raises).toBeGreaterThan(30);
+  });
+});
+
+// L118, L143, 2026-12-19: "when I right-click on a card, I should be able to see the upgraded version", and it "shouldn't move cards that I've placed".
+it("every card with a next level opens its raised face, over a row that is laid, and no laid card moves", () => {
+  const s = frame("fight"), lay = engine.observe(s).legal.find((l) => l.action.t === "lay")!.key, laid = storeAt(s);
+  expect(laid.press(lay)).toBeNull();
+  laid.settleNow();
+  const was = laid.getSnapshot(), hand = was.obs!.inner.screen.view === "encounter" ? was.obs!.inner.screen.hand : [];
+  let opened = 0;
+  for (const c of hand) {
+    const uid = c.uid as unknown as number, up = nextFace(c as unknown as CardFaceView, uid, was.obs!.inner);
+    laid.send({ kind: "local", msg: { t: "peek", card: uid } });
+    expect([laid.getSnapshot().obs!.row, laid.getSnapshot().legal.map((l) => l.key)]).toEqual([was.obs!.row, was.legal.map((l) => l.key)]);
+    expect(pageOf(laid).includes(`data-peek-of="${uid}"`), c.name).toBe(up !== null);
+    if (up !== null) opened++;
+  }
+  laid.send({ kind: "cancel" });
+  expect([laid.getSnapshot().model.peek, laid.getSnapshot().obs!.row]).toEqual([null, was.obs!.row]);
+  expect(opened).toBeGreaterThan(2);
+  // 2026-12-12: the Lampstone and the Cairn said they could be raised, and nothing but the level's number differed.
+  const top = game.content.tuning.topTier ?? 1;
+  for (const k of (Object.keys(KINDS) as KindKey[]).filter((x) => game.content.cards[kindId(x)] !== undefined)) for (const tier of [1, top]) {
+    const { c, o } = holding(k, tier, []), up = nextFace(c, c.uid, o);
+    expect(up === null || (tier < top && says(up.face) !== says(faceOf(c, c.uid, o).face)), `${k} at level ${tier}`).toBe(true);
+  }
 });

@@ -933,14 +933,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What does Light the Room lift after it leaves its blocks?", "Which card gets the level from Light the Room on later turns?", "Where do I put the card I want Light the Room to raise?"],
     },
   ],
-  "c:delve_eyes": [
-    {
-      id: "eyes-no-light",
-      q: "Does Night Eyes count as a light?",
-      a: `No. It shows you every foe's next move and lights nobody. ${card("dazzle")} still misses a foe in the dark, and ${card("ineyes")} has no light to count.`,
-      also: ["Does Night Eyes light the foes?", "Can Dazzle hit a foe in the dark after Night Eyes?", "Does Night Eyes work for Lamp in the Eyes?", "Is Night Eyes the same as a Lampstone?"],
-    },
-  ],
   "c:delve_echo": [
     {
       id: "echo-same-turn",

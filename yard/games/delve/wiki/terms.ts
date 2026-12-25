@@ -424,7 +424,7 @@ const PAYS = ((g: typeof game.content.economy.gold) => `A Fight pays ${goldText(
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 /** A foe first met in the last act: the wiki hides it until asked (packages/wiki/src/ask.ts `spoilerFoe`), so no page names it. */
 const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.content.enemies[r.id as keyof typeof game.content.enemies]?.acts ?? [0])) === LAST_ACT;
-/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page (entries.ts `without`), and nothing here sends a player to one. */
+/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page, and no line here sends a player to one. */
 export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? []).map((id) => `c:${id}`));
 /** A line of `makerLines` with "lay" and "carry" said once each: "To gain Rise, lay A, B or C, or carry D or E." */
 const saidOnce = (line: string): string => {
@@ -567,7 +567,7 @@ export const terms: GameTerms = {
   asks: ASKS,
   pages: RUN_PAGES,
   ruleTitles: RULE_TITLES,
-  questions: Object.fromEntries(Object.entries(QUESTIONS).filter(([page]) => !GONE.has(page))),
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,

@@ -65,7 +65,7 @@ function OutOfDark(props: { readonly long: number; readonly z: number; readonly 
  * What a press does, in words: the ore, and what it makes of him who waits, or whom it wakes. As asked (2026-12-24): "what
  * she gets, what it makes of him; the rest to the wiki", which has how often she may, the price and when he steps in.
  */
-export function digOnWords(f: OpenFace): string {
+function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This seam is dug out.";
   const { who, was } = f.more;
   const makes =
@@ -167,7 +167,7 @@ export const holeOf = (r: Rect): Rect => ({ ...r, w: Math.round(r.w * HOLE) });
 /** How tall he stands by the hole, in px, with his own health and with eight times as much or more, and how large his number is, which stands in a line with what the hole gives. */
 const TALL = { desk: { own: 72, most: 136, px: 22 }, phone: { own: 27, most: 50, px: 13 } } as const;
 /** He with `hp`, whose own is `own`: how tall, and how long his teeth are (skin/cast.ts `fed`). Each dig is seen on both till he has eight times his own. */
-export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readonly h: number; readonly teeth: number } {
+function fedOn(hp: number, own: number, form: "desk" | "phone"): { readonly h: number; readonly teeth: number } {
   const u = Math.min(1, Math.max(0, Math.log2(hp / own) / 3)), t = TALL[form];
   return { h: Math.round(t.own + (t.most - t.own) * u ** 0.8), teeth: Math.ceil(u * MOST_FED) };
 }

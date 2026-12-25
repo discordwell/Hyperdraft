@@ -60,7 +60,7 @@ const MINING = Object.fromEntries((["miners.far", "miners.near"] as const).map((
  * (it throws on this one). A card lifted back to the hand is heard by its row event; one laid on a block by a beat of its
  * own as it lands (2026-12-23); the row emptied by a Work or another step says nothing.
  */
-export function eventSound(e: DelveEvent): DelveSound | null {
+function eventSound(e: DelveEvent): DelveSound | null {
   // A fight's blows, and what the course and the foes do, are asked for by the cue's own beats (blow-sounds.ts), each on the millisecond it is seen (2026-12-23).
   if (placed(e)) return null;
   // Her steps over the map are its beats' (walk.tsx). A card or a keepsake is heard as it comes where it is kept (taken.tsx), what changes hands at a stall as it gets
@@ -90,7 +90,7 @@ const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? n
 /**
  * How loud the whole of it is: a session at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a
  * whole session at -20 LUFS, give or take 1.5, its peak under -1 dB"). It was -21.7 at the shell's own 2. Held by
- * test/loudness.test.tsx.
+ * test/audio.test.tsx.
  */
 const MIX = { gain: { master: 3.7 } } as const satisfies AudioMix;
 

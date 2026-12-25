@@ -57,7 +57,7 @@ const OVER_STONE = 4;
  * alone stands as much higher. Regression (2026-12-24): the foot of the g of a Lampstone's "Light" lay on the edge, and
  * then, over it, on the stone.
  */
-export function firstStands(first: string, room: number, high: number): { readonly px: number; readonly foot: number } {
+function firstStands(first: string, room: number, high: number): { readonly px: number; readonly foot: number } {
   const px = Math.min(high * 0.9, room / firstEms(first, FIRST_NUMBER)), held = HANGS.held * (/\d/.test(first) ? FIRST_NUMBER : 1);
   return { px, foot: OVER_STONE + (HANGS.most - held) * px };
 }

@@ -63,7 +63,7 @@ export function deskPair(w: number, more = 0): PairBox {
  * picture there. Regression (the first morning filmed at 667 by 331, 2026-12-24): each card had them at what a card of its
  * size alone has, the small one's larger than the big one's, and five of the six cards on the page stood without a picture.
  */
-export function pairReads({ w, h }: Size): Pick<Reads, "words" | "first"> {
+function pairReads({ w, h }: Size): Pick<Reads, "words" | "first"> {
   const words = h < 180 ? 13 : h < 195 ? 14 : h < 205 ? 15 : readsAt(w, h).words;
   return { words, first: firstAt(words) };
 }

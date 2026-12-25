@@ -141,7 +141,7 @@ export function reachOf(map: MapFacts, open: Open, heads: MapHeads | undefined, 
 }
 
 /** The map as its picture draws it, in cells of `cell` px. `dug`: the stops she has made in the act; `heads`: who waits at a stop, by its id, where the map tells it. */
-export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], heads: MapHeads, places: HillPlaces, room: Size, cell: number): Hill {
+function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], heads: MapHeads, places: HillPlaces, room: Size, cell: number): Hill {
   const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
   const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
   const rooms = map.stops.map((s): Room => {

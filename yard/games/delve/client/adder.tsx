@@ -14,7 +14,7 @@ import { enamel } from "./enamel.ts";
 import { BACK } from "./frame/room.ts";
 import { OverCourse } from "./house-over.tsx";
 import { isPhone } from "./phone/fight.tsx";
-import { foeFigure, type CourseView, type Laid, type Model } from "./shape.tsx";
+import { cracksTake, foeFigure, type CourseView, type Laid, type Model } from "./shape.tsx";
 import { LID, along, neckTo, thickAt, wayOver, type Along } from "./skin/adder.ts";
 import { figure, tallOf } from "./skin/cast.ts";
 import type { Lain } from "./skin/boss.ts";
@@ -41,7 +41,7 @@ export function piecesOn(m: Pick<Model, "obs" | "shown" | "view">, f: Lies): rea
   const now = (hp: number, from: readonly number[]) => piecesOf({ pieces: from }, hp);
   if ((m.view?.fired ?? 0) === 0 && did.length === 0) {
     const then = turn?.after.foes.find((x) => x.uid === f.uid);
-    const left = then === undefined ? null : now(then.down ? 0 : Math.max(0, then.hp - (then.bite ?? 0)), will.reduce(struck, f.pieces));
+    const left = then === undefined ? null : now(then.down ? 0 : Math.max(0, then.hp - cracksTake(then)), will.reduce(struck, f.pieces));
     return f.pieces.map((n, at) => ({ at, n, ...(left === null ? {} : { after: left[at]! }) }));
   }
   const hp = m.view?.inner.encounter?.enemies.find((e) => (e.uid as unknown as number) === f.uid)?.hp ?? 0;

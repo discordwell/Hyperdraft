@@ -271,6 +271,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
     const all = sweep(foes), b = opts.block ?? -1;
     const how: StrikeOpts = { ...opts, sweeps: all.sweeps === true || opts.sweeps === true, every: all.every === true || opts.every === true };
+    port.strikes?.(card, how.every === true, opts.sweeps === true ? foes[0] : undefined);
     // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
     if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
       const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
@@ -409,6 +410,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
    */
   const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, times: number): void => {
     const toFell = port.toFell;
+    port.strikes?.(fx.s.uid, true);
     for (const first of foes) {
       let f: FoeRef | undefined = first;
       let size = amount;

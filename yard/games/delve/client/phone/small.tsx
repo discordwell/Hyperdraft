@@ -28,7 +28,7 @@ const roomIn = (w: number): number => w - 2 * (SMALL.frame + SMALL.pad.x);
 const plusW = (face: Pick<Said, "upgraded" | "plus">): number => nameEms(plusesOf(face)) * SMALL.name;
 
 /** The size its name stands at, on one line with its pluses behind it: the largest that fits. `by`, here and below: how many times as large as normal its letters stand, for a player who has the text larger. */
-export function smallName(face: Pick<Said, "title" | "upgraded" | "plus">, w: number, by = 1): number {
+function smallName(face: Pick<Said, "title" | "upgraded" | "plus">, w: number, by = 1): number {
   return Math.max(SMALL.nameLeast, Math.min(Math.floor(2 * SMALL.name * by) / 2, Math.floor(((2 * (roomIn(w) - plusW(face) * by)) / nameEms(face.title)) - 0.1) / 2));
 }
 
@@ -40,7 +40,7 @@ const runOn = (text: string, low: boolean): string => (low ? text.replaceAll("\n
  * for it, the first thing it does stands on its name's line where both fit, its words run on in one paragraph, and it
  * keeps less round them.
  */
-export function smallTall(face: Said, w: number, low = false, by = 1): number {
+function smallTall(face: Said, w: number, low = false, by = 1): number {
   const room = roomIn(w), px = smallName(face, w, by), first = face.first ?? "";
   const lines = face.text === "" ? 0 : runOn(face.text, low).split("\n").reduce((n, s) => n + wrap(s, SMALL.words * by, room).lines, 0);
   // A number in the first thing is 1.62 times its letters.

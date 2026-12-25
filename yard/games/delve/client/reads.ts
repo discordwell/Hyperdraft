@@ -13,7 +13,7 @@ export const firstAt = (words: number): number => Math.round(2.8 * words) / 2;
 /**
  * What a card's face `w` by `h` has its name, its words and the first thing it does at, wherever it stands: one size on all
  * cards of a hand and every name on one line, as asked (2026-12-24). The words' is the largest at which all but a few of the
- * cards keep their picture (test/face-room.test.tsx). A card with more to say gives up picture and not letters, and each
+ * cards keep their picture. A card with more to say gives up picture and not letters, and each
  * picture has all that its own card's words leave, so no card ends in a white field.
  *
  * The name's goes by the face's width: the largest at which all but the few longest stand.

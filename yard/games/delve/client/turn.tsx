@@ -9,7 +9,7 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
+import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
@@ -174,7 +174,7 @@ type Forecast = ReturnType<typeof forecastWork>;
  */
 export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, strike: d.strike, ...(d.all === undefined ? {} : { all: d.all }), foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
   return out;
 }
 
@@ -210,7 +210,7 @@ const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.le
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
   // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Bounce Back, Rebuild, Standing Stone, Get Behind the Wall).
-  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [], sent: [], rolls: [], past: new Map<number, number>() } : foesTurn(game, inner, payload, after);
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], splits: [], signs: [], sent: [], rolls: [], past: new Map<number, number>() } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
@@ -254,7 +254,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), ...(wakesFor !== null && !down && course?.foes.some((x) => x.front && x.uid === (e.uid as number)) === true ? { awaits: wakesFor } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), ...(wakesFor !== null && !down && course?.foes.some((x) => x.front && x.uid === (e.uid as number)) === true ? { awaits: wakesFor } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -388,7 +388,7 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
   const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
-  const walled = p !== null && p.after.screen.screen === "encounter" && courseOf(encSim({ game, state: p.after, log: createLog(false) })).built.some((b) => b.at >= 0 && b.health > 0 && cardData(game, b.card)?.wall !== undefined);
+  const walled = p !== null && walledIn(game, p);
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
@@ -405,6 +405,23 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   }
   return out;
 }
+
+/**
+ * Each laid card that the marks before this say nothing of (`told`), and the Work as laid is the same without what it does (2026-12-25,
+ * course/forecast.ts `idleIn`): Staircase with nothing to its right it can raise. `wants`: all it is for is walls, and none stands (Build Higher).
+ */
+function stillOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[], told: readonly Idle[]): Idle[] {
+  if (p === null) return [];
+  const still = new Set(idleIn(game, inner, payloadOf(row), p));
+  return row.filter((l) => still.has(l.uid) && !told.some((x) => x.uid === l.uid)).map(({ uid, at }) => {
+    const data = cardData(game, inner.run.deck[uid as keyof GameState["run"]["deck"]]!.card)!;
+    return { at, uid, why: !walledIn(game, p) && data.ops.some(ofWalls) ? "wants" : "still" };
+  });
+}
+const OF_WALLS: ReadonlySet<CourseOp["op"]> = new Set(["mendWalls", "robWalls", "stagger", "packWalls", "lampWalls"]);
+const ofWalls = (op: CourseOp): boolean => OF_WALLS.has(op.op) || ("count" in op && op.count === "wall");
+/** Whether a wall stands on the course once the Work is done. */
+const walledIn = (game: Game, p: Preview): boolean => p.after.screen.screen === "encounter" && courseOf(encSim({ game, state: p.after, log: createLog(false) })).built.some((b) => b.at >= 0 && b.health > 0 && cardData(game, b.card)?.wall !== undefined);
 
 /**
  * A card or thing that finds nothing in the Work as laid by where it lies (2026-12-24): Every Weak Spot before the front foe has
@@ -706,6 +723,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
   const fires = said?.fires ?? [];
   const onThing = onThingOf(game, inner);
   const widths = widthsOf(game, inner, hand, row, onThing);
+  const told = [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row.filter((l) => onThing[l.uid]?.[l.at]?.given !== true)), ...emptyOf(game, inner, said)];
   const after = outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload), payload);
   return {
     course,
@@ -716,7 +734,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     onThing,
     laidOn: laidOnOf(game, inner, said, row, onThing),
     fires,
-    idle: [...fallsOf(game, inner, said, row), ...idleOf(said, fires, row.filter((l) => onThing[l.uid]?.[l.at]?.given !== true)), ...emptyOf(game, inner, said)],
+    idle: [...told, ...stillOf(game, inner, said, row, told)],
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),

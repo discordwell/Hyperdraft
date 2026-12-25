@@ -448,7 +448,7 @@ const isPick = (card: string | undefined): boolean => card === PICK;
  * What one block alone adds (Stepping Stone, on block 1) is the preview's, on that block.
  *
  * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
- * the hand said its old tier and numbers, and the same card laid said the next tier's (client/test/hand-is-laid.test.tsx).
+ * the hand said its old tier and numbers, and the same card laid said the next tier's.
  */
 export const faceTiers = (held: readonly string[], card: string, data: CourseCardData, now?: { readonly es: EncSim; readonly c: CourseState }): number =>
   atPoint("workStart", { held, c: null, ...now, card, data, edge: data.kind === "edge", block: -1, n: 0 });

@@ -15,7 +15,7 @@ import { noise, type Raster } from "./voxels.ts";
 
 /** So often, in steps, does a foe on the stage turn an ear, and one asleep in the rock twitch; and how far it is at each step of that. */
 export const EAR = { every: 96, goes: [1, 1, 1, 0, 1, 1, 1, 1] } as const;
-export const SLEEPER = { every: 150, goes: [1, 0, 1, 1, 0, 0, 1] } as const;
+const SLEEPER = { every: 150, goes: [1, 0, 1, 1, 0, 0, 1] } as const;
 /** How far a small move of a body is at a step: 0 nearly always, and once in each `every` steps the way it `goes`, no two bodies together. */
 export function twitch(seed: number, step: number, { every, goes }: { readonly every: number; readonly goes: readonly number[] }): number {
   const at = step+seed%997, turn = Math.floor(at/every);

@@ -72,7 +72,7 @@ function listed(names: readonly string[]): string {
 }
 
 /** What pointing at a hollow says: who was there, and what it cost her (the coordinator, 2026-12-23: "and nothing more"). */
-export function hollowWords(o: DelveObs, s: DugStop): TipWords {
+function hollowWords(o: DelveObs, s: DugStop): TipWords {
   const { enemies, map } = playedGame(o.inner).content, fell = o.inner.screen.view === "over" && o.inner.screen.result === "lost" && s === o.dig?.stops.at(-1);
   const there = [...(fell ? stoodOver(o, s) : []), ...(s.felled ?? [])].map((id) => enemies[id as keyof typeof enemies]?.name ?? id);
   const title = there.length > 0 ? listed(there) : ((s.event === undefined ? undefined : EVENT_BY_ID.get(s.event)?.name) ?? map?.kinds[s.kind]?.word ?? "");

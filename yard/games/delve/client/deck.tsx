@@ -112,7 +112,7 @@ export function drawPileOf(o: Observation): readonly CardView[] {
 }
 
 /** The discard pile's cards, by name; empty off a fight. */
-export function discardOf(o: Observation): readonly CardView[] {
+function discardOf(o: Observation): readonly CardView[] {
   return o.screen.view === "encounter" ? [...o.screen.discard].sort(byName) : [];
 }
 

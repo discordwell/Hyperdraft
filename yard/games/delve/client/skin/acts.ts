@@ -1,4 +1,4 @@
-// What Wren does for each card: the table. A card with no row here fails the test (../../test/acts.test.tsx), so that no card
+// What Wren does for each card: the table. A card with no row here fails the test (../../test/things.test.tsx), so that no card
 // comes in with nothing of its own to be seen (BRIEF 5.99, 2026-12-22: "you see, in full 3D, him just taking a swing or
 // doing something that represents the attack").
 //
