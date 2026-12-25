@@ -15,11 +15,13 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 **How sure this is.** Each rule is argued from the rules of the game, not played. The proof planned for it, hands dealt at random with the question asked after every card, was not run. The figures under **Counted** come from 24 December, before Act 3 got harder on Hard. Those under **Built** are of the build. Each case was held open up to four turns on the boards of whole runs, by a planner that keeps its health up and gathers what the case pays, and then closed. That is 8 to 13 boards a case: enough to see a prize for waiting, too few for a point of health.
 
-**The last blow, once for all of Act 3.** On Hard whoever shows a blow lands it as an ordinary case closes. He lands it this turn too if the case stays open, so waiting alone saves nothing. The cards that would have closed the case can stop the blow instead, and then a turn more is worth what they stop, if the next turn is a quiet one. That is so in every ordinary case of the act. It is a price for closing, no pay for waiting, and it stays.
+**Played by hand and searched, later on 2026-12-25,** on 14 strong boards with up to three first hands each, and up to three turns past the first one that could close: the Pot, Dunphy's and Around the Block never left a dollar, a card or a point of health more. The Funhouse and Five Chairs did on Hard, by the last blow alone.
+
+**The last blow, once for Acts 2 and 3.** On Hard whoever shows a blow lands it as an ordinary case closes. He lands it this turn too if the case stays open, so waiting alone saves nothing. The cards that would have closed the case can stop the blow instead, and then a turn more is worth what they stop, if the next turn is a quiet one. That is so in every ordinary case of both acts. The most seen: 29 health in The Last Car up the Hill (35 on turn 4, 64 two turns later), and 20 and 15 in The Funhouse (45 on turn 3, 65 on turn 4; 19 and 34). It is a price for closing, no pay for waiting, and it stays.
 
 ### The Pot
 
-**Built** 2026-12-25. Held open on 8 boards of Act 1: closing now paid $37 on the average ($35 before), and no turn more ever paid a dollar better. With a card on the clip the sign says what their blows will leave: 40 → 20.
+**Built** 2026-12-25. Held open on 8 boards of Act 1: closing now paid $37 on the average ($35 before), and no turn more ever paid a dollar better. The sign says what their blows will leave if the turn ends as it stands: 40 → 20.
 
 **Now.** "The pot grows $10 a turn while they both roll. Each of them hits for 4, and 1 more for every $10 in it." The strongest test player once stayed nine turns at full health, for $104.
 
@@ -45,7 +47,7 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 **Now.** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win $8. Miss it and you pay $4." Three pots clean him out.
 
-**Then.** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." Under the pointer: "It starts at 7 and stops at 3." One hand is enough. The case pays what any ordinary case of Act 1 pays, $12 to $20 and a card, however it is closed. A miss costs nothing.
+**Then.** "End a turn with cards left in your hand that together cost his number or more, and you clean him out. His number drops by 1 every turn." Under the pointer: "It starts at 7 and stops at 3." One hand is enough. The case pays what any ordinary case of Act 1 pays, $12 to $20 and a card, however it is closed. A miss costs nothing.
 
 **Why.** The pay is the same on every turn, and there is no second pot. **At its worst**, with both Goons down, a turn more costs nothing and brings nothing.
 
@@ -65,7 +67,7 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 ### The Funhouse
 
-**Built** 2026-12-25. Held open on 13 boards of Act 3 on Hard: closing at once left 50 health on the average (49 by the old rule), and no turn more ever left a point more. By the old rule one turn more made 62 of 15 and 80 of 28, and the next change left 1 to 4. Before he ends a turn that closes the case, the mark at his bar has the health he will leave with, and so has the list on CLOSE THE CASE.
+**Built** 2026-12-25. Held open on 13 boards of Act 3 on Hard: closing at once left 50 health on the average (49 by the old rule), and no turn more left a point more there. On two boards searched since it did, by the last blow above. By the old rule one turn more made 62 of 15 and 80 of 28, and the next change left 1 to 4. Before he ends a turn that closes the case, the mark at his bar has the health he will leave with, and so has the list on CLOSE THE CASE.
 
 **Now.** "As every third turn ends, you change places with him: his health is yours, and yours is his." One turn's wait was worth 27 to 55 health, and the change after it goes against him.
 
@@ -174,9 +176,9 @@ Ten ways were weighed, and each was held against the question.
 | Two energy lay a further card on the case | No, it ends a case sooner. But ordinary cases of Act 1 shrink from 3.7 turns to 2.7, every step would have to grow, and 38 of 100 closing turns still stand idle. It waits in `later.md` |
 | The last blow lands in Act 1 too, as it does in Act 2 | No, and it is a reason to block. But Act 1 stays as it is or gets kinder, and this takes 9 to 25 health a case |
 
-## Four changes
+## Five changes
 
-The most-met first. Each can be built without asking. Paths are inside `yard/packages/` unless they begin with `games/`.
+The most-met first, and the last one found by playing. Each can be built without asking. Paths are inside `yard/packages/` unless they begin with `games/`.
 
 ### 1. A Lesson
 
@@ -274,6 +276,16 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 **Steps.** `content-noir/src/act2/fights/too-heavy.ts`: `LIGHT`, the row "Across, the boat at 4 or less" and the import of the favor go. "Across" loses its condition and its mark. `weight` stays, for the river. In `fights.md`: Pays in 45, and Captain Toomey's row among the favors (Lot Thirty-One, Dot's files).
 
+### 5. A Quiet Job
+
+**Built** 2026-12-25.
+
+**Now.** It pays double and two picks with nobody beaten down, and nothing with anybody. It asked who lay there as it closed. In Act 3 people get up again, so whoever had put a man down stayed three turns and had the whole fee, $32 to $56 and two cards.
+
+**Then.** A man put down is put down, up again or not.
+
+**Where.** The count `beaten` has `only: "everDown"` (`core/src/ops.ts`), and `jobs.ts` asks for it. The Undertaker on Hard keeps `down`: Amos Crale up again does not count for himself.
+
 ## What stays, and why
 
 - **Benny's Envelope.** $25 every fourth turn, and each time he hits 5 harder on Hard. $50 cost 23 health. It ends itself.
@@ -286,7 +298,9 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 - **The Dead Cart.** $10 for each of the dead, and 15 to 30 health a turn.
 - **A Truck Off Pier Nine, Act 1.** $3 for each symbol no step takes. The water takes 10 to 23 health a turn. In the last turn he lays the misfits first, and that is the room's own game: $24 in all.
 - **Optional steps.** Once each, and named on the page. The strongest player waited a turn for one twice in 419 won fights. Lot Thirty-One, The Reading Room and The Jungle under the Viaduct can end with one still open, and in 4 of 17 such cases it was worth a turn more. It stays: the room asks it once, from the start, and it is over when it is filled.
-- **Down Number Nine, Visiting Hours, Ma Mulcahy's on Hard and Captain Royce's drawer** have new rules (`room-turns.md`), and nothing in them pays for waiting.
+- **Hair of the Dog.** The first Drink of a case heals 3. With none in the hand a turn more to draw one is worth those 3, once.
+- **Visiting Hours, Ma Mulcahy's on Hard and Captain Royce's drawer** have new rules (`room-turns.md`), and nothing in them pays for waiting.
+- **Down Number Nine pays for waiting, and is open.** The three men out of the dark come with the steps, but the last wave's two on turn 4 ride up as well, 2 max health each. Searched on six boards that came to it, on both settings: a turn or two more had 2 to 8 more max health in five of the ten fights that could be closed. In four of them it cost 12 to 32 health. In one it cost 6 for 8 (Regular, 27 of 78 on turn 3, 21 of 86 on turn 4). `later.md` has a way out.
 
 ## Tried or weighed, and left
 
@@ -297,7 +311,7 @@ The most-met first. Each can be built without asking. Paths are inside `yard/pac
 
 ## The test
 
-One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. The Pot, Dunphy's, A Lesson, The Reading Room, Ring the Bell and Too Heavy, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
+One for the game (`content-noir/test/staying.test.ts`), the owner's ruling of 24 December 2026 above it: a case that is won pays the same, whether he closes it now or three turns later. The Pot, Dunphy's, A Lesson, The Reading Room, Ring the Bell, Too Heavy and a Quiet Job with a man put down, each one symbol short and with health to spare. Each is closed at once, and then after three END TURNs with other cards played. The same both times: what the case says it pays, the deck before he picks, the favors, the relics and the max health. (In The Reading Room a Lamplighter stays on his feet and a card is kept each turn, so that the fire burns and no book does.)
 
 Plant the old prizes of Ring the Bell, and then `loseForRun` in the fire, and see it go red each time.
 

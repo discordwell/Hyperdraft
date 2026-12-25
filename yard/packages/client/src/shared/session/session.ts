@@ -926,6 +926,11 @@ export class Session {
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 
+  /** The same for a legal end of turn by its key. */
+  planOf(key: string): EndTurnPlan | null {
+    return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, key.slice("endTurn:".length)));
+  }
+
   /**
    * The same once `key` is done, a card played or a man answered, on a public sample as every preview is: `over` where the
    * fight ends with it. Null where it cannot be said: he has a choice to make first, or what he draws or finds would decide it.

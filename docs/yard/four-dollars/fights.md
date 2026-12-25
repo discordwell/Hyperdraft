@@ -197,7 +197,7 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
+- **Says:** "End a turn with cards left in your hand that together cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
 - **Who:** Silk Dunphy, dealer, 45, never swings. His number is 7 on T1, then 6, 5, 4, and 3 from T5 on. Two Goons on the door, both here when you walk in.
 - **Asks:** *Clean him out*: one hand won, or lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
 - **Pays:** what any case of the act pays, 12 to 20 gold and a card, however it is closed. A hand that falls short costs nothing.

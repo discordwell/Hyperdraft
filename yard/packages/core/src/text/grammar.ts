@@ -214,7 +214,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "enemy";
     case "beaten":
-      return c.only === "down" ? "man you've put down here" : "man you've beaten here";
+      return c.only !== undefined ? "man you've put down here" : "man you've beaten here";
     case "litWindows":
       return "lit window";
     case "topCost":
@@ -309,7 +309,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "the number of enemies";
     case "beaten":
-      return c.only === "down" ? "the number of men you've put down here" : "the number of men you've beaten here";
+      return c.only !== undefined ? "the number of men you've put down here" : "the number of men you've beaten here";
     case "litWindows":
       return "the number of lit windows";
     case "topCost":
@@ -388,7 +388,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return !atLeast && n === 1 ? "if there is only one enemy" : `if there are ${n} ${more} enemies`;
     case "beaten":
-      return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
+      return c.only !== undefined && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
     case "litWindows":
       return `if ${n} ${more} windows are lit`;
     case "topCost":
