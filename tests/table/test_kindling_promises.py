@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 
 import pytest
 
@@ -11,7 +12,7 @@ from src.ai.kindling.port import PORT, KindlingGame, move_id, new_game
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
 from src.table.game import Setup, table_game
-from src.table.games.kindling import _counted, _more, board
+from src.table.games.kindling import _counted, _more, board, printed
 from src.table.match import Match
 from tests.client import client_source
 from tests.table.kindling_drops import written
@@ -37,7 +38,7 @@ def test_every_move_offered_can_be_made_and_every_card_gets_played():
 
 def test_a_seat_is_shown_nothing_hidden():
     """A card taken unseen was told by its id, which said which it was (22nd). And dealing the hidden again leaves the same moves."""
-    game, rng = new_game(("storm", "thieves"), 4), random.Random(1)
+    game, rng, unseen, moved = new_game(("storm", "thieves"), 4), random.Random(1), {}, 0
     for _ in range(120):
         if (d := PORT.decision(game)) is None:
             break
@@ -47,10 +48,16 @@ def test_a_seat_is_shown_nothing_hidden():
             if C.to_move(game.st) == (1 - me, "take"):
                 hidden |= {h[0] for h in game.st.looking}
             assert not RULES.board(game, seat)["cards"].keys() & hidden
+            unseen[seat] = hidden
         world, here = KindlingGame(game.st.copy()), offered(game)
         PORT.redeal(world, d.seat, rng)
         assert [(a.id, a.label) for a in offered(world)] == [(a.id, a.label) for a in here]
-        PORT.apply(game, rng.choice([a for a in here if not a.disabled_reason]))
+        before, move, other = game.copied(), rng.choice([a for a in here if not a.disabled_reason]), "p1" if d.seat == "p2" else "p2"
+        PORT.apply(game, move)
+        moved += move.kind == "take"
+        named = {e.get("id") for e in RULES.beats(before, game, move, other)} & unseen[other]
+        assert named <= RULES.board(game, other)["cards"].keys(), (move.kind, named)
+    assert moved
 
 
 # --- What cannot be done, and what is asked ----------------------------------------------------------------------------------------------
@@ -225,7 +232,14 @@ def test_who_did_it_is_told_and_after_the_last_candle_nobody_draws():
 
 
 def test_a_card_speaks_to_the_one_who_reads_it():
-    """Their creature said "your deck" and meant theirs (23rd). Mine and what I hold are as printed."""
+    """Their creature said "your deck" and meant theirs (23rd). Mine and what I hold are as printed. On every card, and in what its ghost gives, whoever
+    is "you" where it is printed is "they" across the table, and an enemy there is "you"."""
+    named = lambda text, who: len(re.findall(rf"\b(?:{who})\b", text, re.I))
+    for card in BOOK.cards.values():
+        here, there = printed(card), printed(card, mine=False)
+        for says, across in ((here["text"], there.get("across", there["text"])), *([(here["haunt"]["text"], there["haunt"]["text"])] if card.haunt else [])):
+            assert named(across, "they|them|theirs?") >= named(says, "you|yours?") and named(across, "you|yours?") >= named(says, "enemy|enemies"), card.name
+            assert not named(across, "enemy|enemies"), card.name
     st = scene("munch", "munch", bench=["bookdrop"], foe_bench=["bookdrop"], hand=["bookdrop"])
     for i in (0, 1):
         st.sides[i].pile = [(f"p{i}", BOOK.cards["bookdrop"])]
