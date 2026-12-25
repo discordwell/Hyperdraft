@@ -3,13 +3,18 @@
 // `hub: eventHub(EVENTS)`; this file draws which one stands at a stop, lists what the run can pay for, and makes the
 // trade. Every event can be left alone, and no event is met twice in a run while another is left.
 
-import type { CardId, Game, HubActs, HubOffer, HubView, Json, MapState, MechFault, RelicId, RunState, Seed, Sim } from "@yard/core";
-import { cardId, createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, modulesOf, relicId, rngKeys, seed, stopAt } from "@yard/core";
+import type { CallerGift, CardId, Game, HubActs, HubOffer, HubView, Json, MapState, MechFault, RelicId, RewardRoll, RunState, Seed, Sim } from "@yard/core";
+import { cardId, createCard, drawFrom, gainGold, gainPlace, give, giftWorth, giveRelic, healRun, modulesOf, openGifts, relicId, rngKeys, seed, stopAt } from "@yard/core";
 
 /** What a choice costs: health (never the last of it), gold, a card of the deck, or a junk card the deck then holds. */
 export type EventCost = { readonly health: number } | { readonly gold: number } | { readonly card: string } | { readonly curse: string };
-/** What a choice gives: health back, gold, a card, or a relic. */
-export type EventGain = { readonly health: number } | { readonly gold: number } | { readonly card: string } | { readonly relic: string };
+/**
+ * What a choice gives: health back, gold, a card, or a relic; `gift`: anything a caller can give (core `CallerGift`: a card improved, three to choose
+ * from), and `own`: something only this game has (`EventOwn`), both in the words of `says`.
+ */
+export type EventGain = { readonly health: number } | { readonly gold: number } | { readonly card: string } | { readonly relic: string } | { readonly gift: CallerGift; readonly says: string } | { readonly own: string; readonly says: string };
+/** What a game does itself for a gain of its `own`: whether it can be had now, and what it does; `does` returns what of the module's run state it changes. */
+export type EventOwn = { readonly can: (run: RunState, r: Json | null, own: string) => boolean; readonly does: (sim: Sim, r: Json | null, own: string) => Json };
 
 export type EventChoice = { readonly label: string; readonly pays: readonly EventCost[]; readonly gets: readonly EventGain[] };
 export type EventDef = {
@@ -21,6 +26,8 @@ export type EventDef = {
   readonly choices: readonly EventChoice[];
   /** The words on the way out, which costs nothing. */
   readonly leave: string;
+  /** The acts it can stand in. Absent: every one. */
+  readonly acts?: readonly number[];
 };
 
 type Met = { readonly act: number; readonly stop: string; readonly event: string };
@@ -40,13 +47,14 @@ function mapSeed(map: MapState): Seed {
 }
 
 /** The event the run stands at and has not answered, or null. */
-function standing(events: readonly EventDef[], game: Game, run: RunState, r: Json | null): { readonly def: EventDef; readonly stop: string } | null {
+function standing(all: readonly EventDef[], game: Game, run: RunState, r: Json | null, own?: EventOwn): { readonly def: EventDef; readonly stop: string } | null {
   const here = run.map === undefined ? null : stopAt(run.map);
   if (run.map === undefined || here === null || game.content.map?.kinds[here.kind]?.does.does !== "event") return null;
   const met = metOf(r);
   if (met.some((m) => m.act === run.act && m.stop === here.id)) return null;
+  const events = all.filter((e) => e.acts === undefined || e.acts.includes(run.act));
   const fresh = events.filter((e) => !met.some((m) => m.event === e.id));
-  const open = fresh.filter((e) => e.choices.some((c) => canPay(run, c)));
+  const open = fresh.filter((e) => e.choices.some((c) => canPay(run, c, r, own)));
   const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, here.id, "pick"), 0, [open, fresh, events].find((p) => p.length > 0) ?? [], (e) => e.id);
   return def === undefined ? null : { def, stop: here.id };
 }
@@ -60,9 +68,9 @@ const copyOf = (run: RunState, card: CardId) =>
     .sort((a, b) => a.tier - b.tier || a.uid - b.uid)[0];
 
 /** Whether the run can pay for a choice, and what it gives can still be had. */
-function canPay(run: RunState, c: EventChoice): boolean {
+function canPay(run: RunState, c: EventChoice, r: Json | null, own?: EventOwn): boolean {
   const pays = c.pays.every((p) => ("health" in p ? run.hp > p.health : "gold" in p ? run.gold >= p.gold : "card" in p ? copyOf(run, cardId(p.card)) !== undefined : true));
-  return pays && c.gets.every((g) => !("relic" in g) || !run.relics.includes(relicId(g.relic)));
+  return pays && c.gets.every((g) => ("own" in g ? own?.can(run, r, g.own) === true : !("relic" in g) || !run.relics.includes(relicId(g.relic))));
 }
 
 function gain(sim: Sim, card: string): void {
@@ -72,7 +80,8 @@ function gain(sim: Sim, card: string): void {
   sim.log.emit({ e: "cardGained", card: uid, def: id, tier, lifetime: "run" });
 }
 
-function trade(sim: Sim, c: EventChoice): void {
+/** Returns what a gain of the game's own changes in the module's run state. */
+function trade(sim: Sim, c: EventChoice, r: Json | null, stop: string, own?: EventOwn): Json {
   const run = sim.state.run;
   for (const p of c.pays) {
     if ("health" in p) {
@@ -85,18 +94,24 @@ function trade(sim: Sim, c: EventChoice): void {
       sim.log.emit({ e: "cardRemoved", card: uid });
     } else gain(sim, p.curse);
   }
-  for (const g of c.gets) {
-    if ("health" in g) healRun(sim, g.health);
+  const later: RewardRoll[] = [];
+  let changed: Json = {};
+  for (const [i, g] of c.gets.entries()) {
+    if ("gift" in g) later.push(...give(sim, `event${run.act}${stop}${i}`, g.gift));
+    else if ("own" in g) changed = own!.does(sim, r, g.own);
+    else if ("health" in g) healRun(sim, g.health);
     else if ("gold" in g) gainGold(sim, g.gold);
     else if ("card" in g) gain(sim, g.card);
     else giveRelic(sim, relicId(g.relic));
   }
+  if (later.length > 0) openGifts(sim, later);
+  return changed;
 }
 
 /** About what a choice is worth in health, so the sim's plain player, who takes the first act listed, takes a good one. */
-function worth(run: RunState, c: EventChoice): number {
+function worth(game: Game, run: RunState, c: EventChoice): number {
   const paid = c.pays.map((p) => ("health" in p ? p.health * (run.hp * 2 <= run.maxHp ? 2 : 1) : "gold" in p ? p.gold / 5 : "card" in p ? 2 : 8));
-  const got = c.gets.map((g) => ("health" in g ? Math.min(g.health, run.maxHp - run.hp) : "gold" in g ? g.gold / 5 : "card" in g ? 8 : 15));
+  const got = c.gets.map((g) => ("gift" in g ? giftWorth(game, run, g.gift) / 5 : "own" in g ? 15 : "health" in g ? Math.min(g.health, run.maxHp - run.hp) : "gold" in g ? g.gold / 5 : "card" in g ? 8 : 15));
   return got.reduce((a, n) => a + n, 0) - paid.reduce((a, n) => a + n, 0);
 }
 
@@ -108,33 +123,33 @@ const cardName = (game: Game, id: string): string => game.content.cards[cardId(i
 
 /** A cost as its button says it: "8 health", "a Heavy Coat from your deck". */
 export const costWords = (game: Game, p: EventCost): string => ("health" in p ? `${p.health} health` : "gold" in p ? `${p.gold} gold` : "card" in p ? `${a(cardName(game, p.card))} from your deck` : `${a(cardName(game, p.curse))} in your deck`);
-export const gainWords = (game: Game, g: EventGain): string => ("health" in g ? `${g.health} health back` : "gold" in g ? `${g.gold} gold` : "card" in g ? a(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
+export const gainWords = (game: Game, g: EventGain): string => ("says" in g ? g.says : "health" in g ? `${g.health} health back` : "gold" in g ? `${g.gold} gold` : "card" in g ? a(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
 
 // ---- the hub --------------------------------------------------------------------------------------------------------
 
 const payloadOf = (e: EventDef, way: number | "leave"): string => `event:${e.id}:${way}`;
 
-export function eventHub(events: readonly EventDef[]): EventHub {
+export function eventHub(events: readonly EventDef[], own?: EventOwn): EventHub {
   const choiceOf = (payload: string): EventChoice | undefined => events.flatMap((e) => e.choices.filter((_, i) => payloadOf(e, i) === payload))[0];
   return {
     events,
     menu: (game, run, r, at) => {
-      const here = at === undefined || at.screen === "board" ? standing(events, game, run, r) : null;
+      const here = at === undefined || at.screen === "board" ? standing(events, game, run, r, own) : null;
       if (here === null) return [];
       const { def } = here;
       const offers = def.choices.flatMap((c, i): { readonly w: number; readonly offer: HubOffer }[] =>
-        canPay(run, c) ? [{ w: worth(run, c), offer: { payload: payloadOf(def, i), name: `${def.name}: ${c.label}`, price: list(c.pays.map((p) => costWords(game, p))), gives: list(c.gets.map((g) => gainWords(game, g))), forced: true } }] : [],
+        canPay(run, c, r, own) ? [{ w: worth(game, run, c), offer: { payload: payloadOf(def, i), name: `${def.name}: ${c.label}`, price: list(c.pays.map((p) => costWords(game, p))), gives: list(c.gets.map((g) => gainWords(game, g))), forced: true } }] : [],
       );
       const leave = { w: 0, offer: { payload: payloadOf(def, "leave"), name: `${def.name}: ${def.leave}`, price: "nothing", forced: true } satisfies HubOffer };
       return [...offers, leave].sort((x, y) => y.w - x.w).map((x) => x.offer);
     },
     apply: (sim, r, payload) => {
       const run = sim.state.run;
-      const here = standing(events, sim.game, run, r);
+      const here = standing(events, sim.game, run, r, own);
       const c = choiceOf(payload);
-      if (here === null || !payload.startsWith(`event:${here.def.id}:`) || (c === undefined ? payload !== payloadOf(here.def, "leave") : !canPay(run, c))) throw new Error(`no event here takes ${payload} now`);
-      if (c !== undefined) trade(sim, c);
-      return { met: [...metOf(r), { act: run.act, stop: here.stop, event: here.def.id }] } satisfies EventRun;
+      if (here === null || !payload.startsWith(`event:${here.def.id}:`) || (c === undefined ? payload !== payloadOf(here.def, "leave") : !canPay(run, c, r, own))) throw new Error(`no event here takes ${payload} now`);
+      const changed = c === undefined ? {} : trade(sim, c, r, here.stop, own);
+      return { ...(changed as object), met: [...metOf(r), { act: run.act, stop: here.stop, event: here.def.id }] } satisfies EventRun;
     },
     trap: (_game, payload) => choiceOf(payload)?.pays.some((p) => "health" in p || "curse" in p) === true,
   };

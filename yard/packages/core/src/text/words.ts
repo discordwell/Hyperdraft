@@ -181,6 +181,8 @@ export type Words = {
    * and turn 1 as the start of the fight. Absent: "encounter", and "At the start of your turn, if it is turn 3".
    */
   readonly encounter?: string;
+  /** What a card that gives energy gives, after its count: "Gain 4 of your limit". Absent: "energy" (santa, 2026-12-25). */
+  readonly energy?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /** How a sum of it is written. Absent: its count and that noun, "22 gold". "dollars": as a price is, "$22". */

@@ -83,7 +83,8 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
 export function relicsOf(game: Game, own: OwnEntries, m: Marker): RelicEntry[] {
   const c = game.content;
   const tc = wikiVoice(game);
-  const price = c.economy.relicPrice as Readonly<Record<string, number>>;
+  // A shop with no shelf for them sells none.
+  const price = (c.economy.fence.relics === 0 ? {} : c.economy.relicPrice) as Readonly<Record<string, number>>;
   return Object.values(c.relics).filter((d) => standsIn(own, `r:${d.id}`)).map((def: RelicDef): RelicEntry => {
     const to = `r:${def.id}` as Address;
     const text = relicText(tc, def);
