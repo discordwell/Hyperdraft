@@ -260,7 +260,7 @@ function shown(es: EncSim, s: S): void {
  * with (Here It Comes, Rather the Arm, Oiled Silk) is an answer to one blow, however hard. From its first stop on it was a wall at the door: 13
  * of the 21 runs of the strongest player that ended there ended at the first four stops, and from the tenth on a fight cost it 4 (players, 2026-12-25).
  * Loy hits as often again and once more, `loy` more at the most. With once more for every blow the strongest player's decks lost to them 11 times in 75
- * and half of all its runs were won; with this they lose 13 times in 33 (2026-12-25). The last fight is where that player is to be stopped: whoever
+ * and half of all its runs were won; with this they lose 26 times in 75 (2026-12-25). The last fight is where that player is to be stopped: whoever
  * goes by habit seldom gets there.
  */
 export const HITS_MORE = { act: 3, from: [5, 10], loy: 4 } as const;
