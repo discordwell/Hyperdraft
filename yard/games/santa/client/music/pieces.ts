@@ -231,7 +231,7 @@ const hum = (by = 1, loud = 0): Under => (ctx, to, at) => {
   });
   return (until) => nodes.forEach((o) => o.stop(until));
 };
-/** Warm rain on a roof of tin, with a veranda under it: a rush far off, and near by one drop after another. */
+/** Water on a roof of tin: a rush far off, and near by one drop after another. */
 const rain = (loud: number): Under => (ctx, to, at) => {
   const rate = 24_000, s = 9, buf = ctx.createBuffer(2, rate * s, rate), rng = mulberry32(27), src = ctx.createBufferSource(), all = ctx.createGain();
   for (const side of [0, 1]) {
@@ -302,7 +302,7 @@ const MACHINE: Score = {
   },
 };
 
-/** A hut on a pass: two clocks, and one is not quite the other. */
+/** A rest: two clocks, and one is not quite the other. */
 const HUT: Score = {
   bpm: 60, beats: 8, room: 1.4, under: wind(-20, 340),
   bar: ({ bar }) => [
@@ -337,7 +337,7 @@ const HOME: Score = {
 
 // ---- where they are played ---------------------------------------------------------------------------------------------
 
-/** Warm rain, and a hall that hums on the note the fight stands on. */
+/** Water on the roof, and a hall that hums on the note the fight stands on. */
 const OUTSIDE = { 2: rain(-23), 3: hum(0.98, 2) } as const;
 const inAll = (p: Score, second: Under = OUTSIDE[2], third: Under = OUTSIDE[3]) => [by(1, p), by(2, p, second), by(3, p, third)] as const;
 /** By act, from the first. */
