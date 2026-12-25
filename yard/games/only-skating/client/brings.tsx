@@ -13,7 +13,7 @@ import type { Kind } from "./shape.tsx";
 import { cutAt } from "./stickers.ts";
 
 /** How large it is of what its number asks for, the least its letters are, and how far inside the card's edge it stands. */
-const SIZE = { desk: { k: 1.1, least: 17, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
+const SIZE = { desk: { k: 1.1, least: 14, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
 
 /** The four signs with no number under them (nobody can know it, or it is none): the letters they are a share of, so that they are as large as a piece. */
 const ALONE = 44;

@@ -643,34 +643,44 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
 /**
  * Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage, under the foot
  * of the place's sign (`under`, spot-sign.tsx). `high`: on a phone the room over them is free, and something of the place's
- * own stands where they would (Suet's pot). `chalked`: the numbers written on the place, which it lies on none of.
- * Regression (2026-12-24): on a phone the row's place was on one of them in five fights.
+ * own stands where they would (Suet's pot). `chalked`: the numbers written on the place, and whatever else it lies on none of.
+ * Regression (2026-12-24): on a phone the row's place was on one of them in five fights. `rows`: how many a phone's Styles
+ * ask for (`stylesRows`), and what they lie in is as high as those it has room for.
  */
-export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false, under = 0, chalked: readonly Rect[] = []): Rect {
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false, under = 0, chalked: readonly Rect[] = [], rows = 1): Rect {
   // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
   if (box.form === "phone") {
-    const r = besideHer(l, box), y = high ? TOP.foot : r.y + PHONE.tap + 2;
-    const rows = [y, ...chalked.flatMap((c) => [c.y - 2 - IN_PLAY_H, c.y + c.h + 2])].filter((top) => top >= r.y && top + IN_PLAY_H <= l.kerb.y).map((top): Rect => ({ x: r.x, y: Math.round(top), w: Math.min(r.w, clearOfChalk(chalked, r.x, top, top + IN_PLAY_H) - r.x), h: IN_PLAY_H }));
-    return rows.find((x) => x.w >= 0.8 * r.w) ?? rows.reduce((a, b) => (b.w > a.w ? b : a), { ...r, y, w: 0, h: IN_PLAY_H });
+    const r = besideHer(l, box), y = high ? r.y : r.y + PHONE.tap + 2, h = stylesHigh(rows);
+    const lies = [y, ...chalked.flatMap((c) => [c.y - 2 - h, c.y + c.h + 2]), l.kerb.y - 2 - h].filter((top) => top >= r.y && top + h <= l.kerb.y).map((top): Rect => ({ x: r.x, y: Math.round(top), w: Math.min(r.w, clearOfChalk(chalked, r.x, top, top + h) - r.x), h }));
+    const clear = lies.find((x) => x.w >= 0.8 * r.w);
+    return clear ?? (rows > 1 ? inPlayRect(l, box, high, under, chalked, rows - 1) : lies.reduce((a, b) => (b.w > a.w ? b : a), { ...r, y, w: 0, h }));
   }
   const said = saidRect(l, box);
   return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }
 export const IN_PLAY_H = 30;
-/** How wide a Style comes out on a desk: what is round its name, and a letter of it at most; and what is between two (ui/InPlay.tsx). */
-const STYLE = { round: 48, letter: 8.1, gap: 6 } as const;
+/** How wide a Style comes out: what is round its name, and a letter of it at most; and what is between two (ui/InPlay.tsx). */
+const STYLE = { desk: { round: 48, letter: 8.1 }, phone: { round: 38, letter: 5.2 }, gap: 6 } as const;
+/** In how many rows `w` wide the Styles in play lie. */
+export function stylesRows(w: number, faces: readonly CardFace[], form: "desk" | "phone"): number {
+  const { round, letter } = STYLE[form];
+  let rows = 0, left = 0;
+  for (const { face, uids } of plaquesOf(faces)) {
+    const wide = round + letter * (titleOf(face).length + (uids.length > 1 ? 3 : 0));
+    if (rows === 0 || wide > left) [rows, left] = [rows + 1, w];
+    left -= wide + STYLE.gap;
+  }
+  return rows;
+}
+/** How high so many rows are. */
+const stylesHigh = (rows: number): number => rows * (IN_PLAY_H + STYLE.gap) - STYLE.gap;
 /**
  * How far down a desk's Styles in play reach, in as many rows as `r` has room for: what stands under them begins there.
  * Regression (2026-12-24, somebody's whole evening): a second row was reckoned nowhere, and her parts' names came up behind it.
  */
 export function stylesFoot(r: Rect, faces: readonly CardFace[]): number {
-  let rows = 0, left = 0;
-  for (const { face, uids } of plaquesOf(faces)) {
-    const wide = STYLE.round + STYLE.letter * (titleOf(face).length + (uids.length > 1 ? 3 : 0));
-    if (rows === 0 || wide > left) [rows, left] = [rows + 1, r.w];
-    left -= wide + STYLE.gap;
-  }
-  return rows === 0 ? 0 : r.y + rows * (IN_PLAY_H + STYLE.gap) - STYLE.gap;
+  const rows = stylesRows(r.w, faces, "desk");
+  return rows === 0 ? 0 : r.y + stylesHigh(rows);
 }
 /** Where a line is said: in the place (`r`) of the Styles in play, or under them where they reach down to `foot`. */
 export const saidUnder = (r: Rect, foot: number, h: number): Rect => ({ ...r, y: Math.max(r.y, foot === 0 ? 0 : foot + GAP), h });
