@@ -30,7 +30,7 @@ export function eventOf(m: Pick<Model, "obs" | "shown">): EventAt | null {
 function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boolean; readonly phone: boolean }) {
   const { glyphs } = useStore().game, { of, phone } = props, words = { fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.2 } as const;
   if ("health" in of || "gold" in of) {
-    const [n, what] = "health" in of ? [of.health, "minutes"] : [of.gold, "cookies"];
+    const [n, what] = "health" in of ? [of.health, "health"] : [of.gold, "cookies"];
     return <span style={{ ...words, display: "inline-flex", alignItems: "baseline", gap: 6 }}><b className="display" style={{ fontSize: phone ? "var(--fs-xl)" : 44, lineHeight: 1 }}>{props.gets ? "+" : "\u2212"}{n}</b>{what}</span>;
   }
   if ("says" in of) return <span data-words="rules" style={{ ...words, textAlign: "left" }}>{of.says[0]!.toUpperCase()}{of.says.slice(1)}{of.says.endsWith(".") ? "" : "."}</span>;

@@ -18,21 +18,6 @@ def pane(im):
     xs, ys = [p[0] for p in at], [p[1] for p in at]
     return [min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)]
 
-# The four roads of a painted ground lie where the painter put them, some rows of houses too near one another: the ground is stretched and pressed
-# from top to bottom, between these heights in the picture (first) and on the board (second), so that all rows have the same room (board.ts LAND).
-BANDS = {
-    "suburb": ([0, 0.15, 0.226, 0.27, 0.392, 0.44, 0.655, 0.71, 0.898, 1], [0, 0.15, 0.252, 0.297, 0.468, 0.512, 0.684, 0.732, 0.908, 1]),
-    "city": ([0, 0.216, 0.352, 0.385, 0.583, 0.62, 0.752, 0.808, 0.98, 1], [0, 0.168, 0.292, 0.325, 0.51, 0.545, 0.726, 0.776, 0.955, 1]),
-}
-def ground(area):
-    im = Image.open(RUN / area / "ground.webp").convert("RGB")
-    if area not in BANDS: return im
-    out, (src, to) = Image.new("RGB", im.size), BANDS[area]
-    for a, b, c, d in zip(src, src[1:], to, to[1:]):
-        y0, y1 = round(c * im.height), round(d * im.height)
-        out.paste(im.resize((im.width, y1 - y0), Image.LANCZOS, box=(0, a * im.height, im.width, b * im.height)), (0, y0))
-    return out
-
 # The glass office of the city has two floors, and two floors say that a fight there is hard.
 LEFT_OUT = {("city", "office")}
 
@@ -41,7 +26,6 @@ def main():
     for area in ("village", "suburb", "city"):
         facts = json.loads((RUN / f"{area}.json").read_text())
         (OUT / area).mkdir(parents=True, exist_ok=True)
-        ground(area).save(OUT / area / "ground.webp", quality=86, method=6)
         lines.append(f"  {area}: {{")
         for name, f in facts.items():
             if f["kind"] == "ground" or (area, name) in LEFT_OUT: continue
@@ -50,13 +34,14 @@ def main():
             url = lambda file: f'new URL("./town/{area}/{file}.webp", import.meta.url).href'
             lines.append(f'    {name}: {{ kind: "{f["kind"]}", w: {f["w"]}, h: {f["h"]}, foot: {f["foot"]}{f", window: {window}" if window else ""}, lit: {url(name)}, dark: {url(f"{name}.dark")} }},')
         lines.append("  },")
-    grounds = "".join(f'  {a}: new URL("./town/{a}/ground.webp", import.meta.url).href,\n' for a in ("village", "suburb", "city"))
+    each = lambda file: "".join(f'  {a}: new URL("./town/{a}/{file}.webp", import.meta.url).href,\n' for a in ("village", "suburb", "city"))
     (OUT.parent / "town.ts").write_text(
         "// Written by yard/games/santa/art/town.py: every painted piece of the three towns, by area and name. Its size in its own pixels (two to one of the\n"
         "// board), where it stands on the snow, and the window of whoever sleeps there (of a skylight: its light), x, y, w, h.\n\n"
         'export type Area = "village" | "suburb" | "city";\n'
         'export type Piece = { readonly kind: "low" | "tall" | "office" | "skylight" | "machine" | "last" | "thing" | "lamp" | "station"; readonly w: number; readonly h: number; readonly foot: number; readonly window?: readonly [number, number, number, number]; readonly lit: string; readonly dark: string };\n\n'
-        f"export const GROUND: Readonly<Record<Area, string>> = {{\n{grounds}}};\n\n"
+        f"/** What lies round the snow, cut free of it (art/horizon.py). */\nexport const HORIZON: Readonly<Record<Area, string>> = {{\n{each('horizon')}}};\n"
+        f"/** The snowman before a hard house. */\nexport const SNOWMAN: Readonly<Record<Area, string>> = {{\n{each('snowman')}}};\n\n"
         "export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {\n" + "\n".join(lines) + "\n};\n")
     print(sum(f.stat().st_size for f in OUT.rglob("*.webp")) // 1024, "KB")
 

@@ -300,7 +300,7 @@ function fillsIn(game: Game, state: GameState): boolean {
   const fill = (of: { mech?: Record<string, Json> }, start: Record<string, Json> | undefined): void => {
     for (const [id, fresh] of Object.entries(start ?? {})) {
       const own = of.mech?.[id];
-      const whole = isRecord(own) && isRecord(fresh) ? (Object.keys(fresh).every((k) => Object.hasOwn(own, k)) ? own : { ...fresh, ...own }) : (own ?? fresh);
+      const whole = own == null ? fresh : filled(own, fresh);
       if (whole === own) continue;
       of.mech = { ...of.mech, [id]: whole };
       lacked = true;
@@ -318,6 +318,13 @@ function fillsIn(game: Game, state: GameState): boolean {
     return true;
   }
   return lacked;
+}
+
+/** `own` with what it lacks of `fresh`, at any depth, and `own` itself where it lacks nothing: a module may keep its fields in groups. */
+function filled(own: Json, fresh: Json): Json {
+  if (!isRecord(own) || !isRecord(fresh)) return own;
+  const all = Object.fromEntries(Object.entries(fresh).map(([k, start]) => [k, Object.hasOwn(own, k) ? filled(own[k]!, start) : start]));
+  return Object.entries(all).every(([k, v]) => Object.hasOwn(own, k) && own[k] === v) ? own : { ...own, ...all };
 }
 
 const isRecord = (x: Json | undefined): x is Readonly<Record<string, Json>> => typeof x === "object" && x !== null && !Array.isArray(x);
