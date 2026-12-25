@@ -23,3 +23,4 @@ Small things that are known and wait. Nothing here is begun because there is roo
 - Twin Lance does nothing while it holds the Capstan's chain.
 - The wiki's odds of finding a part reckon with Regular's ships, also for Hard.
 - With Change of Hands in play, where a hand can move on to is tried with the hands that would come next, so the list can tell one of them before it is there (3 of 10,463 boards, found 2026-12-25).
+- A first run built on hands that lie on a bay goes half as far on Hard as any other: 15 of 136 such starts reach act 3, and 37 when the same player may not choose it. Its parts mostly wait for a container, and he begins most lost fights with none. Eight bolder forms and five sets of them were counted and none closed the gap (found 2026-12-25).
