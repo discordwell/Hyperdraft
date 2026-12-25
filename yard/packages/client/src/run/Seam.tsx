@@ -141,8 +141,9 @@ export function Beats(props: { readonly beat: Beat | null; readonly next: () => 
   // is the next act's already.
   const b = useStanding(props.beat, picturesOf(props.beat));
   const says = useActSays(b);
+  const { taught } = useSnap().profile;
   const page = b === null ? null : pageOf(b, says);
-  const waits = says.length > 0 && !useSnap().profile.taught.includes(HEALS_FROM_HERE);
+  const waits = says.length > 0 && !taught.includes(HEALS_FROM_HERE);
   useEffect(() => (waits ? () => store.markTaught(HEALS_FROM_HERE) : undefined), [waits, store]);
   useHold(b === null || b !== props.beat || b.at === "cutscene" || waits ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
   const pages = (
