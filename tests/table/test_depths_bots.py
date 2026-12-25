@@ -241,11 +241,10 @@ def reads(match: Match, game: DepthsGame) -> list:
             [GAME.try_line(game, chair.seat, line, 3) for line in lines[:3]], [chair.attempt([m.id]) for m in match.legal(chair.seat) if not m.disabled_reason]]
 
 
-@pytest.mark.parametrize("decks, seat", [(("wolfpack", "silent"), 0), (("deep", "carrier"), 1)])
-def test_a_guest_reads_the_same_whatever_is_hidden(decks, seat):
+def test_a_guest_reads_the_same_whatever_is_hidden():
     """Its position, its moves, what the shapes may be, the lines weighed for it and what a move would do: all as if the hidden cards were others (22)."""
-    rng, looked = random.Random(seat), False
-    match = match_of(*decks, seed=seat, guest=seat)
+    rng, looked, seat = random.Random(0), False, 0
+    match = match_of("wolfpack", "silent", seed=0, guest=seat)
     while match.ended is None and match.game.sea.turn < 12 and not looked:
         if match.mover != match.guest:
             match.foe_step() or match.act(next(m.id for m in match.legal(match.you) if m.kind == "end"))

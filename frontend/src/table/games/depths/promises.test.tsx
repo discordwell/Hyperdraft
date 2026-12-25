@@ -246,18 +246,20 @@ it('a shield says what comes of it when that boat steps in, and another shield t
 
 // Their first shot at my Flagship was a question with one good answer, and took two presses (24).
 it('a boat that is hit in any case and can only fire back does so at one press, and what it would do to theirs is shown before', async () => {
-  const guards = { f0: { takes: 3, back: 1, hull_left: { f0: 22, f1: 24 } } }, both = { ...guards, w1: { takes: 3, back: 2, hull_left: { w1: 1 } } }, asked = () => act(async () => { await new Promise((done) => setTimeout(done, 400)); }); // the question has been seen
+  const guards = { f0: { takes: 3, back: 1, hull_left: { f0: 22, f1: 24 } } }, both = { ...guards, w1: { takes: 3, back: 2, hull_left: { w1: 1 } } };
+  const clock = performance.now.bind(performance), asked = () => vi.spyOn(performance, 'now').mockImplementation(() => clock() + 1000); // the question has been seen
   const at = (of: object) => { const board = theirs(of as never); Object.assign(board.cards, { f1: { ...board.cards.f1, ...seen25 } }); return board; };
   let sent = open(at(guards), [guard('f0'), let_]);
   const mine = await ready();
   expect([shield('f0')?.dataset.who, on('f1').querySelector('.dp-maybe')?.textContent]).toEqual(['back', '24']);
-  await asked();
+  asked();
   await tap(mine, 100, 300);
   await waitFor(() => expect(sent).toEqual(['guard:f0']));
   cleanup();
+  vi.restoreAllMocks();
   sent = open(at(both), [guard('f0'), let_, guard('w1')]); // another could step in: which of them is asked as ever
   const again = await ready();
-  await asked();
+  asked();
   await tap(again, 100, 300);
   expect(sent).toEqual([]);
 });
