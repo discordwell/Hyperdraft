@@ -23,7 +23,8 @@ type Helm = { readonly by: number; readonly in: number };
 type Foe = Place & { readonly id: number; readonly kind: string; readonly hull?: number; aims: number; count: number; to: (Place & { count: number }) | null };
 /** Who is still to come. With `from` nobody has been told where: so far ahead of her, so far to her starboard, that way about. */
 type Late = Partial<Place> & { readonly t: number; readonly kind: string; readonly from?: readonly [number, number, number] };
-type Ship = { readonly id: number; readonly card: string; readonly hull: number; back: unknown };
+type Ship = { readonly id: number; readonly card: string; readonly hull: number; readonly x: number; readonly y: number; readonly held?: number; readonly gone?: boolean; readonly gun?: string; back: unknown };
+type Torp = { readonly id: number; readonly kind: string; readonly mine: number; readonly x: number; readonly y: number };
 /** What each of the two great ships has for itself. */
 type Side = Place & {
   readonly lights: number; readonly lightsMax: number; readonly crew: number; orders: number; helm: Helm | null;
@@ -31,7 +32,9 @@ type Side = Place & {
 };
 export type Fight = Side & {
   seed: number; readonly turn: number; readonly over: "won" | "lost" | "away" | null; waits?: number;
-  readonly foes: Foe[]; late: Late[]; readonly him: Side | null; readonly mass: readonly number[] | null;
+  readonly foes: Foe[]; readonly torps: readonly Torp[]; late: Late[]; readonly him: Side | null; readonly mass: readonly number[] | null;
+  /** Where the window with everybody in it lies on the board: a place in a key is one on the board. */
+  readonly ox: number; readonly oy: number;
   readonly captain?: { readonly name: string; readonly temper: { readonly tells?: readonly string[] } };
   /** The number of the deal, on a position that `might` gave. */
   guess?: number;
@@ -57,14 +60,43 @@ type Core = {
   quick(s: Fight, by: number): boolean;
   swings(s: Side, by: number): boolean;
   canWheel(s: Fight, by: number): boolean;
+  canPull(s: Fight, by: number): boolean;
+  canRing(s: Fight, by: number): boolean;
+  canFire(s: Fight): boolean;
+  canLoad(s: Fight, at: number | string): boolean;
+  canTwice(s: Fight, p: Ship): boolean;
+  berth(s: Fight, bay: number, far: number): Cell;
   marksOf(s: Fight, card: string): readonly string[];
   costs(s: Fight, card: Card): number;
   cellsOf(f: Foe): readonly Cell[];
   sizeOf(f: Foe): number;
   readonly W: number;
   readonly H: number;
-  readonly CARDS: Readonly<Record<string, { readonly order?: string }>>;
+  /** The four ways, as [x, y]. */
+  readonly D: readonly Cell[];
+  readonly CARDS: Readonly<Record<string, { readonly order?: string; readonly mine?: number; readonly far?: number; readonly pulls?: number; readonly clears?: number }>>;
   readonly FOES: Readonly<Record<string, { readonly size: number; readonly every: number; readonly lays?: number; readonly great?: number; readonly wide: number }>>;
+};
+/** Where a ship can lie: the number of the cell, and how far it is. */
+type Reach = ReadonlyMap<number, number>;
+type Good = (x: number, y: number) => boolean;
+type Ships = {
+  onward(s: Fight): void;
+  fits(s: Fight, card: string, bay: number): boolean;
+  inTube(s: Fight, card: string): boolean;
+  hauled(s: Fight, p: Ship): unknown;
+  recalled(s: Fight, p: Ship): Fight;
+  ways(s: Fight, p: Ship, g?: Grid): Reach;
+  serves(s: Fight, p: Ship, f: unknown): boolean;
+  yields(s: Fight, p: Ship, q: { readonly f: unknown; readonly good: Good }): unknown;
+  himAt(s: Fight, at: number | string): { readonly f: unknown; readonly good: Good };
+  partOf(h: Side, x: number, y: number): number | string | null;
+  reaches(p: Ship, q: Foe | Ship): Good;
+  wards(s: Fight, p: Ship): readonly Ship[];
+  homes(s: Fight, p: Ship, to: Reach): readonly number[];
+  things(s: Fight, p: Ship): readonly { readonly id: string; readonly why: string | null }[];
+  tracks(s: Fight, p: Ship, t: unknown): Reach;
+  readonly PARTS_OF: readonly (number | string)[];
 };
 type Chairs = {
   act(s: Fight, key: Key): boolean;
@@ -82,7 +114,7 @@ type Words = {
 /** What the page draws, as far as `seen` tells it. */
 type Great = {
   readonly at: Cell; readonly face: number; readonly hull: number; readonly hullMax: number; readonly speed: number;
-  readonly armor: Readonly<Record<string, { readonly armor: number; readonly reached: number }>>;
+  readonly armor: Readonly<Record<string, { readonly armor: number }>> | null;
   readonly orders: readonly { readonly text: string; readonly in: number }[];
   readonly bays: readonly { readonly bay: number; readonly id?: string | null; readonly what?: string }[];
 };
@@ -126,7 +158,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const rules = await at<Rules>("shadow/rules.mjs");
   const C = await at<Core>("shadow/core.mjs");
   const { them } = await at<Duel>("shadow/duel.mjs");
-  const { onward } = await at<{ onward(s: Fight): void }>("shadow/ships.mjs");
+  const S = await at<Ships>("shadow/ships.mjs");
   const { moves } = await at<{ moves(s: Fight, f: Foe, g: Grid, to: unknown, me: number): void }>("shadow/foes.mjs");
   const { M } = await at<{ M: Chairs }>("players/chairs.mjs");
   const { quick, strikes } = await at<Match>("players/match.mjs");
@@ -222,12 +254,12 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   /** His orders of one turn, as rules.mjs lets him give them, by the quick hand with which the game's own captains think of the turns to come; dice for all that it never does. */
   function orders(s: Fight, die: Dice): void {
     them(s, (his) => {
-      onward(his);
+      S.onward(his);
       hand(his, die);
     });
     s.waits = 0;
     for (const p of s.him!.ships) p.back = null;
-    onward(s);
+    S.onward(s);
   }
   function hand(his: Fight, die: Dice): void {
     const card = die.of(4) === 0 ? his.hand.filter((c) => C.CARDS[c.id]!.order !== undefined && his.orders >= C.costs(his, c)) : [];
@@ -244,7 +276,80 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   // -------------------------------------------------------------------------
   // What a player asks.
 
-  const legal = (s: Fight): readonly Key[] => (s.over !== null ? [] : rules.legal(s).map((l) => l.key));
+  const { W, H, D, CARDS } = C;
+  /** Can ship p come to a place that is good, beside one of these cells or where it is? `to` is what `ways` gives for it. */
+  const comes = (p: Ship, cells: readonly Cell[], good: Good, to: Reach): boolean => {
+    if (p.held) return false;
+    if (!p.gone && good(p.x, p.y)) return true;
+    for (const [a, b] of cells) for (const [dx, dy] of D) if (a + dx >= 0 && a + dx < W && to.has((b + dy) * W + a + dx) && good(a + dx, b + dy)) return true;
+    return false;
+  };
+  /** The turn as it will have gone, she taken to come through it: where a mine will lie is told from there. */
+  function after(s: Fight): Fight {
+    const c = C.end(C.clone(s));
+    return c.over === "lost" ? C.end(C.clone({ ...s, lights: 99, lightsMax: 199 })) : c;
+  }
+
+  /**
+   * The keys of rules.mjs `legal`, in its order and by the same rules. That one tells of each key what it says and which spaces
+   * light up for it, which is most of its work and nothing to somebody who only thinks ahead.
+   */
+  function legal(s: Fight): readonly Key[] {
+    if (s.over !== null) return [];
+    if (s.waits) return ["his"];
+    const keys: Key[] = ["end"];
+    for (const by of [-1, 1]) if (C.canWheel(s, by)) keys.push(`wheel:${by}`);
+    for (const by of [-1, 1]) if (C.canPull(s, by)) keys.push(`tugs:${by}`);
+    for (const by of [1, -1]) if (C.canRing(s, by)) keys.push(`ring:${by}`);
+    if (C.canFire(s)) keys.push("fire");
+    for (let b = 0; b < 6; b++) if (C.canLoad(s, b)) keys.push(`load:${b}`);
+    for (const p of s.ships) if (p.gun && C.canLoad(s, `s${p.id}`)) keys.push(`load:s${p.id}`);
+    for (const p of s.ships) if (C.canTwice(s, p)) keys.push(`twice:s${p.id}`);
+    let then: { readonly f: Fight; readonly g: Grid } | null = null;
+    for (const c of s.hand) {
+      if (s.orders < C.costs(s, c)) continue;
+      const K = CARDS[c.id]!, card = `card:${c.uid}:`;
+      for (const at of C.marksOf(s, c.id)) keys.push(card + at);
+      if (!K.order) for (let b = 0; b < 6; b++) if (S.fits(s, c.id, b)) {
+        keys.push(card + b);
+        if (!K.mine) continue;
+        then ??= ((f) => ({ f, g: C.grid(f) }))(after(s));
+        for (let far = 1; far <= K.far!; far++) {
+          const [x, y] = C.berth(then.f, b, far);
+          if (x >= 0 && y >= 0 && x < W && y < H && !then.g[y * W + x]) keys.push(`${card}${b}:${far}`);
+        }
+      }
+      if (!K.mine && S.inTube(s, c.id)) keys.push(`${card}bow`);
+    }
+    const g = C.grid(s);
+    for (const p of s.ships) if (!S.hauled(s, p)) sends(s, p, g, keys);
+    return keys;
+  }
+  /** Everywhere that this ship can be sent, reckoned from where it was as the turn began. */
+  function sends(now: Fight, sent: Ship, g: Grid, keys: Key[]): void {
+    const s = S.recalled(now, sent), p = s === now ? sent : s.ships.find((r) => r.id === sent.id)!, K = CARDS[p.card]!, key = `send:s${p.id}:`;
+    const to = S.ways(s, p, s === now ? g : undefined);
+    const canCome = (f: unknown, cells: readonly Cell[], good: Good): boolean => S.serves(s, p, f) && (comes(p, cells, good, to) || !!S.yields(s, p, { f, good }));
+    for (const f of s.foes) if (canCome(f, C.cellsOf(f), S.reaches(p, f))) {
+      keys.push(`${key}f${f.id}`);
+      if (K.pulls) keys.push(`${key}f${f.id}:pull`);
+    }
+    if (s.him !== null) {
+      const parts = new Set<number | string | null>(p.held || p.gone ? [] : [S.partOf(s.him, p.x, p.y)]);
+      if (!p.held) for (const n of to.keys()) parts.add(S.partOf(s.him, n % W, Math.floor(n / W)));
+      for (const at of S.PARTS_OF) {
+        const q = S.himAt(s, at);
+        if (S.serves(s, p, q.f) && (parts.has(at) || S.yields(s, p, q))) keys.push(`${key}him:${at}`);
+      }
+      for (const q of s.him.ships) if (canCome(q, [[q.x, q.y]], S.reaches(p, q))) keys.push(`${key}s${q.id}`);
+    }
+    if (K.clears) for (const q of s.torps) if (!q.mine && q.kind === "torpedo" && (to.has(q.y * W + q.x) || comes({ ...p, held: 0, gone: true }, [[q.x, q.y]], () => true, to))) keys.push(`${key}s${q.id}`);
+    for (const q of S.wards(s, p)) if (comes(p, [[q.x, q.y]], S.reaches(p, q), to)) keys.push(`${key}s${q.id}`);
+    for (const b of S.homes(s, p, to)) keys.push(`${key}b${b}`);
+    const place = (n: number): string => `c${(n % W) + s.ox},${Math.floor(n / W) + s.oy}`;
+    for (const t of S.things(s, p)) if (!t.why) for (const n of S.tracks(s, p, t).keys()) keys.push(`${key}${t.id}:${place(n)}`);
+    for (const n of to.keys()) keys.push(key + place(n));
+  }
 
   function play(from: Fight, key: Key): Fight {
     if (from.over !== null) throw new Error(`cannot ${key}: the fight is over`);
@@ -313,7 +418,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     const falls = s.over !== null || s.waits ? [] : (rules.losses(s, 1)[0]?.sides ?? []);
     const of = (kind: string): number => falls.filter((q) => q.by.includes(kind)).reduce((n, q) => n + q.n, 0);
     const turns = (n: number): string => (n === 1 ? "this turn" : `in ${n} turns`);
-    const armor = (q: Great): string => Object.entries(q.armor).map(([side, a]) => `${side} ${a.armor}`).join(", ");
+    const armor = (q: Great): string => (q.armor === null ? "" : `; armor ${Object.entries(q.armor).map(([side, a]) => `${side} ${a.armor}`).join(", ")}`);
     const lies = ([x, y]: Cell, face: number): string => `at ${x},${y}, bow to ${["the right", "below", "the left", "above"][face]}`;
     const bays = (q: Great): string => q.bays.map((b) => `${BAYS[b.bay]}: ${b.id ? nameOf(b.id) : (b.what ?? "empty")}`).join(", ");
     const great = (id: string, name: string, q: Great): Body => ({ id, name, health: q.hull, most: q.hullMax, guard: 0 });
@@ -338,10 +443,10 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
       pile: count(s.deck),
       spent: count(s.pile),
       more: [
-        `She lies ${lies(v.me.at, v.me.face)}, ${v.me.speed} ahead a turn; armor ${armor(v.me)}`,
+        `She lies ${lies(v.me.at, v.me.face)}, ${v.me.speed} ahead a turn${armor(v.me)}`,
         `Her bays: ${bays(v.me)}`,
         ...v.me.orders.map((o) => `She: ${o.text} ${turns(o.in)}`),
-        ...(him === null ? [] : [`He lies ${lies(him.at, him.face)}, ${him.speed} ahead a turn; armor ${armor(him)}; ${him.cards} cards in his hand`, `His bays: ${bays(him)}`]),
+        ...(him === null ? [] : [`He lies ${lies(him.at, him.face)}, ${him.speed} ahead a turn${armor(him)}; ${him.cards} cards in his hand`, `His bays: ${bays(him)}`]),
         ...v.ships.map((p) => `${p.mine === false ? "His" : "Her"} ${nameOf(p.card)} (${p.id}), hull ${p.hull}${p.fuel == null ? "" : `, fuel ${p.fuel}`}${p.does ? `: ${p.does}` : ""}`),
         ...falls.map((q) => `This turn takes ${q.n} of her hull, ${q.side}: ${q.by.map(nameOf).join(", ")}`),
         ...v.falls.map((q) => `A shot of the ${nameOf(q.kind)} comes down ${turns(q.in)}, for ${q.n}`),
