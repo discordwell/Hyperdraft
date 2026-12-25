@@ -1,34 +1,37 @@
-// The generated sweep of this client's pages (packages/shell/node/sweep.tsx), with no code of the
-// game's own: every card kind of the pack, drawn in hand, laid or played, and offered. Here, as a unit test, in the
-// pack's first place at the narrow size.
-//
-// - Every card renders: no page throws, draws nothing or leaves the card out.
-// - The page keeps no copy of an engine rule: each claim it draws (a cost mark, a forecast's words, a word on what stays
-//   or leaves; page.ts `Says`) is what the engine's own step does.
-//
-// Last Train's state wraps the pack's (engine.tsx `pack.enter`), so every card kind's pages are reached from the pack:
-// in hand, laid on a flatcar or played, and offered. Runs green at the join. From yard/:
-//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/pages.test.tsx --maxWorkers 2
+// Every card kind of the pack, drawn in the hand, laid or played, and offered (packages/shell/node/sweep.tsx); and the
+// pictures the pages ask for.
 
 import { describe, expect, it } from "vitest";
 import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { HIRED, drawnAs } from "../../content/keys.ts";
+import { ON_THE_LAND } from "../../content/seams.ts";
+import { art, figureUrl } from "../art.tsx";
 import client from "../index.tsx";
+import { panelKey } from "../pages.tsx";
 
 const out = sweep(client, game);
 
 describe("this client's pages, every card kind", () => {
-  it("reaches the game's pages from its pack", () => {
-    expect(out.blind).toBeNull();
-    expect(out.pages).toBeGreaterThan(0);
-  });
-
+  // A promise: every card there is can be held, laid and taken.
   it("draws every card in hand, laid and offered: no page throws, is blank or leaves the card out", () => {
+    expect([out.blind, out.pages > 0]).toEqual([null, true]);
     expect(out.renders.map((f) => `${atLine(f)}: ${f.fault}: ${f.message}`)).toEqual([]);
   });
 
+  // A promise: a cost, a forecast and a word on what stays are what the engine's own step does.
   it("says only what the engine's step does: each claim it draws is held to the step it names", () => {
     expect(out.says.map((f) => `${atLine(f)}: ${f.message}`)).toEqual([]);
     expect(out.claims.read).toBeGreaterThan(0);
+  });
+
+  // 22 December, the live build: a page asked for a picture there is none of. A Boxcar is never painted, and has its stand-in.
+  it("have a picture for every card, fitting, foe and scene, and no two cards or scenes the same", () => {
+    const scenes = [...new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel))].map((x) => ({ x, url: art.picture(panelKey(x)) }));
+    const cards = Object.keys(game.content.cards).map((x) => ({ x, url: art.picture(`card/${x}`) }));
+    const all = [...cards, ...scenes, ...Object.keys(game.content.relics).map((x) => ({ x, url: art.picture(`relic/${x}`) })), ...Object.keys(game.content.enemies).map((x) => ({ x, url: figureUrl(drawnAs(x), "idle") }))];
+    expect(all.filter(({ url }) => url === null).map(({ x }) => x)).toEqual(["boxcar"]);
+    // A foe hired rides with the picture of the card that hired it; over the open land a scene has the land behind it.
+    for (const each of [cards.filter(({ x, url }) => x !== HIRED && url !== null), scenes.filter(({ x }) => !x.endsWith(ON_THE_LAND))]) expect(new Set(each.map(({ url }) => url)).size).toBe(each.length);
   });
 });
