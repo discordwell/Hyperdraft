@@ -9,6 +9,7 @@ import { BODIES, STRIKES, aboardOf, standsIn, treadOf, whoseBody, type Body, typ
 import { heardNow } from '../touches.ts';
 import { aboard } from './aboard.ts';
 import { marksCloth } from './cloth-of.ts';
+import { wearsPot } from './pot.ts';
 import { GONG, LEAVES, STRIKES_AT } from './below/names.ts';
 import { dustUnder } from './dust.ts';
 import { HOME, LAST, PAID_GOES, wayOf } from './goes.ts';
@@ -110,9 +111,10 @@ function onDust(cast: Cast, fell: () => boolean): Cast {
   };
 }
 
-/** The body with what of it is dyed marked on it. */
+/** The body with what of it is dyed marked on it, and what it wears that its file has not. */
 function clothed(id: BodyId, figure: Figure): Figure {
-  const { cloth } = BODIES[id] as Body;
+  const { cloth, pot } = BODIES[id] as Body;
+  if (pot === true) wearsPot(figure.scene);
   if (cloth !== undefined) marksCloth(figure.scene, cloth.mesh, cloth.outline);
   return figure;
 }

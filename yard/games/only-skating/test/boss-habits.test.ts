@@ -83,7 +83,7 @@ describe("Suet's hot fat", () => {
   it("is answered by no trick of the line that is landing: Kick Out lands it on whoever hits her on a ride", () => {
     const s = edit(game, lined(last("a2-boss"), 3 * habitN("cook")), (es) => {
       const c = lineOf(es)!.cards[0]!;
-      c.key = "kick_out";
+      Object.assign(c, { key: "kick_out" });
       Object.assign(es.run.deck[c.uid as never]!, { card: cardId("kick_out") });
     });
     const after = endTurn(game, s, `land:${boss(s, "cook").uid as number}`);

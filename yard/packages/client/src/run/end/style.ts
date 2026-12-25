@@ -42,6 +42,7 @@ export const END_CSS = `
 .end-relics { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; width: 250px; gap: 4px; padding-bottom: 2px; }
 .end-way { position: absolute; right: 26px; bottom: 26px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 20px; }
 .end-others { display: flex; gap: 8px; }
+.end-beside { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .end .end-other { width: max(68px, var(--tap)); height: max(68px, var(--tap)); min-height: 0; padding: 0; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end .end-other:is(:hover, :focus-visible) { border-color: var(--spot); }
 /* After a win: the title's own left, with the result where the name stands. */

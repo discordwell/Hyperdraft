@@ -30,6 +30,9 @@ The page's head names them, with the game's title and the shelf's line (`hook`).
 the site makes, since a reader of links wants a whole address (`packages/shell/node/link.ts`). `share.jpg` keeps its name from
 build to build: who publishes may lay a newer photograph of the game over it.
 
+A browser that is told of a manifest fetches it and an icon of 65 KB at once. So the page tells it once everything a run needs is
+here (`packages/shell/src/app/home-screen.ts`), and the icon is not beside the script on a first visit.
+
 A picture that cannot be read stops no build. The build says so and takes the letter.
 
 ## A game that has no painting

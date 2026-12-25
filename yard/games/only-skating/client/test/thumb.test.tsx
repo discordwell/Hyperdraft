@@ -94,23 +94,22 @@ it("the first tap on a card a fight pays raises it, and only the second takes it
   expect(deck()).toBe(had + 1);
 });
 
-it("a press on LAND lands through any explanation that is open; one on what spends a turn through its own alone", async () => {
-  const { on } = await page(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), PhoneFight as ComponentType<ViewProps<Shape>>);
-  const controls = on.of("button"), lands = controls.filter((x) => x["data-land"] !== undefined);
-  expect(lands.length).toBeGreaterThan(0);
-  for (const x of lands) expect(x["data-tip-through"], x["data-land"]).toBe("");
-  for (const x of controls.filter((x) => x["data-action-key"] === "end")) expect(x["data-tip-through"]).toBeUndefined();
+// Regression (two played by thumb, 2026-12-24): with an explanation open the next tap on LAND or RIDE ON only closed it.
+// A press anywhere on either is the button's: on its word, its price, each sign beside that.
+it.each([["phone", PhoneFight], ["desk", DeskFight]])("a tap anywhere on LAND or RIDE ON presses it, with an explanation open or none (%s)", async (_, Page) => {
+  const { on } = await page(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), Page as ComponentType<ViewProps<Shape>>);
+  const lands = on.of("button").filter((x) => x["data-land"] !== undefined), ride = on.of("button").filter((x) => x["data-tail"] !== undefined);
+  expect([lands.length > 0, ride.map((x) => x["data-action-key"])]).toEqual([true, ["endTurn:ride"]]);
+  for (const x of [...lands, ...ride]) expect([x["data-tip-through"], x["data-tap-whole"]], x["data-action-key"]).toEqual(["", ""]);
 });
 
 // Regression (played by thumb, 2026-12-24): with an explanation open, a tap on a card only closed it, and the next tap, on
 // the stage, did nothing either.
-it.each([["phone", PhoneFight], ["desk", DeskFight]])("a press on a card of the hand lifts it through any explanation that is open (%s); one on RIDE ON does not go through", async (_, Page) => {
+it.each([["phone", PhoneFight], ["desk", DeskFight]])("a press on a card of the hand lifts it through any explanation that is open (%s)", async (_, Page) => {
   const { on } = await page(position({ line: ["ollie_flip"], hand: ["boneless", "feeble", "ollie_180"], energy: 3 }), Page as ComponentType<ViewProps<Shape>>);
   const cards = on.of("button").filter((x) => x["data-fan"] === "hand");
   expect(cards.length).toBe(3);
   for (const x of cards) expect(x["data-tip-through"]).toBe("");
-  const ride = on.of("button").find((x) => x["data-action-key"] === "endTurn:ride")!;
-  expect(ride["data-tip-through"]).toBeUndefined();
 });
 
 // Regression (2026-12-24, played by mouse): her gifts and parts at the kerb's end said the name of the foe beside them, and on a

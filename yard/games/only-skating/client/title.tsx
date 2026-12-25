@@ -8,6 +8,7 @@ import type { DealMark } from "../../../packages/shell/src/game.ts";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import type { Way } from "../../../packages/shell/src/app/Starts.tsx";
 import { StartButton, StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
+import { useRef } from "react";
 import { useAsLeft } from "../../../packages/shell/src/app/as-left.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -21,6 +22,7 @@ import { PLAN_TIP, SETTINGS_TIP, WIKI_TIP, storyTip } from "../../../packages/sh
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { PaperOf } from "./cost.tsx";
+import { useLargest } from "./largest.ts";
 import { LastRuns } from "./last-runs.tsx";
 import { BoardMark } from "./skin/boards.tsx";
 import { laidFirst } from "./wheels.ts";
@@ -111,7 +113,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
   const store = useStore(), { save } = useSnap().shell, { words } = store.game;
   // Under REGULAR and HARD there is no room at rest: how far UNDO goes is said with the rest as one points at REGULAR.
   const boards = useAsLeft(() => dealsLaid(store.dealsNow(), laidFirst()));
-  const starts = useStarts({ goes: props.ride, under: false, hard: boardsNamed(boards) }), past = useAsLeft(() => store.past.last.length > 0);
+  const starts = useStarts({ goes: props.ride, under: false, hard: boardsNamed(boards) }), past = useAsLeft(() => store.past.last.length + store.shelf.runs().length > 0);
   return (
     <div data-region="title">
       <h1>{words.title}</h1>
@@ -133,9 +135,10 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
 
 /** The first page of a run on Hard where Wheels lays boards out: hers, the way on without one, the wall of them all, and the way back. */
 export function Boards(props: { readonly ride: RidesOut }) {
-  const store = useStore(), phone = useForm() === "phone", high = useDesignBox()?.size.h ?? 0, first = laidFirst();
+  const store = useStore(), phone = useForm() === "phone", high = useDesignBox()?.size.h ?? 0, first = laidFirst(), page = useRef<HTMLDivElement>(null);
+  useLargest(page);
   return (
-    <div data-region="new-run">
+    <div ref={page} data-region="new-run">
       <h2>{store.game.words.title}</h2>
       <DealOffer first={first} send={(input) => props.ride(() => store.send(input))} />
       <div data-row="foot">
