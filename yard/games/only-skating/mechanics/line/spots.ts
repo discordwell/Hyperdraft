@@ -565,12 +565,12 @@ export function spotSign(key: string, hard: boolean): { readonly thing: string; 
   return row === null ? null : { thing: row.thing, figure: priced(row, hard, null, row.sign(hard, null)), pays: row.pays };
 }
 
-/** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
-export function spotSays(key: string, hard: boolean): { readonly says: string; readonly ahead: string; readonly rule: string; readonly pays: string } | null {
+/** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. `rule` is the row's own, "" where it has none; `tag` is all its price tag says. */
+export function spotSays(key: string, hard: boolean): { readonly says: string; readonly ahead: string; readonly rule: string; readonly tag: string | null; readonly pays: string } | null {
   const row = rowOf(key);
   if (row === null) return null;
-  const { rule = "", says = "" } = priceTag(row, hard, null) ?? {};
-  return { says: together(said(row.says, hard), rule), ahead: together(said(row.ahead ?? row.says, hard), rule), rule: together(said(row.rule, hard), rule, says), pays: payWords(row.pays, row.either) };
+  const tag = priceTag(row, hard, null), rule = tag?.rule ?? "";
+  return { says: together(said(row.says, hard), rule), ahead: together(said(row.ahead ?? row.says, hard), rule), rule: said(row.rule, hard), tag: tag === undefined ? null : `${tag.rule} ${tag.says}`, pays: payWords(row.pays, row.either) };
 }
 
 /** What the trick has paid the run, and how much of its pay the turns so far are worth, in coin: the test player's. */

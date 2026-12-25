@@ -51,7 +51,7 @@ function signOf(key: string): readonly OwnSign[] {
   const { kind } = plain.figure;
   return [
     { glyphs: [thingGlyph(plain.thing), ...(kind === undefined ? [] : [kind])], n: at(plain.figure.n ?? "", hard.figure.n ?? ""), says: rowOf(key)!.name },
-    ...rows.map((r, i) => ({ glyphs: r.glyphs, n: at(r.n, hards[i]?.n ?? r.n), says: r.says })),
+    ...rows.map((r, i) => ({ glyphs: r.glyphs, n: hards[i] === undefined ? `(Regular ${r.n})` : at(r.n, hards[i].n), says: r.says })),
     ...(priced === undefined ? [] : [{ glyphs: [priced.own, "health"], n: `(Hard \u2212${priced.costs})`, says: priced.rule }]),
   ];
 }
@@ -72,7 +72,7 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
   const { passes } = rowOf(key!)!;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [hard.rule.startsWith(plain.rule) ? `And on Hard: ${hard.rule.slice(plain.rule.length).trim()}` : `On Hard: ${hard.rule}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */

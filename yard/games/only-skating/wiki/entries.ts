@@ -236,8 +236,7 @@ const sentences = (x: string): readonly string[] => x.split(/(?<=\.) /);
 /** A rule with what Hard changes in it: a number beside the one it takes the place of, and a sentence that is another after them all. */
 function withHard(plain: string, hard: string): string {
   const [was, is] = [sentences(plain), sentences(hard)];
-  // What Hard adds to it is said alone.
-  if (was.length !== is.length) return hard.startsWith(plain) ? `${plain} And on Hard: ${hard.slice(plain.length).trim()}` : `${plain} On Hard: ${hard}`;
+  if (was.length !== is.length) return `${plain} On Hard: ${hard}`;
   const others = is.filter((h, i) => h.replace(NUMBER, "#") !== was[i]!.replace(NUMBER, "#"));
   const said = was.map((s, i) => {
     if (others.includes(is[i]!)) return s;
@@ -251,7 +250,7 @@ function withHard(plain: string, hard: string): string {
 function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
-  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
+  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard ? withHard(x, hard) : x]));
   if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
