@@ -1,5 +1,5 @@
 /** Every sign of the table once more, each as large as a word, for the chapter "The signs" of the wiki (`src/wiki/finance.py`): `{pin:3}` in its text is
- *  the pin with a 3. `tests/finance/test_wiki.py` holds that none is missing. A name is no word of the glossary: the page would make a link of it. */
+ *  the pin with a 3. A name is no word of the glossary: the page would make a link of it. */
 import { Fragment, type ReactNode } from 'react';
 import { Coin, Crate, Fitted, minus, Patch, Pin, Scraps, Sign, Slip, Star, Weather } from './signs';
 

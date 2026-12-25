@@ -171,7 +171,7 @@ def meaning(look: str) -> str:
 
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
-    """What a sign looks like is said of the sign, and is asked for as a question too, because the search reads it there more surely:
+    """What a sign looks like is a way to ask for it, and is not said of the sign itself, which would then stand over its own answer:
     a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs,
     in full also of a look of one word, which else is taken for a card's name ("what does the sun mean").
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
@@ -180,9 +180,8 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
     to = {name: s for s in reversed(signs) for name in (any_number(s["sign"]), any_number(f"{s['sign']} {s['under']}"))}
     for key, (says, *looks) in LOOKS.get(game, {}).get("signs", {}).items():
         sign = to.get(any_number(key))
-        if not sign:  # `tests/wiki/test_asked.py` says so
+        if not sign:  # `tests/wiki/test_what_a_wiki_answers.py` says so
             continue
-        sign["looks"] = ", ".join([*filter(None, [sign.get("looks")]), *looks])
         if not says:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks), f"{looks[0]} icon symbol sign picture"]

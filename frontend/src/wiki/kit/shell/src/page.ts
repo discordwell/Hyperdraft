@@ -38,6 +38,9 @@ export const ATTR = {
   /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
   control: "data-control",
   actionKey: "data-action-key",
+  /** On the button that pays or gives something up; and on a thing it is asked for, by the same action's key: a press on the thing itself sends nothing (ui/CardList.tsx `useTaken`). */
+  pays: "data-pays",
+  goods: "data-goods",
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
@@ -193,6 +196,7 @@ export function attrIs(name: string, value: string): string {
 /** Selectors a gesture names (game.ts Gesture): a control that takes an action, a card, a drop target, a named control. */
 export const sel = {
   action: (key: string): string => attrIs(ATTR.actionKey, key),
+  goods: (key: string): string => attrIs(ATTR.goods, key),
   card: (uid: number): string => attrIs(ATTR.cardUid, String(uid)),
   drop: (target: string): string => attrIs(ATTR.drop, target),
   control: (name: string): string => attrIs(ATTR.control, name),
@@ -614,7 +618,8 @@ export type ShellHooks = {
    * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
    * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
    * one place (ui/click.ts `swallowAgain`). With `at`, a point of the window: whether what is drawn there does, which a
-   * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
+   * card of a hand always does; only so is the place told where a press has just taken a step. Absent on a page of before
+   * these rules, and one of the first of them asks of every control.
    */
   pressable?(at?: { readonly x: number; readonly y: number }): boolean;
   /**

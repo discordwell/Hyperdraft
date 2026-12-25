@@ -1,4 +1,4 @@
-"""What people ask about the boats and orders of Depths while they play. `tests/wiki/about/test_about_depths.py` plays it."""
+"""What people ask about the boats and orders of Depths while they play. `tests/table/test_depths_cards.py` plays the cards."""
 from __future__ import annotations
 
 from src.cards.depths.fleets import CARDS, FLEETS

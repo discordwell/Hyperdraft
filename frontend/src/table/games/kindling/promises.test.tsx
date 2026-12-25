@@ -1,0 +1,241 @@
+/** What the page of Kindling promises. Above each test: what a player met, and when. */
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { answer, question, thing } from '../../kit/acting';
+import { tellOf, toldAt } from '../../kit/signs';
+import MatchPage from '../../Match';
+import { markIntro } from '../../memory';
+import { loadGame, type GameModule } from '../../module';
+import recorded from '../../recorded/kindling.json';
+import grown from '../../recorded/kindling-grows.json';
+import type { Move, Step, Who } from '../../types';
+import { flight } from './beat';
+import type { KinBoard } from './types';
+import { tell } from './words';
+
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+
+let game: GameModule<KinBoard>;
+beforeAll(async () => { game = (await loadGame('kindling')) as unknown as GameModule<KinBoard>; }, 30_000);
+
+let sent: string[], lies: Element | null, ahead: number;
+beforeEach(() => {
+  [sent, lies, ahead] = [[], null, 0];
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + ahead);
+  markIntro('kindling');
+  document.elementFromPoint = () => lies;
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); Reflect.deleteProperty(document, 'elementsFromPoint'); });
+
+const $ = <E extends HTMLElement>(sel: string) => document.querySelector<E>(sel);
+const moveOf = (id: string, kind: string, more: Partial<Move> = {}): Move => ({ id, label: id, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more });
+const creature = (name: string, size = 'small', more: object = {}) => ({ name, form: 'twiglet', kind: 'creature', size, art: '', text: '', health: 6, full_health: 8, lights: [] as string[], attacks: [] as object[], powers: [], haunts: [], can_become: [] as object[], ...more });
+const side = (front: string, bench: string[]) => ({ candles: 4, deck: 9, used: [], ghosts: [], hand_size: 3, front, bench });
+
+/** The page of a match in which it is your turn on this board. */
+async function open(board: object, moves: Move[], beats: object[] = []) {
+  const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats, undoes: null };
+  const page = {
+    id: 'm1', game: 'kindling', level: 'hard', decks: { you: { id: 'orchard', name: 'A' }, foe: { id: 'storm', name: 'B' } }, last: 0, steps: [step], turn: 'you', ask: 'main',
+    moves: [...moves, moveOf('end', 'end_turn')], undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
+  };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+  });
+  render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+  await waitFor(() => expect($('.kin-being')).toBeTruthy());
+}
+const position = (cards: object, more: object = {}, you: object = {}) => ({ turn: 3, whose: 'you', deciding: 'main', turn_of: 'you', no_attack_yet: false, you: { ...side('x0', ['y00']), hand: [], ...you }, foe: side('x1', ['y10']), cards: { x0: creature('x0'), y00: creature('y00'), x1: creature('x1'), y10: creature('y10'), ...cards }, ...more });
+
+function point(type: string, on: Element, [clientX, clientY]: readonly [number, number], by: string) {
+  lies = on;
+  fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: by, pointerId: 1, isPrimary: true, detail: 1 }));
+}
+const HAND = [300, 760] as const, THERE = [620, 420] as const;
+/** Pressed and let go where it lies, long after the press before. */
+function tap(on: Element, by = 'touch', at: readonly [number, number] = THERE) {
+  ahead += 1000;
+  for (const type of ['pointerdown', 'pointerup', 'click']) point(type, on, at, by);
+}
+const holding = () => $('.t-play')!.hasAttribute('data-holding');
+
+// --- A card let go on a creature ---------------------------------------------------------------------------------------------------------
+
+type Row = [string, string, string | null, string[], number[], string | null];
+const hands = recorded as unknown as Record<string, Record<string, { card: { kind: string }; moves: Row[] }>>;
+/** What the rules say of these cards, as recorded, somebody on the bench. */
+async function deal(fed: boolean, hand: string[]) {
+  const held = hands[`some, ${fed ? 'fed' : 'not fed'}`], bench = ['y00', 'y01'];
+  const cards = Object.fromEntries(hand.map((id) => [id, { name: id, form: 'twiglet', art: '', text: '', ...held[id].card }]));
+  await open(position({ x0: creature('x0', 'grown'), y01: creature('y01'), y11: creature('y11'), g0: { ...creature('g0'), kind: 'ghost', gives: ['ember'], haunt: { name: 'Glow', text: '' } }, ...cards }, { foe: side('x1', ['y10', 'y11']) }, { bench, ghosts: ['g0'], hand, hand_size: hand.length }),
+    hand.flatMap((source) => held[source].moves.map(([id, kind, placement, targets, modes, why_not]) => moveOf(id, kind, { source, placement, targets, modes, why_not }))));
+  await waitFor(() => expect($('.t-hand-card')).toBeTruthy());
+}
+/** What is uppermost there: a creature's body, or its cups, as high as the page itself lets one feed. */
+function under(id: string, where: 'body' | 'cups'): Element {
+  const being = $(`[data-thing=${id}]`)!, spot = being.closest<HTMLElement>('.kin-spot')!, mouth = spot.querySelector<HTMLElement>('.kin-mouth'), part = mouth?.querySelector('.kin-part');
+  const y = where === 'cups' ? -8 : parseFloat(spot.style.getPropertyValue('--h').slice('calc('.length)) * 0.6;
+  return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
+}
+const word = () => { const lets = $('.kin')!.dataset.lets; return lets ?? $('.kin-spot .kin-verb[data-on]')?.textContent?.toLowerCase() ?? null; };
+/** Pulled out of the hand to there and let go: what the page said that this does, and what it did. */
+async function drop(card: string, there: () => Element) {
+  point('pointerdown', $(`.t-hand-card[data-thing="${card}"]`)!, HAND, 'mouse');
+  point('pointermove', $('.kin')!, [400, 300], 'mouse');
+  await waitFor(() => expect(holding()).toBe(true), { interval: 2 });
+  const at = there();
+  fireEvent.pointerEnter(at);
+  fireEvent.pointerOver(at);
+  point('pointermove', at, THERE, 'mouse');
+  const says = word();
+  point('pointerup', at, THERE, 'mouse');
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await waitFor(() => expect(holding()).toBe(false), { interval: 2 });
+  const made = sent.splice(0);
+  expect(made.length).toBeLessThan(2);
+  return { says, made: made[0]?.split(':')[0] ?? null };
+}
+
+// Hold Fast, let go on the creature in front, was burnt as food while one might still feed, and played once one had; Bellows, let go on a wing of the vast
+// one, was burnt (2026-12-24). So: on a body a card is played, on the cups it is fed, the same before and after feeding, and the word beside it says which.
+it('the same drop is never two different acts, and the word at it says what it does', async () => {
+  const cards = ['holdfast', 'bellows', 'workshop'];
+  for (const fed of [false, true]) {
+    await deal(fed, [...cards, 'firecracker', 'twiglet']);
+    for (const card of cards) {
+      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, { says: 'play', made: 'play' }]);
+      expect([card, await drop(card, () => under('y00', 'cups'))]).toEqual([card, fed ? { says: null, made: null } : { says: 'feed', made: 'feed' }]);
+      expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
+    }
+    expect(await drop('firecracker', () => under('x1', 'body'))).toEqual({ says: 'play', made: 'play' });
+    expect(await drop('twiglet', () => $('.kin-over-bench')!)).toEqual({ says: 'lay', made: 'lay' });
+    expect((await drop('twiglet', () => under('y00', 'body'))).made).toBe(fed ? null : 'feed');
+    cleanup();
+  }
+});
+
+// "Play" stood on a card one had tapped, and a touch on that word put the card back (2026-12-24). The rest of the card puts it back: a tap on a card
+// never spends it (the owner).
+it.each([['bellows', null, 'play:bellows'], ['bellows', '.kin-spot:has([data-thing=y00]) .kin-mouth .kin-part', 'feed:bellows:y00'], ['twiglet', '.kin-over-bench', 'lay:twiglet']])('%s, tapped, aimed at %s: a finger on the word does it, and one on the card puts it back', async (card, aim, made) => {
+  await deal(false, [card]);
+  const on = $(`.t-hand-card[data-thing=${card}]`)!, middle = [HAND[0], HAND[1] + 60] as const;
+  on.getBoundingClientRect = () => new DOMRect(250, HAND[1] - 14, 100, 134); // the word hangs over its upper edge
+  const aimed = () => {
+    tap(on, 'touch', middle);
+    if (aim) tap($(aim)!);
+    expect([word(), sent]).toEqual([made.split(':')[0], []]);
+  };
+  aimed();
+  tap(on, 'touch', middle);
+  expect([word(), sent]).toEqual([null, []]);
+  aimed();
+  tap(on, 'touch', HAND);
+  await waitFor(() => expect(sent).toEqual([made]));
+});
+
+// --- Growing -----------------------------------------------------------------------------------------------------------------------------
+
+// A full shadow did nothing when it was clicked: its button took no pointer (2026-12-23), so the page has its styles here.
+it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose cups are full is stepped into by a second press on it, or by its creature (%s, the creature first: %s)', async (by, first) => {
+  const styles = document.head.appendChild(document.createElement('style'));
+  styles.textContent = process.getBuiltinModule('fs').readFileSync('src/table/games/kindling/kindling.css', 'utf8');
+  const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
+  await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
+  await waitFor(() => expect($('.kin-form[data-open]')).toBeTruthy());
+  const takes = (e: Element): string => getComputedStyle(e).pointerEvents || (e.parentElement ? takes(e.parentElement) : 'auto');
+  const reached = (el: Element): Element => (takes(el) === 'none' ? reached(el.parentElement!) : el);
+  if (first) tap($('[data-thing=x0]')!, by, HAND); else tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  await waitFor(() => expect(first ? holding() : !!screen.queryByText('Grow')).toBe(true));
+  expect(sent).toEqual([]);
+  tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  await waitFor(() => expect(sent).toEqual(['grow']));
+  styles.remove();
+});
+
+// A Rattle stood in front with all it needed and the wall told of another one; Coinfang on the bench could grow and nothing said so (2026-12-24).
+it('whoever can grow is seen without a pointer, in front and on the bench, yours and theirs', async () => {
+  const all = Object.entries(grown as unknown as Record<string, { board: KinBoard; beats: object[]; can: Record<Who, string[]> }>);
+  for (const kind of [/yours: front.*another fed last/, /yours: bench.*vast in front/, /theirs: front and bench/]) {
+    const { board, beats, can } = all.find(([name]) => kind.test(name))![1];
+    await open(board, [], beats);
+    for (const who of ['you', 'foe'] as const) {
+      const front = board[who].front!, wall = [...document.querySelectorAll<HTMLElement>(`.kin-form[data-who=${who}][data-open]`)].map((e) => e.dataset.look);
+      const forms = (can[who].includes(front) ? [front] : can[who]).map((id) => board.cards[id].can_become!.filter((b) => b.ready).map((b) => b.look ?? b.form)); // who is in front has the wall before all others
+      if (forms.length) expect(forms).toContainEqual(wall); else expect(wall).toEqual([]);
+      const looms = [...document.querySelectorAll<HTMLElement>(`.kin-being[data-who=${who}]`)].filter((e) => e.querySelector('.kin-looms')).map((e) => e.dataset.thing);
+      expect(looms.sort()).toEqual(can[who].filter((id) => id !== front).sort());
+    }
+    cleanup();
+  }
+});
+
+// --- Attacking ---------------------------------------------------------------------------------------------------------------------------
+
+// Only the one in front took the pull: Alley Reaper, who strikes others, was sent at him for 0, and Forked Lightning asked for its second one (2026-12-24).
+it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
+  const [f, b1, b2] = ['f', 'b1', 'b2'].map(thing), blow = (id: string, targets: string[]) => moveOf(id, 'attack', { source: 'a', targets, modes: [0] });
+  const pulls = (moves: Move[], also?: string[]) => {
+    const on = { you: { front: 'a', bench: [] }, foe: { front: 'f', bench: ['b1', 'b2'] }, cards: { a: { attacks: [{ name: 'x', also }] } } } as unknown as KinBoard, all = game.moves!(moves, on), hold = { source: 'a', picked: [] };
+    return Object.fromEntries([...question(all, hold).spots.keys()].map((spot) => { const got = answer(all, hold, spot, undefined, (m) => game.sole!(m, on)); return [spot, got?.kind === 'move' ? got.move.id : got?.kind ?? '']; }));
+  };
+  expect(pulls([blow('hurt', ['b2'])])).toEqual({ [b2]: 'hurt' });
+  expect(pulls([blow('with b1', ['f', 'b1']), blow('with b2', ['f', 'b2'])])).toEqual({ [f]: 'more', [b1]: 'with b1', [b2]: 'with b2' });
+  expect(pulls([blow('rain', ['f'])], ['b1', 'b2'])).toEqual({ [f]: 'rain', [b1]: 'rain', [b2]: 'rain' });
+});
+
+// Nothing said that a strike ends the turn (2026-12-23), and a tap on the lit bell put the attack back (2026-12-24).
+it.each(['mouse', 'touch'])('a strike held over the enemy says that it ends the turn, and the lit bell makes it (%s)', async (by) => {
+  await open(position({ x0: creature('Sizzle', 'small', { attacks: [{ name: 'Spit', cost: 0, damage: 3, n: 3 }] }) }), [moveOf('attack', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const aims = () => $('.kin')!.getAttribute('data-aims'), [mine, theirs, table] = [$('[data-thing=x0]')!, $('[data-thing=x1]')!, $('.kin')!];
+  point('pointerdown', mine, [300, 400], by);
+  point('pointermove', table, [500, 400], by);
+  await waitFor(() => expect(holding()).toBe(true));
+  expect(aims()).toBeNull();
+  point('pointermove', theirs, [800, 400], by);
+  await waitFor(() => expect(aims()).toBe('attack'));
+  expect($('.kin-tools')!.dataset.say).toMatch(/ends your turn/);
+  point('pointermove', table, [500, 400], by);
+  point('pointerup', table, [500, 400], by);
+  await waitFor(() => expect(holding()).toBe(false));
+  expect(sent).toEqual([]);
+  if (by === 'mouse') return;
+  tap(mine);
+  await waitFor(() => expect(holding()).toBe(true));
+  tap(theirs);
+  await waitFor(() => expect(aims()).toBe('attack'));
+  expect(sent).toEqual([]);
+  fireEvent.click($('.t-end')!);
+  await waitFor(() => expect(sent).toEqual(['attack']));
+});
+
+// On a phone the paw of their creature in front said "Their front is empty": the finger got the place behind it (2026-12-23).
+it('a paw is told by what it says, and not by the creature or the place behind it', async () => {
+  const board = position({ x1: creature('Cackle', 'small', { attacks: [{ name: 'Spit', cost: 0, damage: 3, says: 'Its attack does 3.' }], marks: {} }) });
+  await open(board, []);
+  const paw = $('[data-thing=x1] .kin-paw b')!, behind = $('[data-place=front_foe], .kin-front')!;
+  document.elementsFromPoint = () => [paw, ...['.kin-num', '.kin-at', '.kin-being'].map((s) => paw.closest(s)!), behind];
+  const at = toldAt($('.t-table')!, 0, 0, true, (id) => id in board.cards);
+  expect(at && 'sign' in at && tellOf(at.sign).text).toBe('Its attack does 3.');
+});
+
+// "You attack Nightreader with Alley Reaper for 0" stood over a blow that had brought down another one on their bench (2026-12-24).
+it('the line of an attack names who was hit and who fell, whoever it was sent at', () => {
+  const board = { cards: { a: { name: 'Skyfork' }, f: { name: 'Mossling' }, b1: { name: 'Rattle' } } } as unknown as KinBoard, hurt = (id: string, n: number, by = 'a') => ({ kind: 'hurt', id, n, by });
+  const said = (...beats: object[]) => tell({ kind: 'attack', by: 'you', source: 'a', targets: ['f'], placement: null, label: '', board, beats: [{ kind: 'attack', id: 'a', on: 'f', n: 0 }, ...beats] } as unknown as Step<KinBoard>, board);
+  expect(said(hurt('f', 4), hurt('b1', 2), { kind: 'fall', id: 'b1', side: 'foe' })).toBe('brings down Rattle and deals 4 to Mossling with Skyfork');
+  expect(said(hurt('f', 4), { kind: 'turn', who: 'foe' }, hurt('b1', 2, 'me'))).toBe('attacks Mossling with Skyfork for 4'); // what comes after the turn is no part of it
+});
+
+// Their creature said "your deck" and meant theirs (2026-12-23).
+it('a card of theirs speaks to you', () => {
+  expect(game.about!({ ...creature('Bookdrop'), text: 'your deck', across: 'their deck' } as never, 'x1', { cards: {} } as unknown as KinBoard).text).toBe('their deck');
+});
+
+// Late in a long turn a flight asked for a time before it began, and the table tripped (2026-12-23).
+it('nothing sets off before the moment it flies in, however short that is', () => {
+  for (let ms = 0; ms <= 1200; ms += 5) expect(flight(ms, 0.45, 160, 300).sets).toBeGreaterThanOrEqual(0);
+});

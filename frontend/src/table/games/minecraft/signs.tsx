@@ -1,5 +1,5 @@
 /** The signs of the table by their names in the wiki (`{{blade}}` in `src/wiki/minecraft.py`): drawn as they stand there, and put into its
- * sentences. Tests hold that none is missing here (`World.test.tsx`) or there (`tests/table/test_minecraft_rules.py`). */
+ * sentences. Tests hold that none is missing here (`promises.test.tsx`) or there (`tests/table/test_minecraft_rules.py`). */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Back, Skull } from '../../kit/icons';
 import { Bit, Bits, CRACKED, Picture, Price, Sign } from './art';

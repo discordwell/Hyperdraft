@@ -182,7 +182,7 @@ def _detection_probe(vessel_id: str, defender: Optional[str], cost: int) -> Even
     (``detect_event(vessel_id, vessel_id, defender, defender=defender,
     cost_paid=cost)``), built with a fixed id: an ``Event`` built with no id
     draws one from ``uuid4``, and one more draw in a seeded game moves every
-    later id. ``tests/test_depths_actions.py`` holds the two equal."""
+    later id."""
     return Event(
         type=EventType.DEPTHS_DETECT,
         payload={"object_id": vessel_id, "attacker_id": vessel_id, "until": "end_of_turn",

@@ -10,7 +10,8 @@ import type { ComponentType, ReactNode } from "react";
 import type { Pic } from "../../../../wiki/src/entries.ts";
 
 export type CardLook = { readonly id: string; /** 0: as found. */ readonly tier: number; /** How wide, in the frame's px. */ readonly w: number };
-export type PicLook = { readonly pic: Pic; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string };
+/** `nth`: how many of its kind come before a foe in the fight shown, for a game that draws the next of a kind as somebody else. */
+export type PicLook = { readonly pic: Pic; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly nth?: number };
 export type SignLook = { readonly name: string; readonly size: number };
 
 export type Draw = {
@@ -32,6 +33,8 @@ export type Draw = {
   readonly Placed?: ComponentType<{ readonly card: string }>;
   /** Pages of what stands large on every page and says by itself what it is. */
   readonly bare?: readonly string[];
+  /** Pages of what has a name of its own on the page, somebody who only looks on: that name is written on it, and not the page's. */
+  readonly own?: readonly string[];
   /** What its pages leave free at their right, px, for signs of the game's that stand there over the frame. */
   readonly right?: Readonly<Record<"desk" | "phone", number>>;
 };

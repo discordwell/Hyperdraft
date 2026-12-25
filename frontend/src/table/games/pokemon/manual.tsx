@@ -1,7 +1,7 @@
 /**
  * Every sign of this table in the middle of a sentence, as it stands on the board: the wiki's chapter "The signs" is written with them
  * (`GameModule.signs`; `signs` in `src/wiki/pokemon.py`), as `{name}` or `{name:its number}` or `{name:its number:how it is}`.
- * No name is a word of the glossary: between the braces that would be marked as one. A test holds that none is missing on either side.
+ * No name is a word of the glossary: between the braces that would be marked as one.
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Back, Bead, CONDITIONS, Coin, ConditionSign, Counters, FlagSign, MarkSign, PersonSign, SwapSign, WeakSign } from './signs';

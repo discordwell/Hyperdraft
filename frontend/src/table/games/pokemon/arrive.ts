@@ -34,7 +34,7 @@ export function energyCame(was: PokemonBoard, now: PokemonBoard): Came[] {
 }
 
 /** Pokémon that stand there now and did not before. */
-export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
+function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
   const had = new Set(standing(was));
   return standing(now).filter((id) => !had.has(id));
 }

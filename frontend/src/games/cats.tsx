@@ -79,7 +79,7 @@ const COZY = {
 } as const;
 
 /** A card face's background. */
-export const FACE_BG = COZY.cardBg;
+const FACE_BG = COZY.cardBg;
 
 /** Each Category's tint, for borders and glyphs. */
 const CATEGORY_TINT: Record<CatsCategory, string> = {
@@ -90,7 +90,7 @@ const CATEGORY_TINT: Record<CatsCategory, string> = {
 };
 
 /** The Value's color on a face: the Category's hue, dark enough to read on `FACE_BG` (contrast 4.5:1 or more). */
-export const VALUE_COLOR: Record<CatsCategory | 'none', string> = {
+const VALUE_COLOR: Record<CatsCategory | 'none', string> = {
   Sleek: '#7a5c1e',
   Fluffy: '#94503f',
   Scrappy: '#a33f22',
