@@ -171,7 +171,7 @@ export const BELLS: Round = { seconds: ((60 + ROUNDS) / 2) * 13 * BLOW, tail: 8 
 const PEAL = ["D5", "C5", "A4", "G4", "F4", "D4"] as const;
 
 /** The sixty rows of the plain course, each the bells (from 0, the highest) in the order they strike. */
-export function plainBob(): number[][] {
+function plainBob(): number[][] {
   const rows: number[][] = [[0, 1, 2, 3, 4, 5]];
   for (let change = 1; change < 60; change++) {
     const row = [...rows.at(-1)!];
