@@ -72,9 +72,9 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
   const { content } = store.game;
   let playing: CardId | null = null;
   const kind = (uid: number): string | null => store.getSnapshot().knownEnemies.get(uid)?.enemy ?? null;
-  const how = (uid: number): HowDone | null => {
-    const now = store.getSnapshot().intents.get(`e${uid}`)?.parts.find((p) => p.part === "hit")?.how;
-    if (now !== undefined) return now;
+  const how = (uid: number | "scene"): HowDone | null => {
+    const now = store.getSnapshot().intents.get(uid === "scene" ? uid : `e${uid}`)?.parts.find((p) => p.part === "hit")?.how;
+    if (now !== undefined || uid === "scene") return now ?? null;
     // One who hits though his bubble said nothing of it hits as his kind does.
     const def = content.enemies[(kind(uid) ?? "") as EnemyId];
     return (def?.pattern.actions ?? []).find((a) => a.how !== undefined)?.how ?? null;

@@ -22,6 +22,8 @@ import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN
 import { stepsOf } from "../encounter/beats.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
+import type { RoomStrikes } from "./room-blow.ts";
+import { roomStrikes } from "./room-blow.ts";
 import type { CaseView } from "@yard/mechanics";
 import { MADE } from "./made.ts";
 import type { Stand } from "../shared/layout/stand.ts";
@@ -137,6 +139,8 @@ export type StageScene = {
   readonly reducedMotion: boolean;
   /** Acts 2 and 3's grade, lights, overlays and the rival read in the picture (look.ts). */
   readonly look: StageLook;
+  /** What the room strikes with by the move it shows; null for one that has no blow of its own. */
+  readonly strikes?: RoomStrikes | null;
   /** The breaths left of so many, in a fight had under water: Augie is in a diving dress (`augie.as`, diver.ts). */
   readonly air?: Air;
 };
@@ -525,6 +529,7 @@ export function sceneOf(i: SceneInput): StageScene {
     waiting: standers.waiting.map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
     reducedMotion: i.reducedMotion,
     look,
+    strikes: roomStrikes(plateKey, i.roomIntent?.action ?? null, layout.picture, place.mirror),
     ...airOf(enc),
   };
 }

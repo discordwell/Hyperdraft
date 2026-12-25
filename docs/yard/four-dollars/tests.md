@@ -225,21 +225,14 @@ Two that stand and only have to get shorter: `client/encounter/announced` for wh
 
 ## 7. Red as it stands
 
-Sixteen tests and one file that does not load, on 25 December at 8ee0535179. Each is mended or goes, none is left red. Those marked are in work with the hands at the open list.
-
-A real fault of the game, or it looks like one:
-
-- `client/encounter/truth`, "v2-boss". Three symbols are drawn as lost that are not (B1). Marked: find out whether the page is wrong or the test.
-- `protocol/truth/properties`, two tests, and `protocol/truth/hand-text`: numbers on cards in the hand (B13). Marked. A rule that ends "You have no more cards to draw." is taken for a sum.
+Seven tests and one file that does not load, on 25 December at ad3c6bd24a. Each is mended or goes, none is left red.
 
 The game moved on and the test did not, as far as can be seen from here:
 
-- `client/encounter/icons`, "keeps what else there is to know of a rule off its slip". Marked.
-- `client/run/title`, "begins a run as one of them tells it": the teller's picture stands beside that line now.
-- `client/run/day-case`, "act 1, the boss's day": eight cards where nine were counted.
-- `client/encounter/why` and `client/shared/wiki-looks`: a sentence of seven words where six are allowed, a look in seven where five are. Counting words is no test (R31).
+- `client/shared/wiki-looks`: a look in seven words where five are allowed. Counting words is no test (R31).
 - `client/shared/wiki`, two tests: twelve cards with no page, and the signs in the corner.
 - `game/events`, two tests: the wiki's list has the cases in it now; what the sealed letter costs.
+- `core/determinism`: a division each in `engine/damage.ts` and `run/door.ts` that does not go through `math.ts`. `core/manifest`: Harrow's names no recorded run any more.
 - `games/four-dollars/art/art.test.ts` does not load ("no enemy augie_diver").
 
 Red a day ago and green here: `phone-boxes`, `rule-slip`, `theme`, `old-saves`, `upgrades` (lint 13), the wiki's "hard-last".
@@ -249,7 +242,8 @@ Red a day ago and green here: `phone-boxes`, `rule-slip`, `theme`, `old-saves`, 
 On 25 December, while this was written. All of it is a fault somebody met; new files first.
 
 - New: `noir/hidden-moves` (B12), `noir/staying` (R8), `client/stage/his-blows` (B60, widened eight times since midnight).
-- `client/encounter/told-true`: CLOSE THE CASE says on the button what the last blows cost (B9).
+- `client/encounter/told-true`: CLOSE THE CASE says on the button what the last blows cost (B9); what the cage at Down Number Nine will ask, and who comes home.
+- `client/run/receipt-optional`: what steps paid on earlier turns is on the receipt (B18). `client/run/day-case`: the deck in the office holds no card a case has lent him. `wiki/plan-odds`: a rare that is left, and two relics kept apart, in the odds of a plan.
 - `client/shared/kept`: money that changed hands inside a fight, what callers were answered, who came in later (B18).
 - `client/encounter/rule-slip`: UNDO into a case with no odd rule (B38), and what the slip leaves out, said under the pointer.
 - `client/stage/next-man`: whoever stands keeps his coat when the page is loaded again. `client/stage/director` and `motion`: he turns to the man he strikes.

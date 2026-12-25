@@ -14,8 +14,8 @@ import type { Doer } from "./sounds/blows.ts";
 const APART = 150;
 
 export type Striker = {
-  /** How this enemy is about to strike, its kind and its role. */
-  readonly how: (uid: number) => HowDone | null;
+  /** How this enemy, or the room, is about to strike, its kind and its role. */
+  readonly how: (uid: number | "scene") => HowDone | null;
   readonly kind: (uid: number) => string | null;
   readonly role: (uid: number) => string;
   /** The card being played. */
@@ -28,23 +28,24 @@ function blowsIn(block: BlockKind, from: Delivered, pending: readonly TimedCue[]
   for (const { cue, at, seq } of pending) {
     if (seq <= from.seq) continue;
     if (cue.t === "block" && cue.block === block && cue.edge === "end") break;
-    if (cue.t === "event" && cue.event.e === "hit" && cue.event.attack && (cue.event.target.unit === "player") === toHim) out.push({ at: at - from.at, n: cue.event.amount });
+    if (cue.t === "event" && cue.event.e === "hit" && (cue.event.attack || block === "sceneAct") && (cue.event.target.unit === "player") === toHim) out.push({ at: at - from.at, n: cue.event.amount });
   }
   return out;
 }
 
-/** The swings to lay as this cue is told: an enemy's as its act begins, his as the card leaves his hand. `rate`: how many times its own speed the replay runs at. */
+/** The swings to lay as this cue is told: an enemy's as its act begins, the room's as it moves on him, his as the card leaves his hand. `rate`: how many times its own speed the replay runs at. */
 export function swingsFor(d: Delivered, pending: readonly TimedCue[], rate: number, c: Striker): readonly Ask[] {
   if (d.snap) return [];
   const { cue } = d;
   const foe = cue.t === "block" && cue.block === "enemyAct" && cue.edge === "start" && typeof cue.actor === "number" ? cue.actor : null;
   const played = cue.t === "event" && cue.event.e === "cardMoved" && cue.event.from === "hand" && cue.event.to === "resolving";
-  if (foe === null && !played) return [];
-  const how: Doer = foe === null ? cardBlow(c.card) : foeBlow(c.how(foe));
+  const room = cue.t === "block" && cue.block === "sceneAct" && cue.edge === "start";
+  if (foe === null && !room && !played) return [];
+  const how: Doer = room ? (c.how("scene") ?? "earth") : foe === null ? cardBlow(c.card) : foeBlow(c.how(foe));
   const by = foe === null ? null : weightOf(c.kind(foe) ?? "", c.role(foe));
   const out: Ask[] = [];
   let last = Number.NEGATIVE_INFINITY;
-  for (const { at, n } of blowsIn(foe === null ? "play" : "enemyAct", d, pending, foe !== null)) {
+  for (const { at, n } of blowsIn(room ? "sceneAct" : foe === null ? "play" : "enemyAct", d, pending, !played)) {
     const lands = at / rate;
     if (lands - last < APART) continue;
     last = lands;

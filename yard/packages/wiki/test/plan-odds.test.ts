@@ -146,7 +146,7 @@ it("tells the chance a hand works out: three of ten, one that rests, and one lis
   // A shop shows him both there are: what he has seen may come again once there is nothing else.
   const two = things("card", "common", 2), again = stop("shop", "shop", { how: "buy", draws: [{ pool: "all", times: 2 }] });
   near(free(plan({ things: two, pools: { all: all(two, { leaves: "seen" }) }, stops: [again, stop("fight", "fight", { how: "choose", draws: [{ pool: "all" }] })], acts: [act(["shop", "fight"])] }), "card:common0"), [0, 1 / 2]);
-  // Harrow, 2026-12-25: two of its boss's relics never lie in one choice, and the plan told 50 runs of a hundred for 44.
+  // Harrow, 2026-12-25: two of its boss's relics never lie in one choice, and the plan told 50 runs of a hundred for 46.
   const four = things("relic", "boss", 4), pair = plan({ things: four, pools: { all: { holds: four.map((t, i) => ({ id: t.id, ...(i < 2 ? { apart: "no Hunch" } : {}) })) } }, stops: [stop("boss", "boss", { how: "choose", draws: [{ pool: "all", times: 2 }] })], acts: [act(["boss"])] });
   near([...free(pair, "relic:boss0"), ...free(pair, "relic:boss2")], [5 / 12, 7 / 12]);
   // Last Train, 2026-12-22: two of its fittings are listed so, and lent their chance to the rares of every act.
