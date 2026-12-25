@@ -97,7 +97,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const raw = aimedFace(m.faceOf(uid), snap.aiming === uid ? aimOf(uid, snap.aimAt, options, m.pv.enemies).focus : null);
   const face = raw !== null && "playable" in raw ? raw : null;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
+  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired), props.tag?.words));
   // Taken back out of the clip, it comes home from there.
   const el = useRef<HTMLDivElement>(null);
   const inClip = useRef(slot.staged);
