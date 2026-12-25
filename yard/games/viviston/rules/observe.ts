@@ -5,7 +5,7 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysCost, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -213,7 +213,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
 
 const after = (book: Book, s: RunState, days: number): { lights: number; blood: number; harder: number } => {
   const cost = daysCost(book, s, days);
-  const lights = s.lights - cost.lights;
+  const lights = Math.min(book.numbers.start.lights, s.lights - cost.lights + broughtBy(s, s.day + days));
   return { lights, blood: s.blood - cost.blood, harder: harderAt(lights) };
 };
 
