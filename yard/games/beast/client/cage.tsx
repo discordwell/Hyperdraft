@@ -521,7 +521,7 @@ export const familyWords = (m: FamilyMark): TipWords => ({ title: m.title, line:
 /**
  * The cards' own marks a thing's line draws, each with its count: those on it, and, while a card is held or pointed at,
  * those the card would put on it (`n` 0 until then). Regression (a first-time player, 2026-12-22): the cage's view gave
- * them and no page read them, so a thing the Creepy Doll had Creeped Out 2 stood as a clean one all fight, and a card
+ * them and no page read them, so a thing Josie the Half-Cat had Creeped Out 2 stood as a clean one all fight, and a card
  * that says 5 was shown to land 7 for no reason on the page.
  */
 export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; /** It lands with his next card, whatever that is. */ readonly lands: boolean; readonly tip: TipWords }[] {
@@ -1620,7 +1620,7 @@ export const HYPE_UNREAD = `Some cards turn it into ${HYPE_INTO}. You have none 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
  * holds it, once a card or a trophy has raised it, with what turns it into something behind its hover. Null while there
- * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin ("Start each fight with 3
+ * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Tickle Monster ("Start each fight with 3
  * Hype") and Wait For It ("Gain 2 Hype") in a deck that read none, no Hype was on the page, and both looked broken.
  */
 export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | undefined): { readonly n: number; readonly read: boolean } | null {

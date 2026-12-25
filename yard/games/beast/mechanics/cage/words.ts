@@ -139,7 +139,7 @@ export type Who = "a thing" | "it";
 /**
  * What a card's words need of the game beyond the operation: the tunings that a clause says, and `held`, the trophies the
  * run holds where the words are read for a run (A3 r2, judge-true-text TT-4: core hands a module the relics held, and the
- * cage dropped them, so every face printed its base numbers under Collector's Shelf, Confetti Cannon, The Seeker's Lamp,
+ * cage dropped them, so every face printed its base numbers under Lord Blackwood, Confetti Cannon, The Seeker's Lamp,
  * Second Camera, The Bullhorn, Indoor Voice and Everything Must Go). Only a number a trophy sets for the whole run is said;
  * one that changes within a turn (Running Commentary's price) is the page's dry play (asks A3-loud-lift,
  * A3-aim-lift).
@@ -1089,7 +1089,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
     case "tinHype":
-      return `The Biscuit Tin: you start the fight with ${n} Hype.`;
+      return `${TROPHIES.biscuit.name}: you start the fight with ${n} Hype.`;
     case "ringHype":
       return `Ring Light: you gain ${n} Hype.`;
     case "pleaserHype":
@@ -1491,7 +1491,7 @@ export type CageView = {
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Star Power or Go Viral); null
    * while not shown. A maker's or a trophy's Hype in a deck with no reader does nothing, so it is not on the screen: T5 r5
-   * triage F8, the Biscuit Tin put Hype on the screen of a deck where nothing read it, and content.counts-explained read
+   * triage F8, the Tickle Monster put Hype on the screen of a deck where nothing read it, and content.counts-explained read
    * Hype in 137 fights, then in 40 where only makers named it, showing what it does in none (LN172).
    */
   readonly hype: number | null;

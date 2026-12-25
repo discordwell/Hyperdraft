@@ -9,7 +9,7 @@
 //
 // Members, as 13.1 has them: `atZero: "stays"`; `aimable` core's default (no thing at 0, which is every thing in the
 // cage) less a figure that stands aside (A4 r3: the front gate's door, terminal and portal, types.ts `ThingData.aside`);
-// `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
+// `init` an empty cage (The Tickle Monster's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
 // `written` from the case's enemies and waves; `run` the block (`close` on a win and on a loss, LN229: the fight's
 // cells to the block, prize money by the square of each cell's heads on a win); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut`, `call`, and A4's `open`
@@ -476,7 +476,7 @@ export const cage: Mechanic = {
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
     const gate = gateStart(es);
     if (gate !== undefined) s.gate = gate;
-    // A3 r1: the families' `init` (Creepy Doll, Toolbox, Old Boombox, The Tally Wall...), with the run's block.
+    // A3 r1: the families' `init` (Josie the Half-Cat, Toolbox, Eric's Toy, The Tally Wall...), with the run's block.
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);

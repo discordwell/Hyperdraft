@@ -116,7 +116,7 @@ const SCALES_SAID = {
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
   "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\bGain \d+ Block, then half as much as you have\b/i,
   "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
-  // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
+  // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Patchwork Bear and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
@@ -165,7 +165,7 @@ export const WAITING = {
  * common, 58 uncommon, 33 rare; the probe's 49 kept and 81 new, the last nine of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 85 scalers (2026-12-24: Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
+ * The Loud Hawk, judge-bold B19, and Everything Must Go, its referee's G2); 85 scalers (2026-12-24: Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -246,7 +246,7 @@ export const plan: Plan = {
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
   // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
-  // Feedback Loop) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
+  // The Loud Hawk) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
   // 2's bosses each offer three of the ten, so a census run meets one only past a boss, and three at a time.
   unfired: {
     ...Object.fromEntries(

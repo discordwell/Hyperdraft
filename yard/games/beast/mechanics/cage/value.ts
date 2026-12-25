@@ -359,7 +359,7 @@ function loudCards(game: Game, loud: number): number {
 /**
  * What a card meets as it lands, read from the pack on the probe's fight above (`A_FIGHT`): a regular thing's nerve and
  * push, the Loud the starter's hand makes, its big card and its bars card, and the Hype the Show's floor gives (The
- * Biscuit Tin). Each is the pack's own number; none is a win rate's.
+ * Tickle Monster). Each is the pack's own number; none is a win rate's.
  */
 export type CardFight = {
   readonly nerve: number;
@@ -375,7 +375,7 @@ export type CardFight = {
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
   readonly bars: number;
-  /** The Hype a reader meets where a deck makes any: the Show's floor (The Biscuit Tin), in the share of decks with a maker. */
+  /** The Hype a reader meets where a deck makes any: the Show's floor (The Tickle Monster), in the share of decks with a maker. */
   readonly hype: number;
   /** Aimed cards in a hand, at the starter's share. */
   readonly aimed: number;
