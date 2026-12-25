@@ -10,7 +10,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -54,6 +54,15 @@ describe("the rules as they are played", () => {
   });
 
   // Regression (filmed, 2026-12-24): a second bang was heard half a second after SCP-7598's flash with nothing to see, and those behind it were thrown back later still.
+  // Regression (filmed, 2026-12-25): SCP-096 slid over the floor to him and back in its seat.
+  it("have SCP-096 stay where it sits to sob, and run at him once a card was aimed at it", () => {
+    const f = foeFight(["scp_096"], ["surprise", "duck"], { hp: 60 }), it = thingFigure(f.things[0]!);
+    const swings = (g: FoeFight) => cuesOf(g, "endTurn:press").flatMap((c) => c.beats.flatMap((b) => (b.beat === "attack" && b.who === it ? [b.swing] : [])));
+    // On turn one it hits nobody, unless he aims at it.
+    expect(swings(press(f).after)).toEqual(["sweep"]);
+    expect(swings(playIn(f, 0, 0))).toEqual(["blow"]);
+  });
+
   it("have SCP-7598 go off once: one bang, and everybody it reaches hit in that moment", () => {
     const f = foeFight(["penguin", "monitor", "monitor"]), laid = cuesOf(f, "endTurn:press");
     const heard = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "fry.whoomp" ? [c.at + (b.after ?? 0)] : [])));

@@ -175,7 +175,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   wing: { title: "Takes wing", says: (t) => `Once it has lost ${t.n} health in your turn, nothing more hurts it until your next.` },
   pulls: { title: "Spring tide", says: (t) => `While it stands, each turn you draw ${t.draw} more cards and have ${t.energy} energy less.` },
   withdraws: { title: "Draws in", says: () => "Takes half from an attack played right after an attack." },
-  returns: { title: "Comes back", says: (t) => `${t.says} If it falls on your turn, what comes strikes at once, and only Bleeding hurts it until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} If it falls on your turn, what comes strikes as that turn ends, and only Bleeding hurts it until your next hand.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -458,7 +458,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
     return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} at once, and only Bleeding hurts ${many ? "them" : "it"} until your next hand.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} as that turn ends, and only Bleeding hurts ${many ? "them" : "it"} until your next hand.${opening(es, s, next!)}`;
 }
 
 /** How many foes are still to come: the number by the sign that says some do. */

@@ -26,7 +26,7 @@ import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { story } from "../bible/story.ts";
-import { sceneOf } from "../content/fights.ts";
+import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
@@ -350,8 +350,6 @@ function piecesOf(sentence: string, room: number): readonly string[] {
   return out;
 }
 
-type StoryScene = (typeof story.scenes)[number];
-
 /** The captions over the fight now: the front gate's, by its chain. What is said in a room comes from who says it (room-says.tsx). */
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
@@ -367,15 +365,8 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
 
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
-/**
- * The gate's lines by its stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn.
- */
-const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
-  const scene = sceneOf("a3-boss");
-  const l = scene.lines ?? [];
-  const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { two: [...beats([l[3]]), []] };
-})();
+/** The gate's lines by its stage: the Doorman Unlocked's own (LN696) on his first turn. */
+const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = { two: [...beatsOf(speakerName("villain"), UNLOCKED_SAYS), []] };
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
 export const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {

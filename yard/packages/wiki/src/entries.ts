@@ -314,8 +314,8 @@ export type SignEntry = {
   readonly looks?: string;
 };
 
-/** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
-export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };
+/** One step of how a turn or a run goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
+export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[]; /** One picture twice as wide as high that fills the step's place, instead of what it `shows`. */ readonly scene?: Pic };
 
 export type How = {
   /** One line under the head. */

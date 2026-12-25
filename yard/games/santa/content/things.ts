@@ -43,9 +43,21 @@ export function opens(es: EncSim): void {
 /** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
 const PACKED = 8;
 /** Which of the two cards Haiku carries each turn is still to come. (Not one that draws a card as well: a draw is a chance to the test players, and they stood still sooner than take it.) */
-const carried = (es: EncSim): string | undefined => ["turn:haiku:1", "turn:haiku:2"].find((what) => can(es, what));
-/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first two 1s of a turn; 1 of a card Fable kept. */
-export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 && now(es).deeds.kinds.length < PACKED || face.cost === 1 && carried(es) !== undefined ? cost : now(es).stayed === card ? Math.min(1, cost) : 0);
+const HAIKU = ["turn:haiku:1", "turn:haiku:2"];
+const carried = (es: EncSim): string | undefined => HAIKU.find((what) => can(es, what));
+/** What pays for a card of the hand here: the suitcase, on its first turns, or Haiku, for the first two 1s of a turn. `asks`: whether the card still costs something. */
+export type Carrier = "suitcase" | "haiku";
+const packed = (es: EncSim): number => (es.enc.turn === 1 && suitcase(es) > 1 ? Math.max(0, PACKED - now(es).deeds.kinds.length) : 0);
+export const carriedBy = (es: EncSim, face: CardFace, asks = true): Carrier | null => (packed(es) > 0 ? "suitcase" : asks && face.cost === 1 && carried(es) !== undefined ? "haiku" : null);
+/** How many each of them still pays for. */
+export const carriers = (es: EncSim): readonly { readonly by: Carrier; readonly n: number; readonly of: number }[] => [
+  ...(packed(es) > 0 ? [{ by: "suitcase" as const, n: packed(es), of: PACKED }] : []),
+  ...(has(es.run, "haiku") ? [{ by: "haiku" as const, n: HAIKU.filter((what) => can(es, what)).length, of: HAIKU.length }] : []),
+];
+/** The card Fable kept costs 1 less. */
+export const keptLess = (es: EncSim, card: CardUid, cost: number): number => (now(es).stayed === card ? Math.min(1, cost) : 0);
+/** How much less of the limit a card uses than `cost`. */
+export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : keptLess(es, card, cost));
 
 /** A card is paid for, `cost` of it: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {

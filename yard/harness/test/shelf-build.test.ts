@@ -25,6 +25,18 @@ it("a game stands on the site with its wiki, and keeps what it saves under its o
   expect(JSON.parse(read("save-format.json"))).toMatchObject({ key: entry.saveKey, storage: entry.storage, contentHash: entry.contentHash });
 });
 
+// Bug (2026-12-25): the Beast kept a room for its saved runs and not the foe in it, so its wiki could not be made, and the
+// site's command then made nothing of the game at all.
+it("a game whose wiki cannot be made stands on the site without it, and that is said loudly", { timeout: 300_000 }, async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("YARD_BENCH_REFUSED", "wiki");
+  const { out, entry } = await built("bench-wiki");
+  expect(["index.html", "save-format.json", "entry.json", "wiki/index.html"].map((f) => existsSync(join(out, f)))).toEqual([true, true, true, false]);
+  expect(entry.id).toBe("bench-wiki");
+  expect(said.mock.calls.join("\n")).toMatch(/WITHOUT ITS WIKI[^]*wiki\/index\.html/);
+  said.mockRestore();
+});
+
 // Bug (2026-12-22): the hosted games had no music. Git ignores a game's tracks, the site builds from a copy out of git, and
 // nothing there made them or said that they were missing. One track is refused here, as when its host does not answer.
 it("a game stands on the site with its tracks; one that cannot be made is said loudly and holds nothing back", { timeout: 300_000 }, async () => {

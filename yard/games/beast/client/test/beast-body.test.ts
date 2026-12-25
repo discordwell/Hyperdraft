@@ -14,6 +14,7 @@ import { bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
 import { makeCast } from "../skin/cast.ts";
 import { MOTIONS, type MotionName } from "../skin/motions.ts";
+import { placeFor } from "../skin/places.ts";
 import { pose } from "../skin/set.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
@@ -63,6 +64,13 @@ afterEach(() => bodyIs(null));
 
 describe("his body", () => {
   const dir = join(import.meta.dirname, "../skin/figures");
+
+  it("roars at what stands far up the floor from where he is", () => {
+    // Regression (filmed, 2026-12-25): he stood full size before SCP-1471 with seven steps to go, and it hung on his hoodie like a key fob.
+    const at = (up: number, tall: number): number => placeFor("behind", { ...act("beast_surprise", 0.5, 1, 1), to: { across: 2.6, up, tall, who: "dog" } }, { cage: [0.5, 1.3], end: 3.9, wide: 5, others: [{ from: 2.5, to: 2.7, tall, who: "dog" }] }, false).x;
+    expect(at(0.43, 0.3)).toBe(0);
+    expect(at(0.14, 1.07)).toBeGreaterThan(1);
+  });
 
   it("is carried by every motion he has: no joint lost, no sole in the floor, no hand further off than his arm is long", () => {
     const { him: hero, one } = him(), { body: it, pose } = one, long = it.measure.arm.reduce((a, b) => a + b, 0);

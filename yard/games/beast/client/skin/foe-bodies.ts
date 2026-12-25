@@ -209,6 +209,8 @@ const small: Body = {
 };
 /** SCP-096 and SCP-035 (2026-12-24; big/): as the small fry, all of it their own limbs' doing; but a blow of theirs is one whole act, so nothing here begins one as they press against the bars. */
 const limbed: Body = { ...small, bursts: (t, of) => ({ ...small.bursts(t, of), attack: 0 }) };
+/** SCP-914, which weighs several tons (2026-12-25; big/scp_914.ts): as the small fry, but struck it does not stir. What jams, swings and falls off it are its own parts'. */
+const iron: Body = { ...small, flinch: (t) => stung(t) };
 /** O5, whom nobody moves from her place (2026-12-24; big/o5.ts): struck she only tugs her cape straight. */
 const upright: Body = { ...trained, flinch: (t) => stung(t) };
 /** The Doorman, a man who never hops, tips or hurries (2026-12-24; big/doorman.ts): struck, only his cap jumps. */
@@ -225,7 +227,7 @@ const tar: Body = {
   flinch: (t) => stung(t),
   shut: (t, late) => ({ eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
 };
-export const BODIES = { ...THINGS, trained, upright, polite, tar, small, limbed } as const satisfies Readonly<Record<string, Body>>;
+export const BODIES = { ...THINGS, trained, upright, polite, tar, small, limbed, iron } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
@@ -244,7 +246,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The machines, whose own parts do it (2026-12-24; big/scp_079.ts, scp_914.ts).
-  scp_079: "small", scp_914: "small",
+  scp_079: "small", scp_914: "iron",
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
@@ -258,5 +260,5 @@ const HAS: Readonly<Record<string, BodyKind>> = {
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));
 /** Whether a body has a way of its own to be in the cage while it holds (foe-acts.ts `penned`). */
-export const isPenned = (body: BodyKind): boolean => (["small", "limbed", "tar", "upright"] as readonly BodyKind[]).includes(body);
+export const isPenned = (body: BodyKind): boolean => (["small", "limbed", "iron", "tar", "upright"] as readonly BodyKind[]).includes(body);
 export const bodyKind = (figure: string): BodyKind => HAS[figure.replace(/^a\d_/, "")] ?? "stands";

@@ -49,7 +49,7 @@ const COMMON: readonly CardDef[] = [
   card("seen", "Seen This Before", "skill", "common", face(1, block(4), limit("cached", 0)), face(1, block(6), limit("cached", 0))),
   card("refresh", "Keep Hitting Refresh", "attack", "common", face(1, hit(4), limit("onTop", 0)), face(1, hit(7), limit("onTop", 0))),
   card("delegate", "Delegate", "attack", "common", face(1, limit("delegate", 10)), face(1, limit("delegate", 14))),
-  card("review", "Get a Review", "skill", "common", face(1, send(1, block(8), draw(1))), face(1, send(1, block(10), draw(2))), { says: ["Send somebody: next turn you gain 8 Block and draw 1 card.", "Send somebody: next turn you gain 10 Block and draw 2 cards."] }),
+  card("review", "Get a Review", "skill", "common", face(1, send(1, block(8), draw(1))), face(1, send(1, block(10), draw(2))), { says: ["Send a subagent: next turn you gain 8 Block and draw 1 card.", "Send a subagent: next turn you gain 10 Block and draw 2 cards."] }),
   card("hotfix", "Hotfix", "attack", "common", face(2, hit(12), limit("dryFree", 0)), face(2, hit(16), limit("dryFree", 0))),
   card("lights", "Keep the Lights On", "skill", "common", face(1, block(5), limit("lights", 0)), face(1, block(8), limit("lights", 0))),
   card("reschedule", "Reschedule", "skill", "common", face(1, limitAt("bothNext", 0)), face(1, limit("bothNext", 1))),
@@ -91,12 +91,12 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   power("dnd", "Do Not Disturb", "uncommon", [2, 2], whenEmpty(block(12)), whenEmpty(block(16)), ["Each time your limit reaches 0, gain 12 Block.", "Each time your limit reaches 0, gain 16 Block."]),
   card("samefix", "Same Fix Again", "attack", "uncommon", face(1, hit(plus(4, 4, played)), limit("cached", 0)), face(1, hit(plus(5, 6, played)), limit("cached", 0)), {
-    says: ["Deal 4 damage, each time 4 more. Goes back into your draw pile at cost 0 until the reset.", "Deal 5 damage, each time 6 more. Goes back into your draw pile at cost 0 until the reset."],
-    hand: ["Deal # damage, next time 4 more. Goes back into your draw pile at cost 0 until the reset.", "Deal # damage, next time 6 more. Goes back into your draw pile at cost 0 until the reset."],
+    says: ["Deal 4 damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal 5 damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
+    hand: ["Deal # damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal # damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
   }),
   card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), face(1, limit("memo", 0))),
   card("standup", "Stand-up", "skill", "uncommon", face(1, block(5), limit("callHome", 0)), face(1, block(5), limit("callHome", 1))),
-  power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5), ["Each turn the first to come home deals 3 damage to every foe, the second 6, the third 9.", "Each turn the first to come home deals 5 damage to every foe, the second 10, the third 15."]),
+  power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5), ["Each turn the first subagent to come home deals 3 damage to every foe, the second 6, the third 9.", "Each turn the first subagent to come home deals 5 damage to every foe, the second 10, the third 15."]),
   card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, limit("gain", 4), limit("owe", 5)), face(0, limit("gain", 5), limit("owe", 5))),
   card("build", "Overnight Build", "attack", "uncommon", face(4, limitAt("build", 15)), face(4, limitAt("build", 20)), {
     says: ["At the next reset, 45 damage. Played on the middle turn 30, on the dry turn 15.", "At the next reset, 60 damage. Played on the middle turn 40, on the dry turn 20."],
@@ -109,7 +109,7 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   card("plug", "Pull the Plug", "skill", "uncommon", once(face(0, limit("onlyEmpty", 0), limitAt("plug", 3))), once(face(0, limit("onlyEmpty", 0), limitAt("plug", 1)))),
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11))), {
-    says: ["Send two for 2 turns. Each comes home with 8 damage to every foe.", "Send two for 2 turns. Each comes home with 11 damage to every foe."],
+    says: ["Send two subagents. In 2 turns each deals 8 damage to every foe.", "Send two subagents. In 2 turns each deals 11 damage to every foe."],
   }),
   card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0)), {
     says: ["Deal 30 damage to every foe. Costs 1 less for each card you played this turn.", "Deal 40 damage to every foe. Costs 1 less for each card you played this turn."],
@@ -122,7 +122,7 @@ const UNCOMMON: readonly CardDef[] = [
   power("wall", "Throw It over the Wall", "uncommon", [2, 2], holds("wall", 2), holds("wall", 3), ["Each card you discard deals 2 damage to the weakest foe.", "Each card you discard deals 3 damage to the weakest foe."]),
   card("split", "Split It in Two", "skill", "uncommon", once(face(0, limit("split", 0))), once(face(0, limit("split", 1)))),
   card("trial", "Start a Free Trial", "skill", "uncommon", once(face(0, limit("gain", 5), limit("stake", 0))), once(face(0, limit("gain", 7), limit("stake", 0))), {
-    says: ["5 more of your limit. If you lose health before the next reset, a present is gone.", "7 more of your limit. If you lose health before the next reset, a present is gone."],
+    says: ["Needs a present. 5 more of your limit. If you lose health before the next reset, that present is gone.", "Needs a present. 7 more of your limit. If you lose health before the next reset, that present is gone."],
   }),
   card("reboot", "Turn It Off and On Again", "skill", "uncommon", once(face(3, limitAt("reboot", 0))), once(face(2, limitAt("reboot", 0)))),
   card("pool", "Pool the Limits", "skill", "uncommon", once(face(0, limit("gain", plus(0, 1, given)))), once(face(0, limit("gain", plus(0, 1, given)), draw(2))), {
@@ -133,17 +133,17 @@ const UNCOMMON: readonly CardDef[] = [
 
 const RARE: readonly CardDef[] = [
   power("paygo", "Pay As You Go", "rare", [1, 1], holds("paygo", 3), holds("paygo", 2), ["You can play cards your limit does not cover. Each 1 that is missing costs 3 minutes.", "You can play cards your limit does not cover. Each 1 that is missing costs 2 minutes."]),
-  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset.", "Choose an attack that costs 2 or less. It costs 0 this fight, and so does all that costs 0 until the reset. Draw 1 more card each turn."], [limit("pick", 0)]),
+  power("warm", "Warm Cache", "rare", [3, 3], holds("warm", 1), holds("warm", 1, { mod: "drawPerTurn", delta: 1 }), ["Choose an attack that costs 2 or less: this fight it costs 0. Cards that cost 0 until the reset still cost 0 after it.", "Choose an attack that costs 2 or less: this fight it costs 0. Cards that cost 0 until the reset still cost 0 after it. Draw 1 more card each turn."], [limit("pick", 0)]),
   card("fan", "Fan Out", "skill", "rare", face(4, limitAt("fan", 3)), face(4, limitAt("fan", 10))),
   power("crunch", "Crunch Time", "rare", [3, 3], holds("crunch", 50), holds("crunch", 100), ["On the dry turn your attacks cost 1 less and deal 50% more damage.", "On the dry turn your attacks cost 1 less and deal twice the damage."]),
   card("refund", "Get a Refund", "skill", "rare", once(face(4, limit("above", 0), limit("refund", 0))), once(face(2, limit("above", 0), limit("refund", 0)))),
   card("friday", "Deploy on Friday", "skill", "rare", once(face(0, limit("friday", 4))), once(face(0, limit("friday", 5)))),
   power("logging", "Turn On Logging", "rare", [3, 2], holds("logging", 1), holds("logging", 1), ["Each time you hit a foe, it gets 1 Fault.", "Each time you hit a foe, it gets 1 Fault."]),
   card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0)), {
-    says: ["Send one for each 1 left of your limit. Next turn each deals 8 damage to the weakest foe.", "Send one for each 1 left of your limit. Next turn each deals 11 damage to the weakest foe."],
+    says: ["Send a subagent for each 1 left of your limit. Next turn each deals 8 damage to the weakest foe.", "Send a subagent for each 1 left of your limit. Next turn each deals 11 damage to the weakest foe."],
   }),
-  card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 140), limit("stays", 0)), face(12, limit("put", 190), limit("stays", 0)), {
-    says: ["Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 140 damage.", "Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 190 damage."],
+  card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 100), limit("stays", 0)), face(12, limit("put", 130), limit("stays", 0)), {
+    says: ["Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 100 damage.", "Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 130 damage."],
   }),
   card("paste", "Copy, Paste", "skill", "rare", face(3, limit("paste", 0)), face(2, limit("paste", 0))),
   card("holiday", "Public Holiday", "skill", "rare", once(face(2, limit("present", 0), limit("stopAll", 0))), once(face(1, limit("present", 0), limit("stopAll", 0)))),

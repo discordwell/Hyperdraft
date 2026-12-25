@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { DesignBox, FigureId } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -21,7 +22,7 @@ import { DROP, HERO, thingFigure } from "../shape.tsx";
 import { bodies, landsAt, roomOf } from "../aim.ts";
 import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { POUNCES, stanced } from "../skin/foe-acts.ts";
+import { COMMANDS, COMMANDS_ALL, DRIVES, GRASPS, LEAPS, LUNGES, POUNCES, POURS, SLAMS, STRUTS, foeActOf, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { inFight } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
@@ -109,6 +110,72 @@ describe("the ring round a loose boss", () => {
         expect([key, size, landsAt({ ...room, beside: 0 }, corner)]).toEqual([key, size, DROP.thing(t.uid)]);
       }
     }
+  }, 120_000);
+});
+
+/**
+ * How far left of his feet a blow ends, in his heights: over his belly, his chest or his face as he stands and as it throws
+ * him off, and not past him. Measured on his body (skin/figures/beast.glb): his trunk goes from 0.3 left of his feet to 0.17
+ * right of them, his face from 0.17 left to 0.03 right, and a blow has that 0.15 further left. Regression (filmed, 2026-12-25):
+ * the blows were right for the narrower one drawn in code, and ended at his sleeve, his shoulder or beside his ear.
+ */
+const ON_HIM = { from: 0.08, arm: 0.02, to: 0.25 } as const;
+
+/** What is drawn of one that strikes him in a move of its own, in px of the page, as `landed` of its blows are in and it is so far to the next, and where he stands. */
+function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: number) {
+  const l = fightLayout(DRESS, m, box)!, s = l.stands.get(who)!, him = l.stands.get(HERO)!, unit = s.height * UNIT, floor = s.feet.y - MIDDLE * s.height;
+  const { root, animate } = inFight(sceneWith(DRESS)(m, box)!.figures.find((x) => x.id === who)!.art), built = root.clone(false);
+  const drawn = (landed: number, next: number) => {
+    // A figure whose limbs follow it is given half a second to come to the pose.
+    for (let before = 14; before >= 0; before--) {
+      root.position.copy(built.position);
+      root.quaternion.copy(built.quaternion);
+      root.scale.copy(built.scale);
+      animate(3 + landed + next - before / 30, 0, 0, { name: pose, began: 3, at: landed === 0 ? next / 2 : 0.5, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed, of, next } });
+    }
+    root.updateMatrixWorld(true);
+    const points: THREE.Vector3[] = [];
+    root.traverse((x) => {
+      if (!(x instanceof THREE.Mesh) || !x.visible) return;
+      const at = x.geometry.getAttribute("position");
+      for (let i = 0; i < at.count; i += 7) points.push(x.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(x.matrixWorld));
+    });
+    return points.map((p) => ({ x: s.feet.x + p.x * unit, y: floor - p.y * unit }));
+  };
+  return { him, /** How far under the cage's top the lowest of it is as it passes there, in px. */ under: (next: number): number => Math.max(...drawn(0, next).filter((p) => p.x > l.cage.x && p.x < l.cage.x + l.cage.w).map((p) => p.y - l.cage.y)), /** How high over his feet the lowest of it is that is over him. */ over: (landed: number, next: number): number => Math.min(...drawn(landed, next).filter((p) => Math.abs(p.x - him.feet.x) < 0.3 * him.height).map((p) => him.feet.y - p.y)), nearest: (landed: number, next: number): number => Math.min(...drawn(landed, next).map((p) => p.x)), farthest: (landed: number, next: number): number => Math.max(...drawn(landed, next).map((p) => p.x)) };
+}
+
+/** Those who strike him in a move of their own, each by the pose it is, and how many blows are tried. */
+const STRIKE = [
+  ["scp_3125", GRASPS, 5], ["gate_one", SLAMS, 2], ["gate_chains", SLAMS, 2], ["gate_two", POURS, 2], ["scp_914", DRIVES, 2], ["director", COMMANDS, 2], ["director", COMMANDS_ALL, 1], ["scp_1048", STRUTS, 1], ["scp_682", LUNGES, 1], ["scp_939", LEAPS, 1],
+] as const;
+
+// Regression (filmed, 2026-12-24 and 25): arms that folded up short of him, a machine of several tons and O5 herself that slid over the floor to him, a hug that hugged
+// nobody, jaws that shut past him at the picture's edge.
+describe("whoever strikes him", () => {
+  it("has it on him as each blow lands, neither short of him nor past him, and off him between two; the machine and O5 do it from where they stand", () => {
+    const wrong: string[] = [];
+    for (const [key, pose, of] of STRIKE) {
+      const m = modelOf(key === "scp_3125" ? caughtPart() : foeFight([key], ["duck"]).s), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith(key))!.uid as unknown as number);
+      for (const { size, box } of BOXES.filter((_, k) => k % 2 === 0)) {
+        const { him, nearest, farthest, over, under } = striking(m, who, box, pose, of), tall = him.height, say = (ok: boolean, what: string): void => void (ok || wrong.push(`${key} ${pose}, ${size}: ${what}`));
+        // As asked, 2026-12-24: SCP-939 goes over the top of the cage and not through its front.
+        if (key === "scp_939") say(Math.max(...Array.from({ length: 9 }, (_, k) => under((k + 1) / 10))) <= 2, "it goes through the cage");
+        // Hers comes down on his head from above; SCP-1048 stands beside his leg.
+        const down = key === "director", [short, past] = key === "scp_1048" ? [-0.1, ON_HIM.to] : key === "scp_939" || key === "scp_682" ? [-0.3, Infinity] : [ON_HIM.arm, ON_HIM.to];
+        for (let k = 1; k <= of; k++) {
+          const on = down ? over(k, 0) : nearest(k, 0), before = down ? over(k - 1, 0.5) : nearest(k - 1, 0.5);
+          say(down ? on < 0.8 * tall : on < him.feet.x - short * tall, `blow ${k} is short of him`);
+          say(down ? on > 0.45 * tall : on > him.feet.x - past * tall, `blow ${k} is past him`);
+          say(before > on + 0.12 * tall, `it is on him before blow ${k}`);
+          if (down || key === "scp_914") say(Math.abs(farthest(k, 0) - farthest(0, 0)) < 0.25 * tall, "it has left its place");
+        }
+      }
+    }
+    // SCP-1048 walks to him on the floor, step by step.
+    const way = [60, 120, 180, 240, 300, 360, 420].map((t) => foeActOf(STRUTS)!.at(t, { across: -3, up: 0, tall: 2 }));
+    if (way.some((p) => (p.up ?? 0) >= 0.03) || new Set(way.map((p) => Math.floor(p.steps ?? 0))).size < 3) wrong.push("scp_1048 slides to him");
+    expect(wrong).toEqual([]);
   }, 120_000);
 });
 
