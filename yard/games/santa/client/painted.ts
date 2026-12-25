@@ -143,6 +143,7 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "cookie.blow": { url: new URL("./painted/cookie.blow.webp", import.meta.url).href, w: 739, h: 470, foot: 0.592 },
   "cookie.hit": { url: new URL("./painted/cookie.hit.webp", import.meta.url).href, w: 734, h: 468, foot: 0.455 },
   "cookie.rest": { url: new URL("./painted/cookie.rest.webp", import.meta.url).href, w: 751, h: 462, foot: 0.499 },
+  "cover": { url: new URL("./painted/cover.webp", import.meta.url).href, w: 1586, h: 992 },
   "creep.blow": { url: new URL("./painted/creep.blow.webp", import.meta.url).href, w: 709, h: 472, foot: 0.636 },
   "creep.hit": { url: new URL("./painted/creep.hit.webp", import.meta.url).href, w: 496, h: 727, foot: 0.384 },
   "creep.rest": { url: new URL("./painted/creep.rest.webp", import.meta.url).href, w: 486, h: 720, foot: 0.472 },
