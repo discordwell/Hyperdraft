@@ -18,6 +18,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   bank_it: 0.5,
   barricade: 0.4,
   big_spin: 0.38,
+  blindside: 0.5,
   bluntslide: 0.5,
   blur: 0.49,
   body_armour: 0.42,
@@ -27,6 +28,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   brace: 0.5,
   break_a_leg: 0.44,
   call_it_a_night: 0.36,
+  carve: 0.45,
   caveman: 0.39,
   centrifuge: 0.5,
   clean_catch: 0.47,
@@ -40,6 +42,8 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   disaster: 0.44,
   do_a_kickflip: 0.36,
   doing_great: 0.48,
+  dominoes: 0.47,
+  double_flip: 0.455,
   drop_in: 0.47,
   duck: 0.38,
   eat_it: 0.5,
@@ -99,9 +103,9 @@ export const MIDDLES: Readonly<Record<string, number>> = {
 };
 
 export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
-  ambidextrous: 0.6, blindside: 0.47, broken_record: 0.49,
-  cannonball: 0.48, carve: 0.58, casper: 0.52, cover_shot: 0.54,
-  crowd_surf: 0.5, deja_vu: 0.66, did_you_see_that: 0.5, dominoes: 0.42, double_flip: 0.42,
+  ambidextrous: 0.6, broken_record: 0.49,
+  cannonball: 0.48, casper: 0.52, cover_shot: 0.54,
+  crowd_surf: 0.5, deja_vu: 0.66, did_you_see_that: 0.5,
   double_take: 0.52, easy_come: 0.49, encore: 0.36, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
   fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, full_send: 0.53, gazelle_flip: 0.4, gravel_rash: 0.6, grudge: 0.34,
   hair_trigger: 0.66, handplant: 0.4, hardflip: 0.36, heelflip: 0.5, hold_my_drink: 0.6, hold_tight: 0.57, hung_up: 0.53, hurricane: 0.4,
