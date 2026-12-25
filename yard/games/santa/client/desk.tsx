@@ -163,16 +163,18 @@ export function SackRow(props: { readonly n: number; readonly s: number }) {
 export function DeskPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly who: Developer; readonly sack: number; readonly paid: number | null; readonly phase: Phase }) {
   const { size, phone, who, phase, sack } = props, l = phone ? PHONE : DESK, kx = size.w / l.of[0], ky = size.h / l.of[1], u = Math.min(kx, ky), left = phase.at === "left" || ((phase.at === "notes" || phase.at === "drawer") && phase.lit === true), runs = phase.at === "left" && phase.moves;
   const [cx, cy, cw, ch, step] = l.card, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, w = cw * u, h = ch * u, c = coverOf(size, l), pic = ([x, y]: readonly [number, number]) => ({ left: c.left + x * c.k, top: c.top + y * c.k }), parcel = l.parcel * u, stands = pic(PICTURE.place);
+  // The open drawer's width: his list is as wide as that leaves it.
+  const drawer = phase.at === "drawer" ? Math.min((phone ? 440 : 610) * kx, phase.things.length * (phone ? 290 : 296) + (phone ? 40 : 90)) : 0, strip = Math.min(tw * kx, drawer === 0 ? Infinity : Math.max(190, size.w - (tx + 38) * kx - drawer));
   useEffect(() => { if (phase.at !== "left") return; const t = setTimeout(phase.onGo, phase.moves ? T.go : 1600); return () => clearTimeout(t); }, [phase.at]);
   const paper = (children: ReactNode, wide = pw): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: (px + pw - wide) * kx, top: py * ky, width: wide * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
   const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{left ? `From ${who.name}` : `For a reset, from ${who.name}`}</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
   return (
     <Page act={props.act} region="desk">
       <style>{CSS}</style>
-      <Room size={size} l={l} who={who} lit={left} runs={runs} />
+      <Room key={`${who.id}${left}`} size={size} l={l} who={who} lit={left} runs={runs} />
       {props.paid !== null && props.paid > 0 && <span className="display" style={{ position: "absolute", ...pic([PICTURE.plate[0], PICTURE.plate[1] - (phone ? 92 : 78)]), transform: "translateX(-50%)", fontSize: phone ? "var(--fs-lg)" : "var(--fs-title)", lineHeight: 1, textShadow: "2px 2px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 4px 5px 0 var(--k)" }}>+{props.paid}</span>}
       {!left && <svg aria-hidden="true" width={parcel} height={parcel * 0.84} viewBox="0 0 100 84" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, overflow: "visible" }}><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--k)" strokeWidth="6" strokeLinejoin="round" /><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--sheet)" strokeWidth="2.6" strokeDasharray="6 4.6" strokeLinejoin="round" /></svg>}
-      <div data-region="developer" style={{ position: "absolute", left: tx * kx, bottom: ty * ky, width: "max-content", maxWidth: tw * kx, transform: "rotate(-1.2deg)", padding: phone ? "4px 12px" : "11px 22px 12px", boxSizing: "border-box", background: "var(--sheet)", color: "var(--letters)", borderTop: "3px dashed var(--k)", borderBottom: "3px dashed var(--k)", boxShadow: "5px 6px 0 var(--k)" }}>
+      <div data-region="developer" style={{ position: "absolute", left: tx * kx, bottom: ty * ky, width: "max-content", maxWidth: strip, transform: "rotate(-1.2deg)", padding: phone ? "4px 12px" : "11px 22px 12px", boxSizing: "border-box", background: "var(--sheet)", color: "var(--letters)", borderTop: "3px dashed var(--k)", borderBottom: "3px dashed var(--k)", boxShadow: "5px 6px 0 var(--k)" }}>
         <p className="d-words" data-words="story" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-xl)" }}><b>{who.name}.</b> {who.did}</p>
       </div>
       {phase.at === "notes" && (
@@ -182,8 +184,10 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           {!phone && !left && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>For a reset, from {who.name}</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
         </>
       )}
+      {/* Under the open drawer, which stands before the desk. */}
+      {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
       {phase.at === "drawer" && (
-        <div style={{ position: "absolute", width: Math.min((phone ? 440 : 610) * kx, phase.things.length * (phone ? 290 : 296) + (phone ? 40 : 90)), top: (phone ? 190 : 372) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
+        <div style={{ position: "absolute", width: drawer, top: (phone ? 190 : 372) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
           <div data-region="options" className="row" style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}</div>
           {phase.skip !== null && <div className="row" style={{ justifyContent: "flex-end", marginTop: phone ? 6 : 16 }}><ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }}>Shut it</ActionButton></div>}
         </div>
@@ -198,7 +202,6 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           </div>
         </>,
       )}
-      {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
       {phase.at === "left" && (
         <>
           <div style={runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : undefined}>{paper(forOne(phase.gives))}</div>

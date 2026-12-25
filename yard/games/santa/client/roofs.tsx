@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PLOT_LINE, stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
@@ -192,7 +192,7 @@ export function Roofs(props: RoofsProps) {
   const roofOf = (s: MapStopFacts): number => (["house", "hard", "study"].includes(placeOf(s.kind)) ? topOf(houseOf(s.id)) + 4 : placeOf(s.kind) === "event" ? 56 : 48);
   const kAt = behind === undefined ? { x: w * 0.022, y: l.ground(0)(0) + 8 * l.s, s: 0.36 * l.s } : ((a) => ({ x: a.x, y: a.y - roofOf(behind) * a.s, s: 0.62 * a.s }))(l.at(behind.id));
   const pulls = night.pulls ?? "sonnet", hereStop = map.at === null ? undefined : byId.get(map.at), sl = 0.72 * l.s * (hereAt === null ? 1 : DEEP[hereAt.row]) * (0.9 + 0.1 / pullerSize(pulls));
-  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.2 } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
+  const slAt = hereAt === null || hereStop === undefined ? { x: w * 0.075, y: h * 0.17 + 62 * sl * pullerSize(pulls) } : { x: hereAt.x - 26 * sl, y: hereAt.y - (roofOf(hereStop) + (lived(hereStop) && houseOf(hereStop.id).shape !== 1 ? 2 : -2)) * hereAt.s };
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, d: track(l.at(a), l.at(b)), how: walked ? "walked" : now ? "now" : gone ? "gone" : "ahead", planned: !gone && !walked && course.includes(b) && (course.includes(a) || a === map.at) };

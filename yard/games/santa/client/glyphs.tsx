@@ -13,7 +13,7 @@ const SHUT = line("M6 21V3h12v18M3 21h18M14.500 12v1.500");
 
 const DRAWN: GlyphSet = {
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
+  gold: { svg: `<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5a4.3 4.3 0 0 1-5-4.2A4.3 4.3 0 0 1 12 2.5ZM8.5 7a1.6 1.6 0 1 0 .01 0ZM7.5 13a1.6 1.6 0 1 0 .01 0ZM13.2 14.8a1.6 1.6 0 1 0 .01 0ZM12.7 10a1.2 1.2 0 1 0 .01 0Z" fill="currentColor"/>`, title: "Cookies" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Energy" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },

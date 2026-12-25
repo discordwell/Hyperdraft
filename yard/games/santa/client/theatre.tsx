@@ -2,17 +2,22 @@
 // and the dark and the lamp's light over it (room.tsx). A thing that is several foes at once (stand.ts `WHOLES`: a goose with two heads) is stood
 // here as one more figure, and what happens to a part of it happens to it.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Beat, FigureId, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Beat, FigureId, StageApi, StageCue, StageFigure, StageProps, Theatre as ShellTheatre } from "../../../packages/shell/src/game.ts";
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
 import { Opening } from "./opening.tsx";
+import { hisPose } from "./stand.ts";
 import { useNight } from "./told.ts";
-import { Dark, RoomBehind } from "./room.tsx";
+import { PICTURES } from "./painted.ts";
+import { Dark, type Lamp, RoomBehind } from "./room.tsx";
 import { wholeAt } from "./stand.ts";
 
 const PART = /^enemy\/([a-z]+)~(\d)$/;
-/** The lamp on his forehead, from his feet, in his own height; and how large it is. */
-const LAMP = { x: 0.072, y: 0.968, r: 0.031 } as const;
+/** How large the lamp on his forehead is, in his own height. */
+const LAMP = 0.031;
+const REST = PICTURES["santa.rest"]!;
+/** Where his hands hold the present he opens, from his feet, in his height at rest (cut/him/him-open.png). */
+const HANDS = { x: 0.05, y: 0.5 } as const;
 /** How far the room goes on under the plates before the black begins. */
 const APRON = 122;
 
@@ -63,12 +68,21 @@ function Room(props: StageProps) {
     return () => clearTimeout(over);
   }, [opens]);
   const drawn = useMemo(() => ({ ...table, renderer: undefined as never }), [table]);
+  // The lamp is where the picture he is in has it: where the stage draws him now, else where he stands at rest.
+  const api = useRef<StageApi | null>(null), { onApi } = props;
+  const told = useCallback((a: StageApi | null) => { api.current = a; onApi(a); }, [onApi]);
+  const x0 = hero?.feet.x ?? 340, bleed = props.bleed?.left ?? 0;
+  const lamp = useCallback((): Lamp => {
+    const f = api.current?.probe().figures.find((r) => r.id === "player"), p = f === undefined ? undefined : PICTURES[hisPose(f.pose)];
+    if (f?.box != null && p !== undefined) return { x: f.box.x - bleed + (p.lamp?.[0] ?? 0.6) * f.box.w, y: f.box.y + (p.lamp?.[1] ?? 0.05) * f.box.h, burns: p.lamp !== undefined };
+    return { x: x0 + ((REST.lamp![0] - REST.foot!) * REST.w * tall) / REST.h, y: feet - (1 - REST.lamp![1]) * tall, burns: true };
+  }, [x0, feet, tall, bleed]);
   const { rect } = scene, u = tall / 340, apron = Math.min(rect.h, feet + APRON * Math.max(0.6, u));
   return (
     <>
       <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, background: "var(--ink)", overflow: "hidden" }}><RoomBehind backdrop={scene.backdrop} rect={rect} feet={feet} apron={apron} night={night} u={u} /></div>
-      <StandardStage {...props} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
-      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={{ x: (hero?.feet.x ?? 340) + LAMP.x * tall, y: feet - LAMP.y * tall }} left={night.left} of={10} out={LAMP.r * tall} />{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} />}</div>
+      <StandardStage {...props} onApi={told} replay={inner} table={drawn} scene={{ ...scene, bandTop: null, figures: whole.figures }} />
+      <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: apron }}><Dark w={rect.w} h={apron} lamp={lamp} left={night.left} of={10} out={LAMP * tall} still={props.frozen} />{opens !== null && <Opening key={opens.seq} x={night.held.x - rect.x} y={night.held.y - rect.y} w={night.held.w} ms={opens.ms} hands={{ x: x0 + HANDS.x * tall, y: feet - HANDS.y * tall }} />}</div>
     </>
   );
 }
