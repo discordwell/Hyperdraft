@@ -15,6 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { book } from "../content/index.ts";
 import { WORTH } from "../fight/players.ts";
 import type { FightSetup } from "../rules/fight-door.ts";
+import { groupOn } from "../rules/reckon.ts";
 import { added, fight } from "./bench.ts";
 import { HABITS } from "./captain.ts";
 import type { Fighter } from "./fighter.ts";
@@ -42,8 +43,9 @@ function gather(job: Gather): void {
 }
 /** What she came with then, before these ships. */
 function before(x: FightSetup, group: string): FightSetup {
-  const { arrives: _, back: __, ...rest } = x, g = book.groups[group];
-  if (!g) throw new Error(`there is no group "${group}"`);
+  const { arrives: _, back: __, ...rest } = x, dealt = book.groups[group];
+  if (!dealt) throw new Error(`there is no group "${group}"`);
+  const g = groupOn(dealt, x.difficulty ?? "regular");
   return { ...rest, group, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), blood: x.bloodMax };
 }
 function count(job: Count): void {

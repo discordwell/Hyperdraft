@@ -4,6 +4,8 @@
 import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
+import { groupOn } from "../../rules/reckon.ts";
+import type { Difficulty } from "../../rules/types.ts";
 import type { PageEvent } from "../engine.ts";
 import { sailing } from "../../look/city/burns.ts";
 import { EARLY, lands, quick, sails } from "../move/pace.ts";
@@ -35,7 +37,7 @@ export const bound = (o: Observation): Observation => {
 const awaited = (o: Observation): boolean => "at" in o.page && o.page.at === "fight" && o.page.rank === "boss";
 
 /** Who one meets in a group: whose the first of them is. */
-export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
+export const met = (id: string, difficulty: Difficulty): People => { const group = GROUPS[id]; return peopleOf(group === undefined ? "" : groupOn(group, difficulty).foes[0] ?? "") ?? "melk"; };
 
 function asks(e: PageEvent, before: Observation | null, last: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
@@ -66,7 +68,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // They come alongside, and one hears who it is; a boss is heard as it comes, and the board knows when (`fight/voice.ts`, "pushes"). The last ship has a page of its own before that, with one tone (`her-page.tsx`).
-    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }] : [];
+    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group, e.difficulty)}`, dip: 3, after: there }] : [];
     // Between two acts Mrs. Adeyemi is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];

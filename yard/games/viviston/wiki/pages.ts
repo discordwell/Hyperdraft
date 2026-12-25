@@ -4,7 +4,8 @@
 import { rests } from "../content/parts/found.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import { SPREAD } from "../rules/returns.ts";
-import type { Rank, StopKind, Use } from "../rules/types.ts";
+import { groupOn, standsIn } from "../rules/reckon.ts";
+import type { Difficulty, Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -13,7 +14,8 @@ import { FORMER } from "./former.ts";
 import { BEGIN_MORE, MANY, WORDS } from "./fight.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, hardSheetOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { NEVER, type Sheet } from "./shape.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -75,7 +77,7 @@ export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
 };
 
 /** The groups a kind of foe stands in, and of what rank: a ship that only stands alone and hard is a named one. */
-export const groupsWith = (foe: string): string[] => Object.keys(groups).filter((g) => groups[g]?.foes.includes(foe));
+export const groupsWith = (foe: string): string[] => Object.entries(groups).filter(([, g]) => standsIn(g, foe)).map(([id]) => id);
 export const rankOf = (foe: string): Rank => {
   const ranks = groupsWith(foe).map((g) => groups[g]?.rank);
   return ranks.includes("fight") || ranks.length === 0 ? "fight" : ranks.includes("hard") ? "hard" : "boss";
@@ -89,22 +91,35 @@ export const onlyWith = (foe: string): readonly string[] => {
 export const holdsBack = (foe: string): "all" | "turns" | null => (besideLast(foe) ? "turns" : sheetOf(foe).last ? "all" : null);
 /** What the wiki calls a ship before anybody asked for its name. */
 const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(BERTH).replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
+/** What a ship is on Hard where it is otherwise there, in a line: its size and its rule, each only where it is another one. */
+export function onHardOf(foe: string, act?: number): string | null {
+  const s = sheetOf(foe, act), hard = hardSheetOf(foe, act);
+  if (hard === null) return null;
+  const said = [...(sameSize(s, hard) ? [] : [`${SHIPS_SAY.size(hard.hull, hard.pull < NEVER ? hard.pull : null, hard.wreck)}.`]), ...(hard.rule === s.rule ? [] : [hard.rule])];
+  return said.length === 0 ? null : `${SHIPS_SAY.on.hard}: ${said.join(" ")}`;
+}
+export const sameSize = (a: Sheet, b: Sheet): boolean => a.hull === b.hull && a.pull === b.pull;
+/** Its rule in one line, and after it what is otherwise on Hard. */
+const ruleOf = (foe: string): string => [sheetOf(foe).rule, onHardOf(foe)].filter((x) => x !== null).join(" ");
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
-  const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
+  const sheets = [sheetOf(foe), hardSheetOf(foe)].filter((s) => s !== null), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
   if (held === "all") return where.join(" ");
-  return [...(held === null ? [s.rule, ...s.always, ...exactOf(foe), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where, ...asked(`e:${foe}`)].join(" ");
+  return [...(held === null ? [...exactOf(foe), ...sheets.flatMap((s) => [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))])] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where, ...asked(`e:${foe}`)].join(" ");
 };
 /** The ship somebody is locked up in; undefined for whoever is met elsewhere. */
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);
 /** What the wiki says beside a part's or a person's own words, in one string to look in. */
 const exactly = (x: { readonly as?: string; readonly own?: string; readonly metal?: string } | undefined): string => [x?.as, x?.own, x?.metal].filter((l) => l !== undefined).join(" ");
+export type Crew = readonly { readonly foe: string; readonly n: number }[];
 /** A group as a line: "Two Steps Behind, twice". */
-export const crewOf = (group: string): { readonly foe: string; readonly n: number }[] => {
-  const out = new Map<string, number>();
-  for (const f of groups[group]?.foes ?? []) out.set(f, (out.get(f) ?? 0) + 1);
+export const crewOf = (group: string, difficulty: Difficulty = "regular"): Crew => {
+  const out = new Map<string, number>(), g = groups[group];
+  for (const f of g === undefined ? [] : groupOn(g, difficulty).foes) out.set(f, (out.get(f) ?? 0) + 1);
   return [...out].map(([foe, n]) => ({ foe, n }));
 };
+/** Who stands there on Hard instead; null where they are the same ships. */
+export const hardCrewOf = (group: string): Crew | null => { const crew = crewOf(group, "hard"), same = crewOf(group); return crew.length === same.length && crew.every(({ foe, n }) => same.some((x) => x.foe === foe && x.n === n)) ? null : crew; };
 export const groupName = (group: string): string => crewOf(group).map(({ foe, n }) => `${nameOf(foe)}${n > 1 ? ` ×${n}` : ""}`).join(", ");
 /** The parts that have a page: every one but the words a hand only learns from another (`content/parts/grown.ts`). */
 export const PART_IDS: readonly string[] = Object.keys(cards).filter((id) => id !== "itStuck");
@@ -124,7 +139,7 @@ export const entries = once((): readonly Entry[] => [
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? []), ...asked(`r:${id}`)].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? []), ...asked(`a:${id}`)].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? sheetOf(id).rule : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
+  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? ruleOf(id) : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: [...linesOf[k], ...asked(`t:${k}`)].join(" "), forms: STOP_FORMS[k] })),
   // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
   ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),

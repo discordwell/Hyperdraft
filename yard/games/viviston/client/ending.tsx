@@ -7,6 +7,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Observation } from "../rules/observe.ts";
+import type { Difficulty } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { PartStamp } from "./card.tsx";
 import { CITY } from "../look/city/draw.ts";
@@ -86,10 +87,10 @@ function Landed({ i, racks, style, comes }: { readonly i: number; readonly racks
 const Still = ({ id, size }: { readonly id: string; readonly size: number }) => <span {...useTip({ title: nameOf(id), line: lineOf(id) })}><Face id={id} size={size} /></span>;
 
 type Made = Observation["road"][number];
-function Passed({ stop, x, y, size, wait, end }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number; /** She was lost here. */ readonly end: boolean }) {
+function Passed({ stop, x, y, size, wait, difficulty, end }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number; readonly difficulty: Difficulty; /** She was lost here. */ readonly end: boolean }) {
   const { kind, group, act } = stop;
-  const tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
-  return <span {...tip} className="hf-made" data-kind={kind} data-end={end} style={{ left: x - size / 2, top: y - size / 2, "--wait": wait } as CSSProperties}><StopBadge kind={kind} size={size} whose={(kind === "boss" || kind === "hard") && group !== null ? met(group) : undefined} /></span>;
+  const tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group, difficulty) });
+  return <span {...tip} className="hf-made" data-kind={kind} data-end={end} style={{ left: x - size / 2, top: y - size / 2, "--wait": wait } as CSSProperties}><StopBadge kind={kind} size={size} whose={(kind === "boss" || kind === "hard") && group !== null ? met(group, difficulty) : undefined} /></span>;
 }
 /** The way she came: every stop of it, and what was left of the way. */
 const Road = memo(function Road({ obs, box, won, told }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean; readonly told: boolean }): ReactNode {
@@ -103,7 +104,7 @@ const Road = memo(function Road({ obs, box, won, told }: { readonly obs: Observa
         {!won && <path d={line(end, x1)} className="hf-left" />}
         <path d={line(x0, end)} pathLength={1} className="hf-gone" />
       </svg>
-      {stops.map(({ stop, x }, i) => <Passed key={i} stop={stop} x={x} y={limb.y(x)} size={size * (stop.kind === "boss" ? 1.36 : 1)} wait={(x - x0) / Math.max(1, end - x0)} end={!won && i === stops.length - 1} />)}
+      {stops.map(({ stop, x }, i) => <Passed key={i} stop={stop} x={x} y={limb.y(x)} size={size * (stop.kind === "boss" ? 1.36 : 1)} wait={(x - x0) / Math.max(1, end - x0)} difficulty={obs.difficulty} end={!won && i === stops.length - 1} />)}
       <p style={{ left: end, top: limb.y(end) + size * 0.95 }} data-won={won}><b>{obs.day}</b> {END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? "").replace(/^The /, "the "))}</p>
     </div>
   );
@@ -123,7 +124,7 @@ export function EndPage(props: Props) {
   if (obs === null || page === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size, before = painted("ship/start"), limb = arc(w, h);
-  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
+  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupSaid(obs.tally.lostTo, obs.difficulty), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   const count = won ? tale.boxes : obs.containers, all = won ? page.arrived : obs.containers;
   const small = phone ? (parts.length > 14 ? 24 : 30) : Math.min(58, w * 0.0336);
   const across = all > 12 ? 6 : 5, wide = phone ? 36 : Math.min(100, w * 0.055), rows = Math.ceil(all / across), base = h * (phone ? 0.19 : 0.28) + rows * wide * 0.735;

@@ -817,7 +817,8 @@ export class Stage {
     const full = this.entry?.rises(this.now)?.full === true ? v.foes.flatMap((f) => (f.memo?.["blood"] === undefined ? [] : [{ kind: f.kind, slot: f.slot, in: 0, blood: Number(f.memo["blood"]), sent: true as const }])) : [];
     for (const x of [...full, ...(v.comes ?? []).filter((q) => !isBehind(q.slot))]) {
       const { slot, in: turns } = x, id = lateAs(slot), p = full.includes(x as never) ? berth({ id, kind: x.kind, slot } as Foe, this.page) ?? this.p(id) : this.p(id), px = this.iconPx(); t.save();
-      if (x.sent !== true) { t.globalAlpha = 0.9 * this.legible; this.puts(t, { id }, [{ dots: turns, says: "" }], { x: p.x + 0.45 * this.radius(id), y: p.y + this.radius(id) * 0.62 + 0.9 * px }, "center"); }
+      // A blow that lands as soon as it is there is known from the start, as that of a ship on the board is (asked for so, 2026-12-24).
+      if (x.sent !== true) { const ready = this.o.rules.ready(v, slot); t.globalAlpha = 0.9 * this.legible; this.puts(t, { id }, [ready === null ? { dots: turns, says: "" } : { icon: ready.blunt ? "block" : "edge", n: `${ready.n}`, dots: turns, color: "#ffc9bd", says: ready.says }], { x: p.x + 0.45 * this.radius(id), y: p.y + this.radius(id) * 0.62 + 0.9 * px }, "center"); }
       // The blood that one took stands in its niche with it, and is there as soon as that is light.
       else { t.globalAlpha = this.entry === null ? 1 : this.seenAs({ kind: x.kind, slot } as Foe); this.puts(t, { id }, [...this.o.rules.owes(x.blood ?? 0), ...(this.entry === null ? [{ dots: turns, says: "" }] : [])], { x: p.x, y: p.y + 68 * this.page.k }, "center"); }
       t.restore();
@@ -914,10 +915,13 @@ export class Stage {
   /** `under`: the so manieth line there, 0 the first. */
   private loads(f: Foe, under = 0): Spot | null {
     const at = this.loadsAt(f), row = at === null ? null : this.overHeld(f, at)?.[under]; if (row != null) return row;
-    return at === null || under === 0 ? at : { x: at.x, y: at.y + under * (this.phone ? 17 : 31 * this.z) };
+    return at === null || under === 0 ? at : { x: at.x, y: at.y + under * this.lineOf };
   }
+  /** From one line of what it strikes with to the next. */
+  private get lineOf(): number { return this.phone ? 17 : 31 * this.z; }
   private loadsAt(f: Foe): Spot | null {
-    if (this.rowed(f)) return this.overIt(f, "loads");
+    // Before a bay its other signs and its hull stand under this: the last line keeps its place, and the others stand over it.
+    if (this.rowed(f)) { const at = this.overIt(f, "loads"); return { x: at.x, y: at.y - Math.max(0, this.linesOf(f, 1).length - 1) * this.lineOf }; }
     if (!this.inRow(f)) return null;
     const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
     if (this.phone) return this.leftOf(f) !== null ? { x: m.x + 7 * this.z, y: m.y + (this.narrow(f) && this.falling.has(f.id) ? 82 : 54) * this.z } : inRing(this.nudged(f), this.radius(f.id)).loads;

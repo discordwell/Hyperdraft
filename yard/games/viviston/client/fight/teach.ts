@@ -64,7 +64,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
-  say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it === undefined ? "" : rules.noun(it)}.`);
+  say("dropped", gave, `${gave !== undefined && rules.goesOn(f, gave) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it === undefined ? "" : rules.noun(it)}.`);
   // The shutters (cells then) were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
@@ -97,7 +97,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
-  say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");
+  say("caught", fast, fast !== undefined && rules.goesOn(f, fast) ? "Caught. It can't strike now." : "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
@@ -117,7 +117,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // What ends it is the breaking, not the catching: a small ship is worth sinking early (asked for so by the lead, 2026-12-22).
   const rakes = f.foes.filter((x) => rules.ends(f).events.some((e) => e.t === "act" && e.act === "graze" && e.by === x.id));
-  say("scrape", f.turn > 1 ? rakes.filter((x) => rules.goesOn(x.kind)).sort((a, b) => a.hull - b.hull)[0] : undefined, "It burns you every turn, even caught, until it breaks.");
+  say("scrape", f.turn > 1 ? rakes.filter((x) => rules.goesOn(f, x)).sort((a, b) => a.hull - b.hull)[0] : undefined, "It burns you every turn, even caught, until it breaks.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null && spent(a.id));
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
