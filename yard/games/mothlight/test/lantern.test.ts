@@ -27,6 +27,21 @@ it("a fight won on exactly 1 energy keeps the lantern lit, however it is won, an
   }
 });
 
+// KEEP 58 (2026-12-22): with Double Wick and Smoulder 37 fights of 38 were won lit, and three first players had 16 to 28 Flame at every start of Act 3.
+it("what counts as 1 energy in a turn does not at a win, a beacon leaves one light, and staying brings no more of them", () => {
+  const starts = (won: GameState): number => flame(begin(structuredClone(won), "1_mast"));
+  const win = (cards: readonly string[], energy: number, set: object = {}, room = "1_shore") => withEnergy(fight([...cards, ...FILL], { room, lit: 2, foes: [1], ...set }), energy);
+  const out = starts(play(win(["firefly"], 2), "play:1:e1")), one = starts(play(win(["firefly"], 1, { lit: 0 }), "play:1:e1"));
+  expect(starts(play(win(["firefly"], 2, { relics: ["doublewick"] }), "play:1:e1"))).toBe(out);
+  expect(starts(play(withEnergy(play(win(["smoulder", "firefly"], 5), "play:1"), 0), "play:2:e1"))).toBe(out);
+  // Kingfisher costs 1, and felling the foe gives 1 back.
+  expect([1, 2].map((energy) => starts(play(win(["diver"], energy), "play:1:e1")) > out)).toEqual([true, false]);
+  expect(starts(play(win(["firefly"], 1, { lit: 5 }, "1_quay"), "play:1:e1"))).toBe(one);
+  const more = starts(play(win(["firefly"], 1), "play:1:e1"));
+  // Leave a Light On is held, and was worth Flame for each energy saved up.
+  expect([1, 9].map((energy) => starts(play(win(["firefly", "leftlight"], energy), "play:1:e1")))).toEqual([more, more]);
+});
+
 // KEEP 16 (2026-12-24): "This leads to optimal play being unfun." Whoever can win does not stay for what the run keeps.
 it("no card and no relic gives health, buttons, cards or relics to the run before the fight is won", () => {
   const kept = ({ run }: GameState) => ({ health: run.hp, most: run.maxHp, buttons: run.gold, relics: run.relics.length, cards: Object.values(run.deck).filter((c) => c.lifetime === "run").length });
@@ -67,6 +82,12 @@ it("the dark takes no card from a hand that a relic has made short, and nothing 
   const holder = starts(0, "dark");
   expect(holder.hand).toBeGreaterThanOrEqual(bright.hand);
   expect(holder.foesFlame).toBe(bright.foesFlame);
+});
+
+// KEEP 65 (the owner, 2026-12-23).
+it("Act 1 gives one rare thing, card or relic, and no second", () => {
+  const rare = (act: 1 | 2, deck: string[], relics: string[] = []) => { const run = { ...fight([...deck, ...FILL], { relics }).run, act }; return [mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare"), relicPool(game, run, ["rare"]).length > 0]; };
+  expect([rare(1, []), rare(1, ["sunrise"]), rare(1, [], ["fireflyjar"]), rare(2, ["sunrise"], ["fireflyjar"])]).toEqual([[true, true], [false, false], [false, false], [true, true]]);
 });
 
 // KEEP 41 (2026-12-24).

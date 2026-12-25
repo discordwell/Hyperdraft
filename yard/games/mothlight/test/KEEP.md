@@ -32,7 +32,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145).
 19. `C` What is picked up marks every place that takes it, and no other (5.148). A card for a foe is an arrow (5.137).
 20. `C` The map comes over every page of a run and leaves it as it was (5.138).
-21. `C` The title starts a run in one press, Regular or Hard; the lesson comes to nobody unasked (5.147).
+21. `C` The title starts a run in one press, Regular or Hard; the lesson comes to nobody unasked and can be played to its end (5.147).
 22. `C` In a list of cards the one pointed at stands large in a fixed place beside the list.
 23. `C` "Why did I lose?" names a card that would have won (5.141).
 57. `C` The game remembers a streak: how many runs were won in a row, on the title and as one ends (5.99).
@@ -53,7 +53,7 @@ Rules:
 33. `R` 12-22 The dark's Flame and an ambush's or an answer's added up to a first turn that killed.
 34. `R` 12-23 First Light and Afterglow by the order they are played in, and the word for a halved number on the face.
 35. `R` 12-22 The Star Chart's Soot joined the deck and no event told of it.
-36. `R` 12-22 The Star Dial's sign counted an Exposed that would be gone; Swallow Flame's blow and a fallen neighbour's were foretold wrong.
+36. `R` 12-22 The Star Dial's sign counted an Exposed that would be gone; Swallow Flame's blow and a fallen neighbour's were foretold wrong. `C` 12-24 A foe that answers the last card showed one of its two blows.
 37. `R` 12-23 The Effigy read Asleep while awake. The Tide Bell's locked hand and "nothing hurts it" were not true of Bleeding.
 38. `R` 12-22 A named upgrade, a promised relic, the Reading Lamp and the Lamplighter's Fee were changed or passed over by an answer.
 39. `R` 12-23 Flame promised for "each foe" of the next fight went to a keeper, and the chart counted it otherwise than the event.
@@ -61,11 +61,20 @@ Rules:
 41. `R` 12-24 A Dark Lantern run was offered what needs a light; a pair that breaks the game in Act 1.
 42. `R` 12-23 A wiki line gave away a foe not met yet, or a number that was not the foe's own.
 56. `R` 12-23 A hard fight was two of the bird the player had just beaten in an ordinary one.
+58. `R` 12-22 What counts as 1 energy in a turn lit the lantern too, and three first players began every fight of Act 3 on 16 to 28 Flame. A beacon leaves one light; Leave a Light On is worth the same however long one stays.
+59. `R` 12-24 A move that was lost came all the same: of what two Droplets joined into, of who came in under Dead Calm, of the hushed Buoy King once up again.
+60. `R` 12-22 The Rose Window, broken by Bleeding, struck whole and ended a run.
+61. `R` 12-24 Where words and deeds differed: Bleeding on the Albatross in the air, the Bread Thief by the printed cost, the Penny Clam and a blow set before, two marks counted as one, a foe's Flame counted as a mark, the Lamplighter's Fee, the Black Candle twice a turn.
+62. `R` 12-22 Who came in as the turn ended opened otherwise than was told; one who came in as it began could not be hurt all that turn.
+63. `R` 12-23 A hard room's share of health reached only foes of the hard kind.
+64. `R` 12-24 A card could be aimed past the one who stands guard.
+65. `R` 12-23 Act 1 gives one rare thing and no second (a ruling).
+67. `R` 12-23 The Gloam, felled, still strikes; three guests were not told.
 
 The page:
 
 43. `C` 12-23 End turn went by an older hand: it said the cost without the card held, or a cost though the card held wins, and a press on it left the card out.
-44. `C` 12-22 With 7 cards and more the hand was only names; in the dark a card's words lay on its cost.
+44. `C` 12-22 With 7 cards and more the hand was only names; in the dark a card's words lay on its cost; a phone's small card promised what waits for an "if" or for next turn.
 45. `C` 12-23 "I closed the page with 9 buttons and came back to 1."
 46. `C` 12-23 The Everburning Lamp burned a card and nothing said which; a hand that is full said nothing of the cards it could not take.
 47. `C` 12-22 On a small phone Undo lay over End turn, and one foe's signs under the next one's (that one `pnpm yard playable` shows on the built page).
@@ -77,3 +86,4 @@ The page:
 53. `C` 12-22 Three foes that came in at once were heard as two; at Fast the sounds were played quicker.
 54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
+66. `C` 12-22 A Power in play was read out in the engine's words.

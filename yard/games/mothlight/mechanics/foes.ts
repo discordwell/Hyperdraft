@@ -495,7 +495,7 @@ function opening(es: EncSim, s: Fight, next: Rise, apart = false): string {
     const turns = traitOf(at, e, "dial");
     if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
+      return `If your next card fells this, ${named} opens with ${move}. If it falls as your turn ends: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;

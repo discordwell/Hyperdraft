@@ -13,7 +13,7 @@ import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route
 import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Fills, Form } from "../layout/screens.ts";
-import { DESK_ONLY, boxOf } from "../layout/screens.ts";
+import { DESK_ONLY, boxOf, withBleed } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { SortLayer } from "../ui/Sort.tsx";
@@ -47,6 +47,7 @@ import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
 import { LIES_OVER, holdPage } from "./held.ts";
 import { PressAhead, browserAhead } from "./ahead.ts";
+import { followNextFight } from "./next-fight.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
@@ -89,16 +90,6 @@ tips.setWiki((page) => wiki.open(page));
 function useBox(forms: readonly Form[], fills: Fills, bleeds: boolean): BoxResult {
   const v = useViewport();
   return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
-}
-
-/**
- * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
- * it on each, in design px.
- */
-export function withBleed(box: DesignBox, window: number): DesignBox {
-  const left = Math.max(0, box.offset.x / box.scale);
-  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
-  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -658,6 +649,7 @@ export function App() {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
   }, [variant?.name, store.commit]);
 
+  useEffect(() => followNextFight(store), [store]);
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
   const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {

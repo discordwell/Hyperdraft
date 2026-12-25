@@ -894,6 +894,24 @@ export class Store<G extends GameShape> {
     return null;
   }
 
+  /**
+   * The fights the run may come to next, as each will open, for what is made of one beforehand (next-fight.ts): the one it
+   * stands in, under its story; else what each legal action leads to, null where that is no fight, so that whoever asks may
+   * rest between two.
+   */
+  *fightsNext(): Generator<{ readonly obs: ObsOf<G>; readonly model: ModelOf<G> } | null, undefined> {
+    const s = this.session;
+    if (s === null || this.screen !== "game") return;
+    const { engine, slice, views } = this.game, shell = this.shellState();
+    const fight = (obs: ObsOf<G>, view: ViewOf<G>) => {
+      const model = slice.model({ obs, shown: obs, view, legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() });
+      return views.route(model, shell).view === "fight" ? { obs, model } : null;
+    };
+    const here = fight(s.obs(), s.view());
+    if (here !== null) return void (yield here);
+    for (const to of s.leads()) yield to === null ? null : fight(to.obs, to.view);
+  }
+
   /** Whether a fight's page stands on after a step: the next card is played in the middle of the last one's blow. */
   private fightsOn(r: Accepted<G>): boolean {
     const { after } = r.committed, { engine, slice, views } = this.game, shell = this.shellState();

@@ -29,8 +29,8 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--stay TURNS`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly stay?: string };
 
 /** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
@@ -148,6 +148,16 @@ const LAYS: readonly Lay[] = [
       const { cards, relics } = game.content;
       if (!Object.hasOwn(cards, thing) && !Object.hasOwn(relics, thing)) throw new NoSuchPlayer(`--opens: this build has no card or relic named ${thing}. They are named like ${[cards, relics].flatMap((all) => Object.keys(all).slice(0, 3)).join(", ")}`);
       return new OpensWith(inner, thing);
+    },
+  },
+  {
+    // Over the player as it plays a run, so no trial fight of a draft is stayed in. Last, for the row reads what it did off it.
+    flag: "stay",
+    on: async (game, inner, turns) => {
+      const { StayBot, turnsOf } = await import("./stay.ts");
+      const most = turnsOf(turns);
+      if (most === null) throw new NoSuchPlayer(`--stay takes the most turns to stay in a won fight, 1 to 50, not ${turns}`);
+      return new StayBot(game, inner, most);
     },
   },
 ];
@@ -364,6 +374,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const spent = process.cpuUsage(from);
   const { result, act, day, ...rest } = record.finish(state);
   const told = turns?.finish();
+  const { stays } = bot as { readonly stays?: PlayedRow["stays"] };
   // The turn a position is left at has begun and is nobody's.
   const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
@@ -380,6 +391,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
     ...(its === undefined ? {} : { acts: its }),
+    ...(stays === undefined ? {} : { stays }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };
