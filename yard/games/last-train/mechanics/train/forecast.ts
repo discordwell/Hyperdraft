@@ -30,6 +30,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
+import { behindNow } from "./foe-words/behind.ts";
 import { besideNow } from "./foe-words/beside.ts";
 import { energyStays, moonNow } from "./foe-words/moon.ts";
 import { songsToCome } from "./foe-words/sings.ts";
@@ -225,6 +226,8 @@ export type TurnAhead = {
   readonly rests: readonly number[];
   /** How many of your places are beside the foe's train as its passes run and the foe moves; null where none runs beside yours (foe-words/beside.ts). What its coming back makes of that is told of its move (`FoeWork.comesBack`). */
   readonly beside: number | null;
+  /** How many still wait behind the foes as the player next acts; null where none did, and where that turns on what nobody knows (foe-words/behind.ts). */
+  readonly behind: number | null;
   /** What a hit on the foe with the moon behind it counts as the player next acts: its light by then, put out or not; null where none stands there, and where nobody knows (foe-words/moon.ts). */
   readonly light: number | null;
   /** The fight is won by it. */
@@ -353,6 +356,7 @@ type Read = {
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
   readonly beside: number | null;
+  readonly behind: number | null;
   readonly light: number | null;
   readonly won: boolean;
   readonly cars: readonly CarWork[];
@@ -470,6 +474,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let pulled = false;
   let burned = 0;
   let beside = besideNow(ctxOf(es, s));
+  let behind = behindNow(ctxOf(es, s));
   let when: When = "laid";
   /** The step of the turn's end the last event fell in. */
   let step: EndStep = "laid";
@@ -681,6 +686,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "leaps":
         seats.frees(e.about!.foe as number);
+        behind = e.n;
         return;
       case "betMet":
       case "betMissed":
@@ -906,6 +912,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
     rests,
     beside,
+    behind,
     light: es.enc.outcome === null ? moonNow(ctxOf(es, s)) : null,
     won: es.enc.outcome === "victory",
     cars,
@@ -1161,6 +1168,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     sitsOut: r.sitsOut,
     rests: r.rests,
     beside: r.beside,
+    behind: !r.unseen && r.blinded === null && same((x) => x.behind) ? r.behind : null,
     light: !r.unseen && r.blinded === null && same((x) => x.light) ? r.light : null,
     won: r.won && r.blinded === null && same((x) => x.won),
     cars: r.cars,
@@ -1367,6 +1375,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     sitsOut: [],
     rests: [],
     beside: null,
+    behind: null,
     light: null,
     won: !falls,
     cars: [],
@@ -1506,6 +1515,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     works: worksInAll(all.map((x) => x.works)),
     foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.falls) ? { ...f, ...most((x) => x.foes[uid], hpOf(uid)) } : { ...most((x) => x.foes[uid], hpOf(uid)), sure: false, falls: null }])),
     arrives: t.arrives.map((a) => (same((x) => JSON.stringify(x.arrives.find((o) => o.foe === a.foe))) ? a : { ...a, hp: a.came, sure: false, falls: null })),
+    behind: same((x) => x.behind) ? t.behind : null,
     daisy: { ...t.daisy, ...spared, falls: t.daisy.falls && !chance && same((x) => x.daisy.falls) },
     next: { ...t.next, drawn: drawn === null || (drawn.sure && same((x) => x.next.drawn?.n) && panIn(state) === 0 && !cinderLies(state)) ? drawn : { ...drawn, n: Math.max(0, Math.min(...ups)), sure: false } },
     heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },

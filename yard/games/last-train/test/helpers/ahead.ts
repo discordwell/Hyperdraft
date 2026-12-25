@@ -69,6 +69,8 @@ export function done(game: Game, before: GameState, payload: string) {
   /** The one told to move out of the foes' turn, before a Highball or before it falls, whose block comes next. */
   let early: number | null = null;
   let freed: number | null = null;
+  /** How many wait behind the foes after the last that leapt in; null where none did. */
+  let waits: number | null = null;
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
@@ -122,7 +124,7 @@ export function done(game: Game, before: GameState, payload: string) {
       if (freed !== null && row.includes(freed)) row[row.indexOf(freed)] = e.enemy as number;
       freed = null;
     }
-    if (e.e === "mech" && e.by === TRAIN && e.ev === "leaps") freed = e.about!.foe as number;
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "leaps") [freed, waits] = [e.about!.foe as number, e.n];
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
     if (e.e === "defeated" && hp.has(e.enemy as number)) {
@@ -134,7 +136,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, met, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, met, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, waits, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -176,6 +178,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   // One that came in by the card played first stood there as the turn was ended.
   const arrives = a.arrives.filter((x) => !d.hp.has(x.foe));
   if (sure && arrives.every((x) => x.sure)) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(arrives.map((x) => [x.foe, x.hp]))}`);
+  if (a.behind !== null && d.waits !== null) expect(`${where}: ${d.waits} still wait behind`).toBe(`${where}: ${a.behind} still wait behind`);
   for (const x of arrives) if (!x.sure && d.came.has(x.foe)) expect(d.came.get(x.foe), `${where}: foe ${x.foe}, just in, at most ${x.hp}`).toBeLessThanOrEqual(x.hp);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}, stood up with ${d.stands}`).toBe(`${where}: Daisy ${a.daisy.n}, stood up with ${a.daisy.stands?.n ?? null}`);
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);

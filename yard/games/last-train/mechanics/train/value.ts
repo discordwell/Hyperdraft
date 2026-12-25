@@ -817,7 +817,7 @@ function behindOf(ctx: TrainCtx): { readonly n: number; readonly hp: number } {
  * With nothing charged for them, felling one brought a whole one on whose price was more than the hit had taken, and the
  * player let a foe with 5 health stand.
  */
-export function stillBehind(ctx: TrainCtx): number {
+function stillBehind(ctx: TrainCtx): number {
   const { n, hp } = behindOf(ctx);
   return n * (FOE_ALIVE + FOE_HP * hp);
 }
