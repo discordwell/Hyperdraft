@@ -21,6 +21,7 @@ import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { BARE, Cards, largeIn } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
+import { HandStamp, type Stamp } from "./line.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
 /** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. `room`: the size the room for the words is reckoned by (`lineFor`), so that the longest rule there is stands in it at `words`. */
@@ -40,10 +41,12 @@ export type Listed = {
   readonly at?: string;
   /** Its held explanation, where that is more than its own name and words. */
   readonly tip?: TipWords;
+  /** What lies on it as on one of her hand. */
+  readonly stamp?: Stamp;
 };
 
 /** What two cards alike share: every word and number of them, as they are and as they become. */
-const likeOf = (c: Listed): string => JSON.stringify([c.face, c.now].map((f) => f && [f.id, f.tier, f.title, f.text, f.cost]));
+const likeOf = (c: Listed): string => JSON.stringify([...[c.face, c.now].map((f) => f && [f.id, f.tier, f.title, f.text, f.cost]), c.stamp?.glyph]);
 
 /** The list's piles, each in the place of its first card. */
 export function pilesOf(cards: readonly Listed[]): readonly (readonly Listed[])[] {
@@ -86,10 +89,15 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
   const c = cards[0]!, n = cards.length, step = n === 1 ? 0 : Math.min(6, PILE / (n - 1));
   const name = faceTitle(c.face);
   // What it says stands beside the list: held, it opens as everywhere.
-  const says = c.tip ?? { title: name, line: wordsOf(c.face) };
+  const says = c.tip ?? { title: name, line: `${wordsOf(c.face)}${c.stamp === undefined ? "" : ` ${c.stamp.line}`}` };
   const tip = useTip(says, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
   const show = () => props.onShow(c.uid);
-  const face = <ListFace face={c.face} zone={props.zone} at={at} />;
+  const face = (
+    <>
+      <ListFace face={c.face} zone={props.zone} at={at} />
+      {c.stamp !== undefined && <HandStamp stamp={c.stamp} left={-2} top={at.h - tallIn(at.h, c.face.cost) + 4} />}
+    </>
+  );
   return (
     <div data-pile={cards.map((x) => x.uid).join(" ")} onPointerEnter={(e) => e.pointerType === "mouse" && show()} onFocus={show} style={{ position: "relative", flex: "none", width: at.w + PILE, height: at.h }}>
       {cards.slice(1).map((_, i) => (

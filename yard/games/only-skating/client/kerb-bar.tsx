@@ -163,7 +163,7 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
   const wide = String(Math.max(hp, max)).length * 0.4 * z.f;
   return (
     <>
-      <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} data-region="health" style={{ ...stood(z.x * k, at.foot * k), gap: z.gap * k }}>
+      <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} data-region="health" data-tip-clear="others" style={{ ...stood(z.x * k, at.foot * k), gap: z.gap * k }}>
         <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...FOOT, fontSize: z.f * k, minWidth: wide * k, boxSizing: "content-box" }}>{hp}</span>
         <Plasters hp={hp} max={max} wide={(z.to - z.x - wide - z.gap) * k} h={z.plaster * k} />
       </span>
@@ -202,7 +202,7 @@ export function KerbBar(props: ViewProps<Shape>) {
       <KerbStone {...kerb} />
       <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
         <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} k={k} />
-        <span style={{ ...stood(at.coins.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
+        <span data-tip-clear="others" style={{ ...stood(at.coins.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
         <Owed o={o} s={s} h={high} few={few} />
         <BehindItem o={o} />
         <span style={{ ...stood(from, at.foot * k) }}>
