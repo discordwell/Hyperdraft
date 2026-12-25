@@ -32,7 +32,7 @@ export const SIGN_LOOKS: Looks = {
 
 /** A sign that only one man wears (`ui/Sym.tsx` TRAIT_GLYPH), found on his page. */
 export const TRAIT_LOOKS: Looks = {
-  gets_up: "a man down, an arrow", amphibious: "a swimmer in the waves", diving_dress: "a diving helmet", not_yours_to_hit: "a hand crossed out", under_his_eye: "an eye, a policeman's hat", behind_his_boys: "three men, one behind",
+  gets_up: "a man down, an arrow", amphibious: "a swimmer in the waves", diving_dress: "a diving helmet", not_yours_to_hit: "a hand crossed out", stands_between: "an open hand, a fist", under_his_eye: "an eye, a policeman's hat", behind_his_boys: "three men, one behind",
   draws_blood: "a drop, an arrow up", his_sack: "a tied sack", holds_the_glass: "a hand holding a glass", hands_you_the_glass: "a bottle pouring a glass", the_temperance_league: "a looped ribbon", at_the_front: "three men in a line",
   at_the_wheel: "a steering wheel", hands_you_cards: "a hand with a card", behind_her: "one person behind another", in_the_light: "a lit light bulb", in_the_dark: "a light bulb, out", turns_the_lamp: "a lamp and an arrow",
   wet_hands: "a dripping card", cant_see_you: "an eye crossed out", hand_in_his_pocket: "a pistol", his_wife_is_there: "a man and a woman", takes_half: "a shield, half filled", listens: "an ear with a dial",
@@ -76,6 +76,7 @@ const WORN: Readonly<Record<string, readonly string[]>> = {
   sewer_rat: ["in_a_pack", "in_the_dark"], the_new_man: ["his_coffee"], stumpy_regan: ["holds_the_glass"], the_doorman: ["holds_the_glass"], man_with_a_bag: ["has_the_money"], cyril_voss: ["on_the_line"],
   breakwater_bootlegger: ["in_the_light", "in_the_dark"], breakwater_torpedo: ["in_the_light", "in_the_dark"], roxy_dick: ["cant_see_you"], roxy_torpedo: ["cant_see_you"], julian_voorhees: ["hand_in_his_pocket"],
   deep_shift: ["nells_man"], sandhog: ["nells_man"], soldier_dace: ["numb"], ferry_bootlegger: ["on_the_crate"], narrows_man: ["wont_go_first"], the_owls_doorman: ["hard_head"], alden_rooke: ["hates_long_answers"],
+  bishop_carrow: ["stands_between"],
   the_colonel: ["alive"], the_widow: ["alive"], the_typist: ["alive"], the_banker: ["alive"], the_priest: ["alive"],
 };
 

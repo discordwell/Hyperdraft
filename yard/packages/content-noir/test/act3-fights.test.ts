@@ -880,10 +880,11 @@ describe("Act 3's rooms", () => {
         const says = (who: string) => seen(s).enemies.find((e) => e.name === who)?.intent?.text;
         expect(says("Mr. Lindauer")).toBe("Sizes You Up: 2 Shaken on you");
         s = act(s, "endTurn:");
-        expect(says("Mr. Lindauer")).toBe(`Rings for the Valet ${difficulty === "hard" ? 16 : 10}`);
-        const judge = names(s).includes("Judge Amory") ? 1 : 0;
-        const friends = 1 + judge + (names(s).includes("Commissioner Haig") ? 1 : 0);
-        expect(seen(s).incoming.total).toBe(10 + 5 * friends + (difficulty === "hard" ? 16 + 18 * judge : 10 + 11 * judge));
+        const { base, per } = difficulty === "hard" ? { base: 14, per: 7 } : { base: 10, per: 5 };
+        const friends = ["Judge Amory", "Commissioner Haig", "Mr. Lindauer"].filter((n) => names(s).includes(n)).length;
+        expect(razor(s)).toBe(`A Close Shave ${base + per * friends}`);
+        const heads = seen(s).enemies.map((e) => Number(/^\D*(\d+)$/.exec(e.intent?.text ?? "")?.[1] ?? 0));
+        expect(seen(s).incoming.total).toBe(heads.reduce((a, b) => a + b, 0));
       }
     });
 
@@ -895,6 +896,23 @@ describe("Act 3's rooms", () => {
       const bishop = shown.enemies.find((e) => e.name === "Bishop Carrow")!;
       expect([bishop.intent?.text, bishop.intent?.nothing]).toEqual(["Forgives You: heals 5", null]);
       expect(act(s, "endTurn:").run.hp).toBe(s.run.hp - shown.incoming.afterBlock + 5);
+    });
+
+    // Nothing gets better by staying in a fight that is won (the owner, 2026-12-24, ADDENDUM-487): on Hard he heals nobody.
+    it("on Hard, with the bishop up, every head shows a lighter blow, that is what lands, and nobody is healed", () => {
+      const s = start("five_chairs", SWEEP, [], 60, [], "hard");
+      // Both with one towel lifted, so that the same men get up: his, or Ashworth's.
+      const [without, withHim] = [lifted(s, "Gray Spats"), lifted(s, "Red Sandals")];
+      expect(Number(/\d+/.exec(razor(withHim)!)![0])).toBeLessThan(Number(/\d+/.exec(razor(without)!)![0]));
+      let t = withHim;
+      for (let turn = 1; turn <= 3; turn++) {
+        const shown = seen(t).incoming;
+        const next = act(t, "endTurn:");
+        expect(next.run.hp).toBe(t.run.hp - shown.afterBlock);
+        t = next;
+      }
+      expect(t.run.hp).toBeLessThan(s.run.hp);
+      expect(seen(t).enemies.find((e) => e.name === "Bishop Carrow")!.traits?.map((x) => x.id)).toContain("stands_between");
     });
   });
 

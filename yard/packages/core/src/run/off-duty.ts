@@ -26,13 +26,13 @@ export function spendOffDuty(run: RunState): void {
   run.actLog.lastOffDuty = run.day;
 }
 
-/** Rule 110: the HP Rest heals on this run now, 30% of max HP rounded down and no more than is missing (0 at full HP). The board shows it (BoardView.restHeals). */
+/** Rule 110: the HP Rest heals on this run now, its share of max HP rounded down and no more than is missing (0 at full HP). The board shows it (BoardView.restHeals). */
 export function restHealOf(game: Game, run: RunState): number {
-  return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, game.content.economy.restHeal)));
+  return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, economyValue(game, run, "restHeal"))));
 }
 
 /**
- * Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. `studies`: at a stop that offers a Study
+ * Rest: heal (`restHealOf`), spend an off-duty action, end the day. `studies`: at a stop that offers a Study
  * beside it, for a run whose Rest goes on to one (`Economy` "restAndStudy").
  */
 export function rest(sim: Sim, studies = false): void {
