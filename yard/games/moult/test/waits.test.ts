@@ -31,7 +31,11 @@ it("no foe's blow takes health while it can wait", () => {
   const waited: string[] = [];
   for (const [name, { caseId, enemy, move }] of once) {
     let state = met(caseId, "tomorrow");
-    showMove(encSim({ game, state, log: createLog(false) }), enc(state).enemies.find((e) => e.enemy === enemy)!.uid, move);
+    const foe = enc(state).enemies.find((e) => e.enemy === enemy)!, { opener, then } = game.content.enemies[enemy]!.pattern;
+    showMove(encSim({ game, state, log: createLog(false) }), foe.uid, move);
+    // A foe whose rule looks at its order again after every card has to stand at that move in it.
+    const at = then.kind === "cycle" ? [...opener, ...then.order].indexOf(move) : -1;
+    if (at >= 0) foe.cursor.taken = at + 1;
     state = act(putOff(state), "endTurn");
     // What she Leaks goes as her turn starts, and is no damage: one less of it is left.
     const { bleeding } = enc(state).player.statuses;
