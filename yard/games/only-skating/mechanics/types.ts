@@ -285,7 +285,7 @@ export type CaseLine = {
  * One thing a spot's trick pays. The board, the map and the wiki draw it from here and the fight gives it from here
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
- * act's next hard fight; so many more points on the trick `of`, for the rest of the run. `here` is what it does in the fight itself, in two or three words. `each`: what so much is paid for each of ("a star").
+ * next hard fight; so many more points on the trick `of`, for the rest of the run. `here` is what it does in the fight itself, in two or three words. `each`: what so much is paid for each of ("a star").
  */
 export type SpotPay =
   | { readonly pays: "coin" | "most"; readonly n: number; readonly each?: string }
@@ -491,7 +491,7 @@ export type LineState = {
   spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; bonus: boolean; /** Bare floor (`CaseLine.bare`): it never had a bonus. */ readonly bare?: true; trick: SpotNow | null };
   /** The kinds of trick whose price she has paid here, and in which turn (`line/priced.ts`). */
   paidKinds?: { readonly turn: number; readonly kinds: readonly Kind[] };
-  /** What the act's spots have left her with (`line/spot-verbs.ts` `mark`): the run keeps it to the act's end. */
+  /** What the act's spots have left her with (`line/spot-verbs.ts` `mark`): the run keeps it to the act's end, a tip to the next hard fight. */
   marks: ActMarks;
   /** Her marks (11.4): Grabbed by that foe; Roped and Whistled for her next turn; sand and the Bought's mark on her next landing. */
   grabbedBy: number | null;
@@ -616,9 +616,9 @@ export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; rea
 export type Remembered = { readonly best: number; readonly at?: string; readonly longest?: number; readonly near?: Near };
 /** For each line the gods ask for from Act 2 on, the bar of the landing that came nearest to it (`feats.ts` `nearer`): a 4x4 by the kind that leads it, and the Groove. */
 export type Near = Readonly<Partial<Record<Kind | "groove", BarRead>>>;
-/** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
+/** What the spots of an act have left her with, by name with how much of each: gone as the next act begins, but for the tips (`spot-verbs.ts` `marksIn`). */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
-/** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home, each so much off the act's boss. `unseen`: nobody can say it was her. */
+/** `tip`: the next hard fight pays more, in whatever act. `licence`: a Privateer's, taken off him. `home`: men sent home, each so much off the act's boss. `unseen`: nobody can say it was her. */
 export type ActMark = "tip" | "licence" | "home" | "unseen";
 /** The tricks of a run by kind, the most of them in one turn, and the fights after Act 1 that were won on their first turn. */
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };

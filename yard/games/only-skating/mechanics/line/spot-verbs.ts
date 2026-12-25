@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
@@ -246,7 +246,7 @@ export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts
   return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }], goes };
 }
 
-/** What the act's next hard fight has more of for a tip: parts to pick from. */
+/** What the next hard fight has more of for a tip: parts to pick from. */
 export const TIP_PARTS = 1;
 
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
@@ -317,15 +317,20 @@ export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_
 /** Whoever a room is known by: the one with the most health when whole, the first of two alike. */
 export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.maxHp > most.maxHp ? e : most), null)?.uid ?? null;
 
-/** Keeps a mark for the rest of the act. */
+/**
+ * What an act's fights have of the marks the run keeps: all of its own places', and of an earlier act's the tips, which wait for a hard
+ * fight in whatever act. Regression (somebody new, 2026-12-25): the pots of Act 2 with no hard fight left on the way, and the tip was gone.
+ */
+export const marksIn = (kept: ActMarks | undefined, act: number): ActMarks => (kept?.act === act ? kept : { act, of: kept?.of.tip === undefined ? {} : { tip: kept.of.tip } });
+/** Keeps a mark for the rest of the act, and a tip for the next hard fight. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
   s.marks = { ...s.marks, of: { ...s.marks.of, [m]: (s.marks.of[m] ?? 0) + n } };
 }
 /** How much of a mark she has now, and one used up. */
 export const holdsMark = (s: LineState, m: ActMark): number => s.marks.of[m] ?? 0;
 export function useMark(s: LineState, m: ActMark): void {
-  const { [m]: _, ...of } = s.marks.of;
-  s.marks = { ...s.marks, of };
+  const { [m]: n = 0, ...of } = s.marks.of;
+  s.marks = { ...s.marks, of: n > 1 ? { ...of, [m]: n - 1 } : of };
 }
 
 /** What the place does, as the source of its blows. */

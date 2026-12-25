@@ -753,7 +753,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   2026-12-23).
 - **Why:** he won't leave his dinner. When it is on the floor he comes round, and so does the other one, whose dinner it
   was as well.
-- **Pays:** the tip: the act's next hard fight has one more part to pick from.
+- **Pays:** the tip: the next hard fight, in whatever act, has one more part to pick from.
 - **There:** a Greedygut (144) and two Crawlers (36); then a Greedygut, who hits her for 13 as he steps in.
 - **The turn:** *a spin deck* has 238: 119 on each Crawler for 11 of her health, or two cards for 80 and 4 of her
   health, with the rest of the hand on Block. *A grind deck* has 119, and lands it as it is. Or she takes the Crawlers
