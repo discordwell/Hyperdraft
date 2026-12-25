@@ -131,7 +131,7 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
     expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
   });
 
-  // What a place takes is said there, with its number, before anybody can choose (docs/yard/four-dollars/hard-round-2.md, 2026-12-25).
+  // What a place takes is said there, with its number, before anybody can choose (docs/yard/four-dollars/level.md, 2026-12-25), on both settings.
   it("says on the act's card what heals from here on where that is less, off the run's own board, and waits for him until he has read it once", async () => {
     await assets();
     const card = (act: 2 | 3, hard: boolean) => {
@@ -147,14 +147,16 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
       expect(tagsWith(markup, { "data-region": "act-card" })).toHaveLength(1);
       return { lines: [...markup.matchAll(/class="act-says"[^>]*>([^<]*)</g)].map((m) => m[1]), waits: markup.includes('class="go-on"') };
     };
-    const store = card(2, true);
-    const { obs } = store.getSnapshot();
-    const board = obs!.screen;
-    if (board.view !== "board" || board.heals === undefined) throw new Error("Act 2 says nothing on Hard");
-    expect(said(store)).toEqual({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: true });
-    store.markTaught("heals-from-here");
-    expect(said(store)).toMatchObject({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: false });
-    for (const other of [card(3, true), card(2, false)]) expect(said(other)).toEqual({ lines: [], waits: false });
+    for (const hard of [false, true]) {
+      const store = card(2, hard);
+      const { obs } = store.getSnapshot();
+      const board = obs!.screen;
+      if (board.view !== "board" || board.heals === undefined) throw new Error("Act 2 says nothing of its healing");
+      expect(said(store)).toEqual({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: true });
+      store.markTaught("heals-from-here");
+      expect(said(store)).toMatchObject({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: false });
+    }
+    for (const other of [card(3, true), card(3, false)]) expect(said(other)).toEqual({ lines: [], waits: false });
   });
 
   it("plays an act's pictures once in a browser: the next run goes from the close over the heal and the card to the office, until he asks for the story", () => {
@@ -225,8 +227,9 @@ describe("from Act 2's boss to Act 3's day 1", () => {
   it("plays Act 2's closing with the Ledger, the heal, ACT THREE and Act 3's opening with the clerk, then the office with the Ball among its leads", () => {
     const { store } = storeAt(beforeTheBall());
     answerReward(store);
-    expect(store.getSnapshot().obs!.run).toMatchObject({ act: 3, day: 1 });
-    expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, heal: { from: 45, to: 70 } });
+    const { obs, seam } = store.getSnapshot();
+    expect(obs!.run).toMatchObject({ act: 3, day: 1 });
+    expect(seam?.plan).toMatchObject({ act: 3, heal: { to: obs!.run.hp } });
     expect(pressThrough(store)).toEqual(["close", "2-closing:0", "2-closing:1", "2-closing:2", "heal", "act", "3-opening:0", "3-opening:1", "3-opening:2", "3-opening:3"]);
     expect(store.getSnapshot().seam).toBeNull();
     expect(followTheBall(store.getSnapshot().obs!.legal)).toBeDefined();

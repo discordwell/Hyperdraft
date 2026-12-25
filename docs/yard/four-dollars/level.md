@@ -10,7 +10,25 @@ On Hard the strongest test player should win 20 to 30 runs of 100, one with a pe
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
-**Between the fights** (2026-12-25, `hard-round-2.md`, 1). On Hard a closed case heals 3 in Act 1 and nothing from Act 2 on (`healAfterCase` in `act2/act.ts` and `act3/act.ts`), and a Rest heals 45 of 100 where Regular's heals 30 (`restHeal` in `HARD`). Before that every case healed 3, about 28 health a run and most of it for cases that took none, so on 42 of 100 days off nobody was hurt. Now each day off is home or the books, and what a case costs is carried on. A room of Acts 2 and 3 that heals you is a reason to stay in it: on Hard the bishop in Five Chairs takes something off every blow instead.
+**Between the fights** (2026-12-25, `hard-round-2.md`, 1). A closed case heals in Act 1 alone, 5 on Regular and 3 on Hard, and from Act 2 on nothing, on both settings (`healAfterCase` in `act2/act.ts` and `act3/act.ts`). A Rest heals 30 of 100, and 45 on Hard (`restHeal` in `HARD`). Before that every case healed, on Hard about 28 health a run and most of it for cases that took none, so on 42 of 100 days off nobody was hurt. Now each day off is home or the books, and what a case costs is carried on. A room of Acts 2 and 3 that heals you is a reason to stay in it: on Hard the bishop in Five Chairs takes something off every blow instead; on Regular he still heals 5 a turn. Where nothing heals after a case, Head Start's price is a Rest of 15 less: 15 on Regular, 30 on Hard.
+
+**Regular, one step down on 2026-12-25.** Of a hundred first runs by somebody who knows such games and has never seen this one, about 30 are to be won on Regular, and anything from 25 to 45 is there. The players counted 24 of 40 at f7918c032: 1 lost in Act 1, 6 in Act 2, 9 in Act 3. In those runs the 5 after a case gave back 45 to 49 health from Act 2 on, where the fights took 198 and a Rest was taken once. So Hard's rule holds on Regular too, and there is one rule to learn. Act 1, the Rest and everybody in the cases stay as they were. It is said on Act 2's first page, before anything can be chosen.
+
+Reckoned on those forty runs, not played: each with the step laid on it, and a fight that would take more than he has ending the run half of the times, as it does in the rows (11 of the 23 such fights on Regular, 20 of 38 on Hard). Between a third and three quarters of the times moves each line by 4 to 9.
+
+| One step alone | Won of 100 |
+| --- | --- |
+| As it was | 59 |
+| **Nothing after a case from Act 2 on** | **38** |
+| The same, with Hard's Rest of 45 | 42 |
+| 3 after a case; 2; 1 | 48; 46; 42 |
+| A Rest of 20; of 10 | 54; 50 |
+| 10 health fewer from Act 2 on; 20 | 44; 38 |
+| Ordinary cases of Acts 2 and 3 a quarter dearer; half | 49; 38 |
+
+Runs drawn anew out of the same rows say 63 where they say 71 for today, so the count may come out nearer to 50 than to 38. No second step before the count is in and the owner has said what Regular should be. If too few are won, the Rest is what grows (45, as on Hard).
+
+**Hard, Act 3 one step up on 2026-12-25** (`hard-round-2.md`, "Counted, and the step after it"). With that round in, the strongest test player won 21 of 40 and the one with a person's habits 16. So in Act 3 an ordinary person hits for 1.92 times the printed number where it was 1.6, and a step of his case asks 1.75 times where it was 1.5. On the same boards an ordinary case there took a strong deck 5 health before and takes 12. The Undertaker, The Bailiff Calls and Benny's Envelope ask a symbol or two more a step, for strong decks went through them for 5 or less two times in three. The act's other hard cases keep their numbers: raised the same way they took 0.7 turns more from a strong deck and no health. Act 2's rows stay as well. Tried on real decks, a tenth on the hits there took nothing from strong decks and 2 a fight from first runs, and a quarter on the health of its ordinary people nothing and 8. That page has what hits, health and symbols do alone, and what to turn after the next count.
 
 **The order of the steps.** A press on a step puts it first for all that comes; the rules place the rest to finish the most steps. Left alone they do it as well as anybody at 207 of 214 ends of a turn with two or more steps open (five runs of the strongest player, every step tried first at every end). At the other 7 a step pressed was better, three times by 7 to 9 health: Read one more page in The Reading Room, Learn the chalk marks in The Jungle under the Viaduct, and the train stopped at The Mayor's Special. That is about a quarter health a fight, which our counts do not have in them yet.
 

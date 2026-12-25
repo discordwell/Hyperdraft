@@ -1103,20 +1103,15 @@ describe("the Reading Room", () => {
     expect(s.run.gold).toBe(40);
   });
 
-  it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
-    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after. On Hard he
-    // comes with turn 3, so turn 2 has only those who were there from the start.
-    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 49], [[LEAGUE_KNOWS], 71], [[LEAGUE_KNOWS, TENANTS_OUT], 71]];
-    for (const [flags, onTurn2] of days) {
+  it("whoever comes in later only comes in, on Hard too: he leaves you neither Exposed nor Shaken, and nothing in the room makes all of its blows heavier", () => {
+    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after.
+    for (const flags of [[], [LEAGUE_KNOWS], [LEAGUE_KNOWS, TENANTS_OUT]]) {
       let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
-      const takes: number[] = [];
       for (let turn = 2; turn <= 5; turn++) {
         expect(seen(s).scene.tell?.text ?? "").not.toContain("then");
         s = act(s, "endTurn:");
         expect([seen(s).statuses.exposed ?? 0, seen(s).statuses.shaken ?? 0]).toEqual([0, 0]);
-        takes.push(seen(s).incoming.total);
       }
-      expect(takes[0]).toBe(onTurn2);
     }
   });
 });

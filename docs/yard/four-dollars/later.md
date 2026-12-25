@@ -47,3 +47,5 @@ player stumbles over it. One line each, the most-met first.
   hand: let it go to the pile from where it lay.
 - With The Big Picture on three men an opening hand's draws put fifteen small 3s over them: one fist, and two of the three flash with
   nobody at them.
+- On a phone a man with health in three figures and a pencilled number behind it has the end of his bar under the next man's plate
+  (Strand and his guest, the Bailiff and his Mover).

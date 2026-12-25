@@ -2,7 +2,7 @@
 
 Written on 2026-12-25, before any of it was built. Three packages, each for one builder, with nothing left to decide. `room-turns.md` gave nine rooms a question for a turn that is already won. This page is about what lies between the rooms, about two men who come through a wall of Block, and about three rooms whose numbers Hard never raised. `level.md` says where the level is set.
 
-Everything here is Hard's alone. Regular keeps every number and every rule it has. Act 1 changes in one thing, a Rest there gives more.
+Everything here is Hard's alone. Regular keeps every number and every rule it has. Act 1 changes in one thing, a Rest there gives more. (Later on 2026-12-25 Regular took over the first rule, nothing after a case from Act 2 on: `level.md`, Between the fights.)
 
 **Why.** On Hard the strongest test player wins 9 runs of 20, and one with a person's habits 12 of 20. In those forty runs 295 of the 558 meetings of Acts 2 and 3 cost 5 health or less, and 243 cost nothing or gave some back. For every case won heals 3, and over a run that is about 28 health, most of it for cases that took none. On 42 of 100 days off nobody was hurt, so going home was never the question. A case done for nothing is worth the day it leaves you. It should not mend you as well.
 
@@ -296,27 +296,91 @@ Of 100 runs 38 then end in Act 2 and 28 in Act 3, where it is 26 and 26 today. H
 
 Nearly all of it is package 1. The other two are worth having for what they ask.
 
-## After the count
+## Counted, and the step after it
 
-The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and not 28 from 34. So one step at most after each count, and none for a number inside the range.
+2026-12-25. The players played forty runs of each kind with the round in it (f7918c032). The strongest won 21 of 40, the one with a person's habits 16, a clever newcomer's first run 4, a beginner 2. Of the forty first runs 3 ended in Act 1, 23 in Act 2 and 10 in Act 3. A first run is where it should be. The two who know the game win about twice as often as they should.
+
+**What those runs say.** The two play a fight the same way, so they are read together: 40 runs from before the round, 80 with it.
+
+| Act | Cases | Health a fight took, before | with it | At 5 or less, with it |
+| --- | --- | --- | --- | --- |
+| 2 | ordinary | 6.9 | 8.3 | 59 of 100 |
+| 2 | hard | 12.4 | 13.4 | 47 |
+| 2 | boss | 11.9 | 10.9 | 49 |
+| 3 | ordinary | 7.6 | 8.1 | 66 |
+| 3 | hard | 13.4 | 12.0 | 54 |
+| 3 | boss | 15.8 | 10.6 | 53 |
+
+- Four rooms rose beyond doubt, and each has a question from the round in it: Five Chairs from -2 to 16, the Night Exchange from 5 to 18, Soldier Dace from 9 to 21, Section Four from 3 to 11. The Bailiff Calls stayed at 9. The Toll went from 1 to 5, give or take 4.
+- Act 3's other ordinary cases went from 9.8 to 6.8, give or take 1.6. Between the two builds no rule and no number in them changed. For the strongest they fell from 12.7 to 5.9, for the one with a person's habits they rose from 6.7 to 7.8, and the two play a fight the same way, so it is luck. Fewer runs also reach Act 3 now, 57 of 80 where it was 34 of 40, and those that do have the better decks.
+- Between the fights 28 health comes back in each act, where it was 31 in Act 2 and 33 in Act 3. What a closed case gave was 10 to 12 an act. Rests give most of that back: 7 an Act 2 where they gave 3, and 17 an Act 3 where they gave 9. Each is an improvement not made, so it is a fair price and stays.
+
+**What was tried.** The careful player on boards out of those 80 runs, and a first run's player on the boards of the first runs. Each board is played before and after. The figure is the health a fight takes more, give or take one standard error, with the number of boards.
+
+| Raised | Strong decks | First runs |
+| --- | --- | --- |
+| The hits alone: a tenth in Act 2, two tenths in Act 3 | 0.7 ± 0.7 (93) | 1.8 ± 0.6 (108, all in Act 2), and 12 fell where 10 did |
+| The health alone: a quarter in both acts | 1.1 ± 1.2 (43) | 4.8 ± 2.1 (61, all in Act 2) |
+| The symbols alone: one more a step where little was asked | 3.0 ± 1.2 (51) | 1.8 ± 2.0 (28, all in Act 2) |
+| Hits and symbols at once, Act 3's ordinary cases | 7.1 ± 2.7 (24) | 3.6 ± 4.1 (36) |
+| The same with two symbols more a step | 3.5 ± 4.2 (19) | not counted |
+| Hits and symbols at once, The Undertaker and The Bailiff Calls | 4.1 ± 1.8 (14) | 12 ± 10 (7) |
+| The same in Act 3's other hard cases | 0.1 ± 1.2 (35), in 0.7 turns more | 2.7 ± 4.6 (26) |
+
+So a tenth on the hits of both acts, which this page had named as the next step, was the wrong one. It takes next to nothing from a strong deck and something from a first run, and 23 of 40 first runs end in Act 2 already. Of thirteen free ordinary cases of Act 3 seven never showed a strong deck a blow: everybody was down by turn 2 or 3, or the case was closed. A blow nobody is left to land costs no more when it is heavier. A symbol more keeps the case open for it, so the two go up together.
+
+In most hard cases the same buys more turns and no health, so they keep their numbers. The Undertaker and the Bailiff are raised, for of the act's hard cases strong decks had gone through these two for 5 or less most often, 18 of 25 meetings and 15 of 22.
+
+**What was turned.** Act 3's ordinary cases, three hard ones and two of the last fights. Act 2 keeps its rows, for the first runs' sake.
+
+| | Before | Now |
+| --- | --- | --- |
+| Act 3's ordinary people, a hit | 1.6 times the printed one | 1.92 |
+| Their cases, a step | 1.5 times | 1.75 |
+| The Undertaker and The Bailiff Calls, a step | 1.1 and 1.25 | 1.5 |
+| Lott, a hit; Crale, what he hits for as he gets ready | 1.2; 12 | 1.4; 18 |
+| Benny's Envelope, a step | 1.2 | 1.5 |
+| The Mayor on his train, a hit | 1.5 | 1.65 |
+| Ashworth in court and on the Incline, a hit | 1.6 | 1.75 |
+| Their cases, a step | 1.15 and 1.3 | 1.35 and 1.5 |
+
+- The rooms that end good runs got nothing on top. Down Number Nine, Soldier Dace and Election Night keep their numbers, and in the Ashworth House only a guest who comes in late hits for 3 more. The Reading Room's people are on Act 3's row, so its last step asks a symbol less.
+- The usher and the man in gray are held where they were. They stand in those rooms and at the Croupier's.
+- Benny stands to the end of his case, so a symbol more is a turn more of him. Twenty of thirty meetings had cost 5 or less.
+
+**What it takes.** The careful player, the same boards before and after.
+
+| | Boards | Before | After | At 5 or less | Lost |
+| --- | --- | --- | --- | --- | --- |
+| Act 3's ordinary cases but the Reading Room | 24 | 4.8 | 11.9 | 79 and 58 of 100 | 0, 0 |
+| The Reading Room | 26 | 3.6 | 4.2 | 85 and 81 | 2, 2 |
+| The Undertaker and The Bailiff Calls | 14 | 3.3 | 7.4 | 86 and 64 | 0, 0 |
+| The Incline (4), Pruitt's court and the House (1 each) | 6 | 8.2 | 17.5 | 50 and 33 | 1, 1 |
+| Benny's Envelope | 12 | 11.2 | 16.8 | 58 and 33 | 1, 0 |
+| A first run's player, all of Act 3 | 73 | 21.9 | 25.9 | 38 and 32 | 9, 10 |
+
+One board of Dead Letter Office, from 0 to 57, is a third of the first row's rise, so reckon with 5 a fight there and not 7. The last row was counted with all of the act's hard cases raised, so it says a little too much.
+
+**What to expect.** The reckoning from kept runs was set anew to the 80 runs. It says 41 and 45 of 100, by its two ways, for the runs from before the round, where 46 were counted, so trust it to about 5. Today it has the strongest at 53 of 100 and the one with a person's habits at 40, as counted. If whole runs pay what the boards say, this step brings them to 44 to 47 and to 35. If they pay half, to 49 or 50 and to 37 to 39.
+
+That is not 20 to 30, and no size of these numbers gets there. For the strongest to win 30 of 100, every fight of Act 3 would have to take 12 to 20 health more. This step adds about 4. What did reach a strong deck was a question in the room: the four rooms above rose by 8 to 17.
+
+## After the next count
+
+The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and not 28 from 34. So one step at most after each count, and none for a number inside the range. The next count most likely lands in one of the first two rows.
 
 | The strongest wins, of 40 | What to turn |
 | --- | --- |
-| 18 or more | Nothing yet. The rule of package 1 has not done what was reckoned: read in the runs what gave the health back. |
-| 14 to 17 | The hits of the ordinary people of both acts, one tenth: `LEVEL` in `level.ts`, `hit` from 1.5 to 1.65 in Act 2 and from 1.6 to 1.75 in Act 3. |
+| 18 or more | None of these numbers: they are at the end of what they do to a strong deck. What is left is a question each for the rooms that are free for most, one room at a time, the most met first. Before this step those were The Last Rally (28 of 35 meetings at 5 or less), Lot Thirty-One (15 of 25), The Funhouse (12 of 16), The Toll on Hill Road (12 of 15) and The Last Car Up the Hill (10 of 11). That is a new round, and the lead opens it. |
+| 14 to 17 | A third man your Block only half stops: Gus in Pour Night, or the leader of the Athenaeum Choir. Either took about 8 more from strong decks and 2 or 3 from middling ones. He may never be offered in an act beside the first, and the deal has no rule for that yet. That rule comes with him. |
 | 8 to 13 | Nothing. The round is done. |
-| 5 to 7 | A Rest at 60%: `HARD.restHeal` to 6000. About 2 wins of 100. |
-| 4 or fewer | 1 health after a case in Act 3, and if it is still too few in Act 2 as well: `healAfterCase.hard`. Each health after a case, in both acts, is 5 or 6 wins of 100. That is the steepest number there is, so never 2 at once. |
+| 7 or fewer | This step back: 4 to 12 wins of 100. In `level.ts` that is Act 3's ordinary row at 1.6 and 1.5, and the men and cases of the table above. |
 
-**What a tenth on the hits does.** Counted with the quick player on ten rooms: 2.2 health more a case in Act 2 (58 fights) and 3.2 in Act 3 (60 fights). Of the 118 boards 68 paid nothing more, and four paid half of it. Three more fell. These people stand in the hard cases and beside the bosses too, which was not counted. In the four rooms both played, the careful player paid about half of what the quick one did. Reckoned like that, one tenth takes 34 wins to 29 for a careful player and to 26 at the quick one's price. Both lie in the aim, so a step taken on an unlucky count does no harm. Two tenths at the most. It makes nobody think, so it is a dial and not a part of the round.
+**First runs.** Of 100 on Hard 2 to 8 should win, so 1 to 3 of 40. In Act 3 this step takes about 4 a fight more from a first run's deck, so expect 2 or 3 of 40 where it was 4. None of 40 is no proof. If two counts together have none, take The Undertaker and Benny's Envelope back first, whatever the strongest wins: both cost a first run as much as a strong deck or more.
 
 **The one with a person's habits.** The table goes by the strongest. Where the other wins as often as he does, no number here mends it: read in the runs what he does that the strongest does not.
 
-**After that, in this order.**
-
-1. The last fights, which have their share last: the hits of Hale at the sluice gate, of the Mayor on his train and of Ashworth, by a tenth. 6 health more on every boss of one act is 2 or 3 wins of 100.
-2. A third man your Block only half stops, Gus in Pour Night or the leader of the Athenaeum Choir. Either took about 8 more from strong decks and 2 or 3 from middling ones. He may never be offered in an act beside the first, and the deal has no rule for that yet. That rule comes with him.
-3. Health, last, and only for whoever is down before his question has been heard.
+**What is no number to turn.** The Rest stays at 45%, and so does the sleep between the acts. 1 health after a case is 5 or 6 wins of 100, the steepest number there is, and it goes to whoever took no harm. Health for people comes last, and only for whoever is down before his question has been heard.
 
 ## Left out, and why
 

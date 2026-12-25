@@ -12,7 +12,7 @@ import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wi
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
 import { LOOKS, SIGN_LOOKS } from "./looks.ts";
-import { DEAD_FROM, HARD_BETWEEN, HEALS_ON_HARD, MISS_FROM, REST, REST_ON_HARD, eco, pays, tune } from "./numbers.ts";
+import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, NO_HEAL_FROM, REST, REST_ON_HARD, eco, pays, tune } from "./numbers.ts";
 
 const { content } = noir;
 const { hunch } = tune, floor = tune.floor!;
@@ -39,7 +39,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health (${REST_ON_HARD} on Hard), study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it, and on Hard ${HEALS_ON_HARD}.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };

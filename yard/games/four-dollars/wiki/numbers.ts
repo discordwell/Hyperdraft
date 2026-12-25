@@ -1,9 +1,8 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange, restOn } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange, healsNoneFrom, relicId, restOn } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
-import { fightHealSaid } from "../../../packages/wiki/src/heals.ts";
 
 export { noir };
 
@@ -33,8 +32,12 @@ export const REST_HP = Math.floor((eco.maxHp * eco.restHeal) / 10000);
 const onHard = restOn(eco, "hard");
 export const REST_ON_HARD = pct(onHard);
 export const REST_HP_ON_HARD = Math.floor((eco.maxHp * onHard) / 10000);
-/** What a closed case heals on Hard, act by act: "3 in Act 1 and nothing from Act 2 on". */
-export const HEALS_ON_HARD = fightHealSaid(noir, "hard", "nothing");
+/** The act from which on a closed case heals nothing, on both settings (2026-12-25). Before it, it heals the economy's `healAfterCase`. */
+export const NO_HEAL_FROM = has(healsNoneFrom(noir.content, "regular") === healsNoneFrom(noir.content, "hard") ? healsNoneFrom(noir.content, "hard") : null, "act from which on a closed case heals nothing");
+/** What Head Start leaves of a Rest, on Regular and on Hard. */
+const headStart = has(noir.content.relics[relicId("float")]?.passives.statics.flatMap((s) => (s.mod === "economy" && s.field === "restHeal" && s.delta !== undefined ? [s.delta] : []))[0], "smaller Rest of Head Start's");
+export const REST_HEAD_START = pct(eco.restHeal + headStart);
+export const REST_HEAD_START_ON_HARD = pct(onHard + headStart);
 export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
 export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */

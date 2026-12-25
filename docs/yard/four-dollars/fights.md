@@ -1092,7 +1092,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
-- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 22 with nothing in writing. Each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
+- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 25 with nothing in writing. Each Mover's first turn is *Carries One Out*: 21, and your newest Habit is his until he's down, *answer: boot*.
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money

@@ -9,7 +9,7 @@ import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, fightHeal
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { ON_HIM, REST_HP, eco } from "../../wiki/numbers.ts";
+import { ON_HIM, eco } from "../../wiki/numbers.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
 import type { Proofs } from "../helpers/proof.ts";
@@ -851,14 +851,14 @@ export const AGAINST: Proofs = {
   },
   "headstart-heal": {
     says: "no",
-    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals what one does on Regular, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
+    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals less, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
     plays: [],
     pack: () => {
       const closed = (...ids: readonly string[]): number => ends(inside("wine_cellar", solving("jab", "jab", "jab"), { day: 5, hp: 40, relics: relics(...ids) }), ...SOLVE).run.hp;
       expect([closed(), closed("float")]).toEqual([40 + eco.healAfterCase[level.now], 40]);
       for (const id of ["shoeshine_kit", "dime_novel"]) expect([closed(id) > closed(), closed("float", id)], id).toEqual([true, 40]);
-      const rests = take(board({ hp: 40, relics: relics("float"), board: [open(TAR, 9)] }), (a) => a.t === "offDuty" && a.what === "rest");
-      expect(rests.run.hp).toBe(40 + REST_HP);
+      const rested = (...ids: readonly string[]): number => take(board({ hp: 10, relics: relics(...ids), board: [open(TAR, 9)] }), (a) => a.t === "offDuty" && a.what === "rest").run.hp;
+      expect([rested("float") > 10, rested("float") < rested()]).toEqual([true, true]);
       const over = loftClosed(30, "float");
       expect([over.screen.screen, over.run.hp]).toEqual(["reward", 30]);
       const next = pastRewards(over);
