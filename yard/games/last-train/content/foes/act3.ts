@@ -16,8 +16,7 @@
 // On Hard some of them hit about a third harder than they did, or bring somebody (fights/act3.ts `onHard`). A good train came
 // out of the act's rooms with nearly all it went in with, and what a run still has at the Devil's door decides that fight.
 // Harder hits where they cost a good train as much as a poor one; the Coyotes and the Trestle Gang have none, for at the
-// first only the poor train paid, and the second was dear to both (160 fights of the strongest player and 23 kept runs of
-// the one by habit, 2026-12-25). Regular has what it had (`regular`).
+// first only the poor train paid, and the second was dear to both (2026-12-25). Regular has what it had (`regular`).
 
 import type { FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
