@@ -8,6 +8,7 @@ import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts"
 import type { ActionKey, DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { waysBy } from "../../../../packages/shell/src/ui/map-ways.ts";
 import type { ChartProps, Spots } from "../road/chart.tsx";
 import { lightSaid } from "../../mechanics/tells.ts";
 import { Ahead, Arrives, SWEEP_MS, Sailed, beaconOf, course, onFrom, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
@@ -115,7 +116,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const pip = there === null ? at : spots[there]!;
   const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
   const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
-  const way = picked === null || !ahead.has(picked) ? null : onFrom(map, [picked]);
+  // The ways there and all that can still be reached from it, as a desk's chart lights them (BRIEF 5.178, the owner, 2026-12-25).
+  const way = picked === null || !ahead.has(picked) ? null : waysBy(map, picked), off = (id: string): boolean => way !== null && !way.there.has(id) && !way.on.has(id);
   const step = (box.size.w - fromOf(box) - TILL) / Math.max(1, map.rows - 1);
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
@@ -134,12 +136,12 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         {!relief && road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 10 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={box.size.w} height={box.size.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter((s) => s.row === 0 && (map.at === null || taken.includes(s.id))).map((s) => (
-            <Way key={s.id} d={course(start, spots[s.id]!, 10, 22)} gone={taken.includes(s.id)} on={picked === s.id} dim={way !== null && picked !== s.id} />
+            <Way key={s.id} d={course(start, spots[s.id]!, 10, 22)} gone={taken.includes(s.id)} on={way?.there.has(s.id) === true} dim={off(s.id)} />
           ))}
           {map.paths.map(([a, b]) => {
             const i = taken.indexOf(a), gone = i >= 0 && taken[i + 1] === b;
             const live = (a === map.at && map.next.includes(b)) || ahead.has(a);
-            const on = way !== null && ((way.has(a) && way.has(b)) || (b === picked && a === map.at));
+            const on = way !== null && way.road(a, b) !== null;
             return <Way key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 15 : 22, 22)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
           })}
           <Sailed width={2.4} />
@@ -147,7 +149,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         {!relief && <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />}
         {map.stops.map((s) => (
           <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} title={wordsOf(s, map, road, act).title} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked} relief={relief}
-            dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
+            dim={s.been !== "taken" && (!ahead.has(s.id) || off(s.id))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <Arrives at={pip} size={84} />
         <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
@@ -172,7 +174,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
 
 function Way(props: { readonly d: string; readonly path?: string; readonly gone: boolean; readonly on: boolean; readonly dim: boolean }) {
   if (props.gone) return <g><path d={props.d} stroke={warm(0.22)} strokeWidth={6} /><path data-path={props.path} d={props.d} stroke="var(--warm)" strokeWidth={1.8} /></g>;
-  return <path data-path={props.path} d={props.d} stroke={props.on ? "var(--warm)" : "var(--pale)"} strokeOpacity={props.on ? 1 : props.dim ? 0.2 : 0.62} strokeWidth={props.on ? 2.8 : 2} strokeDasharray="0.5 5.5" />;
+  return <path data-path={props.path} data-lit={props.on ? "" : undefined} d={props.d} stroke={props.on ? "var(--warm)" : "var(--pale)"} strokeOpacity={props.on ? 1 : props.dim ? 0.2 : 0.62} strokeWidth={props.on ? 2.8 : 2} strokeDasharray="0.5 5.5" />;
 }
 
 /** How large a stop's mark is. */

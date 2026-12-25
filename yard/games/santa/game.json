@@ -7,7 +7,7 @@
     "ground": "#10286a"
   },
   "cover": "yard/games/santa/cover.webp",
-  "hook": "You are Santa Claude, and you must deliver account resets to all the good developers.",
+  "hook": "It's new model day, and you need to deliver account resets to all the good developers!",
   "pack": {
     "module": "yard/games/santa/content/index.ts",
     "export": "game"

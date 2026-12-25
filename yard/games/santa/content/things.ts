@@ -1,14 +1,17 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
-import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
 import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
+import { inParts } from "./words.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
+/** Cards of this turn, without the parts put into one (`inParts`). */
+export const paidThisTurn = (es: EncSim): number => now(es).deeds.kinds.filter((k) => { const def = es.game.content.cards[k as never] as CardDef | undefined; return def === undefined || !("base" in def) || !inParts(def.base); }).length;
 /** Once a turn, once a reset or once a fight: whether it still can, and that it has. */
 const can = (es: EncSim, what: string): boolean => has(es.run, what.split(":")[1]!) && !now(es).done.includes(what);
 const did = (es: EncSim, what: string): void => set(es, { done: [...now(es).done, what] });
-export const forget = (es: EncSim, what: "turn" | "reset"): void => set(es, { done: now(es).done.filter((d) => !d.startsWith(`${what}:`)) });
+export const forget = (es: EncSim, what: "turn" | "reset" | "clock"): void => set(es, { done: now(es).done.filter((d) => !d.startsWith(`${what}:`)) });
 
 const JORGE = relicId("jorge");
 /** Fights the suitcase is still good for, this one counted. */
@@ -29,6 +32,7 @@ export const sinceReset = (es: EncSim, turn: number): number => (has(es.run, "ti
 export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
   if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
+  if (has(es.run, "mug")) set(es, { more: now(es).more + 2 });
   if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     es.enc.noRelic = true;
@@ -40,6 +44,9 @@ export function opens(es: EncSim): void {
   }
 }
 
+/** The duck is there for the first turns of a fight. */
+export const watches = (es: EncSim): boolean => has(es.run, "duck") && es.enc.turn <= 3;
+
 /** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
 const PACKED = 8;
 /** Which of the two cards Haiku carries each turn is still to come. (Not one that draws a card as well: a draw is a chance to the test players, and they stood still sooner than take it.) */
@@ -47,7 +54,7 @@ const HAIKU = ["turn:haiku:1", "turn:haiku:2"];
 const carried = (es: EncSim): string | undefined => HAIKU.find((what) => can(es, what));
 /** What pays for a card of the hand here: the suitcase, on its first turns, or Haiku, for the first two 1s of a turn. `asks`: whether the card still costs something. */
 export type Carrier = "suitcase" | "haiku";
-const packed = (es: EncSim): number => (es.enc.turn === 1 && suitcase(es) > 1 ? Math.max(0, PACKED - now(es).deeds.kinds.length) : 0);
+const packed = (es: EncSim): number => (es.enc.turn === 1 && suitcase(es) > 1 ? Math.max(0, PACKED - paidThisTurn(es)) : 0);
 export const carriedBy = (es: EncSim, face: CardFace, asks = true): Carrier | null => (packed(es) > 0 ? "suitcase" : asks && face.cost === 1 && carried(es) !== undefined ? "haiku" : null);
 /** How many each of them still pays for. */
 export const carriers = (es: EncSim): readonly { readonly by: Carrier; readonly n: number; readonly of: number }[] => [
@@ -59,12 +66,16 @@ export const keptLess = (es: EncSim, card: CardUid, cost: number): number => (no
 /** How much less of the limit a card uses than `cost`. */
 export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : keptLess(es, card, cost));
 
-/** A card is paid for, `cost` of it: what it does then. */
+const ONCE: readonly string[] = ["shift", "present", "refund"];
+/** A card is paid for, `cost` of it, or in parts, all of them together: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
-  const by = !free && cost === 0 && printed(es, card) === 1 ? carried(es) : undefined;
+  // This card is counted among those of the turn by now.
+  const inTheCase = es.enc.turn === 1 && suitcase(es) > 1 && paidThisTurn(es) <= PACKED;
+  const by = !free && !inTheCase && now(es).stayed !== card && cost === 0 && printed(es, card) === 1 ? carried(es) : undefined;
   if (by !== undefined) did(es, by);
-  if (cost < 3 || effect.length === 0 || !can(es, "reset:opus")) return effect;
-  did(es, "reset:opus");
+  // What can only happen once is passed over: another turn, a present opened or put back.
+  if (cost < 3 || effect.length === 0 || effect.some((o) => o.op === "mech" && ONCE.includes(o.ev)) || !can(es, "clock:opus")) return effect;
+  did(es, "clock:opus");
   return [...effect, ...effect];
 }
 /** Sonnet wastes nothing: what a reset finds left, and 3. A fight's first finds nothing, it is the start. */
@@ -90,18 +101,23 @@ export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
   did(es, "reset:pads");
   return { pass: block + Math.floor(through / 2), block: true };
 }
-/** A hit has cost him minutes. */
+/** A hit has cost him health. */
 export function hurt(es: EncSim, lost: number): void {
   if (lost <= 0 || !can(es, "fight:davit")) return;
   did(es, "fight:davit");
-  set(es, { more: 3 });
+  set(es, { more: now(es).more + 3 });
 }
-/** The limit has just come to nothing. */
+/** Every attack of his does so much more from now on, till the fight is over. */
+export const grows = (es: EncSim, n: number): void => { if (n > 0) set(es, { deeds: { ...now(es).deeds, grown: now(es).deeds.grown + n } }); };
+/** The last token has just gone. */
 export function emptied(es: EncSim): void {
+  if (has(es.run, "punchcard")) grows(es, 1);
   if (!can(es, "fight:bao")) return;
   did(es, "fight:bao");
   changeEnergy(es, 3);
 }
+/** The cord's, where the clock gives `n` and that is not all. */
+export const lengthened = (es: EncSim, n: number): number => (has(es.run, "cord") && n < LIMIT ? n + 3 : n);
 export const keepsHand = (es: EncSim): boolean => has(es.run, "haruka");
 
 export function keepsUp(es: EncSim): boolean {
@@ -114,16 +130,18 @@ export function keepsUp(es: EncSim): boolean {
   return true;
 }
 
-export function harder(es: EncSim, by: EffectSource): number {
-  if (by.src !== "card" || !by.attack || !has(es.run, "oksana")) return 0;
-  return printed(es, by.card) <= 1 ? 2 : 0;
-}
-/** What a card of his says it uses, whatever it uses now. */
-function printed(es: EncSim, uid: CardUid): number {
+/** The red pen's, for a card of his that is being played: whoever it sends, and what lands as the turn ends, hit for what they say. */
+export const harder = (es: EncSim, by: EffectSource): number => (by.src === "card" && by.attack && es.enc.piles.resolving !== null ? underlined(es, by.card) : 0);
+/** What each hit of this attack does more: the red pen's, and what has grown in this fight. */
+export const underlined = (es: EncSim, uid: CardUid): number => now(es).deeds.grown + (has(es.run, "oksana") && printed(es, uid) <= 1 ? 2 : 0);
+/** What a card of his says it costs, whatever it costs now. */
+export function printed(es: EncSim, uid: CardUid): number {
   const it = es.run.deck[uid], def = it === undefined ? undefined : es.game.content.cards[it.card];
   return def === undefined || def.type === "junk" ? 9 : (it!.tier > 0 ? def.upgraded : def.base).cost;
 }
 
+/** Whether the fight pays cookies at all: nobody pays who is not in. */
+export const paysCookies = (es: EncSim): number => (has(es.run, "freya") ? 0 : 1);
 /** The stamp's own fights are counted as each is won, before its cards are laid out, so the last of them pays them all too. */
 export const allCards = (run: RunState): boolean => has(run, "mateo");
 export const economy = (_: Game, run: RunState, field: string): number => (field === "wholeOffer" && nightOf(run)?.all === true ? 1 : 0);

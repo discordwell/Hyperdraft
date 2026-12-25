@@ -1,0 +1,119 @@
+[
+ {
+  "prompt": "He stands in an empty wooden room with a tin bucket held up in both hands and looks at the ceiling. The ceiling is whole and dry. On the floor, one step beside him, lies a large puddle.\n\nHe is the man of the second reference picture: the same face, glasses, dark curls, beard, red coat with white fur, black boots.\n\nSize: he is as high as the picture allows, a little left of the middle; the puddle is wide and lies in the right foreground.\n\nNot to be taken for: somebody feeding an animal, somebody washing the floor.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/repro.png",
+  "key": false,
+  "refs": [
+   "../cards/holiday.webp",
+   "../cards/pushback.webp"
+  ]
+ },
+ {
+  "prompt": "A stone wall has a long black crack from the upper left corner down to the lower right one. In the middle of it hangs a wooden picture frame, neat and level, with an empty grey board in it. The crack goes in behind the frame on one side and comes out again on the other.\n\nNobody is in it.\n\nSeen straight on, near. Size: the frame is half as high as the picture and hangs in the middle; the crack goes from edge to edge.\n\nNot to be taken for: a window, a flash of lightning, a map.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/known.png",
+  "key": false,
+  "refs": [
+   "../cards/warning.webp",
+   "../cards/hotfix.webp"
+  ]
+ },
+ {
+  "prompt": "He flings a whole fistful of small things at three closed wooden doors that stand side by side: nails, nuts, keys, pine cones, a spoon. They fly spread out in one broad fan, and at each of the doors two or three of them strike.\n\nOf him only the arm is seen: a red sleeve with a cuff of white fur, as in the second reference picture.\n\nSeen from behind his shoulder. Size: the open hand is large in the lower left, the fan fills the middle, the three doors the right half.\n\nNot to be taken for: a man sowing a field, snow.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/fuzz.png",
+  "key": false,
+  "refs": [
+   "../cards/notest.webp",
+   "../cards/fix.webp"
+  ]
+ },
+ {
+  "prompt": "A wall of thick grey planks has one opening in it, sawn exactly along the outline of a broad man with a pointed cap and a sack on his shoulder. He stands right behind it with his sack, about to step through, and fits it to a finger's breadth all round.\n\nHe is the man of the second reference picture: the same face, glasses, dark curls, beard, red coat with white fur, black boots.\n\nSeen straight on. Size: the opening is nearly as high as the picture and stands in the middle; the sawn-out piece lies on the floor in front of it.\n\nNot to be taken for: a shadow on a wall, a mirror, a cookie cutter.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/overfit.png",
+  "key": false,
+  "refs": [
+   "../cards/holiday.webp",
+   "../cards/pushback.webp"
+  ]
+ },
+ {
+  "prompt": "An old wooden sledge stands in the snow. One of its two runners is gone, and in its place a long snow shovel is tied underneath with a great deal of rope. It stands level.\n\nNobody is in it.\n\nSeen from the side and a little from the front. Size: the sledge goes from side to side; the shovel is on the near side and is what one sees first.\n\nNot to be taken for: a stretcher, a bench, a boat.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/makedo.png",
+  "key": false,
+  "refs": [
+   "../cards/warning.webp",
+   "../cards/hotfix.webp"
+  ]
+ },
+ {
+  "prompt": "One heavy black boot stamps a brown sack that is far too large down into a brick chimney on a snowy roof. The sack bulges over the rim, and the bricks burst out on both sides.\n\nOf him only the leg is seen: red trousers with a cuff of white fur and the black boot, as in the second reference picture.\n\nSeen from the side, near. Size: the chimney and the sack fill the middle, the leg comes straight down from the upper edge.\n\nNot to be taken for: somebody treading grapes, an explosion.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/forcepush.png",
+  "key": false,
+  "refs": [
+   "../cards/seen.webp",
+   "../cards/sync.webp"
+  ]
+ },
+ {
+  "prompt": "The lowest of three stone steps in front of a green house door is broken. Out of the hole in it a fir tree has grown as high as the door. The snow is trodden into a path that goes neatly round it.\n\nNobody is in it.\n\nSeen straight on from the path. Size: the tree is as high as the picture allows, a little right of the middle; the path makes one clear bend round it.\n\nNot to be taken for: a Christmas tree somebody has put up, a wreath.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/wontfix.png",
+  "key": false,
+  "refs": [
+   "../cards/warning.webp",
+   "../cards/hotfix.webp"
+  ]
+ },
+ {
+  "prompt": "Seven wooden crates stand on top of each other, leaning. The lowest is crushed flat on one side, and one crack goes from it up through all the others. His hand has its forefinger on the crack, low down, just above the crushed one.\n\nOf him only the arm is seen: a red sleeve with a cuff of white fur, as in the second reference picture.\n\nSeen from a little below. Size: the stack goes from the lower edge to the upper one; the hand comes in from the left and is large.\n\nNot to be taken for: a tower of presents, stairs.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/trace.png",
+  "key": false,
+  "refs": [
+   "../cards/notest.webp",
+   "../cards/fix.webp"
+  ]
+ },
+ {
+  "prompt": "He holds the long iron drawer of a stove upside down with both hands. Everything that was in it falls out in one dark heap: ash, bent nails, a horseshoe, a fork, bits of bone.\n\nOf him only the arm is seen: a red sleeve with a cuff of white fur, as in the second reference picture. There are two of them.\n\nSeen from the front, near. Size: the drawer is as wide as two thirds of the picture, high up; the falling heap fills the middle and piles up at the lower edge.\n\nNot to be taken for: somebody cooking, a gutter.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/coredump.png",
+  "key": false,
+  "refs": [
+   "../cards/notest.webp",
+   "../cards/fix.webp"
+  ]
+ },
+ {
+  "prompt": "Five logs of the same size stand upright on the snow in one row, each with the mark of an axe in its top. The first has a mere scratch, each further one a deeper cut, and the fifth is split clean in two, its halves falling apart. The axe stands in the ground behind the fifth.\n\nNobody is in it.\n\nSeen straight on, near. Size: the row goes from the left edge to the right one; the fifth is at the right and the most open.\n\nNot to be taken for: a fence, a row of candles.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/learn.png",
+  "key": false,
+  "refs": [
+   "../cards/warning.webp",
+   "../cards/hotfix.webp"
+  ]
+ },
+ {
+  "prompt": "He kneels and draws a pencil line on a green door post, right over the head of a small copy of himself that stands against the post as straight as it can. Below the new line there are four older ones on the post, each a little higher than the last.\n\nHe is the man of the second reference picture: the same face, glasses, dark curls, beard, red coat with white fur, black boots. The small one is the same man in the same clothes, as high as his hip.\n\nSeen from the side. Size: the two and the post fill the picture; the lines on the post are thick enough to count.\n\nNot to be taken for: somebody measuring wood, a father hitting a child.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/onboard.png",
+  "key": false,
+  "refs": [
+   "../cards/review.webp",
+   "../cards/holiday.webp"
+  ]
+ },
+ {
+  "prompt": "Six snowmen stand in one row on a snowy ridge. The first has tipped over against the second, the second against the third, and so on: the first three lie broken into balls, the fourth is falling, the last two still stand.\n\nNobody is in it.\n\nSeen from the side. Size: the row goes from the left edge to the right one; the falling one is in the middle.\n\nNot to be taken for: people dancing, a snowball fight.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/cascade.png",
+  "key": false,
+  "refs": [
+   "../cards/wall.webp",
+   "../cards/merge.webp"
+  ]
+ },
+ {
+  "prompt": "He stands in the middle of a small snowy town at night, as tall as its church tower, with his sack on his shoulder. His boots are carefully set between the low houses, and he looks down to where he treads.\n\nHe is the man of the second reference picture: the same face, glasses, dark curls, beard, red coat with white fur, black boots.\n\nSeen from the height of a roof. Size: he goes from the lower edge to the upper one; the houses reach to his shins.\n\nNot to be taken for: a monument, a balloon.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nColours: deep blue, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/scale.png",
+  "key": false,
+  "refs": [
+   "../cards/holiday.webp",
+   "../cards/pushback.webp"
+  ]
+ }
+]
