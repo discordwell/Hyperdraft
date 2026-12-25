@@ -18,7 +18,6 @@ from src.wiki import mtg as wiki
 from tests.mtg_small_cards import CARDS
 from tests.table.mtg_table import Passer, do, labels, lay, names, table
 
-pytestmark = pytest.mark.priority  # the engine as it is: what triggers waits on the stack
 DECKS = sorted({name for deck in wiki._lists().values() for name in deck})
 
 

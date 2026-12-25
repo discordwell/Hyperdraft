@@ -3,7 +3,7 @@ import type { Reached } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
 import type { WhyBody } from "../ask-site.ts";
 import type { Draw } from "./draw.ts";
-import type { Wiki } from "./made.ts";
+import type { Place, Wiki } from "./made.ts";
 import type { Frame, LitPage } from "./state.ts";
 export type Nav = {
     readonly open: (page: string | null) => void;
@@ -26,6 +26,7 @@ export type WikiRootProps = {
     readonly nav: Nav;
     readonly types: boolean;
     readonly shuts: boolean;
+    readonly backToLit?: true;
     readonly ground?: true;
     readonly lost?: Frame["lost"];
     readonly Plan?: ComponentType | undefined;
@@ -36,4 +37,20 @@ export type WikiRootProps = {
     readonly answers: boolean;
     readonly tutorial?: Frame["tutorial"] | undefined;
 };
+export declare function overShelf(at: {
+    readonly stack: WikiRootProps["stack"];
+    readonly on: Place["on"];
+    readonly lit: boolean;
+    readonly backToLit: boolean;
+    readonly go: (page: string | null) => void;
+    readonly nav: Pick<Nav, "back" | "close">;
+}): Over;
 export declare function WikiRoot(props: WikiRootProps): import("react/jsx-runtime").JSX.Element;
+type Over = {
+    readonly list: (() => void) | null;
+} | {
+    readonly back: () => void;
+} | {
+    readonly out: () => void;
+};
+export {};

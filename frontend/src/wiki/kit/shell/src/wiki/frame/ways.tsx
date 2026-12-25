@@ -2,11 +2,12 @@
 // beside a thing or to what was typed. An answer has an end: as many stand there as there is room for, each whole, and how
 // many more there are leads to the page.
 
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
-import { Plain, Things, To, Txt } from "./bits.tsx";
-import { cap, untold } from "./made.ts";
+import { wayName } from "../../../../wiki/src/entries.ts";
+import { Plain, Things, To, Txt, cls } from "./bits.tsx";
+import { cap, costs, untold } from "./made.ts";
 import { useFrame } from "./state.ts";
 
 const PEEK = "[data-wk-peek]";
@@ -14,7 +15,7 @@ const PEEK = "[data-wk-peek]";
  * Hides of a list what does not fit in the box it stands in, from the last up, each whole; the list's own last line says how
  * many those are. It is done on the page before anything is seen, and before the box finds its place by its size (Peek.tsx).
  */
-function useFits(): RefObject<HTMLUListElement | null> {
+function useFits() {
   const { form } = useFrame();
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -36,33 +37,41 @@ function useFits(): RefObject<HTMLUListElement | null> {
   return list;
 }
 
-const Asks = ({ way }: { readonly way: Way }): ReactNode =>
+/** What it asks: on its page beside its name, over what it gives; `inLine`, where the two stand one behind the other. */
+const Asks = ({ way, inLine }: { readonly way: Way; readonly inLine?: true }): ReactNode =>
   way.asks !== undefined && (
     <i className="wk-asks">
-      <Txt text={cap(way.asks)} />
+      <Txt text={inLine === true ? costs(way.asks) : cap(way.asks)} />
     </i>
   );
 
-/** Every way through an event, what it asks and what it gives. */
-export function WaysOf(props: { readonly of: EventEntry }) {
+/** The ways of an event with the one that was asked for before the others, and whether it is there. */
+function inOrder(of: EventEntry, first: string | null | undefined): { readonly ways: readonly Way[]; readonly asked: boolean } {
+  const all = of.ways ?? [], own = first == null ? undefined : all.find((w) => w.id === first);
+  return own === undefined ? { ways: all, asked: false } : { ways: [own, ...all.filter((w) => w !== own)], asked: true };
+}
+
+/** Every way through an event, what it asks and what it gives. `first`: the one that led here, before the others and before what holds for all of them. */
+export function WaysOf(props: { readonly of: EventEntry; readonly first?: string | null }) {
   const { w, reached } = useFrame();
-  const { of } = props, ways = of.ways ?? [];
+  const { of } = props, { ways, asked } = inOrder(of, props.first);
+  const text = of.text !== undefined && (
+    <p className="wk-big">
+      <Txt text={of.text} />
+    </p>
+  );
   return (
     <>
-      {of.text !== undefined && (
-        <p className="wk-big">
-          <Txt text={of.text} />
-        </p>
-      )}
+      {!asked && text}
       {ways.length > 0 && (
         <div className="wk-waysof">
           {ways.map((way, i) => {
             const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
             return (
-              <div key={i} className="wk-way">
+              <div key={i} className={cls("wk-way", asked && i === 0 && "wk-asked-for")}>
                 <header>
                   <b>
-                    <Plain text={way.name} />
+                    <Plain text={wayName(way)} />
                   </b>
                   <Asks way={way} />
                 </header>
@@ -75,17 +84,18 @@ export function WaysOf(props: { readonly of: EventEntry }) {
           })}
         </div>
       )}
+      {asked && text}
     </>
   );
 }
 
-/** The same in few words: a line for each way, as many as its box has room for. */
-export function WayLines(props: { readonly of: EventEntry }) {
-  const { of } = props, ways = of.ways ?? [];
+/** The same in few words: a line for each way, as many as its box has room for. What holds for all of them stands on the page where one of them is asked for. */
+export function WayLines(props: { readonly of: EventEntry; readonly first?: string | null }) {
+  const { of } = props, { ways, asked } = inOrder(of, props.first);
   const list = useFits();
   return (
     <>
-      {of.text !== undefined && (
+      {of.text !== undefined && !asked && (
         <p>
           <Txt text={of.text} />
         </p>
@@ -95,9 +105,9 @@ export function WayLines(props: { readonly of: EventEntry }) {
           {ways.map((way, i) => (
             <li key={i}>
               <b>
-                <Plain text={way.name} />
+                <Plain text={wayName(way)} />
               </b>{" "}
-              <Asks way={way} /> <Txt text={cap(way.gives)} />
+              <Asks way={way} inLine /> <Txt text={cap(way.gives)} />
             </li>
           ))}
           <li hidden>

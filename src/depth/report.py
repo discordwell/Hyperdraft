@@ -156,21 +156,6 @@ def load_calibration(engine: str) -> CalibrationCorpus:
     return corpus
 
 
-def list_calibrations() -> list[str]:
-    """Return the names of engines that ship a calibration TOML corpus."""
-    if not _CALIBRATION_DIR.is_dir():
-        return []
-    return sorted(
-        p.stem for p in _CALIBRATION_DIR.glob("*.toml") if p.is_file()
-    )
-
-
-def reset_calibration_cache() -> None:
-    """Drop the in-memory corpus cache. Tests use this to verify edits to
-    a calibration TOML take effect without forcing a full process reload."""
-    _CALIBRATION_CACHE.clear()
-
-
 @dataclass
 class ReskinCluster:
     """A group of cards sharing one code-fingerprint."""

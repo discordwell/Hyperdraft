@@ -15,7 +15,7 @@ balance matrix honest:
                                           (Leak/Wetwork + freeing) for the secondary win.
 
 Each deck is (identity, list[CardDefinition]); the identity is installed at setup, the list
-becomes the 40-card library. Decks are validated by tests/test_scp_cards.py.
+becomes the 40-card library.
 """
 
 from __future__ import annotations

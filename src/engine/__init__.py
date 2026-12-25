@@ -60,7 +60,7 @@ _EXPORTS = {
         "make_pokemon", "make_trainer_item", "make_trainer_supporter",
         "make_trainer_stadium", "make_pokemon_tool", "make_basic_energy",
     ),
-    ".mana": ("ManaSystem", "ManaPool", "ManaCost", "ManaType", "ManaUnit", "parse_cost", "color_identity"),
+    ".mana": ("ManaSystem", "ManaPool", "ManaCost", "ManaType", "ManaUnit", "parse_cost"),
     ".stack": (
         "StackManager", "StackItem", "StackItemType", "StackEvent", "SpellBuilder",
         "create_damage_spell", "create_draw_spell", "create_destroy_spell", "create_counter_spell",
@@ -172,7 +172,7 @@ __all__ = [
 
     # Mana
     'ManaSystem', 'ManaPool', 'ManaCost', 'ManaType', 'ManaUnit',
-    'parse_cost', 'color_identity',
+    'parse_cost',
 
     # Stack
     'StackManager', 'StackItem', 'StackItemType', 'StackEvent', 'SpellBuilder',

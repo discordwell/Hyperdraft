@@ -1,11 +1,11 @@
 """The Magic decks the Draft door serves.
 
 `/api/match/decks` lists these, and a match or bot game whose deck id is
-missing or unknown is dealt one of them at random. They were chosen with the
-gap census in tests/test_mtg_deck_census.py: one deck per archetype and colour
+missing or unknown is dealt one of them at random. They were chosen with a
+gap census: one deck per archetype and colour
 pair, the one with the fewest copies of cards the engine does not carry out,
 each of its 60 cards resolved and its label distinct. `STANDARD_DECKS` and
-`NETDECKS` keep every deck for the tests and tournament scripts that name them.
+`NETDECKS` keep every deck for the tournament scripts that name them.
 """
 
 import random

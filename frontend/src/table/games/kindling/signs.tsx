@@ -5,7 +5,7 @@ import { MARKS, type Mark, type Need } from './types';
 
 export const COLOURS: Record<Need, string> = { ember: '#ff6b2c', rain: '#3f8ff2', leaf: '#5fb544', sun: '#ffc531', moon: '#a273ea', any: '#fff0c4' };
 const DEEP: Record<Need, string> = { ember: '#a8321a', rain: '#1d4fa8', leaf: '#2c6b2a', sun: '#b9781a', moon: '#5b34a6', any: '#c9a765' };
-export const LIGHT_WORDS: Record<Need, string> = { ember: 'ember', rain: 'rain', leaf: 'leaf', sun: 'sun', moon: 'moon', any: 'any light' };
+const LIGHT_WORDS: Record<Need, string> = { ember: 'ember', rain: 'rain', leaf: 'leaf', sun: 'sun', moon: 'moon', any: 'any light' };
 
 /** Each in a box of 100, as the wallpaper has them too. */
 export const GLYPHS: Record<Need, string> = {
