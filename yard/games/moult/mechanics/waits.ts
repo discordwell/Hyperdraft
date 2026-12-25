@@ -97,8 +97,8 @@ export const drawsSay = ({ fewer }: MoultView): string | null => (fewer === 0 ? 
 
 /** The fight in lines, for whoever reads it as text. */
 function lines(v: Seen): string[] {
-  const { moult: { why, cost, after, smells }, lost, cast, stand } = v;
-  const worn = [`Shell ${v.shell}${v.boundless ? "" : ` of ${v.holds}`}`, lost > 0 && `${lost} ${lost === 1 ? "limb" : "limbs"} lost`, cast > 0 && `an old shell of ${cast} lies there`, stand !== null && `an old shell stands in front with ${stand.hp} of ${stand.of}`].filter((x) => x !== false).join(", ");
+  const { moult: { why, cost, after, smells }, lost, cast, stand, hung } = v;
+  const worn = [`Shell ${v.shell}${v.boundless ? "" : ` of ${v.holds}`}`, hung > 0 && `${hung} more off until your turn ends`, lost > 0 && `${lost} ${lost === 1 ? "limb" : "limbs"} lost`, cast > 0 && `an old shell of ${cast} lies there`, stand !== null && `an old shell stands in front with ${stand.hp} of ${stand.of}`].filter((x) => x !== false).join(", ");
   const moult = why !== null ? [] : [after > 0 && `You have ${after} Shell on after it.`, smells.length > 0 && `${smells.length} of them ${smells.length === 1 ? "smells" : "smell"} it.`];
   return [
     [`${worn}.`, drawsSay(v), inItSays(v)].filter((x) => x !== null).join(" "),
