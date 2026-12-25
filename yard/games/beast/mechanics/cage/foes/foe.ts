@@ -42,7 +42,7 @@ export type FoeCtx = PointCtx &
 export type DoorAt = { readonly bars: number; readonly push: number; readonly held: boolean; readonly mid: boolean };
 
 /**
- * A card of his that is done, taken whole: the noise it made, who was in the cage before it, and the Fright it gave each
+ * A card of his that is done, taken whole: the noise it made, whom he aimed it at, who was in the cage before it, and the Fright it gave each
  * thing itself, by uid: its act, its hits, what its aim set off and its noise together (types.ts `CageState.whole`).
  */
 export type CardDone = NonNullable<CageState["whole"]> & { readonly card: CardInfo | null; readonly landed: number; /** The name of the card he played before it this turn; null for his first. */ readonly before: string | null };

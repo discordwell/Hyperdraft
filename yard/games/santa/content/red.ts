@@ -1,8 +1,8 @@
 // The third act: midnight, glass offices and server halls. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 11 damage or 9 Block with 1 of the limit.
 
-import type { CardFace, CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
-import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, faceOf, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
+import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
+import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
 import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
@@ -52,11 +52,14 @@ const red = (es: EncSim): Red => now(es).red ?? {};
 const put = (es: EncSim, r: Partial<Red>): void => set(es, { red: { ...red(es), ...r } });
 const key = (es: EncSim, what: string, turn: number): never => `santa/${what}/${es.enc.key}/${turn}` as never;
 
+/** As much health on Regular as on Hard: one in three of the rooms these three have to themselves was over before anybody in it had moved (first runs, 25 December 2026). */
+const asOnHard = (def: EnemyDef): EnemyDef => ({ ...def, hp: def.hardBaseHp ?? def.hp });
+
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
-  foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
+  asOnHard(byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12)))),
+  asOnHard(foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0)))),
   foe("turnstile", "Rate Limit", "regular", 69, [], move("push", "Pushes back", "club", strikes(5))),
-  byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
+  asOnHard(byTheClock("balancer", "Load Balancer", "regular", 145, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8)))),
   ruled(foe("update", "Update", "regular", 215, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
   foe("meeting", "Meeting", "regular", 41, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 190, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
@@ -70,7 +73,7 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(8)), move("charge", "Takes a charge", "fist", strikes(11)), move("collect", "Collects", "fist", strikes(12, each(1, 1, "loan you took")))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("queues", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), move("waits", "Waits", null))),
-  ruled(aside(byTheClock("consensus", "Consensus", "boss", 120, [], move("nod", "It is agreed", "club", strikes(13)), move("motion", "It is agreed", "club", strikes(17)), move("decree", "It is agreed", "club", strikes(27))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
+  ruled(aside(byTheClock("consensus", "Consensus", "boss", 120, [], move("nod", "It is agreed", "club", strikes(16)), move("motion", "It is agreed", "club", strikes(21)), move("decree", "It is agreed", "club", strikes(34))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
 ];
 
 // ---- the two robots ----
@@ -275,12 +278,12 @@ export const refused = (es: EncSim, card: CardUid): string | null =>
 export const skips = (es: EncSim): boolean => red(es).skips === true;
 /** The hand that was not dealt is behind him. */
 export const dealt = (es: EncSim): void => { if (skips(es)) put(es, { skips: false }); };
-/** A card of his is done: what it did, for the printer; `gained`: the Block that came of it. */
-export function copied(es: EncSim, card: CardUid): void {
+/** A card of his is done: what it did, for the printer; `gained`: the Block that came of it; `size`: what it used. */
+export function copied(es: EncSim, card: CardUid, size: number): void {
   if (here(es, "printer").length === 0) return;
-  const { copy } = red(es), face: CardFace | null = faceOf(es.game, es.run, card);
+  const { copy } = red(es);
   if (copy?.busy === true) return;
-  const dear = (face?.cost ?? 0) >= DEAR;
+  const dear = size >= DEAR;
   put(es, { copy: { hit: es.enc.turnState.dealt ?? 0, block: now(es).gained ?? 0, dear } });
   for (const e of here(es, "printer")) holdBack(es, e.uid, dear);
 }

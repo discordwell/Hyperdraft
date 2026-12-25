@@ -4,7 +4,8 @@ import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
 // The Typing Pool (2026-12-23): row on row of typewriters under their covers, everybody long gone home, and at the last desk
-// a lamp turned up to the wall and still on. Six years of paper are pinned there, his mark on every other sheet.
+// a lamp turned up to the wall and still on. Six years of paper are pinned there, his mark on every other sheet. It is her desk (Her Desk, act 2): two who
+// look like him read out what she wrote, so half of a page has gone from the machine twice over, and the hawk that sits on the lamp has left feathers (2026-12-25).
 
 const { deep, light, signal } = ROOM_INKS.typing;
 
@@ -106,6 +107,8 @@ function wall(pen: Pen): void {
   b.oval(0, -36, 52, 13, "#fffbe6");
   pen.restore();
   b.glow(hx - 26, hy - 30, 110, 96, `${light}98`);
+  // Three of its feathers: one across the page in the machine, one down the front of the desk, one on the floor.
+  for (const [x, y, a, long] of [[-592, DESK.y - 118, 1.2, 96], [-420, DESK.y + 58, 2.5, 78], [-250, FLOOR - 10, 1.72, 88]] as const) { pen.save(); pen.translate(x, y); pen.rotate(a); b.form("#2a1610", `M0 8C${-long * 0.17} ${-long * 0.2} ${-long * 0.16} ${-long * 0.78} 0 ${-long - 5}C${long * 0.2} ${-long * 0.8} ${long * 0.2} ${-long * 0.24} 0 8Z`, 0, 0, 1); b.form("#a8744a", `M0 0C${-long * 0.12} ${-long * 0.2} ${-long * 0.12} ${-long * 0.76} 0 ${-long}C${long * 0.15} ${-long * 0.78} ${long * 0.15} ${-long * 0.24} 0 0Z`, 0, 0, 1); for (let k = 1; k < 6; k++) b.stroke("#5a3420", 4, [-long * 0.09, -long * (0.16 * k)], [long * 0.11, -long * (0.16 * k + 0.05)]); b.stroke("#f0dcb8", 2.4, [0, 16], [0, -long * 0.95]); pen.restore(); }
   b.rect(-1920, 620, 3840, 100, b.shade(620, FLOOR, `${deep}00`, `${deep}98`));
 }
 

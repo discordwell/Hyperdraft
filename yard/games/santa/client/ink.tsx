@@ -30,8 +30,11 @@ const CSS = `
 .i-page button.i-press[data-quiet] { background: var(--sheet); color: var(--letters); }
 .i-page button.i-press[data-quiet]:hover:not(:disabled) { background: #fff; }
 .i-page button.i-press:disabled { background: var(--sheet-2); color: var(--letters); opacity: .7; box-shadow: none; }
+.i-takes { align-self: center; margin-top: auto; background: var(--coat); color: var(--sheet); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); padding: 5px 22px 6px; font-size: var(--fs-xl); letter-spacing: .02em; line-height: 1.15; white-space: nowrap; }
+.i-page button:hover .i-takes { background: #c9343a; }
 .i-note { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); box-shadow: 5px 6px 0 var(--k); }
 @keyframes i-fall { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes i-shuts { from { transform: scaleX(.12); } to { transform: none; } }
 @keyframes i-out { 0%, 40% { opacity: 1; } 46% { opacity: .2; } 52% { opacity: .9; } 60%, 100% { opacity: 0; } }
 `;
 
@@ -168,8 +171,8 @@ export function Sleeper(props: { readonly seed: string; readonly fill: string })
   );
 }
 
-/** A window in its frame with snow on the sill. `who` sleeps in it. `goes`: the light goes out as the page comes. */
-export function Pane(props: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly light: Light; readonly row: Row; readonly who?: string | null | undefined; readonly goes?: boolean; readonly line?: number }) {
+/** A window in its frame with snow on the sill. `who` sleeps in it. `goes`: the light goes out as the page comes. `shut`: Krampus was in there, and closed the shutters behind him; `shuts`: he does it now. */
+export function Pane(props: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly light: Light; readonly row: Row; readonly who?: string | null | undefined; readonly goes?: boolean; readonly shut?: "shut" | "shuts" | null; readonly line?: number }) {
   const { w, h, light, row, who = null } = props, lit = light !== "dark", line = props.line ?? 2.2, k = Math.min(w / 48, h / 30);
   const inside = (on: boolean): ReactNode => (
     <>
@@ -185,6 +188,7 @@ export function Pane(props: { readonly x: number; readonly y: number; readonly w
       {props.goes === true && <g style={{ animation: "i-out 1100ms linear both" }}><rect width={w} height={h} fill="var(--glow-2)" />{who !== null && <g transform={`translate(${n1(w * 0.52)} ${n1(h)}) scale(${n1(k)})`}><Sleeper seed={who} fill="var(--k)" /></g>}</g>}
       <path d={`M${n1(w / 2)} 0V${n1(who === null ? h : h * 0.36)}M0 ${n1(h * 0.36)}H${w}`} stroke="var(--k)" strokeWidth={line} fill="none" />
       <rect width={w} height={h} fill="none" stroke="var(--k)" strokeWidth={line} />
+      {props.shut != null && [0, 1].map((i) => <g key={i} style={props.shut === "shuts" ? { animation: "i-shuts 260ms 1050ms cubic-bezier(.6,0,.8,.4) both", transformBox: "fill-box", transformOrigin: i === 0 ? "0 0" : "100% 0" } : undefined}><path d={`M${n1(i * (w / 2))} -2H${n1((i + 1) * (w / 2))}V${h + 2}H${n1(i * (w / 2))}Z`} fill="var(--fir)" stroke="var(--k)" strokeWidth={line} /><path d={[0.25, 0.5, 0.75].map((x) => `M${n1((i + x) * (w / 2))} 0V${h}`).join("")} stroke="var(--k)" strokeWidth={line * 0.5} /><path d={`M${n1(i * (w / 2) + 2)} ${n1(h * 0.2)}H${n1((i + 1) * (w / 2) - 2)}M${n1(i * (w / 2) + 2)} ${n1(h * 0.8)}H${n1((i + 1) * (w / 2) - 2)}`} stroke="var(--k)" strokeWidth={line * 1.3} /></g>)}
       <path d={`M-6 ${h + 6}C${w * 0.1} ${h} ${w * 0.9} ${h - 1} ${w + 6} ${h + 6}C${w + 6} ${h + 11} -6 ${h + 11} -6 ${h + 6}Z`} fill={`var(--snow-${row})`} stroke="var(--k)" strokeWidth={line * 0.8} />
     </g>
   );
@@ -201,6 +205,9 @@ export const houseOf = (seed: string): HouseCut => {
 /** How high its roof's top is over its feet. */
 export const topOf = (c: HouseCut): number => c.wall + c.roof;
 
+/** Where its window is, from its feet. */
+export const paneOf = (c: HouseCut): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } => { const long = c.shape === 1, w = long ? 50 : Math.min(48, c.w * 0.54); return { x: long ? -c.w * 0.4 : -w / 2, y: -c.wall + (long ? 13 : c.shape === 2 ? 5 : -5), w, h: long ? 31 : 32 }; };
+
 /** Snow on a slope from the ridge (0, top) to the eave (x, y): thick, its lower edge in tongues. */
 function slope(x: number, y: number, top: number, thick: number, seed: string): string {
   const dir = x > 0 ? 1 : -1, n = 4;
@@ -210,10 +217,10 @@ function slope(x: number, y: number, top: number, thick: number, seed: string): 
 }
 
 /** A house from its feet. `near`: one that can be gone to now stands in the light. */
-export function House(props: { readonly seed: string; readonly row: Row; readonly light: Light; readonly near?: boolean; readonly who?: string | null; readonly goes?: boolean; readonly door?: ReactNode; readonly pane?: ReactNode; readonly cut?: HouseCut }) {
+export function House(props: { readonly seed: string; readonly row: Row; readonly light: Light; readonly near?: boolean; readonly who?: string | null; readonly goes?: boolean; readonly shut?: "shut" | "shuts" | null; readonly door?: ReactNode; readonly pane?: ReactNode; readonly cut?: HouseCut }) {
   const { seed, row, light, near = false } = props, c = props.cut ?? houseOf(seed), half = c.w / 2, top = -c.wall - c.roof, long = c.shape === 1, w = 1.8 + row * 0.4;
   const wall = near ? "var(--wall-lit)" : `var(--wall-${row})`, dark = `var(--dark-${row})`, snow = near ? "var(--snow-lit)" : `var(--snow-${row})`, shade = near ? "var(--shade-lit)" : `var(--shade-${row})`;
-  const pw = long ? 50 : Math.min(48, c.w * 0.54), ph = long ? 31 : 32, px = long ? -half * 0.8 : -pw / 2, py = -c.wall + (long ? 13 : c.shape === 2 ? 5 : -5), flat = half * 0.5, cx = c.chimney * half * 0.5, doorX = long ? half * 0.4 : -9;
+  const pane = paneOf(c), flat = half * 0.5, cx = c.chimney * half * 0.5, doorX = long ? half * 0.4 : -9;
   const stones = Array.from({ length: 9 }, (_, i) => `M${n1((rnd(seed, i + 60) - 0.5) * c.w * 0.86)} ${n1(-5 - rnd(seed, i + 70) * (c.wall - 12))}h${n1(5 + rnd(seed, i + 80) * 6)}${i % 2 === 0 ? "v5" : ""}`).join("");
   return (
     <g>
@@ -225,7 +232,7 @@ export function House(props: { readonly seed: string; readonly row: Row; readonl
       <path d={long ? `M${-half} ${-c.wall}H${half}V${-c.wall + 11}L${-half} ${-c.wall + 9}Z` : `M${-half} ${-c.wall + 2}L0 ${top}L${half} ${-c.wall + 2}V0H${half * 0.66}V${-c.wall + 14}L0 ${top + 24}L${-half} ${-c.wall + 24}Z`} fill={dark} />
       <Lines d={stones} w={1.2} />
       {props.door ?? <g transform={`translate(${n1(doorX)} 0)`}>{(long || c.shape === 2) && <><Ink d="M0 0V-25H17V0Z" fill="var(--fir)" w={w * 0.8} off={0.6} /><Lines d="M6 -2V-23M11 -2V-23" w={1.1} /></>}</g>}
-      {props.pane ?? <Pane x={px} y={py} w={pw} h={ph} light={light} row={row} who={props.who} line={w * 0.85} {...(props.goes === true ? { goes: true } : {})} />}
+      {props.pane ?? <Pane {...pane} light={light} row={row} who={props.who} line={w * 0.85} goes={props.goes === true} shut={props.shut ?? null} />}
       {long
         ? <><Ink d={`M${-half - 9} ${-c.wall + 3}L${-flat} ${top - 4}C${-flat * 0.4} ${top - 9} ${flat * 0.4} ${top - 8} ${flat} ${top - 4}L${half + 9} ${-c.wall + 3}Q${half * 0.72} ${-c.wall + 12 + rnd(seed, 20) * 5} ${half * 0.4} ${-c.wall + 3}Q${half * 0.1} ${-c.wall + 13} ${-half * 0.3} ${-c.wall + 4}Q${-half * 0.7} ${-c.wall + 14} ${-half - 9} ${-c.wall + 3}Z`} fill={snow} w={w} /><path d={`M${half + 6} ${-c.wall + 2}L${flat} ${top - 1}L${flat * 0.4} ${top + 6}Q${half * 0.5} ${top + c.roof * 0.5} ${half * 0.3} ${-c.wall - 2}Q${half * 0.7} ${-c.wall + 8} ${half + 6} ${-c.wall + 2}Z`} fill={shade} /></>
         : <><Ink d={slope(half + 6, -c.wall + 7, top, 11, `${seed}r`)} fill={shade} w={w} /><Ink d={slope(-half - 6, -c.wall + 7, top, 11, `${seed}l`)} fill={snow} w={w} off={0} /></>}
@@ -329,16 +336,19 @@ export function Reindeer(props: { readonly who: Puller; readonly walks?: boolean
   );
 }
 
-/** The sleigh with him in it and the one that pulls: about 190 long, its runner's middle at (0, 0). */
-export function Sleigh(props: { readonly who: Puller; readonly lamp: number }) {
-  const { s } = PULLS[props.who];
+/** Where each that pulls stands before the sleigh, the second and the fourth a little farther off. */
+const TEAM = [[98, 0], [144, -9], [188, 0], [234, -9]] as const;
+export const sleighLong = (n: number): number => 92 + (TEAM[Math.min(n, TEAM.length) - 1]?.[0] ?? 0);
+/** The sleigh with him in it and all that pull: about 190 long with one of them, its runner's middle at (0, 0). */
+export function Sleigh(props: { readonly team: readonly Puller[]; readonly lamp: number }) {
+  const team = props.team.slice(0, TEAM.length).map((who, i) => ({ who, at: TEAM[i]!, s: PULLS[who].s }));
   return (
     <g>
-      <path d={`M38 -28L${n1(96 - 6 * s)} ${n1(-46 * s)}`} stroke="var(--k)" strokeWidth="2.6" fill="none" />
+      {team.map(({ who, at, s }) => <path key={who} d={`M38 -28L${n1(at[0] - 2 - 6 * s)} ${n1(at[1] - 46 * s)}`} stroke="var(--k)" strokeWidth="2.6" fill="none" />)}
       <g transform="translate(-10 14) scale(.5)"><Santa lamp={props.lamp} sits /></g>
       <path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--k)" strokeWidth="6" fill="none" strokeLinecap="round" /><path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--sheet-2)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <Ink d="M-54 -52C-60 -30 -46 -11 -26 -11H28C41 -11 45 -24 43 -35C30 -26 6 -26 -6 -30C-22 -34 -34 -46 -54 -52Z" fill="var(--fir)" w={2.8} /><path d="M-26 -12H28C38 -12 42 -20 43 -28C28 -18 -2 -18 -14 -22C-28 -26 -38 -30 -50 -30C-46 -18 -38 -12 -26 -12Z" fill="var(--fir-2)" />
-      <g transform={`translate(${n1(98)} 0)`}><Reindeer who={props.who} walks /></g>
+      {[...team].sort((a, b) => a.at[1] - b.at[1]).map(({ who, at }) => <g key={who} transform={`translate(${at[0]} ${at[1]})`}><Reindeer who={who} walks /></g>)}
     </g>
   );
 }

@@ -81,10 +81,12 @@ const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow",
 /** Whose picture a key asks for, and in which state (`enemy/globe+broken`, stand.ts `looksOf`). */
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length).split("+")[0]!) : null);
 const stateOf = (key: string): string | undefined => key.split("+")[1];
-/** The picture of a pose, where there is one; at rest whoever is in a state is drawn in it, and whoever has no painted picture is cut out of paper. */
+/** The states whose blow and hit are the painted ones: a mast strikes with its lamp lit, a shutter half down as one that is up. */
+const MOVES = /^(lit|half)$/;
+/** The picture of a pose, where there is one; at rest whoever is in a state is drawn in it. */
 const posed = (key: string, pose: string): Picture | undefined => {
   const p = (key === "hero" ? HIS : THEIRS)[pose] ?? pose;
-  return p === "rest" ? pictured(`${whoOf(key)}.${stateOf(key) ?? p}`) : stateOf(key) === undefined ? PICTURES[`${whoOf(key)}.${p}`] : undefined;
+  return p === "rest" ? pictured(`${whoOf(key)}.${stateOf(key) ?? p}`) : MOVES.test(stateOf(key) ?? "lit") ? PICTURES[`${whoOf(key)}.${p}`] : undefined;
 };
 
 /** The room is drawn behind the stage (room.tsx), so the stage has no ground of its own. */
@@ -108,7 +110,8 @@ export const art: ArtTable = {
  * as kind `down` in its scene (packages/shell/src/game.ts DefeatLook, StageFigure): it stays in its defeat pose.
  */
 export const stage: StageTable = {
-  renderer: Theatre,
+  // Asked for when it is needed: theatre.tsx leads back here (by the sounds and the table), and may be the first of the ring to load.
+  get renderer() { return Theatre; },
   drawsFlat: true,
   idleEvery: REST_MS,
   poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],

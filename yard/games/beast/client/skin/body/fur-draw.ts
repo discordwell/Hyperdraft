@@ -31,6 +31,8 @@ export type FurUniforms = {
   readonly grown: Holds<number>;
   readonly time: Holds<number>;
   readonly sways: Holds<number>;
+  /** The light of the room at the edge of him (lamp.ts `edge`). */
+  readonly room: Holds<THREE.Color>;
   /** How much light he stands in (the shell's cinema/scene.tsx `dimmer`). */
   readonly light: Holds<number>;
 };
@@ -78,7 +80,7 @@ attribute vec4 facing, way, seed, onBones, byWeights;
 uniform highp sampler2D boneTexture, lateTexture;
 uniform mat4 bound, inward;
 uniform sampler2D map, glowMap;
-uniform vec3 glow;
+uniform vec3 glow, room;
 uniform float longest, wide, pixel, grown, time, sways;
 varying vec3 vBase, vLit;
 varying float vAcross, vThin;
@@ -151,7 +153,7 @@ void main() {
 	// Looked at from its tips it is a bright pile and no hole.
 	float down = pow2(dot(runs, eye));
 	// His caramel is light at its tips; his beard stays chestnut to its ends.
-	vec3 paint = textureLod(map, laid, 2.).rgb;
+	vec3 paint = textureLod(map, laid, .7).rgb;
 	float gold = smoothstep(.2, .5, paint.r);
 	vec3 deep = mix(paint, paint * (paint * .5 + .32) * vec3(1., .88, .8), shaggy * (1. - .45 * down)), tip = paint * mix(vec3(1.18), mix(vec3(1.3, 1.25, 1.2), vec3(1.55, 1.58, 1.5), gold), shaggy) + vec3(.07, .055, .025) * shaggy * gold;
 	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + .12 * shaggy + mix(.12, .28, shaggy) * (fract(seed.z * 7.3 + seed.y * .25) - .5));
@@ -171,7 +173,8 @@ void main() {
 	// His own lamp (lamp.ts): a pile of fur takes it as a round soft thing does, however its strands lie.
 	float before = clamp((dot(lies, ${HIS_LAMP.way}) + ${HIS_LAMP.round}) / (1. + ${HIS_LAMP.round}), 0., 1.);
 	vLit += vBase * ${HIS_LAMP.color} * before * before * mix(open, 1., .35) * ${HIS_LAMP.chestnut("paint.r")} * (1. - clamp(vLit, 0., 1.));
-	if (glow.r + glow.g + glow.b > 0.) vLit += textureLod(glowMap, laid, 2.).rgb * glow * open;
+	vLit += room * ${HIS_LAMP.edge("lies")} * (.06 + 1.1 * paint) * t * mix(.3, 1., shaggy);
+	if (glow.r + glow.g + glow.b > 0.) vLit += textureLod(glowMap, laid, .7).rgb * glow * open;
 	vAcross = corner.x;
 	vec3 transformed = (inward * vec4(at, 1.)).xyz;
 	#include <project_vertex>

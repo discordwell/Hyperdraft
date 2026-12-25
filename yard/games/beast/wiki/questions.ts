@@ -27,7 +27,6 @@ import { TROPHIES } from "../content/relics.ts";
 import { THINGS } from "../content/things.ts";
 import { unitOf } from "../content/units.ts";
 import { EACH } from "../mechanics/cage/foes/captain.ts";
-import { BREATH_FROM } from "../mechanics/cage/foes/scp_939.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
@@ -311,7 +310,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up, and the number beside the hollow fist is what it hits for next turn. It hits nobody this turn, unless a full fist stands beside the hollow one. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up, and the number beside the hollow fist is what it hits for next turn. It hits nobody this turn, unless a full fist stands beside the hollow one. Two small arrows after the number mean that it strikes a turn later still. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -323,7 +322,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure is who comes next. At the door on Hard, the number over it is what it hits for first.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn three starts. A dark figure is who comes next. At the door on Hard, the number over it is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],
@@ -697,7 +696,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-past-the-bars",
       q: "The bars held, so why did one still get out?",
-      a: `SCP-303 steps back out if only one of the two is in the cage as the door shuts. Each of them can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
+      a: `SCP-303 steps back out if it's by itself in the cage as the door shuts and anything else is still loose. It can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
       also: ["It escaped although I had enough bars", "The door shut and it's back in the room", "How often can it slip out like that?"],
     },
   ],
@@ -705,7 +704,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn: the hollow fist stays over it with its number. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
       also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
     },
     {
@@ -1041,7 +1040,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "conga-loud",
       q: `Does ${cardName("conga_line")} make its noise each time it goes again?`,
-      a: `No. Only its ${cardSays("conga_line", "scareRun")} Fright goes again when something runs in. The Loud ${loud("conga_line")} lands once, after the last time.`,
+      a: `No. Only its ${cardSays("conga_line", "scareRun")} Fright goes again when something runs in. The Loud ${loud("conga_line")} lands once, and if that runs something in, the ${cardSays("conga_line", "scareRun")} goes again too.`,
       also: [`Is ${cardName("conga_line")}'s Loud repeated?`, `Does the Loud ${loud("conga_line")} of ${cardName("conga_line")} land more than once?`, `Does ${cardName("conga_line")} count as more Loud when it repeats?`],
     },
   ],
@@ -1282,7 +1281,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "blind-breath",
       q: "Why does SCP-939 bite me when I play nothing Loud?",
-      a: `From turn ${BREATH_FROM}, SCP-939 hears you breathe. It bites once in turn ${BREATH_FROM}, twice in turn ${BREATH_FROM + 1}, and once more in each turn after that.`,
+      a: "It hears you breathe. After three turns running without a Loud card it bites you once, after four twice, and once more for each quiet turn after that. On Hard it starts after two. One Loud card covers it, and it has to start listening again.",
       also: ["Why did 939 bite me after a quiet turn?", "How long can I stay quiet before SCP-939 finds me?", "How many turns do I have in front of SCP-939?"],
     },
     {

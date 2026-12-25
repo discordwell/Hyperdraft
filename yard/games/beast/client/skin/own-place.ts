@@ -99,14 +99,18 @@ export function ownPlace() {
   const behind = plate(0, 11.4, 34, 13), three = NEARER.map((_, k) => plate(k, 10, 70, 14)), ray = look();
   const place = new THREE.Group();
   place.add(...three.map((p) => p.mesh), ray.mesh);
-  let drawn = false;
+  let drawn = false, made_out: number | null = null, last = 0;
   return {
     behind: behind.mesh, place,
     animate(t: number): boolean {
       const { level, near, ms, nth } = thereNow(), { seen, him } = roomNow();
       // In the first fight there is only something there; in the second it is what they all hang on, and its eye can be made out.
       const sway = { ...BEHIND_THE_GAP, x: BEHIND_THE_GAP.x + 0.05 * Math.sin(t * 0.31), y: BEHIND_THE_GAP.y + 0.04 * Math.sin(t * 0.23 + 1) };
-      behind.set(sway, seen ? { gain: 0.3, burn: 0.35 + 0.2 * Math.sin(t * 1.3) * Math.sin(t * 0.47) } : { gain: 0.13, hides: 1 });
+      // It is there at once, and goes out of sight slowly.
+      const passed = t === 0 ? 1 : Math.min(0.1, Math.max(0, t - last));
+      last = t;
+      made_out = seen ? 1 : made_out === null || t === 0 ? 0 : Math.max(0, made_out - passed / 1.8);
+      behind.set(sway, { gain: 0.13 + 0.17 * made_out, hides: 1 - made_out, burn: made_out ** 2 * (0.35 + 0.2 * Math.sin(t * 1.3) * Math.sin(t * 0.47)) });
       const on = level > 0;
       // Once before it is seen: its paintings are on the graphics card by then.
       place.visible = on || !drawn;

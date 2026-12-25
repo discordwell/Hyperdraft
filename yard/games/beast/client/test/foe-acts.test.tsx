@@ -18,7 +18,7 @@ import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import type { CageState, SignKind } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -71,7 +71,8 @@ describe("a thing's own acts", () => {
       const body = Math.max(...[0.5, 0.75, 1, 1.15].map((k) => off(name, k * FOE_LEAD)));
       // SCP-1471 takes no step for its blow, as asked (2026-12-24): only its arms and its jaw are seen.
       if (name === "strikes") expect([body, foeActOf(name)!.at(FOE_LEAD, null).attack], name).toEqual([0, 1]);
-      else expect(body, name).toBeGreaterThan(0.05);
+      // What its own body does and not the stage is no less seen: SCP-106 goes down into his pool, and what winds up draws back what it strikes with (big/).
+      else expect(Math.max(body, ...[0.5, 0.75, 1, 1.15].map((k) => { const pose = foeActOf(name)!.at(k * FOE_LEAD, null); return Math.max(Math.abs(pose.own ?? 0), -(pose.attack ?? 0)); })), name).toBeGreaterThan(0.05);
       expect(ms, name).toBeGreaterThan(FOE_LEAD);
     }
   });
@@ -241,6 +242,14 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([f, playIn(f, 1), playIn(f, 0, 0)].map(on)).toEqual([true, true, false]);
   });
 
+  it("has O5's lever a tooth further down for each move of hers that got past his Block", () => {
+    const teeth = (g: FoeFight): number => unstanced(drawn(g)[0]!.art)[1].filter((so) => so.startsWith("tooth_")).length;
+    const f = foeFight([{ key: "director", move: "Hold Him" }], ["duck", "duck", "duck"], { hp: 60 }), hurt = press(f).after;
+    expect([teeth(f), teeth(hurt), teeth(press(hurt).after)]).toEqual([0, 1, 2]);
+    // All of it blocked, it stays where it is.
+    expect(teeth(press(playIn(playIn(f, 0), 1)).after)).toBe(0);
+  });
+
   it("has SCP-049 bowed over his slip once it is full", () => {
     let f = foeFight(["scp_049"], ["duck", "duck", "duck", "surprise", "surprise", "surprise"]);
     expect(stance(f)).not.toEqual(["writes"]);
@@ -268,7 +277,7 @@ describe("how a thing stands while its rule holds it so", () => {
         expect(stance(foeFight([{ key: k, move: m.name }], ["duck"])), m.name).toEqual([DOORMAN_READY[m.name]]);
       }
     }
-    expect(stance(foeFight([{ key: "gate_two", in: true, move: "Every Door at Once" }], ["duck"]))).toEqual([null]);
+    expect(stance(foeFight([{ key: "gate_two", in: true, move: "Every Door at Once" }], ["duck"], { bars: 60 }))).toEqual(["penned"]);
   });
 
   // 2026-12-22: only the sign over a common thing's head said whether it would hit him; its body was the same either way.
@@ -351,7 +360,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
+      const EYELESS = ["balloons", "goat", "hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
@@ -367,8 +376,8 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("is a step nearer to him for each move SCP-173 has made", () => {
-    const f = foeFight(["scp_173"], ["surprise", "duck"]);
-    const [there, moved, held] = [f, press(f).after, press(playIn(f, 0, 0)).after].map((g) => drawn(g)[0]!.feet.x);
+    const f = foeFight(["scp_173"], ["duck", "duck", "duck"]), near = playIn(playIn(f, 0), 1);
+    const [there, held, moved] = [f, press(near).after, playIn(near, 2)].map((g) => drawn(g)[0]!.feet.x);
     expect([moved! < there!, held]).toEqual([true, there]);
   });
 
@@ -390,8 +399,8 @@ describe("how a thing stands while its rule holds it so", () => {
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // SCP-1471 never moves: its two hands alone do (skin/big/scp_1471.ts). SCP-3199's egg, its hands on the cage's rim and its hat are what its own figure makes of them (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
-    // and SCP-2006's arms, lids and knees are its own (skin/big/scp_2006.ts). The men and the dogs stand on their own bones (skin/drill.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens", "puddle", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "even", "fine", "veryFine", "rough", "coarse"];
+    // and SCP-2006's arms, lids and knees are its own (skin/big/scp_2006.ts), and those out of paintings do it all with their own bones (skin/big/). The men and the dogs stand on their own bones (skin/drill.ts).
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "sheds", "orders", "switches", "sobs", "penned", "popped", "holds", "snaps", "order", "listens", "puddle", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "even", "fine", "veryFine", "rough", "coarse"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx), and one built asleep sleeps (sits-there.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && so !== "sleeps" && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
@@ -447,32 +456,24 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
-  // 2026-12-23, asked for so: the room is seen empty, then it comes out of its core there, one finger after another.
-  it("shows nothing of SCP-3125 while it is folded, then its core and its five fingers in turn, and keeps it out", () => {
-    const key = "enemy/scp_3125";
-    const f = makeCast(stanced(key, "folded"));
-    const seen = (time: number, out: number | null): number => {
+  // 2026-12-23, asked for so: the room is seen empty, then it comes. Since 2026-12-25 it is a hand, and comes down through the gap.
+  it("has SCP-3125's hand over the room as it sets out, down on the floor at the end, and there from then on", () => {
+    const f = makeCast("enemy/scp_3125");
+    const lowest = (time: number, out: number | null): number => {
       f.animate(time, 0, 0, out === null ? null : { name: "unfolds", at: out, ms: UNFOLDS, to: null } as never);
-      // How many points of it stand out beyond its ring, and one for the ring itself.
-      let n = 0;
       f.root.updateMatrixWorld(true);
+      let low = Infinity;
       const at = new THREE.Vector3();
       f.root.traverseVisible((x) => {
         if (!(x instanceof THREE.SkinnedMesh)) return;
-        n += 1;
         const p = x.geometry.getAttribute("position");
-        for (let i = 0; i < p.count; i += 7) n += Number(x.localToWorld(x.getVertexPosition(i, at)).length() > 0.16);
+        for (let i = 0; i < p.count; i += 7) low = Math.min(low, x.localToWorld(x.getVertexPosition(i, at)).y);
       });
-      return n;
+      return low;
     };
-    for (const t of [0.016, 1, 5]) expect(seen(t, null), `at ${t}`).toBe(0);
-    const steps = [0.1, 0.34, 0.46, 0.58, 0.7, 0.86].map((out) => seen(5 + out, out));
-    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `after ${k} more`).toBeGreaterThan(steps[k - 1]!);
-    const all = seen(6, 1), out = (n: number): number => Math.abs(n - all) / all;
-    expect(out(seen(6.02, null)), "till its stance is over").toBeLessThan(0.1);
-    expect(f.becomes!(key)).toBe(true);
-    expect(out(seen(6.04, null))).toBeLessThan(0.1);
-    expect(out(seen(9, null))).toBeLessThan(0.1);
+    const [up, down, stays] = [lowest(5, 0.02), lowest(5.9, 1), lowest(8, null)];
+    expect(up).toBeGreaterThan(down + 0.6);
+    expect(Math.abs(stays - down)).toBeLessThan(0.08);
   });
 
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {
@@ -549,12 +550,12 @@ describe("the rules as they are played", () => {
     expect(goes(f, "off")).toEqual([]);
     // Once it hears him breathe, it finds him after a quiet turn too.
     let late = f;
-    for (let turn = 1; turn < BREATH_FROM; turn++) late = press(late).after;
+    for (let turn = 0; turn < QUIET_FOR.regular; turn++) late = press(late).after;
     expect(goes(late)).toEqual([LEAPS, 1]);
   });
 
   // Regression (filmed, 2026-12-24): she touched him with an open hand, the same for the shutters as for any blow of hers.
-  it("have O5 send a camera of hers at him for each blow, and all three for the shutters", () => {
+  it("have O5 bring a shutter down on him for each blow, and all three for Shutters Down", () => {
     const sends = (move: string, level: MotionLevel = "light") => {
       const g = foeFight([{ key: "director", move }], ["duck"], { hp: 60 });
       return cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b): readonly (string | number)[] => (b.beat === "attack" && b.who === thingFigure(g.things[0]!) ? [b.hits] : b.beat === "pose" && [COMMANDS, COMMANDS_ALL].includes(b.pose) ? [b.pose] : [])));

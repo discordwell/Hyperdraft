@@ -1,19 +1,19 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { light as shines, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { dusk } from "./strokes.ts";
+import { disc, dusk } from "./strokes.ts";
 
-// The Tenant (2026-12-23): a cell somebody has made himself at home in. He has kept every paper: eleven stacks, one for each year. He is reading
-// the last of them, and has not looked up. The moon lies on his bed (2026-12-24): it is made, as tight as on the day he was given it, and the dust is thick on its pillow.
+// The Tenant (2026-12-23): a cell where nobody has slept for eleven years. Its bed is made, as tight as on the first day, and the dust is thick on its pillow; eleven
+// stacks of paper, one for each year he lay awake. Who kept him awake is on the night camera's screen, and nowhere else.
 
 const { deep, light, signal } = ROOM_INKS.paper_cell;
 
 /** The window, by its middle and top; the bed under it: its head's post, its foot's, and the mattress' top. */
 const WINDOW = { x: -300, top: 84, w: 330, h: 300 } as const, BED = { x0: -548, x1: -58, y: 586 } as const;
-/** Where he sits. */
-const READER = 1270;
+/** The middle of the camera's screen. */
+const SCREEN = 560;
 /** The eleven stacks: their middles, how wide, how tall. */
-const STACKS = [[-1790, 190, 610], [-1560, 176, 500], [-1330, 196, 566], [-1100, 170, 430], [-880, 186, 520], [-690, 170, 376], [80, 180, 300], [330, 186, 470], [580, 186, 206], [860, 176, 402], [1640, 180, 560]] as const;
+const STACKS = [[-1790, 190, 610], [-1560, 176, 500], [-1330, 196, 566], [-1100, 170, 430], [-880, 186, 520], [-690, 170, 376], [80, 180, 300], [940, 176, 402], [1150, 186, 470], [1370, 186, 206], [1640, 180, 560]] as const;
 
 /** Paper on the wall, from a year when it was the fashion: brown stripes, and a leaf in every other one. */
 function paper(b: Brush, pen: Pen): void {
@@ -87,20 +87,34 @@ function stack(b: Brush, random: () => number, x: number, w: number, h: number):
   b.form("#c8483a", "M0 0C-26 -22 -30 4 0 0C26 -22 30 4 0 0Z", x, y + 2, 1, ["#24100e", 4]);
 }
 
-/** Him, at the far end, by a lamp of his own: a chair, two feet in slippers, two hands, and the rest is paper. */
-function reader(b: Brush, pen: Pen): void {
-  const x = READER, ink = "#24100e";
-  b.round(x - 128, 372, 256, 316, 62, ink); b.round(x - 120, 380, 240, 300, 56, b.across(x - 120, x + 120, "#5c7a4c", "#48643e", "#2e4430"));
-  for (const [dx, y] of [[-60, 420], [0, 408], [60, 420]] as const) b.oval(x + dx, y, 6, 6, "#24341f");
-  for (const s of [-1, 1]) { b.round(x + s * 128 - 38, 526, 76, 172, 30, ink); b.round(x + s * 128 - 31, 533, 62, 158, 24, b.shade(533, 690, "#6c8a58", "#38502f")); b.rect(x + s * 128 - 10, 690, 20, 18, ink); }
-  // One leg over the other, and the slipper on that one hangs by its toe.
-  b.stroke(ink, 50, [x + 50, 618], [x + 60, 690]); b.stroke("#7a5a78", 37, [x + 50, 618], [x + 60, 688]); b.round(x + 34, 680, 72, 27, 12, ink); b.round(x + 39, 684, 61, 17, 8, "#c8483a");
-  b.stroke(ink, 50, [x + 62, 612], [x - 40, 628], [x - 66, 652]); b.stroke("#8c6a88", 37, [x + 62, 612], [x - 40, 628], [x - 66, 652]); b.form("#f0c0a0", "M-10 -12L14 8L-2 22L-20 6Z", x - 78, 660, 1, [ink, 6]); b.form("#c8483a", "M-52 4C-50 -14 -30 -20 -12 -8L4 6L-6 22C-24 30 -46 24 -52 4Z", x - 82, 674, 1, [ink, 7]);
-  // The paper, open, as wide as he is, with somebody's fingers round either edge.
-  b.shape(ink, [x - 150, 398], [x, 414], [x + 150, 398], [x + 142, 602], [x, 618], [x - 142, 602]); b.shape(b.across(x - 142, x, "#fff4dc", "#d8c8a4"), [x - 142, 406], [x - 2, 421], [x - 2, 609], [x - 135, 595]); b.shape(b.across(x, x + 142, "#e8d8b4", "#c0ac84"), [x + 2, 421], [x + 142, 406], [x + 135, 595], [x + 2, 609]);
-  for (const s of [-1, 1]) { b.shape("#3a2c28", [x + s * 14, 438], [x + s * 128, 426], [x + s * 127, 446], [x + s * 14, 458]); for (let k = 0; k < 7; k++) for (const [d0, d1] of [[14, 64], [76, 126]] as const) if (!(s < 0 && d0 > 20 && k < 4)) b.stroke("#8a7860", 4, [x + s * d0, 480 + k * 17 - d0 * 0.09], [x + s * d1, 480 + k * 17 - d1 * 0.09]); }
-  b.shape("#7a6a5c", [x - 126, 464], [x - 76, 470], [x - 76, 532], [x - 126, 527]);
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { b.round(x + s * 143 - 17, 478 + k * 17, 34, 17, 8, ink); b.round(x + s * 143 - 13, 481 + k * 17, 26, 11, 5, "#f0c0a0"); }
+/**
+ * What a night camera sees of the same cell, on its own little screen: the bed under the bars, and who stands bent over the pillow with its claws
+ * out (SCP-966). On the wall there is nobody there. Until 2026-12-25 the tenant sat here behind a newspaper, and all one saw of him was a chair with hands.
+ */
+function monitor(b: Brush, pen: Pen): void {
+  const x = SCREEN, y = 452, ink = "#0c0a0c", w = 292, h = 214;
+  // Three legs, a head on them, a cable to the wall.
+  for (const [dx, k] of [[-104, 1], [104, 1], [18, 0.96]] as const) { b.stroke(ink, 17, [x, y + 100], [x + dx, FLOOR * k + 14]); b.stroke("#6c7078", 7, [x, y + 100], [x + dx, FLOOR * k + 12]); }
+  b.stroke(ink, 8, [x + 130, y + 40], [x + 250, y + 150], [x + 330, y + 120], [x + 420, FLOOR - 8]);
+  b.round(x - w / 2 - 28, y - h / 2 - 26, w + 56, h + 56, 22, ink); b.round(x - w / 2 - 20, y - h / 2 - 18, w + 40, h + 40, 16, b.shade(y - h / 2, y + h / 2, "#8a8c92", "#4c4e58"));
+  b.round(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 12, ink);
+  b.within(new Path2D(`M${x - w / 2} ${y - h / 2}H${x + w / 2}V${y + h / 2}H${x - w / 2}Z`), () => {
+    b.rect(x - w / 2, y - h / 2, w, h, b.shade(y - h / 2, y + h / 2, "#123a1c", "#2c7a3c", "#0c2612"));
+    b.glow(x - 10, y - 10, 170, 130, "#8cff9a50");
+    // The window, the bed, its pillow.
+    b.rect(x - 60, y - 96, 96, 82, "#5cc86c"); for (let k = 0; k < 5; k++) b.rect(x - 52 + k * 19, y - 96, 6, 82, "#0f3018");
+    b.rect(x - 128, y + 40, 196, 40, "#0a2410"); b.rect(x - 122, y + 22, 184, 24, "#6cd07a"); b.round(x - 120, y + 8, 52, 20, 7, "#c8ffd0"); for (const dx of [-130, 62]) b.rect(x + dx, y - 14, 7, 98, "#0a2410");
+    // It: a back bent nearly in two, a long skull, an arm down to the pillow with claws as long as the hand is, and two eyes for the lens.
+    const flesh = "#d4ffd8";
+    b.form(flesh, "M44 84C40 40 34 8 18 -22C2 -48 -26 -58 -50 -48L-46 -34C-28 -38 -12 -26 -2 -4C8 20 8 52 4 84Z", x + 40, y + 20, 1); b.form(flesh, "M-8 -10C6 -22 26 -14 26 2C24 14 4 20 -18 16C-34 14 -44 8 -44 2C-36 -6 -20 -4 -8 -10Z", x - 6, y - 34, 1);
+    b.stroke(flesh, 9, [x + 32, y - 10], [x + 2, y + 6], [x - 40, y - 6]); b.stroke(flesh, 9, [x + 44, y + 2], [x + 20, y + 26], [x - 18, y + 14]);
+    for (const [hx, hy] of [[-40, -6], [-18, 14]] as const) for (let k = 0; k < 4; k++) b.stroke("#ffffff", 2.6, [x + hx, y + hy], [x + hx - 24 + k * 3, y + hy + 4 + k * 5], [x + hx - 34 + k * 6, y + hy + 14 + k * 5]);
+    for (const dx of [-16, -4]) { b.glow(x + dx, y - 34, 15, 15, "#ffffffe0"); disc(pen, x + dx, y - 34, 4.4, "#ffffff"); }
+    // The lines it is read out in.
+    pen.fillStyle = "#04140870"; for (let line = y - h / 2; line < y + h / 2; line += 6) pen.fillRect(x - w / 2, line, w, 2.4);
+    disc(pen, x + w / 2 - 20, y - h / 2 + 18, 7, "#ff4c38");
+  });
+  b.form("#ffffff22", `M${x - w / 2 + 6} ${y - h / 2 + 6}H${x - 20}L${x - 110} ${y + h / 2 - 6}H${x - w / 2 + 6}Z`, 0, 0, 1);
 }
 
 function wall(pen: Pen): void {
@@ -108,11 +122,12 @@ function wall(pen: Pen): void {
   paper(b, pen);
   b.rect(-1920, FLOOR - 40, 3840, 40, "#5a2a1c"); b.rect(-1920, FLOOR - 40, 3840, 5, "#c87844");
   for (const [x, w, h] of STACKS) stack(b, random, x, w, h);
-  reader(b, pen);
-  dusk(pen, "26 11 16", [{ x: WINDOW.x, y: 400, w: 420, h: 360 }, { x: READER, y: 500, w: 230, h: 220, full: 0.5 }], { top: 0.5, low: 0.36, side: 0.14, most: 0.88 });
+  dusk(pen, "26 11 16", [{ x: WINDOW.x, y: 400, w: 420, h: 360 }, { x: SCREEN, y: 452, w: 250, h: 220, full: 0.9 }], { top: 0.5, low: 0.36, side: 0.14, most: 0.88 });
   b.glow(WINDOW.x, 240, 420, 290, `${signal}30`);
   window(b, pen);
   bed(b, pen);
+  monitor(b, pen);
+  b.glow(SCREEN, 452, 330, 270, "#7cff8c30");
   // The moon, down from the window on the head of the bed.
   pen.save(); pen.globalCompositeOperation = "lighter"; b.shape(b.shade(WINDOW.top + 150, 660, `${signal}00`, `${signal}38`, `${signal}18`), [WINDOW.x - 128, WINDOW.top + 150], [WINDOW.x + 128, WINDOW.top + 150], [WINDOW.x + 60, 660], [BED.x0 - 30, 660]); pen.restore();
   b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}80`));

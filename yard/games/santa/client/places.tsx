@@ -75,14 +75,14 @@ function Hut({ phone }: { readonly phone: boolean }) {
 }
 
 /** The rest: one of two halves of a hut, each under its own clock. `runs`: a step was taken under the left one, and its hour goes back. */
-export function PassPage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number }) {
-  const { size, phone } = props, url = painted(`rest.${props.act}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 34, boxSizing: "border-box" }) as const;
+export function PassPage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number; /** It is as much as is gone. */ readonly all: boolean }) {
+  const { size, phone } = props, url = painted(`rest.${Math.min(props.act, 3)}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 34, boxSizing: "border-box" }) as const;
   const said = (does: string, line: string): ReactNode => <span className="i-note" style={{ display: "block", padding: phone ? "7px 14px 9px" : "15px 24px 18px", maxWidth: phone ? 330 : 460 }}><span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1, whiteSpace: "nowrap" }}>{does}</span><span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.3, marginTop: 4 }}>{line}</span></span>;
   return (
     <Page act={props.act} region="rest-or-study">
       <style>{PLACE_CSS}</style>
       <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Hut phone={phone} />}</Scene>
-      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="It is midnight already. There is no more to get back." style={side(40, 640)} tip={null}>{said("Go through under the left clock", props.heals > 0 ? `It is an hour earlier there: ${props.heals} minutes back.` : "It is an hour earlier there. You have lost none of the night.")}</ActionButton>
+      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="It is midnight already. There is no more to get back." style={side(40, 640)} tip={null}>{said("Go through under the left clock", props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
       <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(750, 640)} tip={null}>{said("Stay under the right one", "Improve a card.")}</ActionButton>
     </Page>
   );
@@ -117,41 +117,46 @@ const Ware = ({ good: g, w, h, uid }: { readonly good: Good; readonly w: number;
     <span className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: w, height: h, boxSizing: "border-box", padding: 10, textAlign: "center", fontFamily: "var(--font-body)" }}><Art artKey={`relic/${g.id}`} w={Math.min(w * 0.5, h * 0.4)} h={Math.min(w * 0.5, h * 0.4)} fit="contain" /><b className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>{g.thing!.name}</b><span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2 }}>{g.thing!.text}</span></span>
   );
 
-function Slot(props: { readonly good: Good; readonly w: number; readonly h: number; readonly uid: number; readonly taken: Taken }) {
-  const { good: g, w, h } = props, was = useRef(g.sold), falls = g.sold && !was.current, stuck = g.full !== undefined && !g.sold, tag = useTip(g.sold ? { title: "Empty", line: "You had that one." } : { title: `${g.price} cookies`, line: stuck ? `It hangs half off its spiral: half the price. It was ${g.full}.` : g.key === null ? "You have too few." : "Press it to look at it. Its button buys it." });
+/** `rises`: in the lower row what is taken up grows upwards. */
+function Slot(props: { readonly good: Good; readonly w: number; readonly h: number; readonly uid: number; readonly taken: Taken; readonly gold: number; readonly big: Size; readonly rises: boolean }) {
+  const { good: g, w, h } = props, was = useRef(g.sold), falls = g.sold && !was.current, stuck = g.full !== undefined && !g.sold, tag = useTip(g.sold ? { title: "Empty", line: "You had that one." } : { title: `${g.price} cookies`, line: stuck ? `It hangs half off its spiral: half the price. It was ${g.full}.` : g.key === null ? "You have too few." : "Press it to look at it. Its button buys it." }), up = g.key !== null && props.taken.up === g.key, { big } = props;
   return (
-    <span className="col" style={{ width: w, alignItems: "stretch", gap: 0 }}>
+    <span className="col" style={{ position: "relative", width: w, alignItems: "stretch", gap: 0, ...(up ? { zIndex: 5 } : {}) }}>
       <Coil w={w} />
       <span style={{ position: "relative", height: h, marginTop: -11, zIndex: falls ? 3 : 0 }}>
-        {(!g.sold || falls) && <span style={{ position: "absolute", inset: 0, transformOrigin: "88% 0", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : stuck ? { transform: "rotate(-5deg) translate(-3px, 4px)" } : {}) }}><span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ display: "block", width: w, height: h, ...(g.key !== null && props.taken.up === g.key ? { opacity: 0.35 } : {}) }}><ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ width: w, height: h }} tip={null}><Ware good={g} w={w} h={h} uid={props.uid} /></ActionButton></span></span>}
+        {(!g.sold || falls) && <span style={{ position: "absolute", inset: 0, transformOrigin: "88% 0", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : stuck ? { transform: "rotate(-5deg) translate(-3px, 4px)" } : {}) }}><span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ display: "block", width: w, height: h }}><ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ width: w, height: h }} tip={null}><Ware good={g} w={w} h={h} uid={props.uid} /></ActionButton></span></span>}
       </span>
-      <span {...tag} className="display" style={{ alignSelf: "center", marginTop: 5, padding: "1px 10px 2px", background: stuck ? "var(--coat)" : "var(--sheet)", color: stuck ? "var(--sheet)" : "var(--letters)", border: "2.5px solid var(--k)", fontSize: "var(--fs-lg)", lineHeight: 1.1, opacity: g.sold || g.key !== null ? 1 : 0.6, whiteSpace: "nowrap" }}>{g.sold ? "Empty" : <>{stuck && <s aria-label={`was ${g.full}`} style={{ opacity: 0.75, marginRight: 7 }}>{g.full}</s>}{g.price}</>}</span>
+      <span {...tag} className="display" style={{ position: "relative", alignSelf: "center", marginTop: 12, padding: "1px 10px 2px", background: stuck ? "var(--coat)" : "var(--sheet)", color: stuck ? "var(--sheet)" : "var(--letters)", border: "2.5px solid var(--k)", fontSize: "var(--fs-lg)", lineHeight: 1.1, opacity: g.sold || g.key !== null ? 1 : 0.6, whiteSpace: "nowrap" }}>{g.sold ? "Empty" : <>{stuck && <s aria-label={`was ${g.full}`} style={{ opacity: 0.75, marginRight: 7 }}>{g.full}</s>}{g.price}</>}</span>
+      {/* One press takes a thing up, large and where it hangs, and the button under it pays: a press on the goods never does. */}
+      {up && <span {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", left: (w - big.w) / 2, ...(props.rises ? { bottom: -26 } : { top: 4 }), width: big.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}><span style={{ display: "block", borderRadius: 14, boxShadow: "7px 8px 0 var(--k)" }}><Ware good={g} w={big.w} h={big.h} uid={props.uid + 500} /></span><ActionButton pays actionKey={g.key} className="i-press" control="buy" tip={null} style={{ padding: "5px 20px 7px" }}><span style={{ display: "block", whiteSpace: "nowrap" }}>Buy for {g.price}</span><span style={{ display: "block", whiteSpace: "nowrap", fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", lineHeight: 1.1, letterSpacing: 0 }}>{props.gold - g.price} cookies left</span></ActionButton></span>}
     </span>
   );
 }
 
+/** Where the panel cuts each act's painted machine, so that he and it are both in it. */
+const CUT = [32, 16, 39] as const;
 /** The shop. What it takes back out of the deck goes into the flap at its foot. */
 export function MachinePage(props: Place & { readonly shop: FenceView; readonly now: unknown; readonly gold: number; readonly buy: (card: string) => ActionKey | null; readonly buyRelic: (relic: string) => ActionKey | null; readonly leave: ActionKey | null; readonly flap: { readonly can: boolean; readonly line: string; readonly ends: boolean }; readonly onFlap: () => void }) {
   const { size, phone, shop } = props, { h } = size, bar = phone ? 48 : 36, u = Math.min(size.w / 1440, h / 810);
   const goods: Good[] = [...shop.cards.map((c): Good => ({ id: c.card.card, price: c.price, full: c.full, sold: c.sold, key: c.sold ? null : props.buy(c.card.card), face: c.card })), ...shop.relics.map((r): Good => ({ id: r.relic, price: r.price, sold: r.sold, key: r.sold ? null : props.buyRelic(r.relic), thing: r }))];
   const rows = phone ? [goods] : [goods.slice(0, Math.ceil(goods.length / 2)), goods.slice(Math.ceil(goods.length / 2))], w = phone ? Math.min(112, (size.w - 290) / Math.max(1, goods.length)) : 150 * u, cardH = phone ? 156 : 206 * u, side = phone ? 176 : 250 * u, wide = Math.max(...rows.map((r) => r.length)) * (w + (phone ? 8 : 26 * u)) + (phone ? 26 : 60 * u), body = wide + side;
-  // Where it stands is painted: a panel of its own at the left, and the pane from near beside it. What is taken up lies over that panel.
-  const url = painted(`shop.${props.act}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
-  const taken = useTaken(props.now), up = goods.find((g) => g.key !== null && g.key === taken.up), big = phone ? { w: 150, h: 209 } : { w: 236 * u, h: 329 * u };
+  // Where it stands is painted: a panel of its own at the left, and the pane from near beside it.
+  const url = painted(`shop.${Math.min(props.act, 3)}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
+  const taken = useTaken(props.now), big = phone ? { w: 144, h: 200 } : { w: 236 * u, h: 329 * u };
   const flap = useTip({ title: `Put a card in: ${shop.removalPrice} cookies`, line: props.flap.line }), takes = useTip({ title: "Takes cookies only", line: `You have ${props.gold}.` });
   return (
     <Page act={props.act} region="fence">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 470L170 300L270 380L420 250L560 400L1010 420L1130 280L1240 380L1360 290L1440 360V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="5" /><Fir x={90} y={640} s={330} row={1} seed="m1" /><Fir x={1370} y={650} s={360} row={1} seed="m2" /><Fir x={190} y={690} s={230} row={2} seed="m3" /><path d="M0 640C300 600 1100 606 1440 650V810H0Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="6" /><path d="M300 640L60 810H1380L1140 640Z" fill="var(--snow-lit)" /><Falls n={80} w={1440} h={760} seed="m" r={1.4} /></Scene>
-      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: "32% 50%", borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
+      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: `${CUT[Math.min(props.act, 3) - 1]}% 50%`, borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
       <div style={{ position: "absolute", left, top: bar + (phone ? 6 : 18 * u), width: body, bottom: phone ? 8 : 34 * u, display: "flex", background: "var(--fir)", border: "5px solid var(--k)", borderRadius: "10px 10px 4px 4px", boxShadow: "12px 0 0 var(--fir-2), 12px 0 0 5px var(--k)", boxSizing: "border-box" }}>
         <span aria-hidden="true" style={{ position: "absolute", left: -12, right: -22, top: phone ? -8 : -16, height: phone ? 12 : 22, background: "var(--snow-lit)", border: "4px solid var(--k)", borderRadius: "14px 18px 9px 11px" }} />
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: phone ? "10px 0 8px 10px" : `${20 * u}px 0 ${16 * u}px ${20 * u}px`, gap: phone ? 8 : 14 * u }}>
-          <div data-zone="shop" data-region="options" style={{ flex: 1, minHeight: 0, background: "var(--sheet)", border: "4px solid var(--k)", boxShadow: "inset 0 -10px 0 var(--sheet-2)", display: "flex", flexDirection: "column", justifyContent: "space-evenly", overflow: "hidden", padding: "0 4px" }}>
-            {rows.map((row, r) => <div key={r} style={{ display: "flex", justifyContent: "space-evenly" }}>{row.map((g, i) => <Slot key={`${g.id}${i}`} good={g} w={w} h={cardH} uid={2000 + r * 10 + i} taken={taken} />)}</div>)}
+          <div data-zone="shop" data-region="options" style={{ flex: 1, minHeight: 0, background: "var(--sheet)", border: "4px solid var(--k)", boxShadow: "inset 0 -10px 0 var(--sheet-2)", display: "flex", flexDirection: "column", justifyContent: "space-evenly", overflow: taken.up === null ? "hidden" : "visible", padding: "0 4px" }}>
+            {rows.map((row, r) => <div key={r} style={{ display: "flex", justifyContent: "space-evenly" }}>{row.map((g, i) => <Slot key={`${g.id}${i}`} good={g} w={w} h={cardH} uid={2000 + r * 10 + i} taken={taken} gold={props.gold} big={big} rises={r > 0} />)}</div>)}
           </div>
           <UiButton control={TAKE_OUT.open} tip={flap} label={`Put a card in, and it is gone: ${shop.removalPrice} cookies`} disabled={!props.flap.can} onClick={props.onFlap} {...(props.flap.ends ? { attrs: { "data-removal-ends": "true" } } : {})} style={{ flex: "none", height: phone ? 46 : 74 * u, background: "var(--k)", border: "4px solid var(--k)", borderRadius: 0, boxShadow: "none", padding: 0, minHeight: 0, textTransform: "none", display: "flex", alignItems: "stretch", opacity: 1 }}>
-            <span style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, background: "var(--sack-2)", borderBottom: "8px solid var(--k)", color: props.flap.can ? "var(--sheet)" : "var(--snow-1)", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
+            <span style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14, background: "var(--sack-2)", borderBottom: "8px solid var(--k)", color: "var(--sheet)", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
               <span>{shop.removalUsed ? "The flap is shut." : "Put a card in here, and it is gone."}</span>{!shop.removalUsed && <b className="display" style={{ padding: "1px 10px 2px", background: "var(--sheet)", color: "var(--letters)", border: "2.5px solid var(--k)", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>{shop.removalPrice}</b>}
             </span>
           </UiButton>
@@ -163,8 +168,6 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
           <ActionButton actionKey={props.leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { marginTop: "auto", padding: "6px 12px" } : undefined}>Go on</ActionButton>
         </div>
       </div>
-      {/* One press takes a thing up, large, and its own button pays: a press on the goods never does. */}
-      {up !== undefined && <div {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", left: url !== null ? Math.max(8, (panel - big.w) / 2) : Math.min(size.w - big.w - 24, left + body + 34 * u), top: phone ? 56 : 190 * u, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 10 : 20 * u, zIndex: 4, filter: "drop-shadow(9px 11px 0 var(--k))" }}><Ware good={up} w={big.w} h={big.h} uid={2900} /><ActionButton pays actionKey={up.key} className="i-press" control="buy" tip={null}><span style={{ whiteSpace: "nowrap" }}>Buy for {up.price}</span></ActionButton></div>}
     </Page>
   );
 }

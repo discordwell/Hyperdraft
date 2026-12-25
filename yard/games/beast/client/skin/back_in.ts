@@ -1,6 +1,7 @@
 import type { Size } from "../../../../packages/shell/src/game.ts";
 import { box, ellipse, flat, n, stroke } from "../lines.ts";
-import { INK } from "./after_you.ts";
+
+const INK = "#023627";
 
 // The ending's last picture (the coordinator, 2026-12-23): the camera has pulled back from his cell on day one, and round
 // it is his whole block, each cell he shut this run with the very things he shut in it. Here is where each cell stands and

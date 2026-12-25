@@ -22,15 +22,16 @@ import * as things from "./things.ts";
 // What the cards and the pages need of the rule, all from here.
 export { limit } from "./words.ts";
 export { ahead, type TurnAhead } from "./ahead.ts";
-export { away, type Away } from "./deeds.ts";
+export { away, comes, paying, type Away, type Pays } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
-export { clockAhead, tonight } from "./krampus.ts";
+export { cardsMore, fullOf } from "./things.ts";
+export { clockAhead, eachHits, linksAhead, tonight } from "./krampus.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
-  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : half === null ? things.fullOf(es.run) : Math.min(things.fullOf(es.run), es.enc.player.energy + half)), saved = half === null ? things.savedFrom(es, by) : 0;
+  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : half === null ? things.fullOf(es.run) : es.enc.player.energy + half), saved = half === null ? things.savedFrom(es, by) : 0;
   set(es, { again: deeds.staysFree(es), ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The limit resets." : "A reset is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
@@ -107,7 +108,7 @@ export const own: Mechanic<Fight, Night> = {
     { id: "limit.clock", text: `Your limit is ${LIMIT}. It does not come back as a turn ends: it is whole again every ${WINDOW} turns.` },
     { id: "limit.present", text: `Open a present: your limit is whole at once and you draw a new hand of ${HAND}. That present is gone, and somebody gets none.` },
     { id: "limit.sack", text: `The sack holds ${SACK} presents as an act begins, and none can be bought or found. One more lies at the bottom that cannot be opened: it has a name on it.` },
-    { id: "limit.desk", text: "After a won fight you may leave a present at the desk. They give you something for it, and in the last fight they give it back." },
+    { id: "limit.desk", text: "After a won fight you may leave a present at the desk. They give you something for it, and in the last fight they give it back, one a turn." },
   ],
   init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
@@ -115,7 +116,7 @@ export const own: Mechanic<Fight, Night> = {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
     afterDraw: (es, s) => { if (s.more !== 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); red.dealt(es); },
-    cardDone: (es, _, card) => { deeds.done(es, card); red.copied(es, card); set(es, { gained: 0 }); played(es); },
+    cardDone: (es, _, card) => { red.copied(es, card, deeds.sizeOf(es, card)); deeds.done(es, card); set(es, { gained: 0 }); played(es); },
     blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
     foesDone: (es) => { deeds.foesDone(es); foesDone(es, !deeds.sitsOut(es)); },
@@ -144,7 +145,8 @@ export const own: Mechanic<Fight, Night> = {
   },
   // A word with nobody behind it is an artifact's: the cards' own.
   enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
-  foeHit: (es, _, hit) => red.through(es, hit),
+  // What Crunch Time makes of the blow first, then what of it gets through the gate.
+  foeHit: (es, s, hit) => red.through(es, { ...hit, amount: deeds.cardRules.foeHit(es, s, hit) }),
   afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit.foe, hit.source); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
   acts: {
     menu: things.hold.menu,

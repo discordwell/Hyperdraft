@@ -34,6 +34,7 @@ import type { Behind } from "./foes/words.ts";
 import { asksText } from "./foes/words.ts";
 import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
+import { snapOf } from "./foes/scp_173.ts";
 import type { BarsAsked } from "./foes/foe.ts";
 import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
@@ -55,7 +56,7 @@ import type { AmountNow, ClauseAt } from "./now.ts";
 import { isLetIn } from "./let-in.ts";
 import { landsNow, onCopy } from "./lands.ts";
 import { FRIGHTENS, countsNow } from "./now.ts";
-import { cagePort, comingBlows } from "./port.ts";
+import { cagePort, comingBlows, comingLater, woundNow } from "./port.ts";
 import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
@@ -904,7 +905,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
-  { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
+  // 2026-12-25 (BRIEF 5.162): the owner's rule for SCP-173.
+  { id: "cage.still", text: "SCP-173 counts the cards you play in a row that are not aimed at it. The third moves it as soon as that card is done: it hits you for 40, and the count starts again. A card aimed at it starts the count again too, and so does the end of your turn. A card's Loud alone is not a look." },
   { id: "cage.shy", text: "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look." },
   // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
   { id: "cage.field", text: "While a thing with an antimemetic field is on the board, each card you play discards a random card from your hand once it is done, or with the Grey Man every second card you play in a turn. The field shows on the thing that has it, and ends when that thing is shut in." },
@@ -995,11 +997,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       // The move it loses is the chassis's line (Words.hesitates: "loses its next move"), told as the prize lands; this
       // line says only the prize (T5 r5 triage F10: one event was told twice a thing).
       return `${it} ${verb("takes", "take")} the prize.`;
-    // A4 r3 (the act-one author; LN703): SCP-173's and SCP-096's rules, said where a card aimed at one lands. The move
-    // SCP-173 loses is the chassis's line, as a prize's is.
-    case "watched":
-      return `${it} cannot move while you look at ${verb("it", "them")}.`;
-    // The move it loses is the chassis's line here too.
+    // The move it loses is the chassis's line, as a prize's is.
     case "fell":
       return `${it} ${verb("falls", "fall")} off whoever ran in, and ${verb("lies", "lie")} on the floor.`;
     case "faced":
@@ -1499,8 +1497,10 @@ export type CageThing = {
   readonly ring?: { readonly hung: number; readonly turned: number };
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;
+  /** It loses the turn it winds up in, and the blow it winds up for comes all the same: for how much, and in how many turns. Absent for any other. */
+  readonly still?: { readonly n: number; readonly turns: 1 | 2 };
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true; /** What it hits him for as it moves, before Block; absent while it can't (cage/foes/scp_173.ts). */ readonly snaps?: number; /** The card of his hand it is behind (cage/foes/scp_106.ts). */ readonly behind?: Behind; /** How many more of this turn's cards reach it (cage/foes `finds`). */ readonly finds?: number; /** The Fright it stands at once its rule changes its move this turn (cage/foes `brink`). */ readonly brink?: number; /** Whom its next move is for in place of him, by uid, and the Fright it gives that one (cage/foes `shoots`). */ readonly shoots?: { readonly on: number; readonly n: number } };
   /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
   readonly plain?: true;
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
@@ -1593,6 +1593,8 @@ export type CageView = {
   readonly things: readonly CageThing[];
   /** What each thing that comes in as the next turn starts will first hit for, over its dark figure (port.ts `comingBlows`). Absent while none does. */
   readonly coming?: readonly { readonly enemy: string; readonly hit: number }[];
+  /** Who comes in on a later turn than the next, whatever is still loose, and on which (port.ts `comingLater`). Absent: nobody. */
+  readonly later?: readonly { readonly enemy: string; readonly turn: number }[];
   /**
    * The things still waiting at the front gate, by name, first in line first (A4; types.ts `CaseData.queue`): every
    * thing marked for the gate is shown before it comes through (story 6.2), on the Doorman's plate (`doorsMark`). Absent
@@ -1642,6 +1644,11 @@ function behindSeen(s: CageState, port: CagePort, uid: number): { readonly behin
   if (at === null) return {};
   const named = (card: number) => ({ card, name: port.cardName(card) });
   return { behind: { ...named(at.card), next: at.next === null ? null : named(at.next) } };
+}
+
+/** What SCP-173 hits for as it moves now, before Block (cage/foes/scp_173.ts); none in the cage or without its move, when it moves at no card. */
+function snapSeen(port: CagePort, th: ThingView, inside: boolean, ask: FoeState): { readonly snaps?: number } {
+  return ask.lets === undefined || inside || th.move === undefined ? {} : { snaps: snapOf(port, th.uid) };
 }
 
 /**
@@ -1710,7 +1717,7 @@ export function cageView(
       family: family.get(th.uid) ?? [],
       ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...snapSeen(port, th, inCage(s, th.uid), ask), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
@@ -1801,18 +1808,32 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const past = queueOf(es.game, es.run.flags);
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
-  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
+  const seenNow = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, keyStepIn(es.game, es.enc.caseId));
+  const view = { ...seenNow, things: seenNow.things.map((x) => ((still) => (still === null || x.inCage ? x : { ...x, still }))(blowStill(es, s, x.uid as unknown as EnemyUid))) };
   const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
   // With the card SCP-106 takes as the turn ends gone from it.
   const next = nextHand(es, s) === null ? null : nextHand(atTheDoor(es), s);
   const comes = comesNext(es);
-  const coming = comingBlows(es);
+  const coming = comingBlows(es), later = comingLater(es);
   const end = endForecast(es);
   const { spare: _spare, counts: _counts, ...door } = end ?? { ...view.door, spare: 0, counts: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(later.length === 0 ? {} : { later }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+}
+
+/**
+ * The blow a thing winds up for though it loses this turn of winding up (`CageThing.still`), or null: a move lost leaves its
+ * order where it stood. Not SCP-173's while he looks at it, whose order waits with it (cage/foes/scp_173.ts).
+ */
+function blowStill(es: EncSim, s: CageState, uid: EnemyUid): CageThing["still"] | null {
+  const e = es.enc.enemies.find((x) => x.uid === uid), i = e?.intent;
+  if (i === null || i === undefined || !i.hesitate || ["watched", "asked"].includes(s.foes?.[uid]?.lostBy ?? "")) return null;
+  const winds = enemyDef(es.game.content, e!.enemy).pattern.actions.find((a) => a.id === i.action)?.effect.find((op) => op.op === "mech" && (op.ev === "winds" || op.ev === "windsLong"));
+  if (winds?.op !== "mech" || typeof winds.n !== "number") return null;
+  const turns = winds.ev === "winds" ? 1 : 2, n = woundNow(es, uid, turns, winds.n);
+  return n > 0 ? { n, turns } : null;
 }
 
 /**

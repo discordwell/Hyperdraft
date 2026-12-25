@@ -20,8 +20,7 @@ const opening = (["regular", "hard"] as const).flatMap((difficulty) =>
 
 describe("the wiki's signs", () => {
   it("has some for every thing that shows what it does, and none for one that hides it", () => {
-    // One that strikes only the turn after next has no sign over it yet (table.tsx `strikesLater`).
-    const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true && x.e.intent.parts.length > 0 && !x.e.intent.parts.some((p) => p.part === "mech" && p.ev === "windsLong"));
+    const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true && x.e.intent.parts.length > 0);
     expect(shows.length).toBeGreaterThan(50);
     expect(shows.filter((x) => x.signs.length === 0).map((x) => x.where)).toEqual([]);
     expect(opening.filter((x) => x.e.intentHidden === true && x.signs.length > 0).map((x) => x.where)).toEqual([]);

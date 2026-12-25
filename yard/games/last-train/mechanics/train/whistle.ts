@@ -43,7 +43,7 @@ import { doesBothLines, payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { isBoxcar } from "./side.ts";
-import { strike } from "./strike.ts";
+import { standing, strike } from "./strike.ts";
 import { coupledInOrder } from "./who.ts";
 
 /** The end of the turn on a payload. */
@@ -158,7 +158,7 @@ function burnCars(ctx: TrainCtx): void {
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of foesThere(ctx).map((x) => x.uid)) {
       if (port.over()) break;
-      strike(ctx, last, foe, t.burnUp);
+      if (standing(ctx, foe)) strike(ctx, last, foe, t.burnUp);
     }
     settleFoes(ctx);
   }

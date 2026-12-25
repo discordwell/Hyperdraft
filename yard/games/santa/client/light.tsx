@@ -41,14 +41,29 @@ export function LimitStrip({ left, of = LIMIT, h = 34, cost = 0, label, style }:
   );
 }
 
-/** A card's cost: the number and as many lights, dark where the card cannot be played (the shell marks the face; skin.tsx). */
-export function Cost({ n }: { readonly n: number | string | null }) {
+/** What pays for so many cards and no more (content/deeds.ts `paying`), each by its sign: antlers, a suitcase, a candle, the tag of a card that costs nothing. */
+type Payer = "haiku" | "suitcase" | "candle" | "first" | "free";
+const SIGN: Readonly<Record<Payer, string>> = {
+  haiku: "M12 21V14M12 15C6 15 4 11 4.500 3M12 15C18 15 20 11 19.500 3M4.800 8.500L1.500 6M6.500 12.500L9.500 7M19.200 8.500L22.500 6M17.500 12.500L14.500 7",
+  suitcase: "M3 8H21V20H3ZM9 8V4H15V8M8 8V20M16 8V20", candle: "M8 11H16V21H8ZM12 11V8.500M12 2.500C14.500 5.500 14 8 12 8C10 8 9.500 5.500 12 2.500Z",
+  first: "M3 12L10 4H21V20H10ZM10 12H10.500", free: "M3 12L10 4H21V20H10ZM10 12H10.500",
+};
+/** One of its marks, `h` px high: here still, about to go for the card pointed at, or gone. */
+export const Mark = ({ by, h, is = "on" }: { readonly by: Payer; readonly h: number; readonly is?: Lit }) => (
+  <svg data-mark={is} width={h * 1.08} height={h} viewBox="-3 -2 30 28" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke={c(is === "off" ? "mid" : "ink")} strokeWidth="2.800" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", flex: "none", background: is === "off" ? "transparent" : c("ice"), outline: `2px ${is === "off" ? "dashed" : "solid"} ${c(is === "going" ? "snow" : is === "off" ? "mid" : "ink")}`, ...(is === "going" ? { transform: "translateY(-3px)" } : {}) }}><path d={SIGN[by]} /></svg>
+);
+/** A card's face as the hand gives it: with what would pay for it now (fight.tsx). */
+export type PaidFace = { readonly paid?: Payer };
+
+/** A card's cost: the number and as many lights, dark where the card cannot be played (the shell marks the face; skin.tsx). `paid`: the mark that would go to it hangs under it. */
+export function Cost({ n, paid }: { readonly n: number | string | null; readonly paid?: Payer | undefined }) {
   if (n === null) return null;
   const lights = typeof n === "number" ? Math.min(n, 5) : 0;
   return (
-    <span className="santa-cost display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 27, padding: "0 5px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 25, lineHeight: 1 }}>
+    <span className="santa-cost display" style={{ position: "relative", flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 27, padding: "0 5px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 25, lineHeight: 1 }}>
       {n}
       {lights > 0 && <span aria-hidden="true" style={{ display: "grid", gridTemplateRows: "8px 8px", gridAutoFlow: "column", gap: 2 }}>{Array.from({ length: lights }, (_, i) => <i key={i} style={{ width: 6, background: "currentColor", ...(lights === 1 ? { gridRow: "span 2" } : {}) }} />)}</span>}
+      {paid !== undefined && <span role="img" aria-label="costs 0 now" style={{ position: "absolute", left: 2, top: 30, zIndex: 2 }}><Mark by={paid} h={20} /></span>}
     </span>
   );
 }

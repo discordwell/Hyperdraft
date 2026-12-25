@@ -10,10 +10,12 @@ import { MOTIONS, READY } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { dressedAs } from "./prisoners.ts";
 import { ROOM, type Room } from "./places.ts";
+import { PREY, STANDS } from "./prey.ts";
 import { handSteps } from "./hands.ts";
 import { buildProp, type PropName } from "./props.ts";
 import { buildScenery, isHeld, isScenery, type SceneryName } from "./scenery.ts";
 import type { Put, Shot } from "./shots.ts";
+import { BORROWED } from "./shots.ts";
 import type { At, Shade, Staged, Turn } from "./staged.ts";
 
 // What a card's picture is taken of (stills.ts takes it): him, the D-Class, the cage and whatever stands about, lit, and
@@ -56,6 +58,30 @@ function stands(thing: Set["thing"], afraid: number, sleeps = false): void {
   const { name } = thing.root;
   thing.becomes!(sleeps ? `${name}+sleeps` : name);
   thing.animate(0, 0, afraid);
+}
+/** The `k`th of a picture's as its card has them (prey.ts): his figure's key, which of his kind he is with it, and how tall he is beside a man; null where they are men. */
+function preyOf(card: string, k: number): { readonly key: string; readonly tall: number } | null {
+  const all = PREY[BORROWED[card] ?? card];
+  if (all === undefined) return null;
+  const at = (i: number): string => all[i % all.length]!, kind = at(k), same = Array.from({ length: k }, (_, i) => at(i)).filter((x) => x === kind).length;
+  return { key: dressedAs(`enemy/beast_${kind}`, same), tall: STANDS[kind] ?? 1 };
+}
+/** One of them as the picture has him, his bones his own: a man of its own three, or the card's (`preyOf`), whose feet stay where a man's are, `tall` being a man's height there. */
+function victim(set: Set, card: string, k: number, tall: number, afraid: number, sleeps = false): { readonly one: THREE.Object3D; readonly tall: number; readonly low: number } {
+  const prey = preyOf(card, k);
+  if (prey === null) {
+    const man = manOf(set, k);
+    stands(man, afraid, sleeps);
+    const one = copied(man);
+    // The flash of a blow is in the coat all of him share: out, or whoever is thrown makes every one of them white.
+    stands(man, 0);
+    return { one, tall, low: 0 };
+  }
+  const it = other(set, sleeps ? `${prey.key}+sleeps` : prey.key);
+  it.animate(0, 0, afraid);
+  const one = copied(it);
+  it.animate(0, 0, 0);
+  return { one, tall: tall * prey.tall, low: (tall * (1 - prey.tall)) / 2 };
 }
 /** Another of him as he stands now, his bones his own (body/worn.ts). */
 const copied = (thing: Set["thing"]): THREE.Object3D => clone(thing.root);
@@ -112,7 +138,7 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   set.mane.visible = false;
   him.sees?.(NOTHING);
   empties(set.crowd);
-  return shot.staged === null ? act(set, card, shot) : staged(set, shot.staged);
+  return shot.staged === null ? act(set, card, shot) : staged(set, card, shot.staged);
 }
 
 // ---- his own act --------------------------------------------------------------------------------------------------------------
@@ -149,11 +175,8 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
   };
   const scared = shot.kind === "scare";
   shot.things.forEach((at, k) => {
-    const who = manOf(set, k);
-    stands(who, scared ? .8 : 0);
-    const one = copied(who);
-    stands(who, 0);
-    put(one, at, head.z - .9 - .1 * k);
+    const { one, tall, low } = victim(set, card, k, at[2], scared ? .8 : 0);
+    put(one, [at[0], at[1] + low, tall], head.z - .9 - .1 * k);
     one.rotation.z = face * (scared ? .3 - .22 * k : k * .1);
     crowd.add(one);
   });
@@ -217,12 +240,13 @@ function other(set: Set, who: string): ReturnType<typeof makeCast> {
   return it;
 }
 /** What the picture needs that no picture before it had, each a piece of work of its own: SCP-682 alone is as much as he is. */
-export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[] => [
+export const lacks = (set: Set, { staged: shot, things }: Shot, card: string): readonly (() => void)[] => [
+  ...(shot?.people ?? things).map(({}, k) => preyOf(card, k)?.key).filter((key): key is string => key !== undefined && !set.cast.has(key)).map((key) => () => { other(set, key); }),
   ...(shot?.others ?? []).filter(({ who }) => !set.cast.has(who)).map(({ who }) => () => { other(set, who); }),
   ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).flatMap(({ name }) => [...handSteps(name), () => { thingOf(set, name); }]),
 ];
 
-function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
+function staged(set: Set, card: string, shot: Staged): ReturnType<typeof pose> {
   const { him, crowd, eye } = set, body = shot.him;
   him.root.visible = body !== undefined;
   set.mane.visible = true;
@@ -241,13 +265,9 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     if (body.shade !== undefined) { worn(him.root, body.shade); him.shades?.(body.shade); }
   }
   for (const [k, who] of (shot.people ?? []).entries()) {
-    const man = manOf(set, k);
-    stands(man, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps);
-    const one = copied(man);
-    stood(one, who.at, who.tall, who.turn, who.shade);
+    const { one, tall, low } = victim(set, card, k, who.tall, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps), [x, y, z] = who.at;
+    stood(one, [x, y - low, z], tall, who.turn, who.shade);
     crowd.add(one);
-    // The flash of a blow is in the coat all of him share: out, or whoever is thrown makes every one of them white.
-    stands(man, 0);
   }
   for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
     const it = other(set, who);

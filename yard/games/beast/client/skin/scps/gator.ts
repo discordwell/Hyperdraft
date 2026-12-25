@@ -71,17 +71,17 @@ export const gator: Build = kit => {
 
   p.skin('gator', put => {
     const roll = dice(3579), ring = (y: number, z: number): number => Math.atan2(z, y) / (2 * PI);
-    /** Its colour at a place: near black down its back, olive and mottled at its sides, pale under it. `under`: how far below it is, 0 to 1. */
-    const hue = (under: number, x: number, y: number, z: number): readonly [number, number, number] => { const c = lumps(x * .21 + 40, y * .3 + z * .13 + 30), f = lumps(x * .8 + 9, y * .9 + z * .7 + 50), b = rise(.4, .95, under + .22 * (c - .5)), m = rise(.55, .8, c) * (1 - b) * .8, l = .78 + .5 * f; return [(.05 + .075 * m + .36 * b) * l, (.05 + .062 * m + .295 * b) * l, (.036 + .02 * m + .15 * b) * l]; };
+    /** Its colour at a place: dark olive down its back, as the lamps of the yard find it (near black, it was a hole in a dark floor: a player by mouse, 2026-12-25), lighter and mottled at its sides, pale under it. `under`: how far below it is, 0 to 1. */
+    const hue = (under: number, x: number, y: number, z: number): readonly [number, number, number] => { const c = lumps(x * .21 + 40, y * .3 + z * .13 + 30), f = lumps(x * .8 + 9, y * .9 + z * .7 + 50), b = rise(.4, .95, under + .22 * (c - .5)), m = rise(.55, .8, c) * (1 - b) * .8, l = .78 + .5 * f; return [(.115 + .09 * m + .33 * b) * l, (.125 + .08 * m + .27 * b) * l, (.07 + .03 * m + .13 * b) * l]; };
     const chain = (x: number): readonly (readonly [THREE.Bone, number])[] => { const u = min(SPINE - 1.001, max(0, x / LONG * (SPINE - 1))), k = floor(u); return [[spine[k]!, 1 - u + k], [spine[k + 1]!, u - k]]; };
     put.soft(HIDE, wet(.72), hide(BODY, 96, 52, (a, x) => .5 * exp(-(((x - 15) / 3) ** 2)) * max(0, -cos(a)) + .3 * max(0, sin(x * .62)) ** 3 * (1 - abs(cos(a)))), x => chain(x), { lies: (x, y, z) => [x / 27, ring(y, z)], shade: (x, y, z, _nx, ny) => hue(.5 - .62 * ny - .02 * y, x, y, z) });
     // The plates of its back: six rows of them, two over the tail, and four great ones on its neck.
     for (let k = 0; k < 21; k++) for (const [a, s] of [[.13, 1], [.42, .92], [.74, .74]] as const) for (const side of sides) {
       const x = 9 + k * 4; if (k < 2 && a > .5 || x > 60 && a > .5 || x > 82) continue;
       let i = 0; while (i < BODY.length - 2 && BODY[i + 1]![0] < x) i++; const q = BODY[i]!, t = BODY[i + 1]!, u = (x - q[0]) / (t[0] - q[0]), up = q[2] + (t[2] - q[2]) * u, w = q[4] + (t[4] - q[4]) * u, an = a * side, big = s * (.92 + .16 * roll()) * (1 - .3 * rise(54, 80, x));
-      put.soft(HIDE, wet(.9), scute(4.5 * big, 3.9 * big, 1.9 * big).rotateX(an * 1.15).translate(x, cos(an) * up - .1, sin(an) * w), v => chain(v), { shade: () => { const l = .8 + .3 * chance(k * 6 + a * 31, side); return [.095 * l, .09 * l, .066 * l]; } });
+      put.soft(HIDE, wet(.9), scute(4.5 * big, 3.9 * big, 1.9 * big).rotateX(an * 1.15).translate(x, cos(an) * up - .1, sin(an) * w), v => chain(v), { shade: () => { const l = .8 + .3 * chance(k * 6 + a * 31, side); return [.2 * l, .205 * l, .12 * l]; } });
     }
-    for (const [x, z] of [[1.6, 2.2], [1.6, -2.2], [5, 4.6], [5, -4.6], [5.4, 1.7], [5.4, -1.7]] as const) put.soft(HIDE, wet(.9), scute(5.4, 4.2, 2.4).translate(x, 6.6 - abs(z) * .16, z), v => chain(v), { shade: () => [.095, .09, .066] });
+    for (const [x, z] of [[1.6, 2.2], [1.6, -2.2], [5, 4.6], [5, -4.6], [5.4, 1.7], [5.4, -1.7]] as const) put.soft(HIDE, wet(.9), scute(5.4, 4.2, 2.4).translate(x, 6.6 - abs(z) * .16, z), v => chain(v), { shade: () => [.2, .205, .12] });
 
     // ---- its head
     const side_ = (x: number, y: number, z: number): readonly [number, number] => [x / 24, (abs(z) - y * 1.1) / 27];
@@ -111,7 +111,7 @@ export const gator: Build = kit => {
       put.rigid(upper, HIDE, wet(.75), loft([[5, 2, 2], [3.6, 4.8, 4.6], [0, 5.8, 5.4], [-UPPER * .5, 5, 4.7], [-UPPER, 3.9, 3.8], [-UPPER - 2.4, 3, 2.9], [-UPPER - 3.6, .8, .8]], { round: 20, steps: 4, shade: () => 1 }), { lies: lie, shade: of });
       put.rigid(lower, HIDE, wet(.75), loft([[2.4, 1.6, 1.6], [1.4, 3.4, 3.3], [0, 4, 3.9], [-LOWER * .55, 3.3, 3.2], [-LOWER, 2.6, 2.5], [-LOWER - 1.2, 1.6, 1.6]], { round: 18, steps: 4, shade: () => 1 }), { lies: lie, shade: of });
       // Its back edge is a saw, as on every one of them.
-      for (let k = 0; k < 5; k++) put.rigid(lower, HIDE, wet(.8), scute(2.6, 2, 1.5).rotateZ(-PI / 2), { at: [3 - k * .2, -1 - k * 2, 0], shade: () => [.07, .068, .05] });
+      for (let k = 0; k < 5; k++) put.rigid(lower, HIDE, wet(.8), scute(2.6, 2, 1.5).rotateZ(-PI / 2), { at: [3 - k * .2, -1 - k * 2, 0], shade: () => [.15, .155, .095] });
       put.rigid(foot, HIDE, wet(.75), hide([[3, 0, 1.2, 1, 1.8], [1, .3, 2.2, 1.4, 3], [-2, .2, 1.8, 1.4, 3.4], [-4, 0, 1, 1, 2.6]], 12, 16), { lies: (x, _y, z) => [x / 16, z / 20], shade: (x, y, z) => hue(.35, x + 10, y, z) });
       for (let k = 0; k < 5; k++) { const yaw = (k - 2) * .4 + side * .1, l = 6.2 - .7 * abs(k - 1.8), g = hide([[0, 0, 1.2, 1, 1.2], [-l * .5, .3, 1.25, .9, 1.1], [-l, 0, .9, .8, .9], [-l - .7, -.1, .3, .3, .3]], 12, 12, (_a, x) => .16 * abs(sin(x * 1.5))).rotateY(-yaw), root: Point = [-2.6, 0, (k - 2) * 1.25]; put.rigid(foot, HIDE, wet(.75), g, { at: root, lies: (x, _y, z) => [x / 16, z / 20], shade: (x, y, z) => hue(.4, x, y, z) }); if (k < 4) put.rigid(foot, CLAW, wet(.8, .02), loft([[0, .75, .7], [-1.6, .5, .5, .1], [-3.4, .06, .06, -.7]], { round: 8, steps: 2 }).rotateZ(-PI / 2 + .1).translate(-l - .1, .1, 0).rotateY(-yaw), { at: root }); }
     }

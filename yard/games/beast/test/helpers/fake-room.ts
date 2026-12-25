@@ -188,12 +188,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       x.star = true;
       x.stars += 1;
     },
-    resume: (uid: number) => {
-      const x = onBoard(uid);
-      const lost = x.hesitating;
-      x.hesitating = false;
-      return lost;
-    },
     hesitate: (uid: number) => {
       const x = onBoard(uid);
       if (x.hesitating) return false;
@@ -220,6 +214,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     health: () => hero.health,
     row: () => opts.row ?? 0,
+    came: () => 0,
     emit: (ev: CageEvent, n: number, foe?: number) => {
       events.push(foe === undefined ? { ev, n } : { ev, n, foe });
     },
@@ -278,7 +273,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       s.drawn += uids.length - kept;
     },
     showMove: () => undefined,
-    showAgain: () => undefined,
     calls: (round, pool) => pool[round % pool.length]!,
     cardName: (uid) => `card ${uid}`,
     hand: () => [],

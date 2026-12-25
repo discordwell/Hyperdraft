@@ -85,11 +85,11 @@ export function ownMoves(e: EnemyState): void {
 }
 
 /**
- * A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). No room has had a D-Class at
+ * A room of the Yard where the D-Class slips a door, and the one SCP-1048 is in once it got out, where it does (content/act1 `out`). No room has had a D-Class at
  * its door since 2026-12-24: a run saved with one there has it on the man himself, so `foeFight` puts it there.
  */
 export const MOTH_SLIPS = "a3_pole";
-export const BEARS_LET_OUT = "a3_extra_dog";
+export const BEARS_LET_OUT = "out_1048";
 
 /**
  * A room's fight on his first turn as it really opens, his deck ten Ducks: for a thing that is another by then

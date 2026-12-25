@@ -494,20 +494,20 @@ const lastOneIn: ModuleExample = {
 
 const hiderFound: ModuleExample = {
   id: "hider-found",
-  title: "SCP-7566 stands in the Radio Room as its door: the Loud of Surprise! does not find it, Selfie aimed at it shows its intent, and it stays shown",
+  title: "SCP-4743 hides in the Quiet Room: the Loud of Surprise! does not find it, Selfie aimed at it shows its intent, and it stays shown",
   teaches: [],
-  // Behind the Fox Captain (content/act3), so it comes onto the board second.
-  setup: room("a3_radio", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { Captain: 1, Door: 2 }, { act: 3 }),
+  // Behind SCP-2521 (content/act2), so it comes onto the board second.
+  setup: room("a2_quiet_room", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { Quiet: 1, Balloons: 2 }, { act: 2 }),
   script: [
-    expect({ check: "intent", actor: "Door", is: "none" }, { check: "intent", actor: "Captain", is: "Sidearm 8" }),
-    play("Surprise1", "Captain"),
-    expect(left("Door", 15), { check: "intent", actor: "Door", is: "none" }),
-    play("Selfie", "Door"),
-    expect(said("found:0/Selfie"), left("Door", 11), { check: "intent", actor: "Door", is: "Tongue 3" }),
+    expect({ check: "intent", actor: "Balloons", is: "none" }),
+    play("Surprise1", "Quiet"),
+    expect(left("Balloons", 9), { check: "intent", actor: "Balloons", is: "none" }),
+    play("Selfie", "Balloons"),
+    expect(said("found:0/Selfie"), left("Balloons", 5), { check: "intent", actor: "Balloons", is: "Static Shock 2" }),
     play("Duck1"),
     end(),
     // A3 r1 (B6): Selfie's Starstruck lasts until it is caged, so its next move is a quarter softer too.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Door", is: "Knock, Knock 3x2" }),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Balloons", is: "Rub Your Hair 1x2" }),
   ],
 };
 
@@ -551,25 +551,20 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Snap, Duck played after gives it back, and Surprise! played last holds it for the turn",
+  title: "SCP-173 lets two cards pass that aren't aimed at it: Surprise! aimed at it starts the count again, and Duck and two Put Up Bars after that bring it down on you for 40, less Duck's Block",
   teaches: [],
-  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
+  setup: room("room_173", [D(1), B(1), S(1), B(2), B(3), D(2), D(3), S(2), D(4), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
   script: [
-    // Turn one is the moths': two Shoves of 4 into 15 Block, and the third winds up.
-    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 14 next turn" }),
-    play("Duck1"),
-    play("Duck2"),
-    play("Duck3"),
-    end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    expect(shown("things.0.foe.lets", 2)),
+    play("Bars1"),
+    expect(shown("things.0.foe.lets", 1)),
     play("Surprise1", "S"),
-    expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
-    play("Duck4"),
-    expect({ check: "intent", actor: "S", is: "Snap 14" }),
-    play("Surprise2", "S"),
-    end(),
-    // Its move is gone. Two moths hit for 6 and the third for the 10 it wound up, and 5 Block met them.
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 53 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    expect(shown("things.0.foe.lets", 2)),
+    play("Duck1"),
+    play("Bars2"),
+    expect(shown("things.0.foe.lets", 0), { check: "hp", is: 70 }),
+    play("Bars3"),
+    expect(shown("things.0.foe.lets", 2), { check: "hp", is: 70 - (40 - 5) }),
   ],
 };
 
