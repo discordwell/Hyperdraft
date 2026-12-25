@@ -15,6 +15,7 @@
 import type { MapRules } from "../../../packages/core/src/index.ts";
 import { SMALL_FRY_ROOMS } from "./act1/index.ts";
 import { FOLLOWS, KINDS, LOOSE, ONE_HAND, OWN_ROWS, PEOPLE, SCENES } from "./fights.ts";
+import { PEOPLE_MET } from "./units.ts";
 
 /** The scenes played as he comes to a row, and the people they show, as the three acts write them (content/fights.ts). */
 export { PEOPLE, SCENES };
@@ -79,6 +80,9 @@ export const PLAN: MapRules = {
   // 2026-12-24: a run meets one of the small numbers in its first four rooms, and most meet two: the owner asked for "lesser known ones that would make for
   // good early hallway fights", and of four runs to row four one met none and three met one. A road of '?' rooms alone has its one at the next plain fight after them. The one he has not met, or met longest ago, comes first.
   early: [{ act: 1, kind: "fight", rooms: SMALL_FRY_ROOMS, before: 4, least: 1, most: 2, bps: 7500 }],
+  // 2026-12-25: he asked for three SCPs in four, and that is to be so in each run and not on average: one act of a player's had people in seven rooms of
+  // ten, the same guard in four of them, and the third room of the Offices held the three SCPs of the first two over again.
+  again: { rooms: 2, gap: 2, few: PEOPLE_MET, share: 2500 },
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before

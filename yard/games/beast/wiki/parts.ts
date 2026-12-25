@@ -19,6 +19,9 @@ import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
+/** From when on what Hard adds to a hit is in it (mechanics/cage/port.ts `hardBlowIn`). */
+const SINCE = { boss: "from turn two on", room: "from turn three on, and half as much on turn two" } as const;
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** Names that stand by themselves: a number, a person, a name that is struck out, and a unit or a team called by its own. The rest are kinds of people or things. */
 const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |█|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
@@ -165,7 +168,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
-  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits${data.gate?.blow === undefined ? "" : `, and ${data.gate.blow} harder once he has come back`}.`);
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder ${SINCE[c.tier === "boss" ? "boss" : "room"]}, shared out over its hits${data.gate?.blow === undefined ? "" : `, and ${data.gate.blow} harder once he has come back`}.`);
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }
@@ -194,13 +197,13 @@ function hardPushSaid(game: Game, id: string, push: number): string {
  * Fright to break changes", and each of his moves hits 3 harder there.
  */
 function hardBlowSaid(game: Game, id: string): string | null {
-  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined).map((c) => ({ act: c.act, n: hardBlowIn(game, c, id, 1, 2) }));
+  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined).map((c) => ({ act: c.act, boss: c.tier === "boss", n: hardBlowIn(game, c, id, 1, 3) }));
   const most = Math.max(0, ...blows.map((b) => b.n));
   if (most === 0) return null;
   const acts = [...new Set(blows.filter((b) => b.n > 0).map((b) => b.act))];
   const there = blows.filter((b) => acts.includes(b.act));
   const where = there.length === blows.length ? "" : ` in ${acts.length === 1 ? "Act" : "Acts"} ${and(acts.map(String))}`;
-  return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
+  return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} ${SINCE[there.every((b) => b.boss) ? "boss" : "room"]}, shared out over its hits.`;
 }
 
 /** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `GateData.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */

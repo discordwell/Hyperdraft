@@ -101,7 +101,7 @@ export type Piece = {
   readonly says?: string;
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
-  /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
+  /** On Hard one more stands at its door from turn one, and comes in on turn three: this one, or whom content/hard.ts says. */
   readonly hardDoor?: true | Foe | NonEmpty<Foe>;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
@@ -139,11 +139,11 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The Filing Room, what a card is worth unplayed: each one kept frightens the ink, and what the Researcher can't take goes on to it.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["chair", "ink"], waits: [0, 1] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
-  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["brass", "gull", "robot", "hider"] },
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["brass", "hawk", "gull", "hider"] },
   // One hand long (content/lift.ts): three asleep before the goods lift's doors.
   { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["robot", "ink", "grub"] },
   // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
-  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["brass", "gull", "copy"] },
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["balloons", "robot", "copy"] },
   // Row 3. The Meeting, aimed, loud, aimed: noise finds the cat, an aimed card whoever is at the back, and never two aimed in a row.
   { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["suit", "chair", "hider"], waits: [0, 0, 1] },
   // Overtime, is it enough to finish it today: the Researcher passes on to the robot what he can't take. Two more out of the back office.
@@ -174,13 +174,14 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, so while it is loose the heaps that
   // hide behind it pop without a sound.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "balloons", "balloons"], hides: ["balloons"], people: [RUTH_BEHIND] },
-  // The last guard post, one of four a run, each with SCP-610 at its door on Hard. The Control Room, is a loud one among the four: his
+  // The last guard post, one of four a run, each with one more at its door on Hard: SCP-610 at two of them, and somebody else at the
+  // others (2026-12-25: every run ended the act on the same red heap). The Control Room, is a loud one among the four: his
   // net holds the rest of the hand, and nothing he aims finds the cats. SCP-2662 hides behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["suit", "security", "suit"], hardDoor: true, waits: [0, 1, 1], people: [RUNNER_HIDING] },
   // Her Desk, how loud, and are there bars for twice: aiming feeds the copies, and noise comes back out of the hawk.
-  { key: "a2_desk", scene: "a2-desk", kind: "post", things: ["copy", "hawk", "copy"], hardDoor: true, waits: [0, 1, 0] },
+  { key: "a2_desk", scene: "a2-desk", kind: "post", things: ["copy", "hawk", "copy"], hardDoor: ["grub"], waits: [0, 1, 0] },
   // Off Its Hinges, which door to give away: he rams him for each one shut without him, and the snake opens the last.
-  { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["third_chair", "snake", "brass"], hardDoor: true, waits: [0, 1, 0] },
+  { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["third_chair", "snake", "brass"], hardDoor: ["ink"], waits: [0, 1, 0] },
   // Heart to Heart, which two cards a turn: the rest miss it.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "post", things: ["vents"], hardDoor: true },
   // The lift to the yard: O5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard

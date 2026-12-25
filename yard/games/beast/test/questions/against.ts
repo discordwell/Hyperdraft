@@ -21,7 +21,7 @@ import { nameAndUnit, unitOf } from "../../content/units.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { FOES } from "../../mechanics/cage/foes/index.ts";
-import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
+import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -49,7 +49,7 @@ const GREY = THINGS.grey.moves.map(hit);
 const BITES = ACT_ONE_THINGS.scp_939.moves.map(hit);
 const BITE = BITES[0]!;
 /** What its bites for his breath have taken by the end of the first `turns` turns it hears him in: one, two, three, each as hard as that turn's move. */
-const forBreath = (turns: number): number => Array.from({ length: turns }, (_, i) => (i + 1) * BITES[(BREATH_FROM - 1 + i) % BITES.length]!).reduce((a, b) => a + b, 0);
+const forBreath = (turns: number): number => Array.from({ length: turns }, (_, i) => (i + 1) * BITES[(QUIET_FOR + i) % BITES.length]!).reduce((a, b) => a + b, 0);
 const LEANS = hit(ACT_ONE_THINGS.tapper.moves[0]!);
 /** Her guard's shots, in order. */
 const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
@@ -285,8 +285,8 @@ export const PROOFS: Proofs = {
   },
   "blind-breath": {
     says: "fact",
-    shows: "Nothing Loud is ever played before SCP-939. Eleven turns cost no health, the twelfth one bite, the thirteenth two and the fourteenth three.",
-    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: BREATH_FROM - 1 }, () => end()), now(hp(HP)), ...[1, 2, 3].flatMap((turns) => [end(), now(hp(HP - forBreath(turns)))])] }],
+    shows: "Nothing Loud is ever played before SCP-939. Two turns cost no health, the third one bite, the fourth two and the fifth three.",
+    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: QUIET_FOR }, () => end()), now(hp(HP)), ...[1, 2, 3].flatMap((turns) => [end(), now(hp(HP - forBreath(turns)))])] }],
   },
   "blind-hushed": {
     says: "no",

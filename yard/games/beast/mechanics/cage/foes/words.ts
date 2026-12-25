@@ -85,6 +85,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   drops: ({ who, n }) => `${n} ${n === 1 ? "card falls" : "cards fall"} out of ${who}'s full net, onto your discard pile.`,
   blanks: ({ who, on, n }) => `${who} takes ${n} Fright: ${on} left in your hand.`,
   fetches: ({ who, on, n }) => `${who} fetches: ${n} more Fright on ${on}, and it pushes ${FETCH.push} harder.`,
+  butts: ({ who, on, n }) => `${who} butts ${on} as it runs in, and it pushes ${n} harder.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

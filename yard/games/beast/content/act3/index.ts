@@ -39,6 +39,7 @@ import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, SPIDER_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
+import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import * as actOne from "../act1/index.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
@@ -52,13 +53,16 @@ import { saidIn } from "../said.ts";
 
 /**
  * A thing of the act: one of its own kinds (act3/things.ts), or, on Hard alone, Act 1's SCP-1048 with a bear of its, at the
- * doors of the rooms that cost least (2026-12-23).
+ * doors of the rooms that cost least (2026-12-23), and three SCPs who came out of the Offices behind him (2026-12-25: with the yard's
+ * own alone every run met the same two at every other door).
  */
-export type Foe = ActThreeThingKey | ActOneFoe;
+export type Foe = ActThreeThingKey | ActOneFoe | ActTwoFoe;
 type ActOneFoe = "scp_1048" | "bear";
+type ActTwoFoe = "snake" | "hider" | "ink";
 const isActOnes = (k: Foe): k is ActOneFoe => k === "scp_1048" || k === "bear";
-export const foeId = (k: Foe): EnemyId => (isActOnes(k) ? actOne.foeId(k) : actThreeThingId(k));
-const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (isActOnes(k) ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]);
+const isActTwos = (k: Foe): k is ActTwoFoe => k === "snake" || k === "hider" || k === "ink";
+export const foeId = (k: Foe): EnemyId => (isActOnes(k) ? actOne.foeId(k) : isActTwos(k) ? actTwoThingId(k) : actThreeThingId(k));
+const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (isActOnes(k) ? ACT_ONE_THINGS[k] : isActTwos(k) ? ACT_TWO_THINGS[k] : ACT_THREE_THINGS[k]);
 export const foeName = (k: Foe): string => thingOf(k).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
@@ -124,7 +128,7 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
-  /** On Hard one more stands at its door from turn one, or the ones named, and comes in on turn two (content/hard.ts). */
+  /** On Hard one more stands at its door from turn one, or the ones named, and comes in on turn three (content/hard.ts). */
   readonly hardDoor?: true | NonEmpty<Foe>;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
@@ -166,35 +170,32 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // Loose Dogs, how often to aim: the two others bring each scare back bigger, and are harder to hold for it.
-  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["corgi", "corgi", "corgi"], hardDoor: ["hands", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["corgi", "corgi", "corgi"], hardDoor: ["hands", "scrap"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
   // The Loading Dock, just enough bars: three doors stand there with nothing behind them, and with bars to spare each leaves in his.
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["squid", "squid", "squid"], hardDoor: ["hands", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["squid", "squid", "squid"], hardDoor: ["hands", "gator"], hitFirst: 1, people: [RUTH_BEHIND] },
 
-  // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): nobody under it and no third walker after them. Both in the
-  // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
-  // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
-  // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
-  // 9, then 23, the 14 of it seen from turn one, then 9, then 14. On Hard one comes after them that wants no bar too many.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: ["squid"], twoOnTwo: true, people: [RUTH_BEHIND] },
+  // Row 2. Over the Fence, who goes in last: the crab reaches over the wire and takes that one out again, and the dog brings every scare
+  // aimed at the crab back bigger. 2026-12-25: two SCP-3008-2 stood here, dressed by a real shop and with one more rule about bars.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["corgi", "crab"], hardDoor: ["goat"], waits: [0, 1], people: [RUTH_BEHIND] },
   // Row 2 (2026-12-24, the small fry): Spare Parts, whether to put them all away before he builds. While one of them flies every
   // card of bars is worth half.
-  { key: "a3_parts", scene: "a3-parts", kind: "fight", things: ["scrap", "scrap", "scrap"], hardDoor: ["goat"], hitFirst: 1, people: [RUTH_BEHIND] },
-  // Row 2: the Radio Room (an Unknown room), together or apart: the officer at the set pushes harder for company, and with bars to
-  // spare what stands there as the room's door is out again.
-  { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["captain", "squid"], hides: ["squid"], hardDoor: ["scp_1048", "scrap"], people: [RUTH_BEHIND] },
+  { key: "a3_parts", scene: "a3-parts", kind: "fight", things: ["scrap", "scrap", "scrap"], hardDoor: ["truck"], hitFirst: 1, people: [RUTH_BEHIND] },
+  // Row 2: the Radio Room (an Unknown room), together or apart: the officer at the set pushes harder for company, and the black dog
+  // under his desk gets up once it has none.
+  { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["captain", "extra_dog"], hardDoor: ["scp_1048", "ink"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
-  { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["squid", "corgi", "gator", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_bowls", scene: "a3-bowls", kind: "odd", oneHand: "feeding", things: ["squid", "corgi", "gator", "crab"], people: [RUTH_BEHIND] },
   // Row 2, one hand long: three asleep on what the gate took off people.
-  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["squid", "corgi", "truck"], people: [RUTH_BEHIND] },
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["scrap", "gator", "truck"], people: [RUTH_BEHIND] },
 
   // Row 3. The Floodlights, which to put away first: two of the lamps are a truck's, which leans on every bar, and what flies round them
   // takes half of each.
-  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["truck", "scrap", "scrap"], hitFirst: 1, hardDoor: ["squid", "goat"], people: [RUTH_BEHIND] },
-  // Some Assembly Required (2026-12-24, the small fry), when to build: the statue wants the bars up before anyone runs in, and
-  // the two over its head take half of them while they fly.
+  { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["truck", "scrap", "scrap"], hitFirst: 1, hardDoor: ["snake", "goat"], people: [RUTH_BEHIND] },
+  // Some Assembly Required (2026-12-24, the small fry), who goes in first: the statue butts whoever runs in while it's loose, and
+  // the two over its head take half of the bars that has to be paid with.
   { key: "a3_assembly", scene: "a3-assembly", kind: "fight", things: ["goat", "scrap", "scrap"], hitFirst: 1, people: [RUTH_BEHIND] },
   // The Kennels, all three at once or a ram: he rams for every door without him, and each card aimed makes the dogs heavier.
-  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["corgi", "third_chair", "corgi"], waits: [0, 1, 0], hardDoor: ["corgi", "squid"], people: [RUTH_BEHIND] },
+  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["corgi", "third_chair", "corgi"], waits: [0, 2, 1], hardDoor: ["corgi", "snake"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
   { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["corgi", "squid", "third_chair", "squid", "gator"], people: [RUTH_BEHIND] },
   // The Storm Drains, bars for all of them at once: one card lands on all three, so all three break together.
@@ -208,35 +209,35 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // From the same starts, on Hard, each costs what that does. What each asks:
   // First One Out, whom noise can reach: the big one lies across the road, so whatever he aims lands on it, and only what
   // scares the whole road gets to the truck behind it, which leans on the bars all that while.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "truck"], hardDoor: ["scrap", "squid", "squid"], people: [RUTH_BEHIND] },
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "truck"], hardDoor: ["scrap", "hider"], people: [RUTH_BEHIND] },
   // The Flagpole, many small cards and no big one: SCP-076-2 takes only so much of each. And the shield goes in before he can.
-  { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["hands", "pole"], hitFirst: 1, hardDoor: ["goat"], people: [RUTH_BEHIND] },
+  { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["hands", "pole"], hitFirst: 1, hardDoor: ["hider"], people: [RUTH_BEHIND] },
   // The Old Watchtower, the crab first or both in one turn: it takes the last one back out, and the door at the tower's foot stays
   // for no bar too many.
-  { key: "a3_watchtower", scene: "a3-watchtower", kind: "middle", things: ["crab", "squid"], waits: [1, 0], hardDoor: ["goat"], people: [RUTH_BEHIND] },
+  { key: "a3_watchtower", scene: "a3-watchtower", kind: "middle", things: ["crab", "squid"], waits: [1, 0], hardDoor: ["snake"], people: [RUTH_BEHIND] },
 
-  // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on somebody very tall without a
-  // face, then on another, and on a third since 2026-12-22, each called in once.
-  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["fence_walker", "fence_walker", "fence_walker"], people: [RUTH_BEHIND] },
+  // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on one of the soldiers who came for it,
+  // then on another, and on a third since 2026-12-22, each called in once.
+  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["hands", "hands", "hands"], people: [RUTH_BEHIND] },
 
   // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels. It came through two doors, and
   // they have got up and followed it.
-  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "squid", "squid"], hitFirst: 2, people: [RUTH_BEHIND] },
+  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "squid", "squid"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
 
   // Row 10, at the gate: the last guard post, one of three a run (2026-12-23): it was the Queue in every run. What each asks:
-  // The Queue, bars first and a tall wall of them: the statue wants his bars up before a scare, and the walker steps over a low
-  // wall. Then one that wants no bar too many. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
-  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["goat", "fence_walker"], then: [{ things: ["squid"], via: QUEUE }], hardDoor: ["scp_1048"], people: [RUTH_BEHIND] },
+  // The Queue, who may go first: whatever he aims lands on the big one at the head of it, and the statue behind butts whoever runs in
+  // before it does. Then a truck that won't wait. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["runner", "goat"], then: [{ things: ["truck"], via: QUEUE }], hardDoor: ["scp_1048"], people: [RUTH_BEHIND] },
   // The Gatehouse, all he learned of them: Nine-Tailed Fox at once, the shield first, a ram for every door without the Breacher, and the
   // officer dearest in company. Nobody is at its door on Hard.
-  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 1], people: [RUTH_BEHIND] },
+  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
   // The Extra Dog, whom to leave loose: it sits while it has company and gets up when it is alone. One that wants to play with it
   // stands there too (2026-12-22, `LIGHTER`: two before). It followed the Kennels until 2026-12-23.
   { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "post", things: ["extra_dog", "corgi"], hardDoor: ["goat", "scp_1048"], people: [RUTH_BEHIND] },
 
-  // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, the Fox Captain and a walker of
+  // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, the Fox Captain and a statue of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
-  { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["captain", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["captain", "goat"], people: [RUTH_BEHIND] },
   // The other two ways he fights, one of the three a run (2026-12-24, asked for so): the same gate, the same first form and
   // the same door behind him. What he opens his own to in his second form is ways.ts's.
   { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], people: [RUTH_BEHIND] },

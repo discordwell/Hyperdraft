@@ -18,7 +18,7 @@ import type { CaseData, GateData, GateWay } from "../mechanics/types.ts";
 export const HARD_PUSH = [0, 1, 1] as const;
 
 /**
- * How much harder each move that hits him hits, by act and kind of room, from turn two on (mechanics/cage/port.ts
+ * How much harder each move that hits him hits, by act and kind of room, half of it on turn two and all of it from turn three on (mechanics/cage/port.ts
  * `hardBlowIn`): turn one stays what a first hand can stop. 2026-12-23: with the trophies as strong as they are the
  * strongest test player won 25 runs of 30 on Hard, and an ordinary room cost it 8.4 health in Act 2 and 6.5 in Act 3. At
  * the front gate it is the Doorman's alone. Act 2's Hard rooms cost enough. Later that day: with
@@ -88,8 +88,8 @@ export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyD
   return more === undefined ? {} : { hardBaseHp: Math.round((nerve * (100 + more)) / 100) };
 }
 
-/** The turn it comes in on. A room shut in sooner lets it in at once. */
-const COMES_ON = 2;
+/** The turn it comes in on: the one after the first blows of the room (2026-12-25, turn two brought both). A room shut in sooner lets it in at once. */
+const COMES_ON = 3;
 /** Where it stands until then: the far end of the room, a spot no other way in has. */
 const DOOR = { x: 0.95, lift: 0.05 };
 export const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };

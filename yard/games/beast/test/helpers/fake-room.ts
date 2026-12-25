@@ -219,6 +219,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     health: () => hero.health,
     row: () => opts.row ?? 0,
+    came: () => 0,
     emit: (ev: CageEvent, n: number, foe?: number) => {
       events.push(foe === undefined ? { ev, n } : { ev, n, foe });
     },

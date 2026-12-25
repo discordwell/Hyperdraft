@@ -830,7 +830,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const free = views.filter((th) => isLetIn(s, th.uid));
   const cell: Cell = {
-    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred,
+    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: views.map((th) => port.came(th.uid)),
     ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
   };
   s.cells.push(cell);
