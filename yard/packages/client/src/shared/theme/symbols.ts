@@ -373,6 +373,14 @@ export const SYMBOLS = {
     title: "Rewrite",
     line: "{change} What you've put on it stays.",
   },
+  emptied: {
+    family: "case",
+    // A step's full circle and the empty one it leaves: what is laid there goes, and what the step asks is the pencil's.
+    svg: `<circle cx="6.8" cy="7" r="6"/><circle cx="16.6" cy="16.8" r="5.8" ${S} stroke-width="2.6"/>`,
+    name: "Empties circles",
+    title: "Empties circles",
+    line: "What you've put on a step goes again. The step still asks for as many.",
+  },
   swap: {
     family: "case",
     svg: `<path d="M4 8h14" ${S} stroke-width="2.4"/><path d="M21 8 16 4v8Z"/><path d="M20 16H6" ${S} stroke-width="2.4"/><path d="M3 16l5-4v8Z"/>`,
@@ -767,7 +775,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in", goesFirst: "t:spend-limit",
-  advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
+  advance: "t:advance", rewrite: "t:rewrite", emptied: "t:step", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", bribe: "t:stop-move", undo: "t:undo",
@@ -784,11 +792,11 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "emptied", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "emptied", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
   /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
   health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
@@ -916,7 +924,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "drain":
       return "advance";
     case "rewrite":
-      return "rewrite";
+      return p.upTo === undefined ? "rewrite" : "emptied";
     case "swap":
       return "swap";
     case "flag":

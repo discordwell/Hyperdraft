@@ -627,8 +627,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     /** Once a scry is done, its cards back where they were put, before what waits for one happens. */
     readonly scried?: (es: EncSim, s: S) => void;
-    /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
-    readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
+    /** After a card's text has finished and the card has left play, with the foe it went to (a foe that counts cards), and whether it cost nothing as it was played. */
+    readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null, free?: boolean) => void;
     /**
      * The discard pile has just become the draw pile, by a draw or a scry (never the shuffle that opens a fight), once
      * the card that was being drawn is in the hand, or the scry is answered. Defining then risk, the risk module's under
@@ -1479,11 +1479,11 @@ export function runScried(es: EncSim): void {
 }
 
 /** As a card's play has finished (`hooks.cardDone`). */
-export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null): void {
+export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null, free: boolean): void {
   for (const m of modulesOf(es.game)) {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDone;
-    if (hook !== undefined) ask(es, m, "cardDone", hook, card, target);
+    if (hook !== undefined) ask(es, m, "cardDone", hook, card, target, free);
   }
 }
 

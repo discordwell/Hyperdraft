@@ -9,9 +9,10 @@ import type { Pool } from "../place.ts";
  * A fight's odd rule: `line`, said large as the fight begins, `short`, the same in a few words, or "" where the table shows
  * it all along, and the `sign` it folds into with his first press. The numbers in them are the data's own, written in from it.
  * `more`: what else there is to know of it, two sentences at the most, said after the line wherever the sign is explained
- * (`wholeRule`) and never on the slip.
+ * (`wholeRule`) and never on the slip. `ahead`: it asks for another way to play your cards, so the card of the lead that goes
+ * there says so in these words, and a road can be chosen for it.
  */
-export type Says = { readonly line: string; readonly more?: string; readonly short: string; readonly sign: RuleSign; /** What the number on the sign counts, said with it, where it is how many are left (`Left`). */ readonly count?: string; /** `short` is what there is to say just now, and no longer the rule's own few words. */ readonly news?: true };
+export type Says = { readonly line: string; readonly more?: string; readonly short: string; readonly ahead?: string; readonly sign: RuleSign; /** What the number on the sign counts, said with it, where it is how many are left (`Left`). */ readonly count?: string; /** `short` is what there is to say just now, and no longer the rule's own few words. */ readonly news?: true };
 
 /** The odd rule's line and what else there is to know of it, as its sign, the text game and the wiki say it. */
 export const wholeRule = (says: Pick<Says, "line" | "more">): string => (says.more === undefined ? says.line : `${says.line} ${says.more}`);

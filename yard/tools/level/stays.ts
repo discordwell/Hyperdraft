@@ -60,11 +60,11 @@ const WHY: Readonly<Record<string, string>> = {
   "case the_client_wants_to_go": "Two ways to end it, and they come for him by themselves.",
   "case the_toll_on_hill_road": "It holds the card a gate has taken: a price.",
   "case the_dead_cart_act3": "$10 for each of the dead, and 15 to 30 health a turn.",
-  "case down_number_nine": "Three men, and they come with the first three steps.",
+  "case down_number_nine": "Open: three men come with the first three steps, but the last wave's two on turn 4 ride up as well. A turn more had 8 more max health for 6 health on one board.",
   "case a_truck_off_pier_nine_act1": "$3 for each symbol no step takes, eight at the most, and the water takes 10 to 23 health a turn.",
   "case the_policy_writer_act2": "The nickels come with the damage done him, up to a sum, and he leaves on a set turn.",
   "case bennys_envelope": "What he pays for a slow turn: see Benny Lusk.",
-  "lead quiet_job": "Nobody beaten down can only be lost.",
+  "lead quiet_job": "Nobody beaten down can only be lost, whoever gets up again.",
   "lead rush_job": "It pays more for being early.",
 };
 

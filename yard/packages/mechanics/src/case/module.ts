@@ -231,9 +231,9 @@ export const caseModule: Mechanic = {
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
     scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
-    cardDone: (es, s, card, target) => {
+    cardDone: (es, s, card, target, free) => {
       layGiven(es);
-      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target);
+      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target, free);
     },
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,

@@ -456,7 +456,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
   const ctx: EffectCtx = {
-    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired,
+    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired, ...(cost === 0 ? { free: true } : {}),
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
@@ -548,7 +548,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
-  runCardDone(es, uid, ctx.target);
+  runCardDone(es, uid, ctx.target, ctx.free === true);
 }
 
 /** The cards whose plays some card counts (the `timesPlayed` count). */
@@ -626,7 +626,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = h
     // Whoever lies has left the row as surely as whoever stays down: what he held, or stood in, is no longer his.
     return runFoeGone(es, was);
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const } : {}) });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const, ...(gone!.falls === undefined ? {} : { fell: true as const }) } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, was);
 }

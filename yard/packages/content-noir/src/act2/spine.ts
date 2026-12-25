@@ -116,6 +116,11 @@ export const downNumberNine: CaseDef = {
 const BACK_DOORS = wayId("back_doors");
 const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: false, ways: [{ id: BACK_DOORS, at: { x: 0.97, lift: 0.2 } }] };
 
+/** On Hard: how many cards of a turn the hall hears out, and the chair for each after them (mechanics rooms/act2/the-floor.ts). */
+const HEARD_OUT = 3;
+const A_CHAIR = 7;
+const THE_FLOOR = { hard: { says: { line: `The hall hears out three cards a turn. Each one after that gets a chair thrown at you for ${A_CHAIR}.`, more: "Cards you spend don't count.", short: `Each card past ${HEARD_OUT} hits you for ${A_CHAIR}`, ahead: `Every card after your third in a turn hits you for ${A_CHAIR}`, sign: { pic: "at_the_microphone" } }, rule: { id: "the_floor", after: HEARD_OUT, hits: A_CHAIR } } } as const;
+
 /**
  * Story v2 C4: Act 2's late case, the union's last rally before the vote, its enemies and waves as built when it was the
  * midpoint. Dunne, on his own figure on the floor, tells the hall Augie is company; talking does the fighting: the men's
@@ -125,6 +130,7 @@ const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: f
  */
 export const unionHallTheLastRally: CaseDef = {
   id: UNION_HALL_THE_LAST_RALLY, name: "The Last Rally", act: 2, tier: "normal", street: false,
+  mech: { case: THE_FLOOR },
   place: unionHall,
   opening: { who: { by: "person", person: DUNNE }, says: "That's a company man, boys. Throw him out." },
   // Staged from the art run's record (games/four-dollars/art/acts.ts ACT_CASES), where it could be seen. Dunne on the

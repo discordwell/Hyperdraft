@@ -61,7 +61,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   31: "Only the steps of the open beat can take progress.",
   32: "A symbol step asks for a number of symbols and lists the ones it accepts, such as \"2 of lens or book\".",
   33: "When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.",
-  34: "Progress on a step stays until the case ends, unless something takes it off.",
+  34: "Progress on a step stays until the case ends, unless something empties it.",
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them. One as the case starts, where more than one step could take it, waits for the first card you play or for that.",

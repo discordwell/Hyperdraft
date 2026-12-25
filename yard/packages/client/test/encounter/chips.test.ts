@@ -416,16 +416,21 @@ describe("a man who goes for the case", () => {
     const o = firstTurnSession(noir, kase as never).obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
-    const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
-    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]), family: chip.family, against: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => x.against) };
+    const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite" || c.sym === "emptied")!;
+    const on = [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()];
+    return { sym: chip.sym, n: chip.n, takes: chip.takes, tile: on.map((x) => [x.n, x.later, x.stop]), empties: on.map((x) => x.empties), family: chip.family, against: on.map((x) => x.against) };
   }
   it("says how many more the step will ask, on him and on the step, in red on both: yellow is what somebody does for you", async () => {
     expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]], family: "harm", against: [true] });
   });
-  // A player had thrown away both cards that would have stopped him before he saw which they were (2026-12-23).
-  it("says a turn ahead what will come off the step, and what stops him, on him and on the step", async () => {
-    expect(await goes("the_raid_wagon_act2", "strikes_it_out")).toMatchObject({ n: "−2", line: expect.stringMatching(/^2 come off ".+"\.$/), tile: [[-2, true, "lips"]] });
-    expect(await goes("glass_plates", "puts_the_light_on")).toMatchObject({ n: "all", line: expect.stringMatching(/^Everything on ".+" comes off\.$/), tile: [["all", true, "boot"]] });
+  // A player had thrown away both cards that would have stopped him before he saw which they were (2026-12-23), and
+  // another read what is emptied as so much less to pay (2026-12-25): it has a sign of its own, and never a minus.
+  it("says a turn ahead that he empties the step, and what stops him, on him and on the step", async () => {
+    for (const [kase, move, stop] of [["the_raid_wagon_act2", "strikes_it_out", "lips"], ["glass_plates", "puts_the_light_on", "boot"]] as const) {
+      const said = await goes(kase, move);
+      expect(said, move).toMatchObject({ sym: "emptied", n: expect.not.stringMatching(/[+−]/), tile: [[null, true, stop]] });
+      expect(said.empties, "the step says as many as he does").toEqual([said.n === "all" ? "all" : Number(said.n)]);
+    }
   });
   it("draws the symbols the step will take where he turns it round, and no number", async () => {
     const { n, takes, tile } = await goes("the_funhouse", "turns_the_glass_round");

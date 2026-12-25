@@ -60,8 +60,8 @@ export function arrivalW(chips: number, justIn: boolean): number {
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
 export const doorAheadW = (door: number, chips: number): number => door + behindW(chips);
 
-/** A door's row behind the one whose fall opens it: a glyph and a face. */
-export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
+/** A door's row behind the one whose fall opens it, a glyph and a face, with what they do as they come after it. */
+export const doorFallW = (chips: number): number => DOOR_W + (chips - 1) * (CHIP_W + CHIP_GAP);
 /** The door with NOW on it before any face, and a count before the word, at u = 1. */
 const NOW_W = 106, COUNT_W = 24;
 /** The door with NOW on it, and what each blow at them takes. Regression (seen on a phone, 2026-12-25): reckoned a chip too wide, it found no room beside the Runner, and its −12 lay under his row. */
@@ -125,10 +125,11 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
   return { spot: { x: l.backdrop.w, y: l.floor - l.figureH }, foot: l.floor - l.figureH - gap, w, tail: "aside", coming: true, edge: true };
 }
 
-/** The row of a wave's tell: over the figures that wait for it, else at its way in; with what one of them comes in to do, wider. */
+/** The row of a wave's tell: over the figures that wait for it, else at its way in; with what they do as they come, or one of them comes in to do, wider. */
 export function tellSpec(m: EncounterModel, content: Content, tell: TellView): WaySpec {
   const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const door = doorW(tellChips(tell, ctx)[0]!.faces.length, tell.upTo !== null);
+  const chips = tellChips(tell, ctx);
+  const door = doorW(chips[0]!.faces.length, tell.upTo !== null) + (chips.length - 1) * (CHIP_W + CHIP_GAP);
   const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
   const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
   const w = first === undefined ? door : doorAheadW(door, m.layout.phone === true ? 0 : intentChips(first, ctx).length);

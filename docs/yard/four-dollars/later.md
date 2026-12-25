@@ -64,3 +64,5 @@ The rest, one line each:
   runs off (the Mayor's, as his own man goes).
 - An elite who strikes from far off still crosses the room in one picture (the Conductor's walk is seen, his last step is not); a boss is
   seen to come.
+- Down Number Nine pays for a turn more: the last wave's two men, due on turn 4, ride up for 2 max health each (staying.md). If only whoever
+  was there with the steps, or came out of the dark, were worth it, nobody would wait for them.

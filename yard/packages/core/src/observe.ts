@@ -47,7 +47,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { answerView, bribeView, comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, bribeView, comeInText, onInParts, onInText, planOf, tellView } from "./plan.ts";
 import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
@@ -443,6 +443,8 @@ export type IfClearedView = {
   readonly comes: readonly ArrivalView[];
   /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
   readonly wave?: { readonly i: number; readonly from: Mark | null };
+  /** What that wave does as it first comes in, part by part, as its tell has it; absent where it does nothing. */
+  readonly onIn?: readonly PartView[];
   /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "2 Blackbeetles get up again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
@@ -1366,7 +1368,8 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   if (cleared === null || cleared.then === "up") return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
-  return { ...cleared, text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
+  const onIn = firsts.flatMap((i) => onInParts(es, i));
+  return { ...cleared, ...(onIn.length === 0 ? {} : { onIn }), text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
 }
 
 /**

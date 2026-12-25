@@ -13,7 +13,7 @@
 // on-fill line).
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
-import { EVERYTHING, SYMBOLS, answerThing, openBeatIndex, orList } from "@yard/core";
+import { EVERYTHING, SYMBOLS, answerThing, capitalize, empties, openBeatIndex, orList } from "@yard/core";
 import { foundIn } from "@yard/content-noir";
 import type { CaseView } from "@yard/mechanics";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -53,6 +53,8 @@ export type Tile = {
   readonly over: boolean;
   /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
+  /** How many of its circles the room empties as this turn ends, with what is on the clip (the tide). */
+  readonly ebbs: number;
   /** The staged spend fills it (its last pips are ghosts). */
   readonly ghostDone: boolean;
   /** The next press closes the case and this step is not filled, so what it pays is lost: struck in pencil. The optional step's alone. */
@@ -343,7 +345,7 @@ function fistOf(enc: EncounterView): Band["fist"] {
 /** The case band of one snapshot. */
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // What the room's own rule says of its steps: how much more one that comes back asks, and who turns as one fills.
-  const room = (enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number; readonly crowd?: readonly EnemyId[] } | null | undefined;
+  const room = (enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number; readonly crowd?: readonly EnemyId[]; readonly empties?: StepKey } | null | undefined;
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
@@ -376,6 +378,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
         over,
         reward: [],
+        ebbs: room?.empties === s.key && !w.some((x) => x.way === "symbols" && x.ghost > 0) ? 1 : 0,
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         leaves: false,
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
@@ -413,6 +416,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             tab: tabOf(o.onFillParts),
             // One that comes back once filled, asking more, says so by its pencil. Regression (2026-12-24, a first player):
             // the wheel asked 3, was filled, and stood there asking 4 without a word.
+            ebbs: 0,
             reward: [...rewardMarks(o.rewardParts), ...(room?.regrows === undefined ? [] : [{ sym: "rewrite" as const, n: `+${room.regrows}` }])],
             life: null,
             over: false,
@@ -426,7 +430,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             leaves: !o.filled && inp.leaves === true,
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
             // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
-            tip: { page: pageOfStep(enc.case.id, o.key), title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: !o.filled && inp.leaves === true ? "The case closes without it now." : ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: pageOfStep(enc.case.id, o.key), title: `${o.name} · optional`, line: found !== null ? `${found} ${capitalize(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: !o.filled && inp.leaves === true ? "The case closes without it now." : ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -462,8 +466,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */
 export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
 
-/** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
-export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or takes off what stands on it. */ readonly against: boolean; readonly says: string | null };
+/** What a coming move does to a step: how many more it will ask (null: as many); how many of its circles it empties, which is no number of what it asks; next turn's; what stops it, where one symbol does; and a line of words. */
+export type ComingRewrite = { readonly n: number | null; readonly empties?: number | "all"; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or empties it. */ readonly against: boolean; readonly says: string | null };
 
 /**
  * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
@@ -481,14 +485,13 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     if (p.part !== "rewrite") continue;
     const was = out.get(p.step);
     if (was !== undefined && later && !was.later) continue;
-    // A turn ahead nothing may stand on it yet: what he can take is what he takes.
-    const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
-    const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
-    const n = d === 0 ? null : d;
-    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
-    const against = (typeof n === "number" && n > 0) || p.upTo !== undefined || p.back !== undefined || was?.against === true;
-    const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
-    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
+    // As many as it can empty, whatever stands there now: more may be laid before it comes.
+    const goes = p.upTo === undefined ? undefined : p.upTo >= EVERYTHING ? "all" : p.upTo;
+    const n = (p.upTo === undefined ? (p.grows ?? rewriteDelta(p, steps)) : p.grows) || null;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${goes !== undefined ? empties(p.upTo!, "it") : n === null ? "it changes" : signed(n)}. ${capitalize(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
+    const against = (n ?? 0) > 0 || goes !== undefined || was?.against === true;
+    const both = goes === undefined ? was?.empties : was?.empties === undefined ? goes : was.empties === "all" || goes === "all" ? "all" : was.empties + goes;
+    out.set(p.step, { n: (was?.n ?? 0) + (n ?? 0) || null, ...(both === undefined ? {} : { empties: both }), later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }
   return out;
 }
@@ -507,4 +510,3 @@ export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming
   return out;
 }
 
-const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

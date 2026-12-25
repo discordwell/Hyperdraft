@@ -339,7 +339,7 @@ In most hard cases the same buys more turns and no health, so they keep their nu
 | Their cases, a step | 1.5 times | 1.75 |
 | The Undertaker and The Bailiff Calls, a step | 1.1 and 1.25 | 1.5 |
 | Lott, a hit; Crale, what he hits for as he gets ready | 1.2; 12 | 1.4; 18 |
-| Benny's Envelope, a step | 1.2 | 1.5 |
+| Benny's Envelope, a step | 1.2 | 1.5, and 1.2 again with his own question (below) |
 | The Mayor on his train, a hit | 1.5 | 1.65 |
 | Ashworth in court and on the Incline, a hit | 1.6 | 1.75 |
 | Their cases, a step | 1.15 and 1.3 | 1.35 and 1.5 |
@@ -369,6 +369,16 @@ That is not 20 to 30, and no size of these numbers gets there. For the strongest
 
 The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and not 28 from 34. So one step at most after each count, and none for a number inside the range. The next count most likely lands in one of the first two rows.
 
+**Counted on 2026-12-25 with Act 3's step in the numbers** (the players, ccce395a69, from the same forty starts as f7918c032). The strongest won 15 of 40 where it was 21, the one with a person's habits 15 where it was 16, a clever newcomer's first run 4 as before.
+
+| | Won, of 40 | Lost in Act 1, 2, 3 | A plain case takes in Act 1, 2, 3 |
+| --- | --- | --- | --- |
+| The strongest | 15 | 0, 13, 12 | not said, 9.5, 11.2 |
+| With a person's habits | 15 | 0, 13, 12 | 4, 9, 11 |
+| A clever newcomer's first run | 4 | 4, 24, 8 | 8, 20, 20 |
+
+First runs are where they should be: forty runs cannot tell 10 of 100 from the 8 asked for. The other two still win about twice as often as they should. No room stands out as the one that ends them. Down Number Nine ends most in all, 3 of the 20 strong runs that met it and 4 of 16 first ones. So the row for 14 to 17 below is the one it landed in. In place of its third man, three of the free rooms get a question each. The yardstick gives them about 5 of 100 together, which would leave both a little over what is wanted, so count again after them.
+
 | The strongest wins, of 40 | What to turn |
 | --- | --- |
 | 18 or more | None of these numbers: they are at the end of what they do to a strong deck. What is left is a question each for the rooms that are free for most, one room at a time, the most met first. Before this step those were The Last Rally (28 of 35 meetings at 5 or less), Lot Thirty-One (15 of 25), The Funhouse (12 of 16), The Toll on Hill Road (12 of 15) and The Last Car Up the Hill (10 of 11). That is a new round, and the lead opens it. |
@@ -381,6 +391,19 @@ The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and n
 **The one with a person's habits.** The table goes by the strongest. Where the other wins as often as he does, no number here mends it: read in the runs what he does that the strongest does not.
 
 **What is no number to turn.** The Rest stays at 45%, and so does the sleep between the acts. 1 health after a case is 5 or 6 wins of 100, the steepest number there is, and it goes to whoever took no harm. Health for people comes last, and only for whoever is down before his question has been heard.
+
+## Three rooms with a question of their own
+
+2026-12-25. The strongest test player still won 15 of 40 with everything above in, so three of the rooms that were free for most ask something of how you play your cards. It is on Hard alone. No card is worth less, and nobody stays a turn longer for it.
+
+| Room | What a card costs you | What it asks |
+| --- | --- | --- |
+| The Last Rally | A chair for 7 for each card after your third in a turn | Which three you play. The rest goes on the case. |
+| Benny's Envelope | A glass for 3 for each card with a symbol you have played this turn already. A wild is never one | Different symbols on what you play, the doubles on the case. His steps ask 1.2 times again and not 1.5, for the room costs without the longer case. |
+
+- **It is a blow of the room's own**, in your turn, once the card has done what it does. Block stops it, and he can fall by it. A card you spend is not one you play, and a favor is no card.
+- **It is said three times before it lands.** The map says it: the lead's card, or the day strip for a case that comes by itself. The slip says it as the fight begins. And each card in the hand that would be struck for now has the health it would cost you over it, as END TURN counts it: a shield with a tick when your Block takes it all. The page finds that number by playing the card on a copy of the fight, so it cannot say another one than the fight does. Block you might get from a card you have not seen is not counted on.
+- **In the code:** `mechanics/src/case/rooms/strikes.ts` strikes and foretells, the room's own file says when, the case's data say how hard. `Says.ahead` puts a rule on the map. A fourth room needs its data, its file and a row in `client/src/stage/room-blow.ts`.
 
 ## Left out, and why
 

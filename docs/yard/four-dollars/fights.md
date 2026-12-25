@@ -197,7 +197,7 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 
 *What you don't use is your poker hand.*
 
-- **Says:** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
+- **Says:** "End a turn with cards left in your hand that together cost his number or more, and you clean him out. His number drops by 1 every turn." On the sign, all the while, what you hold against it: 4/7, and a tick once it is enough.
 - **Who:** Silk Dunphy, dealer, 45, never swings. His number is 7 on T1, then 6, 5, 4, and 3 from T5 on. Two Goons on the door, both here when you walk in.
 - **Asks:** *Clean him out*: one hand won, or lens or key 8. Put Silk down and the table is over: *Open his cash drawer*, lens or key 5.
 - **Pays:** what any case of the act pays, 12 to 20 gold and a card, however it is closed. A hand that falls short costs nothing.
@@ -574,6 +574,8 @@ The ore track at Number Nine, shift change · a room of its own, `case/the_women
 - **Built** 2026-12-22. With 3 for the car, 2 for a crate and the Torpedoes later it cost 2. Two in three were closed by beating whoever came by train, and nobody saw the crates: now there is always another one, and a card whose man is down no longer goes on to the husbands. 14 played carefully and 18 blind, in under five turns. On Hard at the new level two Torpedoes were in at once by T3, and it cost 15: they come one at a time now, two turns apart, and it is 7.
 
 ### Day 11 (with The Last Rally)
+
+**The Last Rally on Hard** (2026-12-25, rule `the_floor`): the hall hears out three cards a turn, and each one after that gets a chair thrown at you for 7, once it is done. Block stops it. Cards you spend and favors don't count. So play the three that do most, spend the rest, and have your Block up before a fourth. The day strip on the map says it from the first day of the act.
 
 #### 28. Both Sides of the Street
 Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
@@ -1379,7 +1381,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Crates Off the Molly B. | the Dock Boss, from turn 1 | stacks crates on it: the open step asks 2 more, and he has 8 Block behind them | boot |
 | The Raid Wagon | the Dry Squad Sergeant | strikes 2 out of Rosa's story; with that settled he cuffs her to the wagon, 2 more | lips; key |
 | Glass Plates | the Man at the Switch | puts the light on: 12, and all that stood on the plate is gone; then on the bearings. Between those he shoves for 4 | boot |
-| Benny's Envelope | Benny | pours you a good drink the first time and pays you 25 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 5 Grit more for good (3 on Regular). Nearly done with him, take it; behind, tell him no | lips |
+| Benny's Envelope | Benny | pours you a good drink the first time and pays you 25 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 5 Grit more for good (3 on Regular). Nearly done with him, take it; behind, tell him no. On Hard his people know your tricks: a card with a symbol you have played this turn already gets a glass thrown at you for 3 as it is done, a wild never (2026-12-25, rule `bought`) | lips |
 | The Wire Chief | Cyril Voss | pulls your plug as he rings: 3 off *Your own line* | key |
 | The Mayor's Special | Mayor Hale | strikes it from the record: 20, and 3 off the book; with that read he waves the engineer on: 20, and 3 off *Stop the train* | book; key |
 | Coffee in the Jungle | the New Man, from turn 1 | answers for Tuesday: 2 more | lips |
@@ -1397,7 +1399,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Night Court | *The desk sergeant is watching.* | You can't lay a hand on the Nightbird until *June's story* fills. Before, she went down on T1, and the case was over. (Built, rule `under_his_eye`. She was to sit up in the gallery, and the courtroom has none) |
 | Down in the Wine Cellar | *The rats are eating your candle.* | Three rats, the drain's 1 or 2 a turn as he wrote them, and a Goon. The candle is 6: each rat standing as your turn ends eats 1. With it gone, every rat bites twice. (Built, rule `the_candle`, in place of a candle that went out as T4 started: that was a clock, and nothing you did moved it) |
 | The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn, the first of them turn 2, he reaches for it, *answer: key*, or a Goon comes, two at most. *Search the study* asks 5 and brings the driver, the cabinet asks 3. (Built) |
-| The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
+| The Packard on Pier Nine | *The tide's coming in.* | It empties 1 circle of *The crates* at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
 | No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 on the open step. *Who he was* asks 5. All of them on the floor and no name to him pays 3 to 7 gold and no card, and he is buried as Number Eleven. (Built, rule `the_sacks`) |
 | Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |

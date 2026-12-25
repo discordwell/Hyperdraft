@@ -205,6 +205,7 @@ button.enc-block { --tick: 1.05; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-price { display: inline-flex; align-items: center; gap: 0.1em; border-radius: 0.2em; }
 .enc-tab-marks { position: absolute; right: 0; bottom: 0; z-index: 3; display: flex; align-items: stretch; border-radius: 3px 0 0 0; overflow: hidden; }
 .enc-phone-tab .enc-wanted { position: static; transform: none; align-items: center; padding: 1px 3px; border-radius: 0; box-shadow: none; }
 /* Over the tab's picture where it has one, clear of the name. */
@@ -275,6 +276,10 @@ button.enc-block { --tick: 1.05; }
 .enc-tile[data-hot="true"] { translate: 0 -4px; }
 .enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { outline: none; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
+/* A circle that is empty again once this turn is over: its disc goes out of a red ring. */
+.enc-tile [data-pip][data-goes] circle { stroke: var(--mark) !important; stroke-width: 4; animation: enc-pip-goes calc(900ms * var(--pace)) ease-in-out infinite alternate; }
+@keyframes enc-pip-goes { from { fill-opacity: 1; } to { fill-opacity: 0; } }
+.enc-reduced .enc-tile [data-pip][data-goes] circle { animation: none; fill-opacity: 0.4; }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */
 .enc-tile[data-tone="over"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
@@ -355,7 +360,7 @@ button.enc-block { --tick: 1.05; }
 .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
 /* A phone's file hangs nearer the page's edge, so the tag reaches lower on its step. */
 [data-form="phone"] .enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(6 * var(--u)); }
-/* Yellow is for what is done for you: longer, or something off it, is against you. */
+/* Yellow is for what is done for you: longer, or emptied, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
 .enc-tile-coming[data-later] { filter: grayscale(0.9); }
