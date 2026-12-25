@@ -219,8 +219,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The middle room, one of three a run. Held, whom first: four cards a turn while the one is loose, and the other rams him for every
   // door shut without him. They come to take Ruth, who stands behind him. People alone, as an event.
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "third_chair"], waits: [0, 1], people: [RUTH_BEHIND] },
-  // The White Room, how many cards to keep: each one frightens the ink and costs him health with the grub.
-  { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["ink", "grub"], waits: [0, 1], people: [RUTH_BEHIND] },
+  // The White Room, how many cards to keep: each one frightens the ink and costs him health with the grub. Both wait turn one out (2026-12-25):
+  // with the ink a turn ahead, turn two took 47 of his 70 on Hard from somebody who played nothing, and in no other room more than 39.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["ink", "grub"], waits: [1, 1], people: [RUTH_BEHIND] },
   // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, so while it is loose the heaps that
   // hide behind it pop without a sound.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "balloons", "balloons"], hides: ["balloons"], people: [RUTH_BEHIND] },

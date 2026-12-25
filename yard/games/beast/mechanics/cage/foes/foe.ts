@@ -9,9 +9,6 @@ import type { FoeAttack, SizedAttack } from "../../../../../packages/core/src/in
 import type { CageState, CardInfo, Cell, FoeSign, FoeState, OutKind, ThingView } from "../../types.ts";
 import type { FoldCtx, PointCtx, Points } from "../ops/family.ts";
 
-/** The act a kind is met in, by its id (index.ts `actOf`): one met again in a later act may hit harder there. */
-export type ActNo = 1 | 2 | 3;
-
 /** Whose rule is asked, what it holds, and whether it is in the cage. */
 export type FoeSelf = Pick<PointCtx, "s"> & { readonly uid: number; readonly me: FoeState; readonly inside: boolean };
 
@@ -25,8 +22,6 @@ export type FoeCtx = PointCtx &
     readonly th: ThingView;
     /** The move it shows, by name; null while it is just in or has lost it: what belongs to a move is then not done. */
     readonly move: string | null;
-    /** The act its kind is met in. */
-    readonly act: ActNo;
     /** Its place among its own kind on the board, from 0. */
     readonly nth: number;
     /** Says what it does, once. */
@@ -79,7 +74,7 @@ export type Foe = {
   /** What it is, in a sentence or two: on its hover where there is room for it, and first on its wiki page (2026-12-24). */
   readonly about?: string;
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
-  readonly says: (hard: boolean, act: ActNo) => string;
+  readonly says: (hard: boolean) => string;
   /** What its hover says in place of `says` in a room where it slips a door (`CaseData.slips`). */
   readonly slipsSays?: string;
   /** It asks this only in such a room, and nothing anywhere else. */

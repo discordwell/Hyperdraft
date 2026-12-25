@@ -36,7 +36,7 @@ import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
 import { snapOf } from "./foes/scp_173.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { actOf, askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShoots, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";

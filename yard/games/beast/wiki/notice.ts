@@ -49,7 +49,7 @@ export const FROM_THE_WIKI: Readonly<Record<string, { readonly line: string; rea
     const page = entryOf(e.id, e.name);
     if (page === null) return [];
     const line = entryCredit(page), by = /^.*?" ?(?:\(.*?\) )?by (.*?), from the SCP Wiki,/.exec(line)?.[1];
-    return [[e.id as string, { line, page: `${WIKI}/${page}`, says: `${page.toUpperCase()} on the SCP Wiki${by === undefined ? "" : `, by ${by}`}` }] as const];
+    return [[e.id as string, { line, page: `${WIKI}/${page}`, says: `${page.toUpperCase()} on the SCP Wiki${by === undefined ? "" : by.startsWith("Unknown author") ? by.replace("Unknown author", ", author unknown") : `, by ${by}`}` }] as const];
   }),
 );
 
