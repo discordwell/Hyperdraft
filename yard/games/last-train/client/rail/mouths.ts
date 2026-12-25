@@ -16,7 +16,7 @@ export const MOUTHS: Readonly<Record<string, readonly [x: number, up: number]>> 
   flywheel: [-0.35, 0.65],
   friction: [-0.15, 0.70],
   golden_calf: [-0.35, 0.67],
-  meltdown: [-0.26, 0.58],
+  meltdown: [-0.26, 0.53],
   milk_run: [-0.34, 0.66],
   nobody_left_behind: [-0.22, 1.18],
   ram: [-0.47, 0.62],
