@@ -16,7 +16,7 @@ import type { Layout } from "./table.tsx";
 const c = (name: string): string => `var(--game-${name})`;
 export const CSS = `
 .last-house { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; }
-.last-house:hover svg, .last-house:focus-visible svg { transform: scale(1.18); }
+.last-house:enabled:hover svg, .last-house:enabled:focus-visible svg { transform: scale(1.18); }
 @media (prefers-reduced-motion: no-preference) {
   .last-house svg { transition: transform 90ms ease-out; }
   .last-new { animation: last-new 260ms ease-out backwards; }
@@ -28,19 +28,19 @@ export const CSS = `
 
 // ---- the windows ---------------------------------------------------------------------------------------------------------
 
-/** A house in the dark and its window: lit, or with its light spent. */
-const House = ({ on, size }: { readonly on: boolean; readonly size: number }) => (
+/** A house in the dark and its window: lit, or with its light spent. The roof is bright on one that can be pressed: one a turn can. */
+const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size: number; readonly bright?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden="true" stroke={c("ink")} strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
-    <path d="M42 17V6h7v17" fill={c("night")} strokeWidth="2.6" /><path d="M9 28V58H51V28L30 9Z" fill={on ? c("room") : c("night")} strokeWidth="3" /><path d="M2 31L30 5L58 31L52 36L30 16L8 36Z" fill={on ? c("ice") : c("mid")} strokeWidth="3" />
+    <path d="M42 17V6h7v17" fill={c("night")} strokeWidth="2.6" /><path d="M9 28V58H51V28L30 9Z" fill={on ? c("room") : c("night")} strokeWidth="3" /><path d="M2 31L30 5L58 31L52 36L30 16L8 36Z" fill={bright ? c("ice") : c("mid")} strokeWidth="3" />
     <path d="M18 28H42V51H18Z" fill={on ? c("light") : c("room")} strokeWidth="3" />{on && <path d="M19.500 49.500V37L36 49.500Z" fill={c("light-pale")} stroke="none" />}<path d="M30 28V51M18 37H42" strokeWidth="2.6" />{!on && <path d="M18 28H42V51H18Z" fill="none" stroke={c("ice")} strokeWidth="1.6" />}
   </svg>
 );
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
-function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.actionKey === null ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
+function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
+  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.called ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
-  return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on size={props.at.c} /></ActionButton>;
+  return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
 }
 
 /** How many windows are lit still, as the number on the sack says how many presents he has. */
@@ -54,8 +54,8 @@ function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y
 /** What is read out stands on the card itself, wherever the hand shows it: a strip of his list over its picture. */
 const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 30%; padding: 1px 9px 2px 24px; font: 800 27px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
 
-function List({ last, name, box, phone }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean }) {
-  const most = phone ? 2 : 8, off = last.struck.slice(phone ? 2 : -3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
+function List({ last, name, box, phone, most }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
+  const off = most < 8 ? [] : last.struck.slice(-3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
   const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more. On the dry turn he hits once for every name still on it.${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
@@ -88,8 +88,8 @@ function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly na
   const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = Math.max(0, 3 - last.out);
   const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits 2 harder for each.` });
   return (
-    <div data-region="in-basket" style={{ position: "absolute", left: x, top: foot, transform: "translate(-50%, -100%)", display: "flex", alignItems: "flex-end", gap: phone ? 4 : 8 }}>
-      <div style={{ display: "flex", flexWrap: "wrap-reverse", gap: phone ? 2 : 4, width: across * (size + (phone ? 2 : 4)), padding: 4, background: n === 0 ? "none" : c("ink") }}>{last.things.map((t, i) => <InIt key={`${i}${JSON.stringify(t)}`} of={t} name={name} next={i === n - 1 && left > 0} size={size} />)}</div>
+    <div data-region="in-basket" style={{ position: "absolute", left: x, top: foot, transform: "translateY(-100%)", display: "flex", alignItems: "flex-end", gap: phone ? 4 : 8 }}>
+      <div style={{ boxSizing: "content-box", display: "flex", flexWrap: "wrap-reverse", gap: phone ? 2 : 4, width: Math.min(across, Math.max(1, n)) * (size + (phone ? 2 : 4)), padding: 4, background: n === 0 ? "none" : c("ink") }}>{last.things.map((t, i) => <InIt key={`${i}${JSON.stringify(t)}`} of={t} name={name} next={i === n - 1 && left > 0} size={size} />)}</div>
       <span {...tip} role="img" aria-label={`${n} in the basket`} className="display" style={{ fontSize: phone ? 28 : 52, lineHeight: 0.85, color: c("snow"), WebkitTextStroke: `${phone ? 5 : 8}px ${c("ink")}`, paintOrder: "stroke" }}>{n}</span>
     </div>
   );
@@ -111,7 +111,7 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
 export function LastClock({ last, turn, resetsIn, h }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
-  const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.way === "chain", size = h * (chain ? 0.98 : 0.94);
+  const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
   const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${chain ? ` ${last.links} ${last.links === 1 ? "link holds" : "links hold"} back 1 each: every blow that hits him breaks one, and a present breaks them all.` : ""} A present is whole every time.` });
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
@@ -134,16 +134,16 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
   const names = useMemo(() => new Map(o.run.deck.map((x) => [x.uid as unknown as number, x.name])), [o.run.deck]), name = (uid: number): string => names.get(uid) ?? "A card";
   const mid = him === undefined ? l.window.w * 0.76 : (him.whole ?? him.feet.x), wide = him === undefined ? 300 : him.height * 0.84, from = mid - wide / 2;
   const paper: Rect = phone ? { x: mid + wide / 2 - 2, y: hero.feet.y - 122, w: 96, h: 60 } : { x: mid + wide / 2 + 14, y: hero.feet.y - 344, w: 172, h: 260 };
-  const lights = windowsOf(last.gave.length, { left: l.window.x + (phone ? 4 : 12), right: from + (phone ? 0 : 14), top: l.window.y + (phone ? 4 : 68), foot: hero.feet.y - (phone ? 28 : 152), hero, sack: l.sack, phone });
+  const lights = windowsOf(last.gave.length, { left: l.window.x + (phone ? 4 : 12), right: from + (phone ? 0 : 14), top: Math.max(l.window.y + (phone ? 4 : 68), hero.feet.y - (phone ? 999 : 396)), foot: hero.feet.y - (phone ? 28 : 152), hero, sack: l.sack, phone });
   const deer = o.run.relics.map((r) => `${r.relic}`).filter((r) => ["haiku", "sonnet", "opus", "fable"].includes(r));
-  useEffect(() => setRoof({ lights: lights.map((w) => ({ x: w.x + w.c * PANE.x, y: w.y + w.c * PANE.y })), deer, him: mid }));
+  useEffect(() => setRoof({ lights: lights.map((w) => ({ x: w.x + w.c * PANE.x, y: w.y + w.c * PANE.y })), deer }));
   return (
     <>
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
-      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} />)}
+      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} called={last.called} />)}
       {!phone && <Count n={last.gave.length - last.back.length} x={l.window.x + 14} y={l.window.y + 8} />}
-      {last.way === "list" && <List last={last} name={name} box={paper} phone={phone} />}
-      {basket !== undefined && last.way === "basket" && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 62 : 138)} foot={basket.feet.y - (phone ? 64 : 190)} phone={phone} />}
+      {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
+      {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 6 : 18)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
     </>
   );
 }
