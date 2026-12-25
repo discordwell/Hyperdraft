@@ -39,8 +39,13 @@ export function fightNeeds(content: Content, act: number, id: string, cards: rea
 export function needsOf(store: Store, s: Snapshot): Needs {
   const { obs } = s;
   if (s.screen === "title" || obs === null) return s.drawer === null ? NOTHING : { parts: [BETWEEN], files: () => [] };
-  if (s.mode !== "run" || s.prologue !== null || s.seam !== null || s.cutscene !== null || s.actCard !== null || s.beatPanel !== null) return NOTHING;
-  const act = obs.run.act, board = obs.screen.view === "board" ? obs.screen : null;
+  if (s.prologue !== null || s.seam !== null || s.cutscene !== null || s.actCard !== null || s.beatPanel !== null) return NOTHING;
+  const act = obs.run.act;
+  const fight = () => (s.encounter === null ? NOTHING : fightNeeds(store.game.content, act, s.encounter.case.id, s.encounter.hand.map((c) => c.card)));
+  // A lesson is a fight and nothing else.
+  if (s.mode === "guided") return fight();
+  if (s.mode !== "run") return NOTHING;
+  const board = obs.screen.view === "board" ? obs.screen : null;
   /** A page between two fights: his pad and his deck lie on every one of them (ui/His.tsx). */
   const page = (keys: () => readonly string[]): Needs => ({ parts: [BETWEEN, ...tables()], files: () => [LEAF, BLOCK, ...filesOf(keys(), act)] });
   const deck = () => inHand(obs.run.deck.map((c) => c.card));
@@ -50,7 +55,7 @@ export function needsOf(store: Store, s: Snapshot): Needs {
   const shop = () => [...small([room, host, "card/up_in_smoke"]), ...stock()];
   switch (s.screen) {
     case "encounter":
-      return s.encounter === null ? NOTHING : fightNeeds(store.game.content, act, s.encounter.case.id, s.encounter.hand.map((c) => c.card));
+      return fight();
     case "study":
       return page(() => [...small(["duty/study"]), ...deck()]);
     case "fence":
