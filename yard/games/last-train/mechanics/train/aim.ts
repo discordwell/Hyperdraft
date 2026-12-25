@@ -1,7 +1,9 @@
 // The sight: where the train's hits land. The foe the player set it on (`s.aim`) while that foe stands, else the weakest
 // (least health, then board order), among the foes the train can reach: while any foe stands in the way (`inWay`), only
 // those. Left to itself it never goes to a herd while another foe stands: nobody needs that felled, and it costs health. A
-// card from the hand lands on its own target and a hit on every foe on them all; this is for a car's single hits.
+// card from the hand lands on its own target and a hit on every foe on them all; this is for a car's single hits. Nor does it
+// go to one a hit can take nothing of (foe-words/sings.ts `holdsOn`), its own sight or not, while there is any but a herd to
+// go to; and with no other it stays there, for a herd is not to be hit in its place.
 //
 // One that was thrown and has not come down (`aloft`) is no foe to any hit, a card's or a carriage's: `foesThere` is who
 // there is to hit, and every reader of a target asks it.
@@ -11,6 +13,7 @@
 // itself is always taken.
 
 import type { FoeView, TrainCtx, TrainState } from "../types.ts";
+import { holdsOn } from "./foe-words/sings.ts";
 
 /** Whether this foe was thrown and has not come down yet (types.ts `TrainState.thrown`): nothing reaches it. */
 export const aloft = (s: Pick<TrainState, "thrown">, foe: number): boolean => s.thrown?.foe === foe && !s.thrown.down;
@@ -29,15 +32,17 @@ function reached<F extends Pick<FoeView, "inWay">>(foes: readonly F[]): readonly
 
 /** The foe a car's hit lands on now, or null. `past`: the foes already felled by this hit, skipped (fork town's `carry`). */
 export function aimOf(ctx: TrainCtx, past: readonly number[] = []): number | null {
-  return aimAmong(foesThere(ctx).filter((f) => !past.includes(f.uid)), ctx.s.aim);
+  const there = foesThere(ctx).filter((f) => !past.includes(f.uid));
+  return aimAmong(there, ctx.s.aim, there.filter((f) => holdsOn(ctx, f)).map((f) => f.uid));
 }
 
-/** The foe a hit lands on among `standing`, the sight set on `aim` or on none. */
-export function aimAmong(standing: readonly Pick<FoeView, "uid" | "hp" | "role" | "inWay">[], aim: number | null): number | null {
+/** The foe a hit lands on among `standing`, the sight set on `aim` or on none. `held`: those it can take nothing of. */
+export function aimAmong(standing: readonly Pick<FoeView, "uid" | "hp" | "role" | "inWay">[], aim: number | null, held: readonly number[] = []): number | null {
   const foes = reached(standing);
-  if (foes.some((f) => f.uid === aim)) return aim;
-  const wanted = foes.filter((f) => f.role !== "herd");
-  return (wanted.length > 0 ? wanted : foes).reduce<(typeof foes)[number] | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
+  const open = foes.filter((f) => !held.includes(f.uid));
+  if (open.some((f) => f.uid === aim)) return aim;
+  const wanted = [open, foes].map((all) => all.filter((f) => f.role !== "herd")).find((all) => all.length > 0) ?? foes;
+  return wanted.reduce<(typeof foes)[number] | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
 }
 
 export const aimPayload = (foe: number): string => `aim:${foe}`;

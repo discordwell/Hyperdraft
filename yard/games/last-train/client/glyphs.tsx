@@ -165,6 +165,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   quick: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}${line("M15 22V2.5M12.500 22h5")}${dot(20, 6.200, 3.6)}`, title: "Moves before a Highball" },
   // Moves before it falls: a horseshoe, and a skull after it.
   parting: { svg: `${line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5", 2.6)}<g transform="translate(9.6 6.4) scale(.6)">${SKULL}</g>`, title: "Moves before it falls" },
+  // Never falls while it sings: two notes of a tune, tied.
+  sings: { svg: `${line("M8.700 18V6L19.500 3.200v12", 2.6)}${line("M8.700 7.300l10.800-2.800", 3.6)}${dot(5.800, 18.300, 3.4)}${dot(16.600, 15.500, 3.4)}`, title: "Never falls while it sings" },
   // Goes mad: a jaw, its teeth out.
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.

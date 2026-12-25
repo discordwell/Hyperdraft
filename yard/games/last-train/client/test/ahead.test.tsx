@@ -416,6 +416,9 @@ describe("the turn the page shows", () => {
     expect(sightOn(1, [foe(1, 0, "night_rider"), foe(2, 2, "night_herd"), foe(3, 30, "night_rider")]), "never to a herd by itself").toBe(3);
     expect(sightOn(1, [foe(1, 0, "wire_stringer"), foe(2, 9, "fence"), foe(3, 7, "wire_stringer")]), "one in the way first").toBe(2);
     expect(sightOn(1, [foe(1, 0, "fence_rider")])).toBe(null);
+    const sings = { ...foe(1, 1, "night_rider"), held: true };
+    expect(sightOn(1, [sings, foe(2, 50, "night_herd"), foe(3, 30, "night_rider")]), "past one no hit can fell").toBe(3);
+    expect(sightOn(1, [sings, foe(2, 50, "night_herd")]), "but not to a herd").toBe(1);
     expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
   });
 

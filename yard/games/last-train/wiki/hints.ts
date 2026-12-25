@@ -203,7 +203,7 @@ export const hints = {
     tie_burner: "He sets your front carriage alight, so have a hard hitter there to activate twice. On turn 2 comes his biggest hit: Highball that turn, and put the rest of your energy into Block.",
     coyote: "When one falls the other goes mad and hits enormously hard. Wear them both down evenly and drop them in the same turn. Hits on every foe do that by themselves.",
     hound: "Each bites harder for every hound still standing. Put everything into one, before their hard bite on turn 2 if you can, and all the others bite less.",
-    night_rider: "Hit the two riders and leave the herd alone, so play no cards that hit every foe. The riders sing on turn 2 and both hit hard on turn 3: Highball that turn, and Block.",
+    night_rider: "Hit the two riders and leave the herd alone, so play no cards that hit every foe. The riders sing on turn 2 and both hit hard on turn 3: Highball that turn, and Block. On Hard they can't fall while they sing, and the song brings them back to half their health: couple cards then, and hit them after it.",
     night_herd: `Leave the cows alone, and play no cards that hit every foe. If they fall you are trampled for ${HERD.stampede}, and if you spare them ${HERD.spared} join you for the rest of the run.`,
     vulture: `The cards you play do them only half damage, so couple your hitters and let the train shoot. On Hard each moves before it falls, so fell the one whose move costs you least. Each in turn carries off the carriage that gave you the most Block. Let it have a ${c("brace")}, and Block the turn after, when that bird hits hardest.`,
     mail_engine: `On turns 2, 4 and 6 it hits very hard: Block then. Fell ${foe("gun_car")} before it.`,

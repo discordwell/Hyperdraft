@@ -127,6 +127,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   },
   "tie_burner: the front carriage": () => when("tie_burner", word("light:front"))[0] === 1,
   "coyote: the other goes mad": (r) => starts("coyote").length === 2 && r.coyote.data.mad! > 20,
+  "night_rider: on Hard, and on Hard alone, their song holds them up and brings them back to half": () => FOES.night_rider.data.sings === undefined && 2 * HARD.night_rider.data.sings!.health === HARD.night_rider.hp && "block" in HARD.night_rider.cycle[HARD.night_rider.data.sings!.move - 1]!.does[0]!,
   "vulture: on Hard, and on Hard alone, each moves before it falls": () => [HARD.vulture, FOES.vulture].map((f) => f.data.parting === true).join() === "true,false",
   "vulture: it flies, and hits hardest the turn after it takes one": (r) => r.vulture.data.air === true && movesOf(r.vulture, 0).every((m, i) => i === 0 || (dealt(m) === Math.max(...r.vulture.cycle.map((x) => dealt([x])))) === all(movesOf(r.vulture, 0)[i - 1]!).some(word("hook:blocker"))),
   "gun_car: the most hits, so the most from Strength": (r) => {

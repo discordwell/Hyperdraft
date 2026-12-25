@@ -43,6 +43,7 @@ import { comesBack } from "./foe-words/beside.ts";
 import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { harderFor, keepsAll } from "./foe-words/moon.ts";
+import { songEnds } from "./foe-words/sings.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { heatHere, noteHeat } from "./heat-here.ts";
 import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, foeOwn, movesAgain, movesHeld, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
@@ -241,6 +242,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
       // As it drops back it makes no move, and what it is to do again is the next it makes.
       if (comesBack(ctxOf(es, s), foe)) return true;
       beginsMove(ctxOf(es, s), foe);
+      songEnds(ctxOf(es, s), foe);
       return burst(ctxOf(es, s), foe);
     },
     attack: (es, s, foe, as) => {

@@ -390,7 +390,10 @@ export function portOf(es: EncSim): TrainPort {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
-    mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
+    mend: (foe, to) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null ? 0 : healEnemy(es, e.uid, (to ?? e.maxHp) - e.hp);
+    },
     goesOnFrom: (foe, place) => {
       const e = enemyByUid(es, foe as EnemyUid);
       if (e !== null) e.cursor.taken = enemyDef(es.game.content, e.enemy).pattern.opener.length + place;

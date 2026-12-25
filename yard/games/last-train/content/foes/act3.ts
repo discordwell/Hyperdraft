@@ -63,9 +63,11 @@ export const ACT3_FOES = {
   },
   // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
   // no song they hit for 66 in two turns, and a run with more than half its health ended there. The song makes them 1
-  // stronger: a turn that does nothing and costs them nothing could be held for ever by Déjà Moo. grown: 98; 11, 13
+  // stronger: a turn that does nothing and costs them nothing could be held for ever by Déjà Moo. The first song has them on
+  // their feet again, or a train that can fell both by then would never hear the end of it: it is the turn to lay in, not
+  // the one to shoot in. grown: 98; 11, 13
   night_rider: {
-    name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead" }, apart: 0,
+    name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead", sings: { move: 2, health: 71 } }, apart: 0,
     cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)], 1), move("Lights Out", "club", [hit(25)], 3)],
   },
   // Nobody need fell it: it is cows. grown: 70

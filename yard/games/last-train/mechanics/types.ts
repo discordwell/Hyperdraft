@@ -185,6 +185,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
  *   (foe-words/round.ts). `parting`: felled in a turn of hers that it began with more than half its health, it makes its
  *   move first (the same file).
+ * - `sings`: the move at the place `move` of its order, from 1, is its song. In the turn it first shows it a hit leaves it 1
+ *   health at the least, and as it makes it, it is back at `health` where it has less (foe-words/sings.ts; the Night Riders).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -215,6 +217,7 @@ export type FoeData = {
   readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number; readonly then?: number; readonly cord?: "held" | "pulled" };
   readonly quick?: true;
   readonly parting?: true;
+  readonly sings?: { readonly move: number; readonly health: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -675,6 +678,8 @@ export type RoadRun = {
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `quick` (foe): she Highballs, and this foe makes its move first (`FoeData.quick`), told before it. `parting` (foe): the
  *   hit about to land fells this foe, and it makes its move first (`FoeData.parting`), told before it.
+ * - `singsOn` (foe): the hit about to land would fell this foe, and leaves it 1 health, for it sings (`FoeData.sings`); once
+ *   a turn. `sung` (foe; n the health): its song puts it back at so much, told before its health rises.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
  *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
@@ -685,7 +690,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "singsOn", "sung", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -895,8 +900,8 @@ export type TrainPort = {
   readonly bares: (foe: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
-  /** A foe is back at the health it came with; what it gained. */
-  readonly mend: (foe: number) => number;
+  /** A foe is back at so much health (`to`, what it came with unless said) where it has less; what it gained. */
+  readonly mend: (foe: number, to?: number) => number;
   /** The next move a foe shows is the one at this place of its order, from 0, and its order goes on from there. */
   readonly goesOnFrom: (foe: number, place: number) => void;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */

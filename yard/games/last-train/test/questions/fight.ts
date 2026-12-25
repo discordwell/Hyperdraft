@@ -150,6 +150,7 @@ const COMMITTEE = { ManA: 1, ManB: 2 };
 const RUSTLERS = { Rustler: 1, Second: 2 };
 const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
 const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
+const RIDERS = { RiderA: 1, RiderB: 2, Herd: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
 const FURNACE = { Furnace: 1 };
 /** The Strength each move of Old Bessemer's gives it, with less than `PRESS` there yet, and the Cinders it drops into the ash pan on its first turn. */
@@ -1039,6 +1040,24 @@ export const PROOFS: Proofs = {
         return two.run.hp - felled.run.hp;
       };
       expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
+    },
+  },
+  "rider-song": {
+    says: "fact",
+    shows: "On Hard a Night Rider is hit on turn 2 for all it has: it is left with 1 health, and has 71 again as the turn ends. The other, on 100, has 100. On turn 3 the same hit fells it. On Regular it falls on turn 2.",
+    run: () => {
+      const { sings, hp: most } = { sings: HARD.night_rider.data.sings!, hp: HARD.night_rider.hp };
+      /** The two riders on turn 2 of 5 cards a turn, the hand of the turn named one that fells any foe. */
+      const from = (difficulty: Difficulty, killer: 2 | 3): GameState => {
+        const whole = buildExampleState(game, fightOf("a3_herd", RIDERS, [...spare(5), ...(killer === 2 ? [...KILLER, ...spare(5, 6)] : [...spare(5, 6), ...KILLER]), ...spare(5, 11)], { difficulty }));
+        return edit(take(whole, "endTurn:").state, (es) => void ([20, 100].forEach((n, i) => (es.enc.enemies[i]!.hp = n))), game);
+      };
+      const riders = (s: GameState): number[] => (s.screen.screen !== "encounter" ? [] : [1, 2].map((uid) => (s.screen as { enc: { enemies: readonly { uid: number; hp: number }[] } }).enc.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0));
+      const strike = (s: GameState, first: number): GameState => ["", "", "", "", ":e1"].reduce((x, at, i) => take(x, `play:${first + i}${at}`).state, s);
+      const sung = strike(from("hard", 2), 6);
+      expect([most, riders(sung), riders(take(sung, "endTurn:").state)]).toEqual([2 * sings.health, [1, 100], [sings.health, 100]]);
+      expect(riders(strike(take(from("hard", 3), "endTurn:").state, 11))).toEqual([0, 100]);
+      expect(riders(strike(from("regular", 2), 6))).toEqual([0, 100]);
     },
   },
   "intent-two": {

@@ -1168,7 +1168,7 @@ export function Fight(props: Props) {
   // jumped 330 px aside as that flew. A foe that falls with something to say says it over everything else.
   const caseId = enc.case.id as string;
   // The foe the sight stands on: where the player set it, else the weakest the train can reach.
-  const shownFoes = v?.enemies.filter((e) => !isUp(m.view, e.uid as unknown as number)).map((e) => ({ uid: e.uid as unknown as number, hp: e.hp, kind: foes.get(e.uid as unknown as number)?.enemy })) ?? null;
+  const shownFoes = v?.enemies.filter((e) => !isUp(m.view, e.uid as unknown as number)).map((e) => ({ uid: e.uid as unknown as number, hp: e.hp, kind: foes.get(e.uid as unknown as number)?.enemy, held: e.hp === 1 && fight?.train.songs[String(e.uid)] === true })) ?? null;
   const sighted = sightOn(fight?.aim ?? null, shownFoes);
   /** There is more than one to hit. */
   const several = (shownFoes?.filter((f) => f.hp > 0) ?? enc.enemies).length > 1;
@@ -1330,14 +1330,17 @@ export function Fight(props: Props) {
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
         const plate = plateOf(e, f.place);
         const owes = fight?.train.parting.includes(f.uid) === true;
-        const badge = badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view, owes), isUp(m.view, f.uid), turn, f.uid);
+        const sings = fight?.train.songs[String(f.uid)] !== undefined;
+        const badge = badgeOf(foeNow(fight?.foes[String(e.enemy)], m.view, owes, sings), isUp(m.view, f.uid), turn, f.uid);
         const bet = fight?.train.bets.find((b) => b.foe === f.uid);
         const mark = barMarkOf(fight?.foes[String(e.enemy)], e.maxHp, m.view, bet);
         // The turn as it is laid out brings it there; and it is there, as the blows land.
         const throws = fight?.foes[String(e.enemy)]?.throws !== undefined;
         const [brings, goes] = mark === null ? [false, false] : throws ? [turn?.arrives.some((x) => isHouse(x.key)) === true, m.view?.thrown != null] : [(plate.after?.hp ?? plate.hp) <= mark.hp, plate.hp <= mark.hp];
-        // One that moves before it falls: the line it has to be at or under as your turn starts, or it does.
-        const barred = mark === null ? (owes ? { ...plate, notch: { hp: halfOf(e.maxHp), drawn: null } } : plate) : { ...plate, notch: { hp: mark.hp, drawn: <MarkOnBar mark={mark} lit={!m.shell.busy && brings} goes={goes} u={phone === null ? 1 : PHONE.u} /> } };
+        // One that moves before it falls: the line it has to be at or under as your turn starts, or it does. One that is to
+        // sing: the line its song brings it back to.
+        const line = owes ? halfOf(e.maxHp) : sings ? fight!.foes[String(e.enemy)]!.sings!.health : null;
+        const barred = mark === null ? (line === null ? plate : { ...plate, notch: { hp: line, drawn: null } }) : { ...plate, notch: { hp: mark.hp, drawn: <MarkOnBar mark={mark} lit={!m.shell.busy && brings} goes={goes} u={phone === null ? 1 : PHONE.u} /> } };
         // On a desk its plate takes the press too; on a phone a tap on the plate explains it.
         const sightKey = phone === null ? (aims.get(f.uid) ?? null) : null;
         const eyed = rests?.on === "foe" && rests.uid === f.uid && rests.sight === true;
