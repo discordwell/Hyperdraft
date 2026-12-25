@@ -3,7 +3,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
 import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
@@ -11,6 +11,9 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { awaited, forgetComing } from "../../../../packages/shell/src/art/coming.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { art } from "../art.tsx";
 import client from "../index.tsx";
 import { covers } from "../covers.ts";
 import { INTRO } from "../intro.ts";
@@ -21,13 +24,15 @@ import { drawnAt } from "./page-at.tsx";
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
 const SIZES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
 
-/** A page of it as it is drawn. */
-function drawn(at: number, form: Form, level: "off" | "lively" = "off"): string {
+/** A page of it. */
+function page(at: number, form: Form, level: "off" | "lively" = "off") {
   const size = form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 };
   const { store, box } = drawnAt("intro", size, form);
   const panel = createElement(IntroPanel, { intro: client.words.intro!, at, box, level, frame: null, onGo: () => undefined, onSkip: () => undefined });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel)));
+  return createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, panel));
 }
+/** The same as it is drawn. */
+const drawn = (at: number, form: Form, level?: "off" | "lively"): string => renderToStaticMarkup(page(at, form, level));
 /** What a page of it says, as it is read aloud. */
 function read(at: number, form: Form): string {
   return drawn(at, form).replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -47,6 +52,27 @@ describe("the run's opening", () => {
     const jaws = (n: number, level: "off" | "lively") => drawn(n, "desk", level).match(/<img data-jaw=/g)?.length ?? 0;
     expect(INTRO.screens!.map((_, n) => jaws(n, "lively"))).toEqual([2, 0, 0]);
     expect(jaws(0, "off")).toBe(0);
+  });
+
+  // The cab he goes to has the line then: its page stays till that is here (next.ts `needs`).
+  it("asks for no more paintings once it is skipped, though it still stands", async () => {
+    class Picture {
+      complete = false;
+      src = "";
+      removeAttribute(): void {}
+    }
+    for (const name of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(name, () => 0);
+    vi.stubGlobal("Image", Picture);
+    const { point, click } = await mounted(page(0, "desk"));
+    const paintings = INTRO.screens!.map((s) => art.picture(s.picture)), asked = () => awaited().filter((url) => paintings.includes(url));
+    expect(asked()).toEqual(paintings);
+    await point("data-opening-press", "go");
+    await click();
+    expect(asked()).toEqual(paintings);
+    await point("data-opening-press", "skip");
+    await click();
+    expect(asked()).toEqual([]);
+    forgetComing();
   });
 
   // Regression (played by mouse on a slow machine, 2026-12-23): a double click on CONTINUE went past a painting nobody had seen.

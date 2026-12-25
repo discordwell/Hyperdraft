@@ -223,6 +223,40 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
   });
 
+  /** A finger comes down on `on`, as the browser tells it: over the anchor, then on the window, then on the page. */
+  const lands = ({ doc, tips }: ReturnType<typeof page>, on: ReturnType<typeof anchor>, sel: (sel: string) => unknown) => {
+    Object.assign(on.el, { matches: () => true, getAttribute: () => null, hasAttribute: () => false, closest: () => null, contains: (x: unknown) => x === on.el, disabled: false });
+    tips.fingerOver(on.press, at().pointerId);
+    tips.pressed({ ...at(), pointerType: "touch", target: on.el });
+    return tap(doc, sel);
+  };
+
+  // Regression (by finger, 2026-12-24): with one sign's words open, the hold on another control only shut them.
+  it("reads what the finger is held on as it shuts them, and a tap there only shuts them", () => {
+    for (const holds of [true, false]) {
+      const p = page(), { tips } = p, chip = anchor(tips, "Weak", false), lever = anchor(tips, "End turn", true);
+      tips.touchDown(chip.press, at());
+      tips.touchUp(at());
+      expect(lands(p, lever, (sel) => (sel === "[data-tip]" ? lever.el : null)).defaultPrevented).toBe(true);
+      expect(open(tips)).toBeNull();
+      if (holds) vi.advanceTimersByTime(TIP_PRESS_MS + 1);
+      tips.touchUp(at());
+      expect(open(tips)).toBe(holds ? "End turn" : null);
+    }
+  });
+
+  // Regression (by finger, 2026-12-24): UNDO held with other words open shut them, and its own way back did not come.
+  it("lets UNDO's press through, whose hold is its own, and not the click it ends in", () => {
+    const p = page(), { tips, win } = p, chip = anchor(tips, "Weak", false), undo = anchor(tips, "Undo", true);
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    expect(lands(p, undo, (sel) => (sel === "[data-tip]" || sel === '[data-control="undo"]' ? undo.el : null)).defaultPrevented).toBe(false);
+    expect(open(tips)).toBeNull();
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
   it("shuts them on a tap on the control they are of, and presses it where it can be pressed", () => {
     for (const refuses of [true, false]) {
       const { doc, tips } = page();

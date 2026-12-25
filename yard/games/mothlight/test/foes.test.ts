@@ -279,6 +279,7 @@ describe("what your cards do to its blow", () => {
     const s = fight("1_steps", ["diver", "diver", "fold", "fold", "fold", ...FILL]);
     const near = play(s, "play:1:e1");
     expect(marks(near)).toEqual({ flinches: 10 });
+    expect([plateOf(s)["flinches"], plateOf(near)["flinches"]]).toEqual(["Loses its move if it loses 22 health in your turn.", "Loses its move if it loses 22 health in your turn. 10 more to go."]);
     expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
     const over = play(near, "play:2:e1");
     expect(foes(over)[0]!.intent!.hesitate).toBe(true);
@@ -1003,7 +1004,7 @@ describe("the Whale, who swallows your cards", () => {
       const s = near(whale(["lens", "diver"], [card, "fold", "fold", "fold", "fold"], ...FILL), left), hp = hps(s)[0]!;
       const after = play(s, legalOf(s).find((k) => k.startsWith("play:3"))!);
       expect(cards(after), card).toEqual(["Cocoon", "Cocoon", "Cocoon", "Cocoon", "Lens", "Dive"]);
-      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: null });
+      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: 4 });
     }
     const short = near(whale(["lens", "diver"], ["flash", ...FILL]), 6);
     expect(marks(play(short, "play:3:e1"))).toMatchObject({ swallows: 1, belly: 2 });
@@ -1212,6 +1213,19 @@ describe("a second wave", () => {
     }
   });
 
+  // A newcomer on Hard met the last boss's three shapes unwarned; a sentence on the page told them, till the sign got its number (2026-12-25).
+  it("says by its sign how many are still to come, and that many come", () => {
+    const signed = (s: GameState): number => ((page(s).mech as { foes: FoesView }).foes.foes[foes(s)[0]!.uid] ?? []).find((m) => m.id === "next" || m.id === "returns")?.n ?? 0;
+    for (const [room, n] of [["2_deep", 1], ["2_beacon", 4], ["2_organ", 4], ["3_beacon", 2], ["3_light", 2], ["3_whale", 4]] as const) {
+      const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+      expect(signed(s), `${room} ${names(s).join()}`).toBe(n);
+      const met = new Set(foes(s).map((e) => e.uid)), after = play(s, "play:3:e1");
+      const came = foes(after).filter((e) => !met.has(e.uid)).length;
+      expect(came, room).toBeGreaterThan(0);
+      expect(signed(after), room).toBe(n - came);
+    }
+  });
+
   // One, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns (2026-12-23).
   it("strikes with every move of a foe whose move your cards choose", () => {
     const chosen = Object.values(built.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
@@ -1230,7 +1244,7 @@ describe("a second wave", () => {
 
   it("strikes at once in a hard fight, and says so before", () => {
     const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this falls on your turn, not if it bleeds out on its own\./);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes\. If that is on your turn, it strikes at once, and only Bleeding hurts it until your next hand\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Choir Gull"]);
     expect(end(after).run.hp).toBeLessThan(after.run.hp);
@@ -1247,7 +1261,7 @@ describe("a second wave", () => {
 
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
+    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come\. If that is on your turn, they strike at once, and only Bleeding hurts them until your next hand\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(plateOf(after)["rising"]).toContain("only Bleeding hurts it");

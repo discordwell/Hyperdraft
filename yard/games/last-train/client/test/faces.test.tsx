@@ -19,12 +19,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
+import { textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords, Measured } from "../../art/faces.ts";
 import { CHECKS, faceTexts, linesOf, marksOf, titleWide, wordsHigh } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { cardSides } from "../sides.ts";
-import { FOOT, WORDS_READ, cutOf, nameAt, nameMost, nameWide, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
+import { FOOT, PICTURE, PICTURE_LARGER, WORDS_READ, cutOf, nameAt, nameMost, nameWide, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
 import { BILLED_CARD, FACE_LEAST, FACE_RATIO, drawerFace } from "../faces.ts";
 import { BERTH_FACE } from "../chart.tsx";
 import { benchLay, shopLay } from "../near.ts";
@@ -47,14 +49,15 @@ function high(f: FaceWords, w: number, px: number): number {
   return FIXTURE.faces.find((x) => i >= 0 && x.card === f.card && x.tier === f.tier && x.text === f.text)?.high[i] ?? wordsHigh(M, f, w, px);
 }
 
-/** The size a card's words stand at on a ticket `w` by `h`, `foot` of it behind the rack's lip, or null where they are not whole at any. */
-function sizeOn(f: FaceWords, w: number, h: number, foot = 0): number | null {
-  const cut = cutOf(w, false);
+/** The size a card's words stand at on a ticket `w` by `h`, `foot` of it behind the rack's lip, or null where they are not whole at any. `phone`: on one, as a player with `text` has it. */
+function sizeOn(f: FaceWords, w: number, h: number, foot = 0, phone: { readonly text: TextSize } | null = null): number | null {
+  const [on, larger] = [phone !== null, phone !== null && phone.text !== "normal"];
+  const cut = cutOf(w, on);
   const wide = titleWide(M, f.title.replace(/\+$/, ""));
   const words = f.title.split(" ").map((x) => titleWide(M, x));
   const room = nameWide(cut, w, f.rarity);
-  const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, w, h, false), words.length > 1);
-  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(w, h, false));
+  const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, w, h, on), words.length > 1);
+  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(w, h, on, 1, larger), larger ? PICTURE_LARGER : PICTURE);
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
@@ -126,6 +129,18 @@ describe("a card's ticket, at every size the client draws one", () => {
 
   it.each([...SIZE_GRID, [1728, 934] as const].map(([w, h]) => ({ w, h })))("holds every card's words whole on every page at $w by $h", ({ w, h }) => {
     for (const s of sizesAt(boxOf(w, h))) expect(FACES.filter((f) => sizeOn(f, s.w, s.h, s.foot) === null).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}`)).toEqual([]);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): at Largest the fittings under them grew, and the cards' own words fell from 12 px to 11.
+  it.each([[844, 390], [932, 430], [800, 360], [750, 340]] as const)("keeps the shop's cards at a phone's %i by %i as large in their words when the player asks for larger ones", (w, h) => {
+    const b = boxFor({ w, h }, "phone", true);
+    if (!b.ok) throw new Error(`${w} by ${h} is a phone`);
+    const cards = (text: TextSize) => {
+      const c = shopLay(b.box, FENCE.cards, ["Dinner Triangle", "Mailbag", "Turnstile"].map((name) => FITTINGS.find((f) => f.name === name)!), (px) => textPx(px, text)).cards[0]!;
+      return FACES.map((f) => sizeOn(f, c.w, c.h, 0, { text }) ?? 0);
+    };
+    const normal = cards("normal");
+    for (const text of ["large", "largest"] as const) expect(cards(text).flatMap((px, i) => (px < normal[i]! ? [`${FACES[i]!.title} at ${text}: ${px} for ${normal[i]}`] : []))).toEqual([]);
   });
 
   // The Mac, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.

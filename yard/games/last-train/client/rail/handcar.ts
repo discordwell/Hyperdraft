@@ -1,27 +1,33 @@
 // The handcars the men on the line stand on (ride.ts gait `trolley`). A car lies on its rail where its man has his place,
 // whatever a blow does with him: it goes down on its springs as he leaps off it, rolls on, and goes down again as he is
 // back on it; a knock pushes it along under his boots, and a scratch sets it nodding (stumble.ts). One whose man has fallen, or has gone aboard the train, rolls on
-// empty and is left behind with the land.
+// empty and is left behind with the land, until it is past the page's edge or the train stands.
+//
+// Regression (a stranger's look, 2026-12-24): it faded in half a second, in the grass beside the man it had carried, and
+// the rail under it a moment after.
 
 import { Container, Sprite } from "pixi.js";
 import type { Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DEPTH } from "./land.ts";
+import { SHOVED } from "./parts.ts";
 import type { Going, Standing } from "./parts.ts";
-import { TROLLEY_DECK, TROLLEY_GOES } from "./ride.ts";
+import { TROLLEY_DECK } from "./ride.ts";
 
-/** Px of the stage: how thick the deck is, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
-const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
+/** Px of the stage: how thick the deck is, how far its top lies behind his soles, whose painting ends a little over his feet's row, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
+const DECK = { thick: 6, under: 3, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 /** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
 const OFF = { up: 0.05, along: 0.3, pushed: 60 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
-/** An empty one: how long until it goes by as the land does, and how long it fades before it is gone. */
-const EMPTY = { slows: 260, fades: 200 } as const;
+/** How long until an empty one goes by as the land does, ms. */
+const SLOWS = 260;
 
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
+/** Where the deck of the man whose place is `at` lies: its wheels are on the rail, at his row of the ground, whatever lifts him off it. */
+const deckOf = (at: Standing): number => (at.row === undefined ? at.y : at.row - TROLLEY_DECK);
 /** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px; `struck`: when he was last scratched, or null. */
 export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number; readonly struck?: number | null };
 
@@ -57,9 +63,9 @@ class Handcar {
     this.lamp = part("lamp", this.deck);
     this.plank = part("plank", this.deck);
     this.lamp.scale.set(0.25);
-    this.lamp.position.set(DECK.lamp - this.long / 2, -9);
+    this.lamp.position.set(DECK.lamp - this.long / 2, -9 - DECK.under);
     this.plank.setSize(this.long, DECK.thick);
-    this.plank.position.set(0, DECK.thick / 2);
+    this.plank.position.set(0, DECK.thick / 2 - DECK.under);
     this.wheels = [-1, 1].map((side) => ({ side, rim: part("flange", this.root), mark: part("silver", this.root) }));
     for (const { side, rim, mark } of this.wheels) {
       for (const s of [rim, mark]) {
@@ -75,29 +81,28 @@ class Handcar {
     this.boots = man.boots ?? this.boots;
     const along = man.x - at.x;
     const { behind = 0 } = man;
-    const on = behind < 1 && at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
+    const deck = deckOf(at);
+    const on = behind < 1 && deck - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
     const struck = man.struck ?? null;
     if (on !== this.manned || (struck !== null && struck !== this.struck)) this.dipped = g.clock;
     this.struck = struck;
     this.manned = on;
     const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
-    this.at = { x: at.x + this.boots + this.off + behind, y: at.y };
+    this.at = { x: at.x + this.boots + this.off + behind, y: deck };
     this.draw(g, this.off + behind);
   }
 
-  /** Nobody stands on it. False once it is gone. */
+  /** Nobody stands on it. False once it is past the page's edge. */
   empty(g: Going): boolean {
     if (Number.isNaN(this.left)) {
       this.left = g.clock;
       this.dipped = g.clock;
     }
-    const u = g.clock - this.left;
     const land = g.speed * g.scale * (1 + (DEPTH * (this.at.y - g.rail)) / (g.view.height - g.rail));
-    this.at = { ...this.at, x: this.at.x + g.dt * land * Math.min(1, u / EMPTY.slows) ** 2 };
-    this.root.alpha = Math.max(0, Math.min(1, (TROLLEY_GOES - u) / EMPTY.fades));
+    this.at = { ...this.at, x: this.at.x + g.dt * land * Math.min(1, (g.clock - this.left) / SLOWS) ** 2 };
     this.draw(g, this.off);
-    return u < TROLLEY_GOES;
+    return this.at.x - this.long / 2 < g.view.right + SHOVED;
   }
 
   private draw(g: Going, off: number): void {
@@ -117,6 +122,8 @@ class Handcar {
 export class Handcars {
   readonly root = new Container();
   private readonly cars = new Map<FigureId, Handcar>();
+  /** The ones nobody came back to, on their way out of the page. */
+  private readonly gone = new Set<Handcar>();
   private readonly parts: Parts;
 
   constructor(parts: Parts) {
@@ -137,12 +144,18 @@ export class Handcars {
   /** Each frame, before the figures are drawn: the ones nobody came back to go. */
   draw(g: Going): void {
     this.root.visible = g.moving;
+    const fight = g.page === "fight";
     for (const [who, car] of this.cars) {
-      const stays = g.page === "fight" && (car.seen || !g.moving || car.empty(g));
-      car.seen = false;
-      if (stays) continue;
+      if (fight && (car.seen || !g.moving)) car.seen = false;
+      else {
+        this.cars.delete(who);
+        this.gone.add(car);
+      }
+    }
+    for (const car of this.gone) {
+      if (fight && car.empty(g)) continue;
       car.root.destroy({ children: true });
-      this.cars.delete(who);
+      this.gone.delete(car);
     }
   }
 }

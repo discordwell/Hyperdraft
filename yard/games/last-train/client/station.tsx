@@ -5,7 +5,7 @@
 // under it on the platform's side. The first of them she takes taps her card on the reader. One page for a desk and a
 // phone (near.ts `stationLay`).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -34,7 +34,8 @@ import { FIG, VALUE, atStation, pageObs } from "./shape.tsx";
 import { mix } from "./sheet/draw.tsx";
 import { INK, PAINT } from "./skin.tsx";
 import type { Cut } from "./station-cuts.ts";
-import { READER, SHED, SHELTER, TOWER } from "./station-cuts.ts";
+import { DROP, READER, SHED, SHELTER, TOWER, WET } from "./station-cuts.ts";
+import { moves } from "./staged.tsx";
 import { fitPx } from "./text.ts";
 
 type Props = ViewProps<Shape>;
@@ -50,6 +51,10 @@ const LOGO_AT = { x: 94, y: 46, w: 492, h: 100 } as const;
 const TRAINS_AT = { x: 352, y: 186, w: 262, h: 182 } as const;
 const READER_AT = { x: 16, y: 208, w: 100, h: 118 } as const;
 const SPOUT = { x: 22, y: 270 } as const;
+/** The drop there and how far under it the platform lies, and the wet place it leaves, all on the tower. */
+const DROP_AT = { x: 3, y: 280, w: 38, h: 40 } as const;
+const WET_AT = { x: -4, y: 460, w: 52, h: 16 } as const;
+const FALLS = { "--falls": `${((WET_AT.y + WET_AT.h / 2 - 314) / DROP_AT.h) * 100}%` } as CSSProperties;
 
 /** Whether her card has been on the reader since she came in: a station is paid once, however much she does at it. */
 let tagged = false;
@@ -83,6 +88,7 @@ export function Station(props: Props) {
         <div data-rolls="" style={{ position: "absolute", inset: 0 }}>
           <TrainSaid o={lt} />
           <Platform lay={L} box={props.box} />
+          {moves(m) && <span data-burns="" aria-hidden="true" style={{ ...placed(lampLight(L)), background: `radial-gradient(closest-side, color-mix(in srgb, ${INK.lemon} 32%, transparent), transparent)`, pointerEvents: "none" }} />}
           <div data-aside="" style={placed(L.at.shelter)}>
             <Drawn cut={SHELTER} />
             <div {...says} role="img" aria-label="Cowtrain station" style={within(NAME_AT, ON_PLATFORM.shelter)} />
@@ -108,6 +114,12 @@ export function Station(props: Props) {
 /** A part of a drawing, in shares of it. */
 const within = (r: Rect, of: { readonly w: number; readonly h: number }) => ({ position: "absolute", left: `${(r.x / of.w) * 100}%`, top: `${(r.y / of.h) * 100}%`, width: `${(r.w / of.w) * 100}%`, height: `${(r.h / of.h) * 100}%` }) as const;
 
+/** What the reader's lamp lights of the platform. */
+const lampLight = ({ deck, deep, at }: StationLay): Rect => {
+  const u = deep / 46;
+  return { x: at.reader.x + at.reader.w / 2 - 330 * u, y: deck - 0.9 * deep, w: 660 * u, h: deep };
+};
+
 /** The platform's stone, on top and at its side. */
 const STONE = { top: mix(INK.steel, INK.boneDim, 0.35), joint: mix(INK.steel, INK.slate, 0.55), side: mix(INK.slate, INK.steel, 0.2), deep: mix(INK.slate, INK.plumDeep, 0.45), rose: mix(INK.raspberry, PAINT.pink, 0.85), stud: mix(INK.lemon, INK.boneDim, 0.5) } as const;
 
@@ -122,7 +134,7 @@ function Platform(props: { readonly lay: StationLay; readonly box: DesignBox }) 
   const lip = deep + 20 * u;
   const joints = Array.from({ length: Math.ceil(wide / (290 * u)) }, (_, i) => 120 * u + i * 290 * u);
   const line = phone ? 3 : 5 * u;
-  const lamp = left + at.reader.x + at.reader.w / 2;
+  const lit = lampLight(props.lay);
   const feet = deep - 9 * u;
   return (
     <svg aria-hidden="true" data-platform="" viewBox={`0 0 ${wide} ${tall}`} style={{ position: "absolute", left: -left, top: deck - deep, width: wide, height: tall, overflow: "visible", pointerEvents: "none" }}>
@@ -153,7 +165,7 @@ function Platform(props: { readonly lay: StationLay; readonly box: DesignBox }) 
       {[deep - 25 * u, deep - 13 * u].map((y) => (
         <path key={y} d={`M${4 * u} ${y}H${wide}`} stroke={STONE.stud} strokeWidth={6.5 * u} strokeLinecap="round" strokeDasharray={`0 ${14 * u}`} />
       ))}
-      <ellipse cx={lamp} cy={deep * 0.6} rx={330 * u} ry={deep * 0.5} fill="url(#platform-lamp)" />
+      <ellipse cx={left + lit.x + lit.w / 2} cy={lit.y + lit.h / 2 - (deck - deep)} rx={lit.w / 2} ry={lit.h / 2} fill="url(#platform-lamp)" />
       {(["tower", "shelter", "reader", "shed"] as const).map((n) => (
         // The light is behind them and to the left: their shade lies before them and to the right.
         <ellipse key={n} cx={left + at[n].x + at[n].w * 0.53} cy={feet} rx={at[n].w * 0.58} ry={12 * u} fill="url(#platform-shade)" />
@@ -188,6 +200,7 @@ function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props
         phone={lay.phone}
         cut={TOWER}
         what="rest"
+        moves={moves(props.model)}
         actionKey={rest ? key("rest") : undefined}
         onTake={onTake}
         tip={{ title: W.dayOffName.rest, line: `Heals ${HERO}.${one ? ONE : ""}` }}
@@ -217,6 +230,7 @@ function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props
         phone={lay.phone}
         cut={SHED}
         what="study"
+        moves={moves(props.model)}
         actionKey={study ? key("study") : undefined}
         onTake={onTake}
         tip={{ title: W.dayOffName.study, line: `You pick the card.${one ? ONE : ""}` }}
@@ -233,7 +247,7 @@ const LONGEST_SHUT = 25;
 const ROW = { display: "inline-flex", alignItems: "center", gap: 5 } as const;
 
 /** One of the two: what stands there, and its words under it on the platform's side. `actionKey`: undefined, it is not to be had here; null, a step is still playing. */
-function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture: Rect; readonly phone: boolean; readonly cut: Cut; readonly what: "rest" | "study"; readonly actionKey: string | null | undefined; readonly onTake: () => void; readonly tip: { readonly title: string; readonly line: string }; readonly children: ReactNode }) {
+function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture: Rect; readonly phone: boolean; readonly cut: Cut; readonly what: "rest" | "study"; readonly moves: boolean; readonly actionKey: string | null | undefined; readonly onTake: () => void; readonly tip: { readonly title: string; readonly line: string }; readonly children: ReactNode }) {
   const { way, picture, what } = props;
   const tip = useTip(props.tip);
   const can = props.actionKey !== undefined;
@@ -243,7 +257,20 @@ function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture
     <>
       <span data-forward="" style={{ ...placed({ x: picture.x - way.r.x, y: 0, w: picture.w, h: picture.h }) }}>
         <Drawn cut={props.cut} />
-        {what === "rest" && <span data-spout="" style={{ position: "absolute", left: `${(SPOUT.x / ON_PLATFORM.tower.w) * 100}%`, top: `${(SPOUT.y / ON_PLATFORM.tower.h) * 100}%`, bottom: 0, width: 0 }} />}
+        {what === "rest" && (
+          <>
+            {/* The drop goes down to the platform by itself, or hangs there where the player's motion is off. */}
+            {props.moves && (
+              <span data-wet="moves" style={{ ...within(WET_AT, ON_PLATFORM.tower), opacity: 0 }}>
+                <Drawn cut={WET} />
+              </span>
+            )}
+            <span data-drip={props.moves ? "moves" : "hangs"} style={{ ...within(DROP_AT, ON_PLATFORM.tower), transformOrigin: "50% -25%", ...FALLS }}>
+              <Drawn cut={DROP} />
+            </span>
+            <span data-spout="" style={{ position: "absolute", left: `${(SPOUT.x / ON_PLATFORM.tower.w) * 100}%`, top: `${(SPOUT.y / ON_PLATFORM.tower.h) * 100}%`, bottom: 0, width: 0 }} />
+          </>
+        )}
       </span>
       <span data-way-plate={can ? "can" : "not"} style={{ ...placed(way.plate), fontSize: asText(way.px), borderWidth: props.phone ? 2 : 3 }}>
         <span className="display">{props.tip.title}</span>

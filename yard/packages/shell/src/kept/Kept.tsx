@@ -116,9 +116,10 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
   useLayoutEffect(() => void strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), []);
   return (
     <header style={{ flex: "none", height: h, display: "flex", alignItems: "center", gap: phone ? 8 : 16 }}>
-      <h2 style={{ flex: "none", display: "flex", alignItems: "baseline", gap: 10, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {/* One block of words, not a row of boxes: a game's sheet may write a heading's first letter large (`::first-letter`). */}
+      <h2 style={{ flex: "none", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
         {how}
-        {when !== null && <small style={{ fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
+        {when !== null && <small style={{ marginLeft: 10, fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: "normal", textTransform: "none", opacity: 0.8 }}>{when}</small>}
       </h2>
       <div ref={strip} role="group" aria-label="The runs you kept, the oldest first" data-region="kept-runs" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
         {runs.length > 1 &&
@@ -165,8 +166,8 @@ function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; rea
 
 /** A map to look back at: no way goes on from it, so no stop of it is planned or walked past that was never reached. */
 function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly phone: boolean }) {
-  const { stopGlyphs } = useStore().game;
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : "up"} />;
+  const { stopGlyphs, kept } = useStore().game;
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : (kept?.map ?? "up")} />;
 }
 
 const GAP = 14;
@@ -308,8 +309,8 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
 
 function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: boolean }) {
   const { cost, from, took } = fight;
-  const turns = `${took} ${took === 1 ? "turn" : "turns"}`;
-  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"} in ${turns}.`;
+  const turns = took === 0 ? null : `${took} ${took === 1 ? "turn" : "turns"}`;
+  const line = `${cost > 0 ? `The fight cost you ${cost} of ${from ?? "your"} health` : cost < 0 ? `You came out with ${-cost} more health` : "The fight cost you nothing"}${turns === null ? "" : ` in ${turns}`}.`;
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
@@ -317,7 +318,7 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
           <Foe key={`${f.foe}:${f.name}`} {...f} px={phone ? 44 : 60} />
         ))}
         <Change of="health" n={-cost} line={line} />
-        {fight.turns.length === 0 && <span>{turns}</span>}
+        {fight.turns.length === 0 && turns !== null && <span>{turns}</span>}
         {fight.result === "lost" && <b style={{ padding: "0 8px", background: "var(--hot)", color: "var(--on-hot)", borderRadius: "calc(var(--radius) / 2)" }}>LOST</b>}
       </div>
       {fight.turns.length > 0 && (

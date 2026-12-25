@@ -429,6 +429,10 @@ export class Store {
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
+  /** His turn has begun in the replay that ended the last one, and its hand is still being dealt: END TURN hurries that along. */
+  private dealing = false;
+  /** Until when END TURN alone stays shut, once that hand lies. */
+  private endsFrom = 0;
   private lastKind: "own" | "other" = "other";
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
@@ -1054,7 +1058,7 @@ export class Store {
     if (r !== null) return r;
     // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
     if (this.timeline.busy()) this.timeline.finish();
-    this.inertUntil = 0;
+    this.inertUntil = this.endsFrom = 0;
     return this.send(then);
   }
 
@@ -1314,7 +1318,7 @@ export class Store {
     this.presses++;
     for (const key of keys) {
       this.timeline.finish();
-      this.inertUntil = 0;
+      this.inertUntil = this.endsFrom = 0;
       const refused = this.send(key);
       if (refused !== null) return refused;
     }
@@ -1336,6 +1340,13 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    if (key.startsWith("endTurn")) {
+      if (this.dealing && this.timeline.busy()) {
+        this.skip();
+        return "skipped";
+      }
+      if (this.deps.clock.now() < this.endsFrom) return "inert";
+    }
     if (this.snap.hook) this.hook = false;
     const place = this.place();
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
@@ -1399,6 +1410,7 @@ export class Store {
     this.pickedUp = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
+    this.dealing = false;
     // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
     // when the stage moves: with motion off nothing winds up or falls slower, so every enemy is timed as before (motion
     // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
@@ -1434,6 +1446,13 @@ export class Store {
   private onCue(d: Delivered): void {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
+    // His turn begins: what he takes up is his while the hand is dealt under it. A press meant for the foes' turn still
+    // finds the buttons shut, and END TURN ends nothing until the hand lies.
+    if (this.lastKind === "other" && !d.snap && this.timeline.kind() === "own") {
+      this.lastKind = "own";
+      this.dealing = true;
+      this.shutsFor();
+    }
     if (c.t === "beat") {
       // He sleeps from the dark on, and what the rest heals comes with the night's picture. A day with a case of its own
       // has its night at its day's end, and it stays dark until then.
@@ -1535,15 +1554,19 @@ export class Store {
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
     // §6.10: commit buttons stay inert for 300 ms after a replay the player did not start.
-    if (this.lastKind === "other") {
-      this.inertUntil = this.deps.clock.now() + INERT_MS;
-      if (this.inertTimer !== null) clearTimeout(this.inertTimer);
-      this.inertTimer = setTimeout(() => {
-        this.inertTimer = null;
-        this.emit();
-      }, INERT_MS + 10);
-    }
+    if (this.lastKind === "other") this.shutsFor();
+    if (this.dealing) this.endsFrom = this.deps.clock.now() + INERT_MS;
+    this.dealing = false;
     this.emit();
+  }
+
+  private shutsFor(): void {
+    this.inertUntil = this.deps.clock.now() + INERT_MS;
+    if (this.inertTimer !== null) clearTimeout(this.inertTimer);
+    this.inertTimer = setTimeout(() => {
+      this.inertTimer = null;
+      this.emit();
+    }, INERT_MS + 10);
   }
 
   /** Shows the won run's ending at picture `n` (the graphics loop photographs each); a number past the last shows the account. */
@@ -1908,7 +1931,7 @@ export class Store {
     this.lastEvents = [];
     this.replayAction = null;
     this.caseName = null;
-    this.inertUntil = 0;
+    this.inertUntil = this.endsFrom = 0;
   }
 
   openDrawer(k: DrawerKind | null): void {
