@@ -299,9 +299,9 @@ export function HillWays(props: { readonly rock: Rock; readonly cell: number; re
       {veins !== null && <span style={{ position: "absolute", left: 0, bottom: 0, ...comesOn }}><Cells of={veins} cell={cell} /></span>}
       {clear.map((r, i) => <span key={i} data-tip-clear="" style={{ position: "absolute", left: r.x, top: r.y, width: r.r - r.x, height: r.b - r.y }} />)}
       {flag !== null && marked.map((id) => {
-        // At the right of its room's floor, clear of the sign and of who waits there; in the boss's hall at the left, for beside him stands who waits with him.
-        const r = at(id), last = map.stops.find((s) => s.id === id)?.kind === LAST_STOP;
-        return <span key={id} data-planned={id} style={{ position: "absolute", left: last ? r.x + FLAG.side * cell : r.x + r.w - (FLAG.w + FLAG.side) * cell, bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
+        // At the right of its room's floor, clear of the sign and of who waits there, on a phone beside the doorway that fills the room; in the boss's hall at the left, for beside him stands who waits with him.
+        const r = at(id), door = states.get(id) === "next" ? places.signs.get(id)!.x + places.size * 0.7 : 0, last = map.stops.find((s) => s.id === id)?.kind === LAST_STOP;
+        return <span key={id} data-planned={id} style={{ position: "absolute", left: last ? r.x + FLAG.side * cell : Math.max(door, r.x + r.w - (FLAG.w + FLAG.side) * cell), bottom: room.h - r.y - r.h + FLAG.floor * cell, filter: DARK }}><Cells of={flag} cell={cell} /></span>;
       })}
     </div>
   );
