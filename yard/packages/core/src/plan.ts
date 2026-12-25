@@ -28,7 +28,7 @@ import type { Effect } from "./ops.ts";
 import type { AnswerView, BribeView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
 import { answerOf, answeringCards, bribesLeft, bribingCards, earlyAnswerOf, earlyAnswersTo, ownAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
-import type { GameEvent } from "./events.ts";
+import type { GameEvent, WaveWhy } from "./events.ts";
 import { hisCards } from "./ops/playsYours.ts";
 import { tradeOf } from "./ops/trade.ts";
 import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
@@ -185,6 +185,8 @@ export type EndTurnPlan = {
    * one number. Absent when nobody does, and where you fall first.
    */
   readonly trade?: { readonly foe: EnemyUid; readonly lost: number; readonly had: number; readonly gets: number };
+  /** Who comes in because the enemies' own turn leaves nobody standing (the last man climbs out of the ring), as a wave's tell says it. Absent when nobody does, and where that wave's own tell stands already. */
+  readonly tell?: TellView;
 };
 
 /** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
@@ -440,10 +442,10 @@ export function comeInText(arrivals: readonly ArrivalView[]): string {
  * Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they
  * come in: those fixed as its tell first showed (ruling 24), with rule 55's cap when it can cut them, read on the board
  * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
- * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
+ * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one. `wave`: another
+ * one the end of this turn brings in.
  */
-export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null {
-  const wave = toldWave(es.enc);
+export function tellView(es: EncSim, comes: readonly ComesIn[], wave = toldWave(es.enc)): TellView | null {
   if (wave === null) return null;
   const slots = waveSlots(es, wave);
   if (slots.length === 0) return null;
@@ -518,12 +520,16 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let certain = true;
   const mech: MechEvent[] = [];
   const trades: Extract<GameEvent, { readonly e: "mech" }>[] = [];
+  // Regression (Down in the Third, 2026-12-25): the Kid climbed out as the last man there, and two came in with no sign at any door.
+  const wavesIn: { readonly wave: number; readonly why: WaveWhy; readonly comes: ComesIn[] }[] = [];
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (e.e === "mech" && tradeOf(e) !== null) trades.push(e);
       if (enemyTurn) {
         if (e.e === "placed") theirs.set(e.step, e.after);
+        if (e.e === "waveIn") wavesIn.push({ wave: e.wave, why: e.why, comes: [] });
+        if (e.e === "arrived") wavesIn.at(-1)?.comes.push({ uid: e.enemy, enemy: e.def });
         return;
       }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
@@ -555,9 +561,11 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
+  const door = wavesIn.find((w) => (w.why === "cleared" || w.why === "again") && w.wave !== toldWave(es.enc));
+  const tell = door === undefined ? null : tellView(es, door.comes, door.wave);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }), ...(tell === null ? {} : { tell }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

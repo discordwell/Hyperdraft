@@ -19,10 +19,6 @@ import type { Told } from "./page.ts";
 import { before, cameIn, holds, landed, sorted, startDoes, told } from "./page.ts";
 
 const TURNS = 3;
-/** Rooms whose sign for the turn after is known to be wrong (tests.md, section 7): it counts what this turn makes and the next one does not. */
-const WRONG_IN_GREY: ReadonlySet<string> = new Set(["yes_or_no", "the_judges_private_bottle", "dead_letter_office"]);
-/** Kid Donnelly climbs out as the last man in the ring, and the two who come in then have no sign at the door (tests.md, section 7): it says what his fall brings. */
-const NO_SIGN: ReadonlySet<string> = new Set(["down_in_the_third"]);
 
 /** From the turn `from` on everybody he may hit is on his last legs, so that rooms are cleared and cases close; he never is. */
 function frail(game: Game, state: GameState, from: number): GameState {
@@ -86,7 +82,7 @@ function walk(hard: boolean) {
       for (const c of came) {
         seen.came++;
         // One sign may stand for them all: who the clear brings, and whom the step it fills calls in after them (Gold Tooth fills three in a row).
-        if (!NO_SIGN.has(id) && !p.doors.concat(p.planned).some((door) => door === c.who || (c.all !== c.who && holds(door, c.all)))) say(`${l.key}: ${c.who} came in (${c.why}), and the page said [${p.doors.join(" | ")}] ${p.planned}`);
+        if (!p.doors.concat(p.planned).some((door) => door === c.who || (c.all !== c.who && holds(door, c.all)))) say(`${l.key}: ${c.who} came in (${c.why}), and the page said [${p.doors.join(" | ")}] ${p.planned}`);
         if (l.action.t !== "play" || c.why !== "cleared" || p.tell?.who !== c.who) continue;
         seen.now++;
         if (p.tell.comes !== "now") say(`${l.key}: ${c.who} came in at once, and the door said at the end of the turn`);
@@ -128,7 +124,7 @@ function walk(hard: boolean) {
         // Whoever plays cards at him has one number for them all (the Other Mr. Sloane).
         const alike = id === "the_other_mr_sloane" ? sum(signs) === sum(got.hits) : sorted(signs.map(String)) === sorted(got.hits.map(String));
         if (!alike) say(`${what}: the signs say ${signs.join(" ") || "no blow"}, and ${got.hits.join(" ") || "none"} fell`);
-      } else if (p.unknown === "hiddenIntents" && !over && got.lost < p.loss) say(`${what}: at least −${p.loss} by his health, and ${got.lost} came off`);
+      } else if (p.least && got.lost < p.loss) say(`${what}: at least −${p.loss} by his health, and ${got.lost} came off`);
       if (over || p.unknown !== null) continue;
       if (p.meter !== null && after.meter !== null && now.meter?.page !== true) {
         if (p.meter.next > 0) seen.boxes++;
@@ -146,7 +142,7 @@ function walk(hard: boolean) {
         seen.counts++;
         if (p.count !== count) say(`${what}: the room's sign goes to ${p.count}, and says ${count}`);
       }
-      if (startDoes(events) || WRONG_IN_GREY.has(id)) continue;
+      if (startDoes(events)) continue;
       // What stands in grey is the number he shows as that turn comes, or wears a plus and is the least of it, with no card left in the hand too.
       for (const there of [after, fightOf(game, emptied(s, was))!])
         for (const g of p.rows.filter((x) => x.later && !x.nothing)) {

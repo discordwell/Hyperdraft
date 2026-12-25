@@ -52,7 +52,7 @@ import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
-import { HESITATE, actionDef, patternOf } from "./intents.ts";
+import { HESITATE, actionDef, clearsHisOwn, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
 import { hasStatic } from "./in-force.ts";
 import { activeTriggers } from "./triggers.ts";
@@ -84,8 +84,11 @@ function publicCopy(es: EncSim, log: EventLog): EncSim {
 
 /** Why part of what ending the turn does cannot be known to you. Each is drawn as its cause (ui-v2 D7: never a bare "?"). */
 export type PlanUnknown =
-  /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
-  | { readonly why: "hiddenIntents" }
+  /**
+   * V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. `less`: one of them has a move that
+   * strikes his own or sends somebody off, so what is seen may not land either, and the number is no least.
+   */
+  | { readonly why: "hiddenIntents"; readonly less?: true }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
   | { readonly why: "unseenCard" }
   /** A rule of the room keeps something from you that ending the turn tells (Knock Three Times: what the door wants). */
@@ -558,7 +561,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   };
   const unknown: PlanUnknown[] = [];
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
-  if (es.enc.enemies.some((e) => hiddenNow.has(e.uid) && !e.justIn)) unknown.push({ why: "hiddenIntents" });
+  const unseen = es.enc.enemies.filter((e) => hiddenNow.has(e.uid) && !e.justIn);
+  if (unseen.length > 0) unknown.push({ why: "hiddenIntents", ...(unseen.some((e) => clearsHisOwn(es, e)) ? { less: true } : {}) });
   if (met) unknown.push({ why: "unseenCard" });
   if (foundOut) unknown.push({ why: "foundOut" });
   const told: TurnForecast = {
