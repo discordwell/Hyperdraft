@@ -1,5 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { BAYS, DRILLED, NOTES, WORDS } from './words.mjs'
+import { HULL } from '../../run/table.mjs'
 import { ACTS, AGAIN, BY_ACT, FIGHTS, HARDER, MATCHES, TRADES } from './road.mjs'
 import { B, beam, canLoad, CARDS, D, FOES, H, IN, PARTS, ROWS, RULES, W, armorAt, barelyAt, berth, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, drawn, end, farOf, fid, fire, fromMass, fullSide, gripped, grid, her, inMass, inRubble, inWake, lay, lineOf, listen, longOf, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, sleeps, smallOf, twice, canTwice, wheel } from './core.mjs'
 import { rule } from './ends/index.mjs'
@@ -67,14 +68,13 @@ export const ROAD = {
 /** A harder start: one Chaser more, already astern. */
 const TAIL = [0, 'chaser', -7, 4, 0]
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
-const HULL = { hard: RULES.lights, regular: 24 }
 
 /** Her parts, one at a bay. sits: which part sits at each of the six bays (BAYS), or null; without it they sit in the order she has them. */
 const stood = (parts, sits = parts.slice(0, 6)) => sits.flatMap((id, bay) => (id ? [{ id, bay }] : []))
 /** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken, left: what she left lying, lost: { deck, parts } of the ship she lost last }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
-  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], sits: has.sits, lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...captainOf(lineup, has.left, has.lost), ...(difficulty === 'regular' && { far: 1, orders: 2 }) } }) // on Regular he looks no further than his own next move, and gives two orders a turn
+  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], sits: has.sits, lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...captainOf(lineup, has.left, has.lost), ...(difficulty === 'regular' && { far: 1 }) } }) // on Regular he looks no further than his own next move
   if (s.captain && difficulty === 'regular') s.captain.easy = 1 // there the page may say unasked that he can be sunk this turn: see().him.easy
   s.fresh = has.deck.length <= DECKS.first.length + 1 ? 1 : 0; return s // her first two fights: what everybody knows by the third is said there and no more (the lead, 2026-12-23)
 }

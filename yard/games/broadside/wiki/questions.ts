@@ -42,7 +42,6 @@ const FLIGHTS = Object.keys(WORDS.cards).filter((id) => CARDS[id]?.fly === 1 && 
 type Begins = { readonly him: { readonly crew: number; readonly bound: { readonly armor: number; readonly until: number } } };
 const begins = (id: string, hard: "hard" | "regular"): Begins => fight.start(1, id, hard, { deck: [] }) as unknown as Begins;
 /** How many orders a captain gives in a turn. */
-const HIS_ORDERS = { hard: begins("match.headlong", "hard").him.crew, regular: begins("match.headlong", "regular").him.crew };
 /** Cold Start as he begins: so much more armor on every side, until this turn. */
 const SLEEPS = begins("match.coldstart", "hard").him.bound;
 
@@ -118,7 +117,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "undo-and-him", q: "If I undo my orders, does he change his?", a: "No. He has given his orders before you give yours, and they stand, whatever you order or take back.", also: ["can he see what I do and react to it", "does he do something else when I take a move back"] },
   ],
   "u:hard": [
-    { id: "his-orders", q: "Does a captain get as many orders as I do?", a: `On Hard he does, ${word(HIS_ORDERS.hard)} a turn. On Regular he gets ${word(HIS_ORDERS.regular)}, and you still have ${word(RULES.orders)}.`, also: ["how many cards can he lay in a turn", "is he weaker on Regular", "what does he do differently on Hard"] },
+    { id: "his-orders", q: "Does a captain get as many orders as I do?", a: `Yes, ${word(RULES.orders)} a turn. On Regular he looks only one turn ahead, on Hard further.`, also: ["how many cards can he lay in a turn", "is he weaker on Regular", "what does he do differently on Hard"] },
   ],
 
   // ---- her words ---------------------------------------------------------------------------------------------------------
