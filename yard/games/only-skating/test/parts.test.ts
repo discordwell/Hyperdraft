@@ -600,7 +600,7 @@ describe("the parts at work", () => {
     // Regression (2026-12-24, somebody's whole evening): the Inspector's free copies happen twice, and the count left them out.
     const run = edit(game, fightOf(game, fight(RAIL), [...STARTER, "triple_flip", "triple_flip"], { parts: ["stamp_of_approval"] }), (es) => {
       const copies = Object.entries(es.run.deck).filter(([, c]) => c.card === card("triple_flip")).map(([uid]) => Number(uid));
-      const company: Company = { meals: [], before: 0, stamped: copies };
+      const company: Company = { meals: [], stamped: copies };
       Object.assign(es.run.mech!, { line: { bar: null, notches: {}, company } });
     }).run;
     const lit = (r: typeof run): number => fitOf(part("twin_tail"), heldBy(r), lineTuning(game))!.lit;

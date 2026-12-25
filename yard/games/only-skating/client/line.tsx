@@ -196,12 +196,12 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
     <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
       {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
       {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
-      {also !== undefined && <Board {...also} size={size} under={brief} />}
+      {also !== undefined && <Board {...also} size={size} under />}
     </span>
   );
 }
 /** A picture and what it says, on a little board. */
-function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash, off what the card costs. */ readonly under?: boolean }) {
+function Board(props: Pick<Stamp, "glyph" | "says" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash: off the price, where three lines of words leave the picture low. */ readonly under?: boolean }) {
   const { glyph, says, size } = props, brief = size === "brief";
   return (
     <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
