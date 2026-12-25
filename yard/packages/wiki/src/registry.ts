@@ -4,7 +4,7 @@
 // thing (game-terms.ts `termsOf`: a term of a status's id replaces the row's).
 //
 // Browser-safe: it imports types only from @yard/core and the matcher (match.ts), which imports nothing, so a game's
-// client bundles it (test/registry.test.ts walks its imports). Matching is the glossary's: a form as written, a
+// client bundles it (test/terms.test.ts walks its imports). Matching is the glossary's: a form as written, a
 // capitalised form a proper name that matches only as written, plurals only where a form writes them ("waves?"), the
 // game's title taken whole first.
 
