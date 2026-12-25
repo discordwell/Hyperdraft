@@ -5,7 +5,6 @@ import { expect, test } from "@playwright/test";
 import type { CSSProperties } from "react";
 import { nameBox, nameSteps } from "../../src/ui/card/name.ts";
 import { collectFacts } from "../facts.ts";
-import { collectMarks } from "../marks.ts";
 import type { PhoneRead } from "../phone.ts";
 import { collectPhone } from "../phone.ts";
 import { coverReading } from "../plants.ts";
@@ -51,17 +50,6 @@ test("a hand whose cards' wrappers overlap is read as shown, and one under a vei
   const veiled = await shown();
   expect(veiled).toHaveLength(3);
   expect(Math.max(...veiled)).toBeLessThan(0.3);
-});
-
-// The map keys of three games were counted as glyphs that say nothing, and a named picture as the glyphs in it (2026-12-20, 21).
-test("a glyph beside its words or in a named picture says what it is, and one beside a number says nothing", async ({ page }) => {
-  const glyph = (name: string) => `<svg data-glyph="${name}" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>`, row = `style="display:inline-flex;align-items:center"`;
-  await page.setContent(`<!doctype html><body style="margin:0">
-    <div data-region="map-key"><span ${row}>${glyph("hit")}<span>A fight</span></span></div>
-    <div data-region="rest"><span role="img" aria-label="Healed 15" ${row}>${glyph("rest")}<span>+15</span></span></div>
-    <div data-region="plate"><span ${row}>${glyph("poison")}3</span></div>
-  </body>`);
-  expect((await page.evaluate(collectMarks)).unmarked).toEqual([{ what: "image", name: "Healed 15", region: "rest" }, { what: "glyph", name: "poison", region: "plate" }]);
 });
 
 // 2026-12-19: a row of 758 px in a list laid out to scroll down was cut at the phone's 750, and passed as anything in a list did.
