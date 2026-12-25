@@ -326,14 +326,15 @@ it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lie
 
 // Regression (seen on a phone, 2026-12-24): reckoned by the count of its letters, the slip beside the Mayor's file came out a row
 // taller on the page, and his men's next moves lay on it. The heights are the page's own.
-it.each([["the_mayors_special", 187, 13, 79], ["the_wake_for_augie_sloane", 107, 12, 82]] as const)("the slip is reckoned no lower than the page draws it: %s", (id, w, size, h) => {
+it.each([["the_mayors_special", 187, 13, 79], ["the_wake_for_augie_sloane", 107, 12, 82], ["the_women_at_the_gate", 122, 15, 182]] as const)("the slip is reckoned no lower than the page draws it: %s", (id, w, size, h) => {
   const { store, clock } = testStore();
   store.load(firstTurnSession(noir, id, {}));
   clock.advance(400);
   const room = (encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!.enc.mech as { readonly case: Parameters<typeof ruleWords>[0] }).case;
   const tall = slipTall(ruleWords(room, (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line), w, size, SLIP.foot * size);
   expect(tall).toBeGreaterThanOrEqual(h - 1);
-  expect(tall).toBeLessThan(h + 1.3 * size);
+  // The two letters a row is kept short of cost a narrow slip up to two rows of caution, and no more: else it would pass by places it fits.
+  expect(tall).toBeLessThan(h + 2 * SLIP.row * size);
 });
 
 /** The form of a page, and files as long as the page measures them there, with nothing hanging from their steps and with tabs. */
