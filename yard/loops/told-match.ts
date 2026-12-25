@@ -18,11 +18,14 @@ function stem(w: string): string {
   return s.replace(/([^aeiouls])\1$/, "$1").replace(/e$/, "");
 }
 
+/** "1,085" is the number that the text writes as 1085. */
+export const oneNumber = (text: string): string => text.replace(/\b\d{1,3}(?:,\d{3})+\b/g, (n) => n.replaceAll(",", ""));
+
 export type Token = { readonly t: string; readonly n: boolean };
 /** A text as its numbers and its words that say something; `same`: words that a game has for one thing, the first standing for both. */
 export function tokensOf(text: string, same: ReadonlyMap<string, string> = new Map()): readonly Token[] {
   // The turn it is ("turn 3") is no count of turns.
-  const plain = text.toLowerCase().replace(/\bturn (?=\d)/g, "turnth ").normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
+  const plain = oneNumber(text).toLowerCase().replace(/\bturn (?=\d)/g, "turnth ").normalize("NFKD").replace(/[\u0300-\u036f\u2060\u200b]/g, "").replace(/[\u2212\u2013](?=\d)/g, "-").replace(/[×✕](?=\s*\d)/g, " x ").replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
   return (plain.match(/\d+(?:\.\d+)?|[\p{L}][\p{L}'’]*/gu) ?? []).flatMap((w): Token[] => {
     // "None" is a nought in words, which is told by either.
     if (/^\d/.test(w)) return [{ t: String(Number(w)), n: true }, ...(Number(w) === 0 ? [{ t: "nothing", n: false }] : [])];
@@ -57,7 +60,7 @@ export const sentencesOf = (text: string): readonly string[] =>
   text.replace(/^(\p{Lu}[\p{L}' -]{1,30} \d+|\d+ \p{Ll}[\p{L}' -]{1,30}) (?=\p{Lu}[^\n]*[.!?]$)/gmu, "$1\n").split("\n").flatMap((l) => l.split(/(?<=[.!?][”"’)]?)\s+(?=[\p{Lu}\d“"])/u)).map((s) => s.trim()).filter((s) => /[\p{L}\d]/u.test(s));
 
 /** The same sentence with other numbers in it is one finding, and so is one with another name, where `names` finds them. */
-export const masked = (s: string, names?: RegExp): string => (names === undefined ? s : s.replace(names, "\u00a7")).toLowerCase().replace(/\d+(?:\.\d+)?/g, "#").replace(/[^\p{L}#\u00a7]+/gu, " ").replace(/(# \p{L}{3,}?)s\b/gu, "$1").trim();
+export const masked = (s: string, names?: RegExp): string => oneNumber(names === undefined ? s : s.replace(names, "\u00a7")).toLowerCase().replace(/\d+(?:\.\d+)?/g, "#").replace(/[^\p{L}#\u00a7]+/gu, " ").replace(/(# \p{L}{3,}?)s\b/gu, "$1").trim();
 
 /** A part of a text: what is so now, what one has that is always at work, the cards of a pile or the deck, the words explained, the acts. */
 export type Section = "now" | "own" | "things" | "words" | "acts";
@@ -131,6 +134,10 @@ function* placesIn(u: Unit, size: number): Generator<ReadonlySet<string>> {
   }
 }
 
+const flat = (s: string): string => s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim();
+const flatLine = new WeakMap<Unit, string>();
+const flatOf = (u: Unit): string => flatLine.get(u) ?? (flatLine.set(u, flat(u.line)), flatLine.get(u)!);
+
 export function lookFor(fact: Fact, units: readonly Unit[], weight: (t: Token) => number, same?: ReadonlyMap<string, string>): Answer {
   const of = fact.of === null ? null : fact.of.toLowerCase();
   const its = new Set(of === null ? [] : tokensOf(of, same).map(idOf));
@@ -146,12 +153,18 @@ export function lookFor(fact: Fact, units: readonly Unit[], weight: (t: Token) =
   if (total === 0) return { told: true, score: 1, missing: [], near: null };
   const size = room(want.length);
   const least = tokensOf(fact.text, same).filter((t) => t.n).length < 2 ? ENOUGH.ofItsWords : of === null ? ENOUGH.ofItsWordsByTwo : 0;
+  // What a word means, said on a card of the hand or under a foe as the words have it, is told there: it is a rule, whoever has it.
+  const sentence = fact.text.split(" ").length >= 3 && /[.!?]$/.test(fact.text) ? flat(fact.text) : null;
+  const meaning = sentence === null ? undefined : units.find((u) => u.section === "words" && flatOf(u).includes(sentence));
+  if (meaning !== undefined) return { told: true, score: 1, missing: [], near: meaning.line };
   let best: { score: number; told: boolean; has: number; missing: readonly string[]; near: string } | null = null;
   for (const u of units) {
     // A whole sentence that the words have as it is, is a rule whatever its numbers are. A short one is not: "whole again in 3 turns" is another fact than "whole again every 3 turns".
-    const word = fact.when === "now" && u.section === "words" && want.length >= 6;
+    // Nor does an explained word name the card on whose box the page explains it, or a line of the whole fight ("In this hunt: ...") the foe under whom the page has it.
+    const itself = of === null || u.line.toLowerCase().includes(of), nameless = numbers.length > 0 && !itself && want.length >= 4;
+    const word = u.section === "words" ? (fact.when === "now" ? want.length >= 6 : nameless) : nameless && u.section === "now" && u.label;
     if (!word && !WHERE[fact.when].has(u.section)) continue;
-    if (!word && numbers.length > 0 && of !== null && !u.line.toLowerCase().includes(of)) continue;
+    if (!word && numbers.length > 0 && !itself) continue;
     for (const here of placesIn(u, size)) {
       const had = want.filter((t) => here.has(idOf(t)));
       const missing = numbers.filter((t) => !here.has(idOf(t))).map((t) => t.t);

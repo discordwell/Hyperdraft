@@ -89,6 +89,20 @@ async function takeUp(page: Page, key: string, up: boolean): Promise<void> {
   await page.waitForTimeout(400);
 }
 
+/** What has to be pressed before an act is on the page at all, where the page does not say so itself: each press is tried, on the state opened anew. */
+async function pressFor(page: Page, state: unknown, key: string): Promise<string | null> {
+  for (const c of await unseen(page, (u) => u.presses(), null)) {
+    const sel = `[data-control="${c}"]`, at = await page.evaluate(`window.__touch.point(${JSON.stringify(sel)})`) as { readonly x: number; readonly y: number } | null;
+    if (at === null) continue;
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(600);
+    const now = await unseen(page, (u, k: string) => u.spot(k), key);
+    await openOn(page, state);
+    if (now.at === "here") return c;
+  }
+  return null;
+}
+
 /** What the page says of it while it is pointed at: its note, or what is drawn anew. */
 async function saidOf(page: Page, at: { readonly x: number; readonly y: number }): Promise<string | null> {
   await page.mouse.move(2, 400);
@@ -140,7 +154,7 @@ for (const id of games) {
   say(`${states.size} kinds of act in ${stands.length} states, ${chosen.length} of them opened`);
 
   // What was looked at of this build is kept, and a run that was cut off goes on from there.
-  const file = join(kept, `seen-${build}-${v.times}.json`);
+  const file = join(kept, `seen-${build}-${v.times}${v.flat ? "-flat" : ""}.json`);
   const had = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { readonly states: number[]; readonly met: Met[] }) : { states: [], met: [] };
   const met = had.met;
   const server = await serve(0, dist);
@@ -160,7 +174,11 @@ for (const id of games) {
           by.set(kind, nth + 1);
           if (nth > 1) continue;
           const find = (): Promise<Spot> => unseen(page, (u, key: string) => u.spot(key), act.key);
-          const lies = await find();
+          let lies = await find();
+          if (lies.at === "none" && nth === 0) {
+            const press = await pressFor(page, stands[i]!.state, act.key);
+            if (press !== null) (await unseen(page, (u, a: readonly [string, string]) => u.behind(...a), [act.key, press] as const), (lies = await find()));
+          }
           if (lies.at === "as ever") continue;
           // Where a card goes is no secret before it is taken up: it is judged from then on.
           const held = lies.at === "here" && lies.drop;

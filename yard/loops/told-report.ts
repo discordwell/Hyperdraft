@@ -171,6 +171,7 @@ function pageLines(r: StateRead, same: ReadonlyMap<string, string>): readonly Un
   const boxes = (xs: readonly Box[]): void => xs.forEach((b) => lines.add(`${b.title}. ${b.on.replaceAll("\n", " ")}. ${under(b).join(" ")}`));
   const said = (xs: readonly Said[]): void => xs.forEach((s) => lines.add([s.stands.figure === null ? "" : (r.foes[s.stands.figure] ?? ""), s.stands.tip ?? "", s.text].filter((x) => x !== "").join(" ")));
   boxes(r.page.boxes), said(r.page.said);
+  for (const x of r.page.shut) lines.add(`${x.title}. ${x.line}`);
   for (const p of r.page.parts) boxes(p.boxes), said(p.said);
   for (const w of r.page.wiki) lines.add(w.text.replaceAll("\n", " "));
   for (const f of r.page.foretold) f.said.forEach((s) => lines.add(s.text));
@@ -336,7 +337,9 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
         // A row of numbers that a card lets one choose from is the acts' own, a line each.
         if (bare(s) && !s.includes("→")) continue;
         // What it goes from stands on the page already: what it comes to is foretold.
-        const to = /→\s*(\d+)/.exec(s)?.[1], left = to === undefined ? s : `${to} left`;
+        const [, to, of] = /→\s*(\d+)(?:\s*\/\s*(\d+))?/.exec(s) ?? [];
+        // "6 / 7 → 9 / 9" is the size of a figure, and no health that is left.
+        const left = to === undefined ? s : of === undefined ? `${to} left` : `${to}/${of}`;
         const on = figure === null || figure === "player" ? null : (r.foes[figure] ?? foe), its = on !== null && / left$/.test(left);
         // An act of another name at the interface was not tried: what the page foretells of it was compared with nothing.
         if (tried === null) {

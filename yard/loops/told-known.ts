@@ -5,6 +5,8 @@
 // so that a game may rename them and no row has to be changed (2026-12-25: Santa Claude's minutes became health in an evening).
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
+import { oneNumber } from "./told-match.ts";
+
 export type Known = { readonly says: RegExp; /** What the other side says for it; null: rightly not told there. */ readonly by: RegExp | null; readonly why: string };
 export type Pairs = { /** Sentences of the page. */ readonly page: readonly Known[]; /** Parts of the text. */ readonly text: readonly Known[] };
 
@@ -209,6 +211,49 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^\[?\w+ \d+[a-c]$/, by: null, why: "a place of the map" },
     ],
   },
+  "only-skating": {
+    page: [
+      { says: /^(?:Click it|Or drag it|Now click)\b/, by: null, why: "how a card or a pile is taken hold of" },
+      { says: /^Ride on: ends your turn, no Undo(?:: (\d+))?$/, by: /^ *(?:\d+\. )?Ride on: you take (\d+)|^ *(?:\d+\. )?Ride on: /, why: "the act of riding on" },
+      { says: /^Their order stays hidden\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
+      { says: /^You (?:end your turn and )?take (\d+)\.?$/, by: /you lose (\d+) health|you take (\d+)\b/, why: "what trying says" },
+      { says: /^\d+ (?:from their hits|as they close in|to this place|in his pot)\b.*\bless the \d+ your Block takes\.$/, by: /\binto Block\b/, why: "trying says it blow by blow" },
+      { says: /^Land on .+: (\d+) damage$/, by: /Land on .+ = (\d+)\b/, why: "the act's own sum" },
+      { says: /^.+ falls(?:,| and) .*(?:takes \d+|more fall)\b.*\.$/, by: /\bFells .+ is hit for \d+|\bis hit for \d+/, why: "trying says who falls, and each blow by itself" },
+      { says: /^This Bailiff collects your debt to (?<god>the \w+)\.$/, by: /^ *(?<god>The \w+)'s Bailiff/, why: "his name" },
+      { says: /^(?:A blessing|\d+ blessings) of the \w+$/, by: /^Your blessings: /, why: "the line of the blessings, and each god's word says which are his" },
+      { says: /^You can take \d+ more\.$/, by: /8 a run at most/, why: "the word Blessing, and the line of those one has" },
+      { says: /^Its debt is paid\.$/, by: null, why: "the text names the debts that are owed" },
+      { says: /^What pays this debt$/, by: null, why: "a heading" },
+      { says: /^Once it is paid, its Bailiff is gone for good\.$/, by: /^ *Bailiff: .*he's gone/, why: "the word Bailiff" },
+      { says: /^You owe a debt for it, and .+ is after you\.$/, by: /^ *Debt: /, why: "the word Debt" },
+      { says: /^It is multiplied when you land\.$|^Your tricks' points are multiplied by it when you land\.$/, by: /^ *Line: /, why: "the act of landing has the sum" },
+      { says: /^(?:They|It) counts? for the multiplier\.$|\bwith no card in your line\.$/, by: /^ *The bar: /, why: "the line of the bar" },
+      { says: /^(?:A plain card|(?:An?|One|Two|Three|Four|Five|Six) \w+(?: \w+)??s?(?: and .+)?): \+(\d+) to the line\.$/, by: /: \+(\d+) to the line/, why: "the card's own line" },
+      { says: /^A plain card: \+(\d+) damage\.$/, by: /: \+(\d+) damage/, why: "the same" },
+      { says: /^(?<card>.+?) costs (?<n>\d+)$/, by: /^ *(?:\d+\. )?(?<card>[^#(]+?)\+* (?:#\d+ )?\((?<n>\d+)\)/, why: "the same" },
+      { says: /^(\d+) from your tricks, times ([\d.]+)\.$/, by: /: (\d+) × ([\d.]+)/, why: "the act of landing" },
+      { says: /^(?:Your line|\d+ cards|\d+ coin): \d+$/, by: /^ *The line: |^ *You: |\bcoin \d+/, why: "a count at its picture" },
+      { says: /^(?:Take none(?: of them\.)?|Turn their blessings down\.|Walk on|Done|Nothing is spent\.|Nothing is taken out and nothing is paid\.|Looking is free\.|Take a closer look\.|Look through your deck and pick one to be rid of\.|Each sticker is a card of yours\.|The one you take goes here\.|All of them go into your deck\.)$/, by: null, why: "how a choice on the page is made and left" },
+      { says: /^(?:The highest your health can go|Healing never takes you past it|It works for the rest of the run|A stop on the map|Win it for coin and a choice of cards)\.$/, by: null, why: "what most health, a part and a stop are" },
+      { says: /^(?:Scuff is here\.|Wheels|Velvet|She runs the cart\.|She sells the dark gods' blessings, to anybody\.|Everyone who chased you came to watch\.)$/, by: null, why: "who somebody is" },
+      { says: /^(?:You must beat it to go on|You find out who it is when you get there)\.$/, by: null, why: "a place of the map whose fight is not named by either" },
+    ],
+    text: [
+      { says: /^(?:(?:On Guard|Loophole|Up the Sleeve|Callus|Overgrowth|Regrowth|More|Again|Afterglow|Frenzy|Edge|Blood In)(?:, | and )?)+\.$/, by: null, why: "the blessings one has, which the page draws each with its rule" },
+      { says: /^Power(?:: Style\.)?$|^uncommon$|^one a visit$|^nothing owed$|^On Velvet's Account$|^Tell them what you came to do\.$/, by: null, why: "a word of the text's lists" },
+      { says: /^(?:Spins|Grinds|Flips|Hand tricks) lead\.$|^\d+ (?:spins|grinds|hand tricks|flips)(?: and \d+ (?:spins|grinds|hand tricks|flips))?\.$/, by: null, why: "the bar draws each kind with its count" },
+      { says: /^The gods ask an Ultimate or a Hat Trick in Act 1$|^a 4x4 in Act 2 and the Emperor's Own Groove in Acts 3 and 4\.$|^Emperor's Own Groove$/, by: /\bland 4 \w+(?: \w+)?(?: in one line| and one of each)/i, why: "the page says what pays the debt in this act" },
+      { says: /^Land the feat the gods ask to pay him off\.$/, by: /its Bailiff is gone for good/, why: "the debt's own note" },
+      { says: /^the \w+'s and the \w+'s\.$/, by: /You owe \d+ debts/, why: "the note of the debts" },
+      { says: /^you land only on the grabber\.$/, by: /You land only on (?:him|it)/, why: "the sign of the grab" },
+      { says: /^× (\d+\.\d+) for Blood In: \d+\.$/, by: /×(\d+\.\d+)/, why: "the line's sum, drawn part by part" },
+      { says: /^You drag him along: he takes (\d+)$/, by: /takes (\d+)\./, why: "what riding on does" },
+      { says: /^Each turn a mark costs him (\d+) health and you \d+\.$/, by: /each turn it costs him (\d+) health/, why: "his own note" },
+      { says: /^Clear the room and .+ gets up again: the fight goes on\.$/, by: null, why: "the foe's own note says that it gets up" },
+      { says: /^Beat it to go on to the next act\.$/, by: null, why: "what a boss is" },
+    ],
+  },
   pelagic: {
     page: [
       { says: /^Shows the working: /, by: null, why: "how the page is asked for its sums" },
@@ -293,7 +338,7 @@ export const knownOf = (id: string): Pairs => ({ page: [...ALL.page, ...(GAMES[i
 /** Whether one of these pairs is this sentence, and the other side says its part. */
 export function toldSo(sentence: string, other: string, pairs: readonly Known[]): boolean {
   return pairs.some((k) => {
-    const said = k.says.exec(sentence);
+    const said = k.says.exec(oneNumber(sentence));
     if (said === null) return false;
     if (k.by === null) return true;
     // Those of a name have to be the same in both, and the rest one after the other.

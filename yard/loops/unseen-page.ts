@@ -32,7 +32,15 @@ export type Spot = { readonly at: "none" | "as ever" } | {
   /** How much of it shows through: 1 is whole. */
   readonly solid: number;
 };
-export type UnseenPage = { spot(key: string): Spot; /** Takes what does an act away, or puts it back: what goes with it is what is drawn for it. */ hide(key: string, away: boolean): void };
+export type UnseenPage = {
+  spot(key: string): Spot;
+  /** Takes what does an act away, or puts it back: what goes with it is what is drawn for it. */
+  hide(key: string, away: boolean): void;
+  /** What can be pressed here and does no act itself, by the names of the controls; not the bar at the top, which is there on every page. */
+  presses(): readonly string[];
+  /** That an act stands behind the press of a control, which the page does not say of itself. */
+  behind(key: string, control: string): void;
+};
 type W = Window & { __yard: ShellHooks; __touch: TouchPage; __unseen: UnseenPage };
 
 /** Runs in the page before its own code: it stands alone and names nothing of this file. */
@@ -54,6 +62,7 @@ export function unseenPage(): void {
   const first = (g: G | null): Exclude<G, { kind: "steps" }> | null => (g === null ? null : g.kind === "steps" ? first(g.steps[0] ?? null) : g);
   const alpha = (color: string): number => (color === "transparent" ? 0 : Number(/^rgba\(.*?([\d.]+)\)$/.exec(color)?.[1] ?? /\/ ([\d.]+)\)$/.exec(color)?.[1] ?? 1));
 
+  const found = new Map<string, string>();
   /** What does the act: what is pressed or, for a card that goes to a place of its own, that place. */
   const thing = (key: string): { readonly el: Element; readonly behind: string | null; readonly drop: boolean } | "as ever" | null => {
     const own = all(`[data-action-key="${CSS.escape(key)}"]`).filter((el) => el.closest(HAND) === null);
@@ -73,6 +82,8 @@ export function unseenPage(): void {
       const via = (g.via ?? []).flatMap((s) => all(s).map((el) => ({ el, s })))[0];
       if (via !== undefined) return via.el.closest(HAND) !== null ? "as ever" : { el: via.el, behind: via.el.getAttribute("data-control") ?? (via.el.textContent ?? "").trim().slice(0, 40), drop: false };
     }
+    const press = found.get(key), at = press === undefined ? undefined : all(`[data-control="${CSS.escape(press)}"]`)[0];
+    if (at !== undefined) return { el: at, behind: press!, drop: false };
     return all(`[data-action-key="${CSS.escape(key)}"]`).length > 0 ? "as ever" : null;
   };
 
@@ -99,6 +110,8 @@ export function unseenPage(): void {
 
   let hidden: { readonly style: CSSStyleDeclaration; readonly was: string } | null = null;
   w.__unseen = {
+    presses: () => [...new Set(all("[data-control]:not([data-action-key], :disabled)").filter((el) => el.closest('[data-region="run-bar"]') === null).map((el) => el.getAttribute("data-control")!))],
+    behind: (key, control) => void found.set(key, control),
     spot: (key) => {
       const t = thing(key);
       if (t === null) return { at: "none" };

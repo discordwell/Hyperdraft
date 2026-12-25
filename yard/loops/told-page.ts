@@ -304,7 +304,9 @@ async function up(page: Page): Promise<void> {
 async function pastPictures(page: Page): Promise<readonly Said[]> {
   const out: Said[] = [];
   const told = new Set<string>();
-  for (let n = 0; n < 16; n++) {
+  // A picture that has only just come takes no press, so that a double click passes none unseen: the first press may do nothing.
+  let idle = 0;
+  for (let n = 0; n < 24 && idle < 3; n++) {
     const next = page.locator('[data-move-on="scene"]:not([disabled]):visible').last();
     if ((await next.count()) === 0) break;
     const has = await said(page);
@@ -314,7 +316,9 @@ async function pastPictures(page: Page): Promise<readonly Said[]> {
     await next.click({ timeout: 2_000 }).catch(() => undefined);
     await still(page);
     await up(page);
-    if ((await said(page)).map((s) => s.text).join("\n") === was) break;
+    const same = (await said(page)).map((s) => s.text).join("\n") === was;
+    idle = same ? idle + 1 : 0;
+    if (same) await page.waitForTimeout(800);
   }
   return out;
 }
