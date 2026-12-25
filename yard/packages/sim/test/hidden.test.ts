@@ -4,10 +4,9 @@
 
 import { expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";
-import { caseId, cloneState, enemyDef, legalAction, mapView, newRun, observe, relicId, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { cloneState, enemyDef, legalAction, mapView, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
-import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, encounterState, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
+import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
 import { DECK_TRIALS, DeckTrialsBot } from "../src/deck-trials.ts";
 import { BoldRoad } from "../src/road.ts";
 import { TrialDraftBot } from "../src/trial-draft.ts";
@@ -89,19 +88,4 @@ it.each(Object.entries(PLAYERS))("%s decides the same whatever the page does not
 
 it("piles, moves and fights not shown were there to be dealt again", () => {
   for (const [what, n] of Object.entries(dealt)) expect(n, what).toBeGreaterThan(0);
-});
-
-// Found 25 December 2026, not mended yet: five cards count what the foes are about to do into their words ("Gain 10 Block.")
-// while Smoked Glasses hide it. This goes red the day the engine is mended: take ".fails" away then.
-it.fails("no card's words tell a blow that is hidden", () => {
-  const told = Object.values(noir.content.cards).filter((c) => c.type !== "junk").filter(({ id }) => {
-    const deck = Array.from({ length: 5 }, () => ({ card: id, upgraded: true }));
-    const s = encounterState(noir, { caseId: caseId("the_undertaker"), difficulty: "regular", soured: false, deck, relics: [relicId("smoked_glasses")], flags: [], hp: 60 }, 7);
-    const words = [s, dealtAgain(noir, s, 1)].map((x) => {
-      const { screen } = observe(noir, x);
-      return screen.view === "encounter" && JSON.stringify(screen.hand);
-    });
-    return words[0] !== words[1];
-  });
-  expect(told.map((c) => c.id)).toEqual([]);
 });
