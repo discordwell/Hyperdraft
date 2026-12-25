@@ -16,7 +16,7 @@ import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { checkHeld, sessionAt } from "./held.ts";
 import type { Told } from "./page.ts";
-import { before, cameIn, holds, landed, sorted, startDoes, told } from "./page.ts";
+import { barsWrong, before, cameIn, holds, landed, sorted, startDoes, told } from "./page.ts";
 
 const TURNS = 3;
 
@@ -48,7 +48,7 @@ const NOT_WORDS = /[A-Za-z]_[A-Za-z]|\(rules? \d|\*\w+\*|\b[Aa] (?:[AEIO]|[aei])
 function walk(hard: boolean) {
   const { store, clock } = testStore();
   const bad: string[] = [], words = new Set<string>();
-  const seen = { turns: 0, held: 0, closed: 0, came: 0, now: 0, boxes: 0, later: 0, counts: 0 };
+  const seen = { turns: 0, held: 0, closed: 0, came: 0, now: 0, boxes: 0, later: 0, counts: 0, bars: 0 };
 
   /** The page of a state, with the cards of this end of the turn laid, or this card in hand. */
   const page = (game: Game, state: GameState, with_: LegalAction | null): Told => {
@@ -120,6 +120,11 @@ function walk(hard: boolean) {
       const over = !sameFight(was, s);
       seen.turns++;
       if (over) seen.closed++;
+      // A card not yet seen, or a thing found out, may hit him too.
+      if (p.unknown === null || p.unknown === "hiddenIntents") {
+        seen.bars += p.foes.size;
+        for (const b of barsWrong(p, events)) say(`${what}: ${b}`);
+      }
       const signs = p.rows.filter((x) => !x.later && !x.nothing).flatMap((x) => x.hits.map((h) => h.n));
       if (p.unknown === null) {
         const goes = p.meter !== null && p.meter.ends && p.meter.filled + p.meter.next >= p.meter.size;
