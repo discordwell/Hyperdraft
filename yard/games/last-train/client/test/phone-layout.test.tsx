@@ -271,7 +271,7 @@ describe("the fight on a phone", () => {
         for (const x of [0.02, 0.2, 0.5, 0.75].map((k) => k * size.w))
           for (let y = l.rail; y < l.hand.y; y += 7) {
             // The card hangs over the finger, and its middle says where it is (drag.ts `startDrag`).
-            const card = heldAt({ x, y, grab: { x: 0, y: y - tabGhost({ x, y }).y }, w: 88, h: 128 });
+            const ghost = tabGhost({ x, y }), card = heldAt({ x, y, grab: { x: 0, y: y - ghost.y }, w: ghost.w, h: ghost.h });
             if (spotUnder(spots, l.hand, ground, x, middleOf(card).y, y) !== TABLE) home.push(`${size.w}x${size.h} ${name}: the finger at ${Math.round(x)},${Math.round(y)}`);
           }
       }

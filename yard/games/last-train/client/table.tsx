@@ -211,7 +211,8 @@ const SLIP = { desk: 10, phone: 16 } as const;
 /**
  * And how far under one on the desk, where the open ground would take the card: over the track the wheels stand on. Regression
  * (a player's look, 2026-12-24): an empty carriage is drawn in the lowest 40 px of its place, so a hand that aims at it is soon
- * under it, and a Brace let go 13 or 20 px under it was played on the ground, 6 times in 8.
+ * under it, and a Brace let go 13 or 20 px under it was played on the ground, 6 times in 8. On a phone the place ends with the
+ * carriage: the card hangs over the finger there (phone/band.tsx `tabGhost`), which is by then well down the field.
  */
 const UNDER = 24;
 
@@ -237,12 +238,14 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
       // Slid up on a phone, a card hangs before the train while the finger is on the foes: over a carriage that is full it is as
-      // good as over the ground. Were it refused there as on the desk, a full train would refuse it over most of the field.
-      if (phone && held.ground === true && on !== undefined && !over) return [];
+      // good as over the ground. Were it refused there as on the desk, a full train would refuse it over most of the field. With
+      // the finger itself on that carriage it goes home, as from a mouse, and as a tap there leaves it in the hand. Regression (a
+      // player's look by finger, 2026-12-25): a Brace let go with the finger on a full carriage was played.
+      const aloft = phone && held.ground === true && !over;
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      const takes = held.lays.some((x) => x.flatcar === car.flatcar), own = carDrop(l, car.flatcar, takes);
+      const takes = held.lays.some((x) => x.flatcar === car.flatcar), own = carDrop(l, car.flatcar, takes || aloft);
       const rect = !phone && takes && held.ground === true ? { ...own, h: own.h + UNDER - near } : own;
-      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
+      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, ...(phone && held.ground === true ? { under: 0 } : {}), line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL", ...(aloft ? { shutUnder: "pointer" as const } : {}) }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
