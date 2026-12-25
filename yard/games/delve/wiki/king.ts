@@ -5,6 +5,7 @@ import { actionText } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { GOLD, HOUSE, HOUSE_MOVES, KING, act3FoeId } from "../content/act3/foes.ts";
+import { onHardToo } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
@@ -40,7 +41,7 @@ function goldTurns(): OwnPart {
   return {
     title: "Turn by turn",
     place: "moves",
-    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}, or ${GOLD.starts[1]} on Hard.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
+    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}${onHardToo(GOLD.starts, `, or ${GOLD.starts[1]} on Hard`)}.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
   };
 }
 

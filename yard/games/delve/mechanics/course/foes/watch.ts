@@ -2,12 +2,13 @@
 // spear once it has fired. While he stands his lamp is one of her lights (types.ts `FoeState.lamp`). On Hard he throws it
 // as he falls too, at the card in his light: he fell in the Work he came in, and his question was asked of nobody.
 
+import { rulesBlow } from "../../../content/hard.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { inHerWork } from "./foe.ts";
 import { go, ready, take, under } from "./place.ts";
 
 /** The spear, Regular and Hard. */
-const SPEAR = [8, 12] as const;
+const SPEAR = rulesBlow(8, 12);
 
 /** The move he opens on where a fight says so (content/act2/fights.ts `turnOne`), by name: until he has made it his spear is up. */
 export const LOWERS = "Lower the Spear";

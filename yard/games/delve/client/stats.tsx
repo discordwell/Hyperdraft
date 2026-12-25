@@ -102,7 +102,7 @@ export function depthWords(o: DelveObs): TipWords {
 type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: string; readonly n?: { readonly n: number; readonly field: string; readonly of?: number }; readonly said?: string; readonly words: TipWords; /** Its page, where its words' title does not name one. */ readonly page?: string | null };
 
 /** What each difficulty is, in a line. */
-const DIFFICULTY_LINE = { regular: "On Hard most foes hit harder and have more health.", hard: "Most foes hit harder and have more health than on Regular." } as const;
+const DIFFICULTY_LINE = { regular: "On Hard most foes have more health, and some hit harder.", hard: "Most foes have more health than on Regular, and some hit harder." } as const;
 
 /**
  * The drawer's lines, in order: who waits at the end of the run (2026-12-24, as asked), the difficulty, the act, the deepest row, Wren's health, the deck, the lights lit (in a

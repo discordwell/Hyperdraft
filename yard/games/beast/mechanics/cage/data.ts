@@ -467,7 +467,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
       for (const k of [...GATE_IDS[gate.fight], "with"]) {
         const id = names[k];
         if (id === undefined) continue;
-        if (k === "won" || k === "kept") {
+        if (k === "won" || k === "kept" || k === "out") {
           if (flags[id] === undefined) fault("case", `${path}.gate.${k}`, `${c.name} sets ${id}, a flag the game does not have`);
           continue;
         }
