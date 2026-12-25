@@ -2093,9 +2093,10 @@ export type GameWords = {
   readonly terms?: GameTerms;
   /**
    * The plate's shield (ui/plate/Plate.tsx): the game's word for Block and its tooltip's line (ask T7-plate-guard: delve's
-   * is Guard on every screen). Absent: "Block", "Taken off a hit before health."
+   * is Guard on every screen). Absent: "Block", "Taken off a hit before health." `foe`: the line on a foe's plate, where
+   * its Block goes at another time than yours.
    */
-  readonly block?: { readonly word: string; readonly line: string };
+  readonly block?: { readonly word: string; readonly line: string; readonly foe?: string };
   /**
    * What each kind of card means, by the kind's word as a face shows it ("Skill"): the tooltip of a face's kind tag (ask
    * T7-kind-tip: it said the card's name again under the kind). A kind with no line draws its tag with no tooltip.
