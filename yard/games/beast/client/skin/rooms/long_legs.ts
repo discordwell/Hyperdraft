@@ -32,7 +32,9 @@ function torn(b: Brush, pen: Pen): void {
 }
 /** The fence: its posts, its mesh, its three wires with barbs; none of the mesh where it went through. */
 function fence(b: Brush, pen: Pen): void {
-  pen.save(); const all = new Path2D("M-1920 0H1920V1080H-1920Z"); all.addPath(new Path2D(`${HULL}M-214 24H214V200H-214Z`), new DOMMatrix().translate(HOLE.x, HOLE.y)); pen.clip(all, "evenodd");
+  // Everywhere but where it went through: the hull, and the wire under it down to the grass.
+  pen.save(); pen.beginPath(); pen.rect(-1920, 0, 3840, 1080);
+  const { x: hx, y: hy } = HOLE; pen.moveTo(hx - 214, hy + 24); pen.bezierCurveTo(hx - 196, hy - 40, hx - 130, hy - 104, hx - 20, hy - 112); pen.bezierCurveTo(hx + 90, hy - 114, hx + 176, hy - 76, hx + 206, hy - 22); pen.lineTo(hx + 214, hy + 24); pen.lineTo(hx + 214, hy + 200); pen.lineTo(hx - 214, hy + 200); pen.closePath(); pen.clip("evenodd");
   pen.strokeStyle = "#8a5a7466"; pen.lineWidth = 2.6; pen.beginPath();
   for (let x = -2300; x < 1920; x += 30) for (const s of [1, -1]) { let first = true; for (let y = 0; y <= 284; y += 71) { const at = x + (s > 0 ? y : 284 - y), t = top(at), py = t + (FLOOR - t) * (y / 284); if (first) pen.moveTo(at, py); else pen.lineTo(at, py); first = false; } }
   pen.stroke(); pen.restore();

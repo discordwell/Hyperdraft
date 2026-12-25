@@ -5,6 +5,7 @@ import type { CaseDef, EnemySlot, Game, Json } from "../../../../packages/core/s
 import type { Foe } from "../../content/act1/index.ts";
 import { foeId } from "../../content/act1/index.ts";
 import { actTwoThingId } from "../../content/act2/things.ts";
+import { foeId as actThreeId } from "../../content/act3/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { hardWaveOf } from "../../content/hard.ts";
 import { game as pack } from "../../content/index.ts";
@@ -14,6 +15,7 @@ import { CAGE } from "../../mechanics/types.ts";
 type Slots = readonly [EnemySlot, ...EnemySlot[]];
 const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
 const two = (k: "clerk" | "typewriter"): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+const walker: EnemySlot = { enemy: actThreeId("fence_walker"), cast: null, ownStep: null };
 /** One that winds up on turn one, `long` for two turns. */
 const winds = (k: Foe, long = false): EnemySlot => ({ ...slot(k), opensWith: windUpIds(k, long) });
 
@@ -36,8 +38,9 @@ const ROOMS = {
   third_chair: { first: [winds("hands"), winds("third_chair", true), slot("captain")], then: [slot("guard")] },
   // The rooms two test players had others put into (2026-12-25).
   gym: { first: [slot("guard"), winds("shoes"), winds("shoes")] },
-  room_096: { first: [slot("scp_096"), slot("guard"), winds("guard")] },
-  feeding: { first: [slot("bear"), slot("hut"), slot("shoes"), slot("gorilla")] },
+  room_096: { first: [{ ...slot("scp_096"), opensWith: waitIds("scp_096") }, slot("guard"), winds("guard")] },
+  // Two with nerve enough for anything, that ask nothing of a card.
+  a3_fence: { first: [walker, walker] },
   a2_filing: { first: [two("clerk"), two("clerk")], hides: [actTwoThingId("clerk")], door: true },
   a2_typing: { first: [two("typewriter"), two("typewriter"), two("typewriter")] },
 } as const satisfies Readonly<Record<string, Old>>;

@@ -440,8 +440,8 @@ export const PROOFS: Proofs = {
       startEncounter({ game, state: s, log: createLog(false) }, { caseId: pieceCaseId({ key: "a2_filing" }), soured: false, street: null });
       const guards = () => inFight(s).enemies.filter((e) => (e.enemy as string) === "beast_a2_security");
       expect(guards()).toEqual([]);
-      s = press(s);
-      expect([inFight(s).turn, guards().length]).toEqual([2, 1]);
+      s = press(press(s));
+      expect([inFight(s).turn, guards().length]).toEqual([3, 1]);
       const { screen } = observe(game, s);
       const sign = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === guards()[0]!.uid)!.intent : null;
       expect(sign?.text).toBe(`Net Gun ${NET_GUN[0]}`);
@@ -452,7 +452,7 @@ export const PROOFS: Proofs = {
   },
   "undo-grey": {
     says: "fact",
-    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on SCP-7566, which hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
+    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on SCP-4743, which hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
     run: async () => {
       const page = await pageOf();
       const caged = (key: string): GameState =>
@@ -463,7 +463,7 @@ export const PROOFS: Proofs = {
       const news: readonly (readonly [GameState, KindKey, number?])[] = [
         [room("moths", ["duck", "encore"]), "encore"],
         [caged("catcher"), "slam"],
-        [room("a3_radio", ["duck", "surprise"]), "surprise", 1],
+        [room("a2_quiet_room", ["duck", "surprise"]), "surprise", 1],
         [caged("tenant"), "slam"],
         [room("boss", ["duck", "take_cover"]), "take_cover"],
       ];
@@ -543,11 +543,11 @@ export const PROOFS: Proofs = {
   },
   "out-past-the-bars": {
     says: "fact",
-    shows: "One of the two broken behind bars enough: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other of the two steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
+    shows: "It alone behind bars enough, a gorilla loose: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. Of the things of the first two acts that ask this in every room, it is the only one.",
     run: () => {
       let s = room("pair", ["surprise"], 300);
       const [one, other] = inFight(s).enemies.map((e) => e.uid);
-      const doors = [other!, other!, one!, one!, one!].map((uid) => {
+      const doors = [one!, one!, one!].map((uid) => {
         s = press(edit(s, (es, cage) => {
           putIn(es, cage, uid);
           cage.bars = 20;
@@ -556,7 +556,7 @@ export const PROOFS: Proofs = {
         const e = inFight(s).enemies.find((x) => x.uid === uid);
         return { loose: e === undefined ? null : e.maxHp - e.hp, bars: cageOf(s).bars, cells: cageOf(s).cells.length };
       });
-      expect(doors).toEqual([...Array.from({ length: 4 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
+      expect(doors).toEqual([...Array.from({ length: 2 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
       expect(inFight(s).enemies.map((e) => e.uid)).toEqual([other]);
       // Both in at once, and both stay in.
       expect(cageOf(press(allIn(room("laundry", ["surprise"])))).cells.length).toBe(1);

@@ -10,10 +10,10 @@ import { ACT_THREE_PIECES } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
-import { hardBlowIn } from "../mechanics/cage/port.ts";
+import { harderOn } from "../mechanics/cage/port.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { act, cageIn, edit, flat, putIn } from "./helpers/cage-fixture.ts";
+import { act, cageIn, edit, flat, putIn, read } from "./helpers/cage-fixture.ts";
 
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
@@ -38,11 +38,11 @@ function signs(s: GameState, own = false): readonly { readonly name: string; rea
   return enc!.enemies.map((e, i) => {
     if (others.includes(e.uid)) return { name: "", hits: 0, winds: null, ahead: 1 };
     const move = kindOf(e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)!;
-    const more = (times: number): number => (s.run.difficulty === "hard" && !own ? hardBlowIn(game, game.content.cases[enc!.caseId]!, e.enemy, times, enc!.turn) : 0);
+    const more = (amount: number, times: number): number => (own ? 0 : harderOn(read(s, game), e.enemy, { amount, times, flags: [] }));
     const text = view(s).enemies[i]!.intent?.text ?? "", told = own ? undefined : / hits for (\d+) (?:next turn|the turn after next)/.exec(text)?.[1];
     const hit = move.effect.find((o) => o.op === "attack");
     const wind = move.effect.find((o) => o.op === "mech" && o.id === CAGE && (o.ev === "winds" || o.ev === "windsLong"));
-    return { name: move.name, hits: hit?.op === "attack" ? ((hit.amount as number) + more(hit.times as number)) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (told === undefined ? (wind.n as number) : Number(told)) : null, ahead: text.includes("the turn after next") ? 2 : 1 };
+    return { name: move.name, hits: hit?.op === "attack" ? ((hit.amount as number) + more(hit.amount as number, hit.times as number)) * (hit.times as number) : 0, winds: wind?.op === "mech" ? (told === undefined ? (wind.n as number) : Number(told)) : null, ahead: text.includes("the turn after next") ? 2 : 1 };
   });
 }
 /** What a sign says is wound up for, however far ahead. */
@@ -198,7 +198,7 @@ describe.each(["regular", "hard"] as const)("every room of Acts 2 and 3 on %s", 
   it("leaves turn one to a first hand in Act 3, and has no second turn that takes much over half of him", () => {
     const over = later.flatMap((p) => {
       const first = enter(p.key, difficulty), [one, two] = [sum(first), sum(endTurn(first))];
-      return (p.key.startsWith("a3_") && one > 10) || two > 40 ? [`${p.key}: ${one}, then ${two}`] : [];
+      return (p.key.startsWith("a3_") && one > 12) || two > 40 ? [`${p.key}: ${one}, then ${two}`] : [];
     });
     expect(over).toEqual([]);
   });

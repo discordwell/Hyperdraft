@@ -696,7 +696,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-past-the-bars",
       q: "The bars held, so why did one still get out?",
-      a: `SCP-303 steps back out if only one of the two is in the cage as the door shuts. Each of them can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
+      a: `SCP-303 steps back out if it's by itself in the cage as the door shuts and anything else is still loose. It can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
       also: ["It escaped although I had enough bars", "The door shut and it's back in the room", "How often can it slip out like that?"],
     },
   ],

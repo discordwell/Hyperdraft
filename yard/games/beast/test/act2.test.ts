@@ -112,17 +112,14 @@ describe("act two's encounters", () => {
   });
 
   // 2026-12-23, the coordinator: a scene is clear with its words covered, or there is none. The act's opening was an order
-  // on a loudspeaker. Its close is two moments, each in a picture of its own: Ruth let out, then O5 behind the bars.
-  it("open the act on its card alone, and close it on its own closing scene, a picture to each half", () => {
+  // on a loudspeaker.
+  it("open the act on its card alone, and close it on its own closing scene", () => {
     expect(ACT_TWO.act.opening).toBeUndefined();
     const slots = ACT_TWO.act.closing ?? [];
-    // What a run that met O5 reads; one that ended on another boss reads its own scene, two lines a picture too (2026-12-24).
-    const closing = slots.map((slot) => slot.at(-1)!);
-    expect(closing.map((p) => [p.when, p.panel])).toEqual([[[], "scene/a2-close"], [[], "scene/a2-close-book"]]);
-    for (const x of Object.values(SHUT_IN)) expect(slots.flatMap((slot) => slot.filter((p) => p.when.some((c) => c.cond === "flag" && c.flag === x!.flag)).flatMap((p) => saysOf(p.says).map((l) => l.says)))).toEqual(sceneOf(x!.close).lines!.map((l) => l.text));
+    // What a run that met O5 reads; one that ended on another boss reads its own scene (2026-12-24).
+    const closing = slots.flatMap((slot) => slot.filter((p) => p.when.every((c) => c.cond === "flag" && c.set === false)));
+    for (const x of Object.values(SHUT_IN)) expect(slots.flatMap((slot) => slot.filter((p) => p.when.some((c) => c.cond === "flag" && c.flag === x!.flag && c.set !== false)).flatMap((p) => saysOf(p.says).map((l) => l.says)))).toEqual(sceneOf(x!.close).lines!.map((l) => l.text));
     expect(closing.flatMap((p) => saysOf(p.says).map((l) => l.says))).toEqual(sceneOf("a2-close").lines!.map((l) => l.text));
-    const by = closing.map((p) => saysOf(p.says).map((l) => (l.who !== HERO && l.who.by === "person" ? l.who.person : "him")));
-    expect(by).toEqual([["beast_keeper", "him"], ["beast_boss_2", "beast_keeper"]]);
   });
 });
 

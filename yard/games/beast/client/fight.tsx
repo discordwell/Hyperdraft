@@ -1100,8 +1100,11 @@ export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.nam
 const UNPAID = "It came for the pizza, and brings no prize money.";
 
 /** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
-export function comingLine(cage: Pick<CageView, "coming"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
+export function comingLine(cage: Pick<CageView, "coming" | "later"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
   const told = cage?.coming?.find((c) => c.enemy === next.enemy);
+  // Regression (2026-12-25): on turn one the page said of whoever stands at the door on Hard that it waits for the room to be shut in, and on turn three it came.
+  const later = cage?.later?.find((c) => c.enemy === next.enemy);
+  if (told === undefined && later !== undefined) return { line: asWho(next.name, `Not in the fight yet. It comes in as turn ${later.turn} starts, or once everything here is shut in.`), hit: null };
   if (told === undefined) return { line: figureLine("coming", null, next.name), hit: null };
   const hits = told.hit > 0 ? ` It hits for ${told.hit} as that turn ends.` : "";
   return { line: asWho(next.name, `Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in.${hits}`), hit: told.hit > 0 ? told.hit : null };

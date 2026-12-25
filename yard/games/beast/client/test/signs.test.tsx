@@ -171,11 +171,12 @@ describe("D-9341's day", () => {
 // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
 describe("the sign over a thing", () => {
   // Regression (2026-12-24): the second guard of a room wore the first one's dashed fist, and struck a turn after him.
-  it("is a dashed fist on turn after turn of every room only over what then hits for that number on the very next turn", () => {
+  it("is a dashed fist on turn after turn of every room only over what then hits for that number, on the very next turn or, with two arrows after it, on the one after", () => {
     let held = 0;
     for (const c of Object.values(pack.content.cases)) for (const difficulty of ["regular", "hard"] as const) {
       let s = encounterState(pack, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: 900, act: c.act }, 1) as FoeFight["s"];
-      const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
+      const over = (): Map<number, readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly later?: true; readonly turns?: number }[]> => new Map(s.screen.screen !== "encounter" ? [] : enemiesOf(asFight(s)).map((e) => [e.uid as unknown as number, intentOf(e, false, pack)?.chips ?? []]));
+      let soon = new Map<number, number | null>();
       for (let t = 1; t <= 6 && s.screen.screen === "encounter"; t++) {
         const now = over();
         s = act(s, "endTurn:press", pack).state as FoeFight["s"];
@@ -184,11 +185,17 @@ describe("the sign over a thing", () => {
         // without a sound ends, and SCP-2303 for the cards he keeps: out of the burst again they strike harder than a turn before.
         const itself = new Set(enemiesOf(asFight(s)).flatMap((e) => (["tapper", "ink"].includes(keyOf(e.enemy)) ? [e.uid as unknown as number] : [])));
         const caged = new Set(viewOf(asFight(s)).things.flatMap((x) => (x.inCage ? [x.uid] : [])));
-        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && !caged.has(uid) && !itself.has(uid)) {
-          held += 1;
-          expect(x.later, c.id).toBe(true);
-          expect(chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), `${c.id}, ${difficulty}, turn ${t}`).toContain(x.n);
+        for (const [uid, chips] of over()) {
+          if (caged.has(uid) || itself.has(uid)) continue;
+          const hits = chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), here = `${c.id}, ${difficulty}, turn ${t}`;
+          if (soon.has(uid)) expect(hits, here).toContain(soon.get(uid));
+          for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && x.turns === undefined) {
+            held += 1;
+            expect(x.later, c.id).toBe(true);
+            expect(hits, here).toContain(x.n);
+          }
         }
+        soon = new Map([...now].flatMap(([uid, chips]) => chips.flatMap((x) => (x.glyph === "winds" && x.turns === 2 ? [[uid, x.n] as const] : []))));
       }
     }
     expect(held).toBeGreaterThan(50);

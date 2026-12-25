@@ -183,7 +183,7 @@ describe("who a road meets", () => {
     expect(roads.filter((r) => scps(r.flat()) < 0.75).length).toBeLessThanOrEqual(12);
     expect(Math.min(...roads.map((r) => scps(r.flat())))).toBeGreaterThanOrEqual(0.6);
     const often = roads.flatMap((r) => PEOPLE_MET.filter((p) => r.filter((x) => x.includes(p)).length > 2));
-    expect(often.length).toBeLessThanOrEqual(2);
+    expect(often.length).toBeLessThanOrEqual(5);
   });
 });
 

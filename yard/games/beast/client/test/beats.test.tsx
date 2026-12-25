@@ -134,10 +134,10 @@ function coldOpen(): Fight {
     const hand = enc(f.o).hand.map((h) => h.name);
     if (hand.filter((h) => h === "Surprise!").length < 2 || !hand.includes("Put Up Bars")) continue;
     const weakest = enc(f.o).enemies.find((e) => (e.uid as number) === f.weakest)!;
-    if (weakest.maxHp > 12) continue;
+    if ((weakest.enemy as string) !== "beast_moth") continue;
     return f;
   }
-  throw new Error("no seed from 7 to 86 opens on two Surprise!, a Put Up Bars and a thing of nerve 12 or less");
+  throw new Error("no seed from 7 to 86 opens on two Surprise!, a Put Up Bars and a D-Class");
 }
 
 /** The cold open with the weakest thing frightened into the cage by two scares, and the bars put up short of its push. */

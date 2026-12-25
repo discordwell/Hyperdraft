@@ -66,7 +66,7 @@ export const helipad: Room = {
   }`,
   moves: [
     // The one blade, slowly; it hangs a little lower for it.
-    { w: 900, h: 60, at: [HULL.x, HULL.y - 204], hold: [450, 30], does: ((round) => (time) => { const a = (round(time).turn ?? 0); return { wide: Math.max(0.06, Math.abs(Math.cos(a))) }; })(turn({ every: 9 })), paint(pen) { const b = brush(pen, ROOM_INKS.helipad); b.form("#0a141c", "M-430 -9L-20 -13H24V13H-20L-424 12Z", 450, 30, 1); b.form("#9ab8b0", "M-422 -4L-18 -7H18V7H-18L-418 7Z", 450, 30, 1); } },
+    { w: 900, h: 60, at: [HULL.x, HULL.y - 204], hold: [450, 30], does: ((round) => (time) => { const a = (round(time).turn ?? 0); return { wide: Math.max(0.06, Math.abs(Math.cos(a))) }; })(turn({ every: 15 })), paint(pen) { const b = brush(pen, ROOM_INKS.helipad); b.form("#0a141c", "M-430 -9L-20 -13H24V13H-20L-424 12Z", 450, 30, 1); b.form("#9ab8b0", "M-422 -4L-18 -7H18V7H-18L-418 7Z", 450, 30, 1); } },
     { w: 1000, h: 640, at: [HULL.x + 30, 400], color: light, lit: true, does: shines({ seen: 0.13, by: 0.01, every: 5.3, dips: 19 }) },
     // Two screws and a washer, on their way somewhere.
     ...[0, 1, 2].map((k): Part => ({ w: 26, h: 26, at: [HULL.x + 300, HULL.y - 150], does: orbit({ across: 120 + k * 46, deep: 60 + k * 14, every: (k % 2 ? -1 : 1) * (9 + k * 2), late: k * 0.34, strays: 12 }), paint(pen) { disc(pen, 13, 13, 10, "#0a141c"); disc(pen, 13, 13, 7, "#c8dcd4"); if (k === 1) disc(pen, 13, 13, 3, "#0a141c"); } })),

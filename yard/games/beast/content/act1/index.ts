@@ -265,9 +265,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // Cell Nine, how few cards: in the cage each one costs a bar for the house and pushes 2 harder for what is with it. What moved into
   // the Grey Man's empty cell, in order: those two, then one more out of the wall behind them.
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hut", "rats"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
-  // Knock, Knock, the guard first or both with one card: he shuts the door the moment anything runs in, and shut in alone what
-  // knocks steps back out of the other doorway. In order: those two, then a Fox Shield who has come to see who it is, and the prisoner behind him.
-  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["guard", "twin"], inTurn: true, then: { things: ["hands", "squonk"], via: POST_DOOR }, people: [RUTH_BEHIND] },
+  // Knock, Knock, both with one card or somebody with it: shut in alone, what knocks steps back out of the other doorway. In order: those two,
+  // then a Fox Shield who has come to see who it is, and the very small army he brought.
+  { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["squonk", "twin"], inTurn: true, then: { things: ["hands", "scout"], via: POST_DOOR }, people: [RUTH_BEHIND] },
   // Click, Click, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes two turns to
   // uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then two that come in only
   // tomorrow, and between them a house that eats some of what is up.

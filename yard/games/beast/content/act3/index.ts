@@ -188,7 +188,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Loose Dogs, how often to aim: the two others bring each scare back bigger, and are harder to hold for it.
   { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["corgi", "corgi", "corgi"], hardDoor: ["lizard", "gorilla"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
   // The Loading Dock, just enough bars: three doors stand there with nothing behind them, and with bars to spare each leaves in his.
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["squid", "squid", "squid"], hardDoor: ["hands", "squonk"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["squid", "squid", "squid"], hardDoor: ["balloons", "squonk"], hitFirst: 1, people: [RUTH_BEHIND] },
 
   // Row 2. Over the Fence, who goes in last: the crab reaches over the wire and takes that one out again, and the dog brings every scare
   // aimed at the crab back bigger. 2026-12-25: two SCP-3008-2 stood here, dressed by a real shop and with one more rule about bars.

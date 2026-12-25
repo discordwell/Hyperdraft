@@ -328,8 +328,6 @@ export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14,
  * costs the frames a seed and never a screen.
  */
 export const LATER_SEEDS: readonly number[] = [2, RUN_SEED, 1, 3, 4, 5, 6, 8];
-/** The cold open's moments are played from this seed's: The Moth Catcher's moth, and two Surprise!, two Put Up Bars and Duck in the first hand. */
-export const OPENING_SEED = 4;
 
 /** A step the script asked for and the engine refused, or a moment the play never reached. */
 class Missed extends Error {}
@@ -1114,8 +1112,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
-  // The cold open's cage, from `OPENING_SEED`'s first hand: Surprise! twice, Put Up Bars twice and Duck, with one moth out.
-  const opening = () => pastScenes(newRunOf(OPENING_SEED));
+  // A first cage: Surprise! twice, Put Up Bars twice and Duck in his hand, with one moth out.
+  const opening = () => enterHolding(fight("catcher"), { variant, deck: STARTER }, ["Surprise!", "Surprise!", "Put Up Bars", "Put Up Bars", "Duck"]);
   // A moth run into the cage in the middle of the turn, its push over the bars: both ends offered (2.6).
   moment("a moth in the cage", () => {
     let s = opening();
@@ -1213,16 +1211,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("hype-noise", t);
   });
 
-  // The cage's marks and Starstruck (8.5; ask T4-cage-marks): the coat rack's chair hiding among the coats, a thing
+  // The cage's marks and Starstruck (8.5; ask T4-cage-marks): two that hide in the Quiet Room, a thing
   // Jumpy by Creepy Mask, one holding Prize Nobody Asked For, one Starstruck by Selfie. Each card by its name as the
   // pool gives it (ask A3-card-renames: A Prize Nobody Asked For is Prize Nobody Asked For since A3 r1).
   moment("the marks", () => {
     const deck: KindKey[] = ["creepy_mask", "prize", "selfie", "duck", "put_up_bars", "surprise"];
     const [mask, prize, selfie] = (["creepy_mask", "prize", "selfie"] as const).map((k) => KINDS[k].name);
-    let s = enterHolding(fight("a3_radio"), { variant, deck }, [mask!, prize!, selfie!]);
+    let s = enterHolding(fight("a2_quiet_room"), { variant, deck }, [mask!, prize!, selfie!]);
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
-    if (a === undefined) throw new Missed("every thing in the Radio Room hides");
+    if (a === undefined) throw new Missed("every thing in the Quiet Room hides");
     // The prize first: a thing Jumpy hears its noise twice, and the first in may bring another.
     s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));

@@ -979,6 +979,8 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
     order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
     order.find((c) => may(c) && !met.has(c)) ??
+    // One shown on a stop beside this one stands on both before a fight of another kind does (`ofItsList`).
+    order.find((c) => may(c) && dealt.next.includes(c) && !dealt.met.includes(c)) ??
     plain.find((c) => may(c) && !met.has(c)) ??
     longestAgo(order.filter(may)) ??
     longestAgo(order.filter(stands)) ??

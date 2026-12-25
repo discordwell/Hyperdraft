@@ -183,6 +183,13 @@ export function comingBlows(es: EncSim): readonly { readonly enemy: string; read
   return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es, slot) }));
 }
 
+/** Who comes in on a turn of its own that is further off than the next, and on which: they stand there dark until then (`CageView.later`). */
+export const comingLater = (es: EncSim): readonly { readonly enemy: string; readonly turn: number }[] =>
+  es.enc.waves.flatMap((w, i) => {
+    const { due } = w;
+    return w.came === 0 && typeof due === "number" && due > es.enc.turn + 1 ? waveSlots(es, i).map((slot) => ({ enemy: slot.enemy as string, turn: due })) : [];
+  });
+
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
