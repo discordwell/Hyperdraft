@@ -51,7 +51,9 @@ it("have every bar told by the time a step is told, over random turns", () => {
       [s, before] = [r.state, after];
       if (after.screen.view !== "encounter" || was.turn == null || after.turn == null) continue;
       const events = flat(playerEvents(r.events, was, after) as never);
-      const [now, then] = [cageNow(modelOf(after, was, toldOf(events)))!, after.turn.cage];
+      // Who is let out of the cell again in the same step (SCP-8647) was shut in it all the same.
+      const shut = cagedIn(after);
+      const [now, then] = [cageNow(modelOf(after, was, toldOf(events), shut.length > 0 ? shut : events.some((e) => e.e === "mech" && e.ev === "shut") ? [enemiesOf(was)[0]!.uid] : shut))!, after.turn.cage];
       if (was.turn.cage.bars !== then.bars) moved++;
       if (now.bars !== then.bars) off.push(`${id} ${JSON.stringify(l.action)}: ${was.turn.cage.bars} to ${now.bars}, not ${then.bars}: ${events.flatMap((e) => (e.e === "mech" ? [`${e.ev} ${e.n}`] : [])).join(", ")}`);
     }

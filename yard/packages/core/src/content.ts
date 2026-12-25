@@ -196,6 +196,13 @@ export type RelicDef = {
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
   /**
+   * It is somebody of the game's world, by name (the Beast, 2026-12-25: some of its trophies are SCPs). Such a relic is offered once a run,
+   * wherever that is, whether it is taken or left. Whoever a run has met in a fight, or will on its way (`MapRules.meetsOnce`),
+   * is not offered as a relic, and once it has been offered no stop deals a fight it stands in. Absent: it is offered as
+   * often as it comes.
+   */
+  readonly is?: string;
+  /**
    * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
    * line said of it, and the foe it is as well. Core reads none of them.
    */
@@ -686,6 +693,8 @@ export type EnemySlot = {
   readonly hardOpensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
+  /** On Hard, in place of `hp`. Absent, the same on both. */
+  readonly hardHp?: number;
   /**
    * On Hard, a move of his kind he makes once before he begins his order: one of the first wave is at it as you walk in,
    * on turn 1, where nobody swings (Tuning.firstInWait), and one who comes in later comes to make it. For a move that is no swing.
@@ -1578,6 +1587,21 @@ export type MapRules = {
    * room of the list that another kind of the road held counts too (an act's first fight). Absent: the kind's pool alone.
    */
   readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];
+  /**
+   * Nothing is met twice in a run (the Beast, 2026-12-25). `who`: the names of all who are the only one there is and stand
+   * in a case, whenever they come in. No stop deals a case the run has closed, nor one that holds a name it has met, in a
+   * case it closed or as a relic it was offered (`RelicDef.is`), or will meet at a stop still ahead. A kind with none left
+   * deals one of the plain fights'.
+   *
+   * `out`: the rooms of who got out. Each is dealt at the plain fights' stops alone, and only while its flag is set, the
+   * one `passed` sets as the fight he stood in is walked past; from the next row on; `likelier` times as likely as each of
+   * the others that may stand there, and `most` an act. Whoever is met after all has his flag taken away again.
+   * Absent: a pool comes round again.
+   */
+  readonly meetsOnce?: {
+    readonly who: Readonly<Record<CaseId, readonly string[]>>;
+    readonly out?: { readonly rooms: Readonly<Record<CaseId, FlagId>>; readonly likelier: number; readonly most: number };
+  };
   /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets

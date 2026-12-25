@@ -10,7 +10,7 @@
 // Moth and SCP-1048 among them, who slip a door there and nowhere else (mechanics/cage/foes): they act more, and hit
 // harder, and most have more nerve.
 
-import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef, EnemyId, EnemySlot, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
 import type { CaseData, DoormanGate, GateWay } from "../mechanics/types.ts";
 
@@ -40,6 +40,9 @@ const OWN_BLOW: Readonly<Record<string, number>> = {
   // 90 that came to it, the act let 26 through; with the rooms that cost least hitting 1 to 4 harder 22, and with a fifth more nerve besides (below) 17.
   a3_dogs: 4, a3_dock: 4, a3_fence: 11, a3_parts: 6, a3_radio: 11, a3_floodlights: 5, a3_assembly: 0, a3_kennels: 8, a3_storm_drains: 9, a3_machine_room: 5,
   a3_first_out: 8, a3_pole: 12, a3_watchtower: 6, a3_mask: 6, a3_reptile: 9, a3_queue: 16, a3_gatehouse: 18, a3_extra_dog: 13,
+  // The rooms of 2026-12-25, by the same measure: what a quick player lost there beside what the act's other rooms cost her.
+  a2_cash: 0, a2_birthday: 0, a2_front_desk: 0, a2_waiting: 4, a2_sign_in: 4, a2_hot_desk: 2, a2_out_914: 3, a2_out_106: 2,
+  a3_marquee: 13, a3_cash: 13, a3_raining: 14, a3_out_096: 14, a3_out_1048: 14, a3_out_914: 13, a3_out_049: 17, a3_out_106: 12, a3_out_079: 12, a3_out_035: 4, a3_out_682: 13,
   // Eight of them peck in one turn, each that much harder.
   a2_boss_3199: 3,
 };
@@ -113,8 +116,8 @@ export function atTheDoor<K extends string>(p: Room<K>, guard: K, nerve: (key: K
 }
 
 /** A room's waves on Hard alone, one thing a turn from `COMES_ON` in the order named, and the way they come in by; none for a room with nobody at its door. */
-export function hardWaveOf(who: readonly EnemyId[]): { readonly ways: readonly Way[]; readonly waves: Pick<CaseDef, "hardWaves"> } {
-  const [first, ...rest] = who.map((enemy, i): WaveDef => ({ enemies: [{ enemy, cast: null, ownStep: null }], turn: COMES_ON + i, via: AT_THE_DOOR.id }));
+export function hardWaveOf(who: readonly EnemyId[], sized: (enemy: EnemyId) => Pick<EnemySlot, "hp" | "hardHp"> = () => ({})): { readonly ways: readonly Way[]; readonly waves: Pick<CaseDef, "hardWaves"> } {
+  const [first, ...rest] = who.map((enemy, i): WaveDef => ({ enemies: [{ enemy, cast: null, ownStep: null, ...sized(enemy) }], turn: COMES_ON + i, via: AT_THE_DOOR.id }));
   if (first === undefined) return { ways: [], waves: {} };
   return { ways: [AT_THE_DOOR], waves: { hardWaves: [first, ...rest] } };
 }

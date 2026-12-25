@@ -26,7 +26,7 @@ import { laterFirst, nobodyComes } from "../run/worn.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
-import { addEnemy, castName, opensWithOf } from "./encounter.ts";
+import { addEnemy, castName, opensWithOf, slotHealth } from "./encounter.ts";
 import { openBeatIndex, opsIn, progressSteps, slotComes, stepAt } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
@@ -299,7 +299,8 @@ function bringIn(es: EncSim, i: number, why: WaveWhy, told?: true): EnemyUid[] {
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
-    const hp = grows === undefined ? slot.hp : grownHealth(slot.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
+    const own = slotHealth(es.run, slot).hp;
+    const hp = grows === undefined ? own : grownHealth(own ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
     const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...opensWithOf(es.run, slot), ...(told === undefined ? {} : { told }) });
     came.push(uid);
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);

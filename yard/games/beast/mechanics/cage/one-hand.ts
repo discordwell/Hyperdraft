@@ -23,7 +23,7 @@
 // door shuts, by what he keeps for last, and the page shows it whole.
 
 import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, showRelics, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
 import { withPlays } from "./ops/turn.ts";
@@ -55,6 +55,7 @@ export function openOneHand(es: EncSim, s: CageState): void {
     return of;
   });
   s.oneHand = { woken: [], trophies };
+  showRelics(es.game, es.run, trophies.flat());
   for (const e of es.enc.enemies.slice(0, room.inside ?? 0)) {
     nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);

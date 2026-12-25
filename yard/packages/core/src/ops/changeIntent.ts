@@ -35,24 +35,13 @@ export function showMove(es: EncSim, uid: EnemyUid, action: ActionId, how: { rea
 
 /**
  * A move lost to a Hesitate is the enemy's again, the one it showed. A verb a module calls for a foe held still only while
- * something lasts (beast's SCP-173, that moves once he looks away; 2026-12-22). False when it has lost none.
+ * something lasts (beast's front gate; 2026-12-22). False when it has lost none.
  */
 export function resume(es: EncSim, uid: EnemyUid): boolean {
   const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
   if (intent === null || intent === undefined || !intent.hesitate) return false;
   intent.hesitate = false;
   es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: false, again: true });
-  return true;
-}
-
-/**
- * The move an enemy shows is its next one too, lost or not, and its order goes on from there. A verb a module calls as the
- * turn ends (beast's SCP-173, that does not even wind up while he looks; 2026-12-22). False when it shows none.
- */
-export function showAgain(es: EncSim, uid: EnemyUid): boolean {
-  const e = es.enc.enemies.find((x) => x.uid === uid);
-  if (e === undefined || e.intent === null) return false;
-  e.cursor.first = [e.intent.action, ...(e.cursor.first ?? [])];
   return true;
 }
 

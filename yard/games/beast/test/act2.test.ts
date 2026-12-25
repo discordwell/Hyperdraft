@@ -57,7 +57,7 @@ describe("act two's encounters", () => {
     // A thing hides where its room lists it (A4 r3: the one that hid by its own data, Every Warning's, was replaced by LN703).
     expect(ACT_TWO_PIECES.some((p) => p.hides !== undefined) || ACT_TWO_THING_KEYS.some((k) => ACT_TWO_THINGS[k].hides === true)).toBe(true);
     // Each tier in more than one shape: of its pieces, not all are dealt the same way.
-    const shape = (p: Piece) => [p.then === undefined ? "together" : "in order", p.calls === undefined ? "" : "calls", p.hides === undefined && !p.things.some((k) => k !== "rats" && ACT_TWO_THINGS[k].hides === true) ? "" : "hides", p.things.length === 1 ? "alone" : ""].join("/");
+    const shape = (p: Piece) => [p.then === undefined ? "together" : "in order", p.calls === undefined ? "" : "calls", p.hides === undefined && !p.things.some((k) => (ACT_TWO_THINGS as Partial<Record<Foe, { readonly hides?: true }>>)[k]?.hides === true) ? "" : "hides", p.things.length === 1 ? "alone" : ""].join("/");
     for (const kinds of [["open", "fight", "odd", "middle", "post"], ["hard"]] as const) expect(new Set(ACT_TWO_PIECES.filter((p) => (kinds as readonly string[]).includes(p.kind)).map(shape)).size).toBeGreaterThan(1);
   });
 
@@ -188,6 +188,15 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   balloons: /\bballoons\b/i,
   chair: /\bdoctor\b/i,
   third_chair: /\bbattering ram\b/i,
+  lizard: /\blizards?\b/i,
+  hut: /\bhouse on two legs\b/i,
+  gorilla: /\bgorillas?\b/i,
+  scout: /\bcomes to about my ankle\b|\bvery small car\b/i,
+  shoes: /\bonly my camera\b/i,
+  bear: /\bbears?\b/i,
+  scp_173: /\bSCP-173\b/,
+  scp_096: /\bSCP-096\b/,
+  scp_1048: /\bSCP-1048\b/,
 };
 
 describe("act two's words", () => {

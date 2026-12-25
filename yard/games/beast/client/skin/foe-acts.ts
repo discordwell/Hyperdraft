@@ -12,7 +12,7 @@ import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
 import { CHANGES, SWELLS } from "../unlocks.ts";
 import { THROW, leansAt } from "./lock-throw.ts";
-import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
+import { ROOM_ACTS, SNAPS, isRoomAct } from "./room-acts.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
@@ -47,6 +47,9 @@ export const FLEES_MS = 1160;
 /** How far one goes that lays its head against a cell he has shut, and to which side: they stand at the end of the room, to its right, where the stage names nobody. */
 const cellBy = (to: Aimed | null): number => (to === null || to.who === "hero" ? 0.1 : Math.sign(to.across) * max(0.1, Math.abs(to.across) - 1.05));
 
+/** How far from his middle SCP-173 stands with its hands at his neck, in its own heights. */
+const NECK = 0.5;
+
 const L = FOE_LEAD;
 /** SCP-914 at work (big/scp_914.ts): every wheel of it races, it shakes on its feet, and its right door is thrown open. */
 const churns: FoeAct = { ms: 820, aim: "none", at: (t) => ({ own: trip(t, 0, L - 60, 520, 820), up: leap(t, 60, L + 60, 0.055), tip: 0.03 * sin(t / 17) * trip(t, 0, 120, 480, 760) }) };
@@ -61,6 +64,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   },
   // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
   strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
+  // SCP-173 is at him between two blinks of the lamps, and in its place, a step nearer, once they are dark again.
+  snaps: { ms: SNAPS.ends, aim: "him", at: (t, to) => (t < SNAPS.on - 40 || t >= SNAPS.off + 40 ? {} : { attack: 1, across: short(to, NECK, -2) }) },
   // SCP-3199 squats with its plates on end, has the egg out of its beak as it lands on the floor, and looks at it; and an egg
   // shakes, cracks, has a leg out, and what is in it stands there (both are scp_3199.ts's).
   lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900, tall: 1 - 0.07 * swell(t, 0, 170, L + 60), wide: 1 + 0.06 * swell(t, 0, 170, L + 60) }) },
