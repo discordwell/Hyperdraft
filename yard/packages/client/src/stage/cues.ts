@@ -5,6 +5,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
+import { weighs } from "../shared/timeline/blows.ts";
 import { SHIELD_FLIGHT, STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
 
@@ -38,7 +39,12 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   favor: null,
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(dir, e.attack, unit(e.target), d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
-  hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step"),
+  hp: (e, d) => (dir, t, dur) => {
+    // What a boss sinks to is Augie's last blow on him.
+    const blow = d.cue.t === "event" ? d.cue.blow : undefined;
+    if (blow !== undefined) dir.hit(unit(e.unit), weighs(e), 0, attackerOf(dir, false, unit(e.unit), d), t, dur, blow.fells);
+    dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step");
+  },
   block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.from === undefined ? t : t + SHIELD_FLIGHT),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
