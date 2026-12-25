@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import type { BeastData, Rule } from "../mechanics/beasts.ts";
 import { DRAGS } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
-import { TUNING } from "../mechanics/moult.ts";
+import { FINDS, TUNING } from "../mechanics/moult.ts";
 
 export type Way = { readonly name: string; readonly lines: readonly string[]; readonly cards: readonly string[]; readonly relics: readonly string[] };
 export type Hints = { readonly play: readonly string[]; readonly ways: readonly Way[]; readonly mistakes: readonly string[]; readonly helps: Readonly<Record<string, string>> };
@@ -203,6 +203,6 @@ export const hints: Hints = {
     loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Before you take off the first third of Loy’s health, have your most Shell on for the turn after, because all of it comes back at once.",
     loy_dressed: "Put on all the Shell you have for the first turn. After it Loy only Cuts, and what you handed over is Shell that you have to break.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other old shell lying.",
-    loy_open: "Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Have Shell on for Loy's first hit each turn, since no limb and no old shell takes that one. Leave no old shell and don't moult, or Loy gets into the old shell and hits you on the way.",
+    loy_open: `Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Have Shell on for Loy's first hit each turn (on Hard, the first ${FINDS.hard}), since no limb and no old shell takes it for you. Leave no old shell and don't moult, or Loy gets into the old shell and hits you on the way.`,
   },
 };
