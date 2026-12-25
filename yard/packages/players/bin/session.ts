@@ -1,12 +1,12 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all]   start a run in D
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all|none]   start a run in D
 //                                       (whoever plays it must not see this command: its seed says what comes)
 //                                       (the game by its manifest, default four-dollars; NAME: one of the game's
 //                                       tunings, default its own; --arm: an arm of a fork of the game's bible/forks.json,
 //                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay; --knows: what look and weigh go by,
-//                                       only what the pages of this run have shown, or the wiki too, which is the default)
+//                                       only what the pages of this run have shown, or the wiki too, which is the default; none: without them)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -35,6 +35,7 @@ import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
+import type { Shown } from "@yard/sim";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -130,7 +131,7 @@ function withArm(p: Played, a: Args): Played {
 }
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM] [--knows page|all|none]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -206,7 +207,7 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
 function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
   const tuning = a.values.get("--tuning"), knows = a.values.get("--knows") ?? "all";
-  if (knows !== "page" && knows !== "all") throw new UsageError(`--knows takes page or all: "${knows}"`);
+  if (knows !== "page" && knows !== "all" && knows !== "none") throw new UsageError(`--knows takes page, all or none: "${knows}"`);
   const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
   createStore(a.dir, knows === "all" ? meta : { ...meta, knows }, state);
   const game = gameOf(p, meta);
@@ -290,14 +291,27 @@ function cmdTry(a: Args, p: Played): void {
   for (const l of aheadText(game, loaded.state, typed)) out(l);
 }
 
+function withTools(meta: SessionMeta): void {
+  if (meta.knows === "none") throw new UsageError("this run is played without look and weigh");
+}
+
+/** What this run's pages have shown, for tools that may know no more (`new --knows page`). */
+async function shownBy(p: Played, meta: SessionMeta, lines: readonly LogLine[], state: GameState): Promise<Shown> {
+  const { Shown } = await import("@yard/sim"), shown = new Shown(gameOf(p, meta), meta.game);
+  replay(p.game, meta, lines, { visit: ({ before }) => shown.see(before) });
+  shown.see(state);
+  return shown;
+}
+
 /** `look`: what each of these lines comes to, or the best few there are, with nothing logged or changed. */
 async function cmdLook(a: Args, p: Played): Promise<void> {
-  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, lines, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  withTools(meta);
   if (state.screen.screen !== "encounter") throw new UsageError("look needs a fight on the screen");
   // The tool costs the sim's modules, which no other command needs.
   const { coreDoor, findLines, lookAhead, tellLook } = await import("@yard/sim");
-  const door = coreDoor(game, meta.game);
+  const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
     return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
@@ -316,18 +330,32 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
 
 /** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
 async function cmdWeigh(a: Args, p: Played): Promise<void> {
-  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, lines, rebuilt } = load(game, a.dir);
   if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  withTools(meta);
   if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
   const { tellWeighed, weighChoice, weighWide } = await import("@yard/sim"), m = readManifest(p.id);
+  const by = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).fights(state.run.act) : undefined;
+  if (by?.length === 0) {
+    out("You have met nobody yet, so there is no fight to try an answer in.");
+    return;
+  }
   // Its threads find the game by its manifest, so an arm laid over it is weighed here, on one.
-  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state), named = actionNames(observe(game, state));
+  const tried = existsSync(join(a.dir, ARM_FILE)) ? weighChoice(game, state, {}, {}, by) : await weighWide(game, { module: packUrl(m), export: m.pack.export, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) }, state, by), named = actionNames(observe(game, state));
   if (tried.length < 2) {
     out("No answer on this screen changes the deck or the relics.");
     return;
   }
-  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
+  out(`Nothing has changed. Each answer fought the same fights with the same luck, from full health: what a rest, money or anything else outside a fight is worth is not in it, nor what two answers would do together. ${by === undefined ? "They are the fights that can still come" : `They are ${foughtBy(game, by)}`}:`);
   for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
+}
+
+/** The fights that a run has met and what was made of them, in words. */
+function foughtBy(game: Game, by: ReturnType<Shown["fights"]>): string {
+  const KINDS = { plain: "a plain one", hard: "a hard one", boss: "a boss", ready: "the next act" } as const;
+  const nameOf = (t: (typeof by)[number]): string => game.content.cases[t.caseId]!.name, as = by.filter((t) => t.bigger === undefined || (t.bigger.health === 1 && t.bigger.blows === 1)), more = by.filter((t) => !as.includes(t));
+  const n = (x: number): string => String(Math.round(10 * x) / 10);
+  return [...(as.length === 0 ? [] : [`fights you have met (${[...new Set(as.map(nameOf))].join(", ")})`]), ...(more.length === 0 ? [] : [`a guess at what you have not met: ${more.map((t) => `${nameOf(t)} with ${n(t.bigger!.health)} times the health and ${n(t.bigger!.blows)} times the blows for ${KINDS[t.role]}`).join(", ")}`])].join(", and ");
 }
 
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
