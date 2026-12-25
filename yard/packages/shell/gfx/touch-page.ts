@@ -23,7 +23,10 @@ export type Control = { readonly name: string; readonly nth: number; readonly at
  * A run of words as drawn, or a thing with words of its own. `place`: somewhere a card may be let go, foes from left to
  * right as "foe 1", "foe 2" and the rest as "place 1", with the words drawn on it: a page names few of them in words.
  */
-export type Said = { readonly what: "words" | "card" | "button" | "place"; readonly text: string; readonly at: Point; readonly grey: boolean; readonly on: boolean };
+export type Said = { readonly what: "words" | "card" | "button" | "place"; readonly text: string; readonly at: Point; readonly grey: boolean; readonly on: boolean; readonly stands: Stands };
+
+/** Where it stands: in which named part of the page (`data-region`), with which figure, in what that explains itself. */
+export type Stands = { readonly region: string | null; readonly figure: string | null; readonly tip: string | null };
 
 export type TouchPage = {
   now(): Now;
@@ -106,6 +109,11 @@ export function touchPage(): void {
   };
   const steps = (g: Gesture | null): readonly Gesture[] => (g === null ? [] : g.kind === "steps" ? g.steps.flatMap(steps) : [g]);
   const nameOf = (el: Element): string => trimmed(el.getAttribute("data-card") ?? el.querySelector("[data-card]")?.getAttribute("data-card") ?? el.getAttribute("aria-label") ?? (el as HTMLElement).innerText).slice(0, 60) || el.getAttribute("data-control") || el.tagName.toLowerCase();
+  const FIGURE = ["data-plate-of", "data-intent-of", "data-status-of", "data-numbers-of", "data-goes-with", "data-figure-of"];
+  const standsIn = (el: Element | null): Stands => {
+    const up = FIGURE.map((a) => el?.closest(`[${a}]`)?.getAttribute(a)).find((v) => v != null) ?? null;
+    return { region: el?.closest("[data-region]")?.getAttribute("data-region") ?? null, figure: up, tip: el?.closest("[data-tip]")?.getAttribute("data-tip") ?? null };
+  };
   const middle = (r: DOMRect): Point => ({ x: Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), y: Math.min(innerHeight - 2, Math.max(2, r.top + r.height / 2)) });
   const foe = (name: string | null): boolean => /^e\d+$/.test(name ?? "");
   const chosen = (el: Element): boolean => el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], :checked');
@@ -246,7 +254,7 @@ export function touchPage(): void {
     words: () => [page.stands(), ...page.said().map((s) => `${s.what}${s.grey} ${s.text}`), ...page.controls().map((c) => `${c.on}`)].join("\n"),
 
     said: () => {
-      const out: { what: Said["what"]; text: string; at: Point; grey: boolean; on: boolean }[] = [];
+      const out: { what: Said["what"]; text: string; at: Point; grey: boolean; on: boolean; stands: Stands }[] = [];
       const own = new Map<Element, (typeof out)[number]>();
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
@@ -270,13 +278,13 @@ export function touchPage(): void {
           continue;
         }
         lastBlock = el.closest("div, p, li, section, header");
-        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: whole === null ? middle(r) : (meets(whole) ?? middle(whole.getBoundingClientRect())), grey: whole !== null && faded(whole), on: whole !== null && chosen(whole) };
+        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: whole === null ? middle(r) : (meets(whole) ?? middle(whole.getBoundingClientRect())), grey: whole !== null && faded(whole), on: whole !== null && chosen(whole), stands: standsIn(el) };
         out.push(it);
         if (whole !== null) own.set(whole, it);
       }
       // A button that is a picture alone: it is seen, and where it is, and not what it is called.
-      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el), on: chosen(el) });
-      for (const p of places()) out.push({ what: "place", text: [p.name, ...out.filter((s) => s.what === "words" && p.at.x - p.w / 2 <= s.at.x && s.at.x <= p.at.x + p.w / 2 && p.at.y - p.h / 2 <= s.at.y && s.at.y <= p.at.y + p.h / 2).map((s) => s.text)].join(" ").slice(0, 80), at: p.at, grey: false, on: false });
+      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el), on: chosen(el), stands: standsIn(el) });
+      for (const p of places()) out.push({ what: "place", text: [p.name, ...out.filter((s) => s.what === "words" && p.at.x - p.w / 2 <= s.at.x && s.at.x <= p.at.x + p.w / 2 && p.at.y - p.h / 2 <= s.at.y && s.at.y <= p.at.y + p.h / 2).map((s) => s.text)].join(" ").slice(0, 80), at: p.at, grey: false, on: false, stands: standsIn(null) });
       return out.sort((a, b) => a.at.y - b.at.y || a.at.x - b.at.x).map((s) => ({ ...s, at: { x: Math.round(s.at.x), y: Math.round(s.at.y) } }));
     },
 

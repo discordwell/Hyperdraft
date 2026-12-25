@@ -1,0 +1,84 @@
+// What the interface holds of a state, for `told.ts`: a folder as `play:session new` makes one, that stands at the state,
+// and the session's own command line on it, as a player at the interface uses it. So nothing here knows how the text is
+// made, and another checkout's session (an older one, with its faults) is asked the same way.
+
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Game, GameState } from "../packages/core/src/index.ts";
+import { observe } from "../packages/core/src/index.ts";
+import { stateHash } from "../packages/players/src/hash.ts";
+import { actionNames } from "../packages/protocol/src/index.ts";
+
+/** One command of a session, and what it printed. */
+function run(tree: string, args: readonly string[], env: Readonly<Record<string, string>>): Promise<string> {
+  return new Promise((done, fail) => {
+    const p = spawn(process.execPath, [join(tree, "yard/packages/players/bin/session.ts"), ...args], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
+    let out = "";
+    let err = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    p.on("error", fail);
+    p.on("close", (code) => (code === 0 ? done(out) : fail(new Error(`session ${args.join(" ")}: ${err.trim().split("\n").slice(-3).join(" ")}`))));
+  });
+}
+
+/** The session of a checkout, asked about states of one game. */
+export class Interface {
+  private readonly tree: string;
+  private readonly at: string;
+  private readonly env: Readonly<Record<string, string>>;
+  private readonly game: Game;
+  private readonly id: string;
+  constructor(o: { readonly tree: string; readonly at: string; readonly game: Game; readonly id: string }) {
+    [this.tree, this.at, this.game, this.id] = [o.tree, o.at, o.game, o.id];
+    this.env = { YARD_SESSIONS: join(o.at, "hidden") };
+  }
+
+  /** A run's folder that stands at this state with nothing logged. What a player may not see lies in it too, for a session of before 2026-12-25 looks for it there. */
+  private folder(name: string, state: GameState): string {
+    const dir = join(this.at, name);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(this.at, "hidden", name), { recursive: true });
+    mkdirSync(dir, { recursive: true });
+    const plain = JSON.parse(JSON.stringify(state)) as GameState;
+    const { run: r, contentHash } = plain;
+    const meta = { schema: 1, game: this.id, seed: Number(r.seed), difficulty: r.difficulty, ...(r.tuning === undefined ? {} : { tuning: r.tuning }), coldOpen: r.coldOpen, contentHash, start: stateHash(plain) };
+    for (const at of [dir, join(this.at, "hidden", name)]) {
+      writeFileSync(join(at, "state.json"), JSON.stringify(plain));
+      writeFileSync(join(at, "session.json"), JSON.stringify(at === dir ? { ...meta, kept: name } : meta));
+    }
+    writeFileSync(join(dir, "log.jsonl"), "");
+    return dir;
+  }
+
+  /** `name`: a folder's, of hexadecimal digits, as the session names its own. */
+  async show(name: string, state: GameState): Promise<string> {
+    return run(this.tree, ["show", "--all", "--dir", this.folder(name, state)], this.env);
+  }
+
+  /** What `try` says of an action by its key, or of ending the turn; null where the interface lists none such. */
+  async tried(name: string, state: GameState, key: string | null): Promise<string | null> {
+    const listed = actionNames(observe(this.game, state)).find((n) => (key === null ? n.legal.action.t === "endTurn" : n.legal.key === key));
+    return listed === undefined ? null : run(this.tree, ["try", listed.name, "--dir", join(this.at, name)], this.env);
+  }
+}
+
+/**
+ * What a `try` says, a line each, and what it leaves to be worked out of it, as a page writes it on a figure: how much
+ * is left of whom. A number that follows from two that are told is no gap.
+ */
+export function triedLines(said: string, hero: number, foes: readonly { readonly name: string; readonly hp: number }[]): readonly string[] {
+  const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
+  const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.[1] ?? 0), 0);
+  const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)/);
+  const own = lost === 0 ? `you lose none, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you: the run is lost" : `you lose ${lost}, and ${hero - lost} are left`;
+  return [
+    ...lines,
+    own,
+    ...foes.flatMap((f) => {
+      const n = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
+      return n === 0 ? [] : [n >= f.hp ? `${f.name} falls: nothing is left of it` : `${f.name}: ${f.hp - n} left of ${f.hp}`];
+    }),
+  ];
+}

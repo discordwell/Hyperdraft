@@ -1,0 +1,341 @@
+// What a page holds, for `told.ts`: every word and number drawn, and every explanation it has. What is drawn is read by
+// the reader `yard look` has (touch-page.ts `said`). A thing that explains itself is opened by a right click where the
+// pointer meets it, for a held box says the most, and one that takes no right click by resting the mouse on it; a word in
+// a box is gone into. What opens a drawer or a part of the page is pressed, and a card is taken up and held over each
+// foe, for what the page foretells. Nothing is acted on: a press that moved the game is undone by opening the state anew.
+//
+// The menu, the sound and the settings are the frame's and no part of the game: they are known by where they stand (the
+// corner, the undo, the shell's own drawer), never by their words.
+
+import type { Point, Said, Stands, TouchPage } from "../packages/shell/gfx/touch-page.ts";
+import { landed, loadSave } from "./touch-state.ts";
+import type { Page, Win } from "./whole.ts";
+
+/** An explanation that was opened. `on`: the words of the thing it is of, as drawn; `how`: what opened it. */
+export type Box = { readonly title: string; readonly text: string; readonly on: string; readonly stands: Stands; readonly how: "right click" | "mouse" | "in a box"; readonly thing: string | null };
+/** Something that explains itself and could not be opened. `line`: what it would have said, where the page has it on the thing. */
+export type Shut = { readonly title: string; readonly line: string; readonly stands: Stands };
+/** A part of the page behind a press: a drawer, or what a button of the game's lays out. */
+export type Part = { /** What was pressed, its numbers left out. */ readonly id: string; readonly name: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[] };
+/** What the page said while a card was held over a place, that it did not say before. */
+export type Foretold = { readonly key: string; readonly card: string; readonly foe: string | null; readonly said: readonly string[] };
+export type PageRead = { readonly kind: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[]; readonly parts: readonly Part[]; readonly foretold: readonly Foretold[]; readonly wiki: readonly { readonly id: string; readonly text: string }[] };
+
+/** A thing that explains itself, found on the page: where the pointer meets it, or null where nothing of it is met. */
+type Anchor = { readonly i: number; readonly title: string; readonly line: string; readonly on: string; readonly stands: Stands; readonly at: Point | null; readonly thing: string | null; readonly outer: boolean };
+type Opened = { readonly i: number; readonly title: string; readonly text: string; readonly words: readonly { readonly name: string; readonly n: number }[] };
+type Opener = { readonly id: string; readonly name: string; readonly at: Point };
+
+type ToldPage = {
+  anchors(): readonly Anchor[];
+  /** Opens each of these by a right click, one after the other; those that did not open are left out. */
+  hold(which: readonly number[]): Promise<readonly Opened[]>;
+  /** The explanation open at this depth, its controls left out. */
+  open(depth: number): { readonly title: string; readonly text: string } | null;
+  word(n: number): Point | null;
+  /** Where the pointer meets the i-th thing that explains itself now: a card in the hand rises under it. */
+  meets(i: number): Point | null;
+  openers(): readonly Opener[];
+  wiki(): string | null;
+};
+type T = Window & { __told: ToldPage; __touch: TouchPage };
+
+/** Runs in the page before its own code: it stands alone and names nothing of this file. */
+export function toldPage(): void {
+  const FRAME = '[data-region="undo"], [data-region="drawer-settings"], [data-region="wiki"], [data-region="lesson"], [data-region="announce"]';
+  const CORNER = '[data-region="corner"]';
+  const trimmed = (s: string | null | undefined): string => (s ?? "").replace(/[ \t\u00a0]+/g, " ").replace(/ *\n+ */g, "\n").trim();
+  const shown = (el: Element): boolean => {
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  };
+  const FIGURE = ["data-plate-of", "data-intent-of", "data-status-of", "data-numbers-of", "data-goes-with", "data-figure-of"];
+  const standsIn = (el: Element): Stands => ({
+    region: el.closest("[data-region]")?.getAttribute("data-region") ?? null,
+    figure: FIGURE.map((a) => el.closest(`[${a}]`)?.getAttribute(a)).find((v) => v != null) ?? null,
+    tip: el.closest("[data-tip]")?.getAttribute("data-tip") ?? null,
+  });
+  /** Every place of a thing where it is the innermost that explains itself: the middle first. */
+  const met = (el: Element, inner = "[data-tip]"): Point | null => {
+    const r = el.getBoundingClientRect();
+    for (const fy of [0.5, 0.25, 0.75, 0.1, 0.9]) for (const fx of [0.5, 0.25, 0.75, 0.08, 0.92]) {
+      const [x, y] = [r.left + r.width * fx, r.top + r.height * fy];
+      const at = x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ? null : document.elementFromPoint(x, y);
+      if (at !== null && at.closest(inner) === el) return { x, y };
+    }
+    return null;
+  };
+  let anchors: Element[] = [];
+  let inWords: Element[] = [];
+  const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  /** The words of a box without its own controls (its pin, its close, its way to the wiki) and the chips that only name words. */
+  const wordsOf = (box: HTMLElement): string => {
+    const own = [...box.querySelectorAll<HTMLElement>("button, [data-tip-terms], [data-tip-hold-mouse], [data-tip-hold-key], [data-held-mark]")].map((e) => [e, e.style.display] as const);
+    for (const [e] of own) e.style.display = "none";
+    const text = trimmed(box.innerText);
+    for (const [e, was] of own) e.style.display = was;
+    return text;
+  };
+  const boxAt = (depth: number): HTMLElement | null => document.querySelector<HTMLElement>(`[data-explain="${depth}"]`);
+
+  const page: ToldPage = {
+    anchors: () => {
+      anchors = [...document.querySelectorAll("[data-tip]")].filter((el) => el.closest(`[data-explain], [data-drag-ghost], [data-drag-back], [data-faces-ahead], [inert], ${FRAME}, ${CORNER}`) === null && shown(el));
+      return anchors.map((el, i) => {
+        // One further down a list that scrolls is brought into it.
+        const at = met(el) ?? (el.scrollIntoView({ block: "nearest", inline: "nearest" }), met(el));
+        return { i, title: el.getAttribute("data-tip") ?? "", line: el.getAttribute("data-tip-line") ?? "", on: trimmed((el as HTMLElement).innerText).slice(0, 200), stands: standsIn(el), at, thing: el.getAttribute("data-thing"), outer: el.getAttribute("data-right-click") === "outer" };
+      });
+    },
+    hold: async (which) => {
+      const out: Opened[] = [];
+      inWords = [];
+      for (const i of which) {
+        const el = anchors[i];
+        if (el === undefined || !el.isConnected) continue;
+        const p = met(el) ?? (el.scrollIntoView({ block: "nearest", inline: "nearest" }), met(el));
+        if (p === null) continue;
+        const was = boxAt(1);
+        const title = was?.getAttribute("data-tip-open") ?? null;
+        document.elementFromPoint(p.x, p.y)!.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, button: 2, pointerType: "mouse", view: window }));
+        await wait(0);
+        const want = el.getAttribute("data-tip");
+        for (let n = 0; n < 12 && (boxAt(1) === null || (boxAt(1)!.getAttribute("data-tip-open") !== want && boxAt(1)!.getAttribute("data-tip-open") === title)); n++) await wait(16);
+        const raised = document.querySelector<HTMLElement>("[data-raised-of]");
+        const box = boxAt(1) ?? raised;
+        if (box === null) continue;
+        const words = [...box.querySelectorAll("[data-in-word]")].map((w) => ({ name: w.getAttribute("data-term") ?? w.getAttribute("data-keyword") ?? "", n: inWords.push(w) - 1 }));
+        out.push({ i, title: box.getAttribute("data-tip-open") ?? "", text: wordsOf(box), words });
+        if (raised !== null) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      }
+      return out;
+    },
+    open: (depth) => {
+      const box = boxAt(depth);
+      return box === null ? null : { title: box.getAttribute("data-tip-open") ?? "", text: wordsOf(box) };
+    },
+    word: (n) => {
+      const el = inWords[n];
+      return el === undefined || !el.isConnected ? null : met(el, "[data-in-word]");
+    },
+    meets: (i) => (anchors[i]?.isConnected === true ? met(anchors[i]) : null),
+    openers: () => {
+      const seen = new Set<string>();
+      return [...document.querySelectorAll('button, [role="button"], [role="tab"], summary, [data-control]:not([role="img"], [role="group"])')].flatMap((el): Opener[] => {
+        if (el.closest(`[data-action-key], [data-explain], [data-hand-card], [data-card-uid], [inert], [aria-disabled="true"], :disabled, a[href], ${FRAME}`) !== null || el.querySelector("[data-action-key], button") !== null || el.getAttribute("aria-pressed") === "true" || !shown(el)) return [];
+        const name = el.getAttribute("data-control") ?? el.getAttribute("aria-label") ?? trimmed((el as HTMLElement).innerText);
+        const at = met(el, 'button, [role="button"], [role="tab"], summary, [data-control]');
+        const id = `${el.closest("[data-region]")?.getAttribute("data-region") ?? ""}/${name.replace(/\d+/g, "#")}`;
+        return at === null || seen.has(id) ? [] : (seen.add(id), [{ id, name, at }]);
+      });
+    },
+    wiki: () => {
+      const w = document.querySelector<HTMLElement>("[data-region=wiki] [data-wiki-page]");
+      return w === null ? null : trimmed(w.innerText);
+    },
+  };
+  (window as unknown as T).__told = page;
+}
+
+const frame = (s: { readonly stands: Stands }): boolean => /^(?:corner|undo|drawer-settings|wiki|lesson|announce)$/.test(s.stands.region ?? "");
+const call = <R>(page: Page, f: (t: ToldPage) => R): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__told)`) as Promise<Awaited<R>>;
+const callWith = <R, A>(page: Page, f: (t: ToldPage, a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__told, ${JSON.stringify(a)})`) as Promise<Awaited<R>>;
+const touch = <R, A>(page: Page, f: (t: TouchPage, a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__touch, ${JSON.stringify(a)})`) as Promise<Awaited<R>>;
+
+/** What was opened once in a game and says the same wherever it stands: a word, a part of the page of one kind, a foe's page. */
+export class Seen {
+  readonly words = new Set<string>();
+  readonly parts = new Map<string, number>();
+  readonly wiki = new Set<string>();
+  readonly cards = new Map<string, number>();
+  /** `before`: the states of the game that an earlier run has read. */
+  constructor(before: readonly PageRead[] = []) {
+    for (const r of before) {
+      for (const p of r.parts) this.parts.set(`${r.kind}/${p.id}`, (this.parts.get(`${r.kind}/${p.id}`) ?? 0) + 1);
+      for (const w of r.wiki) this.wiki.add(w.id);
+      for (const c of new Set(r.foretold.map((f) => f.card))) this.cards.set(c, (this.cards.get(c) ?? 0) + 1);
+      for (const b of [...r.boxes, ...r.parts.flatMap((p) => p.boxes)]) if (b.how === "in a box") this.words.add(b.on);
+    }
+  }
+}
+
+/** The most times a part of one name is opened in a game: its shape is one, what it holds comes from the state. */
+const PART_TIMES = 5;
+const CARD_TIMES = 2;
+/** The most cards taken up in one state. */
+const CARDS = 4;
+/** How long a box is waited for, where the mouse rests (Tip.tsx: 250 ms, and 180 for a word in a box). */
+const HOVER_MS = 600;
+
+/** Waits until nothing the page set off still plays, and its words stand. */
+async function still(page: Page): Promise<void> {
+  const until = (f: () => boolean, ms: number): Promise<void> => page.waitForFunction(f, null, { timeout: ms }).then(() => undefined, () => undefined);
+  await until(() => (window as unknown as Win).__yard.idle(), 1_500);
+  await until(() => (window as unknown as Win).__yard.stage()?.moving !== true && (window as unknown as Win).__yard.pressable?.() !== false, 3_000);
+  await landed(page);
+  const words = (): Promise<string> => touch(page, (t) => t.words(), null);
+  for (let [i, was] = [0, await words()]; i < 8; i++) {
+    await page.waitForTimeout(80);
+    const is = await words();
+    if (is === was) break;
+    was = is;
+  }
+}
+
+async function shut(page: Page): Promise<void> {
+  for (let n = 0; n < 3 && (await call(page, (t) => t.open(1))) !== null; n++) await page.keyboard.press("Escape"), await page.waitForTimeout(40);
+}
+
+/** Every explanation on the page as it stands. */
+async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readonly Box[]; readonly shut: readonly Shut[] }> {
+  const boxes: Box[] = [];
+  const closed: Shut[] = [];
+  const all = await call(page, (t) => t.anchors());
+  // A word inside a card leaves its right click to the card: it is gone into in the card's own box, or pointed at.
+  const own = all.filter((a) => a.at !== null && !a.outer);
+  const opened = await callWith(page, (t, which: readonly number[]) => t.hold(which), own.map((a) => a.i));
+  const got = new Set(opened.map((o) => o.i));
+  const goIn: { readonly i: number; readonly name: string }[] = [];
+  for (const o of opened) {
+    const a = all[o.i]!;
+    boxes.push({ title: o.title, text: o.text, on: a.on, stands: a.stands, how: "right click", thing: a.thing });
+    for (const w of o.words) if (!seen.words.has(w.name)) seen.words.add(w.name), goIn.push({ i: o.i, name: w.name });
+  }
+  await shut(page);
+  for (const w of goIn) {
+    // The box is held again and its word pointed at: the words of the last one opened are the ones that stand.
+    const [again] = await callWith(page, (t, i: number) => t.hold([i]), w.i);
+    const n = again?.words.find((x) => x.name === w.name)?.n;
+    const at = n === undefined ? null : await callWith(page, (t, k: number) => t.word(k), n);
+    let box: { readonly title: string; readonly text: string } | null = null;
+    if (at !== null) {
+      await page.mouse.move(at.x - 3, at.y);
+      await page.mouse.move(at.x, at.y);
+      await page.waitForSelector('[data-explain="2"]', { state: "attached", timeout: HOVER_MS }).catch(() => undefined);
+      box = await call(page, (t) => t.open(2));
+    }
+    if (box !== null) boxes.push({ ...box, on: w.name, stands: all[w.i]!.stands, how: "in a box", thing: null });
+    else closed.push({ title: w.name, line: "", stands: all[w.i]!.stands });
+    await shut(page);
+  }
+  const rested = all.filter((a) => a.at !== null && !got.has(a.i) && !(a.outer && seen.words.has(`${a.title}|${a.line}`)));
+  for (const a of rested) {
+    if (a.outer) {
+      if (seen.words.has(`${a.title}|${a.line}`)) continue;
+      seen.words.add(`${a.title}|${a.line}`);
+    }
+    await page.mouse.move(2, 400);
+    await page.mouse.move(a.at!.x - 3, a.at!.y);
+    await page.mouse.move(a.at!.x, a.at!.y);
+    if (a.outer) {
+      // Its card rises, and the word with it.
+      await page.waitForTimeout(160);
+      const now = await callWith(page, (t, i: number) => t.meets(i), a.i);
+      if (now !== null) await page.mouse.move(now.x, now.y, { steps: 2 });
+    }
+    await page.waitForSelector('[data-explain="1"]', { state: "attached", timeout: HOVER_MS }).catch(() => undefined);
+    const box = await call(page, (t) => t.open(1));
+    if (box !== null) boxes.push({ ...box, on: a.on, stands: a.stands, how: "mouse", thing: a.thing });
+    else closed.push({ title: a.title, line: a.line, stands: a.stands });
+  }
+  await page.mouse.move(2, 400);
+  // What lies under another thing at every point of it is met by no pointer.
+  for (const a of all) if (a.at === null) closed.push({ title: a.title, line: a.line, stands: a.stands });
+  return { boxes, shut: closed };
+}
+
+const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, (t) => t.said(), null)).filter((s) => !frame(s));
+
+/** Reads the page opened on `save`. `foeOf`: the figure's place on the page by its name there. */
+export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
+  await page.mouse.move(2, 400);
+  await loadSave(page, save);
+  await still(page);
+  const now = await touch(page, (t) => t.now(), null);
+  const drawn = await said(page);
+  const was = await touch(page, (t) => t.words(), null);
+  /** The page as it was: what was opened is shut by Escape, and where that does not do it the state is opened anew. */
+  const open = async (): Promise<void> => {
+    await page.mouse.move(2, 400);
+    for (let n = 0; n < 2; n++) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(120);
+      if ((await touch(page, (t) => t.now(), null)).revision === now.revision && (await touch(page, (t) => t.words(), null)) === was) return;
+    }
+    await loadSave(page, save);
+    await still(page);
+  };
+  const first = await boxesOn(page, seen);
+
+  const parts: Part[] = [];
+  const texts = new Set(drawn.map((s) => s.text));
+  for (const o of await call(page, (t) => t.openers())) {
+    const id = `${now.kind}/${o.id}`;
+    const times = seen.parts.get(id) ?? 0;
+    const whole = [...seen.parts].filter(([k]) => k.endsWith(`/${o.id}`)).reduce((n, [, x]) => n + x, 0);
+    if (times >= 2 || whole >= PART_TIMES) continue;
+    seen.parts.set(id, times + 1);
+    await page.mouse.click(o.at.x, o.at.y);
+    await still(page);
+    const then = await touch(page, (t) => t.now(), null);
+    const lies = await page.evaluate(() => ["wiki", "drawer-settings"].some((r) => document.querySelector(`[data-region="${r}"]`) !== null));
+    if (!lies && then.revision === now.revision) {
+      const has = await said(page);
+      const news = has.filter((s) => !texts.has(s.text));
+      if (news.length > 0) {
+        const more = await boxesOn(page, seen);
+        parts.push({ id: o.id, name: then.over ?? o.name, said: news, boxes: more.boxes, shut: more.shut });
+      }
+    }
+    await open();
+  }
+
+  const foretold: Foretold[] = [];
+  if (now.kind === "fight" && now.pending === null) {
+    const cards = await touch(page, () => [...document.querySelectorAll('[data-card-zone="hand"][data-card-uid], [data-zone="hand"] [data-card-uid]')].map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? el.querySelector("[data-card]")?.getAttribute("data-card") ?? "" })), null);
+    const some = [...new Map(cards.map((c) => [c.name, c])).values()].filter((c) => (seen.cards.get(c.name) ?? 0) < CARD_TIMES).slice(0, CARDS);
+    for (const c of some) {
+      const ways = await touch(page, (t, uid: number) => t.ways(uid), c.uid);
+      if (ways.length === 0) continue;
+      seen.cards.set(c.name, (seen.cards.get(c.name) ?? 0) + 1);
+      foretold.push(...(await heldOver(page, c, ways.slice(0, 5), texts)));
+      await open();
+    }
+  }
+
+  // A foe's own page, where a press on it opens one.
+  const wiki: { id: string; text: string }[] = [];
+  for (const b of first.boxes) {
+    if (b.thing === null || !b.thing.startsWith("e:") || seen.wiki.has(b.thing)) continue;
+    const at = (await call(page, (t) => t.anchors())).find((a) => a.thing === b.thing && a.at !== null)?.at;
+    if (at == null) continue;
+    seen.wiki.add(b.thing);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForSelector("[data-region=wiki] [data-wiki-page]", { timeout: 2_000 }).catch(() => undefined);
+    const text = await call(page, (t) => t.wiki());
+    if (text !== null) wiki.push({ id: b.thing, text });
+    await open();
+  }
+  return { kind: now.kind, said: drawn, boxes: first.boxes, shut: first.shut, parts, foretold, wiki };
+}
+
+/** A card taken up and held over the table, and then over each foe it can go to. */
+async function heldOver(page: Page, card: { readonly uid: number; readonly name: string }, ways: ReturnType<TouchPage["ways"]>, before: ReadonlySet<string>): Promise<readonly Foretold[]> {
+  const from = await touch(page, (t, uid: number) => t.point(`[data-card-uid="${uid}"]`), card.uid);
+  if (from === null) return [];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y * 0.75, { steps: 5 });
+  const out: Foretold[] = [];
+  for (const w of ways) {
+    const to = w.to === "table" ? await touch(page, (t) => t.ground(), null) : w.drop === null ? null : await touch(page, (t, s: string) => t.drop(s), w.drop);
+    if (to === null) continue;
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.waitForTimeout(160);
+    const news = (await said(page)).filter((s) => s.what !== "card" && s.what !== "place" && !before.has(s.text)).map((s) => s.text);
+    out.push({ key: w.key, card: card.name, foe: w.to === "foe" ? w.name : null, said: news });
+  }
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  return out;
+}

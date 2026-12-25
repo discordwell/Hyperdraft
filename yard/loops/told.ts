@@ -1,0 +1,128 @@
+// `node loops/told.ts --game ID`: does the interface tell what the page tells? Some forty states of the game are chosen
+// (told-states.ts), the page is opened on each and read with all its explanations (told-page.ts), the session's own
+// command line is asked about the same state (told-text.ts), and what the one says and the other lacks is written down
+// both ways (told-match.ts), the same gap once with how many states show it. Language models judge a game by what its
+// interface tells them (docs/yard/players/README.md), so a rule it leaves out is a run lost for nothing. Run it when a
+// game's page or its words have changed much. It advises, and holds nothing back.
+//
+//   node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE] [--told FILE] [--pages N]
+//
+//   --text TREE    the session of another checkout beside this page: an older one, to see its faults found
+//   --again        reads the page and the text anew where this build was read before
+//   --told FILE    what was taken as told, each with the line it was found in, the weakest first: for whoever checks the matching
+//   --plant FILE   sentences put into the page's side, a line each, to see them found (what was planted is said)
+//
+// Exits 1 where part of the page could not be read, and 0 otherwise, whatever it found.
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { parseArgs } from "node:util";
+import { launch } from "../packages/client/gfx/browser.ts";
+import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
+import type { Game } from "../packages/core/src/index.ts";
+import { wordsOf } from "../packages/core/src/index.ts";
+import { loadShellClient } from "../packages/shell/node/load.ts";
+import { serve } from "../packages/shell/gfx/serve.ts";
+import { coreIn, headsOf } from "./heads.ts";
+import { nowBuilt } from "./now-built.ts";
+import type { E } from "./own-player.ts";
+import { reportOf } from "./told-report.ts";
+import type { StateRead } from "./told-report.ts";
+import { Seen, readPage, toldPage } from "./told-page.ts";
+import { type Stands, chooseStands, keptStands } from "./told-states.ts";
+import { Interface, triedLines } from "./told-text.ts";
+import { CACHE, openPage } from "./touch-state.ts";
+
+const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "46" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" } } });
+if (v.game === undefined) throw new Error("usage: node loops/told.ts --game ID [--out FILE] [--states N] [--text TREE] [--again] [--plant FILE]");
+const m = readManifest(v.game);
+const say = (s: string): void => console.error(`told: ${s}`);
+const t0 = performance.now();
+const since = (): string => `${Math.round((performance.now() - t0) / 1000)} s`;
+
+const dist = await nowBuilt(m, "told");
+const build = createHash("sha256").update(readFileSync(join(dist, "index.html"))).update(existsSync(join(dist, "save-format.json")) ? readFileSync(join(dist, "save-format.json")) : "").digest("hex").slice(0, 12);
+const kept = join(CACHE, m.id, "told");
+mkdirSync(kept, { recursive: true });
+
+const e = (await loadShellClient(m)).engine as unknown as E;
+const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export] as Game;
+const most = Number(v.states);
+const { stands, runs, won, missing }: Stands = await (async () => {
+  const heads = await headsOf(m, e);
+  return keptStands(join(kept, `states-${build}-${most}.json`), () => (say("playing runs to choose the states from"), chooseStands(e, heads, pack.content, most)));
+})();
+say(`${stands.length} states out of ${runs} runs (${since()})`);
+
+// The text first: it takes seconds, and a game whose session does not start says so before a browser is opened.
+const text = new Interface({ tree: v.text ?? m.root, at: join(kept, v.text === undefined ? "sessions" : "sessions-other"), game: pack, id: m.id });
+const coreAt = (i: number) => {
+  const at = coreIn(e, stands[i]!.state);
+  if (at === null) throw new Error(`${m.id} has rules of its own: its session is not asked by this yet`);
+  return at;
+};
+const name = (i: number): string => `a${i.toString(16)}`;
+const texts: string[] = [];
+for (let i = 0; i < stands.length; i += 4) texts.push(...(await Promise.all(stands.slice(i, i + 4).map((_, k) => text.show(name(i + k), coreAt(i + k))))));
+say(`the interface was asked about each (${since()})`);
+
+const file = join(kept, `page-${build}-${most}.json`);
+type Read = Awaited<ReturnType<typeof readPage>>;
+/** What was read before of this build: a run that was cut off goes on from there. */
+const pages: (Read | null)[] = !v.again && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as (Read | null)[]) : [];
+if (stands.some((_, i) => pages[i] == null)) {
+  const server = await serve(0, dist);
+  const browser = await launch();
+  try {
+    const seen = new Seen(pages.filter((p) => p != null));
+    let next = 0;
+    const reader = async (): Promise<void> => {
+      const page = await openPage(browser, server.url, { held: false, flat: m.rules === "own", made: (p) => void p.addInitScript(toldPage) });
+      for (let i = next++; i < stands.length; i = next++) {
+        if (pages[i] != null) continue;
+        pages[i] = await readPage(page, stands[i]!.state, seen);
+        writeFileSync(file, JSON.stringify(pages));
+        say(`${i + 1} of ${stands.length}: ${stands[i]!.name} (${since()})`);
+      }
+    };
+    await Promise.all(Array.from({ length: Number(v.pages) }, reader));
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+// What `try` says of each act whose outcome the page foretold, and of ending the turn.
+const reads: StateRead[] = [];
+for (const [i, s] of stands.entries()) {
+  const page = pages[i]!;
+  const core = coreAt(i);
+  // Of two foes of one name the text says which: its own lines have the names that its acts and answers go by.
+  const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): \w+ (\d+)\/\d+/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]) }));
+  const ask = async (key: string | null): Promise<readonly string[] | null> => {
+    const said = await text.tried(name(i), core, key);
+    return said === null ? null : triedLines(said, core.run.hp, listed);
+  };
+  const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
+  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends: (page.kind === "fight" ? await ask(null) : null) ?? [], foes: core.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
+}
+const w = wordsOf(pack);
+const report = reportOf({
+  id: m.id,
+  title: m.title,
+  root: m.root,
+  build,
+  reads,
+  runs,
+  won,
+  missing,
+  names: { cards: new Set(Object.values(pack.content.cards).map((c) => c.name.toLowerCase())), relics: new Set(Object.values(pack.content.relics).map((r) => r.name.toLowerCase())), foes: new Set(Object.values(pack.content.enemies).map((x) => x.name.toLowerCase())), hero: (w.hero ?? "").toLowerCase() },
+  same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", (w.energy ?? "energy").split(" ").at(-1)!]].map(([a, b]) => [a!, b!] as const),
+  plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
+});
+if (v.out === undefined) console.log(report.text);
+else writeFileSync(v.out, report.text);
+if (v.told !== undefined) writeFileSync(v.told, report.told);
+say(`${report.said} (${since()})${v.out === undefined ? "" : `: ${relative(process.cwd(), v.out)}`}`);
+process.exitCode = report.whole ? 0 : 1;

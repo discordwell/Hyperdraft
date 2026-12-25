@@ -58,36 +58,45 @@ function healed(e: E, s: S): S {
   return key === undefined ? s : ({ ...(s as object), [key]: well } as S);
 }
 
-/** One run, every moment of it. */
-export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: { readonly heal?: boolean; readonly until?: number; readonly variant?: string } = {}): Walked {
-  const moments: Moment[] = [];
+/** A state of a run as it is played, with its name; the last one of a run that ended says how. */
+export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; readonly end: "won" | "lost" | null };
+type WalkOf = { readonly heal?: boolean; readonly variant?: string };
+
+/** One run, every state of it in turn. It stops short where its player has nothing to do, or goes on for ever. */
+export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o: WalkOf = {}): Generator<Step, void> {
   const pick = heads.quick(seed);
-  let s = e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh);
-  let was = "";
-  const over = (end: Walked["end"]): Walked => ({ seed, moments, end, healed: o.heal === true });
+  const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
+  let s = fit(e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh));
   for (let n = 0; n < CAP; ) {
     const name = nameOf(e, s, content);
-    if (o.heal === true) s = healed(e, s);
-    if (name !== was) {
-      moments.push({ n: moments.length + 1, name, state: s, after: n });
-      was = name;
-      if (o.until !== undefined && performance.now() > o.until) return over("cut");
-    }
+    yield { name, state: s, after: n, end: null };
     const keys = pick(s);
-    if (keys.length === 0) return over("cut");
+    if (keys.length === 0) return;
     for (const key of keys) {
       const r = e.step(s, key);
       if (!r.ok) throw new Error(`${name}: ${key} is refused: ${r.reason}`);
-      s = r.state;
       n++;
       const end = e.ended(r.log);
-      if (end !== null) {
-        moments.push({ n: moments.length + 1, name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: s, after: n });
-        return over(end);
-      }
+      if (end !== null) return void (yield { name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: r.state, after: n, end });
+      s = r.state;
     }
+    s = fit(s);
   }
-  return over("cut");
+}
+
+/** One run, every moment of it. */
+export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, o: WalkOf & { readonly until?: number } = {}): Walked {
+  const moments: Moment[] = [];
+  let was = "";
+  let end: Walked["end"] = "cut";
+  for (const x of walkSteps(e, heads, content, seed, o)) {
+    if (x.name === was) continue;
+    moments.push({ n: moments.length + 1, name: x.name, state: x.state, after: x.after });
+    was = x.name;
+    if (x.end !== null) end = x.end;
+    else if (o.until !== undefined && performance.now() > o.until) break;
+  }
+  return { seed, moments, end, healed: o.heal === true };
 }
 
 /** The most a person waits for a moment to be found by honest play, and then by a hero healed on the way. */
