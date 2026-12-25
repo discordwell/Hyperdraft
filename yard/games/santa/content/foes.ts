@@ -33,13 +33,13 @@ const icicle = (id: string, hp: number, hits: number, hangs: number): EnemyDef =
   return { ...foe(id, "Timeout", "regular", hp, [trait("under", "Over somebody", `Broken off, it falls on whoever stands under it for ${hits}. Left alone, it falls on you when its time is up.`)], hang, fall), mech: { limit: { hits, hangs } }, pattern: { actions: [hang, fall], opener: Array.from({ length: hangs }, () => hang.id), then: { kind: "cycle", order: [fall.id] }, swaps: [] } };
 };
 /** One of the goose's two heads. */
-const head = (id: string, ...moves: readonly [ActionDef, ActionDef, ActionDef]): EnemyDef => byTheClock(id, "Merge Conflict", "regular", 30, [trait("heads", "Two heads", "The head that lost more health this turn draws back and does nothing. The other does what it shows.")], ...moves);
+const head = (id: string, ...moves: readonly [ActionDef, ActionDef, ActionDef]): EnemyDef => byTheClock(id, "Merge Conflict", "regular", 38, [trait("heads", "Two heads", "The head that lost more health this turn draws back and does nothing. The other does what it shows.")], ...moves);
 
 export const FOES: readonly EnemyDef[] = [
   // Its two against his three: the blow falls on another turn of his each time.
-  foe("flaky", "Flaky Test", "regular", 42, [], move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
-  byTheClock("cron", "Cron Job", "regular", 54, [], move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(20), limit("around", 20))),
-  foe("leak", "Memory Leak", "regular", 50, [], move("drip", "Drips", "water", strikes(5), grows(2))),
+  foe("flaky", "Flaky Test", "regular", 48, [], move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
+  byTheClock("cron", "Cron Job", "regular", 58, [], move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(20), limit("around", 20))),
+  foe("leak", "Memory Leak", "regular", 62, [], move("drip", "Drips", "water", strikes(6), grows(2))),
   foe("zombie", "Zombie Process", "regular", 28, [trait("again", "Not ended", "Beaten, it lies on the floor. If it still lies there at the reset it gets up again.")], move("grab", "Grabs", "hook", strikes(7))),
   byTheClock("body", "Zombie Process, lying", "regular", 12, [], move("lies", "Lies there", null), move("twitch", "Twitches", null), move("rise", "Gets up", null, limit("rises", 14))),
   foe("cookie", "Cookie Banner", "regular", 24, [trait("front", "In front of everything", "While it hangs there nothing behind it can be reached. It hits nobody. Gone, it is back at the reset, smaller.")], move("hang", "Hangs there", null)),
@@ -47,17 +47,19 @@ export const FOES: readonly EnemyDef[] = [
   head("merge", move("nip", "Nips", "bite", strikes(7)), move("bite", "Bites", "bite", strikes(10)), move("tear", "Bites hard", "bite", strikes(15))),
   head("merge2", move("gulp", "Drinks", null, limit("eats", 4)), move("drink", "Drinks", null, limit("eats", 3)), move("lick", "Drinks what is left", null, limit("eats", 3))),
   icicle("timeout_small", 6, 10, 1), icicle("timeout", 9, 14, 2), icicle("timeout_big", 14, 22, 5),
-  byTheClock("spam", "Spam", "regular", 48, [], move("push", "Pushes one through", null, limit("letters", 1)), move("more", "Pushes two through", null, limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(4, 4, "letter in your hand")))),
+  byTheClock("spam", "Spam", "regular", 62, [], move("push", "Pushes one through", null, limit("letters", 1)), move("more", "Pushes two through", null, limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(6, 5, "letter in your hand")))),
 
-  byTheClock("heisenbug", "Heisenbug", "elite", 64, [trait("look", "Gone as soon as you look", "The first blow of each turn lands. Then it is behind the picture until your next turn.")], move("near", "Comes nearer", null, holds(4)), move("pull", "Pulls at you", "reach", strikes(6)), move("bite", "Bites", "bite", strikes(24))),
-  byTheClock("watchdog", "Watchdog", "elite", 70, [trait("fed", "Wants feeding", "Give it a card out of your hand and it lies down for this turn. After each reset it wants one more. You get them back at the reset, in your discard pile.")], move("growl", "Bites", "bite", strikes(11)), move("snarl", "Bites", "bite", strikes(14)), move("chain", "Bites", "bite", strikes(18))),
+  byTheClock("heisenbug", "Heisenbug", "elite", 72, [trait("look", "Gone as soon as you look", "The first blow of each turn lands. Then it is behind the picture until your next turn.")], move("near", "Comes nearer", null, holds(4)), move("pull", "Pulls at you", "reach", strikes(6)), move("bite", "Bites", "bite", strikes(24))),
+  byTheClock("watchdog", "Watchdog", "elite", 92, [trait("fed", "Wants feeding", "Give it a card out of your hand and it lies down for this turn. After each reset it wants one more. You get them back at the reset, in your discard pile.")], move("growl", "Bites", "bite", strikes(11)), move("snarl", "Bites", "bite", strikes(14)), move("chain", "Bites", "bite", strikes(18))),
   byTheClock("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits anybody. If it goes out, the house goes cold: your next reset gives 3 less.")], move("one", "Warms one", null, limit("warmsFirst", 6)), move("other", "Warms the other", null, limit("warmsLast", 6)), move("both", "Warms everybody", null, limit("warms", 6))),
 
-  byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(24))),
-  byTheClock("captcha", "Captcha", "boss", 190, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(9)), move("again", "Please try again", "reach", { op: "attack", amount: 6, times: each(0, 1, "square you missed") })),
+  byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(22))),
+  byTheClock("captcha", "Captcha", "boss", 235, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
   byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(14, 4, "reset so far"))), move("shut", "Shut", null)),
+];
 
-  // The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that.
+/** The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that. */
+export const LAST_FOES: readonly EnemyDef[] = [
   byTheClock("krampus_list", "Krampus", "boss", 210, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(0, 4, "name on his list")), limit("reads", 2))),
   byTheClock("krampus_basket", "Krampus", "boss", 200, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(8, 2, "thing in the basket")))),
   foe("basket", "The Basket", "regular", 40, [], move("glow", "Glows", null)),

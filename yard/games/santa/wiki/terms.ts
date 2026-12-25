@@ -7,6 +7,7 @@ import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
+import { HAND, LIMIT, TURN_WORDS, WINDOW } from "../content/night.ts";
 
 export const reading: RoleReading = { block: "block" };
 const roles = rolesOf(game, reading);
@@ -14,11 +15,11 @@ const word = (id: string, name: string, short: string, ...page: string[]): GameT
 
 const WORDS = [
   word("block", "Block", "Taken off a hit before health. It is gone as your next turn starts."),
-  word("warm", "Warm", "Takes that much off your Cold."),
-  word("scry", "Scry", "Look at that many cards from the top of your draw pile. Keep them in any order, or discard them."),
   word("exhaust", "Exhaust", "Once played, the card is out until the fight ends."),
   word("hesitate", "Hesitate", "It does nothing on its next turn."),
-  word("energy", "energy", "Pays for the cards you play. You have 3 each turn."),
+  word("limit", "limit", `Pays for the cards you play. It is ${LIMIT}, and it does not come back as a turn ends: it is whole again every ${WINDOW} turns.`, `Those are ${TURN_WORDS.full}, ${TURN_WORDS.middle} and ${TURN_WORDS.dry}.`),
+  word("reset", "reset", "Your limit is whole again: by the clock every third turn, or at once out of a present."),
+  word("present", "present", `Open one and your limit is whole at once, with a new hand of ${HAND}. The clock goes on as it was. Then somebody gets none.`),
 ];
 
 const at = { game, combat: null };

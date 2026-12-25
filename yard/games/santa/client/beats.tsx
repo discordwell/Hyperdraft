@@ -14,7 +14,6 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
-import { PICTURES } from "./painted.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -91,8 +90,10 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
   return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight, raises: RAISES[who === HERO ? "him" : weight], ...(BUILT_IN.test(foeAt(who, at)) ? { stays: true } : {}) };
 }
 
-/** With the limit used up he stands with his lamp out, until he moves or is hit; once there is a picture of it. */
-const dry = (at: At): Beat[] => (PICTURES["santa.dry"] !== undefined && at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
+/** With the limit used up he stands with his lamp out, until he moves, is hit, or has some of it again (`lit`). */
+const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
+
+const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   switch (e.e) {
@@ -105,7 +106,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "energy":
-      return e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms }] : [];
+      return [...(e.after > 0 && e.after === e.delta ? lit : []), ...(e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms } as const] : [])];
     case "mech":
       return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ms: at.level === "off" ? 0 : OPENS_MS }] : [];
     case "status":
@@ -122,7 +123,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "turnStarted":
-      return [{ beat: "turn", who: HERO }];
+      // Hit in the dark he stood up out of it, so a turn that brings no light says it again.
+      return [{ beat: "turn", who: HERO }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

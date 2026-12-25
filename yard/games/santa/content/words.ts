@@ -1,7 +1,14 @@
-// The words of the limit as cards and foes say them; limit.ts is what they do.
+// The words of the limit as cards and foes say them; limit.ts and deeds.ts are what they do.
 
-import type { Op } from "../../../packages/core/src/index.ts";
+import type { Amount, Op } from "../../../packages/core/src/index.ts";
 
-/** On a card: `owe`, `again`, `onlyEmpty`, `later` (it does nothing this turn, and both next turn). In a foe's move: the rest. */
-export type LimitWord = "owe" | "again" | "onlyEmpty" | "later" | "eats" | "owes" | "letters" | "around" | "rises" | "gone" | "warmsFirst" | "warmsLast" | "warms" | "reads" | "takes" | "links";
-export const limit = (ev: LimitWord, n: number): Op => ({ op: "mech", id: "limit", ev, n });
+/** On a card: `owe`, `onlyEmpty`, `later` (it does nothing this turn, and both next turn). In a foe's move: the rest. */
+type OfTheLimit = "owe" | "onlyEmpty" | "later" | "eats" | "owes" | "letters" | "around" | "rises" | "gone" | "warmsFirst" | "warmsLast" | "warms" | "reads" | "takes" | "links";
+/** The cards' own: what each does is in deeds.ts, what it says there too. */
+export type DeedWord =
+  | "gain" | "alarm" | "lights" | "cached" | "onTop" | "stays" | "delegate" | "weakest" | "home" | "callHome" | "dryFree" | "bothNext" | "pays" | "forGood" | "thrown" | "stash" | "triage" | "redraw" | "mine"
+  | "allLeft" | "memo" | "pick" | "build" | "fan" | "playsHome" | "refund" | "friday";
+export type LimitWord = OfTheLimit | DeedWord;
+export const limit = (ev: LimitWord, n: Amount): Op => ({ op: "mech", id: "limit", ev, n });
+/** The same at a foe one chooses. */
+export const limitAt = (ev: LimitWord, n: Amount): Op => ({ op: "mech", id: "limit", ev, n, target: { sel: "chosen" } });

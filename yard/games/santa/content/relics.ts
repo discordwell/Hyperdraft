@@ -3,14 +3,15 @@
 
 import type { Condition, Effect, Passives, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
+import { limit } from "./words.ts";
 import type { Turn } from "./night.ts";
 
 const none: Passives = { triggers: [], statics: [] };
 const each = (on: "encounterStart" | "turnStart", effect: Effect, when: Condition | null = null): Passives => ({ triggers: [{ on, when, effect } as Trigger], statics: [] });
 /** As each full, each middle or each dry turn begins. */
 const on = (turn: Turn, effect: Effect): Passives => each("turnStart", effect, { cond: "compare", of: { count: "mech", id: "limit", of: turn }, atLeast: 1 });
-/** Each time the limit is whole again by the clock, or a present is opened. */
-const when = (ev: "reset" | "opened", effect: Effect): Passives => ({ triggers: [{ on: "mech", id: "limit", ev, when: null, effect }], statics: [] });
+/** Each time the limit is whole again by the clock (`reset`), or a present is opened; both are a reset. */
+const when = (effect: Effect, ...evs: readonly ("reset" | "opened")[]): Passives => ({ triggers: evs.map((ev) => ({ on: "mech", id: "limit", ev, when: null, effect })), statics: [] });
 const run = (field: Extract<StaticMod, { mod: "economy" }>["field"], change: { readonly delta: number } | { readonly set: number }): Passives => ({ triggers: [], statics: [{ mod: "economy", field, ...change }] });
 const block = (amount: number): Effect => [{ op: "block", amount }];
 const everybody = (amount: number): Effect => [{ op: "damage", amount, times: 1, target: { sel: "allEnemies" } }];
@@ -48,14 +49,23 @@ const ALL: readonly Kept[] = [
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards.", each("encounterStart", [{ op: "draw", n: 2 }])),
   kept("common", "lanyard", "Old Lanyard", 3, "Your night is 8 minutes longer.", none, { maxHp: 8 }),
   kept("common", "duck", "Rubber Duck", 4, "Everything in your way starts each fight with 2 Exposed.", each("encounterStart", [{ op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "allEnemies" } }])),
-  kept("common", "socks", "Spare Socks", 4, "Each time the clock resets your limit you gain 6 Block.", when("reset", block(6))),
+  kept("common", "socks", "Spare Socks", 4, "Each time the clock resets your limit you gain 6 Block.", when(block(6), "reset")),
   kept("common", "jar", "Swear Jar", 2, "8 more cookies after every fight.", { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "reward", grant: { grant: "gold", amount: 8 } }] }], statics: [] }),
-  kept("common", "candle", "Desk Candle", 4, "Each time you open a present, 12 damage to everything in your way.", when("opened", everybody(12))),
-  kept("uncommon", "timer", "Kitchen Timer", 5, "On every dry turn you draw 2 more cards.", on("dry", [{ op: "draw", n: 2 }])),
+  kept("common", "wedge", "Door Wedge", 3, "Up to 5 of your Block stays as a turn ends."),
+  kept("common", "walkie", "Walkie-Talkie", 4, "At each reset you send somebody: next turn 10 damage to the weakest foe.", when([{ op: "delay", effect: [limit("home", 1), limit("weakest", 10)], fixed: "now" }], "reset", "opened")),
+  kept("common", "blanket", "Grey Blanket", 4, "Each time you leave a present at a desk, 8 minutes of the night come back."),
+  kept("common", "string", "Cookie on a String", 2, "At each vending machine the first thing you buy costs half.", run("fenceFirst", { delta: 50 })),
+  kept("uncommon", "cracker", "Party Cracker", 4, "Each time a present is opened, 14 damage to every foe.", when(everybody(14), "opened")),
+  kept("uncommon", "cardindex", "Card Index", 5, "At each reset you draw 2 more cards."),
+  kept("uncommon", "battery", "Spare Battery", 5, "Every reset gives 1 more of your limit."),
+  kept("uncommon", "carbon", "Carbon Paper", 5, "Each turn the second card of the same name costs 1 less."),
+  kept("uncommon", "pads", "Knee Pads", 5, "After each reset, the first blow that gets through costs you half."),
   kept("uncommon", "thermos", "Thermos", 3, "A rest gives you back half of your night.", run("restHeal", { set: 5000 })),
   kept("uncommon", "sticky", "Sticky Notes", 3, "Where you improve a card you improve 2.", run("studyUpgrades", { delta: 1 })),
   kept("uncommon", "stapler", "Stapler", 5, "On every middle turn 7 damage to everything in your way.", on("middle", everybody(7))),
-  kept("rare", "battery", "Spare Battery", 6, "The first turn of each fight has 3 more of your limit.", each("turnStart", [{ op: "gainEnergy", n: 3 }], { cond: "turnIs", turn: 1 })),
+  kept("rare", "candle", "Candle End", 7, "The first card you play on each dry turn costs 0."),
+  kept("rare", "bell", "Sleigh Bell", 6, "Each reset gives 3 more of your limit. Every foe hits you for 2 more."),
+  kept("rare", "timer", "Wind-Up Timer", 7, "In each fight the first reset by the clock comes a turn early, after two turns."),
   kept("rare", "plant", "Plant Nobody Waters", 6, "On every dry turn 1 of your limit comes back, and you gain 5 Block.", on("dry", [{ op: "gainEnergy", n: 1 }, ...block(5)])),
 ];
 

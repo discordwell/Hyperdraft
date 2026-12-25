@@ -17,7 +17,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "whiteboard", name: "The Whiteboard", says: "Somebody drew the whole system once, and wrote do not wipe under it.", leave: "Do not wipe",
     choices: [
-      { label: "Wipe one corner", pays: [{ card: "fix" }], gets: [{ card: "opus" }] },
+      { label: "Wipe one corner", pays: [{ card: "fix" }], gets: [{ card: "think" }] },
       { label: "Copy it down", pays: [{ health: 8 }], gets: [{ card: "fan" }] },
     ],
   },

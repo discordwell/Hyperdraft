@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Asleep } from "./asleep.tsx";
 import { INK } from "./skin.tsx";
 import type { Night } from "./told.ts";
 import { PICTURES } from "./painted.ts";
@@ -59,7 +60,7 @@ export function RoomBehind(props: { readonly backdrop: string; readonly rect: Re
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
       {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * stands, width: wide, height: high, maxWidth: "none" }} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
       {pane !== undefined && painted !== undefined ? <Pane night={night.night} pane={pane} of={painted} at={{ x: (w - wide) / 2, y: feet - high * stands, w: wide, h: high }} /> : <Sky night={night.night} u={props.u} x={wall === undefined || painted === undefined ? 26 * props.u : (w - wide) / 2 + wall[0] * wide} y={wall === undefined || painted === undefined ? 88 * props.u : Math.max(8, feet - high * (stands - wall[1]))} />}
-      {who !== undefined && <img src={who.url} alt="" style={{ position: "absolute", right: 0, bottom: apron - feet + 14, height: s.h, maxWidth: s.w, objectFit: "contain", objectPosition: "right bottom" }} />}
+      {who !== undefined ? <img src={who.url} alt="" style={{ position: "absolute", right: 0, bottom: apron - feet + 14, height: s.h, maxWidth: s.w, objectFit: "contain", objectPosition: "right bottom" }} /> : night.sleeper !== null && <div style={{ position: "absolute", left: s.x, top: s.y }}><Asleep who={night.sleeper} u={props.u} /></div>}
     </div>
   );
 }
@@ -122,7 +123,7 @@ export function Dark(props: { readonly w: number; readonly h: number; readonly l
       const m = now.current, k = Math.min(1, Math.ceil(((t - m.at) / CONE.ms) * CONE.steps) / CONE.steps);
       m.share = m.from + (m.to - m.from) * k;
       const { x, y, burns } = lamp(), on = m.share > 0 && burns, far = w + 60, mid = y + h * 0.2, half = 24 + h * 0.5 * m.share;
-      const p = (a: number, b: number): string => `${a.toFixed(1)}px ${b.toFixed(1)}px`, cone = on ? [p(x, y), p(far, mid - half), p(far, mid + half)] : [p(0, 0), p(0, 0), p(0, 0)], said = `${m.share}|${cone.join()}`;
+      const p = (a: number, b: number): string => `${a.toFixed(1)}px ${b.toFixed(1)}px`, cone = on ? [p(x, y), p(far, mid - half), p(far, mid + half)] : [p(0, 0), p(0, 0), p(0, 0)], said = `${m.share}|${on ? cone.join() : `${x.toFixed(1)} ${y.toFixed(1)} ${burns}`}`;
       if (said !== was && dark.current !== null && lit.current !== null) {
         was = said;
         dark.current.style.opacity = String(0.14 + 0.46 * (1 - m.share) ** 1.15);

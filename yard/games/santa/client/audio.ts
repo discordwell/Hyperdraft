@@ -47,6 +47,16 @@ const isLeft = (): readonly Heard[] => [
   { sound: "parcel.back" }, { sound: "button", after: LEFT.press }, ...lights(0, LIMIT, LEFT.each).map((a) => ({ ...a, after: LEFT.lamps + (a.after ?? 0), gain: (a.gain ?? 0) - 3 })),
   { sound: "window.lit", after: LEFT.light }, ...lastNote().map((a) => ({ ...a, after: LEFT.hand + (a.after ?? 0) })),
 ];
+let shows: "story" | "left" | null = null;
+/** One of the two comes, or goes. Told by what the page shows and not by the shell's `over`, which is silent where the page beneath turns with it. */
+function comes(now: typeof shows): void {
+  if (now === shows) return;
+  // Who goes on before the last window is dark has seen it all the same.
+  if (shows === "story") story.forEach(clearTimeout), stands({ dark: OUT.length });
+  shows = now;
+  if (now === "story") windowsGo();
+  if (now === "left") isLeft().forEach(say);
+}
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
@@ -61,6 +71,7 @@ function placeIn(obs: ObsOf<Shape>, model?: ModelOf<Shape>): string | undefined 
 }
 function at(obs: ObsOf<Shape>, model?: ModelOf<Shape>): BedAt {
   const enc = encounterOf(obs), boss = enc !== null && enc.enemies.some((e) => weightOf(e.enemy) === "boss"), who = placeIn(obs, model);
+  comes(who === "story" ? who : model != null && model.left !== null ? "left" : null);
   // While a replay plays, its cues say how things stand (`event`, `beat`), and what the page has is from before.
   const left = (obs as { readonly counts?: readonly { readonly id: string; readonly n: unknown }[] }).counts?.find((c) => c.id === "resets")?.n;
   if (enc !== null && model?.shell.busy !== true) stands({ lights: enc.energy, turn: turnOf(typeof left === "number" ? left : WINDOW), foes: false });
@@ -83,7 +94,7 @@ function follows(e: EventOf<Shape>): void {
 }
 
 /** The music stands under the hand, and a blow well over it; ../audio/turns.ts measures whole turns. */
-const mix: AudioMix = { gain: { master: 2, music: -5, effects: 1, ui: -4 }, crossfadeMs: 1200, riseMs: 300, giveWay: 5 };
+const mix: AudioMix = { gain: { master: 4, music: -5, effects: 1, ui: -6 }, crossfadeMs: 1200, riseMs: 300, giveWay: 5 };
 
 export const audio: GameAudio<Shape> = {
   sounds: soundsFrom(PATCHES),
@@ -108,12 +119,8 @@ export const audio: GameAudio<Shape> = {
   },
   page: (_, to) => {
     // Every window is yellow again.
-    if (to === "title") story.forEach(clearTimeout), stands({ dark: 0 });
+    if (to === "title") comes(null), stands({ dark: 0 });
     return null;
-  },
-  over: (from, to) => {
-    if (to?.startsWith("intro:") === true && from?.startsWith("intro:") !== true) windowsGo();
-    return to === "left" ? isLeft() : null;
   },
   touch: (what, on): Heard | null => {
     if (on.kind === "card") return what === "lift" ? { sound: "card.lift" } : what === "back" ? { sound: "card.back" } : what === "refused" ? { sound: "refused" } : what === "over" ? { sound: "over", rate: 1.3 } : null;

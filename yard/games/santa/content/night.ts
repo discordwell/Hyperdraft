@@ -1,7 +1,8 @@
 // What the rule of the limit keeps, in a fight and over the night, and the names of its three turns. limit.ts plays by it; whoever only
 // wants to read it (the pages, the foes' own rules, the desk) reads it here.
 
-import type { CardUid, EncSim, GameState, RunState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, GameState, RunState } from "../../../packages/core/src/index.ts";
+import type { Deeds } from "./deeds.ts";
 
 /** What a fight's three turns are paid from. */
 export const LIMIT = 10;
@@ -45,6 +46,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
  * fight and has done ("turn:haiku", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
  * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends.
+ * `deeds`: what the cards keep (deeds.ts).
  */
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
@@ -53,11 +55,12 @@ export type Fight = {
   readonly kept: Readonly<Record<string, Kept>>;
   readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
-  /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer. */
+  readonly deeds: Deeds;
+  /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer, and the one that stood first as this turn began. */
   readonly banner?: number;
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
-  readonly cords?: Readonly<Record<string, Cord>>;
+  readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
   /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
   readonly last?: Last;
   readonly back?: readonly string[];

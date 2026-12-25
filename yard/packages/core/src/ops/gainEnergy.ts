@@ -7,6 +7,7 @@ import type { OpModule } from "../rules.ts";
 import { changeEnergy, paysGold, pointOf } from "../engine/energy.ts";
 import { evalAmount } from "../engine/interpreter.ts";
 import { quantity, words } from "../text/grammar.ts";
+import { wordsOf } from "../text/words.ts";
 
 /** An amount of energy in what cards are paid with. */
 const priced = (n: Amount, point: number): Amount => (point === 1 ? n : typeof n === "number" ? n * point : { ...n, base: n.base * point, per: n.per * point });
@@ -18,7 +19,7 @@ export const gainEnergy: OpModule<"gainEnergy"> = {
   },
   text(op, tc) {
     const n = priced(op.n, pointOf(tc.game));
-    const noun = paysGold(tc.game) ? "gold" : "energy";
+    const noun = paysGold(tc.game) ? "gold" : (wordsOf(tc.game).energy ?? "energy");
     return typeof n === "number" && n < 0 ? `lose ${-n} ${noun}` : words("gain", quantity(tc, n, () => noun));
   },
 };

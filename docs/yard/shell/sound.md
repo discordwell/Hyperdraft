@@ -98,6 +98,8 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
   in, so it may tell one by its buffer.
 - **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
   whose own sounds are already loud sets `gain.master` lower.
+- **A drawn bed may play itself** (`live`): the page then loops nothing of it and calls `live` once, with where it is heard
+  and from when; it gives back how it is stopped. `draw` stays what the tools hear (`games/santa/client/music/band.ts`).
 - **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it
   begins at its own first stroke, half a second on at the soonest, on the ground's next beat: a boss's part.
 
