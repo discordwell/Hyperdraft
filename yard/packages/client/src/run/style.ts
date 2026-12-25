@@ -224,6 +224,8 @@ ${WORDS_CSS}
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+/* A case that gave nothing on the spot but the choice has no slip for it. */
+.receipt-facts:empty { display: none; }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 .receipt-optional[data-now] { background: var(--spot); border-style: solid; }
@@ -303,7 +305,6 @@ button.ware-remove { color: var(--paper); }
 .study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
 .study-head .receipt-facts { flex: none; padding: 5px 12px; border: 0; border-radius: 4px; background: var(--paper); }
-.study-head .receipt-facts:empty { display: none; }
 [data-form="desk"] .study-head .receipt-facts .fact { gap: 8px; }
 [data-form="desk"] .study-head .receipt-facts .fact-n { font-size: 36px !important; }
 [data-form="desk"] .study-head .receipt-facts .fact svg { width: 30px; height: 30px; }
@@ -390,7 +391,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="desk"] .open-file > .col { grid-area: 1 / 2 / 2 / 3; justify-content: flex-start !important; padding: calc(74 * var(--f)) calc(14 * var(--f)) 0; }
 [data-form="desk"] .open-file > .col:has(> .enc-line) { padding-top: calc(20 * var(--f)); gap: calc(46 * var(--f)) !important; }
 [data-form="desk"] .open-file > .col > .enc-line { align-self: flex-start; margin-left: calc(12 * var(--f)); font-size: calc(44 * var(--f)) !important; line-height: 1; }
-[data-form="desk"] .open-file > .col:has(.relic-offer) { padding: calc(120 * var(--f)) calc(36 * var(--f)) 0; }
+[data-form="desk"] .open-file > .col:has(.relic-offer) { padding: calc(80 * var(--f)) calc(36 * var(--f)) 0; }
 [data-form="desk"] .open-file > .reward-foot { grid-area: 2 / 1 / 3 / -1; padding: 0 0 0 calc(10 * var(--f)); }
 [data-form="desk"] .open-file .deck-strip { gap: calc(30 * var(--f)); font-size: calc(40 * var(--f)); }
 [data-form="desk"] .open-file .tag-out { bottom: calc(100 * var(--f)); }
@@ -417,6 +418,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file[data-sheet="edge"] .receipt > * { pointer-events: auto; }
 [data-form="desk"] .open-file[data-sheet="edge"] > .col { grid-area: 1 / 1 / 2 / 2; padding-top: calc(150 * var(--f)); }
 [data-form="desk"] .open-file[data-sheet="edge"] > .col:has(> .enc-line) { padding-top: calc(100 * var(--f)); }
+/* On a low page what he may take stands clear of the tag at its right and of what is written at its foot (1280 by 720, 2026-12-25). */
+[data-form="desk"] .open-file .relic-offer .emblem { width: calc(150 * var(--f)); height: calc(150 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .relic-offer .emblem { width: calc(110 * var(--f)); height: calc(110 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] > .col:has(.relic-offer) { padding-right: calc(200 * var(--f)); }
 [data-form="desk"] .open-file[data-sheet="edge"] .receipt { gap: 14px; padding: 0; min-height: calc(104 * var(--f)); }
 [data-form="desk"] .open-file[data-sheet="edge"] .receipt > :not(.stamp-big, .receipt-head) { padding: 6px 12px; }
 [data-form="desk"] .open-file[data-sheet="edge"] .receipt-head { width: calc(88 * var(--f)); height: calc(88 * var(--f)); }
@@ -442,6 +447,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .reward-grid.open-file .deck-strip { gap: 22px; flex-wrap: nowrap; color: var(--ink); font-size: 26px; }
 [data-form="phone"] .reward-foot > .enc-line { margin-left: auto; }
 [data-form="phone"] .reward-grid.open-file .tag-out { right: -4px; bottom: 0; }
+/* What he may take ends over the tag's string. */
+[data-form="phone"] .reward-grid.open-file > .col:has(.relic-offer) { padding-bottom: 36px; }
 [data-form="phone"] .tag-out { flex: none; white-space: nowrap; }
 /* It comes up from below shut and opens; as he chooses, its string pulls tight and it shuts over what is left in it. */
 .open-file::before, .open-file > .col, .file-string, .open-file .tag-out { animation: file-opens calc(240ms * var(--pace)) var(--ease-out) backwards; }
