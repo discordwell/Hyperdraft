@@ -217,7 +217,8 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   if (held !== null) return held;
   const at = movePartCtx(tc, effect);
   const items = groups(effect), said = items.filter((item) => !comesToNobody(tc, item));
-  const parts = (said.length > 0 ? said : items).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)])));
+  // A foe's word to a module that comes to nothing as things stand is worded empty (Mechanic.enemyOp), and left out.
+  const parts = (said.length > 0 ? said : items).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)]))).filter((x) => x !== "");
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
@@ -796,5 +797,6 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));
-  return `${action.name}: ${clauses(vtc, effect)}`;
+  const does = clauses(vtc, effect);
+  return does === "" ? action.name : `${action.name}: ${does}`;
 }

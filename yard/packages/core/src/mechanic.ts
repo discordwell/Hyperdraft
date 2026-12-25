@@ -799,7 +799,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the n its intent shows and says in play, from the n as written and the foe as it stands (beast, 2026-12-22: a boss
    * whose hits grow says a turn ahead what his next one comes to). Absent: n as written. `hit`: what a word whose number
    * is a hit's lands for (`WordHit`) at the n it shows, as the fight stands; null for a word that deals none. `text` is
-   * then given what that comes to with every status counted (`lands`).
+   * then given what that comes to with every status counted (`lands`). An empty `text` is a word that comes to nothing at
+   * that n (beast, 2026-12-25: a call with nobody left to come), and neither the intent nor its parts hold it.
    */
   readonly enemyOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
