@@ -1,14 +1,14 @@
 {
- "commit": "5d4b9832420b6d85f800e076103e0c32466a2df0",
+ "commit": "d233d74d61c4b35fd320c93ea22255999b410db3",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-25T14:02:52Z",
+ "moved": "2026-12-25T23:13:34Z",
  "news": {
-  "said": "Cards and Carmine say more",
-  "at": "2026-12-25T14:02:52Z"
+  "said": "Point at a stop on the map: it shows the way there and everything it still leads to",
+  "at": "2026-12-25T23:13:34Z"
  }
 }
