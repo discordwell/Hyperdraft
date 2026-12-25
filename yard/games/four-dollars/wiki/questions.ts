@@ -263,7 +263,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- their turn -------------------------------------------------------------------------------------------------------------
   "t:enemy-turn": [
-    { id: "first-turn", q: "Do enemies attack on the first turn of a case?", a: "No. The ones a case opens with wait a turn, and so does a fire or a flood. Only The Powder Shed and, on Hard, The Reading Room can take HP on turn 1.", also: ["can I be hit on turn 1", "do I need to block on the first turn", "why didn't they attack", "do enemies attack on the first turn", "do enemies attack on turn 1"] },
+    { id: "first-turn", q: "Do enemies attack on the first turn of a case?", a: "No. The ones a case opens with wait a turn, and so does a fire or a flood. Only The Powder Shed and, on Hard, The Reading Room and Yes or No, Mr. Sloane can take HP on turn 1.", also: ["can I be hit on turn 1", "do I need to block on the first turn", "why didn't they attack", "do enemies attack on the first turn", "do enemies attack on turn 1"] },
     { id: "stop-attack", q: "How do I stop an enemy from attacking?", a: "Beat it first, or make it hesitate with a card such as Bluff. Some enemies also show, beside their move, what they take to sit a turn out.", also: ["how do I stop him hitting me", "how do I stop an enemy from hitting me", "can I cancel an attack", "how do I make an enemy skip its turn", "can I stun an enemy", "how do I stop an attack"] },
     { id: "dead-acts", q: "If I beat an enemy, does it still do what it showed?", a: "No. Only enemies still standing act.", also: ["does a dead enemy attack", "kill it before it attacks"] },
   ],
@@ -388,7 +388,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:hard": [
     { id: "hard-what", q: "What changes on Hard?", a: `Hard cases and bosses have more HP, and in Act 3 so has nearly everybody. Waves come a turn sooner. Leads go cold a day sooner, but the first hard case of each act never does, and you have to follow it. From Act 2 on enemies hit harder and steps ask for more. You heal less, each act has ${eco.hard.elites} hard cases, and a Hangover starts in your deck.`, also: ["what is different on hard", "how much harder is hard mode", "is hard worth it"] },
-    { id: "hard-last", q: "On Hard, why did he still hit me after I filled the last step?", a: "From Act 2 on, closing most ordinary cases on Hard doesn't stop a blow that is already shown. Whoever shows one lands it, and then the case closes.", also: ["I closed the case and still took damage", "I solved the case and he hit me anyway", "he swung after it was over"] },
+    { id: "hard-last", q: "On Hard, why did he still hit me after I filled the last step?", a: "From Act 2 on, closing most ordinary cases on Hard doesn't stop a blow that is already shown, nor does closing Yes or No, Mr. Sloane. Whoever shows one lands it, and then the case closes.", also: ["I closed the case and still took damage", "I solved the case and he hit me anyway", "he swung after it was over"] },
     { id: "hard-last-die", q: "Can I die from a blow that lands as the case closes?", a: "Yes, on Hard. If it takes your last HP the run is lost, even with every step filled. Your Block stops it like any other hit.", also: ["can the last blow kill me", "do I lose if I hit 0 when I fill the last step", "does Block help against the last blow on Hard"] },
   ],
 };
