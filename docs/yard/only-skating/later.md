@@ -19,3 +19,6 @@ player stumbles over it. One line each, the most-met first.
 - In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
 - A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.
+- A run lost in the very first fight: a landing of 8 stands as large as one of 5,000, and a page without any landing is bare; the new boss alone pulls there.
+- The last page of a won run shows its biggest landing much smaller than a lost one does, and Wheels says nothing on it.
+- With nobody in front of Suet's pots the engine's own name for the landing still says "Half on each: 50"; the page's own sign is right.
