@@ -5,7 +5,7 @@
 // touch) springs the card back and plays nothing.
 // Every card a legal action drags takes no pan of the browser's (`touch-action: none`), and the page only its own
 // scroll's (`pan-x pan-y`): WebKit's touches cannot be sent for real, so there its rule is read; Chromium's are real
-// touches through the DevTools protocol (gfx/input/finger.ts). The store's rules are test/drag-touch.test.ts.
+// touches through the DevTools protocol (gfx/input/finger.ts). The store's rules are test/drag.test.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";

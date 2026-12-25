@@ -21,16 +21,16 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Every way plays a card with a target: gfx/aim-ways
 - A click on a word of a card is the card's (LN503): explain, gfx/explain, gfx/explain.touch
 - With one foe standing, an attack let go over open ground hits it (owner, 2026-12-22): hand-plays
-- The thing's own middle decides the place, wherever it was taken (5.148): drag-middle
-- What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag-middle
-- A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag-middle, drag-click, hand-carry
-- A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag-click, gfx/drag-click
+- The thing's own middle decides the place, wherever it was taken (5.148): drag
+- What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag
+- A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag, hand-carry
+- A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag, gfx/drag-click
 - A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24): hand-carry, gfx/carry
 - A click on the page's own control while a card is up is the control's (RULES played the card, 2026-12-24): hand-carry, gfx/carry
 - A click on a foe with a card up strikes him and opens no wiki page (2026-12-22, 24): explain, hand-carry, gfx/carry
 - A card that needs a foe is aimed by an arrow from its place (owner, 2026-12-24): hand-aims
 - A press is for the card that is seen there, though the row still moves (2026-12-24): hand-aims, hand-flies, gfx/carry
-- A card that can't be played says why, on a word of it too (2026-12-22): tip, drag-click, gfx/press
+- A card that can't be played says why, on a word of it too (2026-12-22): tip, drag, gfx/press
 - Resized while held, a card keeps to the pointer (T7-drag-resize): drag, gfx/drag
 - UNDO brings a card home from where it lay (as asked, 2026-12-23): drag
 
@@ -45,14 +45,14 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 
 ## By finger (DESIGN 1.1)
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
-- A drag the browser takes away puts the card back; a wide hand slides and still lets a card go (the Beast's phone, 2026-12-22): drag-touch, gfx/drag.touch
-- A finger that lifted a card opens no words over it (2026-12-19): drag-touch
-- A finger aims at what it is on (2026-12-24): drag-touch
+- A drag the browser takes away puts the card back; a wide hand slides and still lets a card go (the Beast's phone, 2026-12-22): drag, gfx/drag.touch
+- A finger that lifted a card opens no words over it (2026-12-19): drag
+- A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
-- A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, hold-stall
+- A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
 - A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
-- A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch, release-click
-- A tap on a busy page is still a tap (2026-12-20, 23): hold-stall, click-guard
+- A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
+- A tap on a busy page is still a tap (2026-12-20, 23): tip-touch, click-guard
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
 
 ## Words

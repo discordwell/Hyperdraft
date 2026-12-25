@@ -1,7 +1,7 @@
 // A card lifted a little and let go (ui/drag.ts). Slowly: it springs back, and the browser's click after the small drag
 // presses nothing, so the card is not also picked up. Quickly: it was meant as a click, and picks the card up once. By
 // finger and by mouse, on a fight of the game served whose hand card picks up on a tap (skipped where none does), in both
-// browsers. The store's rules are test/drag-click.test.ts.
+// browsers. The store's rules are test/drag.test.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
