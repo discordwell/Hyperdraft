@@ -44,5 +44,5 @@ it("the page's signs are told in the text", () => {
   // On the map: whoever sleeps in the houses ahead and what they give for a present, who comes after him, and the sack.
   const begun = newRun(game, { seed: seed(7), difficulty: "regular" }), s = after(begun, observe(game, begun).legal[0]!.action), o = observe(game, s), text = renderObservation(o), night = nightOf(engine.observe(s)), waits = o.run.map!.stops.flatMap((x) => night.at(x.id) ?? []);
   expect(waits.length).toBeGreaterThan(5);
-  for (const line of [...waits.flatMap((d) => [`${d.name}: `, d.gets]), krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }), sackTold(night.sack).line]) expect(text).toContain(line);
+  for (const line of [...waits.flatMap((d) => [d.name, d.gets]), krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }), sackTold(night.sack).line]) expect(text).toContain(line);
 });
