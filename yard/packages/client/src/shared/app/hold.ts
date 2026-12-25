@@ -1,5 +1,5 @@
 // A page he goes to comes whole. Until what he sees of it first is here, the page he is on stays, and what he pressed there
-// fills as it comes (the shell's press-fill.ts), for five seconds at the most; then the next page comes with what there is,
+// fills as it comes (the shell's press-fill.ts), for eight seconds at the most; then the next page comes with what there is,
 // each picture's small copy in its place. Its part of the script is waited for however long it takes, for nothing stands
 // there without it. Meanwhile time stands, and no press does anything but UNDO, which counts. The shell's games have the same
 // in app/turn.ts. Regression (filmed on a line of 75 KB a second, 2026-12-24): the study's cards were empty frames for nine
@@ -34,8 +34,8 @@ export type PageView = {
   readonly fills: (needs: Needs) => () => void;
 };
 
-/** The longest a page's pictures are waited for, ms. */
-export const LONGEST_MS = 5000;
+/** The longest a page's pictures are waited for, ms. On a line of 75 KB a second the map's and the office's small copies take six where something else is still coming: at five both came as a blur. */
+export const LONGEST_MS = 8000;
 /** What a part of the script and a picture weigh as far as the filling goes, KB, and the line it is begun by, KB a second. */
 const SCRIPT_KB = 100, PICTURE_KB = 40, LINE = 75;
 
