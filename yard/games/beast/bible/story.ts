@@ -99,7 +99,7 @@ const cast: Bible["cast"] = [
   { id: "keeper", name: "Ruth", role: "ally", want: `to get through the night, and to see ${O5} answer for shutting her out`, fear: "the day somebody tells him that there is no day one hundred", voice: ["Nothing. Good luck tomorrow."] },
   // 5.5: the biggest and oldest thing in the Site, and the one that carries the fear through every act (LN19).
   { id: "runner", name: "SCP-2662", role: "recurring", want: "to be as far from the Beast as the Site goes", fear: "the Beast, and a hundred days as his contestant", voice: ["Not him. Please, not him."] },
-  // It is caged at Act 1's end, not gone: it asks after him through its door in Act 3.
+  // It is caged at Act 1's end, not gone.
   // 2026-12-21, beast LN701, the owner: "I would like the Act 1 boss to be the Grey Man (also from there is no
   // anti-memetics division)". He is in the Counting Man's place (LN716), and his keys stay `boss-1`. He is the one you
   // forget while you look at him, so what he fears is somebody who will not forget: a camera that is always on.

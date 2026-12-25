@@ -1,5 +1,5 @@
 // What is said in a room (content/room-lines.ts), out of who says it: his beside his mouth, Ruth's under his with her name,
-// since she stands behind him out of the picture, a thing's over its head, and the loudspeakers' at the picture's top. An
+// over her where she stands behind him, a thing's over its head, and the loudspeakers' at the picture's top. An
 // exchange runs on the page's own clock beside his cards, which never wait for it, once on a device. What is said as the
 // last door shuts holds the replay there (`wonTalk`): a press goes on to the next line, and after the last to what it pays.
 
@@ -19,6 +19,7 @@ import type { ScriptRoom } from "./script-stage.tsx";
 import { Bubble, scriptSpots } from "./script-stage.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
+import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { says } from "./skin/saying.ts";
 import { INTENT_REACH, INTENT_ROOM, cagedOf, encounterOf, pageObs, standing } from "./table.tsx";
 
@@ -160,7 +161,7 @@ function TalkOver(props: { readonly talk: Talk; readonly room: ScriptRoom & { re
         if (was < at[i]! && at[i]! <= t && (l.by === "player" || l.by === "keeper")) store.send({ kind: "local", msg: { t: "heard", what: l.by === "player" ? "his" : "hers" } });
       });
       const i = at.filter((x) => x <= t).length - 1, line = talk.lines[i];
-      says(line !== undefined && t < at[i]! + 24 * line.text.length && line.by === "player" ? "him" : null);
+      says(line === undefined || t >= at[i]! + 24 * line.text.length ? null : line.by === "player" ? "him" : line.by === "keeper" ? "her" : null);
       was = t;
       setMs(t);
       if (t < over) return true;
@@ -192,14 +193,14 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
   const pair = props.lines.filter((x) => x.line.by === "player" || x.line.by === "keeper");
   const tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, spots.him.w).h + 10, 0);
   const column: Rect = { ...spots.him, h: tall };
-  const there = [...standing(m), ...cagedOf(m)];
-  const bubble = (x: Said, from: SpotOf["from"] | "none", more: { readonly tail?: number; readonly name?: string } = {}): ReactNode => (
+  const there = [...standing(m), ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
+  const bubble = (x: Said, from: SpotOf["from"] | "over" | "none", more: { readonly tail?: number; readonly name?: string } = {}): ReactNode => (
     <Bubble key={x.line.text} line={{ by: typeof x.line.by === "string" ? x.line.by : "thing", text: x.line.text }} since={x.since} px={px} from={from} {...more} onPress={props.onPress} />
   );
   return (
     <>
       <div className="col" style={{ position: "absolute", left: spots.him.x, top: spots.him.y, width: spots.him.w, alignItems: "flex-start", gap: phone ? 4 : 8 }}>
-        {pair.map((x) => (x.line.by === "player" ? bubble(x, "left") : bubble(x, "none", { name: speakerName("keeper") })))}
+        {pair.map((x, i) => (x.line.by === "player" ? bubble(x, "left") : bubble(x, her !== null && i === pair.length - 1 ? "over" : "none", { name: speakerName("keeper"), tail: her === null ? 0 : Math.max(10, her.feet.x - spots.him.x - 5) })))}
       </div>
       {props.lines.flatMap((x) => {
         const { by } = x.line;
