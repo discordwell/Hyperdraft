@@ -29,8 +29,8 @@ const holding = (...cards: readonly CardId[]): GameState => {
   return { ...begun, run: { ...begun.run, deck } } as GameState;
 };
 const offered = (s: GameState, ...cards: readonly CardId[]): GameState => ({ ...s, screen: { screen: "reward", queue: [{ choice: "card", options: cards.map((card) => ({ card, tier: 0 })) }], later: [], followUps: [], bossClosed: false } }) as unknown as GameState;
-const answers = (s: GameState, plans: readonly Proven[], { others = false, game = stubMap as Game } = {}): string => {
-  const bot = new PlanDraftBot(game, first, plans, others);
+const answers = (s: GameState, plans: readonly Proven[], { game = stubMap as Game } = {}): string => {
+  const bot = new PlanDraftBot(game, first, plans);
   bot.reset();
   // It weighs a run against one that has just begun.
   bot.decide(observe(game, begun), publicModel(game, begun));
@@ -43,7 +43,7 @@ it("goes for the plan whose cards come, stays with one it has come far with, and
   expect(answers(offered(holding(A, A), E, C), [PAIR, OTHER])).toBe("skipCard");
   expect(answers(offered(holding(A, A), C, B), [PAIR, OTHER])).toBe(`takeCard:${B}`);
   // Where the others may be taken, they are the player's under it to choose; where not, one more of a card the plan has is left too.
-  expect(answers(offered(holding(A, A, B), E, A), [PAIR], { others: true })).toBe(`takeCard:${E}`);
+  expect(answers(offered(holding(A, A, B), E, A), [{ ...PAIR, others: true }])).toBe(`takeCard:${E}`);
   expect(answers(offered(holding(A, A, B), E, A), [PAIR])).toBe("skipCard");
 });
 

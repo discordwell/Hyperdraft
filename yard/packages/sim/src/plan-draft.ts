@@ -93,18 +93,19 @@ export class PlanDraftBot implements Bot {
   /** What part of the deck each plan is on the mean, for a run that has just begun. */
   private begun: readonly number[] | null = null;
 
-  /** `others`: a card outside the plan is not passed, but `inner`'s to choose. */
-  constructor(game: Game, inner: Bot, plans: readonly Proven[], others: boolean) {
+  /** `trials`: `inner` with its cards chosen by trial fights, for the plans that leave it the cards outside them; without it those are chosen by `inner`. */
+  constructor(game: Game, inner: Bot, plans: readonly Proven[], trials: Bot = inner) {
     this.game = game;
-    this.inner = inner;
+    // It counts what the run's fights take, and may take a share of it: so it plays every one of them.
+    this.inner = trials;
     this.name = `${inner.name}, by plans`;
     const its = plans.flatMap((p) => onBuild(p, game) ?? []);
     if (its.length === 0) throw new Error("this build has the cards of none of the plans");
     const mean = its.reduce((n, p) => n + p.won, 0) / Math.max(1, its.reduce((n, p) => n + p.runs, 0));
     this.ways = its.map((plan) => {
-      const turns = turnsOf(forcing(plan, others));
+      const turns = turnsOf(forcing(plan));
       if (typeof turns === "string") throw new Error(turns);
-      return { plan, player: new Turned(game, inner, turns), won: (plan.won + DOUBT * mean) / (plan.runs + DOUBT) };
+      return { plan, player: new Turned(game, plan.others === true ? trials : inner, turns), won: (plan.won + DOUBT * mean) / (plan.runs + DOUBT) };
     });
   }
 

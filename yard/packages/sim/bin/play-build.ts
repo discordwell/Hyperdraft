@@ -36,8 +36,7 @@
 //                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
 //                      better, bought or put out (src/weigh-draft.ts), or raise: by trials, and the card to be made better
 //                      is the one that reads best in the deck, or plans: by decks found beforehand (bin/find-plans.ts), the one
-//                      worth most to the run at every offer, and no card outside it (src/plan-draft.ts); plans-trials takes
-//                      those by trials. --draft own: strongest by its own choice, whatever was measured
+//                      worth most to the run at every offer (src/plan-draft.ts). --draft own: strongest by its own choice, whatever was measured
 //   --plans FILE       the plans --draft plans goes by, in place of the game's own (players/plans/GAME.json); rows name them
 //                      by a hash of what the file holds
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
@@ -312,7 +311,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const numbers = text(a, "route-numbers");
   const cards = text(a, "cards");
   const draft = text(a, "draft");
-  if (a["plans"] !== undefined && draft?.startsWith("plans") !== true) throw new Say("--plans goes with --draft plans: no other player reads them");
+  if (a["plans"] !== undefined && draft !== "plans") throw new Say("--plans goes with --draft plans: no other player reads them");
   if (numbers !== undefined && (asked === undefined || asked === OWN_WAY || boldOf(asked) !== null)) throw new Say("--route-numbers goes with --route priced, rests or priced-rests: without one the player does not read them");
   if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
   if (cards !== undefined && statSync(cards, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${cards}`);
@@ -324,7 +323,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
-    ...(draft?.startsWith("plans") === true ? { plans: plansOf(game, text(a, "plans")) } : {}),
+    ...(draft === "plans" ? { plans: plansOf(game, text(a, "plans")) } : {}),
     ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
     ...(a["overlooks"] === undefined ? {} : { overlooks: text(a, "overlooks")! }),
     ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
@@ -344,8 +343,8 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     // Laid on nobody who goes by a route, asked for or taken up: the two were never played together.
     const by = draft === undefined && hard ? draftTakenUp(YARD, game, name) : null;
     if (by === null) return { game, pack, player: who, laid };
-    console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game${by.startsWith("plans") ? "" : ", for about four times the seconds"} (--draft own: its own choice)`);
-    return { game, pack, player: who, laid: { ...laid, draft: by, ...(by.startsWith("plans") ? { plans: plansOf(game) } : {}) } };
+    console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game${by === "plans" ? "" : ", for about four times the seconds"} (--draft own: its own choice)`);
+    return { game, pack, player: who, laid: { ...laid, draft: by, ...(by === "plans" ? { plans: plansOf(game) } : {}) } };
   }
   console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more ${route.numbers === undefined ? "of this game" : "on this build"} (--route own: its own way)`);
   return { game, pack, player: who, laid: { ...laid, route: route.name, ...(route.numbers === undefined ? {} : { routeNumbers: route.numbers }) } };

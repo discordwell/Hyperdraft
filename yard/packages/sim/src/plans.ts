@@ -14,6 +14,8 @@ export type Plan = {
   readonly out: readonly string[];
   /** Cards made better before any other, the first named first. */
   readonly better: readonly string[];
+  /** Where none of its cards lies there, a card is chosen by trial fights (trial-draft.ts), and not passed. */
+  readonly others?: true;
 };
 
 /** What the runs with a plan forced on them came to. `acts`: acts come through on the mean, a win counted once more (`cameTo`). */
@@ -39,15 +41,15 @@ export function onBuild<P extends Plan>(p: P, game: Game): P | null {
   return Object.keys(cards).length < 2 ? null : { ...p, cards, out: p.out.filter(has), better: p.better.filter(has) };
 }
 
-/** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others unless `others` says so, the cards to make better and to put out wherever that is open. */
-export function forcing(p: Plan, others = false): string {
+/** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others unless the plan says so (`others`), the cards to make better and to put out wherever that is open. */
+export function forcing(p: Plan): string {
   const often = (n: number): string => (n === 1 ? "once" : "twice");
   const its = Object.entries(p.cards);
   return [
     ...["take", "buy"].flatMap((how) => its.map(([id, n]) => `${often(n)} ${how} card:${id}`)),
     ...p.better.map((id) => `always better card:${id}`),
     ...p.out.map((id) => `always remove card:${id}`),
-    ...(others ? [] : ["never take card:", "never buy card:"]),
+    ...(p.others === true ? [] : ["never take card:", "never buy card:"]),
   ].join("; ");
 }
 

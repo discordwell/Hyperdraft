@@ -33,21 +33,19 @@ export class NoSuchPlayer extends Error {}
 /** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--plans FILE`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
 export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly plans?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
 
-/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), by trial fights with the card to be made better chosen by how the deck reads (`raise`), and by plans found beforehand (plan-draft.ts), a card outside them passed or, by `plans-trials`, chosen by trial fights. */
+/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), by trial fights with the card to be made better chosen by how the deck reads (`raise`), and by plans found beforehand (plan-draft.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions, laid: Laid) => Promise<Bot>>> = {
   trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
   deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
   weigh: async (game, inner, o) => new (await import("./weigh-draft.ts")).WeighDraftBot(game, inner, o),
-  plans: (game, inner, _o, laid) => byPlans(game, inner, laid, false),
-  "plans-trials": async (game, inner, o, laid) => byPlans(game, await BY_TRIALS["trials"]!(game, inner, o, laid), laid, true),
+  plans: async (game, inner, o, laid) => {
+    if (laid.plans === undefined) throw new NoSuchPlayer("--draft plans needs the file of the plans");
+    const [{ PlanDraftBot }, { readPlans }] = [await import("./plan-draft.ts"), await import("./plans.ts")], { plans } = readPlans(readFileSync(laid.plans, "utf8"));
+    return new PlanDraftBot(game, inner, plans, plans.some((p) => p.others === true) ? await BY_TRIALS["trials"]!(game, inner, o, laid) : inner);
+  },
   raise: async (game, inner, o, laid) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o, laid), o, RAISE_BY_READING); },
   genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),
 };
-async function byPlans(game: Game, inner: Bot, { plans }: Laid, others: boolean): Promise<Bot> {
-  if (plans === undefined) throw new NoSuchPlayer("--draft plans needs the file of the plans");
-  const [{ PlanDraftBot }, { readPlans }] = [await import("./plan-draft.ts"), await import("./plans.ts")];
-  return new PlanDraftBot(game, inner, readPlans(readFileSync(plans, "utf8")).plans, others);
-}
 const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
 
 /** A player as it is asked for: "strongest", "expert", "habits", "genre", "blind" or flags of the build's sim, or a name and more flags after it. */

@@ -9,7 +9,8 @@
 //   --rows FILE,...  rows of play-build: what their winning runs held is made into sets too, --winners N of them (default 6)
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
-//   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6)
+//   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6); and after
+//                    the first the best N as they are, but the cards outside them chosen by trials, and with no start card put out
 //   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
 //   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
 //   --only-round N   stop after round N, to look; the same command goes on from there
@@ -81,7 +82,8 @@ const looks = (c: string): number => faces.of({ card: c as CardId, tier: 0 }).lo
 // ---- the sets ----------------------------------------------------------------------------------------------------------
 
 type Set_ = Plan & { readonly by: string };
-const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards) });
+const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards), ...(p.others === true ? { others: true } : {}) });
+const same = (a: Plan, b: Plan): boolean => alike(a, b) === 1 && a.others === b.others && a.out.join() === b.out.join();
 
 function written(): Set_[] {
   const its = JSON.parse(readFileSync(v.sets!, "utf8")) as (Partial<Plan> & { readonly name: string; readonly cards: Plan["cards"] })[];
@@ -127,11 +129,14 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
     const mine = Object.keys(set.cards).sort((a, b) => by.get(a)! - by.get(b)!), gone = mine[turn % 2]!, comes = best.filter((c) => !(c in set.cards))[Math.floor(turn / 2)];
     if (comes === undefined) break;
     const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, game.content.cards[comes as CardId]!.rarity === "common" ? 2 : 1] : [c, m])));
-    const its = asSet(`${set.name.split("~")[0]}~${gone}-${comes}`, `change of ${set.name}`, cards, { out: set.out, better: [...set.better.filter((c) => c !== gone), comes] });
-    if (![...ranked.map((r) => r.set), ...made].some((s) => alike(s, its) === 1)) made.push(its);
+    const its = asSet(`${set.name.split("~")[0]}~${gone}-${comes}`, `change of ${set.name}`, cards, { ...set, better: [...set.better.filter((c) => c !== gone), comes] });
+    if (![...ranked.map((r) => r.set), ...made].some((s) => same(s, its))) made.push(its);
   }
   return made;
 }
+
+/** The best sets as they are, but for what is done beside their cards. */
+const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: true }), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
 
 // ---- playing -----------------------------------------------------------------------------------------------------------
 
@@ -152,7 +157,7 @@ atEnd(() => { for (const c of playing) c.kill(); });
 /** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
 function playOne(set: Set_, at: number, n: number): Promise<void> {
   const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
-    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : ["--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
+    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : [...(set.others === true ? ["--draft", "trials"] : []), "--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
   return new Promise((done) => {
     const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
     playing.add(child);
@@ -185,12 +190,12 @@ function show(round: number, ranked: readonly Judged[]): void {
 
 const seen = (v.rows ?? "").split(",").filter((f) => f !== "").flatMap((f) => readRows(readFileSync(f, "utf8")));
 let sets: Set_[] = [...written(), ...byWords(Number(v.made)), ...byWinners(seen, Number(v.winners))];
-sets = sets.filter((s, i) => !sets.slice(0, i).some((x) => x.name === s.name || alike(x, s) === 1));
+sets = sets.filter((s, i) => !sets.slice(0, i).some((x) => x.name === s.name || same(x, s)));
 const beside = v.beside === undefined ? null : asSet("beside", "beside", {});
 let last: Judged[] = [];
 for (const [i, runs] of rounds.entries()) {
   last = (await play(beside === null ? sets : [beside, ...sets], runs)).filter((r) => r.set !== beside);
-  if (i < rounds.length - 1) last = [...last, ...(await play(changed(last, Number(v.change)), runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
+  if (i < rounds.length - 1) last = [...last, ...(await play([...changed(last, Number(v.change)), ...(i === 0 ? varied(last, Number(v.change)) : [])], runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
   show(i + 1, beside === null ? last : [...last, judged(beside, runs)]);
   if (Number(v["only-round"]) === i + 1) process.exit(0);
   if (i < rounds.length - 1) sets = last.slice(0, keep[i] ?? 6).map((r) => r.set);
@@ -198,7 +203,7 @@ for (const [i, runs] of rounds.entries()) {
 
 const best: Judged[] = [];
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(r);
-const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, ...(set.others === true ? { others: true as const } : {}), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
