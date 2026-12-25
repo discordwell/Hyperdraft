@@ -122,7 +122,7 @@ const ARMS = {
   lifts: [[-.42, .86, .3], [.12, -1, .06]], waves: [[-.93, -.3, .34], [.24, -.95, -.1]],
   // Before its hug, and in it.
   // (2026-12-25: a hand lower and further forward than a scarecrow has them, its paws turned in. On its way its arms are out before it, wide, and then shut round his leg.)
-  opens: [[-.66, -.44, .62], [.66, -.48, .62]], nears: [[-.62, -.02, .78], [.62, -.02, .78]], hugs: [[-.20, .02, .98], [.16, -.10, .98]],
+  opens: [[-.66, -.44, .62], [.66, -.48, .62]], nears: [[-.62, -.02, .78], [.62, -.02, .78]], hugs: [[-.16, -.02, .98], [.16, -.30, .94]],
   flung: [[-.72, -.5, .42], [.78, -.42, .4]],
   // Asleep, and with its back to the bars.
   lies: [[-.62, -.70, .34], [.62, -.70, .34]], pushes: [[-.3, .08, .96], [.3, .05, .96]],
@@ -239,7 +239,7 @@ const sews: Build = (kit) => {
     const lap = (time * .12) % 1, looks = time === 0 ? 0 : (smooth(.3, .345, lap) - smooth(.55, .595, lap)) * .34 - (smooth(.72, .76, lap) - smooth(.9, .94, lap)) * .16, quiet = (1 - blow) * (1 - flees) * (1 - hit) * (1 - sleeps) * (1 - down);
     const strides = mood.steps, walks = strides === 0 ? 0 : min(1, 5 * strides, 5 * max(0, STRUTS_STEPS - strides)), steps = time * 19, waddles = flees * sin(steps) + walks * sin(strides * PI) * (attack > .5 || homeward ? -1 : 1), beat = sin(time * 1.5) * quiet;
     if (attack > .5) homeward = true; else if (strides === 0) homeward = false;
-    all.rotation.set(-.05 * hit + .06 * at.hugs + .10 * hugging * shuts[1], looks * quiet * (1 - near) + .2 * waddles - 1.12 * near, .012 * beat + .1 * waddles);
+    all.rotation.set(-.05 * hit + .06 * at.hugs + .17 * hugging * shuts[1], looks * quiet * (1 - near) + .2 * waddles - 1.12 * near, .012 * beat + .1 * waddles);
     const sits = sleeps, sunk = sits * 35.5;
     all.position.set(0, -sunk, 0);
     fur.lay(trunk, TRUNK);

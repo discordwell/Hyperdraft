@@ -472,7 +472,7 @@ const drivesAt: FoeAct = {
 export const STRUTS = "struts";
 /** How many steps it takes each way, and how far short of his middle it stands, in its own heights. */
 export const STRUTS_STEPS = 4;
-const SHIN = 0.46;
+const SHIN = 0.33;
 const strutsAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
