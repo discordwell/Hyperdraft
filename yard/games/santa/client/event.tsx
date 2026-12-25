@@ -16,6 +16,7 @@ import type { Model } from "./engine.tsx";
 import type { Size } from "./ink.tsx";
 import { Page } from "./ink.tsx";
 import { cardFace } from "./pack.tsx";
+import { painted } from "./painted.ts";
 import { PLACE_CSS, Scene } from "./places.tsx";
 import { Under } from "./things.tsx";
 
@@ -56,15 +57,15 @@ function Choice(props: { readonly choice: EventChoice; readonly actionKey: strin
 
 /** The place, and beside what stands in its light the choices, each a note with its price. */
 export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly size: Size; readonly act: number }) {
-  const { def, keys, leave } = props.at, { phone, size } = props;
+  const { def, keys, leave } = props.at, { phone, size } = props, from = painted(`event.${def.id}`) !== null ? (phone ? 0.5 : 0.58) : phone ? 0.42 : 0.47;
   return (
     <Page act={props.act} region="event">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><Under id={def.id} /></Scene>
-      <div style={{ position: "absolute", left: size.w * (phone ? 0.42 : 0.47), right: phone ? 14 : 44, top: phone ? 54 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 7 : 18 }}>
+      <div style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 54 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: "center", gap: phone ? 7 : 18 }}>
         <div>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 66, lineHeight: 0.98, textShadow: "3px 3px 0 var(--k)" }}>{def.name}</h1>
-          {def.says !== undefined && <p data-words="story" style={{ margin: phone ? "2px 0 0" : "10px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
+          {def.says !== undefined && <p data-words="story" style={{ textShadow: "0 0 5px var(--k), 0 0 5px var(--k)", margin: phone ? "2px 0 0" : "10px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
         </div>
         <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 7 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
         <div><ActionButton actionKey={leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { padding: "4px 14px" } : undefined}>{def.leave}</ActionButton></div>
