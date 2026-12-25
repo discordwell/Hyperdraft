@@ -43,8 +43,8 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   // A word that names a stop leads to the stop: where both answer the line, the stop does.
   const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
   const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => {
-    const there = here.has(h.doc.to), { entry } = h.doc;
-    return { ...h, sum: h.exact ? h.sum + (there ? HERE.named : entry?.kind === "e" && entry.it.act === at.act ? HERE.act : 0) : h.sum * (there ? HERE.more : 1) * (open(h.doc.to) ? 1 : AHEAD) };
+    const there = here.has(h.doc.to), { entry } = h.doc, act = entry?.kind === "e" && entry.it.act === at.act ? HERE.act : 0;
+    return { ...h, sum: act + (h.exact ? h.sum + (there ? HERE.named : 0) : h.sum * (there ? HERE.more : 1) * (open(h.doc.to) ? 1 : AHEAD)) };
   }).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
   const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => answersNow(w, a, at, opened)) });
   // Of what was asked before, that comes first which has its reason on the page now.
