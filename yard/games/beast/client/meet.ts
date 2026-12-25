@@ -13,6 +13,7 @@ import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
+import { GATE_HEALTH } from "./gate.ts";
 
 /** A kind's page: whose room it stands in, by that piece's key, and the row it is made for, front first, by the keys behind `beast_`. */
 type Meet = { readonly room: string; readonly row: readonly string[] };
@@ -37,18 +38,13 @@ export const MEETS: Readonly<Record<string, Meet>> = {
 const HAND: readonly KindKey[] = ["surprise", "surprise", "hello", "duck", "put_up_bars"];
 const REST: readonly KindKey[] = ["air_horn", "put_up_bars", "surprise", "found_you", "duck", "put_up_bars", "hello", "surprise"];
 
-/** One run of a test player's on Hard: its deck, a card made better with a plus after it, its trophies and its health on the fifth or sixth row of each act. */
-const STARTER = ["put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "buffering"];
-const LATER = [...STARTER, "surprise+", "surprise+", "surprise+", "surprise+", "got_your_nose", "lose_count+", "dont_flinch+", "double_feature+", "prize+", "ghost_story+", "trick_or_treat", "pay_you_to_get_in"];
-const OF_A_RUN: Readonly<Partial<Record<ActNo, { readonly cards: readonly string[]; readonly trophies: readonly string[]; readonly health: number; readonly money: number }>>> = {
-  1: { cards: [...STARTER, "hello", "surprise+", "surprise+", "surprise+", "surprise", "got_your_nose", "lose_count"], trophies: ["snack_bag"], health: 70, money: 47 },
-  2: { cards: [...LATER, "hello", "look_behind", "just_a_rehearsal", "boo", "gift_card", "overnight"], trophies: ["snack_bag", "bedtime", "commentary", "night_vision", "folding_chairs", "indoor"], health: 70, money: 9 },
-  3: {
-    cards: [...LATER, "hello+", "look_behind+", "just_a_rehearsal+", "boo+", "gift_card+", "overnight+", "cardboard_box", "check_locks", "check_locks+", "check_locks+", "crowd_wild+"],
-    trophies: ["snack_bag", "bedtime", "commentary", "night_vision", "folding_chairs", "indoor", "foam_finger", "found_footage", "studio_audience"],
-    health: 67,
-    money: 68,
-  },
+/** One run of a test player's on Hard, one of the middling ones: its deck, a card made better with a plus after it, its trophies and its money on the fifth or sixth row of each act. */
+const FIRST = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello", "buffering", "under_bed", "look_behind", "over_shoulder"];
+const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "just_a_rehearsal", "peekaboo", "double_feature"];
+const OF_A_RUN: Readonly<Partial<Record<ActNo, { readonly cards: readonly string[]; readonly trophies: readonly string[]; readonly money: number }>>> = {
+  1: { cards: [...FIRST, "dont_flinch"], trophies: ["toolbox", "donation_box"], money: 32 },
+  2: { cards: SECOND, trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper"], money: 115 },
+  3: { cards: [...SECOND, "just_a_rehearsal", "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
 };
 
 /** The game with one room's things in the place of another's, for the moment a fight is laid: what is laid holds them, and nothing of this game. */
@@ -82,13 +78,13 @@ function laid(n: number, there: Game, id: CaseDef["id"], hard: boolean): GameSta
   return state;
 }
 
-/** A room as a run on Hard comes to it, with what that run held there. */
+/** A room as a run on Hard comes to it, with what that run held there, and with the health he sets out at the gate with. */
 function onARun(n: number, id: CaseDef["id"]): GameState {
-  const { act } = game.content.cases[id]!, { cards, trophies, health, money } = OF_A_RUN[act]!;
+  const { act } = game.content.cases[id]!, { cards, trophies, money } = OF_A_RUN[act]!;
   const deck = cards.map((k) => ({ card: kindId(k.replace(/\+$/, "") as KindKey), upgraded: k.endsWith("+") }));
   const state = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: trophies.map((k) => trophyId(k as TrophyKey)) });
   if (state.run.map !== undefined) delete state.run.map.scenes;
-  Object.assign(state.run, { act, hp: health, gold: money });
+  Object.assign(state.run, { act, hp: GATE_HEALTH, gold: money });
   startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
   return state;
 }
