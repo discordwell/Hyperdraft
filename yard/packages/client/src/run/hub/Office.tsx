@@ -45,7 +45,7 @@ import { MAP_GOES } from "./Carry.tsx";
 import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { DaysOff, useDayOff } from "./dayoff.tsx";
-import { AtTheDoor, DoorFace, DoorTag, doorKey } from "./AtTheDoor.tsx";
+import { AtTheDoor, DoorFace, DoorTag, doorKey, tagFoot } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
@@ -650,8 +650,8 @@ export function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "o
   ];
 }
 
-/** How far down the door is his who sells there, where the door has the day's way on too: under it stands his tag's foot. */
-const DOOR_FOOT = 0.84;
+/** How far under his tag, px, the door stops being his who sells there, where it has the day's way on too. */
+const UNDER_TAG = 3;
 
 /** About how high the way's name is under the door. */
 const WAY_NAME = 28;
@@ -719,11 +719,15 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // On a day with one way on they share the door: its foot, with the way's name, goes on, and the rest is his. Regression
   // (somebody new by thumb, 2026-12-25): the whole door was lit and named DOWN NUMBER NINE, and a tap on it opened the Super's offer.
   const doorAt = thingRect(pic, "door"), shared = door !== undefined && way !== null && glass === null;
-  const wayAt = shared ? { ...doorAt, y: doorAt.y + DOOR_FOOT * doorAt.h, h: (1 - DOOR_FOOT) * doorAt.h } : doorAt;
-  const hisAt = shared ? { ...doorAt, h: DOOR_FOOT * doorAt.h } : doorAt;
+  // On a phone his tag comes down nearly to the door's end, so the way on takes its own name in, and lies over what was left on the floor there. Regression (a finger's play
+  // of an act, 2026-12-25): the tag lay over the middle of the foot, and pressing the way on opened what the Stevedore sells.
+  const named = shared && isPhone(props.frame);
+  const footAt = tagFoot(doorAt, isPhone(props.frame)) + UNDER_TAG;
+  const wayAt = shared ? { ...doorAt, y: footAt, h: doorAt.y + doorAt.h + (named ? WAY_NAME : 0) - footAt } : doorAt;
+  const hisAt = shared ? { ...doorAt, h: footAt - doorAt.y } : doorAt;
   // The way's name under the door, or in its foot where the page ends with it. Regression (seen on a desk at 1728 by 934, 2026-12-25): it was below the page's edge.
   const past = pic.y + doorAt.y + doorAt.h - props.frame.size.h;
-  const nameAt = past + WAY_NAME > 0 ? { opacity: 1, bottom: past + 8, transform: "none" } : { opacity: 1 };
+  const nameAt = past + WAY_NAME > 0 ? { opacity: 1, bottom: past + 8 + (named ? WAY_NAME : 0), transform: "none" } : named ? { opacity: 1, bottom: 0, transform: "none" } : { opacity: 1 };
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
     // Where somebody else stands at the glass, whoever brought it is not seen: what he left at the door is still pointed at.
@@ -792,7 +796,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute" }}>
+          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={nameAt}>
               {wayLabel(way)}
