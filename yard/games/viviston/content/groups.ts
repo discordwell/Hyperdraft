@@ -101,10 +101,12 @@ const DEALT: Readonly<Record<string, Group>> = {
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
-  // On Hard the Barrier comes in on turn 2, here and in three more: hands reach nobody else until it is hauled away, and it need not be broken (asked for so, 2026-12-24).
-  roadsWhoseTrouble: onHard(later(soft(3, "monitor", "duellist", "duellist"), 2, 3), ["monitor", "duellist", "duellist", "blockship"], [2, 3], [3, 2]),
+  // On Hard two strike many small blows, and one has them strike twice, caught or not: hold that one, or be hit by whoever you hold (asked for so, 2026-12-25).
+  roadsWhoseTrouble: onHard(later(soft(3, "monitor", "duellist", "duellist"), 2, 3), ["monitor", "bosun", "lighter", "duellist"], [3, 3]),
   // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once; and one of the two it mends fires meanwhile.
-  roadsVisitingHours: later(soft(3, "hospital", "monitor", "lighter"), 2, 3),
+  // On Hard the third is there at once, and on turn 3 one more comes in that lets one hand near it a turn, and is mended for the rest of it: on turn 2 it ended one in
+  // four of those who came with half their blood (asked for so, 2026-12-25). The one that never strikes stands last: beside it another's blows lay on its wings.
+  roadsVisitingHours: onHard(later(soft(3, "hospital", "monitor", "lighter"), 2, 3), ["monitor", "lighter", "hospital", "duellist"], [3, 3]),
   // Whatever is broken first goes on. Break the one that only waits, or choose which trouble to have twice.
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
   // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.
@@ -112,6 +114,7 @@ const DEALT: Readonly<Record<string, Group>> = {
   // Hands can't get past the one, another takes the strongest of them, and behind them the city goes dark. A Lyrebird stood here until small hurts did nothing to it: beside three others it took twice the blood (2026-12-24).
   roadsRoadworks: later(fight(3, "blockship", "ram", "pressBoat", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
+  // On Hard the Barrier comes in on turn 2, here and in two more: hands reach nobody else until it is hauled away, and it need not be broken (asked for so, 2026-12-24).
   roadsRemovals: onHard(later(fight(3, "ram", "lighter", "monitor"), 1, 3), ["ram", "lighter", "monitor", "blockship"], [1, 3], [3, 2]),
   // Finishing one before the other: whichever breaks first is done again.
   // On Hard the Barrier has to be gone by the turn the Maul comes, for that one strikes at once (asked for so, 2026-12-24).
@@ -120,13 +123,15 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard a Maul strikes on turn 2: the hands that would stay are wanted elsewhere (asked for so, 2026-12-24).
   roadsPatience: onHard(later(fight(3, "hospital", "oyster", "bailiff", "cutter"), 3, 3), ["hospital", "oyster", "bailiff", "ram"], [3, 2, "ready"]),
   // One great hand: two ships want it every turn, and the third cuts it. Once that one and the plain one are broken, both are gone with their wrecks.
-  roadsSeconds: later(fight(3, "duellist", "cutter", "duellist", "picket"), 2, 3),
+  // On Hard whoever is caught strikes too while the Adjutant isn't, and the hand that would hold that one is cut (asked for so, 2026-12-25).
+  roadsSeconds: onHard(later(fight(3, "duellist", "cutter", "duellist", "picket"), 2, 3), ["duellist", "bosun", "cutter", "lighter"], [3, 2]),
   // Doing it all in the first two turns: three hands have to haul before anybody can be reached.
   roadsQueue: fight(3, "blockship", "duellist", "monitor"),
   // Waiting for the right moment: there is one that opens every second turn, and one that takes its place.
   roadsNightShift: onHard(later(fight(3, "relief", "oyster", "duellist"), 2, 3), ["relief", "oyster", "duellist", "blockship"], [2, 3], [3, 2]),
   // Leaving wounds for later: one drinks them, and another mends it besides.
-  roadsSecondOpinion: fight(3, "hospital", "tick", "lighter"),
+  // On Hard two of them drink, caught or not: close the wounds, or hurry and leave them (asked for so, 2026-12-25).
+  roadsSecondOpinion: onHard(fight(3, "hospital", "tick", "lighter"), ["hospital", "tick", "tick", "lighter"], [3, 2]),
 
   lightsOutAtNine: hard(3, "lightsOutAtNine"),
   wipeYourFeet: hard(3, "wipeYourFeet"),
