@@ -15,7 +15,7 @@ export type Water = {
   /** Days from the gate to each stop, over whatever lies between. */
   readonly far: readonly number[];
 };
-export const waterOf = (chart: Chart): Water => {
+const waterOf = (chart: Chart): Water => {
   const to = ways(chart, chart.stops[0]?.id ?? "", (s) => s.kind !== "boss");
   return { chart, far: chart.stops.map((s) => to.get(s.id)?.days ?? 0) };
 };
@@ -53,7 +53,6 @@ export function beside(waters: readonly Water[], kind: StopKind): ReadonlyMap<St
   }
   return new Map([...out].map(([k, n]) => [k, n / Math.max(1, all)]));
 }
-export const groupsOn = (w: Water, rank: Rank): string[] => w.chart.stops.flatMap((s) => (s.kind === rank && s.group !== null ? [s.group] : []));
 
 // ---------------------------------------------------------------------------
 // How long a route takes. A stop that is not made yet cannot be sailed past, so a way may bring stops nobody asked for.

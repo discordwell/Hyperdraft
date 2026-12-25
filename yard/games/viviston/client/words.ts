@@ -1,7 +1,7 @@
 // Every word the pages say of themselves. Names and sentences of the game's things are in `content/`.
 //
 // A page speaks to the player, here and in every other file: YOU and YOUR, also for the ship and her blood, bays and hands. "We" is only in what somebody
-// aboard says aloud, and "she" for the ship stands nowhere a player reads (decided by the lead, 2026-12-24; test/you.test.ts).
+// aboard says aloud, and "she" for the ship stands nowhere a player reads (decided by the lead, 2026-12-24).
 // One word for one act: a part is made better, a part is left behind, a person comes aboard (decided by the lead, 2026-12-24).
 
 import type { Cost } from "../fight/cost.ts";

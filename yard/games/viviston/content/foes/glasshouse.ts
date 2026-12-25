@@ -14,7 +14,7 @@ export const paneLeft = (hull: number): number => (hull <= 0 ? 0 : ((hull - 1) %
 export const panes = (hull: number): readonly number[] => { const gone = PANES - Math.ceil(Math.max(0, hull) / PANE); return Array.from({ length: PANES }, (_, i) => (i < gone ? 0 : i === gone && paneLeft(hull) < PANE ? 0.5 : 1)); };
 
 /** So many rows of panes that still stand, whole or not. */
-export const rowsLeft = (hull: number): number => Math.ceil(Math.max(0, hull) / (ROW * PANE));
+const rowsLeft = (hull: number): number => Math.ceil(Math.max(0, hull) / (ROW * PANE));
 /** Whether the pane that is hit next is the last of its row, with another row behind it: on Hard the glass of the row comes down when it breaks. */
 export const lastOfRow = (hull: number): boolean => rowsLeft(hull) > 1 && Math.ceil(hull / PANE) % ROW === 1;
 /** What each bay gets of a row that comes down. */

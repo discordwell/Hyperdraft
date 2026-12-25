@@ -187,7 +187,7 @@ describe("what a fight pays", () => {
           const lifted: RunState = { ...laden(s, free), place: { at: "graveyard", things: things.map((t, i) => ({ ...t, lifted: choice.includes(i) })) } };
           const page = pageOf(lifted);
           if (!("at" in page) || page.at !== "graveyard") return expect.fail("no graveyard");
-          const { state, gone, behind } = answer(lifted, "done");
+          const { gone, behind } = answer(lifted, "done");
           const what = `${free} free: ${taken.map((t) => t?.salvage ?? "a part").join(", ")}`;
           expect([page.overboard, page.behind], what).toEqual([gone, behind]);
         }

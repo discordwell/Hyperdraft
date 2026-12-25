@@ -51,13 +51,13 @@ const sunny = PEOPLE.sunny.fight.n as { readonly pay: number; readonly take: num
 
 /** The ship and the hands of the example: how many turns those hands keep it caught. */
 export const HOLD = { pull: 8, hands: 2, grip: 5 } as const;
-export const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; readonly hands: number; readonly grip: number }): number => Array.from({ length: g }, (_, i) => hands * (g - i)).filter((all) => all >= pull).length;
+const holdsFor = ({ pull, hands, grip: g }: { readonly pull: number; readonly hands: number; readonly grip: number }): number => Array.from({ length: g }, (_, i) => hands * (g - i)).filter((all) => all >= pull).length;
 /** A caught ship that is free next turn, as the page writes it: the grip two hands of 6 will have on it then, and its pull. */
 export const NEXT = { grip: 10, pull: 12 } as const;
 /** What a planter of the Glasshouse has, before the siege adds to it. */
-export const planterOn = (d: Difficulty): number => Math.round(ship("glasshouse", "pot") * hitsIn(book, homeOf("glasshouse"), d));
+const planterOn = (d: Difficulty): number => Math.round(ship("glasshouse", "pot") * hitsIn(book, homeOf("glasshouse"), d));
 /** A ship that strikes twice, and the lights at which its blows are told. */
-export const DARKER = { foe: "greaser", lights: 20 } as const;
+const DARKER = { foe: "greaser", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
 const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
