@@ -1,14 +1,14 @@
 {
- "commit": "0125f3374df0d6d1cf8943de6fa904c2dc9390b5",
+ "commit": "6154b52ce455ee7d9f2cc023367976c74f25a500",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T08:24:26Z",
+ "moved": "2026-12-25T08:49:57Z",
  "news": {
-  "said": "Quick drags take the right card",
-  "at": "2026-12-25T08:24:26Z"
+  "said": "The cage says what it asks",
+  "at": "2026-12-25T08:49:57Z"
  }
 }
