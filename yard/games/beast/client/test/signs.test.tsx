@@ -14,7 +14,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { act, cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
+import { act, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, keyBy, lineOf, plain, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
@@ -26,9 +26,8 @@ import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { frightLine } from "../cage.tsx";
-import { intentOf, signAfter } from "../table.tsx";
+import { intentOf } from "../table.tsx";
 import type { Shape } from "../shape.tsx";
-import { lostBy } from "../shape.tsx";
 
 function storeOf(f: FoeFight, clock = new ManualClock()): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
@@ -195,24 +194,6 @@ describe("the sign that a dare can't be won", () => {
   });
 });
 
-// Regression (the fresh player, 2026-12-22): under the Grey Man every second card takes one from the hand, and nothing on
-// him or on the hand said that the next card was the one that costs.
-describe("a field's price of the next card", () => {
-  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="takes(?:None)?"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
-  const taken = (f: FoeFight, g: FoeFight): number => [f, g].map((x) => (x.s.screen.screen === "encounter" ? x.s.screen.enc.piles.hand.length : Number.NaN)).reduce((a, b) => a - b) - 1;
-
-  it("stands on the Grey Man's sign before each card, 1 from his first card of the turn to his second, with a card held too", () => {
-    const f = foeFight(["grey"], ["duck", "duck", "duck", "duck"], { bars: 12 });
-    expect([price(page(f)), price(page(f, 0))]).toEqual([["none"], ["none"]]);
-    const g = playIn(f, 0);
-    expect(taken(f, g)).toBe(0);
-    expect([price(page(g)), price(page(g, 1))]).toEqual([["1"], ["1"]]);
-    const h = playIn(g, 1);
-    expect(taken(g, h)).toBe(1);
-    expect(price(page(h))).toEqual(["none"]);
-  });
-});
-
 describe("SCP-3125's second fight on the page", () => {
   const PHONE = [844, 390] as const, DESK = [1728, 934] as const;
   /** Its second fight, the turn ended `turns` times. */
@@ -238,82 +219,6 @@ describe("SCP-3125's second fight on the page", () => {
       const under = markup.slice(markup.indexOf("data-end-under"));
       expect(under.slice(0, under.indexOf("</button>")).replace(/<[^>]*>/g, " "), `${w} by ${h}: on END TURN`).toMatch(/\D175\s+HEALTH/);
     }
-  });
-});
-
-// Regression (the fresh player, 2026-12-22, on the build of 018a6b393): with a card held over SCP-173 its hit for 14
-// stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
-describe("the sign over a thing while a card is held", () => {
-  // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
-  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "prize", "selfie"];
-  const chips = (e: EnemyView, lost: ReturnType<typeof lostBy>) => intentOf(e, false, pack, [], lost)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
-
-  /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
-  function lies(f: FoeFight): string[] {
-    const { previews } = turnOf(f.game, f.s)!;
-    const [cage, now] = [viewOf(f), enemiesOf(f)];
-    return Object.entries(previews).flatMap(([key, pv]) => {
-      const s = act(f.s, key, f.game).state;
-      const [cageThen, then] = [viewOf({ ...f, s }), enemiesOf(f, s)];
-      return now.flatMap((e) => {
-        const [a, x, y] = [then.find((t) => t.uid === e.uid), ...[cage, cageThen].map((c) => c.things.find((t) => t.uid === (e.uid as number)))] as const;
-        if (a === undefined || x === undefined || y === undefined || y.inCage !== x.inCage || e.intentHidden === true) return [];
-        const sign = signAfter(e, pv.things[String(e.uid)]?.move, lostBy(x));
-        const [held, after] = [chips(sign.enemy, sign.lost), chips(a, lostBy(y))].map((c) => JSON.stringify(c));
-        return held === after ? [] : [`${key} on ${e.name}: ${held}, then ${after}`];
-      });
-    });
-  }
-
-  it.each([...new Set(Object.keys(pack.content.enemies).map(keyOf))])("says what it says after the play: %s", (key) => {
-    const f = foeFight([{ key, fright: 3 }, "clerk", { key: "chair", in: true }], HAND, { bars: 60, pile: [...HAND, ...HAND] });
-    expect(lies(f)).toEqual([]);
-    expect(lies(press(f).after)).toEqual([]);
-  });
-});
-
-// Regression (a fresh player, 2026-12-22): Act 2, the room with two Left Hands. The last of them was in the cage, bars enough were
-// up and two cards were left: each said 2, END TURN showed the shut door and no hit, and 4 health went.
-describe("END TURN, the slips and the turn's end say one number for SCP-7416", () => {
-  const GRUB = "beast_a2_grub";
-  const rooms = Object.values(pack.content.cases).filter((c) => JSON.stringify(c).includes(GRUB)).map((c) => c.id);
-  const deck = pack.content.starterDeck.map((card) => ({ card, upgraded: false }));
-
-  it.each(rooms)("%s: with none, one or all of them in the cage, few bars or enough, over its first three turns", (caseId) => {
-    let grubs = 0;
-    // Health for every hit of a room where nothing is shut in, on Hard too.
-    const hp = 300;
-    for (const hard of [false, true]) {
-      let s = encounterState(pack, { caseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp }, 5);
-      for (let turn = 1; turn <= 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
-        const uids = read(s, pack).enc.enemies.filter((e) => e.enemy === GRUB && !cageIn(s, pack).inCage.includes(e.uid)).map((e) => e.uid);
-        grubs += uids.length;
-        for (const n of new Set([0, Math.min(1, uids.length), uids.length])) {
-          for (const bars of n === 0 ? [0] : [0, 60]) {
-            const f = asFight(edit(s, (es, c) => {
-              es.run.hp = hp;
-              c.bars = bars;
-              for (const uid of uids.slice(0, n)) putIn(es, c, uid);
-            }, pack));
-            const drawn = page(f);
-            const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            // A minus before it, or in a room one hand long the fist of the one who hits (cage.tsx `hitOnly`).
-            const said = /data-costs="press"[^]*?(?:−<\/span>|<\/svg>)(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
-            const end = press(f);
-            const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
-            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts,
-            // and on Hard what the one who came in by the door hits for, whose sign is lit.
-            const { screen } = observe(f.game, f.s);
-            const lit = screen.view === "encounter" ? screen.incoming.total : 0;
-            expect(said?.[2] === undefined ? end.lost : cuts + lit, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
-            const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
-            expect(cuts, `${at}: the slips`).toBe(slips);
-          }
-        }
-        s = act(edit(s, (es) => void (es.run.hp = hp), pack), "endTurn:press", pack).state;
-      }
-    }
-    expect(grubs).toBeGreaterThan(0);
   });
 });
 

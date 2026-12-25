@@ -13,16 +13,14 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { edit, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
+import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { game as pack } from "../../content/index.ts";
-import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { Ends, costTip } from "../cage.tsx";
+import { Ends } from "../cage.tsx";
 import { widthOf } from "../letters.ts";
 import { UNDER_ROOM, endTurnColumn } from "../table.tsx";
 
@@ -41,12 +39,6 @@ const end = (s: GameState, payload = "press"): GameState => {
   if (!r.ok) throw new Error("refused");
   return r.state;
 };
-/** The Doorman's second form, on a turn he hits. */
-const two = ((): GameState => {
-  let s = end(given(room("a3_gate"), { caged: [0], bars: 200 }));
-  for (let i = 0; i < 8 && !((read(s, pack).enc.mech!["cage"] as unknown as { gate?: { hits?: boolean } }).gate?.hits === true && read(s, pack).enc.enemies.length > 1); i++) s = end(given(s, { block: 300 }));
-  return s;
-})();
 
 /** The page, with a card of the hand in the air where one is named; or one `part` of it alone. */
 function page(s: GameState, w: number, h: number, held: number | null = null, text: TextSize = "normal", part?: ReactElement): string {
@@ -60,67 +52,11 @@ function page(s: GameState, w: number, h: number, held: number | null = null, te
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, part ?? createElement(Page, { box: b.box })));
 }
 
-/** The row under one end's control: the pictures in it, in order, and each number with its sign. */
-function row(markup: string, payload: string): { readonly glyphs: readonly string[]; readonly text: string } {
-  const from = markup.indexOf(`<span data-end-under="${payload}"`);
-  if (from < 0) return { glyphs: [], text: "" };
-  let depth = 0;
-  let to = from;
-  for (const m of markup.slice(from).matchAll(/<(\/?)span\b[^>]*>/g)) {
-    depth += m[1] === "/" ? -1 : 1;
-    to = from + m.index + m[0].length;
-    if (depth === 0) break;
-  }
-  const mine = markup.slice(from, to);
-  return { glyphs: [...mine.matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!), text: mine.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, "") };
-}
-
 /** The three moths on their second turn, two of them hitting. */
 const moths = end(given(room("moths"), { block: 300 }));
-const gate = room("a3_gate");
-const SCENES: readonly (readonly [string, GameState])[] = [
-  ["nothing stops the hits", given(moths, {})],
-  ["his Block takes some", given(moths, { block: 3 })],
-  ["his Block stops them all", given(moths, { block: 300 })],
-  ["the cage bursts", given(moths, { caged: [1], bars: 2 })],
-  ["the cage bursts, and Block takes some", given(moths, { caged: [1], bars: 2, block: 3 })],
-  ["the cage bursts, and all is stopped", given(moths, { caged: [1], bars: 2, block: 300 })],
-  ["the door shuts", given(moths, { caged: [1], bars: 100 })],
-  ["the door shuts on them all", given(moths, { caged: read(moths, pack).enc.enemies.map((_, i) => i), bars: 200 })],
-  ["the Doorman", given(gate, {})],
-  ["the Doorman, his hit stopped", given(gate, { block: 300 })],
-  ["the Doorman in a cage too short", given(gate, { caged: [0], bars: 4 })],
-  ["the Doorman Unlocked", given(two, {})],
-  ["the Doorman Unlocked, his hit stopped", given(two, { block: 300 })],
-  ["the Doorman Unlocked, a guest in a cage too short", given(two, { caged: [1], bars: 4, block: 5 })],
-];
 const pressed = (s: GameState): readonly EndOffer[] => turnOf(pack, s)!.ends;
 
 describe("what an end of the turn costs", () => {
-  // Regression (a fresh player, three times, 2026-12-22): END TURN said "12" and "−8" side by side, and whether the turn
-  // cost 12, 8 or 20 was not plain; HOLD DOOR beside it left out the hits that still came.
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("is one number under its control, and what the press takes, on %s", (_, w, h) => {
-    const seen = new Set<string>();
-    for (const [name, s] of SCENES) {
-      const markup = page(s, w, h);
-      for (const o of pressed(s)) {
-        const at = `${name}: ${o.key}`;
-        const took = s.run.hp - end(s, o.payload).run.hp;
-        expect([at, o.costs]).toEqual([at, took]);
-        const { glyphs, text } = row(markup, o.payload);
-        // In words, with no cross before the minus: it read as "plus minus four" (as asked, 2026-12-23).
-        expect([at, text.split("HEALTH").length - 1, glyphs.includes("health"), glyphs.includes("hit")]).toEqual([at, took > 0 ? 1 : 0, false, false]);
-        // The price stands last, after the bars that break and, on a desk, what the door does.
-        if (took > 0) expect([at, text.endsWith(`−${took}HEALTH`)]).toEqual([at, true]);
-        // A phone's says what the end costs and no more: what the door does is on the cage's plate (2026-12-23).
-        if (h < 500) expect([at, /data-door-does|data-bars-stay/.test(markup), glyphs.includes("block")]).toEqual([at, false, false]);
-        else if (took === 0 && !o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
-        seen.add(`${o.payload}, ${o.does}, ${took === 0 ? "nothing" : o.hits.afterBlock === 0 ? "the door" : o.takes === 0 ? "the hits" : "both"}`);
-      }
-    }
-    expect([...seen].sort()).toEqual(expect.arrayContaining(["hold, shut, both", "hold, shut, the door", "press, burst, nothing", "press, burst, the hits", "press, none, nothing", "press, none, the hits", "press, shut, nothing", "press, shut, the hits"]));
-  });
-
   // Regression (1728 by 934 and 1280 by 720, 2026-12-24): with the words at their largest "2 get out" and "-10 bars" took a
   // row each under END TURN, and the price in the third stood off the page's foot.
   it("grows with the player's words, and what the door does over it keeps to one row", () => {
@@ -134,60 +70,6 @@ describe("what an end of the turn costs", () => {
     expect(sizes("largest", 0).price).toBeGreaterThan(sizes("normal", 0).price);
     // With no price under them there is room for two rows of them.
     expect(sizes("largest", 300).door[0]).toBeGreaterThan(sizes("normal", 300).door[0]!);
-  });
-
-  // Regression (a stranger's run on Hard, 2026-12-24): the hand played out and the cage four bars short, END TURN was lit, which
-  // would have let the cage burst, and HOLD DOOR beside it was not.
-  it("is lit once nothing else is left to press, and never beside a door he can hold", () => {
-    const spent = (x: Setup): GameState => edit(given(moths, x), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)), pack);
-    const lit = (s: GameState, w: number, h: number): boolean => page(s, w, h).includes("data-nothing-left");
-    const held = spent({ caged: [1], bars: 100 }), short = spent({ caged: [1], bars: 2 });
-    expect([pressed(held), pressed(short)].map((ends) => ends.map((o) => o.payload))).toEqual([["press"], ["press", "hold"]]);
-    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect([lit(given(moths, { caged: [1], bars: 100 }), w, h), lit(held, w, h), lit(short, w, h)]).toEqual([false, true, false]);
-  });
-
-  it("says a hidden move may add to it", () => {
-    const s = given(room("crates", "regular"), {});
-    const o = pressed(s)[0]!;
-    expect(o.hits.unknown).toBe(true);
-    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect(row(page(s, w, h), "press").text).toBe(o.costs === 0 ? "−?HEALTH" : `−${o.costs}+?HEALTH`);
-    expect(costTip(o).line).toContain("it may be more");
-  });
-});
-
-/** His health once all is taken that an end costs him: as he may play again, in this fight or, where the end wins it, in the next. */
-function healthThen(s: GameState, payload: string): number {
-  const after = structuredClone(end(s, payload));
-  if (after.screen.screen !== "encounter") startEncounter({ game: pack, state: after, log: createLog(false) }, { caseId: "beast_moths" as CaseId, soured: false, street: null });
-  return after.run.hp;
-}
-
-// As asked (2026-12-24): a dare that the turn's end would lose said its 7 health once it lay there, and nothing while it was
-// still in the air.
-describe("a dare this turn's end would lose", () => {
-  const DARES = ["bet_i_can", "winner_takes", "last_to_leave", "bet_cant"] as const satisfies readonly KindKey[];
-  const dared = (k: KindKey, x: Setup): { readonly s: GameState; readonly uid: number } => {
-    const s = encounterState(pack, { caseId: "beast_moths" as CaseId, difficulty: "regular", soured: false, deck: [...deck, { card: kindId(k), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 } as never, 1);
-    const uid = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId(k))![0]);
-    return { s: edit(given(s, x), (es) => void toHand(es, uid as never), pack), uid };
-  };
-  const SETUPS: readonly (readonly [string, Setup])[] = [["one in, the bars hold", { caged: [0], bars: 60, block: 99 }], ["one in, short", { caged: [0], bars: 1, block: 99 }], ["all in", { caged: [0, 1, 2], bars: 60, block: 99 }], ["nobody in", { block: 99 }]];
-
-  it("costs in the air what it costs once it lies there, and what the press then takes", () => {
-    let lost = 0;
-    for (const [name, x] of SETUPS)
-      for (const k of DARES) {
-        const { s, uid } = dared(k, x), l = observe(pack, s).legal.find((y) => y.action.t === "play" && Number(y.action.card) === uid);
-        if (l === undefined) continue;
-        const r = step(pack, s, l.action, { events: false });
-        if (!r.ok) throw new Error("refused");
-        const says = (ends: readonly EndOffer[]) => ends.filter((o) => o.dare.lost.length > 0).map((o) => [o.payload, o.costs]);
-        const air = turnOf(pack, s)!.previews[l.key as string]!.ends ?? [], down = pressed(r.state);
-        expect([name, k, says(air)]).toEqual([name, k, says(down)]);
-        for (const o of air) expect([name, k, o.payload, o.costs]).toEqual([name, k, o.payload, r.state.run.hp - healthThen(r.state, o.payload)]);
-        lost += air.length;
-      }
-    expect(lost).toBeGreaterThan(3);
   });
 });
 

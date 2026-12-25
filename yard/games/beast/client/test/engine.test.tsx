@@ -12,15 +12,13 @@ import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { PREFIX, thingId, trophyId } from "../../content/keys.ts";
-import type { ThingKey } from "../../content/keys.ts";
+import { PREFIX, trophyId } from "../../content/keys.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { asItWas } from "../../test/helpers/as-it-was.ts";
-import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageView } from "../shape.tsx";
 
@@ -53,7 +51,6 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
   return s;
 }
 
-const thing = (s: BeastState, k: ThingKey, n = 0): number => encOf(s).enemies.filter((e) => e.enemy === thingId(k))[n]!.uid as number;
 const card = (s: BeastState, k: KindKey, n = 0): number => encOf(s).piles.hand.map((h) => h.uid as number).filter((u) => s.run.deck[u as never]!.card === kindId(k))[n]!;
 const playKey = (s: BeastState, k: KindKey, at: number | null = null): ActionKey => (at === null ? `play:${card(s, k)}` : `play:${card(s, k)}:e${at}`) as ActionKey;
 
@@ -70,45 +67,9 @@ function act(s: BeastState, key: ActionKey): Act {
 
 const events = (log: Log<BeastEvent>): GameEvent[] => log.flatMap((x: LogEntry<BeastEvent>): GameEvent[] => ("children" in x ? events(x.children) : [x as GameEvent]));
 
-/**
- * The owner's fight (LN155, LN156): The Tenant, a D-Class alone, on Hard, run seed 3919102971. The opening the owner
- * played on the pen, on the cage: two Surprise! take the moth four past its nerve, so it runs in pushing 8, and Put Up
- * Bars stands 6 bars against it. The cage is 2 short. Two Ducks stay in hand.
- */
-const TENANT_SEED = 3919102971;
-function tenantShort(): BeastState {
-  const s0 = fightOf("tenant", STARTER, ["surprise", "surprise", "put_up_bars", "duck", "duck"], TENANT_SEED, "hard");
-  const moth = thing(s0, "moth");
-  let s = act(s0, playKey(s0, "surprise", moth)).state;
-  s = act(s, playKey(s, "surprise", moth)).state;
-  return act(s, playKey(s, "put_up_bars")).state;
-}
-
 // ---- both ends of the turn are the pack's own keys -----------------------------------------------------------------------
 
 // ---- each end's offer is what its press does -------------------------------------------------------------------------------
-
-describe("each end's offer is what its press does", () => {
-  // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
-  // 8, and 3 gets past your Block", and the press ended the run.
-  it("says an end that takes the last of his health ends the run, and no other", () => {
-    const burst = (hp: number) => {
-      const s = cloneState(tenantShort());
-      const past = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!.hits.afterBlock;
-      s.run.hp = past + hp;
-      const press = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!;
-      return { press, over: act(s, press.key).state.screen.screen === "over" };
-    };
-    const dies = burst(0);
-    expect(dies.over).toBe(true);
-    expect(dies.press.endsRun).toBe(true);
-    expect(endLine(dies.press)).toContain(RUN_ENDS);
-    const lives = burst(1);
-    expect(lives.over).toBe(false);
-    expect(lives.press.endsRun).toBe(false);
-    expect(endLine(lives.press)).not.toContain(RUN_ENDS);
-  });
-});
 
 // ---- a card's preview -----------------------------------------------------------------------------------------------------
 

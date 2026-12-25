@@ -1,0 +1,146 @@
+// What the page shows of a card before it is let go is what the play then does (KEPT.md B2, B4, B5, B7, R15): its numbers
+// for every card of the pack at both faces, its signs for every thing of the pack, on a desk and on a phone.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { observe, step } from "../../../../packages/core/src/index.ts";
+import { game as pack } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
+import { cageIn } from "../../test/helpers/cage-fixture.ts";
+import type { FoeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy } from "../../test/helpers/foe-fight.ts";
+import { counted } from "../engine.tsx";
+import client from "../index.tsx";
+import type { CageTurn, PlayPreview } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
+import { turnFrom, turnOf } from "../turn.tsx";
+import { FORMS, around, local, pageOf, readOf, storeAt } from "./page.tsx";
+
+const FACES = KIND_KEYS.flatMap((k) => [0, 1].map((tier): readonly [KindKey, number] => [k, tier]));
+/** Some of them, others for each thing of the pack, so that all of them come up. */
+const facesAt = (i: number, n: number) => Array.from({ length: n }, (_, k) => FACES[(i * n + k) % FACES.length]!);
+const turn = (s: GameState): CageTurn => turnFrom(pack, s, observe(pack, s), false)!;
+type Told = Readonly<Record<string, unknown>>;
+const ends = (of: PlayPreview["ends"], held: PlayPreview["ends"]): Told => Object.fromEntries((held ?? []).map((e) => [`ends ${e.payload}`, of?.find((x) => x.payload === e.payload)]));
+
+/** What the page has of a card in the air, and the same things of the fight once it is played. */
+const inTheAir = (p: PlayPreview): Told => ({
+  bars: p.bars, push: p.push, short: p.door.short, pays: p.pays, block: p.block, health: p.hp, hype: p.hype, noise: p.noise, chalk: p.chalk,
+  signs: p.signs, typed: p.typed, alone: p.alone, runs: p.runs, kept: p.kept, tramples: p.tramples, doors: p.doors, ...ends(p.ends, p.ends),
+  ...Object.fromEntries(Object.entries(p.things).map(([uid, x]) => [`thing ${uid}`, [x.fright, x.push, x.panic, x.inCage]])),
+});
+function played(s: GameState, p: PlayPreview): Told {
+  const t = turn(s), { cage } = t;
+  return {
+    bars: cage.bars, push: cage.push, short: cage.door.short, pays: cage.pays, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0, health: s.run.hp, hype: cageIn(s, pack).hype, noise: cage.noise, chalk: t.chalk,
+    signs: t.signs, typed: t.typed, alone: t.alone, runs: t.runs, kept: t.kept, tramples: t.tramples, doors: t.doors, ...ends(t.ends, p.ends),
+    // Of a stampede it shows where each stands once the cage has burst.
+    ...Object.fromEntries(cage.things.map((x) => [`thing ${x.uid}`, t.tramples[String(x.uid)] === undefined ? [x.fright, x.push, x.panic, x.inCage] : (inTheAir(p) as never)[`thing ${x.uid}`]])),
+  };
+}
+
+type Play = { readonly key: string; readonly card: number; readonly on: number | null; readonly pv: PlayPreview; readonly after: GameState };
+/** Every play of the hand that leaves him in the fight with nothing to choose, on the things asked for. */
+function plays(f: FoeFight, t: CageTurn, on: (uid: number) => boolean = () => true): readonly Play[] {
+  return observe(pack, f.s).legal.flatMap((l): readonly Play[] => {
+    if (l.action.t !== "play") return [];
+    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = target === null || on(target) ? step(pack, f.s, l.action, { events: false }) : null;
+    if (r?.ok !== true || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null || r.state.screen.enc.pending !== null) return [];
+    const pv = t.previews[l.key as string];
+    if (pv === undefined) throw new Error(`${l.key} has no preview`);
+    return [{ key: l.key as string, card, on: target ?? null, pv, after: r.state }];
+  });
+}
+const json = (x: unknown): string => JSON.stringify(x) ?? "nothing";
+const lies = (name: string, { key, pv, after }: Play): readonly string[] => {
+  const held = inTheAir(pv), then = played(after, pv);
+  return [...new Set([...Object.keys(held), ...Object.keys(then)])].filter((k) => json(held[k]) !== json(then[k])).map((k) => `${name}, ${key}: ${k} held ${json(held[k])}, then ${json(then[k])}`.slice(0, 400));
+};
+
+describe("a card in the air", () => {
+  // Bugs of 2026-12-17, 12-20 (LN675), 12-21 (LN743), 12-22 (three), 12-24 (six).
+  it("has every number the play then makes, for every card of the pack at both faces", () => {
+    const soft = keyBy((nerve) => nerve < 12), hard = keyBy((nerve) => nerve > 25, soft), wrong: string[] = [];
+    const rows = [[soft, hard, soft], [{ key: soft, in: true as const, panic: 3 }, { key: hard, fright: 20 }, { key: soft, fright: 5 }]];
+    let n = 0;
+    const hold = (f: FoeFight, name: string): void => {
+      for (const p of plays(f, turnOf(pack, f.s)!)) {
+        n++;
+        wrong.push(...lies(name, p));
+      }
+    };
+    for (let i = 0; i < FACES.length; i += 6) for (const row of rows) hold(foeFight(row, FACES.slice(i, i + 6), { hp: 60, bars: 4, trophies: ["chalk", "collector_shelf"] }), json(FACES.slice(i, i + 6)));
+    // And against every thing of the pack on Hard, loose and in the cage.
+    for (const [i, d] of Object.values(pack.content.enemies).entries()) hold(foeFight([i % 2 === 0 ? d.id : { key: d.id, in: true }, "moth"], [...facesAt(i, 3), ["surprise", 0]], { bars: 6, hard: true }), d.id);
+    expect(wrong.slice(0, 20), `${wrong.length} of ${n}`).toEqual([]);
+    expect(n).toBeGreaterThan(FACES.length * 2);
+  });
+});
+
+/** The game with one thing alone that a card can go to, so a card taken up shows what it does there, as with the mouse on it. */
+const pointedAt = (uid: number) => ({ ...client, engine: { ...client.engine, legal: (o: Parameters<typeof client.engine.legal>[0]) => client.engine.legal(o).filter((l) => l.action.t !== "play" || l.action.target === null || Number(l.action.target) === uid) } }) as typeof client;
+type Mark = { readonly name: string; readonly is: string; readonly faint: boolean };
+/** What is written on a page's tags and is no part of its layout, its words or its controls. */
+const marks = (page: string): readonly Mark[] =>
+  [...page.matchAll(/<[a-z][^>]*>/g)].flatMap(([tag]) => [...tag.matchAll(/ data-([a-z0-9-]+)="([^"]*)"/g)].map(([, name, v]) => ({ name: name!, is: `${name}=${v}`, faint: tag.includes(" data-preview=") })));
+/** The words a held card puts on a thing's plate, faint: "→17". */
+const onPlate = (page: string, uid: number): readonly string[] => {
+  const { texts } = readOf(page), fig = thingFigure(uid);
+  return texts.filter((x) => { const up = around(x.el); return up.some((e) => "data-preview" in e.attrs) && up.some((e) => [e.attrs["data-thing-line"], e.attrs["data-line-of"], e.attrs["data-plate-of"], e.attrs["data-line-in-cage"]].includes(fig)); }).map((x) => (x.text === "→" ? x.text : `${x.text};`)).join("").replaceAll(" ", "").split(/(?=→)|;/);
+};
+/** The signs over a thing's head, each its glyph, its number and how often; not the Grey Man's price, which is this card's while one is held and the next one's after it (grey-man). */
+const over = (page: string, uid: number): string => (page.split(`data-intent-of="${thingFigure(uid)}"`)[1] ?? "").split(/data-intent-of=|data-line-of=/)[0]!.split(" data-chip-glyph=").slice(1).map((c) => [/^"([a-zA-Z]+)"/.exec(c)?.[1], /data-chip-n="(\d+)"/.exec(c)?.[1], /data-chip-times="(\d+)"/.exec(c)?.[1]].join(" ")).filter((c) => !c.startsWith("takes")).join();
+/** What the cage pays, as it is lit or as a held card rings it. */
+const rungs = (page: string, how: string): string => [...page.replace(/<title>[^<]*<\/title>/g, "").matchAll(/<span data-rung="(\d+)"([^>]*)>(.*?)(?=<span data-rung|<\/div>)/g)].filter((x) => x[2]!.includes(how)).map((x) => `${x[1]} pays ${x[3]!.replace(/<[^>]*>/g, "")}`).join();
+
+/** What is no sign: words behind one, a control's own thing, and what END TURN says (end-is-the-press). */
+const NO_SIGN = /^(tip.*|preview|thing|costs|door-breaks|panic-run|to-burst)$/;
+
+describe("the page with a card in the air", () => {
+  // Bugs of 2026-12-21 (LN746), 12-22 (five), 12-23, 12-24 (nine).
+  it("shows on every thing of the pack, on a desk and on a phone, what then stands there, and no sign that does not come", () => {
+    const counts = { ...client, engine: { ...client.engine, observe: counted } } as unknown as typeof client, wrong: string[] = [], met = new Set<string>(), lit = new Set<string>();
+    for (const [i, d] of Object.values(pack.content.enemies).entries()) for (const form of FORMS) {
+      const hand = form === "desk" ? (["surprise", "hello", "put_up_bars", "duck"] as const).map((k) => [k, 0] as const) : facesAt(i, 4);
+      const f = foeFight([{ key: d.id, fright: Math.max(0, d.hp - 3) }, "moth"], hand, { bars: 6 }), first = Number(f.things[0]);
+      const store = storeAt(f.s, pointedAt(first)), unpointed = form === "phone" ? storeAt(f.s) : null, t = (store.obs() as unknown as { readonly turn: CageTurn }).turn;
+      const drawn = (from: typeof store, card: number): string => {
+        local(from, { t: "aim", card });
+        const page = pageOf(from, form);
+        local(from, { t: "drop" });
+        return page;
+      };
+      for (const p of plays(f, t, (uid) => uid === first)) {
+        const lie = (what: string, held: unknown, then: unknown): void => void (json(held) !== json(then) && wrong.push(`${d.id} on a ${form}, ${hand[f.hand.findIndex((u) => Number(u) === p.card)]!.join("+")}: ${what} ${json(held)}, then ${json(then)}`));
+        lie("numbers", lies("", p), []);
+        const held = drawn(store, p.card), then = pageOf(storeAt(p.after, counts), form), H = marks(held), A = marks(then), now = turn(p.after), was = new Map(t.cage.things.map((x) => [x.uid, x]));
+        // Who runs in: the way they go, and on a desk the mark on each of their plates.
+        const ran = now.cage.things.filter((x) => x.inCage && was.get(x.uid)?.inCage === false).map((x) => thingFigure(x.uid)).sort();
+        lie("goes in", Number(H.find((m) => m.name === "goes")?.is.split("=")[1] ?? 0), ran.length);
+        if (form === "desk") lie("runs in", [...new Set(H.filter((m) => m.name === "runs-in").map((m) => m.is.split("=")[1]))].sort(), ran);
+        for (const x of now.cage.things) {
+          const old = was.get(x.uid), fright = t.tramples[String(x.uid)] ?? x.fright;
+          if (old === undefined || p.pv.things[String(x.uid)]?.atLeast === true) continue;
+          if (old.fright !== x.fright) lie(`${x.uid}'s Fright of ${fright}`, onPlate(held, x.uid).includes(`→${fright}`), true);
+          // A finger has no place to point from: each thing shows what a tap there would do.
+          if (unpointed !== null && x.uid === p.on && old.fright !== x.fright) lie(`${x.uid}'s Fright of ${fright} before a tap`, onPlate(drawn(unpointed, p.card), x.uid).includes(`→${fright}`), true);
+          if (old.inCage === x.inCage) lie(`${x.uid}'s next move`, over(held, x.uid), over(then, x.uid));
+        }
+        lie("the cage pays", rungs(held, "data-preview") || rungs(held, "data-lit"), rungs(then, "data-lit"));
+        const faint = H.filter((m) => m.faint && !NO_SIGN.test(m.name)), stood = new Set(H.map((m) => m.is)), stands = new Set(A.map((m) => m.is));
+        for (const m of faint) {
+          met.add(m.name);
+          if (form === "desk") lit.add(m.name === "sign" ? m.is : m.name);
+        }
+        // What it lights either stands there afterwards or is done as the card plays.
+        if (p.pv.does.length + p.pv.runsIn.length === 0 && p.pv.moves === undefined && p.pv.bonus === undefined) lie("signs", faint.filter((m) => !stands.has(m.is)).map((m) => m.is), []);
+        // But for a sign on one who has just come, and where it is quiet now that the quiet one has changed sides.
+        lie("new signs", A.filter((m) => met.has(m.name) && !stood.has(m.is) && m.name !== "hushed" && !(m.name === "sign-on" && !was.has(Number(/\d+/.exec(m.is)?.[0])))).map((m) => m.is), []);
+      }
+    }
+    expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
+    // Each of these is there before the card is let go, for the thing it is about.
+    expect("aim-over barks-on blank blanks-of burns cap comes-back comes-in cut due eats fingers-would gets-out goes hush offer-cards pops rolls rung runs-after runs-in short-then sign=into sign=prize sign=quiet sign=runs sign=scare sign=waits sign=winds stays-open stripped too-new".split(" ").filter((x) => !lit.has(x))).toEqual([]);
+  });
+});
