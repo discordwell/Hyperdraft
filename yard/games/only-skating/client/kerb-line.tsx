@@ -408,11 +408,11 @@ const STAR = { of: 0.46, gap: 7 } as const;
 
 /** How large the multiplier is written on this ground, in px of the page as drawn. */
 const platePx = (times: N, ground: Ground): number => timesPx(times === UNSURE ? 1 : times) * GROUND[ground].gold;
-/** How wide what stands over the total is, in px of the page as drawn: the sum where the ground has one, else the multiplier alone. */
+/** How wide what stands over the total is, in px of the page as drawn: the sum where the ground has one, else the multiplier alone. Its letters stand a little closer than a card's. */
 function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
   const g = GROUND[ground];
   if (g.gold === 0 || oneNumber(s) || (empty && s.times === 1)) return 0;
-  const one = (x: string): number => wideOf(x) * as(SUM.px), times = s.times === 1 ? [] : [groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
+  const one = (x: string): number => 0.9 * wideOf(x) * as(SUM.px), times = s.times === 1 ? [] : [0.92 * groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
   const more = s.more === UNSURE ? [] : s.more.flatMap((x) => (x === UNSURE ? [] : [one(`${x.sign}${figure(x.n)}`)]));
   const parts = !g.sum ? times : [...(empty ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
   return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM.gap);
@@ -513,12 +513,14 @@ function useKnock(cards: number, times: number): RefObject<HTMLDivElement | null
 
 /** What each trick of the line brought to the multiplier, over it, and before the first what that stood at: for as long as she asks what the multiplier is. All of one size, as large as the narrowest place holds, so that they read as one row. */
 function Brought(props: { readonly from: number; readonly cards: readonly (Piece | undefined)[]; readonly at: (i: number) => number; readonly wide: (i: number) => number; readonly high: number; readonly most: number }) {
-  const says = `×${figure(props.from)}`, sized = props.cards.flatMap((c, i) => (c === undefined ? [] : [(props.wide(i) - 1) / pieceBox(c.adds, []).w])), px = Math.min(props.most, ...sized), first = Math.min(props.most, Math.max(px, 15));
+  // A long line's cards leave so little of themselves that the numbers alone have to do.
+  const holds = (bare: boolean): number => Math.min(props.most, ...props.cards.flatMap((c, i) => (c === undefined ? [] : [(props.wide(i) - 1) / pieceBox(c.adds, [], bare).w])));
+  const bare = holds(false) < props.most * 0.7, px = holds(bare), says = `×${figure(props.from)}`, first = Math.max(px, 15);
   const stands = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(props.high + 4), transform: `translateX(${u(x)})`, zIndex: 60, pointerEvents: "none" });
   return (
     <span aria-hidden="true" data-brought="">
       <TimesPlate says={says} px={first} attrs={{ "data-brought-from": props.from }} style={stands(-groundWide(says) * first - 4)} />
-      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} px={px} attrs={{ "data-brought-by": c.adds }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, []).w * px) / 2)} />)}
+      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} bare={bare} px={px} attrs={{ "data-brought-by": c.adds }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, [], bare).w * px) / 2)} />)}
     </span>
   );
 }

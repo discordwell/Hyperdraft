@@ -33,9 +33,9 @@ const fourWide = ENDS + 4 * FOUR.sign + 3 * FOUR.gap;
 
 const pieceOf = (adds: number): readonly [string, string, string] => [adds < 0 ? "\u2212" : "+", figure(Math.abs(adds)), "\u00d7"];
 export const pieceSays = (adds: number): string => pieceOf(adds).join("");
-const pieceWide = (adds: number): number => (([sign, n, times]) => (wideOf(sign) + wideOf(times)) * SIGN + wideOf(n) + ENDS)(pieceOf(adds));
-/** How large a piece is in shares of its letters' size, with the four signs of each kind it brings to its four. */
-export const pieceBox = (adds: number, four: readonly Kind[]): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : pieceWide(adds), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
+const pieceWide = (adds: number, bare: boolean): number => (([sign, n, times]) => (bare ? 0 : (wideOf(sign) + wideOf(times)) * SIGN) + wideOf(n) + ENDS)(pieceOf(adds));
+/** How large a piece is in shares of its letters' size, with the four signs of each kind it brings to its four. `bare`: its number alone, where there is no room for the + and the ×. */
+export const pieceBox = (adds: number, four: readonly Kind[], bare = false): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : pieceWide(adds, bare), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
 
 const GROUND: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "0.12em", color: "var(--game-ink)", lineHeight: 1, whiteSpace: "nowrap", textShadow: "none", letterSpacing: 0, boxShadow: "0 0.09em 0 rgba(9,11,16,.75), inset 0 0 0 0.05em rgba(255,255,255,.28)" };
 
@@ -51,8 +51,8 @@ export function TimesPlate(props: { readonly says: ReactNode; readonly px: numbe
 }
 
 /** One piece. `px`: how large its letters are, in px of the page as drawn, or as the page has it. `anew`: it is what it would be with the card she looks at played first, and is underlined as every number is that is not so yet. */
-export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
-  const { adds, four = [] } = props, box = pieceBox(adds, four);
+export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly bare?: boolean; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
+  const { adds, four = [], bare = false } = props, box = pieceBox(adds, four, bare);
   return (
     <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: sized(props.px), ...props.style }}>
       {four.map((k) => (
@@ -62,7 +62,7 @@ export function PieceMark(props: { readonly adds: number; readonly four?: readon
       ))}
       {adds !== 0 && (
         <span style={{ display: "inline-flex", alignItems: "center", lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>
-          {pieceOf(adds).map((x, i) => <span key={i} style={i === 1 ? {} : { fontSize: `${SIGN}em` }}>{x}</span>)}
+          {pieceOf(adds).map((x, i) => (i === 1 ? <span key={i}>{x}</span> : !bare && <span key={i} style={{ fontSize: `${SIGN}em` }}>{x}</span>))}
         </span>
       )}
     </span>
