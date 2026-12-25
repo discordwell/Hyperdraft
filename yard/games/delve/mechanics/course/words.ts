@@ -11,6 +11,7 @@ import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTu
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
+import { lightsSaid } from "./cards-now.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
@@ -18,6 +19,7 @@ import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperMore, temperStep, toppleHits } from "./standing.ts";
+import type { Tells } from "./tells.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, settled, sizeAt } from "./tiers.ts";
@@ -1107,6 +1109,8 @@ export type CourseView = {
   readonly behind?: BehindView;
   /** 2026-12-23: who joins this fight on Hard and is still to come (joins.ts). Absent: nobody. */
   readonly joins?: readonly JoinView[];
+  /** What the page has only where something is pointed at, for the text (tells.ts). Absent: while a step runs or a choice is open. */
+  readonly tells?: Tells;
 };
 
 /**
@@ -1162,13 +1166,13 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  * as the Enemies list names them; its snap is said once for its kind (T5 r4 looker-screen S32: the clause was repeated
  * for each of three wolves, and the foes had no numbers).
  */
-function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
+function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean, tells: readonly string[] = []): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
   // Where the feet of The King's house come down is said whole in what he `has`.
   const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const pieces = f.pieces === undefined ? null : `its pieces from block 1 on: ${f.pieces.map((h) => (h === 0 ? "fallen" : `${h} health`)).join(", ")}`;
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces];
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces, ...tells.map((t) => t.charAt(0).toLowerCase() + t.slice(1))];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -1206,9 +1210,9 @@ function blockLine(b: BlockView): string {
   if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and activates, any other is spent on it)" : "free"}${liesLine(b)}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
-  const fired = firedLine(s.n, s.grows);
+  const fired = firedLine(s.n, s.grows), lamp = s.lamp === true ? ", holds a light" : "";
   // On a full course a card may be laid over it (rule course.full).
-  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
+  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${lamp}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
 }
 
 /**
@@ -1246,17 +1250,18 @@ export function courseLines(view: Json): string[] {
   const found = v.extra ?? 0, burnt = v.burnt ?? 0, back = v.putBack ?? 0;
   lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
-  const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
+  const dark = v.lit ? (v.lights > 0 ? lightsSaid(v.lights) : "Every foe is lit.") : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
   if (v.behind !== undefined) lines.push(`  ${v.behind.says}`);
   if (v.foes.length > 0) {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
-    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
+    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f), v.tells?.foes[f.uid])).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
     for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}${f.ask === "kinggold" ? ` The number is ${f.n} now.` : ""}`);
     for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
+  lines.push(...(v.tells?.lines ?? []).map((l) => `  ${l}`));
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).
   if (v.example !== null) lines.push(`  To lay several cards, type them left to right with their blocks, counted from 1: "${v.example}".`);

@@ -1,7 +1,7 @@
 # What the page tests of Delve! have to keep
 
-The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 66 lines: 29 kinds of
-real bug, 27 rulings, 10 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
+The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off f17195f1e6f. 67 lines: 29 kinds of
+real bug, 27 rulings, 11 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
 rulings given, all in 2026; "G2" and the like are the rounds of that day. A file is named without `.test.tsx`, a test by words of
 its name. "Before" is how many tests showed the line in the 160 files of that commit.
 
@@ -145,6 +145,9 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `things` "each card has its words, its picture" and "each sign a foe may set has a drawing". Before: 79 tests in 14 files.
 - **P10** No two things of the game are drawn alike. (LN108; 2026-12-12 (G2), 12-22, 12-24)
   Shown by `things` "not two keepsakes", "not two cards' pictures" and "not two things that stand". Before: 14 tests in 7 files.
+
+- **P11** Whoever reads the game as text is told what the page says where something is pointed at: each card of the hand at the level it would activate at, each mark a foe makes on her blocks and cards, a foe's own count. No move is told with "0 times". (BRIEF 5.174; 2026-12-25)
+  Shown by `text` "is in the text". Newer than that commit.
 
 ## Under no line
 

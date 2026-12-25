@@ -139,7 +139,7 @@ export const feedsWall = (e: GameEvent): boolean => e.e === "mech" && e.by === C
 export const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
 
 /** The blows at Wren that land as they are said, whose number is what they land for. */
-const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts"]);
+export const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts"]);
 
 /**
  * The signs of a run as it is heard, each blow with what it takes from Wren (`FoeSign.takes`): what is left of the hits that

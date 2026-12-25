@@ -104,3 +104,14 @@ export function renamed(line: string, names: ReadonlyMap<string, string>): strin
 export function namesIn(g: Game, enc: Pick<EncounterState, "caseId" | "arrived" | "enemies">): FoeName[] {
   return foeNames(g, enc.caseId, cameIn(g, enc));
 }
+
+/**
+ * A foe as the text's list of those who stand names it (protocol names.ts): its place among all that came, where a
+ * twin of its name stands. One that has fallen keeps the name of the log; null for one that has not come in.
+ */
+export function foeListed(g: Game, enc: Pick<EncounterState, "caseId" | "arrived" | "enemies">, foe: number): string | null {
+  const name = (e: { readonly cast?: string | null; readonly enemy: string }): string => e.cast ?? g.content.enemies[e.enemy as keyof typeof g.content.enemies]?.name ?? e.enemy;
+  const e = enc.enemies.find((x) => (x.uid as number) === foe);
+  if (e === undefined) return namesIn(g, enc).find((f) => f.uid === foe)?.name ?? null;
+  return enc.enemies.some((x) => x.uid !== e.uid && name(x) === name(e)) ? `${name(e)} ${foe}` : name(e);
+}
