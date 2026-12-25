@@ -62,6 +62,8 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  /** Whether it stands on the page: no words open for one that a page took away. */
+  get isConnected(): boolean { return (this.ownerDocument as Page).body.contains(this); }
   get children(): Knot[] { return this.childNodes.filter((k) => k.nodeType === 1); }
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
