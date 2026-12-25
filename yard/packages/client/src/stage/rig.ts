@@ -209,7 +209,8 @@ export const REELS = { ms: BOSS_LANDS_MS - FALL_LANDS_MS, back: 0.13, gives: 0.1
 /** How much of that way back he has gone, `u` of the way into it: the stage moves him by it (director.ts `reel`), and his feet keep to the floor by it (body.ts `reeling`). */
 export const goneBack = (u: number): number => smooth(0, 0.85, u);
 
-export type Wound = { readonly pose: string; readonly at: number };
+/** The blow he is drawn back for and how far into that he is; and how far on his way to his man, once he comes at him in the painting of it. */
+export type Wound = { readonly pose: string; readonly at: number; readonly comes?: number };
 
 export type Stride = { readonly at: number; readonly of: number; readonly runs?: true };
 
@@ -237,7 +238,10 @@ const stops = (at: number, cuts: boolean): number => (cuts ? Math.floor(at * 3) 
 /** The blow it is drawn back for at `t`: an enemy's coil, the detective's arm. */
 function winding(r: Rig, t: number, cuts: boolean): Wound | null {
   const c = r.coil ?? r.arm;
-  return c === null || t < c.from || t >= c.blow ? null : { pose: c.pose, at: stops((t - c.from) / (c.blow - c.from), cuts) };
+  if (c === null || t < c.from || t >= c.blow) return null;
+  const into = (from: number): number => stops((t - from) / (c.blow - from), cuts);
+  const comes = r.coil?.comes;
+  return { pose: c.pose, at: into(c.from), ...(comes === undefined || t < comes ? {} : { comes: into(comes) }) };
 }
 
 export type SampleOpts = {

@@ -34,7 +34,7 @@ const SPEECH = "speech_to_the_folks";
 const rule = ({ longer, each }: Crowd): CaseRules => ({
   says: {
     line: `Read them the paymaster's book, and everyone clapping turns on him: ${each} each.`,
-    more: `Until then each of them mends him ${MENDS} and puts ${longer} on his speech.`,
+    more: `Until then each of them mends him ${MENDS} and puts ${longer} on his speech. Once it's read, no more of them get on.`,
     short: "Everyone clapping turns on him",
     sign: { pic: "loves_a_crowd" },
   },

@@ -33,7 +33,7 @@ export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahe
 
 export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey };
 export const NOWHERE = { zone: null, target: null } as const;
-/** Over a step that has no use for it: let go there it goes home, and the step says no. */
+/** Over a step, or the slots, that have no use for it: let go there it goes home, and they say no. */
 export type Refused = typeof NOWHERE & { readonly no: string };
 
 /** A place that takes it. `strong`: it does more than another there: it fells the man, stops a blow, fills the step or closes the case. */

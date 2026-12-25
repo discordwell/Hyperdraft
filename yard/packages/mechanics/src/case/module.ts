@@ -269,6 +269,7 @@ export const caseModule: Mechanic = {
     sum: (es) => blowSum(es),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
+  comesTo: (es, s) => ruleOf(es)?.comesTo?.(es, s) ?? null,
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,

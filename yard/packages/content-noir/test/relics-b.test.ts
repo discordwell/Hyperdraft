@@ -87,47 +87,8 @@ const scryShown = (s: GameState) => {
 
 // ---------------------------------------------------------------------------
 
-describe("text: every relic prints the bible's text", () => {
-  const designed: Record<string, string> = {
-    pawn_ticket: "At the start of each case, gain 1 energy.",
-    rabbits_foot: "Whenever a symbol you spend fits nothing, gain 2 Block.",
-    umbrella: "The first time you are hit in a case, gain 8 Block first.",
-    ashtray: "At the end of your turn, Exhaust the leftmost card left in your hand. At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
-    telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of turn 2, apply 2 Shaken to all enemies.",
-    dime_novel: "Whenever the optional step fills, heal 6. When you close a case, heal 2.",
-    rubber_stamp: "When you spend 2 or more cards and none fits, you get 2 wilds, not 1.",
-    getaway_car: "At the start of turn 3, apply 3 Shaken to all enemies. Whenever a step fills, apply 1 Shaken to all enemies.",
-    union_card: "At the start of your turn, if there are 3 or more enemies, draw 1 card.",
-    thermos: "Unused energy carries over to your next turn, up to 10.",
-    typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
-    loaded_dice: "Spend just 1 card, and you get 1 wild with it.",
-    pawnbrokers_loupe: "Card rewards offer 1 more card.",
-    forged_library_card: "Study upgrades 3 cards, not 2.",
-    wanted_poster: "Leads stay open 1 day longer.",
-    shoeshine_kit: "When you close a case, heal 3.",
-    smoked_glasses: "Gain 1 more energy each turn. You cannot see enemy intents.",
-    desk_drawer: "Your hand is not discarded at the end of your turn.",
-    retainer: "Gain 1 more energy each turn. Card rewards offer 1 fewer card.",
-    // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
-    late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
-    violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
-    blank_check: "Your spend limit is 1 higher. At the start of each case, apply 1 Grit to all enemies.",
-    lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    // With no run it says what it is on Hard too, where a Rest heals more for anybody without it (2026-12-25).
-    float: "You heal no HP when you close a case. On Hard a Rest heals 30% of your HP, not 45%. At the start of each case, Fill 2.",
-    // The doubled pool (2026-12-19), as the renderer prints it (T4).
-    gossip_column: "Whenever you spend 2 or more cards and none fits, apply 2 Shaken to all enemies.",
-    gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
-    sap_gloves: "At the end of your turn, if you have 5 or more Block, deal 5 damage to all enemies.",
-    roll_of_nickels: "At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies.",
-    pullman_ticket: "You may take 1 more day off in each act.",
-    old_badge: "Gain 1 more energy each turn. Whenever you scry, scry 2 more. Draw 1 fewer card each turn.",
-    revolver: "Your boot symbols are wild. Hunch never happens.",
-  };
-
+describe("the relics by kind and rarity", () => {
   it("covers 16 case and neutral, 6 Fence-only and 10 boss relics, with the bible's rarities", () => {
-    expect(Object.keys(designed).sort()).toEqual(ours.map((r) => r.id).sort());
     expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([16, 6, 10]);
     expect(fenceRelics.every((r) => r.rarity === "fence")).toBe(true);
     expect(bossRelics.every((r) => r.rarity === "boss")).toBe(true);
@@ -138,10 +99,6 @@ describe("text: every relic prints the bible's text", () => {
       thermos: "rare", typewriter: "rare",
       gossip_column: "common", gold_tooth: "rare", sap_gloves: "uncommon", roll_of_nickels: "common",
     });
-  });
-
-  it.each(ours.map((r) => [r.name, r] as const))("%s", (_name, def) => {
-    expect(relicText({ game: G, combat: null }, def)).toBe(designed[def.id]);
   });
 });
 

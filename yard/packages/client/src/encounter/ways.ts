@@ -93,10 +93,13 @@ export type WaySpec = {
 /** Where a row stands, the spot it is about, whether a tail runs down to it, and about how wide it is drawn. */
 export type WaySlot = ChipSlot & { readonly spot: { readonly x: number; readonly y: number }; readonly tail: boolean; readonly rowW: number };
 
-/** The room's hazard at `at`: its foot on the spot, under the row. */
-export function roomSpec(m: EncounterModel, at: Mark): WaySpec {
+/**
+ * The room's hazard at `at`: its foot on the spot, under the row, as wide as the chips it has. Regression (seen on a phone,
+ * 2026-12-25): on Sluice Gate Nine's first turn the water's two chips behind their pause lay on the sign of who comes in.
+ */
+export function roomSpec(m: EncounterModel, at: Mark, chips = roomChips(m), justIn = m.enc.scene.intent === null): WaySpec {
   const spot = standAt(m.layout.picture, at);
-  return { spot: { x: spot.x, y: spot.y }, foot: spot.y, w: ROOM_W, tail: "far", coming: false };
+  return { spot: { x: spot.x, y: spot.y }, foot: spot.y, w: chips > 1 || justIn ? arrivalW(chips, justIn) : ROOM_W, tail: "far", coming: false };
 }
 
 /**
@@ -224,6 +227,12 @@ const rowRect = (s: WaySlot, u: number): Rect => ({ x: s.over - s.rowW / 2, y: s
 /** What the room's sign shows: its move, or on your first turn, which a room that hurts you sits out, the one after. */
 const roomShows = (m: EncounterModel): IntentView | null => m.enc.scene.intent ?? m.enc.scene.next ?? null;
 
+/** How many chips that is. */
+function roomChips(m: EncounterModel): number {
+  const move = roomShows(m);
+  return move === null ? 0 : intentChips(move, { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
+}
+
 /** The room's own sign, at what it acts by; null where it has none, or no such place. */
 export function roomSign(m: EncounterModel): Rect | null {
   const { at } = m.enc.scene, intent = roomShows(m);
@@ -257,10 +266,20 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
     slot = offDrawn(m, slot, [...drawn, ...(s.heads ?? [])], [...file, ...(pay === null ? [] : [pay]), ...placed.map(lies), ...(s.heads === undefined ? [] : rowsAt(m))]);
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
-    placed.push(shared ? { ...slot, tail: false } : slot);
+    placed.push(shared || onAMan(m, slot.spot) ? { ...slot, tail: false } : slot);
   }
   return placed;
 }
+
+/**
+ * Whether one of the men stands where a line back to `to` would end: it would point at him. Regression (somebody new by
+ * thumb, 2026-12-25): in the rats' cellar the chain from the chute's sign ended at Al's shoes.
+ */
+const onAMan = (m: EncounterModel, to: { readonly x: number; readonly y: number }): boolean =>
+  m.layout.enemyFeet.some((f, i) => {
+    const h = m.layout.enemyDrawn[i] ?? 0;
+    return Math.abs(to.x - f.x) <= 0.3 * h && to.y >= f.y - h && to.y <= f.y + GAP * m.layout.u;
+  });
 
 /**
  * The row where it lies on none of `drawn`: at its own height, the nearest place beside them that is clear of everything

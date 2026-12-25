@@ -77,6 +77,8 @@ export const LIES_SEEN = FALL_LANDS_MS + 620;
  * their number on the detective's own chest.
  */
 export const COMES_FIRST = 500;
+/** And by then he has walked in from wherever he came. */
+export const WALKED_IN = 900;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
@@ -138,7 +140,7 @@ const felled = (stop: number): Timing => ({ dur: RECOIL + stop, gap: stop, runsO
 
 function hitTiming(e: EventOf<"hit">, c: TimingCtx): Timing {
   const b = c.blow;
-  const stop = stopOf(e.amount, attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
+  const stop = stopOf(weighs(e, b), attackerWeight(c), { whole: e.absorbed >= e.amount, fells: b?.fells ?? null });
   const window = RECOIL + stop;
   if (b !== undefined && b.fells !== null) return felled(stop);
   // As a turn begins the hand is dealt under them: what strikes several of them then strikes them in one moment, and the next comes as close as the last of a long row.
@@ -352,6 +354,9 @@ export function blockTiming(block: BlockKind, act: { readonly weight: Weight | n
   if (block !== "enemyAct") return bt;
   return act === null ? { ...bt, tail: 0 } : { ...bt, lead: actLead(act.weight ?? "medium", act.points) };
 }
+
+/** Beyond its own lead, what a room that strikes takes to come at him: whatever it strikes with is seen to move and to arrive (stage/room-blow.ts). */
+export const ROOM_COMES = 160;
 
 /** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {

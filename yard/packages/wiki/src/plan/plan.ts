@@ -60,6 +60,12 @@ export type Pool = {
    * `offersRelics`, and the plan's chances were 2 to 10 points low).
    */
   readonly rests?: number;
+  /**
+   * One of this rarity that he was offered in a choice and left does not come again until the pool holds no other of it (a
+   * shop may still sell it); one he took may. Absent: it may come again (Harrow, 2026-12-25: its rares, by core's
+   * `raresLeftLast`, and the plan's chance of one was 6 to 8 points low).
+   */
+  readonly leftLast?: Rarity;
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
@@ -78,6 +84,11 @@ export type Held = {
    * any other it has that weight from the start (absent, every act).
    */
   readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true; readonly acts?: readonly number[] };
+  /**
+   * Of all in the pool that name the same here, one offer lays no second while the pool holds others (core `RelicDef.apart`).
+   * Absent: it lies beside any (Harrow, 2026-12-25: its two that take the Hunch stood in 50 runs of a hundred, and come in 46).
+   */
+  readonly apart?: string;
 };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
