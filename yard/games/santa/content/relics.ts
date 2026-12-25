@@ -2,7 +2,7 @@
 // hacker house. `says` is all a page shows of one; what the engine has no word for is done in things.ts, by the same id.
 
 import type { Condition, Effect, Passives, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
-import { relicId } from "../../../packages/core/src/index.ts";
+import { nextFights, relicId } from "../../../packages/core/src/index.ts";
 import { limit } from "./words.ts";
 import type { Turn } from "./night.ts";
 
@@ -16,11 +16,11 @@ const run = (field: Extract<StaticMod, { mod: "economy" }>["field"], change: { r
 const block = (amount: number): Effect => [{ op: "block", amount }];
 const everybody = (amount: number): Effect => [{ op: "damage", amount, times: 1, target: { sel: "allEnemies" } }];
 
-/** `worth`: what it saves in a fight, in health, by the hand count of BALANCE.md; the test players choose by it. */
+/** `worth`: what it saves in a fight, in health, by the hand count of BALANCE.md; the test players choose by it. `says` null: it says another thing after each fight (`suitcaseSays`), and the engine asks the module for it. */
 type Kept = RelicDef & { readonly worth: number };
-const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: number, says: string, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => ({ id: relicId(id), name, rarity, says, passives, worth, ...more });
+const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => ({ id: relicId(id), name, rarity, ...(says === null ? {} : { says }), passives, worth, ...more });
 /** What only the developer of that id gives. */
-const theirs = (id: string, name: string, worth: number, says: string, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
+const theirs = (id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
 
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You begin every fight with 10 Block.", each("encounterStart", block(10))),
@@ -35,7 +35,8 @@ const ALL: readonly Kept[] = [
   theirs("sione", "Humming Box", 6, "On every middle turn 2 of your limit come back.", on("middle", [limit("back", 2)])),
   theirs("leila", "Eye Drops", 3, "You choose from 4 cards instead of 3.", run("offerSize", { delta: 1 })),
   theirs("emeka", "Nine Clocks", 6, "Every full turn begins with 9 damage to every foe.", on("full", everybody(9))),
-  theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the first 8 cards of the first turn cost 0. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
+  // Regression (a reader of the text, 2026-12-25): with the three behind him it still said "In your next 3 fights".
+  theirs("jorge", "Packed Suitcase", 5, null, none, { fights: 4 }),
   theirs("freya", "Key on a Nail", -1, "There are no cookies for {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
   theirs("mateo", "Rubber Stamp", 4, "After {next} you get every card you are shown, not just one.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight every foe has 1 health left as you come in. That house has no artifact for you.", none, { fights: 1, against: "elite", noRelic: true }),
@@ -81,4 +82,11 @@ export const suitcaseSays = (left: number): string => (left <= 1 ? "Your next fi
 export const REINDEER = ALL.filter((r) => r.rarity === "boss").map((r) => r.id);
 export const RELICS: readonly RelicDef[] = ALL.map(({ worth: _, ...r }) => r);
 export const WORTH: Readonly<Record<string, number>> = Object.fromEntries(ALL.map((r) => [r.id, r.worth]));
-export const saysOf = (id: string): string => ALL.find((r) => r.id === id)!.says!;
+/**
+ * What one says before he has it, with all its fights to come. Regression (a reader of the text, 2026-12-25): Mateo's present was "After {next} you
+ * get every card you are shown", on the map, at the desk and in the text.
+ */
+export function saysOf(id: string): string {
+  const { says, fights = 1 } = ALL.find((r) => r.id === id)!;
+  return says?.replace("{next}", nextFights(fights, "fight")) ?? suitcaseSays(fights);
+}

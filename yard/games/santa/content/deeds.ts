@@ -217,7 +217,8 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
   if (wordOn(face, "firstCard") !== undefined && d.kinds.length > 0) return "Only as your first card this turn.";
   if (pastes && d.last === null) return d.kinds.length === 0 ? "You have played no card this turn." : "The last card you played is used up.";
   if (wordOn(face, "cherry") !== undefined && inDiscard(es).length === 0) return "There is no card to take.";
-  if (wordOn(face, "split") !== undefined && now(es).sack === 0) return "The sack is empty.";
+  // At the last house what comes back lies in it as well, and only one he kept can be taken apart.
+  if (wordOn(face, "split") !== undefined && now(es).sack === 0) return krampus.lit(es).length > 0 ? "Only a present you kept yourself, and you kept none." : "The sack is empty.";
   if (wordOn(face, "stake") !== undefined && d.stake >= now(es).sack + krampus.lit(es).length) return "There is no present to lose.";
   if (wordOn(face, "shift") !== undefined && d.shift !== null) return "Another turn is coming already.";
   if (inParts(face) && es.enc.player.energy === 0) return "There is nothing left to put in.";
@@ -517,8 +518,7 @@ export function turnEnds(es: EncSim): void {
   put(es, { press: null, shift: shift === "now" ? null : shift });
   if (es.enc.outcome === null) thrown(es, handAtEndOfTurn(es).thrown);
 }
-/** Whether he takes another turn before the foes act, and that it is this one. */
-export const shifts = (es: EncSim): boolean => its(es).shift === "next";
+/** This turn is the one more he takes before the foes act (`shifts`, night.ts). */
 export const onShift = (es: EncSim): void => put(es, { shift: "now" });
 export const sitsOut = (es: EncSim): boolean => its(es).skip !== null;
 /** After a turn that was sat out they mean to do what they meant to. */

@@ -45,7 +45,7 @@ import { decayStatuses } from "./engine/statuses.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
+import { mechEnemyOpUnlogged, mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, known, landingAndStopped, partsOf, zeroed } from "./parts.ts";
@@ -220,8 +220,11 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   const [blow] = def.effect, adds = after && def.effect.length === 1 && blow!.op === "attack" ? attackNow(f.at, blow!, ctx).more : undefined;
   const guess = adds === undefined && parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
-  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be.
-  const nothing = f.nothing === "noEffect" && parts.some((p) => p.part === "hit" && p.counting === true) ? null : f.nothing;
+  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be. Nor is one with
+  // a word to a module that comes to something its log does not show (mechanic.ts `unlogged`), asked of the fight as it stands.
+  const { actor } = f;
+  const something = parts.some((p) => p.part === "hit" && p.counting === true) || (actor.actor === "enemy" && def.effect.some((o) => o.op === "mech" && typeof o.n === "number" && mechEnemyOpUnlogged(now, o, o.n, actor.uid)));
+  const nothing = f.nothing === "noEffect" && something ? null : f.nothing;
   const text = own ?? `${actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor)}${adds === undefined ? "" : `, and ${adds}`}`;
   const held = nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);

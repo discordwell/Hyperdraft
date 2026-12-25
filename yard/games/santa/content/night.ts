@@ -86,6 +86,8 @@ export type Night = {
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
 export const set = (es: EncSim, s: Partial<Fight>): void => void (es.enc.mech = { ...es.enc.mech, limit: { ...now(es), ...s } });
 export const nightOf = (run: RunState): Night | null => (run.mech?.["limit"] as Night | undefined) ?? null;
+/** Whom he left nothing: their light is in Krampus's basket. Whoever's desk he still stands at is asked yet. */
+export const passedBy = (r: Pick<Night, "been" | "gave" | "desk">): readonly string[] => r.been.filter((id) => !r.gave.includes(id) && id !== r.desk);
 /** The sack as he comes on to the map: at the last desk of an act the map that lies open is the next act's. */
 export const sackOnMap = (r: Pick<Night, "sack" | "fills">): number => (r.fills === true ? SACK : r.sack);
 
@@ -94,5 +96,7 @@ const named = (left: number, fresh: boolean): Turn => (fresh ? "full" : left ===
 export const turnNow = (s: Pick<Fight, "left" | "fresh">): Turn => named(s.left, s.fresh);
 /** And the next, as things stand. */
 export const turnNext = (s: Pick<Fight, "left">): Turn => named(s.left - 1, s.left === 1);
+/** Whether he takes another turn before the foes act. */
+export const shifts = (es: EncSim): boolean => now(es).deeds.shift === "next";
 /** The fight's limit as a page holds the state; null between fights. */
 export const fightOf = (state: GameState): Fight | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.["limit"] as Fight | undefined) ?? null) : null);

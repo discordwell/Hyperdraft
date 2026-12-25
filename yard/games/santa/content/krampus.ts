@@ -5,7 +5,8 @@
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { actionDef, actionId, bossCase, changeEnergy, enemyDef, enemyId, faceOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
-import { LIMIT, WINDOW, fightOf, nightOf, now, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
+import { ahead } from "./ahead.ts";
+import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
 import { fullOf } from "./things.ts";
 import { inParts } from "./words.ts";
@@ -39,17 +40,25 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** The reset that is there now: whole in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
-/** The links he still adds before the next reset. */
-const toCome = ({ resets, left, last }: Fight): number => (last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0);
+/**
+ * The links he still adds before the next reset if nothing more is done, read off the moves he makes till then: one that was put off, one begun anew and
+ * a turn in which nobody acts count as they come. Regression (a reader of the text, 2026-12-25): put off by Reschedule he
+ * added one more than the clock's line had said, and the reset gave 1 less.
+ */
+const toCome = (game: Game, state: GameState): number => (fightOf(state)?.last?.way !== "chain" ? 0
+  : ahead(game, state).flatMap((t) => [...t.foes.values(), ...t.also.values()]).flatMap((does) => does?.parts ?? []).reduce((n, p) => n + (p.part === "mech" && p.ev === "links" ? p.n : 0), 0));
 /** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
-function nextThree(run: Pick<RunState, "relics">, s: Fight): readonly [number, number, number] {
-  const { resets, last, also, owed } = s, more = toCome(s);
+function nextThree(run: Pick<RunState, "relics">, { resets, last, also, owed }: Fight, more: number): readonly [number, number, number] {
   const own = fullOf(run) - LIMIT;
   return [Math.max(0, Math.max(0, gives(resets, last, also) - more) + own - owed), gives(resets + 1) + own, gives(resets + 2) + own];
 }
 /** The same for the page; null where he is not. */
-export const clockAhead = (state: GameState): readonly [number, number, number] | null => { const s = fightOf(state); return s?.last === undefined ? null : nextThree(state.run, s); };
-export const linksAhead = (state: GameState): number => { const s = fightOf(state); return s === null ? 0 : toCome(s); };
+export function clockAhead(game: Game, state: GameState): { readonly gives: readonly [number, number, number]; /** Links he adds before the first of them. */ readonly more: number } | null {
+  const s = fightOf(state);
+  if (s?.last === undefined) return null;
+  const more = toCome(game, state);
+  return { gives: nextThree(state.run, s, more), more };
+}
 
 /** As the last fight begins: whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
@@ -128,7 +137,7 @@ const pieces = (n: number): readonly InBasket[] => Array.from({ length: Math.cei
 
 /** One of the three as the fight begins. */
 function brings(es: EncSim, way: Last["way"]): Last {
-  const night = nightOf(es.run), passed = (night?.been ?? []).filter((id) => !night!.gave.includes(id));
+  const night = nightOf(es.run), passed = night === null ? [] : passedBy(night);
   return way === "list" ? { way, names: [], struck: [], paid: 0 } : way === "basket" ? { way, things: passed.map((light) => ({ light })), out: 0 } : { way, links: links(0)[0] };
 }
 /** As his turn begins: what the reset has settled, and what he does with what it did not give. */
@@ -138,7 +147,7 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
   if (last.way === "basket") put(es, { ...last, out: 0, things: fresh ? [...last.things, ...pieces(LIMIT - gives(resets - 1))] : last.things });
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });
 }
-const clock = (es: EncSim): FoeTrait => { const next = nextThree(es.run, now(es)); return { id: "clock", name: "Sitting on the clock", says: `Each reset gives less than the one before. The next three: ${next.join(", ")}. A present is a full ${fullOf(es.run)} every time.`, n: next[0] }; };
+const clock = (es: EncSim, more: number): FoeTrait => { const next = nextThree(es.run, now(es), more); return { id: "clock", name: "Sitting on the clock", says: `Each reset gives less than the one before. The next three: ${next.join(", ")}. A present is a full ${fullOf(es.run)} every time.`, n: next[0] }; };
 /** His blow on the dry turn, by what he came with. */
 const BLOW: Readonly<Record<Last["way"], string>> = { list: "roll", basket: "swing", chain: "pull" };
 /** How much harder that blow is for each name, thing or link of this one; 0 for the second he has with him, which it does not count. */
@@ -160,8 +169,8 @@ const him = (more: Way = {}): Way => ({
   },
   hit: (es) => { const chain = lastIs(es, "chain"); if (chain !== null && chain.links > 0) put(es, { ...chain, links: chain.links - 1 }); },
   traits: (es) => {
-    const list = lastIs(es, "list"), chain = lastIs(es, "chain"), more = toCome(now(es));
-    return [clock(es),
+    const list = lastIs(es, "list"), chain = lastIs(es, "chain"), more = toCome(es.game, es.state);
+    return [clock(es, more),
       ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: `A card he has read out uses twice as much.${alsoHits(es, "list")} Play it all the same and it is struck off for good, and the next reset gives 2 more, up to a whole one.`, n: list.names.length }]),
       ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: `Each takes 1 off your next reset${more > 0 ? `, and he adds ${more} more before it` : ""}.${alsoHits(es, "chain")} Every blow that hits him breaks one, however small, and a present breaks them all.`, n: chain.links }])];
   },

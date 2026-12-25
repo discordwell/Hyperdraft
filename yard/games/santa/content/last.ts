@@ -3,7 +3,7 @@
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
-import { clockAhead, eachHits, linksAhead } from "./krampus.ts";
+import { clockAhead, eachHits } from "./krampus.ts";
 import { HAND, fightOf } from "./night.ts";
 import { presentsIn, wholeIn, type Sign } from "./signs.ts";
 
@@ -27,9 +27,9 @@ export type LastSeen = {
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
-  const s = fightOf(state), gives = clockAhead(state);
-  if (s?.last === undefined || gives === null) return null;
-  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: linksAhead(state), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives };
+  const s = fightOf(state), clock = clockAhead(game, state);
+  if (s?.last === undefined || clock === null) return null;
+  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives: clock.gives };
 }
 
 /** How many more things a turn lets fall out of the basket. */

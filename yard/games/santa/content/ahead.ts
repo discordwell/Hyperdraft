@@ -2,8 +2,7 @@
 
 import type { EncSim, EnemyUid, Game, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, changeStacks, cloneState, createLog, encSim, endTurn, forecastTurn, planOf, redrawPiles } from "../../../packages/core/src/index.ts";
-import { shifts } from "./deeds.ts";
-import { now, set, turnNow, type Turn } from "./night.ts";
+import { now, set, shifts, turnNow, type Turn } from "./night.ts";
 
 /** One turn to come: its name, and by foe what it does then, as the page draws this turn's (null: nothing it shows). A foe who is not there then is not in it. */
 export type TurnAhead = { readonly turn: Turn; readonly foes: ReadonlyMap<EnemyUid, IntentView | null>; /** What one that was put off does after that in the same turn. */ readonly also: ReadonlyMap<EnemyUid, IntentView> };
