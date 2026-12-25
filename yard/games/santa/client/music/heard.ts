@@ -73,7 +73,8 @@ function asks(b: Beat, at: At): readonly Heard[] {
     case "status":
       return b.delta > 0 ? [{ sound: "mark", rate: b.who === HERO ? 0.84 : 1.12 }] : [];
     case "defeat":
-      return b.how === "flee" ? [{ sound: "card.away", rate: 0.6, gain: 4 }] : [{ sound: "falls", rate: b.weight === "boss" ? 0.7 : 1 }, ...its("struck", b.who, at, { rate: 0.72, after: 40 })];
+      // An ant has nothing to fall with.
+      return b.how === "flee" ? [{ sound: "card.away", rate: 0.6, gain: 4 }] : [...(madeOf(b.who, at)[0] === "ant" ? [] : [{ sound: "falls" as const, rate: b.weight === "boss" ? 0.7 : 1 }]), ...its("struck", b.who, at, { rate: 0.72, after: 40 })];
     default:
       return [];
   }
