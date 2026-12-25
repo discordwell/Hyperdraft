@@ -85,8 +85,12 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
   });
   // A house is one of its area's by the night's paths: the least used of its kind, never one that stands beside it, and the second time turned round.
   const used = new Map<string, { readonly n: number; readonly flip: boolean }>(), at = new Map<string, Lot>(), stood = new Map<string, string>();
-  const size = (piece: Piece, row: number): number => { const s = 0.5 * SIZE[piece.kind] * (piece.kind === "low" ? land.low : piece.kind === "tall" ? land.tall : 1); return u * DEEP[row]! * (piece.kind === "last" || piece.kind === "tall" ? s : Math.min(s, WIDEST / piece.w)); };
   const high = (row: number, c: number): number => top + whole * (land.feet[row]! - (c % 2 === 1 ? land.up : 0));
+  const size = (piece: Piece, row: number): number => {
+    const s = 0.5 * SIZE[piece.kind] * (piece.kind === "low" ? land.low : piece.kind === "tall" ? land.tall : 1), n = u * DEEP[row]! * (piece.kind === "last" || piece.kind === "tall" ? s : Math.min(s, WIDEST / piece.w));
+    // Some sky stays between the bar and the gable of two floors at the back.
+    return piece.kind === "tall" && row === 0 ? Math.min(n, (high(0, 0) - bar - 14 * u) / piece.foot) : n;
+  };
   columns.forEach((stops, c) => stops.forEach((s) => {
     const kind = KIND[placeOf(s.kind)], beside = [c - 1, c].flatMap((k) => [-1, 0, 1].map((d) => stood.get(`${k}.${lanes.get(s.id)! + d}`)));
     const [name, piece] = piecesOf(area, kind).map(([n, p], k) => ({ of: [n, p] as const, bad: (beside.includes(n) ? 100 : 0) + (used.get(n)?.n ?? 0) * 10 + rnd(`${seed}${s.id}`, k) })).reduce((a, b) => (b.bad < a.bad ? b : a)).of;

@@ -27,8 +27,8 @@ it("two floors are a hard fight, no house stands beside its twin, and every wind
       for (const { s, l } of lots) {
         if (s.kind === "fight" || s.kind === "hard") expect(l.piece.kind).toBe(s.kind === "hard" ? "tall" : "low");
         const b = boxOf(l), win = windowOn(l);
-        // Clear of the shell's bar, and with its foot on the page.
-        expect(b.y).toBeGreaterThan(bar - 12);
+        // Clear of the shell's bar, two floors by a hand's breadth of sky, and with its foot on the page.
+        expect(b.y).toBeGreaterThan(l.piece.kind === "tall" ? bar + 4 : bar - 12);
         expect(l.y).toBeLessThan(h);
         if (l.piece.kind === "low" || l.piece.kind === "tall") for (const o of lots) if (o.s !== s && Math.abs((o.s.row ?? 0) - (s.row ?? 0)) <= 1 && Math.abs(o.l.row - l.row) <= 1) expect(o.l.piece).not.toBe(l.piece);
         if (win !== null && s.kind !== LAST_STOP) for (const o of [...lots.map((x) => x.l), ...board.things]) if (o !== l && o.y > l.y) worst = Math.max(worst, behind(win, boxOf(o)));

@@ -135,7 +135,7 @@ function Slot(props: { readonly good: Good; readonly w: number; readonly h: numb
 }
 
 /** Where the panel cuts each act's painted machine, so that he and it are both in it. */
-const CUT = [32, 16, 39] as const;
+const CUT = [25, 16, 34] as const;
 /** The shop. What it takes back out of the deck goes into the flap at its foot. */
 export function MachinePage(props: Place & { readonly shop: FenceView; readonly now: unknown; readonly gold: number; readonly buy: (card: string) => ActionKey | null; readonly buyRelic: (relic: string) => ActionKey | null; readonly leave: ActionKey | null; readonly flap: { readonly can: boolean; readonly line: string; readonly ends: boolean }; readonly onFlap: () => void }) {
   const { size, phone, shop } = props, { h } = size, bar = phone ? 48 : 36, u = Math.min(size.w / 1440, h / 810);
