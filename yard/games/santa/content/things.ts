@@ -1,6 +1,6 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
-import type { CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, Op, RunState } from "../../../packages/core/src/index.ts";
 import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
 import { inParts } from "./words.ts";
@@ -67,6 +67,10 @@ export const keptLess = (es: EncSim, card: CardUid, cost: number): number => (no
 export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : keptLess(es, card, cost));
 
 const ONCE: readonly string[] = ["shift", "present", "refund"];
+/** What a card does at half strength: its damage and its Block, those of whoever it sends too. How many cards or turns it is about stays. */
+const HALVES: readonly string[] = ["weakest", "delegate", "build", "squash"];
+const halfOf = (n: Amount): Amount => (typeof n === "number" ? Math.ceil(n / 2) : { ...n, base: Math.ceil(n.base / 2), per: Math.ceil(n.per / 2) });
+const atHalf = (effect: Effect): Effect => effect.map((o): Op => (o.op === "damage" || o.op === "block" ? { ...o, amount: halfOf(o.amount) } : o.op === "mech" ? (HALVES.includes(o.ev) ? { ...o, n: halfOf(o.n) } : o) : "effect" in o ? { ...o, effect: atHalf(o.effect) } as Op : o));
 /** A card is paid for, `cost` of it, or in parts, all of them together: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
   // This card is counted among those of the turn by now.
@@ -76,7 +80,7 @@ export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, f
   // What can only happen once is passed over: another turn, a present opened or put back.
   if (cost < 3 || effect.length === 0 || effect.some((o) => o.op === "mech" && ONCE.includes(o.ev)) || !can(es, "clock:opus")) return effect;
   did(es, "clock:opus");
-  return [...effect, ...effect];
+  return [...effect, ...atHalf(effect)];
 }
 /** Sonnet wastes nothing: what a reset finds left, and 3. A fight's first finds nothing, it is the start. */
 export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) && es.enc.player.energy > 0 ? es.enc.player.energy + 3 : 0);
