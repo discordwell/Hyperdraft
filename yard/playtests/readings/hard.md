@@ -1,18 +1,18 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 00:57 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 01:15 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
 **Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 96 and 57, Last Train 80 and 50, Only Skating 70 and 55, Harrow 45 and 60, Delve! 45 and 60, PONDEROUS 52 and 22, Pelagic 50 and 15, Moult 42 and 8, Mothlight 38 and 22. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
 
-**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 35 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 15 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
+**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 19 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 15 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
-| Last Train | 16 of 20 (0 / 0 / 4) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `b3321a8ed` (strongest), 24 Dec; `4902ce810` (by habit, beginner), 24 Dec |
+| Last Train | 16 of 20 (0 / 1 / 3) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `a9323cf6c` (strongest), 25 Dec; `4902ce810` (by habit, beginner), 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
-| Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 1 of 40 (35 / 4 / 0) | `e25ac95a0`, 24 Dec |
+| Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 0 of 40 (19 / 21 / 0) | `e25ac95a0` (strongest, by habit), 24 Dec; `fefe2c028` (beginner), 25 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
 | Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (1 / 1 / 4 / 3) | 11 of 40 (9 / 16 / 4) | `4dd27c423` (strongest), 24 Dec; `e381be605` (by habit, beginner), 24 Dec |
 | Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `78a214e1c` (beginner), 24 Dec |

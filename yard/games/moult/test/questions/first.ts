@@ -16,7 +16,7 @@ import type { Proofs } from "../helpers/proof.ts";
 
 type Encounter = Extract<GameState["screen"], { readonly screen: "encounter" }>["enc"];
 type Given = {
-  readonly hard?: boolean; readonly hp?: number; readonly act?: 1 | 2 | 3;
+  readonly hard?: boolean; readonly hp?: number; readonly act?: 1 | 2 | 3; /** Which stop of the act it is met at. */ readonly stop?: number;
   /** What she has on her. She has the Bit of Fence here only where a proof gives it to her. */
   readonly relics?: readonly string[]; readonly jars?: readonly string[];
   /** The moves the foes begin on, for a room that opens in two ways. */
@@ -36,6 +36,7 @@ export class Play {
     for (let n = 1; n < 40; n++) {
       const state = newRun(game, { seed: seed(n), difficulty: given.hard === true ? "hard" : "regular", deck: dealt, forced: { [first]: { forced: "order", uids: dealt.map((_, i) => i + 1) } } as never, ...(given.hp === undefined ? {} : { hp: given.hp }) });
       Object.assign(state.run, { relics, act: given.act ?? 1 }, given.jars === undefined ? {} : { favors: given.jars.map((j) => favorId(j)) });
+      if (given.stop !== undefined) state.run.map!.at = state.run.map!.stops.find((s) => s.row === given.stop! - 1)!.id;
       startEncounter({ game, state, log: createLog(false) }, { caseId: room as never, soured: false, street: null });
       const play = new Play(state);
       if (given.shows !== undefined && play.enc.enemies.map((e) => e.intent!.action as string).join() !== given.shows.join()) continue;
@@ -785,12 +786,12 @@ export const PROOFS: Proofs = {
       expect(second[1]).toBeLessThan(second[0]!);
       const starts = (difficulty: "regular" | "hard") => Object.values(newRun(game, { seed: seed(1), difficulty }).run.deck).filter((c) => c.card === "grit_in").length;
       expect([starts("regular"), starts("hard")]).toEqual([0, 1]);
-      // Once more in the third act, in an ordinary fight, a hard one and the last, and not in the second.
-      const run = (act: 2 | 3, room: string, foe: string) => [false, true].map((hard) => Play.at(room, FULL, { hard, act }).seen(foe).intent!.text);
-      expect(run(3, "a3_seam", "seam_louse")).toEqual(["Hooks 11", "Hooks 7x2"]);
-      expect(new Set(run(2, "a2_men", "victuallers_man")).size).toBe(1);
-      expect(new Set(run(3, "a3_boxer", "bet_hannaway")).size).toBe(2);
-      expect(run(3, "a3_loy_you", "loy_you")).toEqual(["Card for card: 17 damage twice and gains 0 Shell", "Card for card: 17 damage 3 times and gains 0 Shell"]);
+      // Once more from stop 5 of the third act on, and twice more from stop 10, Loy once; not before, and not in the second.
+      const run = (act: 2 | 3, room: string, foe: string, ...stops: number[]) => [Play.at(room, FULL, { act }), ...stops.map((stop) => Play.at(room, FULL, { hard: true, act, stop }))].map((p) => p.seen(foe).intent!.text);
+      expect(run(3, "a3_seam", "seam_louse", 4, 5, 9, 10)).toEqual(["Hooks 11", "Hooks 11", "Hooks 7x2", "Hooks 7x2", "Hooks 7x3"]);
+      expect(new Set(run(2, "a2_men", "victuallers_man", 10)).size).toBe(1);
+      expect(new Set(run(3, "a3_boxer", "bet_hannaway", 5, 10)).size).toBe(3);
+      expect(run(3, "a3_loy_you", "loy_you", 15)).toEqual(["Card for card: 17 damage twice and gains 0 Shell", "Card for card: 17 damage 3 times and gains 0 Shell"]);
       const more = (p: Play) => p.fighting && p.beasts.more !== null;
       expect(Play.walked(1, "hard", more)).not.toBe(null);
       expect(Play.walked(1, "regular", more)).toBe(null);
