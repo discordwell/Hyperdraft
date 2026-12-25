@@ -33,6 +33,7 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boole
     const [n, what] = "health" in of ? [of.health, "minutes"] : [of.gold, "cookies"];
     return <span style={{ ...words, display: "inline-flex", alignItems: "baseline", gap: 6 }}><b className="display" style={{ fontSize: phone ? "var(--fs-xl)" : 44, lineHeight: 1 }}>{props.gets ? "+" : "\u2212"}{n}</b>{what}</span>;
   }
+  if ("says" in of) return <span data-words="rules" style={{ ...words, textAlign: "left" }}>{of.says[0]!.toUpperCase()}{of.says.slice(1)}{of.says.endsWith(".") ? "" : "."}</span>;
   if ("relic" in of) {
     const r = game.content.relics[relicId(of.relic)], s = phone ? 40 : 72;
     return r === undefined ? null : <span style={{ ...words, display: "inline-flex", alignItems: "center", gap: 10, textAlign: "left" }}><span aria-hidden="true" style={{ width: s, height: s, flex: "none" }}><Art artKey={`relic/${r.id}`} w={s} h={s} fit="contain" /></span><span><b>{r.name}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-md)" }}>{relicText({ game, combat: null }, r)}</span></span></span>;

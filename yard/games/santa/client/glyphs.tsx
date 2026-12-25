@@ -54,9 +54,14 @@ const DRAWN: GlyphSet = {
   cordnext: { svg: line("M3 5h8v6H3ZM13 14h8v6h-8ZM7 11v6h6"), title: "It falls on another drawer" },
   cordyou: { svg: line("M12 2v11M7 9l5 5 5-5") + fill("M12 16a3 3 0 1 0 .01 0Z"), title: "It falls on you" },
   bannerback: { svg: line("M3 4h18M4 4v14c3-2 5 2 8 0s5 2 8 0V4"), title: "The banner is coming back" },
+  open: { svg: line("M4 21V4h9v17M13 4l7 3v14h-7M10 12.500v1M2 21h20"), title: "Open" },
   steps: { svg: line("M3 20h5v-5h5v-5h5V5h4"), title: "Steps" },
   lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
+  flat: { svg: line("M12 2v10M8 8l4 4 4-4M3 17h18M3 21h18"), title: "Flattens them" },
   pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
+  reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Reads out names" },
+  takes: { svg: line("M4 10h16l-2 11H6ZM4 10c2-3 14-3 16 0M12 2v5M9.500 5L12 7.500 14.500 5"), title: "Takes a card" },
+  links: { svg: line("M9.500 14.500L14.500 9.500M10.500 6.500L13 4a4.950 4.950 0 0 1 7 7l-2.500 2.500M13.500 17.500L11 20a4.950 4.950 0 0 1-7-7l2.500-2.500"), title: "More links" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 
@@ -72,7 +77,7 @@ const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: 
 export const markOf = (t: { readonly id: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null => (t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null);
 
 /** What a foe of the second or the third act does beside its blows, by its word (content/green.ts and red.ts `WORDS`). */
-const WORD: Readonly<Record<string, string>> = { passes: "time", couples: "around", lifts: "rises", greens: "guard", lamps: "lamp", ants: "arrive", prints: "guard", skips: "junk", fetches: "arrive", queues: "arrive", flattens: "act" };
+const WORD: Readonly<Record<string, string>> = { passes: "time", couples: "around", lifts: "rises", greens: "guard", lamps: "lamp", ants: "arrive", prints: "guard", skips: "junk", fetches: "arrive", queues: "arrive", flattens: "flat" };
 
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
 export const wordGlyph = (word: string, module: string): string => (word in WORD ? WORD[word]! : word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");

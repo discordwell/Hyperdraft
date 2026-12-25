@@ -28,6 +28,7 @@ type PaintedRoom = { readonly stands: number; readonly pane?: readonly (readonly
 const PAINTED: Readonly<Record<string, PaintedRoom>> = {
   living: { stands: 0.7, pane: [[664, 48], [1672, -26], [1672, 384], [664, 374]], glass: true }, kitchen: { stands: 0.78, pane: [[690, 141], [883, 141], [883, 327], [690, 327]], glass: true },
   hall: { stands: 0.775, pane: [[302, 171], [400, 190], [398, 474], [302, 466]], glass: true },
+  cellar: { stands: 0.775, pane: [[88, 232], [110, 112], [138, 90], [180, 86], [228, 104], [268, 142], [284, 190], [281, 262], [204, 268]], glass: true },
   loft: { stands: 0.755, pane: [[258, 101], [344, 138], [213, 327], [190, 324], [150, 312], [110, 300], [74, 291]] },
 };
 
@@ -136,7 +137,7 @@ export const REST_MS = 125;
  * What lies over everybody. The cone is written on each of the page's frames, past React: it comes from his forehead wherever he is drawn, and
  * goes to a new width in a few hard steps. `lamp`: read on each frame; `still`: a page that is held, which is written once.
  */
-export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean }) {
+export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean; /** How bright it makes what it falls on, where that is white already. */ readonly lit?: string }) {
   const { w, h, still } = props, dark = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null), out = useRef<HTMLSpanElement>(null), now = useRef({ share: -1, at: 0, from: 0, to: 0 }), latest = useRef(props);
   latest.current = props;
   useLayoutEffect(() => {
@@ -167,7 +168,7 @@ export function Dark(props: { readonly w: number; readonly h: number; readonly l
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
       <div ref={dark} style={{ position: "absolute", inset: 0, background: INK.ink }} />
-      <div ref={lit} style={{ position: "absolute", inset: 0, background: LIT, mixBlendMode: "color-dodge" }} />
+      <div ref={lit} style={{ position: "absolute", inset: 0, background: props.lit ?? LIT, mixBlendMode: "color-dodge" }} />
       <span ref={out} style={{ position: "absolute", width: props.out * 2, height: props.out * 2.2, borderRadius: "50%", background: INK.grey, boxShadow: `inset -3px -3px 0 ${INK.night}`, opacity: 0 }} />
     </div>
   );

@@ -308,25 +308,25 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("jacket", "The Empty Office", "normal", "pointer"),
   fight("cuckoo", "The Night Shift", "normal", "regression"),
   // One of them is there after so many cards, and after three there are no more.
-  fight("lobby", "The Lobby", "normal", "turnstile", "race"),
+  fight("lobby", "The Lobby", "normal", "turnstile", ["race", 120]),
   // Three cards, and the last of them is copied.
-  fight("copyshop", "The Copy Room", "normal", "turnstile", "printer"),
+  fight("copyshop", "The Copy Room", "normal", ["turnstile", 70], ["printer", 140]),
   // A turn without a card sends the chairs away, and gives the printer nothing to print.
-  fight("minutes", "The Long Table", "normal", "meeting", "meeting", "meeting", "printer"),
+  fight("minutes", "The Long Table", "normal", "meeting", "meeting", "meeting", ["printer", 120]),
   // To come out at nothing takes many cards, and the robot is there after a few.
-  fight("office", "The Open Office", "normal", "pointer", "race"),
+  fight("office", "The Open Office", "normal", ["pointer", 110], ["race", 80]),
   // The turn without a hand is a turn without a card.
-  fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", "update"),
+  fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", ["update", 130]),
   // Few cards, and one of them does nothing.
-  fight("reception", "The Reception", "normal", "turnstile", "regression"),
+  fight("reception", "The Reception", "normal", ["turnstile", 70], ["regression", 140]),
 
   fight("sill", "The Night Desk", "elite", "meeting", "meeting", "pager"),
   fight("lift", "The Goods Lift", "elite", "deadline"),
   fight("foyer", "The Foyer", "elite", "parcel", "parcel", "mock"),
   // Something small for the pager every turn, and only three cards to do it with.
-  fight("gate", "The Side Entrance", "elite", "turnstile", "pager"),
+  fight("gate", "The Side Entrance", "elite", ["turnstile", 95], ["pager", 160]),
   // The parcels want many small blows, and the robot counts them.
-  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", "mock", "race"),
+  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", ["mock", 190], ["race", 80]),
 
   fight("debt", "The Bank", "boss", "debt"),
   fight("bottleneck", "The Toll Gate", "boss", "car", "car", "bottleneck"),
