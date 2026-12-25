@@ -49,13 +49,13 @@ const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
 /** Feeding Time, one hand long (content/one-hand.ts): four asleep, SCP-4743, a Little Bear, SCP-9192 and SCP-3092, and eight bars up. */
 const FEEDING = pieceCaseId({ key: "feeding" });
 const FOUR_ASLEEP = { Balloons: 1, Bear: 2, Crying: 3, Gorilla: 4 };
-/** Room for One More (content/one-more.ts): SCP-7598, SCP-3168 and SCP-1779 in the cage with just the bars that hold them, SCP-3198 and SCP-9192 asleep outside. */
+/** Room for One More (content/one-more.ts): a Little Bear, SCP-3168 and SCP-1779 in the cage with just the bars that hold them, SCP-3198 and SCP-9192 asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
-/** The Service Lift (content/lift.ts): a Little Bear, SCP-3198 and SCP-738 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
+/** The Service Lift (content/lift.ts): a Little Bear, SCP-3198 and SCP-3092 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
 const LIFT = pieceCaseId({ key: "lift" });
 /** Two of Everything (content/copy-room.ts): SCP-4743, SCP-1370 and a Wrong Copy asleep, and four bars up. */
 const COPIES = pieceCaseId({ key: "a2_copies" });
-const THREE_INSIDE = { Penguin: 1, House: 2, Lizard: 3, Squad: 4, Crying: 5 };
+const THREE_INSIDE = { Bear: 1, House: 2, Lizard: 3, Squad: 4, Crying: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 /** Maz Hatters run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
@@ -606,34 +606,34 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(ONE_MORE, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")], { enemies: THREE_INSIDE }),
     script: [
-      { expect: [seen("bars", 7), seen("push", 7), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
+      { expect: [seen("bars", 8), seen("push", 8), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
       // The squad 6 and then 12, past its nerve, and 2 from Loud on each of the three.
       play("SurpriseA", "Squad"),
       play("SurpriseB", "Squad"),
-      { expect: [seen("push", 19), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
+      { expect: [seen("push", 20), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
       play("BarsA"),
       play("BarsB"),
       play("BarsC"),
       end(),
-      { expect: [events("shut:4", "taken:25", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [events("shut:4", "taken:26", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
     ],
   },
   {
     id: "one-hand-push",
     title: "In The Service Lift the shut cage's push is the prize: a Little Bear with extra push and SCP-3198 push 8, eleven bars hold them, and that wins what the first two signs pay",
     teaches: [],
-    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Bear: 1, Squad: 2, Prize: 3 } }),
+    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Bear: 1, Squad: 2, Gorilla: 3 } }),
     script: [
       { expect: [seen("bars", 5), seen("oneHand.rungs.0.push", 3), seen("oneHand.rungs.1.push", 7), seen("oneHand.rungs.2.push", 11)] },
       // The bear in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
       play("SurpriseA", "Bear"),
       play("SurpriseB", "Squad"),
-      // The squad is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the man with the prize, who hits once.
-      play("SurpriseC", "Prize"),
+      // The squad is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the gorilla, which hits for 4.
+      play("SurpriseC", "Gorilla"),
       play("Bars"),
       { expect: [seen("push", 8), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
       end(),
-      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 10 }] },
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 66 }, { check: "gold", is: 10 }] },
     ],
   },
   {

@@ -32,6 +32,7 @@ const SIZES: Readonly<Record<string, Partial<Readonly<Record<ActNo, RoomSize>>>>
   beast_bear: { 2: { nerve: 11, push: 4, blow: 1 }, 3: { nerve: 14, hard: 22, push: 5, blow: 3 } },
   beast_squonk: { 3: { nerve: 18, hard: 31, push: 8, blow: 4 } },
   beast_guard: { 3: { nerve: 24, hard: 42, push: 9, blow: 4 } },
+  beast_a2_hider: { 3: { nerve: 25, hard: 43, push: 9, blow: 3 } },
   beast_a2_balloons: { 3: { nerve: 13, hard: 20, push: 3, blow: 2 } },
   beast_a2_patient: { 3: { nerve: 26, hard: 45, blow: 3 } },
   beast_a2_copy: { 3: { nerve: 22, hard: 38, blow: 3 } },
