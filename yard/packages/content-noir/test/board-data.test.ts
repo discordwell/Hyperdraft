@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { BoardView, GameState, LeadId, LeadView } from "@yard/core";
-import { newRun, observe, relicId, seed, step } from "@yard/core";
+import { leadId, newRun, observe, relicId, seed, step } from "@yard/core";
 import { A1_2, A1_7, A1_9, A1_MIDPOINT, THE_JUNGLE_UNDER_THE_VIADUCT, noir } from "../src/index.ts";
 
 const G = noir;
@@ -84,6 +84,24 @@ describe("a lead's pays", () => {
     const v = shown(board(3, [{ lead: A1_2, lastDay: 4 }]), A1_2);
     expect(v.routes).toHaveLength(2);
     expect(v.pays).toHaveLength(new Set(v.reward.split(" or ")).size);
+    expect(v.routePays).toBeUndefined();
+  });
+
+  it("a split lead whose routes don't says each route's own by its name, and each opens its own case", () => {
+    const AIR = leadId("a2_47_air");
+    const s = board(3, [{ lead: AIR, lastDay: 6 }]);
+    s.run.act = 2;
+    // Whoever calls in this act has been.
+    s.run.called = (G.content.callers?.list ?? []).map((c) => ({ id: c.id, way: "", act: c.act, day: 0 }));
+    const v = shown(s, AIR);
+    expect(v.routes).toEqual(["To the trunk", "To the strongroom"]);
+    expect(v.routePays!.map((ways) => ways.map((p) => [p.says, p.goldRange!.max, p.relic]))).toEqual([
+      [["What the divers came for", 20, true], ["The hold", 20, false], ["The first deck", 20, false]],
+      [["The strongroom", 45, true], ["What the divers came for", 20, false], ["The hold", 20, false], ["The first deck", 20, false]],
+    ]);
+    expect(v.reward).toMatch(/^To the trunk: What the divers came for: .*\. To the strongroom: The strongroom: \$35 to \$45/);
+    const into = ([0, 1] as const).map((route) => { const r = step(G, s, { t: "follow", lead: AIR, route }); return r.ok && r.state.screen.screen === "encounter" ? r.state.screen.enc.caseId : null; });
+    expect(into).toEqual(["air", "air_to_the_strongroom"]);
   });
 });
 

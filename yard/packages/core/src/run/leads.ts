@@ -694,6 +694,8 @@ export type LeadInfo = {
   readonly reward: string;
   /** The same as data, one entry per different pay of its routes, in route order. */
   readonly pays: readonly LeadPay[];
+  /** What each route of a split lead pays, in route order, where they don't pay alike. */
+  readonly routePays?: readonly (readonly LeadPay[])[];
   readonly cold: string;
   /** The same as data: what going cold the day after its last day does. */
   readonly goesCold: LeadCold;
@@ -901,8 +903,11 @@ export function jobPayText(game: Game, id: JobId, act: number): string | null {
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => paidAs(game, run, caseDef(game.content, c), open.job));
-  const rewards = [...new Set(cases.map((c) => rewardText(game, run, c, open.soured)))];
-  const pays = [...new Map(cases.flatMap((c) => rewardsOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
+  // One where its routes pay alike, else each route's own.
+  const said = cases.map((c) => rewardText(game, run, c, open.soured));
+  const rewards = new Set(said).size === 1 ? said.slice(0, 1) : said;
+  const byRoute = cases.map((c) => rewardsOf(game, run, c, open.soured));
+  const pays = [...new Map(byRoute.flat().map((p) => [JSON.stringify(p), p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)
@@ -919,8 +924,9 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
     behind: (neverCold(game, run, open.lead) ? [] : owedLeads(game, run))
       .filter((o) => o.by > (lastOpenTo(game, run, run.day, open.lastDay) ?? run.day) && o.by <= open.lastDay && run.leads.some((l) => l.lead === o.lead))
       .map((o) => ({ day: o.by, title: leadDef(game.content, o.lead).title })),
-    reward: rewards.join(" or "),
+    reward: def.target.kind === "split" && rewards.length > 1 ? def.target.routes.map((r, i) => `${r.name}: ${rewards[i]!}`).join(". ") : rewards[0]!,
     pays,
+    ...(rewards.length > 1 ? { routePays: byRoute } : {}),
     cold,
     goesCold,
     redPencil: cases.some((c) => c.tier === "elite"),

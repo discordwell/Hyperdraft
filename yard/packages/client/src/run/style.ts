@@ -183,6 +183,10 @@ ${WORDS_CSS}
 /* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
 .lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
 @container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Where they don't pay alike they stand one over the other, each its name and what it pays. */
+.lead-go[data-split="pays"] { flex-direction: column; }
+.lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 10px; font-size: ${asText(17)}; }
+.lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }

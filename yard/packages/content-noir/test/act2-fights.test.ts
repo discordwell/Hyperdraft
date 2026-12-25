@@ -505,8 +505,8 @@ describe("The Roxy", () => {
   });
 });
 
-describe("Air", () => {
-  const s = start(noir, { case: "air", deck: Array<string>(20).fill("duck") });
+describe.each([["to the trunk", "air"], ["to the strongroom", "air_to_the_strongroom"]] as const)("Air, %s", (_, dive) => {
+  const s = start(noir, { case: dive, deck: Array<string>(20).fill("duck") });
 
   it("gives you one tank for the whole dive", () => {
     expect(energyOf(s)).toBe(10);
@@ -533,15 +533,15 @@ describe("Air", () => {
   });
 
   it("never comes up on a symbol the wreck has no use for, unless you put it there", () => {
-    const deep = pitch(start(noir, { case: "air", deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
-    expect(caseShape(deep)).toEqual(["done", "0/4", "0/4"]);
+    const deep = pitch(start(noir, { case: dive, deck: Array<string>(20).fill("roundhouse") }), "roundhouse", "roundhouse");
+    expect(caseShape(deep).slice(0, 3)).toEqual(["done", "0/4", "0/3"]);
     const spent = pitch(deep, "roundhouse");
     expect([caseShape(spent)[1], spent.run.lastEncounter]).toEqual(["0/4", null]);
   });
 
   it("runs out for whoever stays down, with nobody left there and air to spare every turn", () => {
     const alone = (relics: string[], done: boolean): GameState =>
-      edit(start(noir, { case: "air", deck: Array<string>(20).fill("duck"), relics }), (x) => {
+      edit(start(noir, { case: dive, deck: Array<string>(20).fill("duck"), relics }), (x) => {
         enc(x).enemies = [];
         enc(x).waves = [];
         if (done) (enc(x).progress.beats[0]!.steps[0] as { filled: boolean }).filled = true;
@@ -559,8 +559,48 @@ describe("Air", () => {
   });
 
   it("closes nothing when the divers are down", () => {
-    const punch = weak(start(noir, { case: "air", deck: Array<string>(20).fill("jab") }), "pier_diver");
+    const punch = weak(start(noir, { case: dive, deck: Array<string>(20).fill("jab") }), "pier_diver");
     expect(play(noir, punch, 1, 1).run.lastEncounter).toBeNull();
+  });
+});
+
+describe("how deep you said you would go down for Air", () => {
+  const WRECK = (id: string, deck = Array<string>(20).fill("snoop")): GameState => edit(start(noir, { case: id, deck }), (x) => { enc(x).enemies = []; enc(x).waves = []; });
+  /** So many of the decks done but for one symbol of the last of them, which wants what the hand is made of. */
+  const at = (id: string, deck: string, step: number, energy: number): GameState =>
+    edit(WRECK(id, Array<string>(20).fill(deck)), (x) => {
+      const steps = enc(x).progress.beats.map((b) => b.steps[0]! as { placed: number; filled: boolean; def: { goals: readonly unknown[] } });
+      for (const done of steps.slice(0, step)) done.filled = true;
+      steps[step]!.placed = (steps[step]!.def.goals[0] as { count: number }).count - 1;
+      enc(x).player.energy = energy;
+    });
+  const relics = (x: GameState): number => (x.screen.screen === "reward" ? x.screen.queue.filter((q) => q.choice === "relic").length : 0) + x.run.relics.length;
+
+  it("comes up by itself with the trunk, or with what is in the strongroom, and either pays a relic", () => {
+    const trunk = pitch(at("air", "snoop", 2, 10), "snoop");
+    expect([caseShape(trunk), relics(trunk)]).toEqual([["ended"], 1]);
+    const deep = pitch(at("air_to_the_strongroom", "snoop", 2, 10), "snoop");
+    expect(caseShape(deep)).toEqual(["done", "done", "done", "0/6"]);
+    const strongroom = pitch(at("air_to_the_strongroom", "jab", 3, 10), "jab");
+    expect([caseShape(strongroom), relics(strongroom)]).toEqual([["ended"], 1]);
+    expect(strongroom.run.gold - trunk.run.gold).toBeGreaterThan(10);
+  });
+
+  it("takes 3 energy every turn below the trunk, says so the turn before, and hauls you up where there is less, with no relic", () => {
+    let t = pitch(at("air_to_the_strongroom", "snoop", 2, 9), "snoop");
+    expect([energyOf(t), byEndTurn(t)]).toEqual([6, "6 energy, next turn takes 3"]);
+    t = end(noir, t);
+    expect([energyOf(t), byEndTurn(t)]).toEqual([3, "3 energy, next turn takes 3"]);
+    const last = edit(t, (x) => void (enc(x).player.energy = 2));
+    expect(byEndTurn(last)).toBe("Last of the air: up next turn");
+    const up = end(noir, last);
+    expect([caseShape(up), up.run.lastEncounter?.result, relics(up)]).toEqual([["ended"], "victory", 0]);
+    expect(up.run.gold).toBeGreaterThan(last.run.gold);
+  });
+
+  it("takes nothing at the trunk where you go no deeper", () => {
+    expect(byEndTurn(at("air", "snoop", 2, 9))).toBe("9 energy left for the dive");
+    expect(byEndTurn(at("air_to_the_strongroom", "snoop", 2, 9))).toBe("9 energy left for the dive");
   });
 });
 
