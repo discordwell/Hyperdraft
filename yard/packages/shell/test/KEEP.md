@@ -104,6 +104,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - ... and one build is one build, whichever place its files come from: newest
 - The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
 - Wins in a row (owner, 2026-12-22): past, past-parts
+- The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
@@ -137,6 +138,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 ## Round the page
 - An icon stands inside the circle a launcher cuts (2026-12-20); a game's own picture is its icon, and the letter stands where there is none; a link shows name, line and picture: home-screen
 - The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
+- The page does not wait for the graphics card to give a figure's picture back (after the owner's Mac stood still at the press on HARD, 2026-12-25): stage/read-back
 
 ## Only a browser shows it
 - A press still down as the page changes does nothing to the page that comes (2026-12-23): stands-still, drag, touch-page

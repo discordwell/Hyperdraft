@@ -14,6 +14,8 @@ describe("a step told as what was done", () => {
     expect(did("Get off and run")).toBe("got off and ran");
     expect(did("Play Stop and Go")).toBe("played Stop and Go");
     expect(did("Take Hit and Take Hold")).toBe("took Hit and Take Hold");
+    // UNDO said "before you played St" (2026-12-25).
+    expect(did("Play St. Elmo's Fire on Harbour Seal. 14 lands")).toBe("played St. Elmo's Fire on Harbour Seal");
   });
 
   it("quotes a name that is no order", () => {

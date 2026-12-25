@@ -1055,7 +1055,7 @@ Owns `mechanics/src/case/{progress,place,spend,steps,rival,text}.ts`,
 `mechanics/test/place.test.ts` and new `mechanics/test/case-*.test.ts`.
 
 Rules 2 (wilds), 7 (Both symbols), 10, 21-45, 60-62, 138, 140-142. Fill every
-function in those files. `planPlacement` is pure and implements rule 27 by
+function in those files. `planPlacementDetail` is pure and implements rule 27 by
 search over the open beat's steps and, once they all fill, the next beat's
 (rule 183; a spend has at most about 10 symbols, and each beat's best plan
 for a rest of the pool is worked out once); what the open beat leaves, the
