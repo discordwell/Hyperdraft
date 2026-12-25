@@ -93,6 +93,9 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
 /** With the limit used up he stands with his lamp out, until he moves, is hit, or has some of it again (`lit`). */
 const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
 
+/** What went behind its picture at the first blow looks out again. */
+const looks = (at: At): Beat[] => (at.obs?.screen.view === "encounter" ? at.obs.screen.enemies : []).flatMap((x) => (x.enemy === "heisenbug" ? [{ beat: "pose", who: enemyId(x.uid), pose: "idle", quick: true }] : []));
+
 const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
@@ -101,7 +104,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
       // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }];
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }, ...(foeAt(whoOf(e.target), at) === "heisenbug" ? [{ beat: "pose", who: whoOf(e.target), pose: "gone", quick: true, stays: true } as const] : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -124,7 +127,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     }
     case "turnStarted":
       // Hit in the dark he stood up out of it, so a turn that brings no light says it again.
-      return [{ beat: "turn", who: HERO }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
+      return [{ beat: "turn", who: HERO }, ...looks(at), ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

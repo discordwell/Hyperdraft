@@ -89,6 +89,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // A present is taken up first; a card for the dog, or one that is to stay, is asked for by its button.
+    const asks = a.t === "mech" ? ({ open: "present", feed: "feed", hold: "keep" } as const)[a.payload.split(":")[0]!] : undefined;
+    if (asks !== undefined) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-control="${asks}"]`] };
     // Goods are taken up first, and the button beside them pays.
     if (a.t === "buyCard" || a.t === "buyRelic") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
     // A card of a list is picked, and the button by the large one does it.

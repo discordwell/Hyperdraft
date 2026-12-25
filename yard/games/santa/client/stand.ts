@@ -2,7 +2,7 @@
 // plates, their signs) and for the stage (their pictures).
 
 import type { FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
-import { posePicture } from "./drawn.ts";
+import { PICTURES } from "./painted.ts";
 
 export type Body = { readonly uid: number; readonly enemy: string };
 
@@ -36,7 +36,7 @@ export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act"
 export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 
 const COMMON = 310, GAP = 14;
-const shape = (picture: string): { readonly wide: number; readonly foot: number } => { const p = posePicture(picture, "rest"); return p === undefined ? { wide: 0.5, foot: 0.5 } : { wide: p.w / p.h, foot: p.foot ?? 0.5 }; };
+const shape = (picture: string): { readonly wide: number; readonly foot: number } => { const p = PICTURES[`${picture}.rest`]; return p === undefined ? { wide: 0.5, foot: 0.5 } : { wide: p.w / p.h, foot: p.foot ?? 0.5 }; };
 
 /** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes'. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
 export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
