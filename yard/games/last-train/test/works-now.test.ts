@@ -72,9 +72,10 @@ it("is the hit as it leaves the carriage: no less for Block, or for a foe with 1
   expect(numbers(low)).toEqual(numbers(s.s));
 });
 
-// 24 December, a stranger's run: the Bronc Rider broke the carriage behind the one she read as the best.
-it("is the largest on the train over the carriage that a foe who breaks the one that hits hardest goes for", () => {
-  const game = gameOfFoes({ rider: bites(20, "hardest", 900) });
+// 24 December, a stranger's run: the Bronc Rider broke the carriage behind the one she read as the best, for a foe with 1
+// health left had stood under that one's hit.
+it.each([["alone", {}], ["beside a foe with 1 health left", { thin: hits(1, 1) }]] as const)("is the largest on the train over the carriage that a foe who breaks the one that hits hardest goes for, %s", (_, beside) => {
+  const game = gameOfFoes({ rider: bites(20, "hardest", 900), ...beside });
   let best = 0;
   // Every name but a foe's own carriage means a decoy.
   for (const cars of trains(40, CARD_KEYS.filter((k) => !JSON.stringify(CARDS[k]).includes('"decoy"')))) {

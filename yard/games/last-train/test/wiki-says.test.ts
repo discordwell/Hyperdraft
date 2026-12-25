@@ -47,6 +47,11 @@ describe("what the signs look like", () => {
     const wrong = e.signs.flatMap((s) => (answer(s.looks!) === (wordOfSign(e, s) ?? signAt(s)) ? [] : [`${s.sign}, ${s.looks}: ${answer(s.looks!)}`]));
     expect(wrong).toEqual([]);
   });
+
+  // 25 December, a stranger: "fuel can" was answered with a question on Heat, and "petrol" with nothing.
+  it("answers what somebody calls the can on Kerosene's carriage with Kerosene", () => {
+    for (const line of ["fuel can", "gas can", "petrol", "jerrycan"]) expect([line, answer(line)]).toEqual([line, "c:kerosene"]);
+  });
 });
 
 const foe = (id: string): FoeEntry => e.foes.find((f) => f.id === id)!;

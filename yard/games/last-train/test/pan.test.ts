@@ -6,6 +6,9 @@ import { CARD_KEYS } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { After, Ride } from "./helpers/card-fights.ts";
 import { end, playCard, ride } from "./helpers/card-fights.ts";
+import type { FoeRow } from "../content/foes/rows.ts";
+import { bites, hits, scene } from "./helpers/scene.ts";
+import { ashIn } from "./helpers/train-fixture.ts";
 
 const reaches = (acts: readonly unknown[]): boolean => /"do":"burn"|"per":"cinders"|"what":"cinder"/.test(JSON.stringify(acts));
 const three = ["cinder", "cinder", "cinder"] as const;
@@ -25,4 +28,11 @@ it.each(CARD_KEYS.filter((k) => reaches(KINDS[k].coupled[0])))("%s, coupled, in 
   // The three drawn took the places of three cards.
   expect({ ...pan, others: pan.others - 3 }).toEqual(hand);
   expect(pan.cinders).toBeLessThan(3);
+});
+
+// December: what a carriage set off in the foes' turn threw was forgotten, and Second Wind gave its energy for nothing.
+it("a Cinder thrown in the foes' turn drops into the ash pan as any other", () => {
+  // The foe takes Dead Man's Switch off the back, which sets Second Wind off.
+  const thrown = (foe: FoeRow): number => (ashIn(scene({ cars: ["blowdown", "dead_mans_switch"], foes: [foe] }).end().s) as { readonly thrown: number }).thrown;
+  expect(thrown(bites(20))).toBeGreaterThan(thrown(hits(1)));
 });
