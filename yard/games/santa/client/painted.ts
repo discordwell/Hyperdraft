@@ -3,8 +3,10 @@
 export type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };
 
 export const PICTURES: Readonly<Record<string, Picture>> = {
+  "asleep.haruka": { url: new URL("./painted/asleep.haruka.webp", import.meta.url).href, w: 620, h: 567, foot: 0.56, screen: [0.835, 0.049, 0.103, 0.395] },
   "asleep.ingrid": { url: new URL("./painted/asleep.ingrid.webp", import.meta.url).href, w: 620, h: 555, foot: 0.443, screen: [0.839, 0.234, 0.116, 0.213] },
   "asleep.kwame": { url: new URL("./painted/asleep.kwame.webp", import.meta.url).href, w: 620, h: 444, foot: 0.553, screen: [0.832, 0.045, 0.126, 0.257] },
+  "asleep.tomasz": { url: new URL("./painted/asleep.tomasz.webp", import.meta.url).href, w: 620, h: 618, foot: 0.565, screen: [0.865, 0.272, 0.097, 0.172] },
   "asleep.wanjiru": { url: new URL("./painted/asleep.wanjiru.webp", import.meta.url).href, w: 620, h: 513, foot: 0.593, screen: [0.748, 0.051, 0.148, 0.25] },
   "captcha.blow": { url: new URL("./painted/captcha.blow.webp", import.meta.url).href, w: 632, h: 512, foot: 0.574 },
   "captcha.hit": { url: new URL("./painted/captcha.hit.webp", import.meta.url).href, w: 503, h: 512, foot: 0.463 },

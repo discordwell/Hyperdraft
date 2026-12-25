@@ -68,6 +68,9 @@ def screen(im):
     w, h = im.size; px = im.load()
     at = [(x, y) for y in range(0, h, 2) for x in range(int(w * 0.6), w, 2) if px[x, y][3] > 250 and px[x, y][0] < 24 and 26 < px[x, y][1] < 60 and 60 < px[x, y][2] < 110]
     if len(at) < 200: return None
+    # Of two screens side by side the larger: the frames between them break the run of columns.
+    cols = sorted({p[0] for p in at}); cuts = [0] + [i for i in range(1, len(cols)) if cols[i] - cols[i - 1] > 6] + [len(cols)]
+    at = max(([p for p in at if cols[i] <= p[0] <= cols[j - 1]] for i, j in zip(cuts, cuts[1:])), key=len)
     xs, ys = sorted(p[0] for p in at), sorted(p[1] for p in at); a, b = len(at) // 100, -len(at) // 100
     return [round(v, 3) for v in (xs[a] / w, ys[a] / h, (xs[b] - xs[a]) / w, (ys[b] - ys[a]) / h)]
 
