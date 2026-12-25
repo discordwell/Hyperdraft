@@ -441,7 +441,7 @@ export class ActorView {
   returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number; readonly dx: number } {
     const was = s.from === null ? undefined : this.arts.get(s.from.pose);
     if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1, dx: 0 };
-    const to = headOf(art, k);
+    const { x, up: high } = headOf(art, k), to = { x: s.about === true ? -x : x, up: high };
     const from = headOf(was, k);
     // Under the figure's own lean the head stands `up` sin(lean) over and `up` cos(lean) up.
     const over = from.x - to.x + from.up * Math.sin(s.skew);
