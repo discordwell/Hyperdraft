@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, StepView, UnitRef, View } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, RelicId, StepKey, StepView, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -68,8 +68,24 @@ export type Item =
   | { readonly kind: "disc"; readonly id: string; readonly keys: Key[]; readonly until: number }
   /** The energy's number on its way to the spend slots (`energy`), or theirs to it. */
   | { readonly kind: "trade"; readonly id: string; readonly what: "energy" | "spends"; readonly n: number; readonly starts: Point; readonly ends: Point; readonly from: number; readonly until: number }
+  /** A relic that has just become his, on its way to his others: from `starts`, as large as it is by then, to `to`, where it lies until the shelf has it (`until`). */
+  | { readonly kind: "relic"; readonly id: string; readonly relic: RelicId; readonly starts: Rect; readonly to: Rect; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
+
+/** How large a relic is seen in the middle of its way, px at 1440 wide; and the part of its time after which it lies on his shelf. */
+export const RELIC_SIZE = 110;
+const RELIC_LANDS = 0.8;
+
+/** Where a relic on its way is, and how large: up off the sign it lay on, large in the middle of its way, and small among his others. */
+export function relicAt(it: Extract<Item, { readonly kind: "relic" }>, t: number, size: number): Rect {
+  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, (it.until - it.from) * RELIC_LANDS)));
+  const s = f * f * (3 - 2 * f), by = 4 * f * (1 - f);
+  const [a, b] = [center(it.starts), center(it.to)];
+  const w = it.starts.h + (it.to.h - it.starts.h) * s;
+  const wide = w + Math.max(0, size - w) * by;
+  return around({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s - 60 * by }, wide, wide);
+}
 
 /** How long two numbers take to change places, ms at Normal. */
 const TRADE_MS = 460;
@@ -938,6 +954,16 @@ export class EncounterFx {
         const at = this.locate(req.target);
         if (at === null) return;
         this.pop(req.target, req.text, { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, t0, t0 + Math.max(dur, req.hold ?? POP_MS), req.dir);
+        return;
+      }
+      case "kept": {
+        const lay = this.found(["[data-rule-sign]", "[data-region=says]", "[data-region=player-plate]"]);
+        const shelf = this.locate(".relic-shelf");
+        if (lay === null || shelf === null || this.still) return;
+        const last = this.locate(".relic-shelf > :last-child [data-relic-id], .relic-shelf > :last-child");
+        // At the end of the row, or on the one sign a phone has for them all.
+        const to = last === null || this.found([".relic-shelf [data-relic-count]"]) !== null ? shelf : { ...last, x: last.x + last.w + 8 };
+        this.items.push({ kind: "relic", id: this.id("relic"), relic: req.relic, starts: around({ x: lay.x + lay.h / 2, y: lay.y + lay.h / 2 }, lay.h, lay.h), to, from: t0, until: t0 + dur });
         return;
       }
       case "junk": {

@@ -129,7 +129,7 @@ export const hints: Hints = {
     gil_haskett: "Don't fight him. Block his blows and spend on “Put it together” before Pops has burned the pages.",
     nowak_cousin: "Give each cousin a small hit every turn. He puts the thing down and swings instead, and your pay stays in the flat.",
     marshal_odom: "Fill “Read the marshal his own order” and leave him standing. That ends the case, and what is still inside is yours.",
-    captain_royce: "Sign It only when a blow would land that you cannot Block. Every Signed Statement stays in your deck and makes a step of the last boss ask more. Read him his testimony when you can close within two turns: from then on he swings twice every turn.",
+    captain_royce: "On turn 1 the relic on his drawer is yours for one Signed Statement, and it won't be offered again. After that, Sign It only when a blow would land that you cannot Block. Every Signed Statement stays in your deck and makes a step of the last boss ask more. Read him his testimony when you can close within two turns: from then on he swings twice every turn.",
     royces_patrolman: "Fill “The captain's drawer” first, and he goes home.",
     gravedigger: "Don't hit him. He only digs until you do, and then he swings the Shovel at you.",
     bootlegger: "Hit him on the turn he shows Stack Crates. A turn later he has 8 Block and more Grit.",
