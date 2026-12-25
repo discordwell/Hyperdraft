@@ -59,7 +59,7 @@ function Choice(props: { readonly choice: EventChoice; readonly actionKey: strin
 /** The place, and beside what stands in its light the choices, each a note with its price. */
 export function EventPage(props: { readonly at: EventAt; readonly phone: boolean; readonly size: Size; readonly act: number }) {
   const { def, keys, leave } = props.at, { phone, size } = props, from = painted(`event.${def.id}`) !== null ? (phone ? 0.5 : 0.58) : phone ? 0.42 : 0.47;
-  // The words lie on black, whatever is painted behind them; where he stands in the rain, right of them, they make way for him.
+  // The words lie on black, whatever is painted behind them; where Krampus stands on the roof, right of them, they make way for him.
   const apart = def.id === "basket", name = (
     <div style={{ alignSelf: "flex-start", background: "var(--k)", padding: phone ? "1px 12px 4px" : "12px 22px 14px", ...(apart ? { position: "absolute", left: phone ? 14 : 44, top: phone ? 58 : 66, width: phone ? size.w * 0.44 : 560, boxSizing: "border-box" } : {}) }}>
       <h1 className="display" style={{ margin: 0, fontSize: phone ? 27 : 60, lineHeight: 1 }}>{def.name}</h1>

@@ -37,7 +37,7 @@ const MAP_TIP = { title: "The map", line: "Every room on this floor, and the way
  * A look at the draw pile (the shell's ui/Sort.tsx) stands at a phone's top, PEEK and DONE at the right of its first row:
  * they end before the signs, which lie over it. Regression (seen on a phone, 2026-12-24): the signs lay over PEEK.
  */
-export function lookHead(box: DesignBox, cards: number): string {
+function lookHead(box: DesignBox, cards: number): string {
   const { left, width } = sortLayout(box, cards);
   return `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.max(0, Math.ceil(left + width - rightCorner(box.size.w).map.x))}px; }`;
 }

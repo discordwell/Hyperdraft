@@ -468,7 +468,7 @@ function onTheirWay(m: Pick<Model, "obs" | "shown" | "view">): readonly { readon
  * Which of its kind each thing of the fight is, from 0, by its figure and by the dark one that stands there until it comes in: the same number the cage writes
  * on its cell (mechanics/types.ts `Cell.came`). Regression (played, 2026-12-25): a log hut waited in the dark and a cathedral came out of it.
  */
-export function nthsOf(m: AsHeld): ReadonlyMap<FigureId, number> {
+function nthsOf(m: AsHeld): ReadonlyMap<FigureId, number> {
   const all = [...new Map(placesOf(m).map((x) => [x.uid, x.enemy]))];
   return new Map(all.flatMap(([uid, enemy]) => ((n) => [[thingFigure(uid), n], [expectedFigure(uid), n]] as const)(all.filter(([u, e]) => e === enemy && u < uid).length)));
 }
@@ -548,9 +548,6 @@ export function slotOf(size: { readonly w: number; readonly h: number }): SlotSi
 export const OUT_CARD = { w: 50, h: 62 } as const;
 /** The key of a pile, as wide with one figure on it as with two. Regression (seen 2026-12-24): as wide as its count, "19" ran in under the cards played beside it. */
 export const PILE_W = 64;
-/** A one-digit Loud chip's width at its full size (skin.tsx `Loud`), and a spine's side padding (the shell's Card). */
-export const LOUD_CHIP_W = 38;
-export const SPINE_PAD = 5;
 
 /**
  * A line under a figure: at most this wide, and its height (the pill of its nerve, then the row of its class and chips;
@@ -563,7 +560,7 @@ export const PLATE_H = 56;
 /** A plate of one row (his health, the cage's bars over push), drawn as a pill on the lines' first row: it grows down with a row of statuses. */
 export const PILL_H = 34;
 /** The narrowest a line stands: its Fright, its nerve bar and its push still read. */
-export const PLATE_LEAST = 160;
+const PLATE_LEAST = 160;
 /** Between the feet and a line's top, and between the line and the band. */
 const UNDER_FEET = 4;
 /** Between the ground and the band: a line and its margins. */
@@ -788,7 +785,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const endColumn = END_COLUMN - sides.right;
   const corner = corners(i.box.size);
   // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
-  // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
+  // (2026-12-23): the taller cards hung over the window's foot.
   const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
@@ -1575,7 +1572,7 @@ export type AsideSize = FigureSize & { readonly art: string; readonly lift: numb
  * "standing in the open gate", and the stage showed nobody there but SCP-3125's pale oval. Null for a case with no Scene
  * that acts, or one with no figure (art.tsx `SCENE_ART`).
  */
-export function sceneAsideOf(g: Game, caseId: string): AsideSize | null {
+function sceneAsideOf(g: Game, caseId: string): AsideSize | null {
   const scene = (g.content.cases as Readonly<Record<string, { readonly scene?: { readonly name: string; readonly pattern: unknown; readonly at?: { readonly lift: number } } } | undefined>>)[caseId]?.scene;
   const art = scene?.pattern ? SCENE_ART[scene.name] : undefined;
   if (scene === undefined || art === undefined) return null;
@@ -2039,7 +2036,7 @@ export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "
 export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most" | "cost"; readonly times?: number; readonly now?: true; readonly by?: "more" | "less" };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
-export function shareMark(pct: number): string {
+function shareMark(pct: number): string {
   const whole = Math.floor(pct / 100);
   const part = ({ 0: "", 25: "¼", 33: "⅓", 50: "½", 66: "⅔", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
   return part === undefined ? `${pct}%` : `${whole === 0 && part !== "" ? "" : whole}${part}`;
@@ -2156,7 +2153,7 @@ export const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "count
  * Each status a figure holds as a chip under it, by its glyph, with the game's note on it, its count drawn as the game's
  * words state it (`statusCounts`, LN229): a state on or off (Starstruck) its glyph alone, a hit's bonus what it adds.
  */
-export function statusChips(s: Statuses): StatusChip[] {
+function statusChips(s: Statuses): StatusChip[] {
   const counts = (game.words?.statusCounts ?? {}) as Readonly<Record<string, "none" | "adds" | undefined>>;
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];

@@ -87,7 +87,7 @@ const UNCOMMON: readonly CardDef[] = [
   card("byhand", "Write It by Hand", "attack", "uncommon", face(0, limit("onlyEmpty", 0), hit(8), limit("mine", 0)), face(0, limit("onlyEmpty", 0), hit(12), limit("mine", 0))),
   card("useit", "Use It or Lose It", "attack", "uncommon", face(0, hit(plus(0, 6, left)), limit("allLeft", 0)), face(0, sweep(plus(0, 6, left)), limit("allLeft", 0)), {
     says: ["Use all that is left of your limit: 6 damage for each 1.", "Use all that is left of your limit: 6 damage to every foe for each 1."],
-    hand: ["Use all that is left of your limit: # damage.", "Use all that is left of your limit: # damage to every foe."],
+    hand: ["Use all that is left of your limit: 6 damage for each 1. Now #.", "Use all that is left of your limit: 6 damage to every foe for each 1. Now #."],
   }),
   power("dnd", "Do Not Disturb", "uncommon", [2, 2], whenEmpty(block(12)), whenEmpty(block(16)), ["Each time your limit reaches 0, gain 12 Block.", "Each time your limit reaches 0, gain 16 Block."]),
   card("samefix", "Same Fix Again", "attack", "uncommon", face(1, hit(plus(4, 4, played)), limit("cached", 0)), face(1, hit(plus(5, 6, played)), limit("cached", 0)), {
@@ -126,8 +126,8 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   card("reboot", "Turn It Off and On Again", "skill", "uncommon", once(face(3, limitAt("reboot", 0))), once(face(2, limitAt("reboot", 0)))),
   card("pool", "Pool the Limits", "skill", "uncommon", once(face(0, limit("gain", plus(0, 1, given)))), once(face(0, limit("gain", plus(0, 1, given)), draw(2))), {
-    says: ["You get 1 of your limit for each developer you left a present tonight.", "You get 1 of your limit for each developer you left a present tonight. Draw 2 cards."],
-    hand: ["You get # of your limit.", "You get # of your limit. Draw 2 cards."],
+    says: ["You get 1 of your limit for each present you left tonight.", "You get 1 of your limit for each present you left tonight. Draw 2 cards."],
+    hand: ["You get 1 of your limit for each present you left tonight. Now #.", "You get 1 of your limit for each present you left tonight. Now #. Draw 2 cards."],
   }),
 ];
 

@@ -207,7 +207,7 @@ const HUNDRED = MARKS_KINDS.hundred_days.name;
  * run"). A hundred-day cell is a cell like any other: the Doorman unlocks the first he is shut in, whichever shut it
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
-export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
+const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Way Out", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
   gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good. SCP-2317 goes back behind his door, and the fight is won.` },
   // A reader, 2026-12-25: nothing said that he alone wins it (mechanics/cage/gate.ts `afterDoors`).

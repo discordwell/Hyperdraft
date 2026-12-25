@@ -24,6 +24,12 @@ export type Hooks = {
   place(tags: readonly string[]): Promise<void>;
 };
 
+/**
+ * The built page with its hooks. YARD_FLAT=1 opens it without the drawn stage, for a machine with no graphics card, where
+ * drawing it takes most of the processor and a press waits seconds.
+ */
+export const PAGE = `index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`;
+
 const SHOTS = new URL("../shots/", import.meta.url).pathname;
 
 export function watchErrors(page: Page): string[] {

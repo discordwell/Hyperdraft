@@ -185,7 +185,7 @@ const GAP = 16;
  * measured height, contained, never cropped (each blank a word is set over stays on screen at every size; at 1024 wide a
  * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together.
  */
-export function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
+function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
   const top = head + GAP;
   const below = cardH > 0 ? cardH + GAP : 0;
   const h = Math.max(0, Math.min(H - top - below - GAP, (W - 2 * GAP) / FOUND_ASPECT));

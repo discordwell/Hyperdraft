@@ -108,14 +108,17 @@ function cheaper(es: EncSim, uid: CardUid, face: CardFace, itself = false): numb
 export const less = (es: EncSim, uid: CardUid, face: CardFace, also: number): number => (takesAll(face) ? 0 : cheaper(es, uid, face) + also);
 /** What pays for so many cards and no more: not a number of any card's own, so the page draws it as marks (client/light.tsx `Marks`). */
 export type Pays = ReturnType<typeof paysNext> & string | Carrier;
-/** What each card in the hand costs by itself, and which of them would pay for it now; and how many each of them still pays for. */
+/**
+ * What each card in the hand costs by itself, and which of them would pay for it now; and how many each of them still pays for. One that was given
+ * back or came home (the engine's `free`) costs nothing by itself, whatever is printed on it.
+ */
 export function paying(es: EncSim): { readonly cards: Readonly<Record<number, { readonly own: number; readonly by: Pays | null }>>; readonly marks: readonly { readonly by: Pays; readonly n: number; readonly of: number }[] } {
   const d = its(es), next = paysNext(es), more = carriers(es);
-  const cards = es.enc.piles.hand.flatMap(({ uid }) => {
+  const cards = es.enc.piles.hand.flatMap(({ uid, free }) => {
     const face = faceOf(es.game, es.run, uid);
     if (face === null || face.keywords.includes("unplayable")) return [];
-    const cost = costs(es, uid, face), itself = cheaper(es, uid, face, true), all = takesAll(face) || inParts(face), by = all ? null : (next ?? carriedBy(es, face, itself < cost));
-    return [[uid, { own: all ? cost : Math.max(0, cost - itself - keptLess(es, uid, cost)), by }] as const];
+    const cost = costs(es, uid, face), itself = cheaper(es, uid, face, true), all = takesAll(face) || inParts(face), by = all || d.gifts.includes(uid) ? null : (next ?? carriedBy(es, face, itself < cost));
+    return [[uid, { own: free === true ? 0 : all ? cost : Math.max(0, cost - itself - keptLess(es, uid, cost)), by }] as const];
   });
   return { cards: Object.fromEntries(cards), marks: [...(isDry(es) && d.kinds.length === 0 && has(es.run, "candle") ? [{ by: "candle" as const, n: 1, of: 1 }] : []), ...(d.first ? [{ by: "first" as const, n: 1, of: 1 }] : []), ...(d.free > 0 ? [{ by: "free" as const, n: d.free, of: d.free }] : []), ...more] };
 }
@@ -553,7 +556,8 @@ export const cardRules = {
   lines: {
     // Who is sent by a card that says it with the engine's own `delay` is away for as many turns as its first word has.
     set: (es, _, line) => { const first = line.effect[0]; return isErrand(line) && first?.op === "mech" && typeof first.n === "number" && first.n > 1 ? { ...line, turn: es.enc.turn + first.n } : line; },
-    text: (es, line) => (isErrand(line) ? `${line.turn - es.enc.turn <= 1 ? "Next turn" : `In ${line.turn - es.enc.turn} turns`}: ${brings(es, line.effect)}` : `Next turn: ${brings(es, line.effect)}`),
+    // Who is away is told once for all on the same errand, with everybody else who comes home (tells.ts): All Hands were twenty equal lines.
+    text: (es, line) => (isErrand(line) ? "" : `Next turn: ${brings(es, line.effect)}`),
   },
   shortOf: {
     health: (es, _, short) => { const each = inForce(es, "paygo"); return each.length === 0 ? null : Math.min(...each) * short; },

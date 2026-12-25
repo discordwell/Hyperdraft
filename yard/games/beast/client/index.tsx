@@ -197,14 +197,14 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
 };
 
 /** The look's words on the page: the choice alone. Where the kept cards go is under the pointer on it (the owner's rule, 2026-12-23). */
-export const LOOK_ASKS = "Keep or discard";
+const LOOK_ASKS = "Keep or discard";
 
 /**
  * What the look's line says under the pointer: the cards kept wait on top for the next hand, as a card put back does (cage.put-back), so a card's
  * draw after the look (Sneak Peek's own) takes from under them. Regression (the check of the look, 2026-12-20): the
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
-export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
 // The page's own sheet for how one page becomes the next; a test draws no page.
 if (typeof document !== "undefined") wearTurns(document);

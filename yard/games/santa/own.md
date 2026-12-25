@@ -9,6 +9,18 @@ words, with `key.png` beside them, and nothing else of this page:
 
 > I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
 
+After he had played it, 25 December 2026:
+
+> santa claude is great! The town map is one area that can really shine! It looks like the enemies have a kinda old-style old-world look in the early acts and it progresses to modern times; I would like the map to move from the village to the suburbs to the big city. Each area can have different styles of house and we can get some house variety as well; the elite ones can be 2-story "hacker houses" and the normal fights one story houses (instead of, like, the spider in front.
+>
+> I kinda like skylights. Rest stops can be offices; you can take some time back (heal) or catch up on your backlog (upgrade)
+>
+> because it's a santa game there's no real seasons; santa does everything on christmas!
+>
+> I would like it to look Santa Claude should look kinda like [a well-known head of an AI company], and Krampus should evoke [another].
+
+(Whom he means stays out of this repository. The likeness is hair, glasses, clothes and manner, as in a cartoon; in the game nobody is named and nothing alludes to anybody's firm or life.)
+
 **Its one tension, in a sentence a player would say:** you run dry just when something is about to hit you, and what would save you is somebody else's present.
 
 **What only this game does:** what one pays with comes back by the clock, every third turn, and not as a turn ends. The thing that makes it whole
@@ -31,7 +43,7 @@ off, and what comes home in the same turn counts together.
 | How an artifact comes | out of the drawer after a hard fight; from the people who got a reset; one of four reindeer at the start and after each boss |
 | The rule no other game has, and the number it keeps | the limit: 10 for three turns |
 | What a hard fight has that nothing else does | the drawer, and somebody behind it whose name is on the map |
-| What makes a card better | a rest under the right clock, and people |
+| What makes a card better | the right door of an office, where one catches up on one's backlog; and people |
 | What you can lose, and what is lost for good | the night, in minutes; a present that was opened |
-| How you get it back | a time border: one step, and it is an hour earlier |
-| What the road lets you choose | whose houses you go to: what each would give is on the map from the first step |
+| How you get it back | the left door of an office: one takes some time back |
+| What the road lets you choose | whose houses you go to: what each would give is on the map from the first step, and how high a house is says how hard its fight is |

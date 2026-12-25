@@ -136,7 +136,7 @@ export const leftSays = (where: string | null, last: string): string => (where =
  * it to the flag's meaning. The words are the coordinator's (2026-12-22: "walk past it and it waits for you with the
  * Doorman"); until then it "goes on ahead of you to the front gate", which named the place and not the fight.
  */
-export const CLIMBS = "waits for you with the Doorman";
+const CLIMBS = "waits for you with the Doorman";
 
 /** What a Hard room open now says on its own door (grid.tsx `RoomOf`). */
 export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;

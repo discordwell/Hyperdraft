@@ -62,6 +62,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | The tutorial said "Moult now." after she had | lesson |
 | 23, 24 | On the fight's page: signs of two foes over one another, on faces, off the picture; bars under the wrong foe; no name for one of three; the note of the moult over a card, her or a sign | rooms |
 | 23 | Out of her shell she and it stood over the first foe | rooms |
+| 25 | Whoever reads the fight as text was told none of the signs under her health, nor what a moult costs in health | rooms |
 | 23 | Built, the page had no gold and no vellum: it took the title's emptied copy of its sheet for its own | built |
 | 24 | An animation's name written three times took a card off every page | built |
 | 24 | The build's files at another address than the page | built |

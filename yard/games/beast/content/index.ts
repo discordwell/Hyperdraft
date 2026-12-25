@@ -30,7 +30,7 @@ import { beastTunings } from "../variants/index.ts";
 import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
-// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
+// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/rules.test.ts runs each.
 export { examples } from "../examples/index.ts";
 
 /**

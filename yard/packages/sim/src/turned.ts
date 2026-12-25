@@ -12,12 +12,13 @@ import type { PublicModel } from "../src/model.ts";
 import { mix } from "../src/model.ts";
 import { buttonKey, choiceName } from "./acts.ts";
 
-const HOW = ["never", "always", "last", "any"] as const;
+const HOW = ["never", "always", "once", "twice", "last", "any"] as const;
 type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, and from this act of the run on. */ readonly on?: number; readonly from?: number };
 
 /**
- * "never X", "always X" (the first X there is), "last X" and "any X" (of those that begin so, where two or more are open),
- * "; " between them; or what is wrong with them. In a fight a button can only be closed: "never act:x", with "on turn 1"
+ * "never X", "always X" (the first X there is), "once X" and "twice X" (always, until the deck holds one or two of the card
+ * X names), "last X" and "any X" (of those that begin so, where two or more are open), "; " between them; the first that
+ * finds its choice open goes before the later ones; or what is wrong with them. In a fight a button can only be closed: "never act:x", with "on turn 1"
  * or "from act 2" or both after it where it is closed there alone.
  */
 export function turnsOf(words: string): readonly Turn[] | string {
@@ -85,6 +86,10 @@ export class Turned implements Bot {
         const others = legal.filter((l) => !its.includes(l));
         if (others.length > 0) legal = others;
       } else if (how === "always") legal = its;
+      else if (how === "once" || how === "twice") {
+        const wanted = its.filter((l) => "card" in l.action && obs.run.deck.filter((c) => c.card === (l.action as { readonly card: unknown }).card).length < (how === "once" ? 1 : 2));
+        if (wanted.length > 0) legal = wanted;
+      }
       else if (its.length > 1) return { key: (how === "last" ? its.at(-1)! : its[mix(model.key, 0x7a3) % its.length]!).key, steps: 0, search: null };
     }
     if (legal === obs.legal) return this.inner.decide(obs, model);

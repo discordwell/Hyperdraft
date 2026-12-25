@@ -13,7 +13,7 @@ import type { Doer } from "./sounds/blows.ts";
 /** Two blows closer than this are one swing's, ms on the player's clock. */
 const APART = 150;
 
-export type Striker = {
+type Striker = {
   /** How this enemy, or the room, is about to strike, its kind and its role. */
   readonly how: (uid: number | "scene") => Doer | null;
   readonly kind: (uid: number) => string | null;

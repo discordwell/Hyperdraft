@@ -66,7 +66,7 @@ export type DareEvent = "taken" | "won" | "lost" | "owed" | "forfeit";
  * eval.ts `EVAL_WEIGHTS.optionalGold`). Stated here, not imported, so the pack never loads the sim; the dare's test holds
  * it to the leaf's.
  */
-export const GOLD_WORTH = 0.1;
+const GOLD_WORTH = 0.1;
 // The run's money is prize money in this game's words (LN124), never gold: one money with two names read as two (the
 // lookers, T7 r1 p1, 2026-12-11). A card's words and the rules are given no game, so they say it here; the narration
 // reads the game's own word (`moneyWord`).

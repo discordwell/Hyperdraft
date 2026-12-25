@@ -139,7 +139,7 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * not thrown at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a
  * Jab let go on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly answerBribe?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE | Refused {
+function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly answerBribe?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE | Refused {
   if (place.answerOf !== undefined) return places.get(place.answerBribe !== undefined ? bribeAt(Number(place.answerOf)) : boxAt(Number(place.answerOf), place.answerLater !== undefined))?.goes ?? NOWHERE;
   const step = place.stepKey ?? m.enc.optional?.key;
   return step === undefined ? NOWHERE : (places.get(stepAt(step))?.goes ?? { ...NOWHERE, no: step });

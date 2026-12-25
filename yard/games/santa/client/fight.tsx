@@ -36,9 +36,10 @@ import { CordOn, cordOf, DoorsOn, FloorOn, LampsOn, SquaresOn } from "./carried.
 import { askOf, platesOf, Plates, ringOf, TakeOne, waysOf } from "./choose.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
 import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
-import { type PaidFace, wholeIn } from "./light.tsx";
+import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
+import { ASLEEP, laterOf, wholeIn } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { Hint } from "./hints.tsx";
@@ -49,7 +50,7 @@ import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, moveSaid, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -240,7 +241,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
-  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null, also = t.also[uid]; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: does?.nothing === "falls" ? null : intentOf(does, false, also), says: does?.nothing === "falls" ? "Beaten before it comes to that." : does === null ? (uid in t.foes ? "Does nothing." : "It is gone by then.") : `${does.parts.length === 0 ? "Does nothing" : moveSaid(does)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.` }; });
+  const thenOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid], also = t.also[uid], is = laterOf(i + 1, does, also); return { when: is.title, intent: intentOf(does ?? null, false, also), says: is.line }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
   const away = (o as Tried).away ?? [], over = !phone && cards.length > 6, gives0 = !phone && !over && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   return (
@@ -261,7 +262,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + (last !== null && !phone ? 68 : 16), maxWidth: l.stage.w / 2 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
-      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
+      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid]), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));
@@ -269,7 +270,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} page={`e:${e.enemy}`} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : thenOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={e.enemy === "fork" ? l.signs * 0.8 : l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone || e.enemy !== "legacy") && <NameTag name={name} of={f} h={l.name} beside={up ? 0 : chips} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} up={up ? l.name + 1 : 0} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}

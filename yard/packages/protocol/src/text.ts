@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IfClearedView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
+import type { TellView, AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IfClearedView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
 import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, hardFight, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import * as core from "@yard/core";
 import { flagsSaid } from "./flags.ts";
@@ -262,6 +262,9 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
   return `${beatWord(w)} the ${standing} standing${too} to ${w.pass} the ${w.fight}${before}`;
 }
 
+/** Who comes in at the end of the enemy turn: the told wave, or whoever comes because the last of them leaves of himself (core `scene.emptied`). */
+const tellOf = (v: EncounterView): TellView | null => v.scene.tell ?? v.scene.emptied ?? null;
+
 /**
  * Whether the wave the tell announces is the one that clearing the room brings: one wave, told in one line. Regression
  * (a test player of Everybody Back In, 2026-12-25): "At the end of the enemy turn, 1 SCP-610 comes in." and "Clear the
@@ -269,7 +272,7 @@ function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): strin
  */
 function sameWave(v: EncounterView): boolean {
   const said = (xs: readonly { readonly said: string }[]): string => xs.map((x) => x.said).join();
-  const [c, tell] = [v.ifCleared, v.scene.tell];
+  const [c, tell] = [v.ifCleared, tellOf(v)];
   return c?.wave !== undefined && tell !== null && c.wave.i === tell.wave && said(c.comes) === said(tell.arrivals);
 }
 
@@ -368,11 +371,11 @@ export function movesLine(m: MovesView, says?: readonly string[], unread = true)
   return `Moves: ${opener === "" ? "" : `${opener}${before}once${says === undefined ? ", " : "; "}then `}${round}${tail}`;
 }
 
-/** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
-function lostInAll(v: EncounterView, w: Words): string {
-  const { lost, afterBlock, unknown, gold } = v.incoming;
+/** What your next turn finds gone, where it is not `said` already, the hits past Block: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
+function lostInAll(v: EncounterView, w: Words, said = v.incoming.afterBlock): string {
+  const { lost, unknown, least, gold } = v.incoming;
   const paid = gold === undefined ? "" : `; ${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`;
-  return paid + (lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`);
+  return paid + (lost === said || lost < 0 ? "" : `; ${least === true ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn${unknown.length > 0 && least !== true ? ", as far as you can see" : ""}`);
 }
 
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
@@ -450,12 +453,13 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const d of v.down ?? []) lines.push(`  ${foeName(d, everyone, w, d.cast === null ? d.name : `${d.cast} (${d.name})`)}: down; gets up as turn ${d.up} starts, with ${d.hp} of ${d.maxHp} ${healthWord(w)}`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   // What one of them comes in to do is said with it, where it is a move told ahead.
-  const comesTo = (v.scene.tell?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
+  const told = tellOf(v);
+  const comesTo = (told?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
   const sooner = sameWave(v) ? ", or as soon as you clear the room" : "";
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${sooner}${rule(w, 179)}${comesTo}`;
+  const tell = told === null ? "" : `; then ${midSentence(told.text)} at the end of the enemy turn${sooner}${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${v.scene.next === undefined ? intent(v.scene.intent, false, names, plainEnd) : `does nothing this turn; next turn: ${intent(v.scene.next, false, names, plainEnd)}`}${tell}`);
-  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${sooner}${rule(w, 179)}${comesTo}.`);
+  else if (told !== null) lines.push(`At the end of the enemy turn, ${midSentence(told.text)}${sooner}${rule(w, 179)}${comesTo}.`);
   lines.push(...stageLines(v, w, clearedOtherwise));
   for (const d of wordsTold === true ? [] : statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
@@ -473,12 +477,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? `after ${blockWord(w)}`}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? `Incoming: unknown, enemy intents are hidden${plainEnd === null ? lostInAll(v, w, 0) : ""}` : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? `after ${blockWord(w)}`}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   const marked = marksLines(v);
   for (const l of v.mechLines ?? []) if (!marked.has(l)) lines.push(l);
   if (viewsSaid === true) {
-    const { stands } = saidInViews(v, lines.join("\n")), arrivals = v.scene.tell?.arrivals ?? [];
+    const { stands } = saidInViews(v, lines.join("\n")), arrivals = told?.arrivals ?? [];
     // Who comes in is told once: where a module says it, with the blow it comes with, the plain line goes.
     if (arrivals.length > 0 && stands.some((l) => arrivals.every((x) => l.includes(x.name)))) lines.splice(0, lines.length, ...lines.filter((l) => !l.startsWith("At the end of the enemy turn, ")));
     // On the page they stand in the box of what is told above: "10 health, whatever you do." by itself read as a price paid now.

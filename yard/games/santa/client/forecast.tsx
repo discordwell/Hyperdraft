@@ -6,6 +6,7 @@ import type { FigureId, Intent } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { wholeThen } from "../content/signs.ts";
 import { LimitStrip } from "./light.tsx";
 
 /** One turn after this one: what the foe does in it, and the engine's words for it. */
@@ -19,14 +20,14 @@ function Then({ at, u }: { readonly at: Later; readonly u: number }) {
   return (
     <span {...tip} data-region="then" role="img" aria-label={`${at.when}: ${at.says}`} className="display" style={box(u)}>
       {chips.length === 0 && <i style={{ width: 9, height: 3, background: "currentColor", opacity: 0.7 }} />}
-      {chips.slice(0, 4).map((c, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(c.glyph === "hit" ? { color: "var(--game-red-dark)" } : {}) }}><Glyph name={c.glyph} size={15 * u} />{c.n === null ? "" : c.times > 1 ? `${c.times}×${c.n}` : c.n}</span>)}
+      {chips.slice(0, 4).map((c, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(c.glyph === "hit" ? { color: "var(--game-red-dark)" } : {}), ...(c.idle === true ? { opacity: 0.45 } : {}) }}><Glyph name={c.glyph} size={15 * u} />{c.n === null ? "" : c.times > 1 ? `${c.times}×${c.n}` : c.n}</span>)}
     </span>
   );
 }
 
 function Whole({ when, u }: { readonly when: string; readonly u: number }) {
-  const tip = useTip({ title: "Then your limit is whole", line: `The clock makes it whole ${when}, whatever is left of it.` }, { page: "t:reset" });
-  return <span {...tip} role="img" aria-label="Then your limit is whole" style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
+  const is = wholeThen(when), tip = useTip(is, { page: "t:reset" });
+  return <span {...tip} role="img" aria-label={is.title} style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
 }
 
 export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: string | null; readonly u: number; readonly style: CSSProperties }) {

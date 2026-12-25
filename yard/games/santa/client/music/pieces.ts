@@ -231,30 +231,6 @@ const hum = (by = 1, loud = 0): Under => (ctx, to, at) => {
   });
   return (until) => nodes.forEach((o) => o.stop(until));
 };
-/** Warm rain on a roof of tin, with a veranda under it: a rush far off, and near by one drop after another. */
-const rain = (loud: number): Under => (ctx, to, at) => {
-  const rate = 24_000, s = 9, buf = ctx.createBuffer(2, rate * s, rate), rng = mulberry32(27), src = ctx.createBufferSource(), all = ctx.createGain();
-  for (const side of [0, 1]) {
-    const d = buf.getChannelData(side);
-    let low = 0, deep = 0;
-    for (let i = 0; i < d.length; i++) {
-      low += 0.42 * (rng() * 2 - 1 - low);
-      deep += 0.07 * (low - deep);
-      d[i] = (low - deep) * 0.2;
-    }
-    // Round the loop's end as well, so that nobody hears where it closes.
-    for (let k = 0; k < 330; k++) {
-      const from = Math.floor(rng() * d.length), w = (2 * Math.PI * (700 + 2300 * rng() ** 2)) / rate, a = 0.5 * rng() ** 4 + 0.05, falls = (0.004 + 0.014 * rng()) * rate;
-      for (let i = 0; i < falls * 6; i++) d[(from + i) % d.length]! += a * Math.sin(w * i) * Math.exp(-i / falls);
-    }
-  }
-  src.buffer = buf;
-  src.loop = true;
-  all.gain.value = 10 ** (loud / 20);
-  src.connect(all).connect(to);
-  src.start(at);
-  return (until) => src.stop(until);
-};
 /** Two of them at once. */
 const both = (a: Under, b: Under): Under => (ctx, to, at) => { const [x, y] = [a(ctx, to, at), b(ctx, to, at)]; return (until) => (x(until), y(until)); };
 
@@ -302,7 +278,7 @@ const MACHINE: Score = {
   },
 };
 
-/** A hut on a pass: two clocks, and one is not quite the other. */
+/** A rest: two clocks, and one is not quite the other. */
 const HUT: Score = {
   bpm: 60, beats: 8, room: 1.4, under: wind(-20, 340),
   bar: ({ bar }) => [
@@ -337,11 +313,11 @@ const HOME: Score = {
 
 // ---- where they are played ---------------------------------------------------------------------------------------------
 
-/** Warm rain, and a hall that hums on the note the fight stands on. */
-const OUTSIDE = { 2: rain(-23), 3: hum(0.98, 2) } as const;
+/** The suburbs: snow takes every sound but the wind in the wires from house to house. The city: a building that hums on the note the fight stands on. */
+const OUTSIDE = { 2: wind(-22, 640), 3: hum(0.98, 2) } as const;
 const inAll = (p: Score, second: Under = OUTSIDE[2], third: Under = OUTSIDE[3]) => [by(1, p), by(2, p, second), by(3, p, third)] as const;
 /** By act, from the first. */
-export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, rain(-15), both(wind(-19, 170), hum(0.98, 3))), DESKS = inAll(DESK), HUTS = inAll(HUT, rain(-18)), STABLES = inAll(STABLE);
+export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, both(wind(-18, 340), wind(-24, 640)), both(wind(-19, 170), hum(0.98, 3))), DESKS = inAll(DESK), HUTS = inAll(HUT), STABLES = inAll(STABLE);
 export const ONCE = { title: by(1, TITLE), last: by(1, LAST), machine: by(1, MACHINE), dawn: by(1, DAWN), home: by(1, HOME) } as const;
 
 type LastNote = { readonly sound: `desk.last.${Act}` | `desk.low.${Act}`; readonly rate: number; readonly dip?: number; readonly after?: number };

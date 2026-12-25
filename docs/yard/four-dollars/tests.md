@@ -93,7 +93,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B1.** 4 Dec. With a card laid that calls Big Sal in, the heart showed 3 and the turn took 15; a pitch that closed the case still showed bites. `client/truth/foretold`, `protocol/truth/plan`.
 - **B2.** 3 Dec. Behind the next turn's new signs END TURN lost what was coming ("SHOWN THREATS ONLY"). `client/truth/foretold`.
-- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
+- **B3.** 4 to 24 Dec. A card held over somebody said the wrong thing: who comes in though the blow closed the case, a swing struck out that nothing stopped, two men's health falling for a card that hits one. `client/encounter/over-the-box`, `chips`, `client/truth/held`, `client/truth/foretold`, `protocol/truth/clear`.
 - **B4.** 4, 23 and 25 Dec. The wild under the slots was promised and not given ("Nothing you spent fits a step, so you get a wild"), or counted where it never comes ("5 of 4 for a wild"). `client/truth/foretold`, `client/encounter/wild-row`.
 - **B5.** 24 Dec. The sign for later was not what came: a meter promised three boxes at the Women at the Gate, a grey 14 at Major Farrell was a 29. `client/truth/foretold`.
 - **B6.** 23 and 24 Dec. The number over a man was not his blow: 12 and it took 18, 26 twice with nothing said the turn before, a move he no longer made. `noir/act2-fights`, `noir/act3-fights`, `noir/on-the-case`. C4.
@@ -113,13 +113,13 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B20.** 23 to 25 Dec. A card that could fill a step stayed dark, or "no step left takes key" stood under a step that asked for keys. `client/encounter/serves`, `clip`.
 - **B21.** 24 Dec. A sign over somebody meant nothing or the wrong thing: a clock for a call that brings nobody, a barred pencil with 0, no sign at all. `client/encounter/chips`.
 - **B22.** 23 Dec. Something stood there that nothing used, or nothing said why: the chain between two cards, a card that says it draws and draws nothing. `client/encounter/pairs`, `stays-here`.
-- **B23.** 24 Dec. Seven of the wiki's answers were true on Regular alone. `game/wiki-questions`, which plays each answer on both, `client/shared/wiki-signs`, `client/shared/wiki-undo`.
+- **B23.** 24 Dec. Seven of the wiki's answers were true on Regular alone. `game/wiki-questions`, which plays each answer on both, `client/shared/wiki-signs`, `client/shared/wiki-undo`. 22 Dec: a rule written anew in the pack took the wiki's pages down. They stand now, and `game/wiki-questions` alone says which rule has lost its title or names another by its number.
 - **B24.** 4 to 24 Dec. A card or a relic did not do what its words say: "Can never be removed" and the hatchet removed it, Block given before anybody swings, "a card you draw" for one that was not drawn, a trigger that read the hand before the one ahead of it had drawn. `noir/by-name` (D1 with it), `noir/witnesses`, `noir/favors`. C3.
 - **B25.** 22 to 24 Dec. A room did something else than its sentence: one goon down closed the fire, the man at the back of the line hit, a turn took 46 of 61 health because his Grit counted in your cards' blows. `noir/lead-jobs`, `noir/act1-fights`, `act2-fights`, `act3-fights`, `noir/answer`, `noir/asks`. C4.
 
 **A press did what was not meant, or nothing**
 
-- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`.
+- **B26.** 22 to 24 Dec. A click through the pictures took an answer or ended the first turn; an answer slid under the hand and was taken; a press on something that stood lit did nothing. `client/shared/aim`; that the page asks it before a press (`shared/app/App.tsx`) shows in a browser alone.
 - **B27.** 22 to 24 Dec. The neighbour of the card one meant was taken: the hand closed up between press and release, the ones left slid under the second tap. `client/encounter/drag`, `thumb-row`, `hand-room`, `client/run/first-of-two`. C5.
 - **B28.** 23 and 24 Dec. A card let go went somewhere else: where the pointer was and not where the card lay, to another step, into the air at Escape; one stood on the page twice. `client/encounter/places`, `first-step`, `drag`, `scry`. C5.
 - **B29.** 22 Dec. A click on a man opened his panel instead of taking the raised card. `client/encounter/raised-play`.
@@ -186,7 +186,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B66.** 3 to 23 Dec. The game's own ids on the page ("Ashworth_at_the_top", "nell"), "A Usher", a rule's number. `client/truth/foretold` reads every word of every case's page. C11.
 - **B67.** 12 to 24 Dec. A name led nowhere: four black tiles after a lost run, two faces on the map, a fight the wiki did not know, a casebook that opened on a log. `client/run/over-tiles`, `names-lead`, `casebook`, `client/shared/wiki`.
 - **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `client/run/hindsight`, `client/run/kit`.
-- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/heard`.
+- **B69.** 3 to 24 Dec. A card laid to be spent made no sound, nor one taken back. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/heard`.
 
 
 ## 4. What stays whatever else goes
@@ -233,13 +233,9 @@ The game moved on and the test did not, as far as can be seen from here:
 - `game/events`: mended on 25 December, 15:57. The wiki's list has the cases in it now, and the sealed letter is a Junk card.
 - `core/determinism`: a division each in `engine/damage.ts` and `run/door.ts` that does not go through `math.ts`. `core/manifest`: Harrow's names no recorded run any more.
 
-Faults of the game that the new tests of the page found on 25 December. None is a line to mend, so each is left out of its test by name:
+A fault of the page that its browser specs found on 25 December, no line to mend and so left out of its test by name:
 
-- **Yes or No:** the grey number over Counselor Rooke for the turn after counts the kinds of the cards you laid this turn. 12 stood there, and 6 came. `client/truth/foretold`, `WRONG_IN_GREY`.
-- **The Judge's Private Bottle:** the nephews' grey 10 counts a Drunk that wears off as that turn begins. They then showed 8. The same place.
-- **Dead Letter Office:** Loom's grey 28 leaves out the Exhausted cards that come back with the next turn. It was 34. The same place.
-- **Down in the Third:** Kid Donnelly climbs out as the last man there, and a Mugger and a Goon come in at once with no sign at any door. `NO_SIGN` in the same file.
-- **Smoked Glasses at Both Sides of the Street:** "At least −15" stood on the button where the strikers closed the case among themselves, and nothing came off.
+- **Three cards too long for a small hand:** in a window 1024 wide a card of the hand is 118 px across, and Jimmy, Lateral Thinking and Desk Job, each made better at the Study and lying Paired, lose their last words there under the PAIRED tab. The card says them all as it stands up. `gfx/drawn/faces`, `TOO_LONG`.
 
 Red a day ago and green here: `phone-boxes`, `rule-slip`, `theme`, `old-saves`, `upgrades` (lint 13), the wiki's "hard-last".
 
@@ -267,6 +263,9 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
   - What a move takes off a step read as so much less to pay. B21, `client/encounter/chips`.
   - The Night Exchange's receipt said +12 and the purse had risen by 56. B18, `client/run/receipt-optional`.
   - A Rest heals 45 in 100, and from Act 2 on a closed case heals nothing: the act's card, the cot and the title say so. R34, `client/run/seam`, `client/run/title`.
+  - Found by the new tests of the page, and mended the same day: the grey number for the turn after counted this turn's cards at Yes or No, a Drunk that wears off at the Judge's, and left out the Exhausted cards that come back in the Dead Letter Office; two men came in at once with no sign as Kid Donnelly climbed out. B5, B11, `client/truth/foretold`.
+  - With Smoked Glasses on "At least −15" stood on the button, and nothing came off. B9, `client/truth/least`.
+  - Where one card felled several men the last to go lay flat and slid 200 to 430 px along the floor, and guests who ran back into their looking glass ran backwards. `client/stage/film`.
 - After 08:12, the rules' half. Each is a fault met in play or by the players' reading, and the test beside it stays:
   - Five cases gave more to whoever stayed in them once they were won: The Pot ($10 a turn), Dunphy's back room, The Funhouse, Around the Block, Five Chairs. With them a Quiet Job, whose whole fee came back once the man put down had got up again, and Down Number Nine, whose last men brought more health up with them. R8, `noir/staying`.
   - Kick Him When He's Down lost its two further hits when the first felled the man (R7), and a relic's damage was Soldier Dace's one hit of the turn, for a hit is an attack's in every fight. `noir/verify/break`.
@@ -287,6 +286,29 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 | **All** | **337** | **6,716** | **60,129** | **20** |
 
 The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
+
+The page's half after the cleaning, 25 December, 17:38, on a worker that stood idle, six files at a time: `client/` 139 files, 729 tests, 10,986 lines, 58 seconds, none red. 1,050 lines of helpers stand beside them. Twelve files took five seconds or more. Five of these (`run/corner`, `run/page-keys`, `run/holds-say`, `run/first-of-two`, `run/on-offer`) wait for the same recorded pages, which the first of them makes in about 19 seconds; `shared/controls` presses every control of every page and takes 26.
+
+The whole after the cleaning, 25 December, 19:33, at c3451f3979, on a worker that stood idle, six files at a time, none red:
+
+| | Files | Tests as run | Lines |
+|---|---|---|---|
+| `packages/client/test` | 139 | 739 | 11,122 |
+| `packages/content-noir/test` | 41 | 307 | 4,158 |
+| `games/four-dollars/test` | 5 | 221 | 936 |
+| **All** | **185** | **1,267** | **16,216** |
+
+It took 1.9 minutes. A worker whose cores were half as fast took 2.4, and 3.8 to 4.3 with two files at a time.
+
+Then faults of section 3, rulings and promises were put back one at a time, each as it was, and the suite was run on each. What stayed green had one of two reasons: its test had gone in the cleaning, or the test asked a small function and never the place that uses it. Each has a test again but one, B26: whether the page asks `shared/ui/aim.ts` before a press shows in a browser alone. So a test of a fault goes through the page or the engine as the player met it, or it holds the function and not the fault.
+
+Its browser specs were counted in none of this. They were 53 files with 10,845 lines, and are 16 with 2,098. What went is asked of every page by the page's own round (`loops/page-run.ts`, `loops/resize.ts`), or shown without a browser by the tests above. What stays needs a browser to be seen:
+
+- `gfx/input`: a real finger on a phone held sideways (`phone.touch`, `hold.touch`, `beside.touch`), a scry's card dragged (`scry`), a right click and a list that keeps its place (`peek`), the frame a blow is drawn on (`motion`), a window dragged on a 5K screen (`resize`), the ways to the wiki, a new session's stage, and a page without WebGL (`seams`).
+- `gfx/drawn`: the words of every card and every lead at every size they are drawn, as they are and at their largest (`faces`, `largest`).
+- `e2e`: the hand under a mouse, P6 (`hand`), a list of cards read at once, R41 (`lists`), sound that starts on the first press (`audio`). `act1`, `acts` and `site` are tools.
+
+`YARD_FLAT=1` opens each without the drawn stage where that is not what it asks about. Without it a machine with no graphics card takes minutes over one; with it all 57 tests take six, none red (25 December, 17:46). WebKit is not on the workers, so `touch-webkit` has not run.
 
 Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 

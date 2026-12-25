@@ -1,4 +1,4 @@
-// The second act: summer, low wooden houses on posts, warm rain. Each foe is its moves (FOES) and, by the same id, what it does beside them
+// The second act: the suburbs, snowed in, low houses with a garage and a drive. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 8 damage or 7 Block with 1 of the limit.
 
 import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
@@ -11,7 +11,7 @@ import { limit } from "./words.ts";
 const { foe, byTheClock } = foesOf(2);
 const summon = (enemy: string, upTo: number): Op => ({ op: "summon", enemy: enemyId(enemy), count: 1, upTo, before: true });
 
-/** What the harbour buoy has less each time it swings upright; and what a step does that breaks under it. */
+/** What the buoy has less each time it swings upright; and what a step does that breaks under it. */
 const WORN = 12, STEP = 12;
 /** So many forks the drawer holds. */
 const FORKS = 6;
@@ -46,7 +46,7 @@ export const FOES: readonly EnemyDef[] = [
   ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last reset"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 140, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
-  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(10, 3, "card in the cloud")), limit("pours", 0))),
+  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(10, 3, "card in the cloud")), limit("pours", 0))),
   ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), move("dark", "Dark", null))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 105, [], move("shield", "Glows green", null, limit("greens", 6))), move("dark", "Dark", null)),
   aside(foe("lights_white", "Dependencies, White", "boss", 69, [], move("add", "Glows white", null, limit("lamps", 1))), move("dark", "Dark", null)),
@@ -169,7 +169,7 @@ export const WAYS: Readonly<Record<string, Way>> = {
       if (foe !== undefined && card !== undefined && wants(es) && foe.intent?.hesitate === false && (keptOf(es, foe.uid).fed ?? 0) === 0) takeCard(es, card, foe.uid);
     },
     reset: (es) => { for (const e of here(es, "cloud")) giveBack(es, e.uid); },
-    traits: (es, foe) => [{ id: "above", name: "Up in the cloud", says: "On the full and the middle turn a card of yours goes up: you choose which, or more than one. Choose none, and it takes the dearest you leave. On the dry turn it rains harder for each, and they all come down into your next hand and use nothing.", n: heldBy(es, foe.uid).length }],
+    traits: (es, foe) => [{ id: "above", name: "Up in the cloud", says: "On the full and the middle turn a card of yours goes up: you choose which, or more than one. Choose none, and it takes the dearest you leave. On the dry turn it snows harder for each, and they all come down into your next hand and use nothing.", n: heldBy(es, foe.uid).length }],
     click: {
       up: {
         menu: (es) => (here(es, "cloud").length > 0 && wants(es) ? es.enc.piles.hand.map((h) => `up:${h.uid}`) : []),
@@ -236,33 +236,33 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("mailbox", "The Front Step", "normal", "phish"),
   fight("slats", "Behind the Slats", "normal", "shoot", "creep"),
   fight("bins", "The Bins", "normal", "garbage"),
-  crabs(fight("veranda", "The Veranda", "normal", "deadlock", "deadlock")),
-  fight("stilts", "Under the House", "normal", "recursion"),
-  fight("boathouse", "The Boathouse", "normal", "rollback"),
+  crabs(fight("veranda", "The Carport", "normal", "deadlock", "deadlock")),
+  fight("stilts", "The Basement", "normal", "recursion"),
+  fight("boathouse", "The Garage", "normal", "rollback"),
   fight("drawer", "The Open Drawer", "normal", "fork", "fork", "fork", "fork"),
   fight("steps", "The Steps", "normal", "stairs"),
   // What one leaves is taken, and the forks want everything now.
-  fight("galley", "The Galley", "normal", ["fork", 6], ["fork", 6], ["garbage", 80]),
+  fight("galley", "The Kitchen", "normal", ["fork", 6], ["fork", 6], ["garbage", 80]),
   // The buoy wants a whole limit, and the forks want it first.
-  fight("river", "High Water", "normal", ["fork", 6], ["fork", 6], ["rollback", 60]),
+  fight("river", "The Burst Pipe", "normal", ["fork", 6], ["fork", 6], ["rollback", 60]),
   // So many cards and no more: the dearest of the rest goes into the bin.
   fight("backdoor", "The Back Door", "normal", ["stairs", 90], ["garbage", 90]),
   // A parcel is one card more to count, and uses nothing.
   fight("school", "The School", "normal", ["phish", 85], ["stairs", 95]),
   // The crabs wait as long as one likes; the mail does not.
-  crabs(fight("lounge", "The Lounge", "normal", ["deadlock", 56], ["deadlock", 56], ["phish", 75])),
+  crabs(fight("lounge", "The Living Room", "normal", ["deadlock", 56], ["deadlock", 56], ["phish", 75])),
   // The hard blow for the root lies in the parcel, and has its price.
   fight("patio", "The Patio", "normal", ["shoot", 10], ["creep", 88], ["phish", 85]),
 
   fight("fir", "The Plastic Fir", "elite", "loop"),
-  fight("roof", "The Tin Roof", "elite", "zone"),
+  fight("roof", "The Garage Roof", "elite", "zone"),
   fight("snow", "The Guest Room", "elite", "globe"),
   // The reset the buoy waits for comes late, and then early.
-  fight("mooring", "The Mooring", "elite", ["rollback", 50], ["zone", 105]),
+  fight("mooring", "The Driveway", "elite", ["rollback", 50], ["zone", 105]),
   // Small ones that want it now, while one saves up for the one hard blow.
   fight("toys", "The Playroom", "elite", ["fork", 6], ["fork", 6], ["loop", 130]),
 
-  fight("cloud", "The Thunderstorm", "boss", "cloud"),
+  fight("cloud", "The Snowstorm", "boss", "cloud"),
   fight("lights", "The House Front", "boss", "lights", "lights_green", "lights_white"),
   fight("queen", "The Ant Road", "boss", "ant", "queen"),
 ];

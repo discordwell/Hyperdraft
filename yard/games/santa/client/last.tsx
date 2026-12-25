@@ -7,8 +7,9 @@ import type { EnemyView, Observation } from "../../../packages/core/src/index.ts
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { HAND } from "../content/limit.ts";
-import { type Last, type Lit, PANE, type Thing, lastIn, nameOf, setRoof, windowsOf } from "./last.ts";
+import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays, windowsLit } from "../content/last.ts";
+import { wholeIn } from "../content/signs.ts";
+import { type Lit, PANE, lastIn, setRoof, windowsOf } from "./last.ts";
 import { Clock, LimitStrip } from "./light.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
@@ -38,14 +39,14 @@ const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size:
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
 function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: props.spent ? "Gave it back." : props.called ? "One a turn. The next one is awake next turn." : `Gives it back, once: your limit is whole, and you get a new hand of ${HAND}.` });
+  const name = nameOf(props.who), tip = useTip({ title: name, line: windowSays(props.spent ? "spent" : props.called ? "called" : "lit") });
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
 }
 
 /** How many windows are lit still, as the number on the sack says how many presents he has. */
 function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y: number }) {
-  const tip = useTip({ title: `${n} ${n === 1 ? "window" : "windows"} lit`, line: n === 0 ? "Nobody has one for you." : "Everybody who got a present tonight. Press a window, one a turn: they give it back, and your limit is whole." });
+  const tip = useTip(windowsLit(n));
   return <span {...tip} data-region="windows-lit" role="img" aria-label={`${n} windows lit`} className="display" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", gap: 8, height: 54, padding: "0 12px 0 8px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 50, lineHeight: 1 }}><House on={n > 0} size={44} />{n}</span>;
 }
 
@@ -54,9 +55,9 @@ function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y
 /** What is read out stands on the card itself, wherever the hand shows it: a strip of his list on the upper edge of its picture, which the longest text leaves free. */
 const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 37px; padding: 0 8px 1px 23px; font: 800 23px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
 
-function List({ last, name, box, phone, most }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
+function List({ last, name, box, phone, most }: { readonly last: LastSeen; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
   const off = most < 8 ? [] : last.struck.slice(-3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
-  const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more.${last.has[0] === "list" ? ` On the dry turn each name still on it hits you for ${last.hits} more.` : ""}${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
+  const { title, line } = onHisList(last), tip = useTip({ title, line: phone && last.names.length > 0 ? `${line} ${last.names.map(name).join(", ")}.` : line });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
       <div className="display" style={{ display: "flex", justifyContent: "space-between", fontSize: phone ? 17 : 27, lineHeight: 1 }}><span>NAUGHTY</span><span style={{ color: c("red") }}>{last.names.length}</span></div>
@@ -70,10 +71,9 @@ function List({ last, name, box, phone, most }: { readonly last: Last; readonly 
 // ---- the basket ----------------------------------------------------------------------------------------------------------
 
 function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (uid: number) => string; readonly next: boolean; readonly size: number }) {
-  const [title, line] = "limit" in of ? [`${of.limit} of your limit`, "Knocked out, it is yours again at once."] : "card" in of ? [name(of.card), "A card of yours. Knocked out, it comes back into your hand."] : [`The light of ${nameOf(of.light)}`, "You walked past. Knocked out, it goes home and leaves you 1 of your limit."];
-  const tip = useTip({ title, line: next ? `${line} It falls out next.` : line });
+  const is = thingIs(of, name, next), tip = useTip(is);
   return (
-    <span {...tip} role="img" aria-label={title} data-in-basket="" className="last-new" style={{ width: size, height: size, flex: "none" }}>
+    <span {...tip} role="img" aria-label={is.title} data-in-basket="" className="last-new" style={{ width: size, height: size, flex: "none" }}>
       <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" stroke={c("ink")} strokeWidth="2.8" strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
         {next && <rect x="-1" y="-1" width="32" height="32" fill={c("snow")} />}
         {"card" in of ? <><path d="M7 3H25V28H7Z" fill={c("snow")} /><path d="M10.500 7H21.500V16H10.500Z" fill={c("fir")} strokeWidth="1.6" /><path d="M10 20.500H22M10 24H19" strokeWidth="1.8" /></>
@@ -84,9 +84,8 @@ function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (ui
   );
 }
 /** Beside him, the last thing in on top: what falls out next is the one in the white frame. */
-function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly name: (uid: number) => string; readonly x: number; readonly foot: number; readonly phone: boolean }) {
-  const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = Math.max(0, 3 - last.out);
-  const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits ${last.hits} harder for each.` });
+function Heap({ last, name, x, foot, phone }: { readonly last: LastSeen; readonly name: (uid: number) => string; readonly x: number; readonly foot: number; readonly phone: boolean }) {
+  const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = stillOut(last), tip = useTip(inBasket(last));
   return (
     <div data-region="in-basket" style={{ position: "absolute", left: x, top: foot, transform: "translateY(-100%)", display: "flex", alignItems: "flex-end", gap: phone ? 4 : 8 }}>
       <div style={{ boxSizing: "content-box", display: "flex", flexWrap: "wrap-reverse", gap: phone ? 2 : 4, width: Math.min(across, Math.max(1, n)) * (size + (phone ? 2 : 4)), padding: 4, background: n === 0 ? "none" : c("ink") }}>{last.things.map((t, i) => <InIt key={`${i}${JSON.stringify(t)}`} of={t} name={name} next={i === n - 1 && left > 0} size={size} />)}</div>
@@ -110,9 +109,9 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
 }
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
-  const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${chain ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` });
+export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
+  const [next, then, after] = last.gives, when = wholeIn(resetsIn), chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
+  const tip = useTip(lastClock(last, resetsIn));
   const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>

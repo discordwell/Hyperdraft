@@ -27,7 +27,7 @@ export const CELL = 10;
 const GOES = { next: 60, ms: 90, most: 420 } as const;
 
 /** When each cell of the battery changes as his health goes from `was` to `now`, in ms: from the right as it falls, from the left as it rises. Pure. */
-export function cellsAt(was: number, now: number, cells: number): readonly number[] {
+function cellsAt(was: number, now: number, cells: number): readonly number[] {
   const low = Math.floor(Math.min(was, now) / CELL), high = Math.ceil(Math.max(was, now) / CELL) - 1;
   const next = Math.min(GOES.next, GOES.most / Math.max(1, high - low));
   return Array.from({ length: cells }, (_, i) => (was === now || i < low || i > high ? 0 : (now < was ? high - i : i - low) * next));

@@ -8,7 +8,7 @@ import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
 const { sin, max, min } = Math;
 
 /** How long SCP-3125 takes to unfold (asked for so, 2026-12-23: only when it is out do its plate, its sign and the hand come), in ms at Normal. */
-export const UNFOLDS = 900;
+const UNFOLDS = 900;
 
 /** When a limb of it that comes down has its fingers on the floor, in ms at Normal ("limb.comes"). */
 export const LANDS = 780;

@@ -49,13 +49,18 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
-- While a step is played out, three numbers of the cage change only as it ends: what holds the door
-  beside the bars (Brace, Tug of War), a bar that SCP-3168 eats, and what a calm takes off a Panic.
+- While a step is played out, two numbers of the cage change only as it ends: what holds the door
+  beside the bars (Brace, Tug of War), and what a calm takes off a Panic.
+- A visit keeps the picture of every card and thing it has drawn once, 1.5 to 2 MB each: on a desk the
+  page grows from 600 to 690 MB over forty rooms. Should a phone ever close the page by itself, begin
+  there, and let an act's pictures go as the act ends.
 
 ## Numbers
 
 They rest since 2026-12-25. For the day they move again, from forty runs of each player on Hard and forty first runs on Regular:
 
+- The strongest program won 12 of 40 on Hard, and 26 of the same 40 since it thinks a fight through to its end (25 December). Who
+  plays by habit won 4, a first run 4. The newest count: `yard/playtests/readings/beast.md`. What follows is from the 12.
 - One to One ended 4 of the 12 strong runs that met it, and they came in with 22, 43, 60 and 70 health. In Every Picture ended 3
   of 9, the Front Gate in its first shape 3 of 5.
 - Act 2 ends most runs: of the 64 of all four kinds that ended there, O-5 ended 11, In Every Picture 10 and One to One 10. Few end

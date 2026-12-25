@@ -1,5 +1,5 @@
 // What is kept and works by itself: what the developers give that works from now on (its id is theirs), and what lies in a drawer of a
-// hard house. `says` is all a page shows of one; what the engine has no word for is done in things.ts, by the same id.
+// hacker house. `says` is all a page shows of one; what the engine has no word for is done in things.ts, by the same id.
 
 import type { Condition, Effect, Passives, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
@@ -65,7 +65,7 @@ const ALL: readonly Kept[] = [
   kept("uncommon", "battery", "Spare Battery", 5, "Every reset gives 1 more of your limit."),
   kept("uncommon", "carbon", "Carbon Paper", 5, "Each turn the second card of the same name costs 1 less."),
   kept("uncommon", "pads", "Knee Pads", 5, "After each reset, the first blow that gets through costs you half."),
-  kept("uncommon", "thermos", "Thermos", 3, "A rest gives you back half of all your minutes.", run("restHeal", { set: 5000 })),
+  kept("uncommon", "thermos", "Thermos", 3, "A rest in an office gives you back half of all your minutes.", run("restHeal", { set: 5000 })),
   kept("uncommon", "sticky", "Sticky Notes", 3, "Where you improve a card you improve 2.", run("studyUpgrades", { delta: 1 })),
   kept("uncommon", "stapler", "Stapler", 5, "On every middle turn 7 damage to every foe.", on("middle", everybody(7))),
   kept("rare", "candle", "Candle End", 7, "The first card you play on each dry turn costs 0."),

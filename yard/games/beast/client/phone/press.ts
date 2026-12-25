@@ -17,7 +17,7 @@ type PointerAt = { readonly pointerId: number; readonly clientX: number; readonl
  * Starts a hold for the press `at`: `hold` runs once the press has stood `ms` within `slop` px of where it began, unless
  * that pointer moves past the slop, lifts or is cancelled first, as `on` (the window) hears it. Returns the cancel.
  */
-export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hold: () => void): () => void {
+function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hold: () => void): () => void {
   let unheld = (): void => {};
   const move = (e: Event): void => {
     const p = e as unknown as PointerAt;
