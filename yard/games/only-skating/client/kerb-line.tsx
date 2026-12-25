@@ -418,7 +418,7 @@ function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
   return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM.gap);
 }
 /** The sum's figures, and what is between two parts of it. */
-const SUM = { px: 26, gap: 7 } as const;
+const SUM = { px: 29, gap: 7 } as const;
 
 /** The line's sum in words: what the tricks come to, times what, and what comes after. */
 export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string {

@@ -25,15 +25,15 @@ export const wideOf = (text: string): number => [...text].reduce((n, x) => n + (
 const ENDS = 0.26, HIGH = 1.02;
 /** How wide this is on its ground, in shares of its size. */
 export const groundWide = (says: string): number => wideOf(says) + ENDS;
-/** The + and the × of a piece, in shares of its number's size: the number is what she looks for. */
-const SIGN = 0.74;
+/** The + and the × of a piece, in shares of its number's size: the number is what she looks for, and that it is added is said louder than to what (read as "times 0.75" at first, it seems to make a line smaller). */
+const PLUS = 0.9, TIMES = 0.62;
 /** The four signs over the number, each and what is between two of them, in shares of its size. */
 const FOUR = { sign: 0.4, gap: 0.05, under: 0.03 } as const;
 const fourWide = ENDS + 4 * FOUR.sign + 3 * FOUR.gap;
 
 const pieceOf = (adds: number): readonly [string, string, string] => [adds < 0 ? "\u2212" : "+", figure(Math.abs(adds)), "\u00d7"];
 export const pieceSays = (adds: number): string => pieceOf(adds).join("");
-const pieceWide = (adds: number, bare: boolean): number => (([sign, n, times]) => (bare ? 0 : (wideOf(sign) + wideOf(times)) * SIGN) + wideOf(n) + ENDS)(pieceOf(adds));
+const pieceWide = (adds: number, bare: boolean): number => (([sign, n, times]) => (bare ? 0 : wideOf(sign) * PLUS + wideOf(times) * TIMES) + wideOf(n) + ENDS)(pieceOf(adds));
 /** How large a piece is in shares of its letters' size, with the four signs of each kind it brings to its four. `bare`: its number alone, where there is no room for the + and the ×. */
 export const pieceBox = (adds: number, four: readonly Kind[], bare = false): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : pieceWide(adds, bare), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
 
@@ -62,7 +62,7 @@ export function PieceMark(props: { readonly adds: number; readonly four?: readon
       ))}
       {adds !== 0 && (
         <span style={{ display: "inline-flex", alignItems: "center", lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>
-          {pieceOf(adds).map((x, i) => (i === 1 ? <span key={i}>{x}</span> : !bare && <span key={i} style={{ fontSize: `${SIGN}em` }}>{x}</span>))}
+          {pieceOf(adds).map((x, i) => (i === 1 ? <span key={i}>{x}</span> : !bare && <span key={i} style={{ fontSize: `${i === 0 ? PLUS : TIMES}em` }}>{x}</span>))}
         </span>
       )}
     </span>
