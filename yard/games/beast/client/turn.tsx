@@ -107,6 +107,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   // What hits him before they move is his to lose too: the Fox Breacher's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
+  // One that does nothing on its own turn (SCP-173).
+  const idle = new Set(o.screen.view !== "encounter" ? [] : o.screen.enemies.filter((e) => e.intent === null && e.intentHidden !== true).map((e) => e.uid as unknown as number));
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   return {
     payload,
@@ -131,8 +133,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     ...sinksIn(mech, cage),
     endsRun: p.falls,
-    // Whoever is not in the cage as this end is pressed.
-    ...((does === "open" || tramples !== undefined) && cage.things.every((x) => x.inCage || inside.includes(x.uid)) ? { still: true as const } : {}),
+    ...(cage.things.every((x) => (x.inCage || inside.includes(x.uid) ? does === "open" || tramples !== undefined || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
     dare,
   };
 }

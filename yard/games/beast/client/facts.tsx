@@ -303,7 +303,7 @@ export const FRAME_TAKE_OUT = "shop-take-out";
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
  * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
  */
-export const EXAMPLE_SEED = 4181;
+export const EXAMPLE_SEED = 4182;
 /** The finds of synthesis 11's deck, on top of the starter. */
 export const EXAMPLE_FINDS: readonly KindKey[] = ["found_you", "steel_bars", "turn_it_up", "unboxing"];
 /** The seed of the opening's frames and of the fights entered one by one. */

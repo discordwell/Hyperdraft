@@ -73,7 +73,7 @@ export type EndOffer = {
   readonly tramples?: number;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
   readonly footOut?: true;
-  /** After it nobody is left to move: all there is waits in the cage, or got out of it under Stampede. */
+  /** After it nobody is left to move: all there is is shut in, waits in the cage, got out of it under Stampede, or does nothing on its own turn. */
   readonly still?: true;
   /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
