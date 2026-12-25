@@ -12,6 +12,7 @@ import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { fieldAhead } from "../mechanics/cage/field.ts";
+import { inThere } from "../mechanics/cage/gate.ts";
 import type { CageState, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -20,9 +21,9 @@ const WHOLE = caseDataOf(game, AGAIN).gate as WholeGate;
 const PART = foeId("scp_3125") as string;
 const DECK = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"];
 
-function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = []): GameState {
+function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = [], hard = false): GameState {
   const deck = [...DECK, ...extra].map((k) => ({ card: kindId(k as "duck"), upgraded: false, tier: 0 }));
-  const s = encounterState(game, { caseId: kase as CaseId, difficulty: "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
+  const s = encounterState(game, { caseId: kase as CaseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
   s.run.act = 3;
   return s;
 }
@@ -70,6 +71,26 @@ describe("the run's last fights", () => {
     hurt.run.hp = 20;
     const { state } = act(hurt, "mech:cage:enter");
     expect([board(state), state.run.hp]).toEqual([[PART], s.run.maxHp]);
+  });
+
+  // 2026-12-25: nothing told how much Fright SCP-3125 takes or how hard it hits, and two readers took the win for it.
+  it.each([false, true])("say before he goes in what stands there and how hard it hits (Hard: %s)", (hard) => {
+    /** The nerve of each of these as it comes, and what a turn's hits come to, for one who only stands there. */
+    const met = (kase: CaseId, who: string, turns: number): { readonly nerve: readonly number[]; readonly hits: readonly number[] } => {
+      const nerve = new Map<number, number>(), hits: number[] = [];
+      for (let s = begin(kase, [], [], hard), n = 0; n < turns; n++) {
+        s = caged(s, [], 0, 0);
+        s.run.hp = s.run.maxHp = 9999;
+        for (const e of sim(s).enc.enemies) if ((e.enemy as string) === who) nerve.set(e.uid, e.maxHp);
+        const r = act(s, "endTurn:press");
+        hits.push(r.events.reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount : 0), 0));
+        s = r.state;
+      }
+      return { nerve: [...nerve.values()], hits };
+    };
+    const one = met(FIRST, PART, 4), two = met(AGAIN, WHOLE.limb, 6);
+    expect(inThere(game, { difficulty: hard ? "hard" : "regular" }).match(/\d+/g)!.map(Number)).toEqual([one.nerve[0], Math.max(...one.hits), two.nerve[0], two.nerve.at(-1), two.hits.find((n) => n > 0)]);
+    expect(two.nerve).toHaveLength(FIGHT_TURNS.length);
   });
 
   // "two separate fights so your deck & properties are reset after each one"

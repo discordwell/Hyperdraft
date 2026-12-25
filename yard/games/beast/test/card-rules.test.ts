@@ -4,10 +4,11 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { cannotPlay, cloneState, createLog, enemyDef, faceNow, gameForRun, legalActions, makeMap, newRun, observe, seed, startEncounter, step, takesBack } from "../../../packages/core/src/index.ts";
+import { addEnemy, cannotPlay, cloneState, createLog, enemyDef, faceNow, gameForRun, legalActions, makeMap, newRun, observe, relicId, seed, startEncounter, step, takesBack } from "../../../packages/core/src/index.ts";
 import { LoopFinder, applyOverrides, encounterState } from "../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { cageOps } from "../mechanics/cage/data.ts";
@@ -20,10 +21,10 @@ import { famOf } from "../mechanics/cage/ops/index.ts";
 import { HIDES_ALREADY, NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
 import { stepView } from "../mechanics/cage/steps.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
-import { REFUSED, cageAmounts, cageCardText, endForecast, hornNow } from "../mechanics/cage/words.ts";
+import { REFUSED, cageAmounts, cageCardText, cardWith, endForecast, hornNow } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { CageRun, Housed } from "../mechanics/types.ts";
-import { CAGE, DARE } from "../mechanics/types.ts";
+import { CAGE, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 import { act, cageIn, deckOf, edit, flat, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
@@ -40,6 +41,7 @@ const cage = (f: FoeFight) => cageIn(f.s, f.game);
 const piles = (f: FoeFight) => now(f).enc.piles;
 const fright = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
 const left = (f: FoeFight, i: number): number => now(f).enc.enemies.find((e) => e.uid === f.things[i])!.hp;
+const uidsOf = (f: FoeFight): number[] => now(f).enc.enemies.map((e) => e.uid as number);
 const kindOf = (f: FoeFight, uid: CardUid): KindKey => KIND_KEYS.find((k) => kindId(k) === f.s.run.deck[uid]!.card)!;
 const hand = (f: FoeFight): KindKey[] => piles(f).hand.map((h) => kindOf(f, h.uid));
 const door = (f: FoeFight) => endForecast(now(f))!;
@@ -363,7 +365,7 @@ describe("a card that opens a page to pick from", () => {
 describe("who comes in or goes out by a card", () => {
   const PIZZA = "leave_the_light_on" as const;
   const enemies = (f: FoeFight) => now(f).enc.enemies;
-  const uids = (f: FoeFight): number[] => enemies(f).map((e) => e.uid as number);
+  const uids = uidsOf;
   const guests = (f: FoeFight): number[] => uids(f).filter((uid) => isLetIn(cage(f), uid));
   const run = (f: FoeFight): CageRun => f.s.run.mech![CAGE] as unknown as CageRun;
   /** What the room's bonus says of itself now. */
@@ -498,22 +500,71 @@ describe("who comes in or goes out by a card", () => {
   });
 });
 
-describe("a dare says before the turn ends how it will end", () => {
+// 2026-12-25: "This fight, loose things take 3 more Fright when aimed at", and the Doorman, who came in after it, took no more.
+it("Nowhere to Hide holds for whoever is loose only later: one who comes in, and one who gets out of the cage", () => {
+  const takes = (first: readonly KindKey[]): readonly number[] => {
+    const f = foeFight(["monitor", caged("monitor")], [...first, "surprise"]), g = first.length > 0 ? playIn(f, 0) : f;
+    const later = change(g, (es, c) => {
+      c.inCage = [];
+      addEnemy(es, es.enc.enemies[0]!.enemy, { origin: es.enc.enemies[0]!.origin, cast: null, ownStep: null, from: null });
+      for (const e of es.enc.enemies) e.hp = e.maxHp;
+    }), row: FoeFight = { ...later, things: uidsOf(later) };
+    return row.things.map((_, i) => fright(playIn(row, first.length, i))[i]!);
+  };
+  const [bare, hunted] = [takes([]), takes(["musical_chairs"])], more = hunted.map((n, i) => n - bare[i]!);
+  expect([more.length, more[0]! > 0, new Set(more).size]).toEqual([3, true, 1]);
+});
+
+describe("a dare", () => {
   const dares = (f: FoeFight): DareView => {
     const { screen } = observe(f.game, f.s);
     if (screen.view !== "encounter") throw new Error("no fight");
     return screen.mech![DARE] as unknown as DareView;
   };
 
+  // 2026-12-25: a second and a third dare cost more, and the cards in his hand said the first one's price till they were played.
+  it("says on its card in his hand what it costs if he takes it now, whichever trophy sets the price", () => {
+    for (const trophies of [[], ["stunt_mat"], ["prize_budget"], ["stunt_mat", "prize_budget"]] as const) {
+      let f: FoeFight = foeFight(["eyes", "eyes"], ["last_to_leave", "nothing_up", "double_dare"], { trophies });
+      const said = f.hand.map((uid, i) => {
+        const { deck, relics } = now(f).run, { card, tier } = deck[uid as CardUid]!, words = cardWith(game, game.content.cards[card]!, tier, relics, cageAmounts(now(f), uid as CardUid))!;
+        f = playIn(f, i);
+        return Number(/^Dare (\d+) health/.exec(words)![1]);
+      });
+      expect(said, trophies.join()).toEqual(dares(f).open.map((d) => d.forfeit));
+      expect(new Set(said).size, trophies.join()).toBeGreaterThan(1);
+    }
+  });
+
+  // 2026-12-25: it landed before that Block was there, which stopped none of it.
+  it("owed from the last fight is stopped by the Block each trophy starts a fight with, and the fight says what it took", () => {
+    let stops = 0;
+    for (const k of TROPHY_KEYS) {
+      const [free, owes] = [[], [3, 7]].map((owed) => {
+        const s = cloneState(newRun(game, { seed: seed(3), difficulty: "regular" })), { run } = s;
+        run.map!.at = run.map!.stops.find((x) => x.row === 0)!.id;
+        run.relics.push(relicId(trophyId(k)));
+        // Some trophies give it by the cells the run has shut.
+        run.mech = { ...run.mech, [CAGE]: { cells: Array.from({ length: 12 }, () => ({ heads: 2, kinds: [], classes: [], row: 1, hundred: false })) }, [DARE]: { owed } } as never;
+        startEncounter({ game, state: s, log: createLog(false) }, { caseId: pieceCaseId({ key: "moths" }), soured: false, street: null });
+        return { hp: s.run.hp, block: read(s, game).enc.player.block, view: dares({ game, s, things: [], hand: [] }) };
+      });
+      const took = Math.max(0, 10 - free!.block);
+      expect([owes!.hp, owes!.block, owes!.view.took, owes!.view.due], k).toEqual([free!.hp - took, Math.max(0, free!.block - 10), took, []]);
+      stops += free!.block > 0 ? 1 : 0;
+    }
+    expect(stops).toBeGreaterThan(2);
+  });
+
   // 2026-12-24: the forecast counted things where the door counts heads, and called one lost that was then won.
-  it("where one thing counts as two", () => {
+  it("says before the turn ends how it will end, where one thing counts as two", () => {
     const f = playIn(playIn(foeFight([{ key: "clerk", fright: 11 }, "clerk"], ["plus_one", "last_to_leave"], { bars: 30 }), 0, 0), 1);
     expect(dares(f)).toMatchObject({ open: [{ now: "open", end: "won" }], lands: "turn" });
     expect(flat(press(f).events).flatMap((e) => (e.e === "mech" && e.by === DARE ? [e.ev] : []))).toEqual(["won"]);
   });
 
   // 2026-12-13: a lost one's price was said to land next turn where the held door cleared the run's last room.
-  it("where the held door clears the run's last room, and the price of a lost one falls away", () => {
+  it("says so where the held door clears the run's last room, and the price of a lost one falls away", () => {
     const s0 = encounterState(game, { caseId: pieceCaseId({ key: "boss" }), act: 3, difficulty: "regular", soured: false, deck: [{ card: kindId("duck"), upgraded: false }], relics: [], flags: [], hp: 70 }, 1);
     const f: FoeFight = change({ game, s: s0, things: [1], hand: [] }, (es, c) => {
       for (const e of es.enc.enemies) putIn(es, c, e.uid);

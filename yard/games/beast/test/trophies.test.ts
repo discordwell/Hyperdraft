@@ -8,12 +8,13 @@ import { encounterState, greedyPolicy, rand } from "../../../packages/sim/src/in
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
-import { LOCKER_SURE, LOCKER_TEN } from "../content/relics.ts";
+import type { PlainUse } from "../content/relics.ts";
+import { LOCKER_SURE, LOCKER_TEN, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
-import { act, cageIn, edit, putIn } from "./helpers/cage-fixture.ts";
+import { act, cageEvents, cageIn, edit, endTurn, fightOf, frighten, inHand, play, putIn, thingAt } from "./helpers/cage-fixture.ts";
 
 /** What a fight comes to, or the pay after it. Hype alone is nothing to a deck without a card for it. */
 function comesTo(s: GameState, withHype: boolean): string {
@@ -75,6 +76,26 @@ describe("a trophy", () => {
     });
     for (const o of offers) expect([o.length > 1, o.some((r) => sure!.includes(r)), o.every((r) => may!.includes(r))]).toEqual([true, true, true]);
     expect(new Set(offers.map((o) => [...o].sort().join())).size).toBeGreaterThan(1);
+  });
+
+  // 2026-12-25: Devil's Nightlight did nothing for the thing Echo Chamber's Loud ran in as a turn began, where it had worked the turn before.
+  it("that is for each turn's first thing to run in is for the one the turn's own noise runs in, and for no later one", () => {
+    const nearly = (s: GameState, i: number): GameState => edit(s, (es) => frighten(es, thingAt(s, i), es.enc.enemies[i]!.maxHp - 1));
+    const firstIn = TROPHY_KEYS.filter((k) => ((u: PlainUse | undefined) => u?.on === "runIn" && u.once === "turn")((PLAIN as Partial<Record<TrophyKey, PlainUse>>)[k]));
+    expect(firstIn.length).toBeGreaterThan(0);
+    for (const again of LOUD_AGAIN)
+      for (const k of firstIn)
+        for (const worked of [true, false]) {
+          const given = ({ events }: ReturnType<typeof endTurn>): number => cageEvents(events).filter((e) => e.startsWith(`plain:${k}:`)).length, hello = (s: GameState) => play(s, inHand(s, "hello")[0]!);
+          let s = fightOf("three", Array<KindKey>(12).fill("hello"), { trophies: [again, k] });
+          if (worked) s = hello(nearly(s, 0)).state;
+          // A loud turn: its noise runs the second of them in as the next begins, and a card the third.
+          const begins = endTurn(edit(nearly(s, 1), (es, c) => {
+            [c.bars, c.noise] = [99, 4];
+            es.enc.enemies[2]!.hp = es.enc.enemies[2]!.maxHp;
+          }), "press"), later = hello(nearly(begins.state, worked ? 1 : 2));
+          expect([given(begins), given(later)], `${k} with ${again}, ${worked}`).toEqual([1, 0]);
+        }
   });
 
   it("Studio Audience starts a fight with more, the fuller the run's fullest cell", () => {

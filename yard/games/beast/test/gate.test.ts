@@ -7,7 +7,7 @@ import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { ACT_THREE, GATES } from "../content/act3/index.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
-import { DOOR_SWINGS } from "../content/act3/things.ts";
+import { ACT_THREE_THINGS, DOOR_SWINGS } from "../content/act3/things.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
@@ -271,6 +271,17 @@ describe("the Doorman and the Fire", () => {
     const plain = signOf(foeFight(["gate_fire"], [], { hp: 300, pile: [] }).s).winds!;
     expect(lineOf(burned.after, 0).foe!.fire!.fed).toBe(4);
     expect(asShown(burned.after).lost).toBe(plain + 4 + 5);
+  });
+
+  // 2026-12-25: Patchwork Bear's Block for it came with the next card he played, after the hit it was burned for.
+  it("has a card count as used up as it burns, before the hit it feeds, and not again with his next card", () => {
+    const [bare, bear] = [[], ["gift_bag"] as const].map((trophies) => {
+      const f = foeFight([{ key: "gate_fire", move: ACT_THREE_THINGS.gate_fire.moves[1]!.name }], ["hello"], { hp: 300, trophies }), blockOf = (s: GameState) => read(s, game).enc.player.block;
+      const { after, lost } = asShown(f), [next] = read(after.s, game).enc.piles.hand;
+      // The Block he starts the fight with counts too.
+      return { stopped: lost + blockOf(f.s), later: blockOf(play(after.s, next!.uid, null, game).state) };
+    });
+    expect([bare!.stopped > bear!.stopped, bear!.later]).toEqual([true, bare!.later]);
   });
 });
 

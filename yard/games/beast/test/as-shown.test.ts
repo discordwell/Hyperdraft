@@ -3,12 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, forecastTurn, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, forecastTurn, legalAction, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, trophyId } from "../content/keys.ts";
 import { STATUSES } from "../content/statuses.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
@@ -16,8 +17,8 @@ import { cagePort } from "../mechanics/cage/port.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageIn, edit, flat, read } from "./helpers/cage-fixture.ts";
-import type { FoeFight } from "./helpers/foe-fight.ts";
-import { press, shown } from "./helpers/foe-fight.ts";
+import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
+import { foeFight, plain, playIn, press, shown, viewOf } from "./helpers/foe-fight.ts";
 
 /** Health for every turn of a fight: what would end him is shown whole, and ends him before all of it has landed. */
 const HEALTH = 900;
@@ -170,6 +171,37 @@ it("a fight's first events add up to the state it starts in, in every room on Ha
     return !r.ok || inFight(r.state)?.caseId !== c.id || !addsUp(board, r.events, r.state);
   });
   expect(apart.map((c) => c.id)).toEqual([]);
+});
+
+// 2026-12-25: 49 stood on the Doorman, who then pushed 24, for Velvet Rope halves whoever runs in first.
+describe("a loose thing's sign says what it pushes with once it has run in", () => {
+  const NEXT = "put_up_bars";
+  /** Where the two part as the thing at this place runs in with a card that frightens nobody. None where it stays out, or a trophy has that card frighten it too. */
+  const parts = (f: FoeFight, place: number, card: number): { readonly apart: readonly string[]; readonly then: FoeFight } => {
+    const on = (x: FoeFight) => viewOf(x).things.find((t) => t.uid === f.things[place]), was = on(f);
+    if (was === undefined || was.inCage) return { then: f, apart: [] };
+    const then = playIn({ ...f, s: edit(f.s, (es) => void (es.enc.enemies.find((e) => (e.uid as number) === f.things[place])!.hp = 0), game) }, card), is = on(then);
+    return { then, apart: is?.inCage !== true || is.panic > 0 || is.push === was.push ? [] : [`${was.push} on its sign, ${is.push} in the cage`] };
+  };
+  const fight = (row: readonly ThingPut[], hand: readonly KindKey[], opts: FoeFightOpts): FoeFight => ((f) => ({ ...f, s: plain(f.s) }))(foeFight(row, hand, opts));
+
+  it("with each trophy, for the turn's first to run in and for one after it", () => {
+    const apart = [...TROPHY_KEYS.map((k) => [k]), ["velvet_rope", "name_tags"] as const].flatMap((trophies) => {
+      const f = fight(["pole", "pole"], [NEXT, NEXT], { trophies }), one = parts(f, 0, 0);
+      return [...one.apart, ...parts(one.then, 1, 1).apart].map((x) => `${trophies}: ${x}`);
+    });
+    expect(apart).toEqual([]);
+  });
+
+  it("with each card played, on it or not", () => {
+    const f = fight([{ key: "pole", in: true }, "pole", "pole"], ["duck", NEXT], { trophies: ["velvet_rope"], bars: 40 }), [uid, next] = f.hand;
+    const apart = KIND_KEYS.flatMap((k) => {
+      const s = edit(f.s, (es) => void Object.assign(es.run.deck[uid!]!, { card: kindId(k) }), game), l = legalAction(game, s, `play:${uid}:e${f.things[1]}`) ?? legalAction(game, s, `play:${uid}`);
+      const played = l === null ? null : { ...f, s: act(s, l.key, game).state };
+      return played === null || legalAction(game, played.s, `play:${next}`) === null ? [] : [1, 2].flatMap((place) => parts(played, place, 1).apart).map((x) => `${k}: ${x}`);
+    });
+    expect(apart).toEqual([]);
+  });
 });
 
 describe("what a thing winds up for is what it then hits for", () => {

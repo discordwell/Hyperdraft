@@ -3,16 +3,19 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, finishEncounter, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, finishEncounter, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { PLAIN, asksText } from "../mechanics/cage/foes/words.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
-import { CAGE } from "../mechanics/types.ts";
-import { cageIn, endTurn, read } from "./helpers/cage-fixture.ts";
+import type { DareView } from "../mechanics/dare/index.ts";
+import type { DareRun } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
+import { act, cageIn, endTurn, flat, putIn, read } from "./helpers/cage-fixture.ts";
 
 const ROOMS = ONE_HAND.flat();
 const BY_PUSH = (c: CaseId): boolean => typeof oneHandOf(game, c)!.rungs[0]!.at === "object";
@@ -155,6 +158,30 @@ describe("a room one hand long", () => {
       }
     }
     expect(costs.size).toBe(2);
+  });
+
+  // 2026-12-25: its price was said to land "at the start of next turn", and this room has none.
+  it("has a dare lost in it owed at the next fight, and says so, however the turn ends", () => {
+    let lost = 0;
+    for (const id of ROOMS)
+      for (const k of ["last_to_leave", "bet_i_can", "winner_takes", "bet_cant"] as const)
+        for (const [inside, bars] of [[0, 0], [1, 99], [1, 0]] as const) {
+          let s = enter(id);
+          const es = read(s, game), { uid } = es.enc.piles.hand[0]!;
+          Object.assign(s.run.deck[uid]!, { card: kindId(k) });
+          for (const e of es.enc.enemies.slice(0, inside)) putIn(es, cageIn(s, game), e.uid);
+          cageIn(s, game).bars = bars;
+          const play = legalAction(game, s, `play:${uid}`);
+          if (play === null) continue;
+          s = act(s, play.key, game).state;
+          const { screen } = observe(game, s), dare = (screen.view === "encounter" ? screen.mech![DARE] : null) as unknown as DareView;
+          for (const { key } of legalActions(game, s).filter((l) => l.action.t === "endTurn")) {
+            const { state, events } = act(s, key, game), [ended] = flat(events).flatMap((e) => (e.e === "mech" && e.by === DARE ? [e.ev] : [])), { owed } = state.run.mech![DARE] as unknown as DareRun;
+            expect([dare.lands, ended, owed], `${id}, ${k}, ${inside} in on ${bars} bars, ${key}`).toEqual(["room", ...(ended === "won" ? ["won", []] : ["owed", [dare.open[0]!.forfeit]])]);
+            lost += owed.length;
+          }
+        }
+    expect(lost).toBeGreaterThan(20);
   });
 
   // 2026-12-22: SCP-610 pushes harder for each card played, and its sign gave the door as before the first of the cards it takes.

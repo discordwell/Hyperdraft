@@ -119,6 +119,12 @@ describe("a card of the hand gives what its words say", () => {
   });
 });
 
+// 2026-12-25: beside SCP-049 and his patients Jump Scare said 6, what it lands on somebody it is not aimed at.
+it("a card held over nobody says what the one gets who steps in front of the others", () => {
+  for (const row of [["scp_049", "patient", "patient"], ["monitor", "runner", "monitor"]])
+    expect(says(foeFight(row, ["jump_scare"]), null), row.join()).toBe(cageCardText(game, game.content.cards[kindId("jump_scare")]!, 0));
+});
+
 describe("every card of the game", () => {
   // BRIEF 5.77, 2026-12-22. The two that are their noise, or double it, may be louder.
   it("does more on its better face, and is louder there only where its noise is what it does", () => {
