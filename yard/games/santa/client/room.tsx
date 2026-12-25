@@ -1,5 +1,5 @@
 // The room a fight is in, behind everybody: its picture; the night in its window, which gets paler the less is left of it; and
-// at the right somebody asleep at a desk. It is lit as it is painted: how much of the limit is left is said by its windows and by how he stands, never by
+// at the right somebody asleep at a desk. It is lit as it is painted: how many tokens are left is said by its windows and by how he stands, never by
 // a light of the page's (the owner, 2026-12-25: "I do think that agents do too much with light").
 
 import type { Rect } from "../../../packages/shell/src/game.ts";

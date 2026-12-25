@@ -63,7 +63,7 @@ export type Model = {
   /** What lies on the plate of the desk he stands at: the cookies the last fight paid. */
   readonly paid: number | null;
   readonly left: Left | null;
-  /** The minutes that came back as this act began, until the first step in it. */
+  /** The health that came back as this act began, until the first step in it. */
   readonly back: number | null;
   readonly shell: ShellState;
 };
@@ -104,7 +104,7 @@ export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonl
 /** What pays for so many cards of a turn and no more: how many it still does, of how many. */
 export type Mark = { readonly by: Pays; readonly n: number; readonly of: number };
 /**
- * The limit as the page tells it. `full`: the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
+ * The tokens as the page tells them. `full`: what a present gives, the whole bar; `back`: what the clock's next reset gives. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
 export type Told = { readonly full: number; readonly back: number; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null };
@@ -113,7 +113,7 @@ export type Told = { readonly full: number; readonly back: number; readonly cost
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the limit is whole again, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes home by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: "list" | "basket" | "chain" };
+export type Tried = Observation & { readonly told?: Told; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** How many things each play that can reach his basket knocks out of it. */ readonly knocks?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; /** What every foe does this turn and in each one after it till the clock resets, by foe. */ readonly ahead?: readonly { readonly turn: string; readonly foes: Readonly<Record<number, IntentView | null>>; /** What one that was put off does after that in the same turn. */ readonly also: Readonly<Record<number, IntentView>> }[]; /** Who comes back by himself, when, and with what. */ readonly away?: readonly Away[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly rule?: Rule; readonly desk?: string; readonly sack?: number; /** The same as the map shows it (content/night.ts `sackOnMap`). */ readonly onMap?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[]; /** At how many desks he left nothing, and what Krampus has with him in the last fight. */ readonly left?: number; readonly brings?: "list" | "basket" | "chain" };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];

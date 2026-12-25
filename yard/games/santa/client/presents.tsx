@@ -83,8 +83,8 @@ export function TakenUp(props: { /** Who gives it back, in the last fight; null 
       </div>
       <div className="santa-in tip" style={{ padding: props.phone ? "8px 12px" : "12px 16px", fontSize: props.phone ? 15 : 17, fontWeight: 600, whiteSpace: "nowrap" }}>
         {props.from !== undefined && <div data-region="from" className="display" style={{ ...line, fontSize: "1.25em", borderBottom: `2px solid ${c("ink")}`, marginBottom: 4 }}>{props.from === null ? "One you kept" : `From ${nameOf(props.from)}`}</div>}
-        <div style={line}><LimitStrip left={gives} h={gives > 12 ? 12 : 16} /><span>Your limit is whole: <b className="display" style={{ fontSize: "1.35em" }}>{gives}</b></span></div>
-        <div style={line}><span><b className="display" style={{ fontSize: "1.35em" }}>{cards}</b> new cards. The hand you hold {stays ? "stays" : "goes"}.</span></div>
+        <div style={line}><LimitStrip left={gives} h={gives > 12 ? 12 : 16} /><span>You have <b className="display" style={{ fontSize: "1.35em" }}>{gives}</b> tokens.</span></div>
+        <div style={line}><span>You {stays ? "keep" : "discard"} your hand and draw <b className="display" style={{ fontSize: "1.35em" }}>{cards}</b> {stays ? "more" : "new"} cards.</span></div>
         <div style={{ ...line, borderTop: `2px solid ${c("ink")}`, marginTop: 6, paddingTop: 4 }}><span>{props.from === undefined ? `Then you have ${props.n - 1 === 0 ? "none" : props.n - 1} left to give away.` : `Then ${props.n - 1 === 0 ? "none is" : props.n - 1 === 1 ? "1 is" : `${props.n - 1} are`} left in the sack.`}</span></div>
       </div>
     </div>

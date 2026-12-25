@@ -1,5 +1,5 @@
 // The inks of the pages between the fights, an act each, taken from the ridge's picture (art-runs/yard-santa/asks/key/ridge.webp): flat
-// colours and one hard shadow tone each. Yellow is limit and the light of a window, and nothing else is yellow.
+// colours and one hard shadow tone each. Yellow is a token and the light of a window, and nothing else is yellow.
 
 export type Inks = Readonly<Record<`--${string}`, string>>;
 

@@ -1,4 +1,4 @@
-// What everybody in the room is going to do until the limit is whole again.
+// What everybody in the room is going to do until the clock resets.
 
 import type { EncSim, EnemyUid, Game, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, changeStacks, cloneState, createLog, encSim, endTurn, forecastTurn, planOf, redrawPiles } from "../../../packages/core/src/index.ts";
@@ -8,7 +8,7 @@ import { now, set, turnNow, type Turn } from "./night.ts";
 /** One turn to come: its name, and by foe what it does then, as the page draws this turn's (null: nothing it shows). A foe who is not there then is not in it. */
 export type TurnAhead = { readonly turn: Turn; readonly foes: ReadonlyMap<EnemyUid, IntentView | null>; /** What one that was put off does after that in the same turn. */ readonly also: ReadonlyMap<EnemyUid, IntentView> };
 
-/** The put-off move of everybody who makes it in this turn, read on a copy where it is the only one: with the Grit the first gives him. */
+/** The put-off move of everybody who makes it in this turn, read on a copy where it is the only one: with the extra damage the first gives him. */
 function putOff(game: Game, state: GameState, es: EncSim, first: ReadonlyMap<EnemyUid, IntentView | null>): ReadonlyMap<EnemyUid, IntentView> {
   const due = Object.entries(now(es).later ?? {}).filter(([, l]) => l.turn === es.enc.turn), also = new Map<EnemyUid, IntentView>();
   for (const [key, { move }] of due) {
@@ -26,7 +26,7 @@ function putOff(game: Game, state: GameState, es: EncSim, first: ReadonlyMap<Ene
 
 /**
  * For every foe what it does as this turn ends and as each one after it does, up to the reset: this turn first, the dry turn last. It is
- * what happens if he does nothing till then, for it is played out on a copy that knows no more than he does; a blow that shuts a tap
+ * what happens if he does nothing till then, for it is played out on a copy that knows no more than he does; a hit that shuts a tap
  * changes it, and then this says the new thing. Empty between fights.
  */
 export function ahead(game: Game, state: GameState): readonly TurnAhead[] {
