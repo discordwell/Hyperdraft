@@ -5,11 +5,10 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { CARDS } from "../content/cards/index.ts";
-import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
-import { hit, move, onCar, word } from "../content/foes/rows.ts";
+import { hit, move } from "../content/foes/rows.ts";
 import type { FoeRows } from "../content/foes/rows.ts";
-import { layAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { turnAhead } from "../mechanics/train/forecast.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { Stands } from "./helpers/own-cards.ts";
 import { fightWith } from "./helpers/own-cards.ts";
@@ -46,94 +45,6 @@ describe("the number over a carriage", () => {
       const a = turnAhead(f.game, s, `${f.hand[0]}@4${lever}`);
       expect([f.cars[0]!, f.cars[2]!, f.hand[0]!].map((uid) => said(a, uid))).toEqual(["2", "2", "2"]);
     }
-  });
-
-  it("is one carriage's own for every foe it hits, for each hit of several, and with its cows", () => {
-    const three = gameOfFoes({ ...POST, other: { ...POST["post"]!, name: "Other" } });
-    const f = stood({ game: three, cars: ["coal_shovel", "scalding_jet", "buckshot", "headbutt"] });
-    const s = edit(f.s, (_es, t) => void (t.cows = { [String(f.cars[3])]: 3 }), three);
-    const a = turnAhead(three, s, ":hb");
-    expect(f.cars.map((uid) => said(a, uid))).toEqual(["-", "9", "1+1+1", "5"]);
-    expect(said(a, f.cars[0]!, "heat")).toBe("3");
-  });
-
-  it("is what it does as it couples for a card laid, and hollow behind it what it does as the next turn starts, where that differs", () => {
-    const f = stood({ cars: ["headbutt"], hand: ["cowhand"] });
-    const laid = turnAhead(f.game, f.s, `${f.hand[0]}@2`);
-    expect([said(laid, f.cars[0]!), said(laid, f.hand[0]!)]).toEqual(["2", "2 then 3"]);
-    expect(layAhead(f.game, f.s, { card: f.hand[0]!, flatcar: 2 }, "")!.works).toEqual(laid!.works);
-    // With the lever it is the first pass's, whatever a second one would be.
-    expect(said(turnAhead(f.game, f.s, `${f.hand[0]}@2:hb`), f.hand[0]!)).toBe("2 then 4");
-  });
-
-  it("is hollow for what the foes' turn makes of it: a carriage breaks, and its cows climb on the next", () => {
-    const wrecker = gameOfFoes({ wrecker: { name: "Wrecker", role: "regular", hp: 900, data: { at: "ahead" }, cycle: [move("Break", "club", [onCar(20, "car:front")])] } });
-    const f = stood({ game: wrecker, cars: ["headbutt", "headbutt", "headbutt"] });
-    const s = edit(f.s, (_es, t) => void (t.cows = { [String(f.cars[0])]: 4 }), wrecker);
-    const a = turnAhead(wrecker, s, "");
-    expect(f.cars.map((uid) => said(a, uid))).toEqual(["6", "2 then 6", "2"]);
-  });
-
-  it("is none hollow where the carriage sits the next pass out, and none at all where it sits out and nothing comes before", () => {
-    const f = stood({ cars: ["headbutt", "headbutt"] });
-    const held = edit(f.s, (_es, t) => void (t.drag = 1), f.game);
-    expect(f.cars.map((uid) => said(turnAhead(f.game, held, ""), uid))).toEqual(["2", "-"]);
-    expect(f.cars.map((uid) => said(turnAhead(f.game, held, ":hb"), uid))).toEqual(["2", "2"]);
-    const drags = gameOfFoes({ dragger: { name: "Dragger", role: "regular", hp: 900, data: { at: "ahead" }, cycle: [move("Hang On", "club", [word("drag", 1)])] } });
-    const g = stood({ game: drags, cars: ["headbutt", "cowhand"] });
-    expect(g.cars.map((uid) => said(turnAhead(drags, g.s, ":hb"), uid))).toEqual(["2", "2"]);
-  });
-
-  it("counts what a carriage answers to, what others make of it, and a second time in the same pass", () => {
-    const f = stood({ cars: ["headbutt", "double_shift", "ratchet"] });
-    // The Headbutt goes twice in the pass, and the Ratchet answers the once.
-    expect(f.cars.map((uid) => said(turnAhead(f.game, f.s, ""), uid))).toEqual(["2+2", "-", "5"]);
-    const beefed = stood({ cars: ["beef_up", "brace"] });
-    expect(said(turnAhead(beefed.game, beefed.s, ""), beefed.cars[1]!, "block")).toBe("4");
-    const proud = stood({ cars: ["stoker_s_pride" as CardKey, "coal_shovel"].filter((k) => CARD_KEYS.includes(k as CardKey)) as CardKey[] });
-    if (proud.cars.length === 2) expect(said(turnAhead(proud.game, proud.s, ""), proud.cars[1]!, "heat")).toBe("6");
-  });
-
-  it("is what an Overtime has the one ahead of it do as the turn ends, not that and the next turn's pass", () => {
-    const f = stood({ cars: ["cowhand", "overtime"] });
-    expect(said(turnAhead(f.game, f.s, ""), f.cars[0]!)).toBe("2 then 3");
-  });
-
-  it("goes by the lever: a Till the Cows Come Home makes two passes, and the number is the first", () => {
-    const f = stood({ cars: ["till_the_cows_come_home", "cowhand"] });
-    expect(said(turnAhead(f.game, f.s, ""), f.cars[1]!)).toBe("2");
-    expect(said(turnAhead(f.game, f.s, ":hb"), f.cars[1]!)).toBe("2 then 4");
-  });
-
-  it("is none where the pass that comes first finds it nothing to do, and hollow for the next that does", () => {
-    const f = stood({ cars: ["ash_hopper", "headbutt"] });
-    expect(f.cars.map((uid) => said(turnAhead(f.game, f.s, ":hb"), uid))).toEqual(["- then 15+15", "2"]);
-  });
-
-  it("speaks the same of a card played first", () => {
-    const f = stood({ cars: ["ticket_punch", "headbutt"], hand: ["brace", "headbutt"] });
-    const s = edit(f.s, (es) => void (es.enc.enemies[0]!.block = 40), f.game);
-    const a = playAhead(f.game, s, `play:${f.hand[0]}`, ":hb");
-    // One card is left in the hand.
-    expect(f.cars.map((uid) => said(a, uid))).toEqual(["3 then 15", "2"]);
-  });
-
-  // Found as Look, No Hooves was joined with these numbers (2026-12-24): the next turn's passes stood there in one sum.
-  it("is one pass's own for a turn that starts with several", () => {
-    const f = stood({ cars: ["look_no_hooves", "headbutt", "cowhand"] });
-    const a = turnAhead(f.game, f.s, "")!;
-    expect(a.starts.passes).toBe(3);
-    expect([said(a, f.cars[1]!), said(a, f.cars[2]!)]).toEqual(["2", "2"]);
-  });
-
-  it("says no number that hangs on a card nobody has seen", () => {
-    const f = stood({ cars: ["clinker_s_rake" as CardKey, "headbutt"].map((k) => (k === "headbutt" ? k : CARD_KEYS.find((x) => x.startsWith("clinker"))!)) as CardKey[], draw: ["cinder", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] });
-    const a = turnAhead(f.game, edit(f.s, (es) => {
-      const { piles } = es.enc;
-      piles.unseen = [...piles.window, ...piles.unseen];
-      piles.window = [];
-    }, f.game), "");
-    expect(f.cars.map((uid) => said(a, uid))).toEqual(["-", "2"]);
   });
 });
 

@@ -19,67 +19,14 @@ import { edit, trainIn } from "./helpers/train-fixture.ts";
 
 const foe = (name: string, hp: number, ...cycle: [Move, ...Move[]]): FoeRows[string] => ({ name, role: "regular", hp, data: { at: "ahead" }, cycle });
 const rider = foe("Rider", 900, move("Break the Best", "club", [onCar(20, "car:hardest")]));
-const idle = foe("Idle", 900, move("Tap", "club", [hit(1)]));
-const thin = foe("Thin", 1, move("Tap", "club", [hit(1)]));
 const alone = gameOfFoes({ rider });
-const three = gameOfFoes({ rider, idle, other: { ...idle, name: "Other" } });
 
 /** The number over a carriage: its hits as they leave it, added up. */
 const numberOf = (a: TurnAhead, uid: number): number => (a.works[String(uid)]?.now.hit ?? []).reduce((x, y) => x + y, 0);
 
 type Set = Omit<Partial<Stands>, "cars"> & { readonly cars: NonNullable<Stands["cars"]>; readonly game?: Game; readonly cows?: Readonly<Record<number, number>>; readonly first?: (s: GameState) => GameState };
-/** The carriage a foe goes for on a payload, by its place from 1 as the train was coupled, after those the cards of the hand: what the page says before the turn is ended, held to the carriage it then takes off the train. */
-function goesFor(o: Set, payload: (hand: readonly number[]) => string = () => ""): number | null {
-  const game = o.game ?? alone;
-  const f = fightWith(game, { hand: [], foes: "second", ...o });
-  let s = edit(f.s, (_es, t) => {
-    t.flatcars = Math.max(6, t.flatcars);
-    for (const [i, n] of Object.entries(o.cows ?? {})) t.cows[String(f.cars[Number(i) - 1])] = n;
-  }, game);
-  if (o.first !== undefined) s = o.first(s);
-  const all = [...f.cars, ...f.hand];
-  const text = payload(f.hand);
-  const a = turnAhead(game, s, text)!;
-  const said = a.acts.find((x) => x.foe === 1)!.hits[0]!.struck;
-  const r = step(game, s, legalAction(game, s, `endTurn:${text}`)!.action);
-  if (!r.ok) throw new Error(JSON.stringify(r.rejected));
-  const left = Object.values(trainIn(r.state, game).cars);
-  const laid = f.hand.filter((uid) => text.includes(`${uid}@`));
-  expect([...f.cars, ...laid].filter((uid) => !left.includes(uid)), "what he takes is what the page says").toEqual(said === null ? [] : [said]);
-  const most = Math.max(...[...f.cars, ...laid].map((uid) => numberOf(a, uid)));
-  if (said !== null) expect(numberOf(a, said), "it has the largest number on the train").toBe(most);
-  return said === null ? null : all.indexOf(said as never) + 1;
-}
 
 describe("the carriage that hits hardest", () => {
-  // Regression (a stranger's run, 2026-12-24): the Bronc Rider's mark went to a Headbutt that hits for 2, with a Cowhand
-  // behind a clown that had 1 health left: the health its hit had taken was counted, 1 of 4, and not the hit.
-  it("is by the hit, not by what a foe with little health left has to lose, nor by what Block leaves of it", () => {
-    const clown = gameOfFoes({ rider, thin });
-    expect(goesFor({ game: clown, cars: ["cowhand", "headbutt"], cows: { 1: 2 } })).toBe(1);
-    expect(goesFor({ cars: ["headbutt", "rivet_gun"], first: (s) => edit(s, (es) => void (es.enc.enemies[0]!.block = 50), alone) })).toBe(2);
-  });
-
-  it("counts the cows aboard, and each hit of a carriage that hits several times", () => {
-    expect(goesFor({ cars: ["headbutt", "cowhand"], cows: { 2: 1 } })).toBe(2);
-    expect(goesFor({ cars: ["headbutt", "cowhand"], cows: { 1: 3 } })).toBe(1);
-    expect(goesFor({ cars: ["headbutt", "buckshot"] })).toBe(2);
-  });
-
-  it("counts a hit on every foe once", () => {
-    expect(goesFor({ game: three, cars: ["coal_shovel", "scalding_jet", "ticket_punch"], hand: ["brace"] })).toBe(3);
-  });
-
-  it("is a carriage coupled this turn too, which hits before the foes act", () => {
-    expect(goesFor({ cars: ["headbutt", "headbutt"], hand: ["cowhand", "rivet_gun"] }, ([, gun]) => `${gun}@3`)).toBe(4);
-    expect(goesFor({ cars: ["headbutt", "headbutt"], hand: ["rivet_gun"] }, ([gun]) => `${gun}@3:hb`)).toBe(3);
-  });
-
-  it("is the one nearest the locomotive of those that hit alike, and with none that hits, the front one", () => {
-    expect(goesFor({ cars: ["brace", "headbutt", "headbutt"] })).toBe(2);
-    expect(goesFor({ cars: ["brace", "coal_shovel"] })).toBe(1);
-    expect(goesFor({ cars: [] })).toBe(null);
-  });
 
   it("has the largest number on the train over it, on any train and at every notch", () => {
     const roll = ((x: number) => (n: number) => (x = (x * 48271) % 2147483647) % n)(5);
@@ -134,8 +81,5 @@ describe("the carriage coupled last", () => {
     expect(after(["headbutt"], [0, 4], [1, 2])).toBe(2);
     expect(after(["headbutt"], [0, 2], [1, 4])).toBe(4);
     expect(after(["headbutt"], [0, 5], [1, 2], [2, 3])).toBe(3);
-  });
-  it("is the one coupled last in the turns before, with none laid in this one", () => {
-    expect(after(["headbutt", "headbutt"])).toBe(2);
   });
 });

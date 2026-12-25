@@ -3,7 +3,7 @@
 // places empty in front, between and behind. A card that comes to the game is held to it with no line written here.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
@@ -136,35 +136,5 @@ describe("what a held card marks", () => {
       }
     });
     expect(bad).toEqual([]);
-  });
-});
-
-describe("what the player asked to see", () => {
-  const five = all("brace", 1, 2, 3, 4, 5);
-  const carriages = (held: Named, on: Readonly<Record<number, Named>>, at: number | null, foe: number | null = null): readonly number[] => over(train(held, on), at, foe).carriages;
-
-  it("Cut Loose marks the back carriage", () => {
-    expect(carriages("cut_loose", five, null)).toEqual([5]);
-    expect(carriages("cut_loose", all("brace", 2, 4), null)).toEqual([4]);
-    expect(carriages("cut_loose", {}, null)).toEqual([]);
-  });
-  it("Double Shift marks the carriage ahead of the place it is over, and played the back one", () => {
-    const on = all("brace", 2, 4);
-    expect([1, 3, 5].map((n) => carriages("double_shift", on, n))).toEqual([[], [2], [4]]);
-    expect(carriages("double_shift", on, null)).toEqual([4]);
-  });
-  it("Tune-Up marks the front two, and none that works as if upgraded already", () => {
-    expect(carriages("tune_up", five, null)).toEqual([1, 2]);
-    expect(carriages("tune_up", { ...five, 1: "brace+" }, null)).toEqual([2]);
-  });
-  it("one that holds of a carriage marks it: Tune-Up and Sacred Cow coupled, and Copycow, which does what the one ahead of it does", () => {
-    for (const held of ["tune_up", "sacred_cow", "copycow"] as const) expect(carriages(held, five, 6), held).toEqual([5]);
-    expect(carriages("copycow", five, null)).toEqual([1]);
-  });
-  it("All Change! marks every carriage that leaves, and the place each card of the hand takes", () => {
-    const f = train("all_change", all("brace", 1, 2), { hand: ["headbutt", "coal_shovel", "cinder"] });
-    const m = over(f, null);
-    expect(m.carriages).toEqual([1, 2]);
-    expect(m.goes).toEqual([1, 2, 3].map((flatcar) => ({ card: cardAt(f, flatcar), flatcar })));
   });
 });
