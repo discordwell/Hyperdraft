@@ -7,7 +7,7 @@ import type { Shape } from "../engine.tsx";
 import { HERO, enemyId } from "../table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
-type Heard = SoundAsk & { readonly sound: SantaSound };
+export type Heard = SoundAsk & { readonly sound: SantaSound };
 
 /** G minor from the G over the middle C: the first light is the last to go, and it is home. */
 const SCALE = [67, 69, 70, 72, 74, 75, 77, 79, 81, 82] as const;
@@ -24,8 +24,8 @@ const FOES = new Set(Object.keys(PATCHES).filter((k) => k.endsWith(".strikes")).
 function madeOf(who: string, at: At): string {
   for (const o of [at.before, at.obs]) {
     const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who) : undefined;
-    // One with several bodies has them as goose_left or legacy2: what it is stands first.
-    const id = e === undefined ? undefined : (e.enemy as string);
+    // One with several bodies or sizes has them as merge2 or timeout_big: what it is stands first. What is left of a zombie is snow too.
+    const id = e === undefined ? undefined : e.enemy === "body" ? "zombie" : (e.enemy as string);
     const is = id === undefined ? undefined : [...FOES].find((f) => id.startsWith(f));
     if (is !== undefined) return is;
   }
@@ -72,7 +72,7 @@ export const heardIn = (cues: CueTable<Shape>): CueTable<Shape> => ({
     if (e?.e === "energy") out.push(...lights(e.after - e.delta, e.after));
     if (e?.e === "mech" && e.by === "limit" && e.ev === "opened") out.push({ sound: "paper.opens", gain: 1 });
     if (e?.e === "cardMoved" && e.from === "hand" && (e.to as string) === "resolving") out.push({ sound: "card.play" });
-    if (e?.e === "gold") out.push({ sound: "cookies" });
+    if (e?.e === "gold") out.push(e.delta < 0 && (at.before ?? at.obs)?.screen.view === "fence" ? { sound: "vends" } : { sound: "cookies" });
     if (e?.e === "encounterEnded" && e.result === "victory") out.push({ sound: "won", dip: 12, dipFor: 2600 });
     if (e?.e === "runEnded" && e.result === "lost") out.push({ sound: "lost", dip: 14, dipFor: 3000 });
     return out.length === 0 ? seen : [...seen, ...out.map((a): Beat => ({ beat: "sound", ...a }))];
