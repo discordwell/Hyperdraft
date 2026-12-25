@@ -1452,6 +1452,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `Then you can't land on it. It takes one landing of its heat or more, and it gets ${POT.grows[0]} hotter each turn it hangs there, ${POT.grows[1]} on Hard.`,
       also: ["Can I land on the pot with less than its heat?", "Why can't I tip the pot over?", "Can I hit the pot twice?", "Can I wear the pot down?", "Why can't I land on the pot?"],
     },
+    {
+      id: "dipped",
+      q: "Why did I lose health at the end of my turn with my Block up?",
+      a: `You rode on while a pot hung, and he dipped you in it: ${POT.dip[0]} health for each 100 of its heat, ${POT.dip[1]} on Hard, and Block doesn't stop it. Tip a pot that turn and nobody is dipped.`,
+      also: ["He dipped me in the pot", "Why did the pot hurt me?", "Does Block stop the pot?", "How do I not get dipped?", "What does it cost to ride on under the pot?"],
+    },
+    {
+      id: "more-than-the-pots",
+      q: "What happens to a landing that is bigger than all his pots?",
+      a: "What is over after the last pot goes on into him. What isn't enough for the next pot is lost.",
+      also: ["Is the rest of my landing wasted?", "Can I kill him with one landing?", "Do I hit him when the last pot goes over?", "Can one landing tip all the pots?"],
+    },
   ],
   "e:deep_attendant": [
     {
@@ -1534,9 +1546,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "this-spots-kind",
-      q: "What does “this spot's kind” mean?",
-      a: `Every spot goes with a kind of trick or two: spins, grinds, hand tricks or flips. ${PARTS.locals_only.name} makes your plain cards tricks of that kind, so an ${card("ollie")} shows its symbol. Where there are two, the first counts.`,
-      also: ["What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+      q: "Which kind of trick does a spot favour?",
+      a: `One or two of spins, grinds, hand tricks and flips. They stand at the end of its sign, at the top left, where they count for more. ${PARTS.locals_only.name} makes your plain cards tricks of the first, so an ${card("ollie")} shows its symbol.`,
+      also: ["What does “this spot's kind” mean?", "What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
     },
   ],
   "t:act": [

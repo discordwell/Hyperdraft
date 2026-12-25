@@ -155,12 +155,30 @@ test("a press made as the pointer comes picks up the card it is on, with none up
   }
   // Each again while another is up, for which the others stand aside or behind it.
   for (const uid of can) {
+    // In a hand with one card to play it is that one which is up, and a press puts it back.
+    if ((await up(page)) === uid) continue;
     await leaves(page);
     const at = await seen(page, uid);
     if (at === null) continue;
     await pressOnArrival(page, at);
     await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}, with another up`).toBe(uid);
   }
+});
+
+// Regression (a newcomer on Hard, 2026-12-24): two cards were drawn, and as the row closed up for them a drag of one card took
+// the card whose place it still stood over.
+test("a press on a card that is still on its way to its place picks up that card", async ({ page }) => {
+  await open(page, FULL, true);
+  test.skip(!(await isShared(page)), "the game draws its own hand");
+  const all = await uids(page), can = await liftable(page), late = all[can[0]!]!, over = (await seen(page, all[can.at(-1)!]!))!;
+  await leaves(page);
+  await page.evaluate(([uid, x]) => {
+    const card = document.querySelector<HTMLElement>(`[data-hand-card="${uid}"]`)!, face = card.querySelector<HTMLElement>("[data-aside]")!, b = face.getBoundingClientRect();
+    card.style.zIndex = "99";
+    face.animate([{ translate: `${x! - b.x - b.width / 2}px 0` }, { translate: `${x! - b.x - b.width / 2}px 0` }], { duration: 60_000 });
+  }, [late, over.x] as const);
+  await pressOnArrival(page, over);
+  await expect.poll(() => up(page)).toBe(late);
 });
 
 test("a number picks a card up and Enter plays that one, whichever was pressed before", async ({ page }) => {

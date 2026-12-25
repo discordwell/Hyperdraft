@@ -18,46 +18,25 @@ type Leg = { readonly joints: readonly [Joint, Joint, Joint]; readonly hind: boo
 type Horse = {
   readonly order: readonly string[];
   readonly legs: Readonly<Record<string, Leg>>;
-  /** What streams from it: past `x` the paint waves by `size`; and where its neck nods from. */
+  /** What streams from it, the rider's coat with it: past `x` the paint waves by `size`; and where its neck nods from. */
   readonly tail: { readonly x: number; readonly size: number };
-  readonly scarf?: { readonly x: number; readonly top: number; readonly foot: number; readonly size: number };
   readonly neck: { readonly x: number; readonly y: number; readonly reach: number };
   /** His rider's neck: his head, his hat and the hand at it turn about it as he tips it. */
-  readonly hat?: { readonly x: number; readonly y: number };
-  /** A fire at each hoof: the piece it is cut as, the leg it goes with, and the heel it burns at (`cut` where it is painted). */
-  readonly fires?: Readonly<Record<string, { readonly piece: string; readonly leg: string; readonly cut: readonly [number, number]; readonly heel: readonly [number, number] }>>;
+  readonly hat: { readonly x: number; readonly y: number };
 };
 
 const RIDERS: Readonly<Record<string, Horse>> = {
   devil: {
-    order: ["farHindFire", "farHind", "farForeFire", "farFore", "body", "nearHindFire", "nearHind", "nearForeFire", "nearFore"],
-    fires: {
-      nearHindFire: { piece: "hindFire", leg: "nearHind", cut: [1431, 743], heel: [1431, 743] },
-      farHindFire: { piece: "hindFire", leg: "farHind", cut: [1431, 743], heel: [1353, 819] },
-      nearForeFire: { piece: "foreFire", leg: "nearFore", cut: [323, 835], heel: [323, 835] },
-      farForeFire: { piece: "foreFire", leg: "farFore", cut: [323, 835], heel: [286, 767] },
-    },
+    order: ["farHind", "farFore", "body", "nearHind", "nearFore", "coat"],
     legs: {
-      nearFore: { hind: false, back: -52, fore: 0, late: 0, fold: 78, joints: [[618, 612, -0.8, 0.6, 26], [428, 700, -0.8, 0.6, 26], [322, 800, -0.7, 0.7, 16]] },
-      farFore: { hind: false, back: -52, fore: 0, late: 0.09, fold: 78, joints: [[575, 605, -0.95, 0.3, 40], [400, 625, -0.75, 0.66, 26], [300, 730, -0.7, 0.7, 16]] },
-      nearHind: { hind: true, back: 0, fore: 50, late: 0.04, fold: 44, joints: [[1048, 540, 0.62, 0.78, 85], [1225, 640, 0.8, 0.6, 26], [1385, 740, 0.8, 0.6, 16]] },
-      farHind: { hind: true, back: 0, fore: 50, late: 0.13, fold: 44, joints: [[1015, 610, 0.62, 0.78, 50], [1190, 710, 0.8, 0.6, 26], [1305, 810, 0.8, 0.6, 16]] },
+      nearFore: { hind: false, back: -52, fore: 0, late: 0, fold: 78, joints: [[572, 775, -0.8, 0.6, 26], [384, 862, -0.8, 0.6, 26], [280, 962, -0.7, 0.7, 16]] },
+      farFore: { hind: false, back: -52, fore: 0, late: 0.09, fold: 78, joints: [[529, 768, -0.95, 0.3, 40], [356, 788, -0.75, 0.66, 26], [258, 892, -0.7, 0.7, 16]] },
+      nearHind: { hind: true, back: 0, fore: 50, late: 0.04, fold: 44, joints: [[997, 703, 0.62, 0.78, 85], [1173, 802, 0.8, 0.6, 26], [1331, 900, 0.8, 0.6, 16]] },
+      farHind: { hind: true, back: 0, fore: 50, late: 0.13, fold: 44, joints: [[965, 772, 0.62, 0.78, 50], [1138, 871, 0.8, 0.6, 26], [1252, 970, 0.8, 0.6, 16]] },
     },
-    tail: { x: 1110, size: 0.34 },
-    neck: { x: 640, y: 500, reach: 260 },
-    hat: { x: 880, y: 175 },
-  },
-  outrider: {
-    order: ["farHind", "farFore", "body", "nearHind", "nearFore", "front"],
-    legs: {
-      nearFore: { hind: false, back: -6, fore: 62, late: 0, fold: 66, joints: [[588, 606, 0.55, 0.83, 16], [634, 664, 0.4, 0.9, 16], [646, 706, 0.3, 0.95, 10]] },
-      farFore: { hind: false, back: -44, fore: 20, late: 0.09, fold: 66, joints: [[498, 622, 0, 1, 16], [492, 692, -0.4, 0.9, 16], [456, 734, -0.7, 0.7, 10]] },
-      nearHind: { hind: true, back: 4, fore: 78, late: 0.04, fold: 40, joints: [[806, 592, 0.88, 0.47, 14], [902, 642, 0.7, 0.7, 16], [922, 682, 0.5, 0.86, 10]] },
-      farHind: { hind: true, back: -46, fore: 34, late: 0.13, fold: 40, joints: [[744, 632, 0, 1, 14], [760, 690, 0, 1, 14], [738, 730, -0.2, 0.98, 10]] },
-    },
-    tail: { x: 838, size: 0.42 },
-    scarf: { x: 676, top: 244, foot: 380, size: 0.36 },
-    neck: { x: 560, y: 560, reach: 200 },
+    tail: { x: 1059, size: 0.34 },
+    neck: { x: 594, y: 664, reach: 257 },
+    hat: { x: 830, y: 342 },
   },
 };
 
@@ -118,7 +97,6 @@ export class Sheet {
   }
 }
 const POINT = { x: 0, y: 0 };
-const HEEL = { x: 0, y: 0 };
 
 function spin(p: { x: number; y: number }, x: number, y: number, a: number): void {
   const c = Math.cos(a);
@@ -142,58 +120,37 @@ function swing(leg: Leg, by: Bend): (x: number, y: number, to: { x: number; y: n
 
 /**
  * The horse `id` on `group`, in the px of its drawing: a function that stands it at `u` of its bound, its rider's hat
- * tipped by `tip` (0 to 1). `fires`, `rim`: without what burns at its hooves, without its pale rim, for a shadow of it.
+ * tipped by `tip` (0 to 1). `rim`: false without its pale rim, for a shadow of it.
  */
-export function horse(id: string, sheet: Texture, group: Container, has: { readonly fires: boolean; readonly rim: boolean } = { fires: true, rim: true }): (u: number, rush: number, tip?: number) => void {
+export function horse(id: string, sheet: Texture, group: Container, rim: boolean): (u: number, rush: number, tip?: number) => void {
   const it = RIDERS[id]!;
   const cuts = HORSES[id]!;
-  const laid = (["rim", "paint"] as const).filter((kind) => kind === "paint" || has.rim).flatMap((kind) =>
-    it.order.filter((name) => has.fires || it.fires?.[name] === undefined).map((name) => {
+  const laid = (["rim", "paint"] as const).filter((kind) => kind === "paint" || rim).flatMap((kind) =>
+    it.order.map((name) => {
       const whole = name === "body";
-      const s = new Sheet(sheet, cuts[it.fires?.[name]?.piece ?? name]![kind], whole ? 30 : 12, whole ? 18 : 9);
+      const s = new Sheet(sheet, cuts[name]![kind], whole ? 30 : 12, whole ? 18 : 9);
       if (kind === "rim") s.mesh.tint = INK.steel;
       else s.mesh.tint = DRAW.white;
       group.addChild(s.mesh);
       return { name, s };
     }),
   );
-  // What is only cut to lie over a leg (a boot, a saddlecloth) stays where it is painted.
-  for (const { name, s } of laid) s.lay(() => {});
-  const { tail, scarf, neck, hat } = it;
+  const { tail, neck, hat } = it;
   return (u, rush, tip = 0) => {
     const stream = 1 + 0.5 * rush;
     const long = 1 + 0.12 * rush;
     for (const { name, s } of laid) {
       const leg = it.legs[name];
-      const fire = it.fires?.[name];
       if (leg !== undefined) s.lay(swing(leg, bend(leg, u, long)));
-      else if (fire !== undefined) {
-        // It burns at the hoof wherever that goes, and streams back from it, licking twice a bound.
-        const leg = it.legs[fire.leg]!;
-        const [hx, hy] = fire.heel;
-        HEEL.x = hx;
-        HEEL.y = hy;
-        swing(leg, bend(leg, u, long))(hx, hy, HEEL);
-        const lick = Math.sin(TURN * (2 * u + leg.late * 7));
-        const sx = stream * (0.98 + 0.13 * lick);
-        const sy = 0.94 - 0.12 * lick;
-        const [cx, cy] = fire.cut;
-        s.lay((x, y, to) => {
-          const back = x - cx;
-          to.x = HEEL.x + back * sx;
-          to.y = HEEL.y + (y - cy) * sy + 0.07 * back * Math.sin(TURN * (3 * u - back / 210 + leg.late * 5));
-        });
-      } else if (name === "body") {
+      else
         s.lay((x, y, to) => {
           const t = x - tail.x;
           if (t > 0) to.y += ((t * t) / 380) * tail.size * stream * Math.sin(TURN * (u - t / 900));
-          if (scarf !== undefined && x > scarf.x && x < 840) to.y += (((x - scarf.x) ** 2) / 190) * scarf.size * stream * smooth((y - scarf.top) / 40) * smooth((scarf.foot - y) / 40) * Math.sin(TURN * (u * 2 - x / 330));
           const w = smooth((neck.x - x) / neck.reach) * smooth((neck.y + 60 - y) / 200);
           if (w > 0) spin(to, neck.x, neck.y, 3.4 * DEG * w * Math.sin(TURN * (u + 0.12)));
-          const h = tip === 0 || hat === undefined ? 0 : tip * smooth((hat.y - y) / 90) * smooth((x - 680) / 60);
-          if (h > 0) spin(to, hat!.x, hat!.y, -9 * DEG * h);
+          const h = tip === 0 ? 0 : tip * smooth((hat.y - y) / 90) * smooth((x - hat.x + 200) / 60);
+          if (h > 0) spin(to, hat.x, hat.y, -9 * DEG * h);
         });
-      }
     }
   };
 }

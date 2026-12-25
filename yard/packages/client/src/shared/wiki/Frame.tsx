@@ -25,7 +25,7 @@ import { reachedNow } from "../../../../shell/src/wiki/pages.ts";
 import { PLAN_PAGE } from "../../../../shell/src/wiki/places.ts";
 import { Plan } from "../../../../shell/src/wiki/Planned.tsx";
 import { closes } from "../../../../shell/src/ui/click.ts";
-import { stoodBack } from "../../../../shell/src/wiki/room.ts";
+import { railOf, stoodBack } from "../../../../shell/src/wiki/room.ts";
 import { Z, awayOf, pageAway, useStepBack } from "../../../../shell/src/wiki/step-back.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { inputKind } from "../app/input.ts";
@@ -33,7 +33,7 @@ import { useLater } from "../app/later.tsx";
 import { usePace } from "../app/pace.ts";
 import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
-import { isReal } from "../assets/resolve.ts";
+import { isReal, nthOf } from "../assets/resolve.ts";
 import { TAB_SIGNS, signsOf } from "../ui/Corner.tsx";
 import { focusQuietly } from "../ui/Tip.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
@@ -81,9 +81,9 @@ function SignIn(props: SignLook) {
   return tab === undefined ? null : <span style={{ display: "inline-grid", width: size, height: size, alignItems: "center" }}>{tab()}</span>;
 }
 
-/** A person stands on the floor of their box, by the painting that is theirs alone where there is one; a card, a thing of his or a place by its own picture. */
+/** A person stands on the floor of their box, by the painting that is theirs alone where there is one, and the next of a kind as whoever the fight has come in; a card, a thing of his or a place by its own picture. */
 function PicOf(props: PicLook) {
-  const { pic, w, h } = props, id = pic.slice(2);
+  const { pic, w, h } = props, id = (pic.startsWith("e:") ? nthOf(pic.slice(2), props.nth ?? 0) : null) ?? pic.slice(2);
   const [assetKey, fit] = pic.startsWith("e:") ? [isReal(`own/${id}`) ? `own/${id}` : `char/${id}/idle`, "contain" as const] : pic.startsWith("r:") ? [`relic/${id}`, "contain" as const] : pic.startsWith("c:") ? [`card/${id}`, props.fit ?? "cover"] : [pic, props.fit ?? "contain"];
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
@@ -238,7 +238,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
       fight: enc === null ? null : { id: enc.case.id, turn: enc.turn },
       over: (who) => (obs === null ? null : (FIGHT.got()?.meantOver(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
     }),
-    [things, size.w, size.h, form, enc?.case.id, enc?.turn, obs],
+    [things, size.w, size.h, form, railOf(form), enc?.case.id, enc?.turn, obs],
   );
   // The page was read before anybody knew what has an entry, and nothing on it has.
   useEffect(() => {

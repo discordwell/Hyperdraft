@@ -4,13 +4,13 @@
 
 import type { CSSProperties } from "react";
 import type { FigureId, StatusChip } from "../../../packages/shell/src/game.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { chipRoom } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { termNamed, termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { Deed, DeedSign, WOULD_LINE } from "./cost.tsx";
+import { useNamed } from "./named.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
@@ -33,7 +33,7 @@ const counts = (c: MarkOn): boolean => c.shown !== "none";
 export const marksWide = (marks: readonly MarkOn[], h: number): number => marks.reduce((n, c) => n + h * 1.13 + (counts(c) ? h * (0.15 + 0.3 * count(c, c.then ?? c.n).length) : 0) + GAP, -GAP);
 
 function Mark(props: { readonly figure: FigureId; readonly mark: MarkOn; readonly h: number; readonly k: number; readonly phone: boolean }) {
-  const { mark: c, h, phone } = props, name = useGlyphTitle(c.glyph), title = c.title ?? name, labels = useSnap().shell.settings.labels;
+  const { mark: c, h, phone } = props, name = useGlyphTitle(c.glyph), title = c.title ?? name, labels = useNamed();
   const terms = useTerms(), term = c.page !== undefined ? null : (termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null);
   const page = c.page ?? (term === null ? null : termPage(term.id)), tip = useTip({ title, line: c.tip }, page === null ? {} : { page });
   const has = counts(c), would = c.then !== undefined && c.then !== c.n;
@@ -56,13 +56,13 @@ export function MarkRow(props: { readonly figure: FigureId; readonly marks: read
 }
 
 /**
- * What her line holds over her: Grip where she has any, a card in her hand speaks of it (`says`) or the one she looks at
- * changes it; what Dead Hang has hanging; and sand. `then`: with that card played.
+ * What her line holds over her: Grip where she has any, a card in her hand speaks of it (`says`), the one she looks at
+ * changes it, or a ride would throw her off for want of it; what Dead Hang has hanging; and sand. `then`: with that card played.
  */
-export function lineMarks(v: Pick<LineView, "grip" | "held" | "marks">, then: Numbers["line"] | null, says: boolean): readonly MarkOn[] {
+export function lineMarks(v: Pick<LineView, "grip" | "held" | "marks" | "ride">, then: Numbers["line"] | null, says: boolean): readonly MarkOn[] {
   const some = (n: number, would: N | undefined): boolean => n > 0 || (would !== undefined && would !== 0);
   return [
-    ...(says || some(v.grip, then?.grip) ? [{ glyph: "grip", n: v.grip, then: then?.grip, of: VALUE.grip, tip: "Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." }] : []),
+    ...(says || v.ride.wipeOut || some(v.grip, then?.grip) ? [{ glyph: "grip", n: v.grip, then: then?.grip, of: VALUE.grip, tip: "Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." }] : []),
     ...(some(v.held, then?.held) ? [{ glyph: "held", title: "Hanging", n: v.held, then: then?.held, of: VALUE.held, tip: `${GOD_TRICK_NAME[GOD_TRICK_OF.hands]} has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight, and as soon as it is more than your health.` }] : []),
     ...(some(v.marks.sand, then?.sand) ? [{ glyph: "sand", title: "Sand", n: v.marks.sand, then: then?.sand, minus: true as const, of: VALUE.sand, tip: `Your next landing deals ${v.marks.sand} less.` }] : []),
   ];

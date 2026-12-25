@@ -27,7 +27,7 @@ import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./c
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
-import { energyOver, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
+import { energyOver, handSkipped, idleNow, onceOff, readerNow, staleKind } from "./cardop.ts";
 import { comesHidden, fixWords, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAsks, handAt, handFor, handWords, tricksIn } from "./hand.ts";
@@ -38,7 +38,7 @@ import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNo
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
-import { arrivesHere, fallsFor, goWith, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
@@ -472,14 +472,14 @@ function quietPrice(payload: string, words: string): EndPrice {
 }
 
 /**
- * The god trick's line on the button: "Dead Hang: 4 more hanging, 6 in all.", "Last Rail keeps your Block.", "Four Under
- * keeps the bar."; "" for none. What Dead Hang puts off is "hanging" (LN450: "hold" is what she has, a Grip, a blessing).
+ * The god trick's line on the button: what her tricks do, and only then its name: "Your flips keep the bar: Four Under.",
+ * "Your hand tricks hold off the closing-in hit: Dead Hang, 4 more hanging, 6 in all."; "" for none. What Dead Hang puts off is "hanging" (LN450: "hold" is what she has, a Grip, a blessing).
  */
 function godTrickWords(trick: GodTrick | null, holds: number, held: number): string {
   if (trick === "deadHang" && held === 0) return "";
-  if (trick === "deadHang") return holds <= 0 || holds === held ? `${GOD_TRICK_NAME.deadHang}: ${held} hanging.` : `${GOD_TRICK_NAME.deadHang}: ${holds} more hanging, ${held} in all.`;
-  if (trick === "lastRail") return `${GOD_TRICK_NAME.lastRail} keeps your Block.`;
-  if (trick === "fourUnder") return `${GOD_TRICK_NAME.fourUnder} keeps the bar.`;
+  if (trick === "deadHang") return `Your hand tricks hold off the closing-in hit: ${GOD_TRICK_NAME.deadHang}, ${holds <= 0 || holds === held ? `${held} hanging` : `${holds} more hanging, ${held} in all`}.`;
+  if (trick === "lastRail") return `Your grinds keep your Block: ${GOD_TRICK_NAME.lastRail}.`;
+  if (trick === "fourUnder") return `Your flips keep the bar: ${GOD_TRICK_NAME.fourUnder}.`;
   return "";
 }
 
@@ -582,6 +582,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const feeds = (s.plays ?? 0) === 0 && holds(es, "can_of_worms");
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
+  const readBy = kindsReadBy(es.run.relics, Object.values(es.run.deck).map((c) => c.card));
   const parts = timesNow(es, s);
   const [waits, beats, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
   const ride = ridePrice(es, s);
@@ -595,13 +596,14 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     grip: s.grip,
     closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
-    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || readsKinds(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), trick: spotView(es, s) },
+    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || readBy.part || readBy.card, readBy, trick: spotView(es, s) },
     energyOver: energyOver(es, s),
     marks: { grabbedBy: s.grabbedBy, ...(s.grabbedBy === null ? {} : { heldTo: heldTo(es, s) }), roped: s.roped, ...(s.ropedOff === undefined ? {} : { ropedOff: s.ropedOff }), whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled, lifted: [...s.lifted] },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     brings: open ? handBrings(es, s) : {},
+    skipped: open ? handSkipped(es, s) : {},
     idle: open ? Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), idleNow(es, s, h.uid)] as const).filter(([, x]) => x.length > 0)) : {},
     hand: { has: tricksIn(s), asks: handAsks(lineTuning(es.game), s) },
     management: managementNow(es, s),

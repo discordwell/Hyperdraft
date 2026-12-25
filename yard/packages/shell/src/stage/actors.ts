@@ -22,7 +22,7 @@ import { pixiColor, towardMatrix } from "./effects.ts";
 import { textureOf } from "./kept-texture.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
-import { lyingAt } from "./lying.ts";
+import { cutOf, lyingAt } from "./lying.ts";
 import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -373,9 +373,7 @@ export class ActorView {
       this.body.filters = want === "none" ? [] : [fills[want]];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
-    // What struck one that lies is left out of its drawing, at its top.
-    const cut = s.lies === undefined || s.lies.over === 0 ? 0 : Math.max(0, ((s.lies.cut ?? 0) * art.height - art.top) / (art.bottom - art.top));
-    this.drawDrain(art, k, Math.max(s.drain, cut));
+    this.drawDrain(art, k, s.drain, s.lies === undefined || s.lies.over === 0 || art !== this.arts.get(s.pose) ? undefined : s.lies.cut, r.side);
     // The floor: the light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
@@ -626,10 +624,12 @@ export class ActorView {
   /**
    * A fallen figure drains into the floor from the top: a mask over the part still standing, on the body and what is
    * drawn round it. Regression (the T7-keyline-walk work, 2026-12-09): masked on the body alone, the keyline's copies
-   * stood whole, a dark silhouette left on the floor as the ink drained away.
+   * stood whole, a dark silhouette left on the floor as the ink drained away. One that lies is drawn without what struck it
+   * (`Lies.cut`), which is a hole in the same mask. Regression (the look at the won fight, 2026-12-24): all of the drawing
+   * above a line was left out, and the dog's paws ended flat at it.
    */
-  private drawDrain(art: PoseArt, k: number, drain: number): void {
-    if (drain <= 0) {
+  private drawDrain(art: PoseArt, k: number, drain: number, cut: readonly number[] | undefined, side: 1 | -1): void {
+    if (drain <= 0 && cut === undefined) {
       if (this.fig.mask != null) {
         this.fig.mask = null;
         this.root.removeChild(this.drainMask);
@@ -638,7 +638,13 @@ export class ActorView {
     }
     const h = (art.bottom - art.top) * k;
     const keep = h * (1 - drain);
-    this.drainMask.clear().rect(-art.width * k, -keep, art.width * k * 2, keep + 4).fill({ color: 0xffffff });
+    // The hole is within it, however far past the drawing that reaches. Regression (a film, 2026-12-24): what struck him was
+    // drawn up to the drawing's edge, and a sliver of its rim stayed in the air over him.
+    const over = cut === undefined || drain > 0 ? 0 : art.height * k;
+    this.drainMask.clear().rect(-art.width * k, -keep - over, art.width * k * 2, keep + over + 4).fill({ color: 0xffffff });
+    // The hole goes with the drawing, however that is pressed as it lands.
+    this.drainMask.scale.set(...(cut === undefined ? ([1, 1] as const) : ([this.body.scale.x / k, this.body.scale.y / k] as const)));
+    if (cut !== undefined) this.drainMask.poly(cutOf(cut, side).flatMap(([x, y]) => [(x * art.width - art.feetX) * k, (y * art.height - art.bottom) * k])).cut();
     if (this.fig.mask == null) {
       this.root.addChild(this.drainMask);
       this.fig.mask = this.drainMask;

@@ -49,9 +49,12 @@ export type MarkCue = { readonly t: "mark"; readonly mark: Mark; readonly within
 
 export type Cue = EventCue | BlockCue | BeatCue | MarkCue;
 
+/** Of a `triggered`, while the lights before it still stand (durations.ts `FLASH`): `times`, how often this same thing has lit in this one light, itself counted; `among`, how many others are lit. */
+export type Flash = { readonly times: number; readonly among: number };
+
 /** A cue placed on the replay's clock, in ms at the current speed, with the presented View once it has landed. */
 /** `waits`: how much later than it might it comes, so that something before it is seen (timeline.ts `comeOn`). */
-export type TimedCue = { readonly cue: Cue; readonly at: number; readonly dur: number; readonly seq: number; readonly view: View; readonly waits?: number };
+export type TimedCue = { readonly cue: Cue; readonly at: number; readonly dur: number; readonly seq: number; readonly view: View; readonly waits?: number; readonly flash?: Flash };
 
 /** A cue as listeners receive it. `snap`: the replay was skipped to its end or runs at Instant, so show the end state with no motion or sound. */
 export type Delivered = TimedCue & { readonly snap: boolean; readonly replay: number };

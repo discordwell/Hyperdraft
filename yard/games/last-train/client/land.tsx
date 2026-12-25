@@ -17,7 +17,7 @@ import { layoutInputOf } from "./table.tsx";
 type Won = Pick<Model, "obs" | "shown" | "won" | "land">;
 
 /** The fight's own model as it ended (shape.tsx `Land`), for what reads a fight's; null where no fight was seen to end here (a run opened again on its reward, a stop that gives cards away). */
-export const landModel = (m: Pick<Model, "land">): (Pick<Model, "obs" | "shown" | "view"> & Pick<Model, "fallen">) | null => (m.land === undefined ? null : { obs: m.land.obs, shown: null, view: m.land.view, fallen: m.land.fallen });
+export const landModel = (m: Pick<Model, "land">): (Pick<Model, "obs" | "shown" | "view"> & Pick<Model, "fallen">) | null => (m.land === undefined || m.land.view === null ? null : { obs: m.land.obs, shown: null, view: m.land.view, fallen: m.land.fallen });
 
 /** What the land's layout is made from: the fight's own, or the train that won, or the run's, with no foe near it. */
 export function landInput(m: Won): LayoutInput {

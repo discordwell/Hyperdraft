@@ -5,7 +5,7 @@
 // played, or with none playing (a run come back to) over the scene he climbs aboard in.
 
 import type { CSSProperties } from "react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -22,6 +22,7 @@ import type { Near } from "./near.ts";
 import { leverAt, nearOf } from "./near.ts";
 import { breathes, placed } from "./near.tsx";
 import { Offered, needsOf } from "./needs.tsx";
+import { chartFirst } from "./next.ts";
 import { TicketCorners } from "./offer.tsx";
 import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
 import { clamp01 } from "./phone/rect.tsx";
@@ -170,6 +171,9 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   useOpenedByPress();
   useTakenOver(page, gift.cards, WALL);
   useKeysGoOn(page);
+  // Under the opening its paintings have the line (telling.ts).
+  const o = pageObs(model), under = model.shell.intro;
+  useEffect(() => (o === null || under ? undefined : chartFirst(o)), [under]);
   const touch = useInputKind() === "touch";
   const { lever, leaves } = useWayOn(model, box);
   useWayKeys(model, props.send);
