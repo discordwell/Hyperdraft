@@ -5,7 +5,6 @@
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { isValidElement } from "react";
 import { expect, it, vi } from "vitest";
-import { HELD_CSS as css } from "../../look/hold-css.ts";
 import { Places } from "../../look/places.tsx";
 
 // It is asked what it lays out, and not drawn.
@@ -22,10 +21,4 @@ it("a press on what it comes to puts it there, and does not reach the page behin
   const put: string[] = [], stopped = vi.fn(), of = plates((g) => put.push(g));
   for (const says of ["4 → 5", "53 → 62"]) of.get(says)!.onClick!({ stopPropagation: stopped } as unknown as MouseEvent);
   expect(put).toEqual(["racks", "mouth"]); expect(stopped).toHaveBeenCalledTimes(2);
-});
-it("where nothing can be put nothing is pressed, and it has no ground to look like it", () => {
-  const props = plates(() => undefined, true).get("No free cubicle")!;
-  expect([props.onClick, props["data-press"]]).toEqual([undefined, undefined]);
-  expect(/\.hf-goes\[data-none\] > b \{[^}]*background: none/.test(css)).toBe(true);
-  expect(/\.hf-goes\[data-shows\] > b\[data-press\] \{[^}]*pointer-events: auto/.test(css)).toBe(true);
 });

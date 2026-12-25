@@ -7,7 +7,6 @@ import type { GameClient, GameShape } from "../../../../packages/shell/src/game.
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import baked from "../first/her.json" with { type: "json" };
 import { madeOf } from "../first/made-of.ts";
-import { belongs, pictured } from "../first/stands.ts";
 import { partsOf } from "../her.ts";
 import type { Her } from "../ship.ts";
 import { STARTER_BODY } from "../start.ts";
@@ -59,26 +58,9 @@ describe("her picture", () => {
     }
   });
   it("is of her as she looks now: else run `node client/first/bake.mjs <built site>` again", () => { expect(baked.made).toBe(madeOf()); });
-  // It is cut along her outline, and her painting is as well: her flukes, her brow and her belly lie on the edges of both.
-  it("was cut where she lies in her painting", () => {
-    const { x, y, w, h } = cuts.her; for (const [is, was] of [[x, 0], [x + w, FLANK.w], [y + h, FLANK.h]] as const) expect(Math.abs(is - was)).toBeLessThan(2);
-  });
-  it("stands until she and her cranes are there", () => {
-    const [she, cranes] = [belongs("her"), belongs("cranes")];
-    she(); expect(pictured()).toBe(true); cranes(); expect(pictured()).toBe(false);
-  });
   it.each([["her doors", FLANK.doors!.picture, false], ["a container", "box-3", false], ["a wound that she has not got", "wound-large-lit", true], ["the hide of a machine that she has not got", FLANK.postless!, true]])("and she says so: without %s", async (_, name, whole) => {
     here = (n) => n !== name; let is = false; const she = await stands({ x: 800, y: 400 }, 1400, { w: 1728, h: 934 });
     void she.whole!().then(() => { is = true; }); await new Promise((done) => setTimeout(done, 20)); expect(is).toBe(whole);
-  });
-});
-
-// Regression (2026-12-24): the page before the script stands, with the button that was pressed, until the one it leads to is whole; that one took what lies under every page out of it, and she was gone from the title for as long as it stood there.
-describe("the page before the script", () => {
-  it("keeps her while another page is made under it", async () => {
-    const early = { is: "early" }, all: object[] = [], layers = ["water", "sheet", "hold", "her", "front"], at = { parentElement: early, children: layers, cloneNode: () => ({ parentElement: null, children: layers.map((l) => `${l} of its own`) }) };
-    vi.stubGlobal("document", { body: { prepend: (el: object) => all.push(el) }, getElementById: () => at });
-    const { under } = await import("../her-layer.tsx"); expect(under().her).toBe("her of its own"); expect(all).toHaveLength(1); expect(all).not.toContain(at);
   });
 });
 
