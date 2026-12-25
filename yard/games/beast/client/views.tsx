@@ -111,7 +111,7 @@ import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, StillBar, StillLook, besideHim } from "./end-screen.tsx";
 import { Storeroom } from "./storeroom.tsx";
-import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
+import { TraysIn, trayCards, traysOf, useLamps } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
@@ -1051,6 +1051,7 @@ export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
 function Shop(props: Dressed) {
   const { parts, stop } = useShopParts(props.model);
+  const lamps = useLamps(parts.trays);
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
   const [gone, setGone] = useState<Gone | null>(null);
@@ -1077,12 +1078,12 @@ function Shop(props: Dressed) {
                 w={w}
                 h={h}
                 n={n}
-                lamps={parts.trays.map(lampOver)}
+                lamps={lamps}
                 shut={offer === "used"}
                 does={machineDoes(stop, parts.trays, gone?.card ?? null)}
                 chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
               >
-                <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
+                <TraysIn trays={parts.trays} lamps={lamps} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
               </Machine>
               <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />

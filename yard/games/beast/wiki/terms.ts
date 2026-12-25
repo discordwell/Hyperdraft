@@ -664,11 +664,15 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "r:beast_clicker": ["SCP 8042", "8042", "platypus", "accountant", "taxes", "clicker"],
 };
 
+/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page (entries.ts
+ *  `without`), and nothing here sends a player to one. */
+export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? []).map((id) => `c:${id}`));
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
-  questions: QUESTIONS,
+  questions: Object.fromEntries(Object.entries(QUESTIONS).filter(([page]) => !GONE.has(page))),
   terms: [
     row({
       id: T.fright,

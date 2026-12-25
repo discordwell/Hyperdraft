@@ -45,7 +45,8 @@ describe("the questions a page answers, each answer played", () => {
     // As a player finds them who has come to the last act, whose pages are held back until then.
     const pages = [...file.pages, ...(file.later ?? []), ...(file.met ?? [])];
     const compiled = compileTerms(terms, "Everybody Back In");
-    const wrong = asked.flatMap((x) => [x.q, ...(x.also ?? [])].flatMap((q) => { const got = questionAsked(q, pages, compiled)?.question.id; return got === x.id ? [] : [`${q} (${x.id}) finds ${got ?? "nothing"}`]; }));
+    // A card that no run is offered any more has no page, and nobody is sent to its questions (2026-12-25).
+    const wrong = asked.filter((x) => x.page in terms.questions!).flatMap((x) => [x.q, ...(x.also ?? [])].flatMap((q) => { const got = questionAsked(q, pages, compiled)?.question.id; return got === x.id ? [] : [`${q} (${x.id}) finds ${got ?? "nothing"}`]; }));
     expect(wrong).toEqual([]);
   });
 

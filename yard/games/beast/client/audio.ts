@@ -82,7 +82,9 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene">): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", hatch: "lamps.contact", ...SCRIPT_SOUND };
+/** A lamp of the machine's is heard well under the coin that paid (as asked, 2026-12-25), dB. */
+const HATCH = -11;
 
 /** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
 const theyThin = (m: Model): boolean => {
@@ -104,7 +106,7 @@ function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly soun
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
   const heard = to.heard ?? null;
-  if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
+  if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }), ...(heard.what === "hatch" ? { gain: HATCH } : {}) };
   // A page of cards to pick from is laid over the fight, and left with nothing taken the card is back in its place.
   const [was, now] = [listAsked(from.obs), listAsked(to.obs)];
   if (was === null && now !== null) return { sound: "card.draw", rate: 0.85 };
