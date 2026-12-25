@@ -13,7 +13,7 @@ import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
 import { FINDS, TUNING, atCast, findsOf } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, later, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, later, might, notBelow, pick, plates, quarterOf, risesAs, say, shows, unit, whole, yourTurn } from "./own.ts";
 
 /** The first of the shells and the last. Those between them are of the bosses she broke (`shellsOf`). */
 export const SHELLS = { king: "loy_king", hers: "loy_her" } as const;
@@ -60,7 +60,7 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
 }
 
 /** Where her hits of one turn stop, for one long health: at the next of its parts, or nowhere in the last. */
-const stepBelow = (a: At, parts: number): number => Array.from({ length: parts - 1 }, (_, i) => Math.ceil((a.e.maxHp * (parts - 1 - i)) / parts)).find((n) => n < a.e.hp) ?? 0;
+const stepBelow = (a: Pick<At, "e">, parts: number): number => Array.from({ length: parts - 1 }, (_, i) => Math.ceil((a.e.maxHp * (parts - 1 - i)) / parts)).find((n) => n < a.e.hp) ?? 0;
 /** What a Shell handed over costs her in health on turn five, for the players that measure the game. */
 const HANDED = 0.5;
 /**
@@ -276,11 +276,17 @@ export const LOY: Table<LoyRule> = {
   },
   // Hand players, 2026-12-24: five of five beat Loy on Hard with 51 to 72 health left. Every blow of Loy's met a miss, a limb or a cast. The first of a
   // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
-  // On Hard it is three of them, and the fight's page says so with the number, where its kind's own words have the one (moult.ts `FINDS`).
+  // On Hard it is three of them (moult.ts `FINDS`), and the fight's page has the number.
   knows: {
     words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.", more: () => `On Hard that is Loy's first ${FINDS.hard} hits each turn. You can still shut Loy in a shell, feed Loy, turn the blow or put it off.` },
-    over: (a) => findsOf(a.es) > FINDS.regular,
-    marks: (a) => ((n) => (n > FINDS.regular ? [{ id: "knows", name: "Knows you", n, says: `Loy's first ${n} hits each turn cannot miss, and no limb or old shell takes them for you.${a.es.enc.turn <= MORE_HITS ? " Loy hits once more each turn at first." : ""}` }] : []))(findsOf(a.es)),
+    over: () => true,
+    marks(a, r) {
+      const n = findsOf(a.es), move = shows(a.e), first = n === 1 ? "first hit each turn cannot miss, and no limb or old shell takes it for you" : `first ${n} hits each turn cannot miss, and no limb or old shell takes them for you`;
+      if (move !== null && r.but?.includes(move) === true) return [];
+      const more = n > FINDS.regular && a.es.enc.turn <= MORE_HITS ? " Loy hits once more each turn at first." : "", harder = move === null ? 0 : a.grows(move);
+      // Loy's shells have no page in the wiki: the Boathook of 20 came the next time as 23, and nothing had said so (a player, 2026-12-25).
+      return [{ id: "knows", name: "Knows you", n, says: `Loy's ${first}.${more}${harder > 0 ? ` Each time Loy makes this move it hits ${harder} harder.` : ""}` }];
+    },
   },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
@@ -334,7 +340,7 @@ export const LOY: Table<LoyRule> = {
     words: null,
     turn: (a, r) => void (a.mine.stop = stepBelow(a, r.parts)),
     floor: (a) => a.mine.stop || null,
-    marks: (a) => (a.mine.stop ? [{ id: "keeps", name: "Not below", n: a.mine.stop, says: `No hit takes Loy below ${a.mine.stop} this turn.` }] : []),
+    marks: (a, r) => (a.mine.stop ? [{ id: "keeps", name: "Not below", n: a.mine.stop, says: `No hit takes Loy below ${a.mine.stop} this turn. ${((then) => (then > 0 ? `Get that far, and next turn it is ${then}.` : "Get that far, and next turn there is no stop."))(stepBelow({ e: { ...a.e, hp: a.mine.stop } }, r.parts))}` }] : []),
     gone: (a, _r, was) => void (was.was.hp <= 0 && undone(a, was)),
   },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
