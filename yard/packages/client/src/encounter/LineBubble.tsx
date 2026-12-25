@@ -430,7 +430,7 @@ export function LineBubble(props: { readonly m: EncounterModel; /** A card is la
     }
     return null;
   }, [hook, size?.key, size?.drawn]);
-  const placed = line === null ? null : (clear ?? linePlace(m, line, ready ? size.shapes.flat() : [{ px, max: widest(MAX_W, px), w: widest(MAX_W, px), h: 64 * u }], scene !== null, drawn));
+  const placed = line === null ? null : (clear ?? linePlace(m, line, ready ? (hook === null ? size.shapes.flat() : size.shapes.map((of) => of[0]!)) : [{ px, max: widest(MAX_W, px), w: widest(MAX_W, px), h: 64 * u }], scene !== null, drawn));
   useLayoutEffect(() => {
     const e = el.current;
     if (e === null || placed === null) return;
