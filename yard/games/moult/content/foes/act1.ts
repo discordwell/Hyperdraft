@@ -98,6 +98,8 @@ export const beasts1: EnemyDef[] = [
   }),
 
   // ---- bosses ----
+  // Their blows, and those of the three hard fights, were a fifth harder until 2026-12-25, on Regular as on Hard. The strongest player lost 4 of 56 health
+  // to a boss here and somebody new 46 of 52: 23 of 27 such meetings ended the run (players), and on Regular too 30 of 48 runs of theirs ended in the wood.
   beast("stag", "The Stag", {
     hp: 310, role: "boss",
     moves: [
@@ -144,7 +146,7 @@ export const beasts1: EnemyDef[] = [
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
  * On Hard five rooms open a run. Nobody comes in later here, as somebody does in Hasp and in the King: until 2026-12-24 ten of these had company from
- * the third or the seventh stop on, and of 48 runs of somebody who plans a turn and knows no foe yet the wood ended 42. Without it is 35.
+ * the third or the seventh stop on, and of 48 runs of somebody who plans a turn and knows no foe yet the wood ended 42. Without it it was 35, and with its bosses and hard fights softer 24.
  */
 export const fights1: CaseDef[] = [
   // The first two stops, and what a run may open on.
