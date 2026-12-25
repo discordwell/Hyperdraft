@@ -4,13 +4,13 @@ The list of the cleaning pass (`docs/yard/TESTS.md`), 25 December 2026, read off
 real bug, 49 rulings, 7 promises. Several bugs of one kind are one line. Dates are the days the bugs were found or the
 rulings given, all in 2026. A file is named without `.test.tsx`, a test by words of its name. "Before" is how many tests
 showed the line, written in the 181 files of that commit, 1,681 written tests that ran as 2,722. "Shown by" is
-as it stands after the pass: 20 files, 496 tests as they run. The rules have a list of their own,
-`games/beast/test/KEPT.md`.
+as it stands after the pass: 20 files, 497 tests as they run. For every line a fault was planted in the
+game's code, and a test of that line went red. The rules have a list of their own, `games/beast/test/KEPT.md`.
 
 ## Real bugs
 
 - **B1** What stands under END TURN and HOLD DOOR is one number of health, and it is what the press then takes: the hits, the bars that break, his Block, a lost dare, a thing's own rule. It says where it ends the run, and with a card in the air what it says once the card lies there. (2026-12-15 (three), 12-21 (LN704, LN717, LN719), 12-22 (four), 12-23, 12-24 (seven))
-  Shown by `end-is-the-press` "is one number of health on", "is the health the press takes, the bars it leaves and whom it lets out, in every room", "stands on his battery as the health the press leaves him", "a dare costs what it costs once it lies there", "says what the turn costs as it is once the mouse is on it", "says what it does to the Doorman by his own doors" and "lays the card back at a finger's first tap on a price that counts it", `replay` "has END TURN's price wait for the boss". Before: 40 tests in 11 files.
+  Shown by `end-is-the-press` "is one number of health on", "is the health the press takes, the bars it leaves and whom it lets out, in every room", "stands on his battery as the health the press leaves him", "counts what the cell leaves, who rams him as the door shuts", "a dare costs what it costs once it lies there", "says what the turn costs as it is once the mouse is on it", "says what it does to the Doorman by his own doors" and "lays the card back at a finger's first tap on a price that counts it", `replay` "has END TURN's price wait for the boss". Before: 40 tests in 11 files.
 - **B2** What a card in the air shows on each thing is what the play then does: its Fright, its push, who runs in, who follows or gets out, the bars, the price of the cage, Hype. For every card of the game, made better or not. (2026-12-17, 12-20 (LN675), 12-21 (LN743), 12-22 (three), 12-24 (six))
   Shown by `held-is-the-play` "has every number the play then makes, for every card of the pack at both faces", `signs` "Hype that no card of his reads yet". Before: 62 tests in 18 files.
 - **B3** The sign over a thing is what it does next, with that number and on that turn: no hit comes without one, and none stands there that does not come. (2026-12-15, 12-22, 12-24 (four), 12-25)

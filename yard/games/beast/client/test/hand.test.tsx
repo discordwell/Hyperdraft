@@ -107,7 +107,7 @@ describe("a card in the air", () => {
     if (form === "desk") expect([place(aimed, scare).some((e) => "data-up" in e.attrs), by(aimed.els, "data-arrow", String(scare)).length]).toEqual([true, 1]);
   });
 
-  // R3 (Act 1 by finger, 2026-12-23): on a phone the hand that aims lies on the plate that says it.
+  // R3 (2026-12-23): on a phone the hand that aims lies on the plate that says it.
   it("says over the arrow's point on a phone what it does to the thing it is on", () => {
     const f = foeFight(["moth"], ["surprise"]), store = storeAt(f.s), [card, moth] = [uids(f)[0]!, f.things[0]!];
     const says = (over: string | null): string => held(store, "phone", card, over).texts.filter((x) => around(x.el).some((e) => "data-arrow-says" in e.attrs)).map((x) => x.text).join("");
@@ -293,7 +293,7 @@ describe("a card and the mouse", () => {
     }
   });
 
-  // R5 (as asked, 2026-12-23). Regression (a player on Hard, 2026-12-23): pressing a guard's middle put the card back, three times.
+  // R5 (as asked, 2026-12-23). Regression (2026-12-23): pressing a guard's middle put the card back, three times.
   it("on the sign over a thing's head or the plate at its feet it is on that thing, and leaves its plate to be read", async () => {
     // The Canteen's four, and the Radio Room's on its fifth turn, a low one between two tall ones.
     for (const row of [["specimen", "clerk", "lab_rat", "white"], ["gate_guard", "crawler", "scp_1048", "bear", "moth"]]) {
@@ -386,7 +386,7 @@ describe("a card and the mouse", () => {
 });
 
 describe("a card and a finger", () => {
-  // B9. Regression (played by finger, 2026-12-24): a card read first could not be pulled up: no arrow, no ring, and let go on a thing it did nothing.
+  // B9. Regression (2026-12-24): a card read first could not be pulled up: no arrow, no ring, and let go on a thing it did nothing.
   it.each([{ w: 844, h: 390 }, { w: 667, h: 331 }])("a card read under a finger goes up out of the row with it, to a thing, at $w by $h", async (size) => {
     const f = foeFight(["security", "security"], ["surprise", "duck", "hello"]), box = boxAt("phone", size), card = uids(f)[0]!;
     vi.useFakeTimers();
@@ -435,7 +435,7 @@ describe("a card and a finger", () => {
     vi.unstubAllGlobals();
   });
 
-  // B9. Regression (played by finger, 2026-12-23): a tap that puts the picked card back, heard late, left its page over the fight.
+  // B9. Regression (2026-12-23): a tap that puts the picked card back, heard late, left its page over the fight.
   it("opens the picked card's page for a finger that stood, and leaves none open for a tap heard late", () => {
     const opens = (after: number): readonly string[] => {
       vi.useFakeTimers();

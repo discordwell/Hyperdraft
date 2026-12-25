@@ -9,6 +9,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
 import client from "../index.tsx";
@@ -30,17 +31,19 @@ const seen = ((deps: ReplayerDeps<Shape>) => fakeReplayer({ ...deps, cues: { ...
 it("nobody is there before he comes or again once he is gone, and every number goes from what it was to what it is as it is told, and not back", () => {
   const wrong: string[] = [], moved = new Map<string, number>();
   let came = 0, went = 0;
-  for (const [i, id] of (Object.keys(pack.content.cases) as CaseId[]).filter((_, k) => k % 12 === 0).entries()) {
+  // And a turn that he spends in the cage himself, whose bars break blow by blow (B13, 2026-12-22).
+  const rooms: readonly (CaseId | null)[] = [...(Object.keys(pack.content.cases) as CaseId[]).filter((_, k) => k % 12 === 0), null];
+  for (const [i, id] of rooms.entries()) {
     const form = i % 2 === 0 ? "phone" : "desk", box = boxAt(form), clock = new ManualClock();
     const deck = ["surprise", "hello", "put_up_bars", "put_up_bars", ...Array.from({ length: 6 }, (_, k) => KIND_KEYS[(i * 8 + k) % KIND_KEYS.length]!)].map((k) => ({ card: kindId(k as (typeof KIND_KEYS)[number]), upgraded: true, tier: 1 as const }));
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: seen }), obs = (): BeastObs => store.obs() as BeastObs;
     store.setSettings({ speed: "normal" });
-    store.loadFixture(encounterState(pack, { caseId: id, difficulty: i % 4 > 1 ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, i + 1) as Shape["state"]);
+    store.loadFixture((id === null ? foeFight(["guard", "moth"], ["duck", "duck"], { bars: 20, before: (_, c) => void (c.heHides = true) }).s : encounterState(pack, { caseId: id, difficulty: i % 4 > 1 ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, i + 1)) as Shape["state"]);
     store.settleNow();
     for (let n = 0; n < 6 && obs().screen.view === "encounter"; n++) {
       // Two cards, then the end of the turn, with the door held where it can be.
       const { legal } = obs(), plays = legal.filter((l) => l.key.startsWith("play:")), l = (n % 3 !== 2 ? plays[(n * 3 + i) % Math.max(1, plays.length)] : undefined) ?? legal.find((x) => x.key === "endTurn:hold") ?? legal.find((x) => x.key === "endTurn:press") ?? legal[0]!;
-      const before = obs(), eats = before.turn?.cage.things.some((x) => x.name.startsWith("SCP-3168")) === true, was = truth(before), say = (what: string): void => void wrong.push(`${id} on a ${form}, ${l.key}${l.action.t === "play" ? ` (${deck[Number(l.action.card) - 1]!.card})` : ""}: ${what}`);
+      const before = obs(), eats = before.turn?.cage.things.some((x) => x.name.startsWith("SCP-3168")) === true, was = truth(before), say = (what: string): void => void wrong.push(`${id ?? "in the cage"} on a ${form}, ${l.key}${l.action.t === "play" ? ` (${deck[Number(l.action.card) - 1]?.card})` : ""}: ${what}`);
       store.send({ kind: "act", key: l.key } as never);
       const is = truth(obs()), won = obs().screen.view !== "encounter", nerve = new Map(obs().turn?.cage.things.map((x) => [`fright:${thingFigure(x.uid)}`, x.nerve])), counts = new Map<string, number[]>(), there = new Map<string, boolean[]>();
       for (let t = 0, last: unknown; t < 400 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {

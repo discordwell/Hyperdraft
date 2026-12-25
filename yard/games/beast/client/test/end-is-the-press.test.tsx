@@ -99,6 +99,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
               const now = thing(is.then, uid);
               if (now?.inCage === true && now.out === thing(at, uid)!.out) wrong.push(`${say}${uid} gets out, and never did`);
             }
+            if (is.then !== null && o.does === "burst") for (const uid of is.inside) if (thing(is.then, uid)?.inCage === false && !o.out.includes(uid)) wrong.push(`${say}${uid} gets out, and that is not said`);
           }
         }
         s = end(given(s, { block: 900 }));
@@ -130,6 +131,20 @@ describe("what stands under END TURN and HOLD DOOR", () => {
       }
     }
     expect(died).toBeGreaterThan(5);
+  });
+
+  // 2026-12-15 (a cell under The Perfect Lock was said to take every bar), 12-22 (the ram as the door shuts was in no sum), 12-25
+  // (SCP-106 cut the bars that were said to stay after the burst), and what holding the door takes.
+  it("counts what the cell leaves, who rams him as the door shuts, what is cut after a burst and what a held door takes", () => {
+    const at = (row: Parameters<typeof foeFight>[0], trophies: readonly "padlock"[] = []) => foeFight(row, ["duck"], { bars: 12, trophies }).s, press = (s: GameState) => turn(s).ends.find((o) => o.payload === "press")!;
+    const locked = at([{ key: "moth", in: true }, "moth"], ["padlock"]), left = did(locked, "press").bars!;
+    expect([press(locked).barsLeft, left > 0, endLine(press(locked), { padlock: true } as never).includes(`so ${left} bars stay up`)]).toEqual([left, true, true]);
+    const rammed = at([{ key: "moth", in: true }, "third_chair"]);
+    expect([press(rammed).does, Number(/hit you for (\d+)/.exec(endLine(press(rammed)))?.[1])]).toEqual(["shut", did(rammed, "press").costs]);
+    const cut = given(room("beast_a2_out_106" as CaseId, "regular"), { caged: 1, bars: 4 });
+    expect([press(cut).does, press(cut).barsLeft < 4, press(cut).barsLeft]).toEqual(["burst", true, did(cut, "press").bars]);
+    const held = given(room("beast_moths" as CaseId), { caged: 1, bars: 2, block: 300 }), takes = flat(act(held, "endTurn:hold", pack).events).reduce((n, e) => n + (e.e === "mech" && e.by === "cage" && e.ev === "held" ? e.n : 0), 0);
+    expect([takes > 0, endLine(turn(held).ends.find((o) => o.payload === "hold")!).startsWith(`You lose ${takes} health, `)]).toEqual([true, true]);
   });
 
   // 2026-12-22: Act 2, the room with two Left Hands: each card said 2, END TURN showed the shut door and no hit, and 4 health went.
@@ -201,19 +216,21 @@ describe("with a card in the air", () => {
 
   // As asked, 2026-12-24: a dare the turn's end would lose said its 7 health once it lay there, and nothing while it was still in the air.
   it("a dare costs what it costs once it lies there, and what the press then takes", () => {
-    let lost = 0;
-    for (const x of [{ caged: 1, bars: 60, block: 99 }, { caged: 1, bars: 1, block: 99 }, { caged: 3, bars: 60, block: 99 }, { block: 99 }])
+    let lost = 0, later = 0;
+    // Null: somebody alone, whom the door shuts in, so the room is cleared and the forfeit comes with the next fight.
+    for (const x of [{ caged: 1, bars: 60, block: 99 }, { caged: 1, bars: 1, block: 99 }, null, { block: 99 }])
       for (const k of ["bet_i_can", "winner_takes", "last_to_leave", "bet_cant"] as const satisfies readonly KindKey[]) {
-        const s0 = encounterState(pack, { caseId: "beast_moths" as CaseId, difficulty: "regular", soured: false, deck: [...DUCKS, { card: kindId(k), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 } as never, 1);
-        const uid = Number(Object.entries(s0.run.deck).find(([, c]) => c.card === kindId(k))![0]), s = edit(given(s0, x), (es) => void toHand(es, uid as never), pack);
+        const alone = x === null ? foeFight([{ key: "moth", in: true }], [k], { bars: 60 }) : null, s0 = alone?.s ?? encounterState(pack, { caseId: "beast_moths" as CaseId, difficulty: "regular", soured: false, deck: [...DUCKS, { card: kindId(k), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 } as never, 1);
+        const uid = Number(alone?.hand[0] ?? Object.entries(s0.run.deck).find(([, c]) => c.card === kindId(k))![0]), s = x === null ? s0 : edit(given(s0, x), (es) => void toHand(es, uid as never), pack);
         const l = observe(pack, s).legal.find((y) => y.action.t === "play" && Number(y.action.card) === uid), r = l === undefined ? null : step(pack, s, l.action, { events: false });
         if (l === undefined || r?.ok !== true) continue;
         const says = (ends: readonly EndOffer[]) => ends.filter((o) => o.dare.lost.length > 0).map((o) => [o.payload, o.costs]), air = turnOf(pack, s)!.previews[l.key as string]!.ends ?? [];
         expect([x, k, says(air)]).toEqual([x, k, says(turn(r.state).ends)]);
         for (const o of air) expect([x, k, o.payload, o.costs]).toEqual([x, k, o.payload, r.state.run.hp - healthThen(r.state, o.payload)]);
         lost += air.length;
+        later += air.filter((o) => o.clears && o.costs > 0).length;
       }
-    expect(lost).toBeGreaterThan(3);
+    expect([lost > 3, later > 0]).toEqual([true, true]);
   });
 
   // The fight with Stampede in his hand. 2026-12-24: carried onto END TURN the key said 11 and the press took 18, for it plays no card.

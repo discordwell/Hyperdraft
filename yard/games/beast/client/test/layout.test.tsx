@@ -205,7 +205,7 @@ it("has in the discard pile's drawer on a phone the cards played this turn and t
 
 // Regressions (2026-12-22, 12-24, 12-25): "Nothing is loose to aim it at right now" with two things loose; and cards that said only "You can't play it right now."
 it("says why of every card that cannot be played, whoever is loose or in the cage", () => {
-  const unsaid = new Set<string>(), why = (line: string) => deadLine({ type: "attack", why: line }).line;
+  const unsaid = new Set<string>(), why = (line: string) => deadLine({ type: "attack", why: line }).line, never = deadLine({ type: "junk", why: null }).line;
   const hands = (f: FoeFight) => ((x) => (x.view === "encounter" ? x.hand : []))(plainly.engine.observe(f.s as BeastState).screen);
   let dead = 0;
   for (const row of [["moth"], ["moth", "moth"], [{ key: "moth", in: true }], [{ key: "moth", in: true }, "moth"], ["grey"]] as const) for (let i = 0; i < KIND_KEYS.length; i += 9) {
@@ -214,7 +214,7 @@ it("says why of every card that cannot be played, whoever is loose or in the cag
       if (h.why === null) continue;
       const { line } = deadLine(h);
       dead++;
-      if (!/^[A-Z].*\.$/.test(line) || line === why("") || (loose && line.startsWith("Nothing is loose to aim"))) unsaid.add(`${h.name}, ${JSON.stringify(row)}: ${line}`);
+      if (!/^[A-Z].*\.$/.test(line) || line === why("") || line === never || (loose && line.startsWith("Nothing is loose to aim"))) unsaid.add(`${h.name}, ${JSON.stringify(row)}: ${line}`);
     }
   }
   expect(dead).toBeGreaterThan(20);
@@ -337,7 +337,7 @@ describe("the words of what a held card is over", () => {
     if (w === 1728) expect(placed).toBeGreaterThan(rooms.length);
   });
 
-  // Regression (by finger, 2026-12-23): with a thing's words open, a drag of a card closed them and lifted nothing.
+  // Regression (2026-12-23): with a thing's words open, a drag of a card closed them and lifted nothing.
   it.each(WINDOWS)("are closed by a press on a card of the hand that takes it up too, on a %s of %i by %i", (form: Form, w, h) => {
     const page = pageOf(storeAt(foeFight(["moth"], ["surprise"]).s), form, boxAt(form, { w, h }));
     expect(tags(page, "data-card-zone", "hand")).toHaveLength(1);

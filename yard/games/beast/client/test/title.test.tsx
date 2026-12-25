@@ -263,7 +263,7 @@ describe("the lesson", () => {
       const tags = pageOf(store, form).match(/<[a-z][^>]*>/g)!;
       return targetOf(step(), seenOn(store)).split(",").some((one) => ((attrs) => tags.some((t) => attrs.every((a) => t.includes(a))))([...one.trim().split(" ").at(-1)!.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!)));
     });
-    return { store, obs, points, step: () => step()?.id ?? "end", says: () => step().says(seenOn(store)), missed: () => step().missed(seenOn(store), from), pick: (k: KindKey) => local(store, { t: "aim", card: uidOf(obs(), k) }), play: (k: KindKey) => act(playOf(store, k)), endTurn: () => act("endTurn:press") };
+    return { store, obs, points, at: () => targetOf(step(), seenOn(store)), step: () => step()?.id ?? "end", says: () => step().says(seenOn(store)), missed: () => step().missed(seenOn(store), from), pick: (k: KindKey) => local(store, { t: "aim", card: uidOf(obs(), k) }), play: (k: KindKey) => act(playOf(store, k)), endTurn: () => act("endTurn:press") };
   }
 
   it("goes through its first turn as its sentences say, each step done by doing it, and points at what is there", () => {
@@ -280,6 +280,8 @@ describe("the lesson", () => {
     }, () => {
       const bars = (more: string) => ((c) => `It pushes ${c.push}. Put up ${c.push - c.bars}${more} bars.`)(cageOf(l.obs())!);
       expect(l.says()).toBe(bars(""));
+      // 2026-12-22: while the bars are short it points at a card that puts some up.
+      expect(l.at()).toContain(`data-card-uid="${uidOf(l.obs(), "put_up_bars")}"`);
       l.play("put_up_bars");
       expect(l.says()).toBe(bars(" more"));
       l.play("put_up_bars");

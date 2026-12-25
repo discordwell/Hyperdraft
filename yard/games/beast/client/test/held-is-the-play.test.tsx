@@ -70,10 +70,11 @@ describe("a card in the air", () => {
         wrong.push(...lies(name, p));
       }
     };
-    // Each card in both rows, at one face in the one and at the other in the other.
+    // Each card in both rows, at one face in the one and at the other in the other. With the Stick of Chalk every thing is frightened
+    // already as the first card lands, so what frightens whoever was left alone is seen in the row without it.
     for (const [r, row] of rows.entries()) {
       const faces = FACES.filter(([, tier], i) => (tier + (i >> 1)) % 2 === r);
-      for (let i = 0; i < faces.length; i += 6) hold(foeFight(row, faces.slice(i, i + 6), { hp: 60, bars: 4, trophies: ["chalk", "collector_shelf"] }), json(faces.slice(i, i + 6)));
+      for (let i = 0; i < faces.length; i += 6) hold(foeFight(row, faces.slice(i, i + 6), { hp: 60, bars: 4, trophies: r === 1 ? ["chalk", "collector_shelf"] : [] }), json(faces.slice(i, i + 6)));
     }
     // And against every thing of the pack on Hard, loose and in the cage.
     for (const [i, d] of Object.values(pack.content.enemies).entries()) hold(foeFight([i % 2 === 0 ? d.id : { key: d.id, in: true }, "moth"], [...facesAt(i, 1), ["surprise", 0]], { bars: 6, hard: true }), d.id);

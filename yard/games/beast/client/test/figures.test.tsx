@@ -331,7 +331,7 @@ describe.skipIf(WRITES)("the figures", () => {
         for (const says of [shader.vertexShader, shader.fragmentShader]) {
           if (read.has(says)) continue;
           read.add(says);
-          const names = [...says.matchAll(/(?:^|[;\n])\s*(?:uniform|varying|attribute)\s+\w+\s+([^;]+);/g)].flatMap((x) => x[1]!.split(",").map((n) => n.trim()));
+          const names = [...says.matchAll(/(?<=^|[;\n])\s*(?:uniform|varying|attribute)\s+\w+\s+([^;]+);/g)].flatMap((x) => x[1]!.split(",").map((n) => n.trim()));
           for (const n of new Set(names)) if (names.indexOf(n) !== names.lastIndexOf(n)) twice.add(`${who}: ${n}`);
         }
       }

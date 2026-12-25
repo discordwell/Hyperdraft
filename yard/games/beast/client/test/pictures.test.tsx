@@ -276,8 +276,15 @@ describe("the last room gives way", () => {
   it("is over within half a second, flashes no more than three times in any, and stays away for some seconds after", () => {
     for (const a of DICE) for (const b of DICE) for (const c of DICE) {
       const blink = blinkBy(a, b, c), on: number[] = [];
-      let was = 0;
-      for (let ms = 0; ms < 2000; ms += 5) { const now = givesAt(blink, ms) ?? 0; if (now > 0 && was === 0) on.push(ms); if (now > 0) expect(ms).toBeLessThanOrEqual(500); was = now; }
+      let was = 0, back = -Infinity;
+      for (let ms = 0; ms < 2000; ms += 5) {
+        const now = givesAt(blink, ms) ?? 0;
+        // As asked, 2026-12-23: a light between two darks is there for 120 ms.
+        if (now > 0 && was === 0) on.push(ms), expect(ms - back).toBeGreaterThanOrEqual(120);
+        if (now > 0) expect(ms).toBeLessThanOrEqual(500);
+        if (now === 0 && was > 0) back = ms;
+        was = now;
+      }
       expect(on.length).toBeGreaterThan(0);
       expect(on.length).toBeLessThanOrEqual(3);
     }

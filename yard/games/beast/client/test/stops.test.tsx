@@ -448,9 +448,9 @@ describe("what healed him", () => {
 });
 
 describe("what a fight waits for", () => {
-  /** Two things on the floor, these cards in his hand, and the first of them played. */
-  const played = (hand: readonly KindKey[]) => {
-    const f = foeFight(["monitor", "monitor"], hand, { bars: 0, pile: ["surprise", "put_up_bars", "hello", "duck", "duck", "duck", "duck", "duck"] });
+  /** Two things on the floor, these cards in his hand, and the first of them played, with so much Hype. */
+  const played = (hand: readonly KindKey[], hype = 0) => {
+    const f = foeFight(["monitor", "monitor"], hand, { bars: 0, pile: ["surprise", "put_up_bars", "hello", "duck", "duck", "duck", "duck", "duck"], before: (_, c) => void (c.hype = hype) });
     const l = legalActions(game, f.s).find((x) => x.action.t === "play" && Number(x.action.card) === Number(f.hand[0]) && (!x.key.includes(":e") || x.key.endsWith(`:e${f.things[0]}`))), r = l === undefined ? null : step(game, f.s, l.action);
     return { f, s: r?.ok === true ? r.state : f.s };
   };
@@ -467,9 +467,12 @@ describe("what a fight waits for", () => {
     const out = choiceScreens(client, game), found = [...out.findings];
     expect([out.blind, out.unreached]).toEqual([null, []]);
     for (const k of KIND_KEYS) {
-      const { s } = played([k, "surprise", "duck", "duck"]), choice = asks(s);
+      const { s } = played([k, "surprise", "duck", "duck"], 40), choice = asks(s);
       if (choice === undefined) continue;
       found.push(answersOn(client, game, s, choice.choice, k));
+      // And once one card is taken, where he may take more: DONE.
+      const first = legalActions(game, s).find((l) => l.action.t === "chooseCard"), more = first === undefined ? s : chosen(s, first.action);
+      if (more !== s && asks(more) !== undefined) found.push(answersOn(client, game, more, asks(more)!.choice, `${k}, one taken`));
       const left = Number(/data-value-of="choice-left">(\d+)</.exec(pageOf(storeAt(s)))?.[1]);
       if (choice.choice === "exhaustFromHand" && choice.must !== true && left > 0) expect(words(pageOf(storeAt(s))), k).toContain(left === 1 ? "1 OR NONE" : `AT MOST ${left}`);
     }
