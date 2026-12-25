@@ -9,7 +9,7 @@ import type { SoundLog } from "../src/audio/engine.ts";
 import type { AudioHooks } from "../src/audio/install.ts";
 import { expected, shown } from "./displayed.ts";
 import { followMorning, followSeam, goBackTo, openFile, perform, performDraft, performLook, waitIdle } from "./drive.ts";
-import { hooks, screenKind, watchErrors } from "./helpers.ts";
+import { hooks, PAGE, screenKind, watchErrors } from "./helpers.ts";
 
 /** The run in Node that the page is played beside (copy.ts, legs.ts). */
 export type Copy = {
@@ -45,9 +45,7 @@ export async function collectRows(page: Page): Promise<void> {
 /** A fresh page on the title with an empty profile and sound started by a first press. */
 export async function freshPage(page: Page): Promise<string[]> {
   const errors = watchErrors(page);
-  // YARD_FLAT=1 plays without the drawn stage, for a machine with no graphics card, where drawing it takes most of the
-  // time: every control and every number is played, the picture is not.
-  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
+  await page.goto(PAGE);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await hooks(page, (y) => y.ready());
