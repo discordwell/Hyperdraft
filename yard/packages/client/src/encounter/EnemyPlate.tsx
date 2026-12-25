@@ -221,7 +221,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
   // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
   // fill, your own bar showed the 18 it would cost you and nobody else's did, and what it does to one who is Exposed was a guess.
-  const ends = off ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
+  // Behind his glasses, where one of them may strike another, nobody's is known. Regression (Both Sides of the Street, 2026-12-25): the
+  // truck's 10 stood on each striker's bar for sure, and the Specials had 10 more off him, or the truck never came.
+  const unsure = props.plan?.plan.unknown.some((x) => x.why === "hiddenIntents" && x.less === true) === true;
+  const ends = off || unsure ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
   // Under a card held out to him both stand, what the card leaves him and then what the turn's end does. Regression (Crates
   // Off the Molly B., 2026-12-24): a Haymaker over the man under the hook put its 35 where the crate's 35 had stood, and he had 23 coming.
   // And while it is over nobody his bar says that alone.

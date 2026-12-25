@@ -1,4 +1,4 @@
-// The stops where nobody sleeps, a place each: the customs hut on a pass with two clocks that do not agree (a rest), the vending machine (the
+// The stops where nobody sleeps, a place each: an office with two doors (a rest), the vending machine (the
 // shop), a room under an open skylight (an event), and the table where a card is worked on. Drawn on 1440 by 810, which covers the page.
 
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { WITH_TAKEN, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { OFFICE } from "../content/stops.ts";
 import type { Size } from "./ink.tsx";
 import { Falls, Fir, Page, rnd } from "./ink.tsx";
 import { painted } from "./painted.ts";
@@ -54,41 +55,41 @@ const Clock = (props: { readonly x: number; readonly y: number; readonly r: numb
 /** A painted place over the whole of a scene. */
 export const Painting = ({ url }: { readonly url: string }) => <image href={url} width="1440" height="810" preserveAspectRatio="xMidYMid slice" />;
 
-function Hut({ phone }: { readonly phone: boolean }) {
-  const y = phone ? 178 : 146, r = phone ? 66 : 84;
+/** An office from the inside, until it is painted: one wall, two doorways, and behind them a couch under a clock and a desk under its work. */
+function Office() {
+  const door = (x: number, light: string, inside: ReactNode): ReactNode => (
+    <g transform={`translate(${x} 0)`}>
+      <path d="M-14 66H394V504H-14Z" fill="var(--board)" stroke="var(--k)" strokeWidth="6" /><svg x="10" y="90" width="360" height="414" viewBox="0 0 360 414" style={{ overflow: "hidden" }}><rect width="360" height="414" fill={light} /><path d="M0 330H360V414H0Z" fill="var(--board-2)" stroke="var(--k)" strokeWidth="5" />{inside}</svg>
+      <path d="M10 504V90H370V504" fill="none" stroke="var(--k)" strokeWidth="6" /><path d="M10 507H370L420 640H-40Z" fill="var(--glow-pale)" opacity=".16" />
+    </g>
+  );
   return (
     <>
-      <rect width="1440" height="810" fill="var(--board-2)" />{Array.from({ length: 13 }, (_, i) => <g key={i}><path d={`M${50 + i * 118} 0V650`} stroke="var(--k)" strokeWidth="5" /><path d={`M${104 + i * 118} ${60 + rnd("hut", i) * 300}v${50 + rnd("hut", i + 20) * 120}`} stroke="var(--k)" strokeWidth="2.4" /></g>)}
-      <path d="M0 650H1440V810H0Z" fill="var(--board)" /><path d="M0 650H1440M0 712H1440" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 160 + 40} 650l${(i - 4.5) * 14} 160`} stroke="var(--k)" strokeWidth="4" />)}
-      {/* The door on the other side, and an hour earlier behind it. */}
-      <path d="M120 262H600V690H120Z" fill="var(--k)" /><svg x="142" y="284" width="436" height="406" viewBox="0 0 436 406" style={{ overflow: "hidden" }}><rect width="436" height="406" fill="var(--sky)" /><path d="M-10 230L70 130L120 176L210 72L300 190L360 140L450 236V406H-10Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="4" /><path d="M210 72L240 112L214 128L196 108L178 120Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="3" /><Fir x={62} y={270} s={120} row={1} seed="p1" /><Fir x={392} y={284} s={150} row={2} seed="p2" /><path d="M-10 262C80 236 320 244 450 270V406H-10Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="5" /><path d="M196 256C190 300 150 340 100 410H330C290 350 250 300 236 256Z" fill="var(--shade-lit)" /><path d="M212 280h12M198 306h16M226 316h18M184 340h20M232 356h24" stroke="var(--k)" strokeWidth="5" strokeLinecap="round" /><Falls n={34} w={436} h={330} seed="p" r={1.3} /></svg>
-      <path d="M120 262H600V690H574V288H146V690H120Z" fill="var(--board)" stroke="var(--k)" strokeWidth="5" /><path d="M146 690L20 752V210L120 262" fill="var(--fir-2)" stroke="var(--k)" strokeWidth="6" /><path d="M126 470h.1" stroke="var(--sack)" strokeWidth="18" strokeLinecap="round" />
-      {/* The border, on the floor and up the wall. */}
-      <path d="M716 0V650L700 810" stroke="var(--k)" strokeWidth="22" fill="none" /><path d="M716 0V650L700 810" stroke="var(--sheet)" strokeWidth="12" fill="none" /><path d="M716 0V650L700 810" stroke="var(--coat)" strokeWidth="12" strokeDasharray="42 42" fill="none" />
-      {/* The counter nobody stands at. */}
-      <path d="M852 262H1282V388H852Z" fill="var(--k)" />{Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${860 + (i % 6) * 70} ${270 + Math.floor(i / 6) * 58}h62v48h-62Z`} fill="var(--board-2)" stroke="var(--board)" strokeWidth="4" />)}<path d="M876 298l34 -8l6 26h-38ZM1088 354l38 -8l4 20h-40Z" fill="var(--sheet-2)" stroke="var(--k)" strokeWidth="3" />
-      <path d="M800 470H1350L1378 500H772Z" fill="#40507a" stroke="var(--k)" strokeWidth="6" /><path d="M772 500H1378V524H772Z" fill="var(--board)" stroke="var(--k)" strokeWidth="6" /><path d="M794 524H1356V700H794Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M1236 527H1353V697H1236Z" fill="var(--fir-2)" /><path d="M826 552H1000V674H826ZM1030 552H1204V674H1030Z" fill="none" stroke="var(--k)" strokeWidth="5" />
-      <path d="M960 484L990 440H1072L1060 488Z" fill="var(--sheet)" stroke="var(--k)" strokeWidth="4" /><path d="M1000 458h48M994 468h50" stroke="var(--k)" strokeWidth="3" /><g><path d="M1136 484V462H1196V484Z" fill="var(--sack-2)" stroke="var(--k)" strokeWidth="4" /><path d="M1156 462C1158 440 1150 430 1166 418C1182 430 1174 440 1176 462Z" fill="var(--coat)" stroke="var(--k)" strokeWidth="4" /></g>
-      <Clock x={360} y={y} r={r} hour={11} /><Clock x={1067} y={y} r={r} hour={12} />
+      <rect width="1440" height="810" fill="var(--board-2)" /><path d="M0 504H1440V810H0Z" fill="var(--board)" /><path d="M0 504H1440M0 486H1440" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 160} 504l${(i - 4.5) * 40} 306`} stroke="var(--k)" strokeWidth="3" />)}
+      {door(170, "#2f4a86", <><path d="M60 0L10 414H350L300 0Z" fill="var(--glow-pale)" opacity=".2" /><Clock x={180} y={92} r={48} hour={11} /><path d="M34 236C34 206 60 206 74 214H290C306 206 330 206 330 236V360H34Z" fill="var(--fir)" stroke="var(--k)" strokeWidth="6" /><path d="M62 284H302V338H62ZM182 284V338" fill="var(--fir)" stroke="var(--k)" strokeWidth="5" /><path d="M210 208L286 208L300 300L226 312Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="5" /></>)}
+      {door(890, "#2f4a86", <>{Array.from({ length: 54 }, (_, i) => <path key={i} d={`M${14 + (i % 9) * 38 + rnd("n", i) * 6} ${12 + Math.floor(i / 9) * 34 + rnd("m", i) * 6}h26v24h-26Z`} fill={i % 5 === 0 ? "var(--snow-3)" : "var(--sheet)"} stroke="var(--k)" strokeWidth="3" />)}<path d="M28 262H332V284H28ZM44 284V372H92V284M268 284V372H316V284" fill="#6b5648" stroke="var(--k)" strokeWidth="6" />{[[52, 11], [122, 7], [196, 14], [264, 5]].map(([x, n]) => Array.from({ length: n! }, (_, i) => <path key={`${x}${i}`} d={`M${x! + rnd(`p${x}`, i) * 8} ${252 - i * 10}h58v9h-58Z`} fill="var(--sheet)" stroke="var(--k)" strokeWidth="3" />))}</>)}
     </>
   );
 }
 
-/** The rest: one of two halves of a hut, each under its own clock. `runs`: a step was taken under the left one, and its hour goes back. */
-export function PassPage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number; /** It is as much as is gone. */ readonly all: boolean }) {
-  const { size, phone } = props, url = painted(`rest.${Math.min(props.act, 3)}`), { k, at } = over(size), side = (x: number, w: number) => ({ left: at(x, 0).left, top: phone ? 48 : 36, width: w * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 34, boxSizing: "border-box" }) as const;
+/** The middle of the two doorways in each act's painted office, as shares of its width: what each gives stands under it. */
+const DOORS = [[0.258, 0.744], [0.261, 0.803], [0.261, 0.72]] as const;
+/** The rest: an office with two doors, and one goes through one of them. */
+export function OfficePage(props: Place & { readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly heals: number; /** It is as much as is gone. */ readonly all: boolean }) {
+  const { size, phone } = props, of = props.act > 3 ? 1 : props.act, url = painted(`office.${of}`), { k, at } = over(size), [rest, study] = DOORS[of - 1]!, side = (door: number) => ({ left: at(door * 1440 - 300, 0).left, top: phone ? 48 : 36, width: 600 * k, height: size.h - (phone ? 48 : 36), paddingBottom: phone ? 14 : 40, boxSizing: "border-box" }) as const;
   const said = (does: string, line: string): ReactNode => <span className="i-note" style={{ display: "block", padding: phone ? "7px 14px 9px" : "15px 24px 18px", maxWidth: phone ? 330 : 460 }}><span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1, whiteSpace: "nowrap" }}>{does}</span><span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.3, marginTop: 4 }}>{line}</span></span>;
   return (
     <Page act={props.act} region="rest-or-study">
       <style>{PLACE_CSS}</style>
-      <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Hut phone={phone} />}</Scene>
-      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="It is midnight already. There is no more to get back." style={side(40, 640)} tip={null}>{said("Go through under the left clock", props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
-      <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(750, 640)} tip={null}>{said("Stay under the right one", "Improve a card.")}</ActionButton>
+      <Scene size={size} high={phone}>{url !== null ? <Painting url={url} /> : <Office />}</Scene>
+      {/* (the owner, 2026-12-25) His words for the two doors: "take some time back" and "catch up on your backlog". */}
+      <ActionButton actionKey={props.rest} className="i-bare p-half" reason="You have lost none of the night. There is nothing to take back." style={side(rest)} tip={null}>{said(OFFICE.rest, props.heals > 0 ? `You get ${props.heals} minutes back.${props.all ? " That is all you have lost." : ""}` : "You have lost none of the night.")}</ActionButton>
+      <ActionButton actionKey={props.study} className="i-bare p-half" reason="Every card you have is improved." style={side(study)} tip={null}>{said(OFFICE.study, "Improve a card.")}</ActionButton>
     </Page>
   );
 }
 
-/** A step under the left clock, over whatever comes next: its hand goes back an hour. */
+/** Some time taken back, over whatever comes next: the hand of a clock goes back an hour. */
 export function HourBack(props: Place & { readonly heals: number; readonly moves: boolean; readonly onGo: () => void }) {
   const go = useRef(props.onGo);
   go.current = props.onGo;

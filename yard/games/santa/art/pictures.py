@@ -30,7 +30,7 @@ PLACES = {"ridge": "asks/key/ridge.webp", "cover": "cover/cover.webp"}
 # The orders' names for two events that the rules call otherwise, and the places that are no event; every other place is the event of its name.
 EVENT = {"secret": "box", "drawer": "later"}
 def place(stem):
-    m = re.fullmatch(r"(shop|rest|hands)-(\d)", stem)
+    m = re.fullmatch(r"(shop|office|hands)-(\d)", stem)
     return f"{m[1]}.{m[2]}" if m else stem if stem in ("won", "lost", "lastroof", "stable") else f"event.{EVENT.get(stem, stem)}"
 
 # Fitted far too small against their rest: these stay as they were painted.
@@ -42,6 +42,8 @@ STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "fla
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
     "phish.rest": 0.525, "phish.blow": 0.6, "phish.hit": 0.5, "garbage.hit": 0.44, "deadlock.hit": 0.43, "queen.hit": 0.25, "cloud.hit": 0.49, "globe.blow": 0.57, "lights.blow": 0.44, "pager.rest": 0.5, "carriage.hit": 0.535, "race.blow": 0.56, "turnstile.blow": 0.6, "car.blow": 0.48, "consensus.blow": 0.53, "pager.blow": 0.515, "pager.hit": 0.5, "regression.hit": 0.46, "deadline.hit": 0.537, "mock.blow": 0.953,
     "loop.hit": 0.165, "zone.hit": 0.44, "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
+
+SUMMER = {"stilts", "boathouse", "galley", "school", "lounge", "patio", "market", "veranda", "lobby", "corridor", "boardroom", "atrium", "control", "deck", "office"}
 
 # The floor under Krampus on his sheets, in their pixels.
 KRAMPUS_FLOOR = 1013
@@ -167,7 +169,8 @@ def main():
         if k.split(".")[0] in EDGED: im = edged(im)
         if k == "consensus.rest": im = out(im)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
-    for p in sorted((RUN / "rooms").glob("*.webp")):
+    # The rooms of the village, and those of the suburbs and the city, which took the place of the summer's and the glass office's.
+    for p in sorted([*(p for p in (RUN / "rooms").glob("*.webp") if p.stem not in SUMMER), *(RUN / "town/rooms").glob("*.webp")]):
         if not made(f"room.{p.stem}", p): im = Image.open(p).convert("RGB"); rows[f"room.{p.stem}"] = bare_post(im) if p.stem == "stilts" else im
     # Cards: as wide as the largest one shows them, on a sharp screen. Things: cut out already.
     for d, k in (("cards", "card"), ("things", "relic")):
@@ -185,7 +188,8 @@ def main():
         if made(f"reindeer.{p.stem[5:]}", p): continue
         im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
-    places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
+    places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}")) if not p.stem.startswith("rest-")}
+    places |= {place(p.stem): p for p in sorted((RUN / "town/him/offices").glob("office-*.webp"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
     # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with the world still dark and the light in his basket.
