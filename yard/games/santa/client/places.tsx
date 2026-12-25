@@ -133,6 +133,8 @@ function Slot(props: { readonly good: Good; readonly w: number; readonly h: numb
   );
 }
 
+/** Where the panel cuts each act's painted machine, so that he and it are both in it. */
+const CUT = [32, 16, 39] as const;
 /** The shop. What it takes back out of the deck goes into the flap at its foot. */
 export function MachinePage(props: Place & { readonly shop: FenceView; readonly now: unknown; readonly gold: number; readonly buy: (card: string) => ActionKey | null; readonly buyRelic: (relic: string) => ActionKey | null; readonly leave: ActionKey | null; readonly flap: { readonly can: boolean; readonly line: string; readonly ends: boolean }; readonly onFlap: () => void }) {
   const { size, phone, shop } = props, { h } = size, bar = phone ? 48 : 36, u = Math.min(size.w / 1440, h / 810);
@@ -146,7 +148,7 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
     <Page act={props.act} region="fence">
       <style>{PLACE_CSS}</style>
       <Scene size={size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 470L170 300L270 380L420 250L560 400L1010 420L1130 280L1240 380L1360 290L1440 360V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="5" /><Fir x={90} y={640} s={330} row={1} seed="m1" /><Fir x={1370} y={650} s={360} row={1} seed="m2" /><Fir x={190} y={690} s={230} row={2} seed="m3" /><path d="M0 640C300 600 1100 606 1440 650V810H0Z" fill="var(--snow-3)" stroke="var(--k)" strokeWidth="6" /><path d="M300 640L60 810H1380L1140 640Z" fill="var(--snow-lit)" /><Falls n={80} w={1440} h={760} seed="m" r={1.4} /></Scene>
-      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: props.act >= 3 ? "70% 50%" : "32% 50%", borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
+      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: panel, height: h, objectFit: "cover", objectPosition: `${CUT[Math.min(props.act, 3) - 1]}% 50%`, borderRight: "8px solid var(--k)", boxSizing: "border-box" }} />}
       <div style={{ position: "absolute", left, top: bar + (phone ? 6 : 18 * u), width: body, bottom: phone ? 8 : 34 * u, display: "flex", background: "var(--fir)", border: "5px solid var(--k)", borderRadius: "10px 10px 4px 4px", boxShadow: "12px 0 0 var(--fir-2), 12px 0 0 5px var(--k)", boxSizing: "border-box" }}>
         <span aria-hidden="true" style={{ position: "absolute", left: -12, right: -22, top: phone ? -8 : -16, height: phone ? 12 : 22, background: "var(--snow-lit)", border: "4px solid var(--k)", borderRadius: "14px 18px 9px 11px" }} />
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: phone ? "10px 0 8px 10px" : `${20 * u}px 0 ${16 * u}px ${20 * u}px`, gap: phone ? 8 : 14 * u }}>
