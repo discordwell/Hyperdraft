@@ -12,6 +12,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Developer } from "../content/developers.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { Fir, Hill, House, Ink, Krampus, Page, Pane, Piece, Sheet, Sleigh, Snow, houseOf, pullerSize, rnd, topOf } from "./ink.tsx";
+import { painted } from "./pictures.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
 import { givesOf } from "./gives.ts";
@@ -151,8 +152,18 @@ const CSS = `
 const TIMES = ["", " Tonight one.", " Tonight two.", " Tonight three.", " Tonight four."];
 function Follows(props: { readonly x: number; readonly y: number; readonly s: number; readonly glow: number; readonly opened: number }) {
   const tip = useTip({ title: "Krampus", line: `1. Santa Claude. Last year he opened one himself.${TIMES[Math.min(props.opened, 4)]}\n2. Everybody else.` }, { focusable: false });
-  const { x, y, s } = props;
-  return <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - 90 * s, top: y - 240 * s, width: 140 * s, height: 236 * s, zIndex: 9 }}><Piece x={90 * s} y={240 * s} s={s}><Krampus glow={props.glow} /></Piece></div>;
+  // Painted he looks left, so he is turned round: he looks after the sleigh. His basket is painted full: what it lacks yet is drawn dark over it.
+  const { x, y, s, glow } = props, url = painted("krampus-small"), high = 235 * s, wide = (high * 148) / 460, lacks = Math.round((1 - Math.min(1, glow)) * 100);
+  return (
+    <div {...tip} role="img" aria-label="Krampus" data-region="krampus" style={{ position: "absolute", left: x - wide * 0.5, top: y - high, width: wide, height: high, zIndex: 9 }}>
+      {url === null ? <Piece x={wide * 0.5} y={high} s={s}><Krampus glow={glow} /></Piece> : (
+        <span style={{ position: "absolute", inset: 0, transform: "scaleX(-1)" }}>
+          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+          <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "brightness(.42) saturate(.5)", clipPath: `polygon(56% 14.5%, 100% 14.5%, 100% ${n1(14.5 + lacks * 0.24)}%, 56% ${n1(14.5 + lacks * 0.24)}%)` }} />
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** Mountains at the back: broken edges, snow on the side of the moon, the other side in the dark. */

@@ -37,6 +37,7 @@ import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
+import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 import { LIFTS } from "./art.tsx";
@@ -524,6 +525,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   return {
+    title: (p) => <TitlePage box={p.box} level={levelOf(p.model.shell.settings.motion)} />,
     run: at(Run),
     layer: layerOf,
     fight: at(Fight),
