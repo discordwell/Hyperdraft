@@ -77,8 +77,9 @@ export const UPPER = 8;
 export const upper = (floor: number, hard: boolean): boolean => hard && floor >= UPPER;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number, hard: boolean): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 && !upper(floor, hard) ? 2 : 3);
-/** On Regular, from the same floor on, they want it so much more with every floor, as a share of what they would. */
-export const STEEPER = 0.5;
+/** On Regular they want it so much more with every floor after this one, counted from 0, as a share of what they would: on the eleventh it is what they want on Hard. */
+export const MILD_TILL = 5;
+export const STEEPER = 1 / 3;
 /** And who they are. On the shore the sitter came alone, and of 70 such fights from the fifth floor on 51 cost nothing (12-24); on Regular he still does. */
 export const behind = (group: string, floor: number, hard: boolean): readonly string[] => (LATER[group] ?? []).slice(0, group === "shore" && !hard ? Math.min(1, laterOn(floor, hard)) : laterOn(floor, hard));
 
