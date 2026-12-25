@@ -34,8 +34,6 @@ def place(stem):
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
     "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651}
-# A pose of his that came after the others were cut to one scale: what brings it to theirs, and where he stands in it.
-HIS_LATER = {"him-hit": (0.64, 0.3)}
 
 def key(p):
     if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
@@ -89,23 +87,20 @@ def main():
         return True
     him = RUN / "cut/him/him.json"
     his = json.loads(him.read_text()) if him.exists() else {}
-    later = {n for n in HIS_LATER if (RUN / f"cut/{n}.png").exists() and (n not in his or (RUN / f"cut/{n}.png").stat().st_mtime > (RUN / f"cut/him/{n}.png").stat().st_mtime)}
     for n, at in his.items():
-        if n in later: continue
         k, p = key(Path(n)), RUN / f"cut/him/{n}.png"
         feet[k] = round(at["foot"] / at["w"], 3)
         if not made(k, p): im = Image.open(p).convert("RGBA"); rows[k] = im.resize((round(im.width * HIS_SCALE), round(im.height * HIS_SCALE)), Image.LANCZOS)
     for p in sorted((RUN / "cut").glob("*.png")):
-        if p.stem in his and p.stem not in later: continue
+        if p.stem in his: continue
         k = key(p)
-        if p.stem in later: feet[k] = HIS_LATER[p.stem][1]
         if made(k, p): continue
         im = Image.open(p).convert("RGBA")
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
         if k.startswith("relic."): rows[k] = small(im); continue
         if k.split(".")[0] in EDGED: im = edged(im)
-        s = HIS_LATER[p.stem][0] * HIS_SCALE if p.stem in later else SCALE * SAME.get(k, 1)
+        s = SCALE * SAME.get(k, 1)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
         if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
