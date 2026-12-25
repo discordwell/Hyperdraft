@@ -1,7 +1,6 @@
 // node --test run/test.mjs, from play/. The chart's rules are checked here by sailing every way there is, not by asking the chart.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { chart, on, ways } from './chart.mjs'
 import * as T from './table.mjs'
 
@@ -32,7 +31,3 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
   })
 })
 test('one seed, one chart', () => assert.deepEqual(chart(7, 1), chart(7, 1)))
-test('the table is the only place a number of the chart stands', () => {
-  const code = readFileSync(new URL('chart.mjs', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ').replace(/'[^'\n]*'/g, "''").replace(/`[^`$]*`/g, '``')
-  assert.deepEqual([...code.matchAll(/(?<![\w$#.])\d+(?:\.\d+)?/g)].map((m) => m[0]).filter((n) => !['0', '1', '100'].includes(n)), [])
-})

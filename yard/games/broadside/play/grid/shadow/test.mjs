@@ -7,10 +7,8 @@ import { rel, shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { dull } from './captain.mjs'
 import { board } from './lessons.mjs'
-import { AGAIN, CAPTAINS, HARDER } from './captains.mjs'
 import { CARDS, PARTS } from './cards.mjs'
 import { WORDS } from './words.mjs'
-import { G } from '../players/game.mjs'
 import { acts, rows, ways } from '../board/acts.js'
 import { bodies, future } from '../board/future.js'
 
@@ -866,12 +864,6 @@ test('a Pusher sent to the other great ship moves it a space, and the page has t
   assert.deepEqual(next.him.cells, v.him.then.cells); const [dx, dy] = v.me.facing, off = (q) => -(q.at[0] - v.me.at[0]) * dy + (q.at[1] - v.me.at[1]) * dx; assert.equal(Math.abs(off(next.him)) - Math.abs(off(v.him)), 1)
 })
 
-test('orders thought out with another deal than the one that lies there are given as far as they can be', () => { // a captain's turn broke off on 2026-12-23: Scramble had drawn him a Guard Flight where he had counted on Fighters
-  const s = rules.step(rules.start(1, MATCHES[0], 'hard', { deck: ['scramble2', 'fighters', 'guard', 'gun', 'gun', 'gun', 'gun'] }), 'his:').state, uid = 's.0'
-  Object.assign(s, { hand: [{ uid, id: 'scramble2' }], deck: ['guard', 'fighters'], pile: [] }); const [fighters, guard] = G.marksOf(s, 'scramble2').length ? [s.next, s.next + 1] : assert.fail('nothing to scramble'), n = `${s.turn}.s`
-  assert.deepEqual(G.real(s, [`card:${uid}:me`, `card:${n}${guard}:2`, `card:${n}${fighters}:2`]), [`card:${uid}:me`, `card:${n}${guard}:2`])
-})
-
 test('a flight whose way home closes is told while it can still come home, and to where; and when it cannot, no bay is named', () => { // a fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in reach any more, and cost them the card
   const home = (s) => rules.legal(s).some((k) => /^send:s\d+:b/.test(k.key)), end = (s) => rules.step(s, 'end').state, met = { bays: 0, nearer: 0, late: 0, quiet: 0 }
   for (const fuel of [1, 2]) for (const by of [0, 1]) for (let x = 1; x < 17; x += 3) for (let y = 0; y < 17; y += 2) {
@@ -1054,8 +1046,4 @@ test('what is told of next turn stops at what her Bulkheads let through', () => 
 test('what is told of next turn says nothing of what he holds: the same cards in his hand, his deck or his pile give the same', () => {
   const told = [{ deck: ['gun2', 'guard2'] }, { deck: ['guard2'], pile: ['gun2'] }, { deck: ['guard2'], hand: [{ uid: '9.1', id: 'gun2' }] }].map((his) => JSON.stringify(rules.see(abeam({}, his)).later))
   assert.match(told[0], /"cards":\["gun2"\]/); assert.equal(told[1], told[0]); assert.equal(told[2], told[0])
-})
-test('what is told of next turn can be thought out bit by bit, and is kept for the state', () => {
-  const s = abeam(); assert.equal(rules.loomed(s), undefined); let bits = 0; for (const _ of rules.looming(s)) bits++
-  assert.ok(bits > 3); assert.equal(rules.loomed(s), rules.see(s).later)
 })

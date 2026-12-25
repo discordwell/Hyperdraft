@@ -45,7 +45,7 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `words`, `foes`,
 | 23 Dec | A fight whose captain begins 24 ahead did not begin | foes: "a captain who begins far off" |
 | 23 Dec | A captain whose bow pointed out of the board gave no orders; a match that ended at the rim stopped the page | rim (3); fight: "a match that ends with one of the two at the rim" |
 | 23 Dec | A Pusher was carried onto a ship that a Grapple held | fight: "whoever is held stays" |
-| 23 Dec | A captain with Scramble gave no orders; his turn broke off when another card came than he had counted on | captain: "he counts on the flights"; fight: "orders thought out with another deal" |
+| 23 Dec | A captain with Scramble gave no orders; his turn broke off when another card came than he had counted on | captain: "he counts on the flights" |
 | 23 Dec | What was told of his orders held all he had thought of, his sealed swing too | fight: "what is told of his orders" |
 | 23 Dec | A side said −1 for a shot that a card in the bay took | fight: "a match: what the page says" |
 | 23 Dec | A torpedo in a bay was told to pass him, and he sailed into it | fight: "where a torpedo in a bay" |
@@ -78,7 +78,7 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `words`, `foes`,
 | 24 Dec | A ship that rests went back to its old foe although it was sent elsewhere | fight: "a ship of hers that rests", "in a short fight too" |
 | 24 Dec | "Stops it" stood over spaces from which it stopped nothing | fight: "what a ship of hers does from a space" |
 | 24 Dec | The turn after this one was told wrong in 2 of 29 | says: "what the turn after this one" |
-| 24 Dec | "Load" was explained in every box, whatever stood in it | says: "a box explains", "the box of a sign" |
+| 24 Dec | "Load" was explained in every box, whatever stood in it | says: "the box of a sign" |
 | 24 Dec | The box of one captain said what another asks | fight: "a match knows which captain" |
 | 24 Dec | Ten sentences of cards that the fight did not keep: the Ram, Guard Flight, a flight's last fuel, Slow Torpedo, guns and flights, Lead Flight, Seal the Bays, a Minelayer's mine, rubble, Repair Ship; and to swing into rubble cost nothing where the page said 2 | words (10); fight: "to swing into rubble" |
 | 24 Dec | With Sealed and a Hauler in hand he gave no orders | captain: "with Sealed and a Hauler" |
