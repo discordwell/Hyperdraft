@@ -66,6 +66,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   engine,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
   fillsWindow: true,
+  forms: ["desk", "phone"],
   upgradesOf,
   wiki: { cardFace },
   // The Tutorial of the title: the shell lays one fight, the same for everybody, and these words beside it. They hold for

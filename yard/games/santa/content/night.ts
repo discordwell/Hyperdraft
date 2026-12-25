@@ -1,7 +1,7 @@
 // What the rule of the limit keeps, in a fight and over the night, and the names of its three turns. limit.ts plays by it; whoever only
 // wants to read it (the pages, the foes' own rules, the desk) reads it here.
 
-import type { EncSim, GameState, RunState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, GameState, RunState } from "../../../packages/core/src/index.ts";
 
 /** What a fight's three turns are paid from. */
 export const LIMIT = 10;
@@ -14,38 +14,62 @@ export const SACK = 4;
 /** What the last one in the sack says when one tries to open it: it is for the last house. The rule only knows that it is there. */
 export const NAMED = "Not this one. It has a name on it.";
 
+/** The act of the last house: the one after all the others. */
+export const LAST_ACT = 2;
+
 /** The three turns between two resets, and what the page calls them. */
 export type Turn = "full" | "middle" | "dry";
 export const TURNS: readonly Turn[] = ["full", "middle", "dry"];
 export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn", middle: "the middle turn", dry: "the dry turn" };
 
-/** What the rule keeps of one foe for a turn: the health and the blows you took it, the cards it was fed, and whether its own rule holds its move back. */
-export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly held?: true };
+/** What the rule keeps of one foe for a turn: the health and the blows you took it, the cards it was fed, the moves it has made, and whether its own rule holds its move back. */
+export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
+/** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
+export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
+/**
+ * What Krampus has with him. The list: the cards he has read out, those struck off it for good, and how many since the last reset. The
+ * basket: what is in it, the last thing on top, and how many fell out this turn. The chain: its links.
+ */
+export type Last =
+  | { readonly way: "list"; readonly names: readonly CardUid[]; readonly struck: readonly CardUid[]; readonly paid: number }
+  | { readonly way: "basket"; readonly things: readonly InBasket[]; readonly out: number }
+  | { readonly way: "chain"; readonly links: number };
 /** What hangs at the other end of a drawer's cord. */
 export type Cord = "nothing" | "next" | "you" | "limit";
 
 /**
  * `left`: turns until the clock resets the limit, this one counted; `fresh`: it did as this turn began; `resets`: how often it has.
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
- * reset; `again`: cards that cost nothing until then. `kept`: by foe.
+ * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
+ * fight and has done ("turn:haiku", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
+ * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends.
  */
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
   readonly sack: number; readonly opened: number;
   readonly used: number; readonly owed: number; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
+  readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null;
+  readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
   /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer. */
   readonly banner?: number;
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
   readonly cords?: Readonly<Record<string, Cord>>;
+  /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
+  readonly last?: Last;
+  readonly back?: readonly string[];
 };
-/** `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. */
+/**
+ * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
+ * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers.
+ */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
+  readonly first?: CardUid | "choose"; readonly all?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

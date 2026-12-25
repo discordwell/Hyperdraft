@@ -4,17 +4,21 @@
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeRules, FoeTrait, Mechanic } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeEnergy, changeStacks, dealHit, defeatEnemies, defeatEnemy, enemyByUid, enemyDef, enemyId, faceOf, gainGold, healEnemy, heldBy, hesitate, lendToHand, resume, rollBelow, showMove, shuffled, takeCard, toDiscard, toExhausted, yourDoing } from "../../../packages/core/src/index.ts";
 import { LETTER } from "./given.ts";
+import { KRAMPUS, addLinks, adds } from "./krampus.ts";
 import { now, set, turnNext, turnNow, TURNS, type Cord, type Door, type Fight, type Kept, type Turn } from "./night.ts";
 
 const BY: EffectSource = { src: "module", id: "limit" };
 const YOU = { unit: "player" } as const;
 
 type Click = { readonly menu: (es: EncSim) => readonly string[]; readonly problem: (es: EncSim, payload: string) => string | null; readonly name: (es: EncSim, payload: string) => string; readonly apply: (es: EncSim, payload: string) => void };
-type Way = {
+export type Way = {
   /** A turn of his begins; `fresh`: the clock has just reset his limit. */
   readonly turn?: (es: EncSim, fresh: boolean) => void;
-  /** A blow of yours has landed on it; what it keeps of this turn counts it already. */
-  readonly hit?: (es: EncSim, foe: EnemyState, kept: Kept) => void;
+  /** The turn's hand has been dealt; and the turn is over, with what is left of the hand still there. */
+  readonly dealt?: (es: EncSim) => void;
+  readonly ends?: (es: EncSim) => void;
+  /** A blow of yours has landed on it, for so much of its health; what it keeps of this turn counts it already. */
+  readonly hit?: (es: EncSim, foe: EnemyState, kept: Kept, lost: number) => void;
   readonly takes?: (es: EncSim, foe: EnemyState, amount: number, source: EffectSource | null) => number;
   /** Whether your hand gets at this one, whoever's rule it is. */
   readonly reach?: (es: EncSim, foe: EnemyState) => boolean;
@@ -99,6 +103,7 @@ const ICICLE: Way = {
 };
 
 const WAYS: Readonly<Record<string, Way>> = {
+  ...KRAMPUS,
   leak: {
     hit: (es, foe, { lost = 0 }) => { const grit = (foe.statuses as Record<string, number>)["grit"] ?? 0; if (lost >= TAP && grit > 0) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", -grit); },
     traits: (es, foe) => { const more = TAP - (keptOf(es, foe.uid).lost ?? 0); return [more > 0 ? { id: "tap", name: "The tap", says: `Take ${more} more health off it this turn and the tap is shut: it starts again from the first drop.`, n: more } : { id: "tap", name: "The tap is shut", says: "It starts again from the first drop." }]; },
@@ -187,15 +192,20 @@ export const foes: FoeRules<Fight> = {
   move: (es, _, uid, picked) => {
     const e = enemyByUid(es, uid);
     if (e === null) return picked;
+    const owed = now(es).later?.[uid];
+    if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
     const its = own(es, e).clock === true ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
+  acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
+  again: (es, s, uid) => s.later?.[uid]?.turn === es.enc.turn && keptOf(es, uid).moved === 1,
   takes: (es, _, uid, amount, source) => { const w = wayOf(es, uid); return w?.[0].takes?.(es, w[1], amount, source) ?? amount; },
   reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "cookie" || (here(es, "cookie").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
-    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
+    const owed = s.later?.[uid], late = owed === undefined || owed.turn < es.enc.turn ? [] : [{ id: "both", name: "Does both", says: `${owed.turn === es.enc.turn ? "This" : "Next"} turn it does what it did not do last turn as well.` }];
+    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
   },
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;
@@ -211,7 +221,7 @@ export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, 
   if (e === null || !yourDoing(source)) return;
   const was = keptOf(es, foe);
   keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1 });
-  WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe));
+  WAYS[e.enemy]?.hit?.(es, e, keptOf(es, foe), lost);
 };
 export const fell = (es: EncSim, foe: EnemyState): void => WAYS[foe.enemy]?.fell?.(es, foe);
 export const turnStarts = (es: EncSim, fresh: boolean): void => {
@@ -219,6 +229,8 @@ export const turnStarts = (es: EncSim, fresh: boolean): void => {
   if (fresh) dropLetters(es);
   for (const w of inPlay(es)) w.turn?.(es, fresh);
 };
+export const dealt = (es: EncSim): void => { for (const w of inPlay(es)) w.dealt?.(es); };
+export const turnEnds = (es: EncSim): void => { for (const w of inPlay(es)) w.ends?.(es); };
 export const beforeReset = (es: EncSim): void => { if (now(es).left === 1) for (const w of inPlay(es)) w.reset?.(es); };
 export const dropLetters = (es: EncSim): void => { for (const uid of letters(es)) toExhausted(es, uid); };
 export { letters };
@@ -239,6 +251,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "warmsFirst": case "warmsLast": case "warms":
         for (const e of ev === "warms" ? others : ev === "warmsFirst" ? others.slice(0, 1) : others.slice(-1)) { healEnemy(es, e.uid, n); changeStacks(es, { unit: "enemy", uid: e.uid }, "grit", 2); }
         return;
+      case "links": return addLinks(es, adds(es));
       case "gone": return void defeatEnemies(es, [by!], "fled");
       case "rises": {
         const at = es.enc.enemies.findIndex((e) => e.uid === by);
@@ -247,6 +260,8 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       }
     }
   },
+  // How many links it is this time the round says, not the move.
+  now: (es, _, ev, n) => (ev === "links" ? adds(es) : n),
   text: (ev, n) => {
     switch (ev) {
       case "eats": return `uses up ${n} of your limit`;
@@ -256,6 +271,9 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "warmsFirst": return `the first of the others gets ${n} health and 2 Grit`;
       case "warmsLast": return `the last of the others gets ${n} health and 2 Grit`;
       case "warms": return `everybody else gets ${n} health and 2 Grit`;
+      case "reads": return `reads out ${n} cards of your next hand`;
+      case "takes": return "takes the dearest card left in your hand";
+      case "links": return n === 1 ? "adds a link" : `adds ${n} links`;
       case "gone": return "is gone";
       case "rises": return `gets up with ${n} health`;
       default: return "";
