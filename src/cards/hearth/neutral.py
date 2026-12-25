@@ -85,7 +85,7 @@ def _blaze(g, me, m, t):
 
 minion(N, "red_sky_dragon", "Red Sky Dragon", 8, 7, 7,
        "When played: Deal 3 damage to all other minions. Ember: Deal 2 damage to any target.",
-       "kamigawa/atsushi_the_blazing_sky", play=_blaze, ember=lambda g, me, card, t: g.hit(t, 2, card.id, me),
+       "ravnica/skarrgan_hellkite", play=_blaze, ember=lambda g, me, card, t: g.hit(t, 2, card.id, me),
        ember_target="any:character",
        across="When played: They deal 3 damage to all other minions. Ember: They deal 2 damage to any target.")
 

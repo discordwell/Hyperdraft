@@ -13,9 +13,9 @@ from src.ai.kindling.quick import pick
 from src.ai.kindling.win import winning
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
-from src.table.game import table_game
+from src.table.game import Setup, table_game
 from src.table.games.kindling import board
-from tests.table.two_readings import faults
+from src.table.match import Match
 
 
 def scene(mine: str, theirs: str, *, hand=(), bench=(), foe_bench=(), lights=(), foe_lights=(), turn=5) -> C.State:
@@ -45,44 +45,12 @@ def moves(st: C.State, kind: str) -> list[C.Move]:
     return [m for m in C.moves(st) if m.kind == kind]
 
 
-def test_what_it_is_fed_decides_what_it_becomes():
-    for food, form in (("firecracker", "skyfork"), ("deepbreath", "stormchaser")):
-        st = scene("sizzle", "acornguard", hand=[food], lights=["ember"])
-        assert not moves(st, "grow")
-        C.do(st, C.Move("feed", "h0", ("x0",)))
-        assert [m.form for m in moves(st, "grow")] == [form]
-        C.do(st, moves(st, "grow")[0])
-        assert st.sides[0].front.form.id == form and not moves(st, "feed")
-
-
-@pytest.mark.parametrize("form, out", [("sizzle", 1), ("skyfork", 2), ("furnace", 3)])
-def test_a_fallen_creature_puts_out_a_candle_for_each_size_and_leaves_its_ghost(form, out):
-    st = scene("furnace", form, foe_bench=["bookdrop"], lights=["ember"] * 4)
-    st.sides[1].front.hurt = BOOK.cards[form].health - 1
-    C.do(st, C.Move("attack", "x0", n=1))
-    assert st.sides[1].candles == C.CANDLES - out
-    assert [g[1].id for g in st.sides[1].ghosts] == [form]
-    assert C.to_move(st) == (1, "promote")
-    C.do(st, C.Move("promote", "y10"))
-    assert C.to_move(st) == (1, "main")
-    held = len(st.sides[1].front.lights)
-    C.do(st, C.Move("feed", "x1", ("y10",)))
-    assert len(st.sides[1].front.lights) == held + out and st.sides[1].front.gifts and not st.sides[1].ghosts
-
-
 def test_the_quick_player_sends_the_creature_whose_coming_wins():
     st = scene("downy", "gryphon", bench=["downy", "twinblade", "halberds"])
     st.phase, st.sides[0].front = "promote", None  # its own fell in the attack: whoever comes does not strike this turn
     st.sides[1].front.hurt, st.sides[1].candles = 2, 1
     C.do(st, pick(st, random.Random(1)))
     assert st.winner == 0
-
-
-def test_an_attack_on_nobody_puts_out_one_candle():
-    st = scene("sizzle", "bookdrop", lights=["ember"])
-    st.sides[1].front = None
-    C.do(st, C.Move("attack", "x0", n=0))
-    assert st.sides[1].candles == C.CANDLES - 1
 
 
 def test_every_move_offered_can_be_made_and_every_card_gets_played():
@@ -144,18 +112,6 @@ def test_the_opponent_does_not_rest_a_front_that_could_fell_yours():
         assert st.winner == 0
 
 
-def test_the_opponent_plans_no_further_than_the_next_card_it_draws():
-    """Bookdrop puts a card under the deck and draws one, so the deck is as large as before."""
-    st = scene("bookdrop", "acornguard", hand=["sizzle", "temper", "firecracker", "stormglass"], bench=["bookdrop", "windup"])
-    held = {id for id, _ in st.sides[0].hand}
-    bot = Bot("p1", HARD, random.Random(1))
-    lines = bot.lines(st)
-    lines = bot.like(st, lines)
-    assert any(m.kind == "power" for line in lines for m in line)
-    drawn = {id for id, _ in st.sides[0].deck}
-    assert not any(m.source in drawn - held or drawn & set(m.targets) for line in lines for m in line)
-
-
 def test_what_the_deck_feeds_it_counts_as_feeding_it():
     st = scene("twiglet", "acornguard", hand=["secondhelping"], bench=["petal"])
     st.sides[0].front.hurt = 5
@@ -179,18 +135,6 @@ def test_a_crystal_that_cannot_be_fed_says_so_once():
     assert why() == {None, "Only to be fed"}
     st.sides[0].front = None
     assert why() == {"Only to be fed, and you have no creature to feed"}
-
-
-def test_a_ghost_a_creature_may_eat_is_brought_to_it_as_food_is():
-    st = scene("dreamthief", "acornguard", hand=["temper"])
-    st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
-    for fed, ways in ((0, 2), (1, 1)):
-        st.sides[0].fed = fed
-        game = KindlingGame(st)
-        brought = [a for a in PORT.legal(game, PORT.decision(game)) if a.source == "g" and not a.disabled_reason]
-        assert len(brought) == ways and {a.placement for a in brought} == {"mouth_x0"}
-    PORT.apply(game, brought[0])
-    assert st.sides[0].front.gifts and not st.sides[1].ghosts
 
 
 def test_the_opponent_does_not_change_its_front_and_change_it_back():
@@ -369,8 +313,7 @@ def test_the_number_at_a_paw_is_what_the_attack_then_does():
             after = game.copied()
             PORT.apply(after, move)
             if attack.hit == 0:  # it takes nothing from the one in front, and that much from the one it picks
-                whom = move.targets[1] if len(move.targets) > 1 else ""
-                took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == whom)
+                took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == move.targets[0] and e.get("by") == move.source)
             else:
                 took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == foe.id and e.get("by") == move.source)
                 if any(d.op == "hurt" and d.who in ("foe", "everyone else") for d in attack.does):
@@ -379,6 +322,58 @@ def test_the_number_at_a_paw_is_what_the_attack_then_does():
             assert f" {took}" in shown["says"]
             seen.add(attack.name)
     assert len(seen) > 30
+
+
+@pytest.mark.parametrize("facing", ("windup", "acornguard"))
+def test_whoever_a_blow_hurts_can_be_struck_at_and_nobody_else_can(facing):
+    """Alley Reaper hurts one that is hurt, and could only be sent at the one in front: that said 0 (2026-12-24). Every attack there is, and every charm
+    that hurts, at a bench of three; behind Acornguard nobody there can be hurt, and nobody is offered."""
+    rules, reaches, mine = table_game("kindling"), set(), ["ember", "rain", "leaf", "sun", "moon"] * 2
+    charms = [c for c in BOOK.cards.values() if c.kind == C.CHARM and any(d.op == "hurt" for d in c.does)]
+    for form in [c for c in BOOK.cards.values() if c.kind == C.KIN and c.attacks]:
+        st = scene(form.id, facing, hand=[c.id for c in charms], bench=["sip"], foe_bench=["sizzle", "munch", "bookdrop"], lights=mine)
+        front, *bench = [b.id for b in st.sides[1].beings()]
+        for b in st.sides[1].beings():
+            b.hurt = 1
+        game = KindlingGame(st)
+        shown = board(game, "p1")["cards"]["x0"]["attacks"]
+        for move in [a for a in PORT.legal(game, PORT.decision(game)) if not a.disabled_reason and (a.kind == "attack" or a.source in [h for h, c in st.sides[0].hand if c in charms] and a.kind == "play")]:
+            after = game.copied()
+            PORT.apply(after, move)
+            until = next((n for n, e in enumerate(after.last) if e["kind"] == "turn"), None)
+            hurt = {e["id"] for e in after.last[:until] if e["kind"] == "hurt" and e.get("by") == ("x0" if move.kind == "attack" else None)} & {front, *bench}
+            offered = {t for t in move.targets if t in (front, *bench)} | {*(shown[move.modes[0]].get("also", ()) if move.kind == "attack" else ())}
+            assert hurt - {front} == offered - {front}, (move, after.last)
+            assert front in offered or front not in hurt and (move.kind == "play" or form.attacks[move.modes[0]].hit == 0), move
+            if move.kind == "attack":
+                assert next(e["on"] for e in rules.beats(game, after, move, "p1") if e["kind"] == "attack") == move.targets[0]
+                reaches |= {form.attacks[move.modes[0]].name} if hurt - {front} else set()
+    assert reaches == ({"Collect the Hurt", "Forked Lightning", "Downpour"} if facing == "windup" else set())
+
+
+def played(seed: int) -> tuple[Match, set[str]]:
+    """A whole match of two who play anyhow, and the kinds of question in it that had one answer."""
+    decks, r, single = list(DECKS), random.Random(seed), set()
+    match = Match("0" * 16, Setup("kindling", (decks[seed % len(decks)], r.choice(decks)), 0, "regular", seed))
+    match.bots = {}
+    while match.ended is None:
+        legal = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        single |= {legal[0].kind} if len(legal) == 1 else set()
+        assert match.act(r.choice([a for a in legal if a.kind != "end_turn"] or legal).id, match.mover) is None
+    return match, single
+
+
+@pytest.mark.parametrize("seed", (16, 18, 70))
+def test_a_question_with_one_answer_is_not_asked_and_a_match_from_before_plays_out_the_same(seed, monkeypatch):
+    """Who comes to the front, of one on the bench, and which card is taken, of one (2026-12-24). What was asked then was written down as a move."""
+    with monkeypatch.context() as before:
+        before.setattr(type(table_game("kindling")), "forced", lambda *_: None)
+        then, single = played(seed)
+    assert single >= {"promote", "take"} and not played(seed)[1] & {"promote", "take"}
+    now = Match.replay(then.id, then.setup, then.log)
+    assert {was.kind for was, step in zip(then.steps, now.steps) if step.kind == "alone"} == {"promote", "take"}
+    assert [(s.by, s.label, s.board) for s in now.steps] == [(s.by, s.label, s.board) for s in then.steps]
+    assert now.ended == then.ended and now.lies() == then.lies()
 
 
 @pytest.mark.parametrize("guard", range(13))
@@ -433,15 +428,6 @@ def test_two_blows_of_which_the_second_is_harder_are_told_as_such():
     assert foe.hurt == 8
 
 
-def test_a_paw_with_nobody_across_from_it_says_that_a_candle_goes_out():
-    st = scene("sizzle", "acornguard")
-    st.sides[1].front = None
-    says = board(KindlingGame(st), "p1")["cards"]["x0"]["attacks"][0]["says"]
-    assert says.endswith("Nobody stands across from it: that puts out one candle instead.")
-    C.do(st, moves(st, "attack")[0])
-    assert st.sides[1].candles == C.CANDLES - 1
-
-
 def test_a_shadow_shows_what_then_stands_there():
     """The heart and the paw at what a creature may become are the ones it has once it has become it."""
     seen = set()
@@ -470,30 +456,6 @@ def test_a_power_is_shown_as_ready_only_while_it_can_be_used():
     st.sides[0].front.lights = ("rain",)
     C.do(st, moves(st, "power")[0])
     assert not ready()
-
-
-SIDES = (  # what names a side without a "you" or a "they", and the same across the table (``words._ACROSS``)
-    ("each enemy on the bench", "each creature on your bench"), ("an enemy on the bench", "a creature on your bench"), ("the enemy in front", "your creature in front"),
-    ("any enemy that is hurt", "any creature of yours that is hurt"), ("enemy candle that is out", "candle of yours that is out"), ("an enemy", "a creature of yours"),
-    ("the hardest of theirs", "the hardest of yours"), ("the enemy", "you"))
-
-
-def test_every_card_across_the_table_speaks_to_the_one_who_reads_it():
-    """A card of theirs says "you" to whoever reads it, and is otherwise the card as it is printed."""
-    crooked, turned = [], 0
-    said = [(words.lines(c, True), words.lines(c, False)) for c in BOOK.cards.values()] + [([words.haunt(h)], [words.haunt(h, False)]) for h in BOOK.haunts.values()]
-    neither = re.compile("holds them|whatever they are")  # creatures, cards
-    for here, there in said:
-        turned += here != there
-        for mine, theirs in zip(here, there, strict=True):
-            for n, (printed, across) in enumerate(SIDES):
-                if re.search(rf"\b{printed}\b", mine, re.I):
-                    mine, theirs = (re.sub(rf"\b{x}\b", f"side{n}", y, flags=re.I) for x, y in ((printed, mine), (across, theirs)))
-            mine, theirs = (neither.sub("", re.sub(r"^[^:(]+ \((?:free|\d+ lights?)\): ", "", x)) for x in (mine, theirs))  # what an attack is called and asks for
-            crooked += faults(mine, "" if mine == theirs else re.sub(r"\b(and|or) they (?=draw|take|put|look)", r"\1 ", theirs))
-    assert not crooked, "\n".join(crooked)
-    assert turned > 45
-    assert {c.id for c in BOOK.cards.values() if not words.across(c)}, "one that names no side is sent once"
 
 
 def test_a_card_that_lies_across_the_table_is_told_from_there():

@@ -30,8 +30,10 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait =
   return answer.json();
 }
 
+let list: Promise<GameOnTable[]> | null = null; // on its way: who asks meanwhile gets the same one
+
 export const table = {
-  games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
+  games: () => (list ??= ask<{ games: GameOnTable[] }>('/games').then((r) => r.games).finally(() => { list = null; })),
   open: (match: OpenMatch) => ask<Page>('', match).then(keepCode).then(bring),
   /** Deals the same match again, decks, level and options as they were, and says where it is played: a draft deals the
    * matches of its run itself. */
@@ -40,7 +42,8 @@ export const table = {
   /** The steps after `since`; with `wait`, the server holds the request that many seconds until there is one. */
   look: <B extends Board>(id: string, since: number, wait = 0, signal?: AbortSignal) =>
     ask<Page<B>>(`/${id}?since=${since}&wait=${wait}`, undefined, signal, wait),
-  move: <B extends Board>(id: string, move: string, at: number) => ask<Page<B>>(`/${id}/move`, { move, at }),
+  /** `line`: the moves it begins, itself first, where nobody has been told yet should they lose the match. */
+  move: <B extends Board>(id: string, move: string, at: number, line?: readonly string[]) => ask<Page<B>>(`/${id}/move`, { move, at, line }),
   preview: <B extends Board>(id: string, move: string, at: number) => ask<Preview<B>>(`/${id}/preview`, { move, at }).then(drawable),
   undo: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/undo`, { at }),
   concede: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/concede`, { at }),

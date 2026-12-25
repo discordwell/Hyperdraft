@@ -61,6 +61,13 @@ describe('nine and more on a side', () => {
     expect(now.get('c')).toMatchObject({ x: was.get('c')!.x, y: was.get('c')!.y });
     for (const o of ['c', 'd']) expect(Math.abs(now.get('a')!.x - now.get(o)!.x)).toBeGreaterThan(90);
   });
+  // The critic, 2026-12-24: on the phone a dragon of 4/5 flew in half as large as the goblin of 1/1 it flew over.
+  it('on a phone whoever flies in over a full row is as large as the largest in it', () => {
+    const row = layout(390, 800).row.you, one = (id: string, w: number, h: number): Body => ({ ids: [id], w, h, tag: 52, bare: 44 }), all = [one('c0', 200, 140), one('c1', 218, 185), one('c2', 200, 140)];
+    const was = drawnUp(all, row, 0, null), at = drawnUp([...all, { ...one('new', 310, 219), air: 14, tag: 94 }], row, 0, was).get('new')!;
+    expect(at.y).toBeLessThan(row.y);
+    expect(at.k * 310).toBeGreaterThanOrEqual(Math.max(...all.map((b) => was.get(b.ids[0])!.k * b.w)));
+  });
   it('what a card in the hand would bring is shown where it then stands', () => {
     const row = layout(1728, 894).row.you, all = crowd(4), was = drawnUp(all, row, 0, null);
     expect(joins(small('new'), all.map((b) => [b, was.get(b.ids[0])!] as const), row)).toMatchObject({ x: drawnUp([...all, small('new')], row, 0, was).get('new')!.x });

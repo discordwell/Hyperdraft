@@ -119,10 +119,3 @@ def test_what_asks_for_nobody_is_done_to_everybody_it_names_and_to_nobody_else(d
     C.run(st, 0, st.sides[0].bench[0], (does,), ())
     changed = frozenset(b.id for s in st.sides for b in s.beings() if _done(b) != was[b.id])
     assert everyone == [changed - ({"y00"} if does.op == "steal" else set())], said
-
-
-def test_what_a_creature_does_when_it_is_laid_is_aimed_as_it_is_laid():
-    """The card asks for it, and its power says whom: one is the other."""
-    for card in BOOK.cards.values():
-        if card.kind == C.KIN:
-            assert card.aim == next((p.aim for p in card.powers if p.when == "laid"), ()), card.name

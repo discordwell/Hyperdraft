@@ -4,6 +4,7 @@
  * match is asked for: the cloth unrolls over everything written (`unrolls.ts`).
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { isUnseen, stands } from '../../../turning';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Card } from '../../magic';
@@ -12,7 +13,7 @@ import { introSeen } from '../../memory';
 import type { Deck, Who } from '../../types';
 import { bake, useBaked } from './cloth/bake';
 import type { Dye } from './cloth/dye';
-import { Grain, groundOf, u } from './Cloth';
+import { Grain, groundOf, u, useGrain } from './Cloth';
 import { shuttle } from './comings';
 import { championOf, dyesOf, EVERY, sizeOf } from './cut';
 import { Body, Cloud, figureOf, tuftOf } from './Figure';
@@ -49,7 +50,7 @@ function Hangs({ l, dyes, onLies }: { l: Layout; dyes: Dyes; onLies: () => void 
       c.drawImage(of, -from, 0);
       // Darker where something is written; painted in, for a shade over all of it would be laid over every picture anew.
       const { width: w, height: h } = of;
-      for (const [x0, y0, x1, y1, ...stops] of [[0, h, 0, h * 0.76, 0.85, 0], [-from, h * 0.3, w - from, h * 0.55, 0.65, 0.38, 0.1, 0.1]] as const) {
+      for (const [x0, y0, x1, y1, ...stops] of (innerHeight > 500 ? [[0, h, 0, h * 0.8, 0.7, 0]] : [[0, h, 0, h * 0.76, 0.85, 0], [-from, h * 0.3, w - from, h * 0.55, 0.65, 0.38, 0.1, 0.1]])) {
         const shade = c.createLinearGradient(x0, y0, x1, y1);
         stops.forEach((dark, k) => shade.addColorStop(k / (stops.length - 1), `rgb(23 13 34 / ${dark})`));
         c.fillStyle = shade;
@@ -57,7 +58,7 @@ function Hangs({ l, dyes, onLies }: { l: Layout; dyes: Dyes; onLies: () => void 
       }
     });
   }, [got, n]);
-  return <div ref={own} className="ty-hangs" onTransitionEnd={onLies} style={{ '--n': n, opacity: got ? 1 : 0 } as CSSProperties}>{Array.from({ length: n }, (_, i) => <canvas key={i} style={{ '--i': i } as CSSProperties} />)}</div>;
+  return <div ref={own} className="ty-hangs" data-arriving={got === undefined ? 'unseen' : undefined} onTransitionEnd={onLies} style={{ '--n': n, opacity: got ? 1 : 0, transition: isUnseen() ? 'none' : undefined } as CSSProperties}>{Array.from({ length: n }, (_, i) => <canvas key={i} style={{ '--i': i } as CSSProperties} />)}</div>;
 }
 
 type Dyes = Record<Who, Dye[]>;
@@ -70,7 +71,10 @@ export function Door({ you, foe, going = false }: { you: string; foe: string; go
   const [lies, setLies] = useState<{ n: number; dyes: Dyes }[]>([{ n: 0, dyes }]), top = lies[lies.length - 1];
   if (top.dyes !== dyes) setLies([...lies.slice(-1), { n: top.n + 1, dyes }]);
   useEffect(() => {
-    if (!introSeen('mtg')) void scenesAhead();
+    if (introSeen('mtg')) return;
+    let live = true;
+    void stands().then(() => { if (live) void scenesAhead(); }); // two weave, in the order they are asked: the door's own creatures stood behind nine pictures for later (2026-12-25)
+    return () => { live = false; };
   }, []);
   useEffect(() => {
     if (going) unrolls(own.current?.closest<HTMLElement>('.t-door'), l, dyes, bar());
@@ -88,11 +92,12 @@ const cardOf = (deck: string): Card | null => {
 
 /** As it stands on the cloth, as large as its place allows. `turned`: it looks the other way than its painting has it. */
 const Champion = memo(function Champion({ deck, yours }: { deck: string; yours: boolean }) {
-  const is = championOf(deck), card = useMemo(() => cardOf(deck), [deck]);
+  const is = championOf(deck), card = useMemo(() => cardOf(deck), [deck]), grain = useGrain();
+  const woven = useBaked(card && figureOf(card, dyesOf(deck), grain)), foot = useBaked(card && tuftOf(card, dyesOf(deck), grain));
   if (!is || !card) return null;
   const { w, h } = sizeOf(card), lies = is.flies ? h * 1.22 : h;
   return (
-    <span className="ty-champion" data-deck={deck} data-turned={(is.looks === 'right') === yours ? undefined : ''} style={{ '--u': `min(100cqw / ${Math.round(w)}, 100cqh / ${Math.round(lies)})` } as CSSProperties}>
+    <span className="ty-champion" data-arriving={woven === undefined || foot === undefined ? 'unseen' : undefined} data-deck={deck} data-turned={(is.looks === 'right') === yours ? undefined : ''} style={{ '--u': `min(100cqw / ${Math.round(w)}, 100cqh / ${Math.round(lies)})` } as CSSProperties}>
       <span className="ty-fig" data-air={is.flies ? '' : undefined} data-tall={h} style={{ width: u(w), height: u(h) }}>
         <span className="ty-lift"><Body card={card} dyes={dyesOf(deck)} /></span>
         {is.flies && <Cloud />}
@@ -105,7 +110,7 @@ const WEAVES = 420, ROWS = 14, BEATS = 220;
 
 /** Of the deck that is chosen: what it wins with. */
 export function DeckStands({ deck: { id }, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
-  const own = useRef<HTMLSpanElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), grain = innerWidth < 700 ? 1.4 : 2;
+  const own = useRef<HTMLSpanElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), grain = innerWidth < 700 ? 1.4 : 2.6;
   const [{ now, was }, setNow] = useState<{ now: string; was: string | null }>({ now: id, was: null });
   // The next one is on the loom before the one that stands there goes.
   useEffect(() => {

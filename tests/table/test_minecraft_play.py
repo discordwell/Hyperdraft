@@ -143,6 +143,16 @@ def refusal(w: C.World, name: str):
     return next(a for a in port.PORT.legal(game, port.PORT.decision(game)) if a.label == f"Play {name}" and a.disabled_reason)
 
 
+@pytest.mark.parametrize("deck, name, why", [("builder", "Panda Forager", "Folk come only where it is lit"), ("compleated", "Carnophage", "Monsters come only where it is dark")])
+def test_a_mob_that_may_come_elsewhere_says_why_not_here(deck, name, why):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position((deck, "raider"), 4, {**bare, "mats": [5] * 5, "hand": [name]}, bare, [], (True, False, False))
+    game = port.MinecraftGame(w)
+    lanes = {a.placement: a.disabled_reason for a in port.PORT.legal(game, port.PORT.decision(game)) if a.source == w.seats[ME].hand[0] and a.placement.startswith("lane")}
+    lit = why.startswith("Folk")
+    assert lanes == {"lane0": None if lit else why, "lane1": why if lit else None, "lane2": why if lit else None}
+
+
 def test_a_monster_kept_out_by_a_torch_names_the_torch_until_it_is_struck_out():
     hand = ["Carnophage"]
     mine, theirs = dict(hp=20, mats=[1, 0, 0, 0, 0], depth=[1] * 3, hand=hand), dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
@@ -320,6 +330,18 @@ def test_what_lies_over_the_ground_is_what_mining_it_brings(lane, beside):
         deeper = seen_by_me(w)["lanes"][lane]["you"]["gives"]
         assert ground["gives_deeper"] == (deeper if depth < C.DEEPEST else None)
         C.apply(w, ("end",)), C.apply(w, ("end",))
+
+
+@pytest.mark.parametrize("lit, by_you, why", [(False, False, "Folk mine only where it is lit"), (True, True, "It was mined this turn"), (True, False, None)])
+def test_a_worker_that_cannot_mine_its_ground_says_why(lit, by_you, why):
+    bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
+    w = position(("builder", "raider"), 4, bare, bare, [(ME, "Steve's Helper", "lane0", 3, False), (FOE, "Zombie", "lane0", 2, False)], (lit, False, False))
+    helper = next(m for m in w.pieces.values() if m.owner == ME)
+    if by_you:
+        C.apply(w, ("mine", 0))
+    game = port.MinecraftGame(w)
+    there = [a for a in port.PORT.legal(game, port.PORT.decision(game)) if a.source == helper.id and a.placement == "ground0"]
+    assert [a.disabled_reason for a in there] == [why]
 
 
 @pytest.mark.parametrize("beside", [[], ["Crafting Table"], ["Enchanting Table"], ["Crafting Table", "Enchanting Table"]])

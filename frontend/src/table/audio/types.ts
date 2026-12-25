@@ -65,10 +65,14 @@ export type Place<B extends Board = Board> = { page: 'door' | 'run' } | { page: 
 export interface Moment<B extends Board = Board> {
   is: 'move' | 'beat';
   step: Step<B>;
+  /** The match, of which it is one: for what sounds other the third time. A test that makes a moment by hand may leave it out. */
+  steps?: readonly Step<B>[];
   beat: Beat | null;
   before: B;
   after: B;
   theirs: boolean;
+  /** Not made here but told: theirs, and in a match that is watched yours too. Default: `theirs`. */
+  told?: boolean;
   /** What the frame would let be heard, by the names above: to add to, `[...m.usual, { voice: 'weld' }]`. */
   usual: Cue[];
 }

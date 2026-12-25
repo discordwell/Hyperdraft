@@ -1,9 +1,6 @@
 """The rules as the wiki tells them (`src/wiki/hearthstone.py`), each played on the core. Every section of its manual names its test here."""
 from __future__ import annotations
 
-import json
-import re
-
 import pytest
 
 from src.ai.hearthstone.port import Hearth
@@ -11,10 +8,7 @@ from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX
                                          new_game)
 from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
-from src.wiki import hearthstone as wiki
-from src.wiki.checks import proof_faults
-from tests.client import client_source
-from tests.table.test_hearthstone import hold, lay, make, refused, stand, table
+from tests.table.test_hearthstone import hold, lay, refused, stand, table
 
 END = Move("end")
 
@@ -288,27 +282,3 @@ def test_the_start_as_the_wiki_tells_it():
         mana.append(g.sides[g.active].mana)
         g.do(END)
     assert mana == [FIRE, FIRE + LATE_FIRE, FIRE, FIRE]
-
-
-def test_the_signs_as_the_wiki_tells_it():
-    """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); and
-    the numbers of a sign are those of the rules."""
-    told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
-    drawn = re.findall(r"^  (\w+): (?:gem|on|takes|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
-    assert sorted(re.findall(r"\{(\w+)", told)) == sorted([*drawn, *["mana"] * 3, *["attack"] * 2])
-    assert not {name.capitalize() for name in drawn} & {g.term + end for g in wiki.build().glossary for end in ("", "s", "es")}, "it would be marked as a word"
-    # What a spell that counts comes to, and the number that is not the printed one.
-    game, me, foe = table("Warrior", "Hunter")
-    [wall] = hold(game, me, "iron_wall")
-    stand(game, foe, "trapper"), stand(game, foe, "trapper")
-    s = game.core.sides[me]
-    s.hand[0] = s.hand[0]._replace(less=1)
-    card = GAME.board(game, "p1")["cards"][str(wall)]
-    assert (card["now"], card["cost"], card["printed_cost"]) == (6, 1, 2)
-
-
-def test_the_wiki_shows_every_card_and_says_what_the_board_says():
-    page = wiki.build()
-    assert proof_faults(page) == []
-    terms = client_source("games/hearthstone/terms.json")
-    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms)

@@ -1,6 +1,6 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
-import { Place, Thing, useArrival, usePlay } from '../../kit';
+import { Place, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
@@ -8,6 +8,7 @@ import { Mouth, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
+import { tintOf } from './Wall';
 import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
 
 /** Its lights, and what a previewed move adds or takes. */
@@ -22,12 +23,13 @@ const TORN = 'M52.3 41.7 54.2 33.5 47.5 30.1 51.2 23.3 46.6 15.3 49.1 8.5 44.1 2
 
 /** Its health in its heart, and what a move will leave of it beside that until it has. `out`: the candles that go out when it falls. */
 function Life({ id, who, ghost, health, left, most, out, falls, style }: { id: string; who: Who; ghost: boolean; health: number; left: number; most: number; out: number; falls: boolean; style: CSSProperties }) {
-  const { bind, lands } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went;
+  const { bind, lands, sent, table: { coming } } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went, made = sent || !!coming;
   return (
     <span className="kin-at" data-then={then !== null ? '' : undefined} data-came={came ? '' : undefined} ref={ghost ? undefined : bind(`stat:${id}.health`)} data-good="up" role="img" aria-label={`Health ${now}${then !== null ? `, would be ${then}` : ''}`}
       data-own-touch="" data-say={`${now} of ${most} health left. At 0 it falls, and ${out === 1 ? 'one' : out} of ${who === 'you' ? 'your' : 'their'} candles go${out === 1 ? 'es' : ''} out.`} style={style}>
       <Heart share={now / Math.max(1, most)} then={then === null ? undefined : then / Math.max(1, most)}>{now}</Heart>
-      {will !== null && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? '×' : will}</em>}
+      {/* A skull, and no cross: that read as the button which closes a box. It goes as the blow is dealt, for the torn paper says it from then on (2026-12-24). */}
+      {will !== null && !(will <= 0 && made) && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
     </span>
   );
 }
@@ -67,14 +69,15 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.preview?.move.kind === 'attack' && left < health;
-  const room = plan.cup.room[front ? 'front' : 'bench'];
-  const wide = (rows: number) => Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
+  const room = plan.cup.room[front ? 'front' : 'bench'], each = plan.wide ? 1.08 : 0.9; // of its width, from one to the next: as close as they stand in kindling.css
+  const inRow = (rows: number) => Math.ceil(cups.length / rows || 1);
+  const wide = (rows: number) => Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / inRow(rows) / each);
   const rows = front ? (cups.length > 6 ? 2 : 1) : [1, 2].find((n) => wide(n) >= plan.cup.least) ?? 3; // so many that they can be counted
   const cup = wide(rows);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
   const now = c.attacks ?? [];
   const best = attacks.filter((a) => !a.lights_short).pop() ?? attacks[attacks.length - 1]; // on the bench: what it would do to whoever is in front of it now
-  const grows = (c.can_become ?? []).find((b) => b.ready);
+  const forms = list(c.can_become) ?? [], grows = forms.find((b) => b.ready);
   const last = lights[lights.length - 1];
   const haunts = c.haunts ?? [];
   const states = MARKS.filter((s) => c[s] || then?.[s]);
@@ -115,12 +118,13 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
           And whoever can grow has before him, on the wall, what he is to step into: what one sees of it past his head is the wall and not him (2026-12-24). */}
       {(vast || (front && grows)) && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share)) }} />}
       <i className="kin-foot" />
+      {/* What it can become now looms behind it in the colour it has on the wall, which may be telling of another one. */}
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
-        style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
+        style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
-      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
+      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
       <Life id={id} who={who} out={c.candles_if_it_falls ?? 1} ghost={ghost} health={health} left={left} most={most} falls={falls}

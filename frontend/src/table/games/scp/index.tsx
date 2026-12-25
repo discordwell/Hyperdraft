@@ -4,17 +4,19 @@ import { Table } from './Board';
 import { LOOT } from './House';
 import { Ending } from './Ending';
 import { Back, Face } from './Face';
-import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { DeckPicture, DoorPicture, paintsFront } from './Front';
+import { BreakScreen, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
-import { TERMS, aboutCard, asksFor, cause, headOf, tell } from './words';
+import { TERMS, aboutCard, cause, headOf, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
 import { elsewhere, leads, moves } from './leads';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
+import './door.css';
 import './read.css';
 import './lesson.css';
 
@@ -49,7 +51,9 @@ export default defineGame<Scp>({
   Story,
   Ending,
   Picture: DoorPicture,
+  paints: paintsFront,
   DeckFace: DeckPicture,
+  tellsPointed: true,
   terms: TERMS,
   says: (_card, where) => (where === 'hand' ? ['name'] : []),
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
@@ -60,7 +64,6 @@ export default defineGame<Scp>({
   leads,
   moves,
   elsewhere,
-  asksFor,
   atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },

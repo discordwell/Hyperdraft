@@ -30,6 +30,9 @@ export interface Look {
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** Why a move was not made that would lose you the match: one press on "Pay 3 life" at 3 life was the end of it, and there is no undo
+ * after the end (Magic, 2026-12-24). The same again is made. */
+export const LOSES = 'Once more';
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
 export const NEAR = { finger: 34, mouse: 14 };
 
@@ -81,6 +84,8 @@ export interface Play<B extends Board = Board> {
   takeFewer: (id: string, fewer: number) => void;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
+  /** The moves you have made whose steps have not come yet, in order: the one the server has, and those that wait for it. */
+  going: readonly Move[];
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
   fires: Move | null;
   /** The hand card under the pointer or finger. */
@@ -89,6 +94,8 @@ export interface Play<B extends Board = Board> {
   /** Where the card stood that was read last: taken up, it comes from there. */
   readAt: MutableRefObject<{ id: string; rect: DOMRect } | null>;
   notes: Note | null;
+  /** The move that was pressed and not made, because it loses the match, by id: its button says so, and a second press makes it. */
+  fatal: string | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
   pressedAt: MutableRefObject<{ x: number; y: number; at?: number; word?: string }>;

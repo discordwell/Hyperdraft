@@ -1,7 +1,8 @@
 /** The court at noon: their side in green stone, yours in pale stone, water between. The sun stands behind whoever's turn it is. */
-import { Component, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
 import { Controls, Hand, usePlay } from '../../kit';
+import { pic, unpack, unpacked } from '../../kit/face';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, inWords, useAnswers } from './Asked';
@@ -10,15 +11,18 @@ import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
+import { artWidth } from './first';
 import { Guessed } from './Guessed';
-import { fetchPaintings } from './paintings';
+import { fetchPaintings, ready } from './paintings';
+import { Burns } from './Burns';
 import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
+import { Relief } from './Relief';
 import { Rest } from './Rest';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
-import { Place3 } from './Slab';
+import { Place3, useCourt } from './Slab';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
 import { isHeld } from './held';
@@ -46,6 +50,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
+      <Relief side="foe" /><Relief side="you" />
       <Water />
       <Rest />
       <div className="yg-dusk" />
@@ -58,19 +63,14 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Theirs />
       <Piles side="foe" /><Piles side="you" />
       <Field risen={answers} />
-      <Blow />
+      <Blow /><Burns />
       <Sky />
       <Fight />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}
       <Chain turned={turned} />
       <Guessed />
-      {asked ? <Question answers={answers} /> : (
-        <>
-          <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length } as CSSProperties}><Hand fan={court.phone ? 7 : 3}>{(c) => <HandCard id={c.id} />}</Hand></div>
-          <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>
-        </>
-      )}
-      <Sinks asked={asked} />
+      <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length } as CSSProperties}><Hand fan={court.phone ? 7 : 3} without={asked ? [...answers, ...zone('you.hand').flatMap((c) => (c.ghost ? [c.id] : []))] : undefined}>{(c) => <HandCard id={c.id} />}</Hand></div>
+      {asked ? <Question answers={answers} /> : <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>}
       <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
       <Felt />
@@ -80,29 +80,6 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Dealt />
     </div>
   );
-}
-
-/** When you are asked, your hand sinks out of the way of the question: a picture of it does, for the hand itself is gone by then. */
-class Sinks extends Component<{ asked: boolean }> {
-  getSnapshotBeforeUpdate(before: { asked: boolean }) {
-    const hand = !before.asked && this.props.asked && !still() ? document.querySelector<HTMLElement>('.yg-hand') : null;
-    return hand && typeof hand.animate === 'function' ? hand.cloneNode(true) as HTMLElement : null;
-  }
-
-  componentDidUpdate(_props: unknown, _state: unknown, hand: HTMLElement | null) {
-    const court = hand && document.querySelector('.yg-court');
-    if (!hand || !court) return;
-    for (const e of hand.querySelectorAll('[data-thing], [data-hand]')) for (const name of ['data-thing', 'data-hand', 'data-can']) e.removeAttribute(name);
-    hand.style.pointerEvents = 'none';
-    hand.setAttribute('aria-hidden', 'true');
-    court.append(hand);
-    const goes = hand.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 70%', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .5)' });
-    goes.onfinish = goes.oncancel = () => hand.remove();
-  }
-
-  render() {
-    return null;
-  }
 }
 
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
@@ -131,10 +108,37 @@ function Thrown() {
   return null;
 }
 
-function HandCard({ id }: { id: string }) {
+export function HandCard({ id }: { id: string }) {
   const { card, table } = usePlay<DuelBoard>();
   const able = !table.yours || table.moves.some((m) => m.source === id && m.why_not === null && (m.kind !== 'set' || card(id)?.kind === 'trap'));
-  return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
+  const own = useRef<HTMLSpanElement>(null), there = useTurned(own, card(id)?.art);
+  return <span ref={own} className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={there ? card(id) : undefined} size="hand" /></span>;
+}
+
+const TURNS = [{ duration: 110, easing: 'cubic-bezier(.5, 0, 1, .6)' }, { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1.2)' }] as const, side = (deg: number) => ({ transform: `perspective(700px) rotateY(${deg}deg)` });
+/** Whether a card is seen from its front: one whose painting has not come yet lies there with its back up, and turns over when it has. */
+function useTurned(own: RefObject<HTMLElement | null>, art: string | undefined): boolean {
+  const width = artWidth(useCourt().phone), here = () => !art || unpacked(art, width) || !!ready(pic(art, width)) || typeof Image === 'undefined' || !Image.prototype.decode;
+  const [there, turn] = useState(here), turns = useRef(false);
+  if (!there && !turns.current && here()) turn(true); // the court is measured only now, and at this size it has come
+  useEffect(() => {
+    if (there) return;
+    let live = true;
+    void unpack(art!, width).then(async () => {
+      if (!live) return;
+      turns.current = true;
+      if (!still()) await own.current?.animate?.([side(0), side(90)], { ...TURNS[0], fill: 'forwards' }).finished.catch(() => undefined);
+      if (live) turn(true);
+    });
+    return () => { live = false; };
+  }, [there, art, width, own]);
+  useLayoutEffect(() => {
+    if (!there || !turns.current) return;
+    turns.current = false;
+    own.current?.getAnimations?.().forEach((a) => a.cancel());
+    if (!still()) own.current?.animate?.([side(-90), side(0)], TURNS[1]);
+  }, [there, own]);
+  return there;
 }
 
 /** Whether what the frame would hold up is no news: a card you put down or play yourself, which lies where you let it go (`isHeld`), and the

@@ -2,8 +2,8 @@
 
 `build()` reads the core (`src/engine/hearthstone_core.py`), the cards and the decks (`src/cards/hearth/`). Every number
 comes through a `{NAME}` slot out of `constants()`. The sentences of `GLOSSARY` are the ones the board shows on hover
-(`frontend/src/table/games/hearthstone/terms.json`); `tests/table/test_hearthstone_rules.py` holds the two together and
-plays what the manual says.
+(`frontend/src/table/games/hearthstone/terms.json`); `tests/table/test_hearthstone_rules.py` plays what the
+manual says.
 """
 
 from __future__ import annotations
@@ -188,7 +188,8 @@ MANUAL = (
     ), "test_the_start_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says there and why.",
-        "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon.",
+        "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon, "
+        "{{burst:{THREE}}}damage a stone deals if you choose it.",
         "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
         "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
         "At a hero's life: {{deals:-{THREE}}}so much the other side can deal to him in its turn, {{adds:-{TWO}}}so much more with one card out of its fire, "
@@ -207,7 +208,7 @@ MANUAL = (
         ("What if a spell counts something?", "The number on it is what it comes to if you play it now.", "number on the spell changes", "why does the number on my spell change", "how much damage will my spell do"),
         ("Why is the diamond on a card dark?", "You do not have the mana for it now.",
          "why is my card grey", "all my cards are grey", "greyed out card", "dark card in my hand", "dim card"),
-    ), "test_the_signs_as_the_wiki_tells_it"),
+    ), "test_the_hearth_as_the_wiki_tells_it"),
 )
 
 # term, sentence, the test that plays it

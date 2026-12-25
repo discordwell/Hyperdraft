@@ -3,7 +3,7 @@
  * then the next page is put up under a picture of this one, its pictures and letters are waited for there, and one fades
  * into the other (a view transition; without that, or for who wants no movement, it is simply there).
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { newer } from './anew';
@@ -50,10 +50,13 @@ let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn th
 
 /** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
  * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
- * the meantime, so what a board draws by itself is not waited for yet. `most`: how long its pictures may take, `page`: the page itself. */
+ * the meantime, so what a board draws by itself is not waited for yet, but for what comes all the same and says so
+ * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself.
+ * Only what gets there by itself, seen or not, may say that it is arriving. What waits for the page to be seen (`useCovered`) says `data-begins`: the
+ * first hand waits for that, the page does not. Clankers' crane said the one for the other, and the two waited for each other for 1.5 s at every match. */
 export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS): Promise<void> {
   const began = performance.now();
-  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
+  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving], [data-arriving=unseen]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
   const pictures: Promise<unknown>[] = [];
   for (const img of document.querySelectorAll('img')) {
     const src = img.currentSrc || img.src;
@@ -87,15 +90,28 @@ const turns = (on: boolean) => {
 };
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
-/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen. */
-export const useCovered = (): boolean => useSyncExternalStore((look) => {
+/** Nobody sees the page yet: what comes into it now is simply there and does not fade in. */
+export const isUnseen = (): boolean => turning || document.querySelector('.t-cover:not([data-goes])') !== null;
+const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
-}, isTurning);
+};
+/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen.
+ * It never holds the page back meanwhile: `data-begins` and not `data-arriving` (`stands`). The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
+export function useCovered(): boolean {
+  const on = useSyncExternalStore(looks, isTurning), under = useRef(on);
+  if (!on) under.current = false;
+  return on && under.current;
+}
 
 /** What of the old page becomes what of the new one: the box that was pressed on the shelf opens into the picture of its door. */
 const SAME = 'page-picture';
 const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
+
+const isAs = (a: Element, b: Element): boolean => {
+  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  return p.width > 0 && (['x', 'y', 'width', 'height'] as const).every((of) => Math.abs(p[of] - q[of]) < 1);
+};
 
 let hung: Promise<unknown> | null = null;
 /** A game has something of its own over the whole page (a curtain), and `shut` is when it covers it: until that is taken away (`null`) a page is
@@ -104,21 +120,33 @@ export function turnsBehind(shut: Promise<unknown> | null): void {
   hung = shut;
 }
 
+const ends = new Set<() => void>();
+/** `end` is called as the next page is put up, wherever that leads. Gives back what forgets it. */
+export function untilTurning(end: () => void): () => void {
+  ends.add(end);
+  return () => void ends.delete(end);
+}
+
 let last = 0;
 /** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
 export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
   last += 1;
   const mine = last, address = location.pathname;
   from?.setAttribute('data-going', '');
+  const goes = () => from?.removeAttribute('data-going');
   const old = await Promise.all([ahead(to), Promise.race([newer(), sleep(NEWER_MS)])]).then(([, is]) => is === true);
-  from?.removeAttribute('data-going');
-  if (mine !== last || location.pathname !== address) return;
+  if (mine !== last || location.pathname !== address) return goes();
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
   restsUntilMoved();
-  if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) return flushSync(go);
+  for (const end of [...ends]) end();
+  if (calm() || document.visibilityState === 'hidden' || (!hung && typeof document.startViewTransition !== 'function')) {
+    goes();
+    return flushSync(go);
+  }
   ready = new WeakMap();
   if (hung) {
+    goes();
     await hung;
     if (mine !== last || location.pathname !== address) return;
     turns(true);
@@ -136,12 +164,20 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
   if (opens) sameOn(picture);
   const turn = document.startViewTransition(async () => {
+    goes(); // the picture of the old page has it: that lies there until the new one stands
     flushSync(go);
     await stands(true);
     const door = opens && document.querySelector('.t-door');
     if (!door) return;
-    // Its words lie over the picture while it opens.
-    [...door.children].forEach((el, i) => {
+    // A door that is one picture from edge to edge opens as that, with all that is on it: its figures and boards stood over the other boxes of the shelf while the land still grew (critic 14i, 2026-12-25).
+    const land = [...door.children].find((el) => el.matches('.t-door-picture'));
+    if (land && isAs(land, door)) {
+      sameOn(door);
+      named.push(door);
+      return;
+    }
+    // Its words lie over the picture while it opens. What has no size of its own, because all of it is placed on the page, is not taken along: each of its parts is.
+    [...door.children].flatMap((el) => (el.clientHeight || !el.children.length ? [el] : [...el.children])).forEach((el, i) => {
       sameOn(el, el.matches('.t-door-picture') ? SAME : `page-words-${i}`);
       named.push(el);
     });
@@ -166,10 +202,10 @@ let turnedTo: string | null = null;
 /** Whether the newest build was looked for already on the way to this page. */
 export const isNewest = (path: string): boolean => turnedTo === path;
 
-/** `useNavigate`, a page turned at a time. */
-export function useTurning(): (to: string) => void {
+/** `useNavigate`, a page turned at a time. What it gives back is done once the page has turned, or somebody has gone elsewhere. */
+export function useTurning(): (to: string) => Promise<void> {
   const go = useNavigate();
-  return useCallback((to) => void turnTo(to, () => go(to)), [go]);
+  return useCallback((to) => turnTo(to, () => go(to)), [go]);
 }
 
 /** Every link inside the site turns the page, and what it leads to is on its way as soon as it is pointed at. */

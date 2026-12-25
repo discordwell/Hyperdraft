@@ -52,7 +52,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+  return on ? aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
 }
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
@@ -84,6 +84,7 @@ export default defineGame<Clankers>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
   drifts: 'swings', // on its chain
+  opening: 1, // what comes down first says itself how long (`data-begins`, Begin.tsx)
   Board,
   Face,
   Picture: DoorHall,
@@ -113,7 +114,7 @@ export default defineGame<Clankers>({
   tell,
   beat,
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
-  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
+  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : ''), // the crane's sign, the dial and the light say it; the words lay over the yard's prices (critic-14j, 2026-12-25)
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
@@ -126,7 +127,7 @@ export default defineGame<Clankers>({
   cause: (over, last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
     const did = last.board?.did_most;
-    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
+    return over.won === null ? over.cause : did ? `${(did.of ?? 1) > 1 ? `${did.of} ${did.name}s` : did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
   ends: (steps) => {

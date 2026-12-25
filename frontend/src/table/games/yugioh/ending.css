@@ -14,7 +14,7 @@
 }
 .yg-end-why { display: grid; gap: calc(12 * var(--s)); min-width: 0; font-size: max(13px, calc(17 * var(--s))); line-height: 1.25; }
 .yg-end-why > p:first-child { font-size: max(16px, calc(25 * var(--s))); line-height: 1.1; text-wrap: balance; }
-.yg-end .t-record { justify-content: start; gap: 4px 12px; font-size: max(13px, calc(15 * var(--s))); opacity: .85; }
+.yg-end .t-record { justify-content: start; gap: 4px 12px; font-size: max(13px, calc(15 * var(--s))); }
 
 .yg-end .yg-story { --you: #8fb4ff; --foe: #ff7d72; --at: calc(316 * var(--s)); display: grid; grid-template: auto 1fr / var(--at) auto; gap: 2px calc(18 * var(--s)); width: auto; }
 .yg-end .yg-story-said { font-size: max(13px, calc(15 * var(--s))); }

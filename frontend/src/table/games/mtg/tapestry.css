@@ -227,8 +227,9 @@
 .ty .t-controls { display: flex; flex-direction: row; gap: calc(var(--u) * 12); }
 .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { position: relative; min-height: calc(var(--u) * 58); min-width: 0; padding: 0 calc(var(--u) * 8); border-radius: 0; color: var(--ink); background: var(--cream); font: 800 calc(var(--u) * 27)/1 Grenze, Palatino, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--cream), inset 0 0 0 calc(var(--u) * 4.4) #b99a63, 0 calc(var(--u) * 6) calc(var(--u) * 12) #0d061366; }
 .t-table .ty .t-controls > .t-button { flex: 1 1 auto; } .t-table .ty .t-controls > .t-undo { flex: none; width: calc(var(--u) * 116); } /* it keeps its place, also while no big one stands beside it */
-.t-table .ty .t-controls > .t-end { flex: 1 1 0; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
+.t-table .ty .t-controls > .t-end { flex: 1 1 0; background: var(--gold); font-size: calc(var(--u) * 31); padding-bottom: calc(var(--u) * 3); line-height: .78; white-space: normal; text-wrap: balance; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
 .t-table .ty .t-end[data-quiet] { background: #cbbfa6; }
+.t-table .ty[data-refuses] .t-controls > .t-end { background: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--cream), inset 0 0 0 calc(var(--u) * 4.4) #b99a63, 0 calc(var(--u) * 6) calc(var(--u) * 12) #0d061366; }
 .t-table .ty .t-button[aria-disabled] { filter: saturate(.4) brightness(.8); }
 .t-table .ty .ty-small { flex: 1; min-height: calc(var(--u) * 38); padding: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 20); }
 .t-table .ty .ty-beside:has(> :nth-child(4)) .ty-small { padding: 0; font-size: calc(var(--u) * 17.5); }
@@ -422,6 +423,9 @@
 
 /* A phone on its side (844 by 390): a unit is small, letters and buttons are not. What is asked keeps to the right of the rows, or to their side of the cloth, off the numbers of your own row. */
 @media (max-height: 500px) and (min-width: 701px) {
+  /* What cannot be read at this size is not there (a finger held on a card says its name), and what can be pressed is as large as a finger. */
+  .ty-called { display: none; } .ty-more { font-size: 11px; min-width: 14px; } .ty-count, .ty-piles .t-pile-count { font-size: 13px; } .ty-piles .t-pile-count { bottom: -14px; }
+  .ty-turn { bottom: 76px; } .ty-buttons { width: 128px; bottom: 4px; gap: 4px; } .ty .t-controls { gap: 4px; } .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { min-height: 32px; padding: 0 3px; font-size: 14.5px; } .t-table .ty .t-controls > .t-undo { width: 50px; font-size: 13px; }
   .ty .mx-asked p, .ty-asks { font-size: 14px; } .ty .mx-asked .t-button, .t-table .ty-offer .mx-answers .t-button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
   .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) { right: 6px; top: 6px; width: 170px; max-width: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 9px; transform: none; } .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) > div { gap: 5px; } .ty .mx-asked:not(.mx-ends) .mx-answers { margin: 0; } .ty .mx-asked:not(.mx-ends) .mx-answers > .t-button { flex: 1 1 auto; }
   .ty-ask:not([data-stands=middle]) .mx-asked > .mx-asked-from { width: 100%; height: 34px; } .ty .mx-asked[data-about] > span { width: 62px; margin: auto; }

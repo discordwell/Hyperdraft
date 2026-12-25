@@ -73,9 +73,10 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
   const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'open' }
     : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'end' } : {};
-  if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
-    shop.you = back;
-    conditions.you = 'back';
+  if (typeof back === 'number' && shop.you === undefined) {
+    // What they build next turn is in no number. Beside a card that lets it attack at once a 5 stood there, and the match was lost (a critic, 2026-12-24).
+    if (back > 0 && typeof board.foe.new_robots_attack_at_once_by === 'string') [shop.you, conditions.you] = [{ unsure: true }, 'dash'];
+    else if (back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
   }
   return { body, power, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
 }

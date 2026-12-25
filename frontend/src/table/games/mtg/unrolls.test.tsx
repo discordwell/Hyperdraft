@@ -47,12 +47,14 @@ it('hangs as long as the match is on its way, and goes by itself when nobody tak
   expect(hangs()).toBe(true);
   page.rerender(of(false));
   expect(hangs()).toBe(true); // the page turns behind it
+  expect(document.querySelector('.t-door')?.hasAttribute('data-left')).toBe(true); // both stand on the cloth, and not under it as well
   vi.advanceTimersByTime(7000);
   expect(there()).toBe(false);
   page.rerender(of(true));
   expect(hangs()).toBe(true);
   page.rerender(of(false, true)); // and at once when there is no match: the door has something to say
   expect(hangs()).toBe(false);
+  expect(document.querySelector('.t-door')?.hasAttribute('data-left')).toBe(false);
 });
 
 it('is not there for who wants less motion', () => {

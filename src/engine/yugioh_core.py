@@ -16,7 +16,9 @@ played, so it can be answered too: the links lie on ``d.chain`` and work backwar
 
 Silence tells nothing: a side whose public deck could still hold a fitting card is asked even when it has none. The
 seats in ``d.silent`` (a person's) are not shown that empty question; their silence is noted all the same. ``d.plain``
-drops the empty questions altogether, for a bot that plays positions out.
+drops the empty questions altogether, for a bot that plays positions out. A seat in ``d.spared`` (a person's) is not asked
+on its own turn what it adds to its own card, unless that would win or something of its own is about to go; and at the
+end of the other side's turn a seat in ``d.silent`` is asked only about what it could not have hit when it was last asked.
 
 Phases follow from what is done: an attack opens the battle, and a move that belongs before or after a battle closes
 it for the turn. ``ends_battle`` says which.
@@ -144,7 +146,7 @@ class Mon:
 class Back:
     """A spell or trap on the field."""
 
-    __slots__ = ("id", "card", "owner", "up", "born", "on", "mark", "seen")
+    __slots__ = ("id", "card", "owner", "up", "born", "on", "mark", "seen", "offered")
     card: Card
 
     def __init__(self, cid: str = "", card: Any = None, owner: int = 0, up: bool = False, turn: int = 0):
@@ -154,18 +156,19 @@ class Back:
         self.on = ""  # the monster it holds
         self.mark = 0  # turns counted
         self.seen: tuple = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
+        self.offered: tuple = ()  # what its owner, a person, was last asked about doing with it (``_offer``)
 
     def copy(self) -> "Back":
         new = Back.__new__(Back)
         new.id, new.card, new.owner, new.up, new.born = self.id, self.card, self.owner, self.up, self.born
-        new.on, new.mark, new.seen = self.on, self.mark, self.seen
+        new.on, new.mark, new.seen, new.offered = self.on, self.mark, self.seen, self.offered
         return new
 
 
 class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
-                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
+                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent", "spared")
 
     lp: list[int]
     hand: list[list[str]]
@@ -199,6 +202,7 @@ class Duel:
     mover: int
     plain: bool
     silent: frozenset
+    spared: frozenset
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -218,7 +222,7 @@ class Duel:
         n.moment, n.attack = self.moment, self.attack and self.attack[:]
         n.waiting, n.spent, n.standing = self.waiting[:], self.spent[:], self.standing[:]
         n.over, n.seed, n.known = self.over, self.seed, self.known
-        n.log, n.shown, n.mover, n.plain, n.silent = None, False, self.mover, self.plain, self.silent
+        n.log, n.shown, n.mover, n.plain, n.silent, n.spared = None, False, self.mover, self.plain, self.silent, self.spared
         return n
 
     # ---- reading
@@ -865,11 +869,38 @@ def link(d: Duel, seat: int, cid: str, verb: str, picks: tuple, hits: tuple = ()
 def chain(d: Duel, seat: int, passes: int) -> None:
     """``seat`` may answer what is on the chain; when both let it be, the chain works backwards."""
     found = answers(d, seat)
-    if found or _asked_for_show(d, seat, ("chain", 0)):
+    if seat in d.spared and seat == d.active and all(link[1] == seat for link in d.chain) and not _worth_asking(d, seat, passes, found):
+        _chain_on(d, seat, passes)  # and nobody notes that it let anything pass: it was not asked
+    elif found or _asked_for_show(d, seat, ("chain", 0)):
         later(d, "chain", seat, passes)
-        d.ask = Ask(seat, "respond", found + [PASS], d.moment)
+        _asks(d, seat, found)
     else:
         _chain_on(d, seat, passes)
+
+
+def _worth_asking(d: Duel, seat: int, passes: int, found: list[Move]) -> bool:
+    """Whether one of these on top of ``seat``'s own cards wins, or something that ``seat`` has on the field goes when it adds nothing."""
+    if not found:
+        return False
+    played = [link[0] for link in d.chain]
+    had = [m.id for m in d.mons(seat)] + [b.id for b in d.backs(seat) if b.id not in played]
+    left = _come_of(d, seat, passes, found, PASS)
+    if left is not None and left.over is None and any(left.side(c) != seat for c in had):
+        return True
+    ends = [_come_of(d, seat, passes, found, move) for move in found]
+    return any(n is not None and n.over is not None and n.over[0] == seat for n in ends)
+
+
+def _come_of(d: Duel, seat: int, passes: int, found: list[Move], move: Move) -> Optional[Duel]:
+    """What the chain comes to when ``seat`` does this and nothing more follows; None where that turns up a hidden card, for being asked would tell of it."""
+    n = d.copy()
+    n.plain = True
+    later(n, "chain", seat, passes)
+    n.ask = Ask(seat, "respond", found + [PASS], n.moment)
+    take(n, move, seat)
+    while not n.shown and n.over is None and n.ask is not None and n.ask.kind == "respond":
+        take(n, PASS, seat)
+    return None if n.shown else n
 
 
 def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
@@ -932,19 +963,49 @@ def moment(d: Duel, kind: str, actor: int, cids: tuple[str, ...], target: str) -
     """Something happened that the other side may answer. Asked again after each answer, until it lets it be."""
     if kind == "attack" and d.attack is not None:
         target = d.attack[1]  # another may have stepped in
+    again = d.moment is not None  # it has just been answered
     d.moment = (kind, actor, cids, target)
     if not _still(d):
         d.moment = None
         return
     seat = 1 - actor
     found = answers(d, seat)
-    if kind == "end" and _own_only(d, seat, found):
+    if kind == "end" and (_own_only(d, seat, found) or seat in d.silent and not again and not _news(d, found)):
         found = []  # nobody is stopped for that; on a turn of its own it can still do it
     if found or _asked_for_show(d, seat, _size(d, kind, cids)):
         later(d, "moment", kind, actor, cids, target)
-        d.ask = Ask(seat, "respond", found + [PASS], d.moment)
+        _asks(d, seat, found)
     else:
         d.moment = None
+
+
+def _asks(d: Duel, seat: int, found: list[Move]) -> None:
+    d.ask = Ask(seat, "respond", found + [PASS], d.moment)
+    if seat in d.silent and not d.plain:
+        for b in d.backs(seat):
+            its = tuple([one for m in found if m[1] == b.id for one in _offer(d, m)])
+            b.offered = its or b.offered
+
+
+def _offer(d: Duel, move: Move) -> list[tuple]:
+    """What a person is offered with this answer, as far as it matters whether it was offered before: each card it hits, and whether that
+    lies open. A card that is not as good on its owner's own turn is offered anew every turn."""
+    _, cid, picks = move
+    card = d.card(cid)
+    turn = d.turn if not card.own_turn or "dusk" in card.tags else 0
+
+    def lies_open(c: str) -> bool:
+        m, b = d.mon(c), d.spell(c)
+        return (m is None or m.pos != SET) and (b is None or b.up)
+
+    return [(p, lies_open(p), turn) for p in picks or ("",)]
+
+
+def _news(d: Duel, found: list[Move]) -> bool:
+    """Whether one of these could hit something that was not there, or not open, when its owner was last asked about it: "Their turn
+    ends" came turn after turn for the same Typhoon and the same cards (the owner's critic, 2026-12-25)."""
+    before = {b.id: b.offered for s in (0, 1) for b in d.backs(s)}
+    return any(one not in before.get(m[1], ()) for m in found for one in _offer(d, m))
 
 
 def _own_only(d: Duel, seat: int, found: list[Move]) -> bool:
@@ -1102,8 +1163,9 @@ def on_chain(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 
 def aim(d: Duel, seat: int, cid: str, what: str, options: list, then: str, *, may: bool = False) -> None:
     """A monster's effect picks a card and is on the chain with it, so that a card about to be hit can still answer.
-    ``then(d, seat, cid, picks)`` does it."""
-    choose(d, seat, cid, what, options, "aimed", seat, cid, then, may=may)
+    ``then(d, seat, cid, picks)`` does it. Where only cards of ``seat``'s own are left to hit, it may let it be: Raiza put
+    his player's own card on the deck, and nobody had been asked (the owner's critic, 2026-12-25)."""
+    choose(d, seat, cid, what, options, "aimed", seat, cid, then, may=may or all(d.side(o) == seat for o in options))
 
 
 @step
@@ -1542,7 +1604,7 @@ def new_duel(decks: tuple, seed: int, first: int = 0, silent: tuple = ()) -> Due
     d.todo, d.ask, d.chain, d.moment, d.attack = [], None, [], None, None
     d.waiting, d.spent, d.standing = [], [], []
     d.over, d.known, d.log, d.shown, d.plain = None, frozenset(), [], False, False
-    d.silent = frozenset(silent)
+    d.silent, d.spared = frozenset(silent), frozenset()
     d.mover = first
     for seat, (main, extra) in enumerate(decks):
         names = list(main)

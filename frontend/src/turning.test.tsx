@@ -3,6 +3,9 @@ import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string; readdirSync(path: string, how: { recursive: true; encoding: 'utf8' }): string[] } };
+const fs = process.getBuiltinModule('fs');
+
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
 let bring: () => void;
@@ -14,6 +17,7 @@ needs(/^\/slow\/(\w+)$/, () => new Promise<void>((then) => {
 needs(/^\/broken$/, () => Promise.reject(new Error('gone')));
 
 const later = (ms = 30) => act(() => new Promise<void>((then) => setTimeout(then, ms)));
+const Told = ({ page }: { page: string }) => <p>{`${page}: ${useCovered() ? 'behind it' : 'seen'}`}</p>;
 const doc = document as unknown as { startViewTransition?: unknown };
 
 beforeEach(() => {
@@ -63,18 +67,40 @@ describe('from page to page', () => {
     document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
     const board = document.createElement('div');
     board.setAttribute('data-arriving', '');
-    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>; // a match began to deal and to tell behind the door (2026-12-23)
-    render(<Told />);
-    expect(screen.getByText('seen')).toBeInTheDocument();
-    void turnTo('/quick', () => document.body.append(board));
+    render(<Told page="door" />);
+    void turnTo('/quick', () => {
+      document.body.append(board);
+      render(<Told page="match" />); // it began to deal and to tell behind the door (2026-12-23)
+    });
     await later(300);
     expect(board.isConnected).toBe(true);
     expect(skip).not.toHaveBeenCalled();
-    expect(screen.getByText('behind it')).toBeInTheDocument();
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
+    expect(screen.getByText('door: seen')).toBeInTheDocument(); // the deck was taken off the table before the picture of it was made: "Play Ada" on an empty cloth (2026-12-24)
     board.removeAttribute('data-arriving');
     await later(100);
     expect(skip).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
+  });
+
+  // Nine Fires' door opened as a dark wall with three buttons, and its windows came up to a second later (2026-12-24).
+  it('does not open onto what a worker still paints for it, and leaves the pressed box marked until then', async () => {
+    let ready: Promise<void> | null = null, opened = false;
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      expect(box).toHaveAttribute('data-going'); // so it is in the picture of the old page
+      ready = update().then(() => { opened = true; });
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const box = document.createElement('a'), door = document.createElement('div');
+    door.setAttribute('data-arriving', 'unseen');
+    void turnTo('/quick', () => document.body.append(door), box);
+    await later(300);
+    expect([door.isConnected, opened]).toEqual([true, false]);
+    door.removeAttribute('data-arriving');
+    await later(100);
+    expect(opened).toBe(true);
+    expect(box).not.toHaveAttribute('data-going');
   });
 
   // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
@@ -91,6 +117,33 @@ describe('from page to page', () => {
     void turnTo('/quick', () => document.body.append(page));
     await later(300);
     expect(how[0]).toBe('eager');
+  });
+
+  // Minecraft's figures, title and boards stood over the other boxes of the shelf for 0.3 s while its land still grew (critic 14i, 2026-12-25).
+  it.each([
+    ['opens a door that is one picture from edge to edge as that, with all that is on it', 0, ['.t-door: page-picture']],
+    ['lays the words of a door over its picture where that is another size', 40, ['.t-door-picture: page-picture', '.t-door-foot: page-words-1']],
+  ])('%s', async (_, top, expected) => {
+    const page = document.createElement('div'), place = (el: Element, box: DOMRect) => { el.getBoundingClientRect = () => box; };
+    page.innerHTML = '<div class="shelf-box"><i class="shelf-picture"></i><a>Play</a></div>';
+    document.body.append(page);
+    place(page.querySelector('.shelf-picture')!, new DOMRect(50, 50, 137, 87));
+    let named: string[] = [];
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update().then(() => {
+        named = [...page.querySelectorAll<HTMLElement>('*')].flatMap((el) => (el.style.getPropertyValue('view-transition-name') ? [`.${el.className}: ${el.style.getPropertyValue('view-transition-name')}`] : []));
+      });
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    void turnTo('/draft/quick', () => {
+      page.innerHTML = '<main class="t-door"><div class="t-door-picture"></div><div class="t-door-foot"></div></main>';
+      place(page.querySelector('.t-door')!, new DOMRect(0, 0, 1728, 934));
+      place(page.querySelector('.t-door-picture')!, new DOMRect(0, top, 1728, 934 - top));
+    }, page.querySelector('a'));
+    await later(400);
+    expect(named).toEqual(expected);
+    expect(page.querySelector('[style*=page-]')).toBeNull();
   });
 
   // The picture was let go when the shelf had faded, halfway on its way to the door, and jumped there (2026-12-23).
@@ -113,12 +166,24 @@ describe('from page to page', () => {
     document.getAnimations = had;
   });
 
+  // Clankers' crane said that it was arriving until its robots were gone, and began only when it could be seen: the door stood frozen for 1.5 s at every match (2026-12-25).
+  it('waits for nobody who waits for it: who begins when he can be seen says `data-begins`, and not that he is arriving', () => {
+    const all = 'src/table/games', both = fs.readdirSync(all, { recursive: true, encoding: 'utf8' }).filter((path) => {
+      if (!/\.tsx?$/.test(path) || /\.test\./.test(path)) return false;
+      const text = fs.readFileSync(`${all}/${path}`, 'utf8');
+      return /data-arriving|dataset\.arriving/.test(text) && /useCovered\(|t-covered/.test(text);
+    });
+    // These paint, seen or not, and take it away as soon as they stand; only what they begin with waits for the page.
+    expect(both.sort()).toEqual(['depths/Board.tsx', 'depths/scene/stage.ts', 'minecraft/World.tsx']);
+  });
+
   it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
-    const pictured = vi.fn(), go = vi.fn(() => document.body.append(board)), board = document.createElement('div');
+    const pictured = vi.fn(), board = document.createElement('div'), go = vi.fn(() => {
+      document.body.append(board);
+      render(<Told page="match" />);
+    });
     doc.startViewTransition = pictured;
     board.setAttribute('data-arriving', '');
-    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>;
-    render(<Told />);
     let shut = () => {};
     turnsBehind(new Promise<void>((then) => { shut = then; }));
     void turnTo('/quick', go);
@@ -128,10 +193,10 @@ describe('from page to page', () => {
     await later(20);
     expect(go).toHaveBeenCalledTimes(1);
     await later(1700); // a slow machine is given longer than behind the picture of a page: a curtain opened on a blank table (2026-12-24)
-    expect(screen.getByText('behind it')).toBeInTheDocument();
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
     board.removeAttribute('data-arriving');
     await later(60);
-    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
     expect(pictured).not.toHaveBeenCalled();
     turnsBehind(null);
   });

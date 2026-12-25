@@ -70,7 +70,7 @@ _WAITS: dict[str, tuple[str, tuple[str, ...]]] = {
     "Mystical Space Typhoon": ("It does not stop a trap they have just turned up, such as Mirror Force, but one that stays, such as Gravity Bind, stops at once.",
                                ("when to use typhoon", "typhoon now or keep it", "does typhoon stop the trap", "typhoon on a face up trap")),
     "Poison of the Old Man": ("You choose each time: 1200 life for you, or 800 less for them.", ("poison of the old man 1200 or 800",)),
-    "Chain Strike": ("They lose 400 for each card in the chain, itself too: 800 on one card, 1200 on two. Your own card counts as well, so play Poison of the Old Man and then this.",
+    "Chain Strike": ("They lose 400 for each card in the chain, itself too: 800 on one card, 1200 on two. In their turn your own card counts as well: play Poison of the Old Man and then this.",
                      ("why cant i play chain strike", "chain strike damage", "how do i get a longer chain")),
 }
 
@@ -235,7 +235,7 @@ def about() -> list[Row]:
          "dekoichi no card", "dekoichi flip", "dekoichi draw"),
         ("Man-Eater Bug", "I destroyed Man-Eater Bug. Does it still destroy my monster?", "Yes. Your attack turned it up, so its Flip happens though it fell. They choose any monster, mostly your strongest. Attack a face-down monster with one you can spare, or take it away first with Nobleman of Crossout.",
          "attacked man eater bug and killed it, does it still get to kill mine", "man eater bug killed my monster", "does a flip effect happen when the monster dies", "beat man eater bug", "my monster died after it won"),
-        ("Man-Eater Bug", "Can Man-Eater Bug hit my own monster?", "Yes, it must destroy one, and if only yours are there, it is one of yours, or itself. Lay it face-down first: summoned face-up it does nothing.",
+        ("Man-Eater Bug", "Can Man-Eater Bug hit my own monster?", "Yes. Where only your own are there, you may also let it be; else it destroys one of them, or itself. Lay it face-down first: summoned face-up it does nothing.",
          "man eater bug my own monster", "man eater bug summoned face up"),
         ("Metamorphosis", "Which monster can I use for Metamorphosis?", f"One of level 1 for Thousand-Eyes Restrict: a Sheep Token, {listed(ones)}. One of level 5 for Dark Balter the Terrible: Airknight Parshath. A monster you took from them counts as well.",
          "metamorphosis what level", "metamorphosis sheep", "why cant i play metamorphosis", "metamorphosis which monster", "metamorphosis on a stolen monster"),

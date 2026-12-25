@@ -11,6 +11,7 @@ export type PicLook = {
     readonly h: number;
     readonly fit?: "cover" | "contain";
     readonly alt?: string;
+    readonly nth?: number;
 };
 export type SignLook = {
     readonly name: string;
@@ -30,5 +31,6 @@ export type Draw = {
         readonly card: string;
     }>;
     readonly bare?: readonly string[];
+    readonly own?: readonly string[];
     readonly right?: Readonly<Record<"desk" | "phone", number>>;
 };

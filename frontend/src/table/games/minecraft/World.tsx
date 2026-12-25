@@ -8,8 +8,9 @@ import { Here, type Play } from '../../here';
 import type { Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { say as sound } from '../../audio';
-import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
+import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
+import { arrived, isLaid, leap } from './leaves';
 import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
@@ -22,7 +23,8 @@ import { useCovered } from '../../../turning';
 import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
-import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
+import { plateOn } from './scene/crowd';
+import { blowOf, figOf, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
 const SIDES = ['you', 'foe'] as const;
@@ -144,6 +146,9 @@ function useSoon(): Play {
   }, [play, board, preview, coming, page?.watch]);
 }
 
+/** The browser draws no world just now: whoever stands in it is there as the picture on their card, so that one can play on. */
+const Away = createContext(false);
+
 /** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
 const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
 function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
@@ -152,16 +157,17 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
   const mob = MOBS.has(card.kind);
-  const { wide, high } = extentOf(figOf(card));
+  const fig = figOf(card), { wide, high } = extentOf(fig), up = upOf(card, fig);
   const size = mob ? places.size.folk : places.size.built;
-  const flies = card.keywords.includes('Flies');
-  const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
+  const box = places.round([at[0], at[1] + up, at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
   const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
-  const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
+  const under = line !== null ? line + 4 - foot : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
+  const away = useContext(Away);
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
+      {away && <Picture of={card.name === 'Bed' && card.side === 'foe' ? 'Bed foe' : card.name} className="mc-flat" flip={mob && card.side === 'foe'} />}
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
@@ -184,13 +190,15 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const out = LANES.find((n) => board.lanes[n].name === side.stands) ?? 1; // at home you stand before the hills
   const line = places.line(out);
   // its number in one line with the others of the lane; seen from behind it lies on the player's own legs, not on who stands before them
-  const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
+  const foot = box.top + box.height, under = line !== null ? line + 4 - foot : side.stands !== 'home' ? plateOn(places, at, 0).top + 8 - foot : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
   // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
   const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
+  const away = useContext(Away), deck = table.page?.decks[who]?.id;
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+      {away && deck && <Picture of={`figure ${deck}${who === 'foe' ? ' foe' : ''}`} className="mc-flat" />}
       <i className="mc-hit" />
       <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat>
         {costs && <Stat of="you.health" className="mc-num mc-health" floats={false}><Sign of="heart" />{(preview!.board as McBoard).you.health === side.health && <span className="t-then">{side.health}</span>}</Stat>}</span>
@@ -482,7 +490,7 @@ function Crafts({ side }: { side: Side }) {
       {CRAFTS.map(([id, name]) => (
         <Thing key={id} id={id} className="mc-niche mc-craft" label={`Craft: ${name}`}>
           <Picture of={name} />
-          <span className="mc-cost"><Bits of={side.crafts?.[id] ?? {}} lack={lacks(side, side.crafts?.[id])} /></span>
+          <span className="mc-cost"><Price of={side.crafts?.[id] ?? {}} lack={lacks(side, side.crafts?.[id])} /></span>
         </Thing>
       ))}
     </div>
@@ -637,7 +645,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const lane = n < 0 ? null : board.lanes[n];
       const raiders = lane ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
-        const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
+        const [mx, my] = places.out('you', n, board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
         const from = Math.min(...raiders.map((m) => m.at[0]));
         for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });
@@ -982,6 +990,10 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
   return edge;
 }
 
+const PRESSES = ['pointerdown', 'keydown'] as const;
+/** The two stand on the land of the door until that of the match lies there, but no longer than this, ms. */
+const WAITS_MS = 900;
+
 export function World({ board }: BoardProps<McBoard>) {
   const { hold, by, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
@@ -994,7 +1006,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
-  const world = useCanvasKey(canvas);
+  const { key: world, at: drawing, refused } = useCanvasKey(canvas), away = drawing === 'away';
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -1005,36 +1017,57 @@ export function World({ board }: BoardProps<McBoard>) {
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
-  const begins = useRef(false);
-  const covered = useCovered();
-  useEffect(() => {
-    if (!stage || !ready || covered || !begins.current) return;
-    begins.current = false;
-    stage.enter([board.you.id, board.foe.id], false);
-    if (still()) return;
-    LAND_MS.forEach((ms, i) => sound('land', { after: ms / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
-    const go = () => stage.met(), presses = ['pointerdown', 'keydown'] as const;
-    for (const press of presses) window.addEventListener(press, go, { capture: true, once: true });
-    return () => { for (const press of presses) window.removeEventListener(press, go, true); };
-    // once, when the page can be seen and the land lies there (`GameModule.opening` counts from the same moment)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, ready, covered]);
+  // A match begins with the two of you: until both stand there nothing of the land has a number or can be taken up.
+  const [begins, setBegins] = useState<'waits' | 'leap' | 'land' | null>(() => (table.step?.n === 0 && !still() ? 'waits' : null));
+  const covered = useCovered(), begun = useRef(begins === null);
+  useEffect(() => { if (!covered) (begins ? isLaid : arrived)(); }, [covered, begins]); // from the door: they stay until they leap
+  useEffect(() => { if (away) setBegins(null); }, [away]);
+  const { decks } = table.page ?? {}, both = [board.you.id, board.foe.id] as const, waits = begins === 'waits' && !!stage && standing && !covered;
+  const lies = ready || away;
+  const begin = useRef(() => {});
+  begin.current = () => {
+    const [you, foe] = both.map((id) => stage!.hangs(id)), box = own.current!.getBoundingClientRect();
+    const on = (at: NonNullable<typeof you>, deck?: string) => ({ ...at, x: at.x + box.left, y: at.y + box.top, deck });
+    const { after, seen } = you && foe ? leap([on(you, decks?.you.id), on(foe, decks?.foe.id)]) : { after: 0, seen: undefined };
+    stage!.enter(both, false, after, seen);
+    LAND_MS.forEach((ms, i) => sound('land', { after: (after + ms) / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
+    begun.current = true;
+    setBegins('leap');
+    const go = () => { stage!.met(); ends(); };
+    const landing = setTimeout(() => setBegins('land'), after), landed = setTimeout(() => ends(), after + LAND_MS[1]);
+    const ends = () => {
+      clearTimeout(landing);
+      clearTimeout(landed);
+      for (const press of PRESSES) window.removeEventListener(press, go, true);
+      setBegins(null);
+    };
+    for (const press of PRESSES) window.addEventListener(press, go, true);
+    stops.current = ends;
+  };
+  const stops = useRef(() => {});
+  useEffect(() => () => stops.current(), [stage]);
+  useEffect(() => { // when the page can be seen and the land lies there (`GameModule.opening` counts from where they hang over it), or when that has taken too long
+    if (!waits) return;
+    if (lies) { begin.current(); return; }
+    const timer = setTimeout(() => begin.current(), WAITS_MS);
+    return () => clearTimeout(timer);
+  }, [waits, lies]);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
-      begins.current = table.step?.n === 0 && !table.beat; // what they do first may be there already; it waits for the hand
-      if (begins.current) made.enter([board.you.id, board.foe.id], true);
+      if (table.beat) begun.current = true; // what they do first may be there already; it waits for the hand
+      if (begun.current) setBegins(null);
+      else made.enter(both, true);
       setStanding(true);
     };
     made.onReady = () => setReady(true);
-    if (!made.works) setStanding(true);
+    if (!made.works) refused();
     setStage(made);
     return () => { setReady(false); setStanding(false); made.onStanding = null; made.close(); }; // the two come down onto the next one's land too
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world]);
+  }, [world, refused]);
 
   const { seen, light, ghosts, fails } = useScene(board);
-  const { decks } = table.page ?? {};
   const mine = decks?.you.id;
   const theirs = decks?.foe.id;
   const shape = JSON.stringify([seen.lanes, seen.you, seen.foe, light.clock, light.lanes, light.you.base, light.foe.base, [...ghosts], fails]);
@@ -1051,7 +1084,7 @@ export function World({ board }: BoardProps<McBoard>) {
   }, [foggy, places]);
   useNumbers(stage, view, places);
   const marks = useMarks(board, places);
-  useEffect(() => { stage?.mark(marks); }, [stage, marks]);
+  useEffect(() => { stage?.mark(begins ? [] : marks); }, [stage, marks, begins]);
   useHappenings(stage, places, own);
   const felt = useFelt(own, places);
   useClose(stage, own, places, !!hold);
@@ -1090,18 +1123,18 @@ export function World({ board }: BoardProps<McBoard>) {
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board), soon = useSoon();
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={ready || (stage && !stage.works) ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-away={away ? '' : undefined} data-ready={ready && drawing === 'here' ? '' : undefined} data-arriving={standing || away ? undefined : ''} data-begins={begins === 'waits' || begins === 'leap' ? '' : undefined} data-nobody={begins ? '' : undefined} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
-      <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />
+      <img className="mc-painted" {...drawn(landOf(places.kind))} style={places.painted} alt="" draggable={false} />
       <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <i className="mc-whose" data-who={table.over ? undefined : board.active} aria-hidden />
       <div className="mc-over-world">
-        <Here.Provider value={soon}>
+        <Away.Provider value={away}><Here.Provider value={soon}>
           {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
           {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
-        </Here.Provider>
+        </Here.Provider></Away.Provider>
       </div>
       <i className="mc-hush" aria-hidden />
       <Clock board={light} places={places} />
@@ -1125,7 +1158,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <Says />
       <Torn stage={stage} own={own} />
       <i ref={felt} className="mc-felt" aria-hidden />
-      {stage && !stage.works && <div className="mc-asked">This world is drawn with WebGL 2, which this browser has switched off.</div>}
+      {away && <div className="mc-asked" data-away="">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>
   );
 }

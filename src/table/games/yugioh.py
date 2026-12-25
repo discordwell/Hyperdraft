@@ -119,7 +119,7 @@ def _all_one(d: Duel) -> Optional[Y.Move]:
 def _goes_no_further(d: Duel) -> Optional[Y.Move]:
     """A card may destroy up to so many, and only cards of whoever is asked are left: it stops there (the owner's critic, 2026-12-24)."""
     ask = d.ask
-    if d.over is not None or ask is None or ask.kind != "choice" or ask.about[1] not in ("destroy", "hero"):
+    if d.over is not None or ask is None or ask.kind != "choice" or ask.about[1] not in ("destroy", "hero") or ask.about[2] == "aimed":
         return None
     none = next((m for m in ask.moves if not m[2]), None)
     return none if none is not None and Y._own_only(d, ask.seat, [m for m in ask.moves if m[2]]) else None
@@ -167,6 +167,7 @@ class Yugioh(TableGame):
     def deal(self, setup: Setup) -> Dealt:
         dealt = deal_from(registry, setup)
         seats = [s for s in (setup.you, setup.guest) if s is not None]
+        dealt.game.duel.spared = frozenset(seats)
         if len(seats) == 1:  # against our bot, which draws nothing from it, nobody is asked what they cannot answer
             dealt.game.duel.silent = frozenset(seats)
         return dealt
@@ -496,11 +497,13 @@ class Yugioh(TableGame):
     # ---- what happened inside a move
 
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
-        """``bare`` comes before cards that leave the field together: those of them that lay face-down, which both sides see now."""
+        """``bare`` comes before cards that leave the field together: those of them that lay face-down, which both sides see now. ``burn`` comes
+        before life that a card takes or gives, and no attack: it flies from the card to that life, to both where ``both`` says so."""
         me = SEATS.index(seat)
         out: list[dict[str, Any]] = []
         was = before.duel
         down = {m.id for s in (0, 1) for m in was.mons(s) if m.pos == SET} | {b.id for s in (0, 1) for b in was.backs(s) if not b.up}
+        blows: list[tuple[int, str]] = []  # what the attack told last takes: how much, and by whom
         for kind, *what in after.duel.log or ():
             beat = _BEATS[kind](*what) if kind in _BEATS else {}
             if "seat" in beat:
@@ -509,6 +512,16 @@ class Yugioh(TableGame):
                 beat.pop("card")
             if kind == "land" and beat["how"] == "special" and beat["stands"] != SET:
                 out.append({"what": "comes", "who": beat["who"], "card": beat["card"], "from": self._came_from(before.duel, beat["card"])})
+            if kind == "clash":
+                a, t, _, _, to_a, to_t = what
+                blows = [(to_a, t or a), (to_t, a)]
+            elif kind == "hurt" and (blow := (beat["n"], beat["card"])) in blows:
+                blows.remove(blow)
+            elif kind in ("hurt", "heal") and beat["card"]:
+                if len(out) > 1 and out[-1] == {"what": kind, **beat, "who": "foe" if beat["who"] == "you" else "you"} and out[-2]["what"] == "burn":
+                    out[-2]["both"] = True
+                else:
+                    out.append({"what": "burn", **beat, **({"good": True} if kind == "heal" else {})})
             out.append({"what": kind, **beat})
             cid = beat.get("card")
             if kind in ("lay", "down") or beat.get("stands") == SET:

@@ -1,6 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { NOT_YET, usePlay } from '../here';
+import { LOSES, NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
@@ -56,7 +56,7 @@ export function Thing({ id, children, ghost = false, label, exact, className = '
       {chosen && <span className="t-chosen"><Tick /></span>}
       {fate?.kind === 'dies' && <span className="t-fate" data-kind="dies"><Skull /></span>}
       {fate?.kind === 'perhaps' && <span className="t-fate" data-kind="perhaps"><Question /></span>}
-      {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && hold?.source !== id && preview?.move.source !== id
+      {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && !fate.from?.endsWith('.hand') && hold?.source !== id && preview?.move.source !== id
         && <span className="t-fate" data-kind="moves"><Back /></span>}
     </div>
   );
@@ -187,7 +187,7 @@ const NEAR = 24; // one so soon after it came, and no further from where the las
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, verb, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
-  const { rest, make, bind, aimed, pointer, pressedAt } = play;
+  const { rest, make, bind, aimed, fatal, pointer, pressedAt } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const asks = twice && !marksOnly(move);
@@ -248,7 +248,8 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       }}
     >
       {children ?? move.label}
-      {twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
+      {fatal === move.id ? <small className="t-again-word" data-loses=""><Skull />{LOSES}</small>
+        : twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }

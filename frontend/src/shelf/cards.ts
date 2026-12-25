@@ -23,38 +23,38 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A creature’s card feeds whoever you drop it on', at: '2026-12-24T16:37:25Z' } },
+    news: { said: 'Offered cards lie by your hand', at: '2026-12-24T22:21:52Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Point at a deck to see the five cards that make it', at: '2026-12-24T17:37:16Z' } },
+    news: { said: 'On a phone you read who is Active', at: '2026-12-25T01:20:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:34:17Z' } },
+    news: { said: 'Its windows flare up as you press', at: '2026-12-25T01:10:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The cloth unrolls as a match begins', at: '2026-12-24T19:08:03Z' } },
+    news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'Monarchs come down in fire, ice and wind', at: '2026-12-24T18:00:36Z' } },
+    news: { said: 'Your hand stays while they ask', at: '2026-12-25T01:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'You two meet and nod before the first card', at: '2026-12-24T17:14:34Z' } },
+    news: { said: 'Both leap off the door and fight', at: '2026-12-25T02:05:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'The cats you may choose sit up and look', at: '2026-12-24T17:34:17Z' } },
+    news: { said: 'Every cat at a full bowl shows its face', at: '2026-12-25T01:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Both Flagships sail from the door into the match', at: '2026-12-24T19:07:08Z' } },
+    news: { said: 'Your Sea Scout finds the boat you touch', at: '2026-12-25T01:40:49Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The curtain of the door opens onto the table', at: '2026-12-24T17:27:00Z' } },
+    news: { said: 'The door is the house at night', at: '2026-12-25T01:09:13Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The crane brings your robot; small ones strike together', at: '2026-12-24T18:31:46Z' } },
+    news: { said: 'A phone shows the five of a deck large', at: '2026-12-24T23:32:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Pick a deck and its balloon rises over the street', at: '2026-12-24T18:20:00Z' } },
+    news: { said: 'Press one Trader after another and they all attack', at: '2026-12-24T20:56:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'The wiki says why you cannot attack or play now', at: '2026-12-24T17:09:00Z' };
+const SHARED: News = { said: 'Each win leaves a sign of the game', at: '2026-12-24T20:04:15Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

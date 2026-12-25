@@ -22,9 +22,15 @@ export function leads(spot: string, spots: Spots, board: Scp, held: string): str
  *  nobody needed, 3 of 2). More heat is still under its number, and in a lamp carried there.
  *  And the Archivist's trade is there from the card in your hand: let go on a card in a cell it is his move, while he can still make one (2026-12-24: it
  *  was "A card lies here already", and the way led through his picture, three presses). Only for what belongs in a cell: a door let go there was meant
- *  to stand before it, and an order for what lies there. */
+ *  to stand before it, and an order for what lies there.
+ *  The Broken Auction takes a card of the hand that is let go on it, as it takes one that is pressed after it (2026-12-24: it stood framed and wanted a card,
+ *  the Embassy was carried onto it, and was played). */
 export function moves(all: Move[], board: Scp): Move[] {
-  if (board.you.side !== 'guards') return all;
+  const sold = all.flatMap((m) => {
+    const [id] = m.targets;
+    return m.kind === 'use' && can(m) && m.source !== null && m.placement === null && m.targets.length === 1 && board.you.hand.includes(id) ? [{ ...m, source: id, targets: [m.source] }] : [];
+  });
+  if (board.you.side !== 'guards') return sold.length ? [...all, ...sold] : all;
   const cellOfLock = (m: Move) => (m.kind === 'lock' && can(m) ? m.placement?.replace('lock/', 'cell/') : undefined), ready = new Set(all.map(cellOfLock).filter(Boolean));
   const found = all.map((m) => (cellOfLock(m) ? { ...m, placement: cellOfLock(m)! } : m.kind === 'heat' && ready.has(m.placement!) ? { ...m, placement: m.placement!.replace('cell/', 'heat/') } : m));
   const traded = all.flatMap((m) => {

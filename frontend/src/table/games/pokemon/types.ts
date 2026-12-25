@@ -73,6 +73,8 @@ export interface Card {
   gives?: Record<string, number>;
   /** The card of your hand that its Ability attaches: let go on a Pokémon, that card goes there by it. */
   attaches?: string | null;
+  /** Yours, and its Ability costs nothing and only finds something: one click on it, and one sees what there is. */
+  ability_finds?: boolean;
   /** Who takes its Ability away. */
   silenced_by?: string | null;
   ability_silenced?: boolean;
@@ -107,11 +109,15 @@ export interface Side {
 export interface Lay {
   many: number;
   each?: number;
+  /** Energy cards that are laid on Pokémon, one on each press: these. */
   energy?: Type;
+  cards?: string[];
   put?: Record<string, number>;
   /** Several to be chosen, `least` of them or more: what can be, by the option that stands for it, in the order the rules take those alike. */
   of?: Record<string, string[]>;
   least?: number;
+  /** All of them are alike: the rules ask how many, and take that as one answer. */
+  counted?: boolean;
   /** So many are chosen already: the rules take one answer after another. */
   got?: number;
   /** What that does with one, "Take {}". */
@@ -156,13 +162,14 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'strike' | 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'first' | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
+    | 'first' | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing' | 'volley';
   seat?: Who;
   on?: string;
   by?: string;
-  /** Of a strike: the attack's name, and all it hits. */
+  /** Of a strike: the attack's name, and all it hits. Of a volley (the page's own: damage counters that you have laid out, as they leave): whom, and what each gets. */
   name?: string;
   at?: string[];
+  ns?: number[];
   n?: number;
   left?: number;
   weak?: boolean;

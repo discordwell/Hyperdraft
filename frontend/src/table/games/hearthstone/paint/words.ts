@@ -23,12 +23,12 @@ const flame = (x: number, y: number, s: number) =>
 
 /** `w` by `h` in units of the layout, `k` pixels in a unit. Under the words nine fires, which burn or have gone out. */
 export function words(text: string, mood: Mood, w: number, h: number, k: number): Glass {
-  const c = HUES[mood], small = w < 500, rise = h * 0.13, foot = small ? 24 : 50;
+  const c = HUES[mood], small = w < 500, rise = h * 0.13, foot = small ? Math.min(24, h * 0.19) : 50, room = small ? Math.min(26, h * 0.2) : 52; // in a low one the letters keep the room
   const a = new Cartoon(w, h, { c: glow(w / 2, h * 0.95, w * 0.52, c.ground), cut: cut.rays(w / 2, h * 1.5, 46, 0, [h * 0.95, h * 1.28]), v: 0.1, sun: [w / 2, h * 0.5] });
   const known = [...text].map((ch) => (letters[ch] ? ch : ' ')), ends: number[] = [];
   let long = 0;
   known.forEach((ch, i) => { long += letters[ch][0] + (kern[(known[i - 1] ?? '') + ch] ?? 0) + (i ? 5 : 0); ends.push(long); });
-  const s = Math.min((w - (small ? 44 : 120)) / long, (h - rise - foot - (small ? 26 : 52)) / 112), left = (w - long * s) / 2, base = h - foot - (small ? 14 : 26) - (h - rise - foot - (small ? 26 : 52) - 112 * s) / 2;
+  const s = Math.min((w - (small ? 44 : 120)) / long, (h - rise - foot - room) / 112), left = (w - long * s) / 2, base = h - foot - room * (small ? 0.54 : 0.5) - (h - rise - foot - room - 112 * s) / 2;
   known.forEach((ch, i) => {
     const [wide, d] = letters[ch], x = left + (ends[i] - wide) * s;
     if (d) a.s(placed(d, x, base, s), (_x, y) => ramp(c.letter, (y - base + 100 * s) / (110 * s)), { cut: cut.bands(0.5 + (i % 3) * 0.16, 46 * s, 3, 40), v: 0.09 });
@@ -44,9 +44,9 @@ export function words(text: string, mood: Mood, w: number, h: number, k: number)
 /** A plain pane to write on, leaded at each of `at`; or the one that is pressed. */
 export function plain(of: 'pane' | 'bar', mood: Mood, w: number, h: number, k: number, at: readonly number[] = []): Glass {
   const c = HUES[mood], a = new Cartoon(w, h, { c: c[of], v: 0.05, cut: (x, y) => at.filter((a) => x > a + (h / 2 - y) * 0.06).length, sun: [w / 2, h * 0.3] });
-  if (of === 'bar') { // a jewel at each end
-    const r = h * 0.17;
-    for (const x of [h * 0.42, w - h * 0.42]) a.s(poly([x, h / 2 - r * 1.5], [x + r, h / 2], [x, h / 2 + r * 1.5], [x - r, h / 2]), c.fillet);
+  if (of === 'bar' && w > 120) { // a jewel at each end, where its word leaves the room
+    const r = Math.min(h * 0.17, w * 0.04), end = r * 2.47;
+    for (const x of [end, w - end]) a.s(poly([x, h / 2 - r * 1.5], [x + r, h / 2], [x, h / 2 + r * 1.5], [x - r, h / 2]), c.fillet);
   }
   return glaze(a, w * k, h * k, { unit: (w < 500 ? 1.5 : 2.1) * k, came: 2.4, fillet: of === 'bar' ? 0 : 3, filletColor: c.fillet, bead: c.bead });
 }

@@ -5,6 +5,7 @@ import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
 import type { Move, Page, Step } from '../../types';
 import clankers from './index';
+import { runsHeard } from './sound';
 import type { Card, Clankers } from './types';
 
 const DRONE = 'Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.';
@@ -30,10 +31,21 @@ it('the words of a part stand behind the sign it carries on a robot, and under t
   expect(html).not.toContain('[');
 });
 
+// Affection-Bot and Hum-Swarm Alpha wore one sign side by side (a critic, 2026-12-24).
+it('what does it only at some time says when on the corner of its sign, and a program has a sign too', () => {
+  const card = (name: string, kind: string, more = {}) => ({ name, kind, art: '/x/x.png', text: 'Words.', ...more }) as unknown as Card;
+  const mark = (c: Card) => aboutOf(clankers, c, 'it', { cards: { it: c }, you: { programs_run: [] }, foe: { programs_run: [] } } as unknown as Clankers).text!;
+  expect(['Affection-Bot', 'Hum-Swarm Alpha'].map((n) => mark(card(n, 'chassis')))).toEqual(['[part:others +1] Words.', '[others +1] Words.']);
+  expect(mark(card('Reroute Power', 'program'))).toBe('[surge +2] Words.');
+  expect(mark(card('Heuristic Loop', 'program', { number_now: 3 }))).toBe('[card 3] Words.'); // by now
+  const html = renderToStaticMarkup(createElement('p', null, clankers.signs!('[part:others +1] Words, and [at part] when.')));
+  expect([html.match(/data-does="others"/g)?.length, html.match(/data-when="part"/g)?.length, html.includes('[')]).toEqual([1, 2, false]);
+});
+
 // Of the ten robots across the yard every "yours" was theirs: "each other robot of yours" on Hum-Swarm Alpha (the critic, 2026-12-23).
 it('a card of theirs speaks to who reads it, behind the same sign', () => {
   const card = { name: 'Riot Mortar', kind: 'weapon', art: '/x/riot_mortar.png', text: 'Their workshop loses 2.', across: 'Your workshop loses 2.' } as unknown as Card;
-  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[shop -2] Your workshop loses 2.');
+  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[end:shop -2] Your workshop loses 2.');
 });
 
 // Four photographs to choose from with neither a price nor what they do, and four presses for one program (the critic, 2026-12-24).
@@ -45,9 +57,9 @@ it('a program on the wall says what running it again costs and what it does now,
   expect([clankers.atOnce!(pick, at, false), clankers.atOnce!(pick, at, true), clankers.atOnce!({ ...pick, chance: true }, at, false), clankers.atOnce!({ ...pick, kind: 'keep' }, at, false)]).toEqual([true, false, true, false]);
 });
 
-it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
+it('your turn is heard and not written over the yard, and nobody calls out that they attack: the sign says both', () => {
   expect(clankers.banner!({ phase: 'blocks' } as Clankers)).toBeNull();
-  expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('Your turn');
+  expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('');
 });
 
 // "BULWARK-9 brought Their workshop down", where both played the same deck.
@@ -58,6 +70,8 @@ it('the last line says whose workshop came down', () => {
   const did = { board: { did_most: { name: 'Subroutine Core', shown: 'r', amount: 38 } } } as unknown as Step; // whoever did most, and not whoever came last (the critic, 2026-12-24)
   expect(causeOf(clankers, over(true), did, page)).toBe('Subroutine Core did 38 damage to their workshop');
   expect(causeOf(clankers, over(false), did, page)).toBe('Subroutine Core did 38 damage to your workshop');
+  const crowd = { board: { did_most: { name: 'Tinkerling', of: 3, shown: 'r', amount: 14 } } } as unknown as Step; // the page named one that did 8 (a critic, 2026-12-24)
+  expect(causeOf(clankers, over(false), crowd, page)).toBe('3 Tinkerlings did 14 damage to your workshop');
   expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });
 
@@ -66,4 +80,15 @@ it('waits for the last page until the workshop lies, also where the loser has no
   const ends = (robots: string[]) => clankers.ends!([{ n: 0, board: { you: { workshop: 0, robots }, foe: { workshop: 9, robots: ['x'] } } }] as unknown as Step<Clankers>[]);
   expect(ends([])).toBe(1200);
   expect(ends(['a', 'b', 'c'])).toBeGreaterThan(ends(['a']));
+});
+
+// 187 to 275 times a match, and louder than the lift and the drop (the critic, 2026-12-24).
+it('the crane under one’s own hand is heard seldom, and from the third match on hardly at all', () => {
+  const [new_, knows] = [runsHeard(0, false), runsHeard(2, false)];
+  expect(new_.gain).toBeLessThan(0);
+  expect(knows.gain).toBeLessThanOrEqual(new_.gain - 6);
+  expect(knows.quick).toBeGreaterThan(3 * new_.quick);
+  expect(runsHeard(1, false)).toEqual(new_);
+  // What the other one does is still heard: one has to look up for it.
+  expect(runsHeard(0, true).quick).toBeLessThan(new_.quick);
 });

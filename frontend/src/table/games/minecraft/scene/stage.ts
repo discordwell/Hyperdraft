@@ -9,6 +9,7 @@ import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
 import { BED_MS, COMING_MS, LAST_MS, TOSS_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
+import type { Kind } from './land.js';
 import { extentOf, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
 import { still, thing } from './things.js';
@@ -49,6 +50,9 @@ interface Live {
   takes: number;
   by: Curve;
   born: number;
+  /** It comes over from the door as it is, and this hears that it can be seen here (`leaves`), once what is painted of it lies there. */
+  seen?: () => void;
+  lies?: () => boolean;
   /** Going: since when. */
   gone?: number;
   /** It goes into the ground, or up and back to a hand, and not over. */
@@ -98,6 +102,7 @@ const DROPS = 210; // let go by the pointer, until it stands
 const STEPS_OUT = 300; // out of its card, until it stands
 const LANDS = 0.5; // so much of its coming is the fall; the rest is what the ground does to it
 const COMES = 420;
+const FROM = (weight: number) => 0.7 + weight * 0.7; // so high over the land it begins
 /** Who has won goes to the front of the land in so long, ms, and so many leaps, once so much of the last page has come. */
 export const FRONT = { after: 180, ms: 900, leaps: 4 };
 /** While the world stands still it goes on by so much of itself: what hangs in the air is seen to hang. */
@@ -105,7 +110,8 @@ const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
-const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NODS = [380, 190] as const, NOD = 280, DROPS_IN = [40, 230] as const;
+const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NODS = [380, 190] as const, NOD = 280;
+export const DROPS_IN = [40, 230] as const;
 /** When the two touch the ground, ms, and when they turn to each other. */
 export const LAND_MS = DROPS_IN.map((at) => at + 420 * 0.5);
 const MEET_AT = LAND_MS[1] + 80;
@@ -190,21 +196,31 @@ function between(a: Sky, b: Sky, t: number): Sky {
 
 
 type Told = { is: string; mesh?: { data: Uint8Array; quads: number }; min?: P3; size?: P3; light?: { w: number; h: number; d: number; out: Float32Array } };
-let ahead: { phone: boolean; worker: Worker; told: Told[] } | null = null;
+let ahead: { kind: Kind; worker: Worker; told: Told[] } | null = null;
 /** Builds the land for the next match, beside the page, while a deck is still being chosen. */
-export function prepare(phone: boolean) {
-  if (ahead?.phone === phone || typeof Worker === 'undefined') return;
+export function prepare(kind: Kind) {
+  if (ahead?.kind === kind || typeof Worker === 'undefined') return;
   ahead?.worker.terminate();
   const worker = new Worker(new URL('./light.worker.js', import.meta.url), { type: 'module' });
   const told: Told[] = [];
   worker.onmessage = ({ data }) => told.push(data);
-  worker.postMessage({ is: 'land', phone });
-  ahead = { phone, worker, told };
+  worker.postMessage({ is: 'land', kind });
+  ahead = { kind, worker, told };
 }
 
 const numbers = new WeakMap<Fig, number>();
 let figures = 0;
 const numberOf = (fig: Fig) => numbers.get(fig) ?? (numbers.set(fig, ++figures), figures);
+
+/** The sky behind the land at such an hour, its sun or moon so far on its way. */
+export function paintBackdrop(canvas: HTMLCanvasElement, { hour, station }: Pick<View, 'hour' | 'station'>, places: Places): void {
+  const { w, h, phone } = places, { x, y, r } = places.sun(station);
+  const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
+  paintSky(canvas, w, h, SKY[hour], {
+    px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
+    clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
+  });
+}
 
 export class Stage {
   private painter: Painter | null;
@@ -279,7 +295,7 @@ export class Stage {
   }
 
   size(places: Places) {
-    const turned = this.places?.phone !== places.phone;
+    const turned = this.places?.kind !== places.kind;
     this.places = places;
     this.skyKey = '';
     if (turned && this.painter) {
@@ -289,7 +305,7 @@ export class Stage {
       this.asked = [];
       this.next = null;
       this.live.clear();
-      prepare(places.phone);
+      prepare(places.kind);
       const { worker, told } = ahead!;
       ahead = null;
       this.worker = worker;
@@ -429,19 +445,29 @@ export class Stage {
     return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
-  /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it. */
-  enter(ids: readonly [string, string], covered: boolean) {
+  /** Where somebody hangs before they come down onto the land, on the page: their feet, how far below the ground is, and how high they are there, px. */
+  hangs(id: string): { x: number; y: number; falls: number; high: number } | null {
+    const a = this.live.get(id)?.a, cam = this.places?.cam;
+    if (!a || !cam) return null;
+    const ground: P3 = [a.at[0], a.at[1] + a.up, a.at[2]], at: P3 = [ground[0], ground[1] + FROM(a.weight), ground[2]], [x, y] = cam.project(at);
+    return { x, y, falls: cam.project(ground)[1] - y, high: (extentOf(a.fig).high * a.size * cam.scaleAt(at)) / U };
+  }
+
+  /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it.
+   * `after`: so much later, ms, for they are on their way from the door; `seen` hears which of them has been painted here. */
+  enter(ids: readonly [string, string], covered: boolean, after = 0, seen?: (which: number) => void) {
     if (calm()) return;
     const both = ids.map((id) => this.live.get(id));
     both.forEach((l, i) => {
       if (!l) return;
-      l.born = covered ? Infinity : this.now() + DROPS_IN[i];
+      l.born = covered ? Infinity : this.now() + after + DROPS_IN[i];
       if (covered) return;
+      l.seen = seen && (() => seen(i));
       this.lands(l.a, l.born + COMES * LANDS);
-      const met = both[1 - i], t = this.now() + MEET_AT;
-      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] };
+      const met = both[1 - i], t = this.now() + after + MEET_AT;
+      if (met && (this.whole || !this.painter?.soft)) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] }; // before the land is painted only what stands still can be seen
     });
-    this.wake(2200);
+    this.wake(after + 2200);
   }
   /** Whoever presses does not wait for them: they stand there. */
   met() {
@@ -996,9 +1022,9 @@ export class Stage {
         const k = Math.max(0, age / COMES);
         if (a.as === 'monster') up -= (1 - ease(k)) * 1.6;
         else {
-          up += Math.max(0, 1 - (k / LANDS) ** 2) * (0.7 + a.weight * 0.7); // it falls, and the ground takes it
+          up += Math.max(0, 1 - (k / LANDS) ** 2) * FROM(a.weight); // it falls, and the ground takes it
           if (k > LANDS) press(squash, Math.sin(((k - LANDS) / (1 - LANDS)) * Math.PI) * (0.07 + a.weight * 0.16));
-          if (k < 0.15) fade = Math.min(fade, k / 0.15);
+          if (k < 0.15 && !(l.seen && age >= 0)) fade = Math.min(fade, k / 0.15);
         }
       }
       if (l.let) {
@@ -1247,12 +1273,18 @@ export class Stage {
       ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
       : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {
       keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
-      shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 },
+      shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 + L.out / U },
       vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: sky.sunDir,
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
     if (this.onStanding) { this.onStanding(); this.onStanding = null; }
+    for (const l of this.live.values()) if (l.seen && t >= l.born) {
+      if (done || t >= l.born + COMES) l.lies ??= painter.painted(); // before the land is painted only what stands still is
+      if (l.lies?.()) l.seen();
+      if (l.lies?.() && t >= l.born + COMES) l.seen = l.lies = undefined;
+      else this.busy = Math.max(this.busy, t + 60);
+    }
     if (!done) this.busy = Math.max(this.busy, t + 60);
     else {
       this.whole = true;
@@ -1268,13 +1300,7 @@ export class Stage {
     if (key === this.skyKey) return;
     this.skyKey = key;
     this.sheet ^= 1;
-    const { w, h, phone } = places;
-    const { x, y, r } = places.sun(view.station);
-    const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
-    paintSky(this.skyCanvas[this.sheet], w, h, SKY[view.hour], {
-      px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
-      clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
-    });
+    paintBackdrop(this.skyCanvas[this.sheet], view, places);
     this.skyCanvas[this.sheet].style.opacity = '1';
     this.skyCanvas[this.sheet ^ 1].style.opacity = '0';
   }

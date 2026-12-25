@@ -52,7 +52,7 @@
 .kin-theatre-front > .t-end-again:active { translate: 0 2px; box-shadow: none; }
 .kin-theatre-small { display: flex; justify-content: center; gap: calc(18 * var(--u)); margin: calc(-2 * var(--u)) 0 calc(-6 * var(--u)); font-weight: 700; }
 .kin-theatre-small > button:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.kin-theatre-front .t-record { font-size: calc(16 * var(--u)); opacity: .86; justify-content: center; }
+.kin-theatre-front .t-record { font-size: calc(16 * var(--u)); justify-content: center; }
 
 @media (max-width: 700px) {
   .kin-end h2 { --cell: calc(min(56, 366 / var(--most), 84 / (1.6 * var(--lines) - .1)) * var(--u)); top: 12px; }
@@ -82,4 +82,4 @@
 @keyframes kin-lantern-hung { from { opacity: 0; transform: translateY(-90px); } 40% { opacity: 1; } }
 @keyframes kin-lantern-sways { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
 @keyframes kin-lantern-still { 0% { transform: rotate(7deg); } 30% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } }
-@keyframes kin-theatre-stands { from { opacity: 0; transform: perspective(900px) rotateX(-70deg); } 30% { opacity: 1; } }
+@keyframes kin-theatre-stands { from { opacity: 0; transform: perspective(900px) rotateX(70deg); } /* it lies back, away from whoever looks: towards him it was wider than a phone, and those at its sides stood out of the page */ 30% { opacity: 1; } }

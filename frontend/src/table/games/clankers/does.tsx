@@ -93,26 +93,66 @@ const PATHS = {
   end: <path fill="currentColor" fillRule="evenodd" d="M3 0H21V3.4H19.4C19.4 8 16.6 10.2 14 12 16.6 13.8 19.4 16 19.4 20.6H21V24H3V20.6H4.6C4.6 16 7.4 13.8 10 12 7.4 10.2 4.6 8 4.6 3.4H3ZM8 3.4C8.2 6 10 7.8 12 9.2 14 7.8 15.8 6 16 3.4Z" />,
 } as const;
 export type Doing = keyof typeof PATHS;
+/** On a small brass disc at the corner of a plate, when it does that: what is always so has none. Affection-Bot and Hum-Swarm Alpha wore one sign side by
+ * side, "two robots +1", and only one of them gives it always (a critic, 2026-12-24). A number there is compute to pay. In a box of 24, filled. */
+const WHEN = {
+  /** A part is welded on. */
+  part: <path d="M6 1.4H18L24 12 18 22.6H6L0 12ZM10 6V10H6V14H10V18H14V14H18V10H14V6Z" />,
+  /** One comes off. */
+  off: <path d="M6 1.4H18L24 12 18 22.6H6L0 12ZM5.6 9.8V14.2H18.4V9.8Z" />,
+  /** You run a program: a photograph, as they hang on the wall. */
+  program: <path d="M2 0H22V24H2ZM5.4 3.6V16.4H18.6V3.6Z" />,
+  /** Its robot attacks. */
+  attacks: <path d={BLADE} transform="translate(-2.4 -2.4) scale(1.2)" />,
+  /** It trades hits. */
+  hit: PATHS.hit,
+  /** One of two robots breaks. */
+  breaks: <path d="M9.6 1.4H5.4L0 12 5.4 22.6H8.4L12.6 15.4 8.2 11.4ZM13.6 1.4H18.6L24 12 18.6 22.6H12.2L16.6 14.6 12 10.4Z" />,
+  /** It gets through to the workshop. */
+  shop: PATHS.shop,
+  /** You build a robot. */
+  builds: PATHS.builds,
+  /** There is another robot of yours. */
+  others: PATHS.others,
+  /** There are parts in the yard. */
+  heap: PATHS.heap,
+  /** Your turn begins: the sand is still up. */
+  start: <g transform="matrix(1 0 0 -1 0 24)">{PATHS.end}</g>,
+  /** Your turn ends. */
+  end: PATHS.end,
+} as const;
+type When = keyof typeof WHEN;
 /** Numbers of power are red here, as the blade is. */
 const RED: ReadonlySet<Doing> = new Set(['grows', 'surge', 'crowd', 'others', 'blocks']);
 
-const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines };
-export function doingOf({ name, water }: { name: string; water?: number }): { sign: Doing; n?: string } | null {
-  const [sign, n] = table[name]?.split(' ') ?? [];
-  return sign in PATHS ? { sign: sign as Doing, n: water === undefined ? n : String(water) } : null;
+const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines, ...DOES.programs };
+interface Told { sign: Doing; n?: string; when?: string }
+/** "part:others +1": when a part is welded on it, the others have one more. */
+const read = (told: string): Told | null => {
+  const [, when, sign, n] = /^(?:(\w+):)?(\w+)(?: (.+))?$/.exec(told) ?? [];
+  return sign in PATHS ? { sign: sign as Doing, n, when } : null;
+};
+/** `number_now`: of a program, how large what it does is by now. */
+export function doingOf({ name, water, number_now }: { name: string; water?: number; number_now?: number }): Told | null {
+  const told = name in table ? read(table[name]) : null, n = water ?? number_now;
+  return told && (n === undefined ? told : { ...told, n: String(n) });
 }
+const spelled = ({ sign, n, when }: Told): string => `[${when ? `${when}:` : ''}${sign}${n ? ` ${n}` : ''}]`;
 
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
 /** What a workshop comes to; of one that is lost, by how much. */
 const leftOf = (n: unknown): string => (typeof n !== 'number' || n > 0 ? `is down to ${n}` : n < 0 ? `comes down, to ${-n} below 0` : 'comes down');
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
-export type Ahead = 'open' | 'back' | 'end';
-export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', leftOf(n))}`;
+export type Ahead = 'open' | 'back' | 'end' | 'dash';
+/** Before it comes to that they can still build, weld and run programs: a number that is the most there will be left. */
+export const atMost = (on: Ahead | undefined, n: unknown): boolean => (on === 'back' || on === 'end') && typeof n === 'number' && n > 0;
+/** `by`: the card of theirs because of which there is no number. */
+export const aheadOf = (sign: Ahead, n: unknown, by?: string | null): string => `[${sign}] ${SAID.ahead[sign].replace('{card}', by ?? 'workshop').replace('{left}', leftOf(n) + (atMost(sign, n) ? ' or less' : ''))}`;
 /** The number in a ring while an attack stands, in words: of the workshop, or of one that fights. */
 export const standsOf = (what: 'workshop' | 'robot', left?: unknown, hits?: unknown): string => SAID.ahead.stands.replace('{what}', [`this ${what}`, [
   hits !== undefined && `hits for ${hits}`, left !== undefined && (what === 'robot' && left === 0 ? 'breaks' : leftOf(left)),
 ].filter(Boolean).join(' and ')].join(' '));
-export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
+export const Hangs = ({ on, n, by }: { on: Ahead; n: unknown; by?: string | null }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n, by).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 
 /** The hall's sign while they attack: the shield of who blocks, asked. */
 export const WhoBlocks = (): ReactNode => <span className="clk-guards" aria-hidden><Plate sign="blocks" n="?" /></span>;
@@ -128,16 +168,25 @@ export const doesWide = (card: Card): number => {
   return does ? plateWide(does.n) : 0;
 };
 
+/** When a plate does what it says. */
+const At = ({ when, x = 0, y = 0 }: { when: string; x?: number; y?: number }) => (
+  <g transform={`translate(${x} ${y})`} data-when={when}>
+    <circle r=".86" fill={when in WHEN ? '#ffd35c' : '#fbf3df'} stroke="#14181a" strokeWidth=".14" />
+    {when in WHEN ? <svg x="-.52" y="-.52" width="1.04" height="1.04" viewBox="0 0 24 24" fill="#20292c" fillRule="evenodd" color="#20292c" overflow="visible">{WHEN[when as When]}</svg> : <Digits n={when} high={1.04} ink="#20292c" thick={2.1} />}
+  </g>
+);
+
 /** One plate of dark steel, as high as the numbers beside it. A drone's has its rotor on. */
-function Plate({ sign, n, rotor, idle, ahead }: { sign: Doing; n?: string; rotor?: boolean; idle?: boolean; /** The number is what the move at hand leaves of it. */ ahead?: boolean }) {
-  const wide = plateWide(n), high = GLYPH;
+function Plate({ sign, n, when, rotor, idle, ahead }: Told & { rotor?: boolean; idle?: boolean; /** The number is what the move at hand leaves of it. */ ahead?: boolean }) {
+  const wide = plateWide(n), high = GLYPH, mid = when ? wide - 0.94 : wide / 2;
   return (
     <svg className="clk-does" data-does={sign} data-idle={idle ? '' : undefined} data-ahead={ahead ? '' : undefined} viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}em`, height: `${high}em` }} aria-hidden>
-      {rotor && <path d={`M${wide / 2} .1V-.34M${wide / 2 - 0.95} -.42H${wide / 2 + 0.95}`} stroke="#1c1f22" strokeWidth=".3" />}
-      {rotor && <path d={`M${wide / 2 - 0.88} -.42H${wide / 2 + 0.88}`} stroke="#ffd35c" strokeWidth=".14" />}
+      {rotor && <path d={`M${mid} .1V-.34M${mid - 0.95} -.42H${mid + 0.95}`} stroke="#1c1f22" strokeWidth=".3" />}
+      {rotor && <path d={`M${mid - 0.88} -.42H${mid + 0.88}`} stroke="#ffd35c" strokeWidth=".14" />}
       <rect x=".04" y=".04" width={wide - 0.08} height={high - 0.08} rx=".34" fill="#2a3338" stroke="#14181a" strokeWidth=".08" />
       <svg x=".34" y=".34" width="1.62" height="1.62" viewBox="0 0 24 24" color="#ffd35c" overflow="visible">{PATHS[sign]}</svg>
       {n && <g transform={`translate(${GLYPH - 0.14 + (wideOf(n) * (HIGH / 10)) / 2} ${high / 2})`}><Digits n={n} high={HIGH} ink={ahead || (RED.has(sign) && n !== '?') ? '#ff9a7a' : '#fff3d8'} /></g>}
+      {when && <At when={when} x={0.3} y={-0.12} />}
     </svg>
   );
 }
@@ -153,31 +202,22 @@ export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean
   return does && <Plate {...does} rotor={!!card.drone} idle={idles(card, ready)} />;
 }
 
-/** What is left in a machine that runs dry; `next`: what the move at hand leaves in it. */
+/** What a machine does, and what is left in one that runs dry; `next`: what the move at hand leaves in it. */
 export function Left({ card, next = card.water }: { card: Card; next?: number }): ReactNode {
-  return card.water === undefined ? null : <span className="clk-water" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
+  return card.water === undefined ? <span className="clk-water"><Does card={card} /></span> : <span className="clk-water" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
 }
 
-/** A program that can be run once more, by its name: what it does, and how much of it now. */
-const again = (card: Card): { sign: Doing; n?: string } | null => {
-  const [sign, n] = (DOES.again as Readonly<Record<string, string>>)[card.name]?.split(' ') ?? [];
-  return sign ? { sign: sign as Doing, n: card.number_now !== undefined ? String(card.number_now) : n } : null;
-};
-export function DoesAgain({ card }: { card: Card }): ReactNode {
-  const does = again(card);
-  return does && <Plate {...does} />;
-}
-/** The same in words, for who points at it on the wall. */
+/** Of a program that can be run once more: what that costs, and what it does now, in words, for who points at it on the wall. */
 export function againOf(card: Card): string | undefined {
-  const does = again(card);
-  return card.cost_again === undefined ? undefined : `[dial ${card.cost_again}] What running it again costs now${does ? `, [${does.sign}${does.n ? ` ${does.n}` : ''}] and what it does` : ''}.`;
+  const does = doingOf(card);
+  return card.cost_again === undefined ? undefined : `[dial ${card.cost_again}] What running it again costs now${does ? `, ${spelled(does)} and what it does` : ''}.`;
 }
 
 /** A card's words, with its sign before the sentence that says what it means. What all drones do is one line under what only this one does, behind
  * the sign of a drone, and is known after the first of them: `announced`, of one that comes, leaves it out. */
 export function signed({ drone, ...card }: Card): { text: string; announced?: string } {
   const does = doingOf(card), text = toReader(card) ?? ''; // on a robot of theirs "you" is who reads it
-  const mark = does ? `[${does.n ? `${does.sign} ${does.n}` : does.sign}] ` : '', at = drone ? text.indexOf('Drone:') : -1;
+  const mark = does ? `${spelled(does)} ` : '', at = drone ? text.indexOf('Drone:') : -1;
   if (at < 0) return { text: mark + text };
   const own = text.slice(0, at).trim() && mark + text.slice(0, at).trim(), all = `[rotor] ${text.slice(at)}`;
   return own ? { text: `${own}\n${all}`, announced: own } : { text: all };
@@ -196,18 +236,20 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
   ring: (n) => <Sign kind="nut" n={n.split(' ')[0]} next={n.split(' ')[1]} />,
   slot: (state) => <Slot state={state} />,
   locked: () => <Lock />,
+  most: (n) => <Sign kind="nut" n={`≤${n}`} off />,
   papers: (n) => <Papers n={Number(n)} />,
   crate: (n) => <Crate n={Number(n)} />,
   hours: (n) => <Hours n={n} />,
+  at: (when) => <svg className="clk-at" viewBox="-1 -1 2 2"><At when={when} /></svg>,
 };
 /** `GameModule.signs`: a mark in a text, "[cuts] " or "[grows +2] ", drawn. The word after it stays on its line. */
 export const drawn = (text: string): ReactNode => {
-  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\](?: |$)/);
+  const [first, ...rest] = text.split(/\[((?:\w+:)?\w+(?: [^\]]+)?)\](?: |$)/);
   if (!rest.length) return text;
   return <>{first}{rest.flatMap((mark, i) => {
     if (i % 2) return [];
-    const [sign, ...more] = mark.split(' '), n = more.join(' '), [, word = '', after = ''] = /^(\S*)([\s\S]*)$/.exec(rest[i + 1]) ?? [];
-    return [<Fragment key={i}><span className="clk-inline">{sign in PATHS ? <Plate sign={sign as Doing} n={n || undefined} rotor={sign === 'rotor'} /> : <span className="clk-mark" data-mark={sign}>{BARE[sign]?.(n)}</span>}{word}</span>{after}</Fragment>];
+    const [sign, ...more] = mark.split(' '), n = more.join(' '), told = read(mark), [, word = '', after = ''] = /^(\S*)([\s\S]*)$/.exec(rest[i + 1]) ?? [];
+    return [<Fragment key={i}><span className="clk-inline">{told ? <Plate {...told} rotor={sign === 'rotor'} /> : <span className="clk-mark" data-mark={sign}>{BARE[sign]?.(n)}</span>}{word}</span>{after}</Fragment>];
   })}</>;
 };
 /** `GameModule.uses`: the sign of a card in the wiki, as it stands on it on the table. */

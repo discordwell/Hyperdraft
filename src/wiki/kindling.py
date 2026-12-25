@@ -242,14 +242,14 @@ MANUAL = (
         "Point at a sign on the table, or hold a finger on it, and it says what it means there.",
         "The lights are " + ", ".join(f"{{{{seal {x}}}}}{x}" for x in C.LIGHTS) + ". On a card or a ghost it is what you can feed. {{cup ember}}In a cup, a creature holds it. "
         "{{cup rain empty}}An empty cup in front of a shadow: this one is still missing. {{cup any empty}}Here any light will do.",
-        "At a creature: {{heart {HEALTH}}}its health, {{heart {HEALTH} {LEFT}}}what a blow would leave it, {{heart {LEFT} ×}}it would fall, and its paper tears. {{burst {BLOW}}}The damage it takes. "
+        "At a creature: {{heart {HEALTH}}}its health, {{heart {HEALTH} {LEFT}}}what a blow would leave it, {{heart {LEFT} falls}}it would fall, and its paper tears. {{burst {BLOW}}}The damage it takes. "
         "{{paw {BLOW}}}The damage its attack does now. {{dots {BLOW}}}A dot for each light the attack asks for, gold for those the creature has. {{paw ?}}The attack counts something that is not known yet.",
         "{{hand}}It has a power you can still use this turn. {{zz}}It is asleep. {{web}}It is held. {{fire {BURN}}}It burns: this much at the end of its turn, and one less each turn after that. "
         "{{shield {GUARD}}}Attacks do this much less to it until its next turn. {{arrow {RAGE}}}Its attacks do this much more this turn.",
         "The haunts, on a ghost and at the creature it was fed to. {HAUNTS}",
         "{{candle}}A candle that burns, {{candle out}}and one that is out. {{candle goes −{ONE}}}Nobody stands in front: an attack puts out a candle. "
         "{{match}}A card you may still feed this turn. {{pile {DECK}}}How many cards lie in a pile. {{bell}}Ends your turn. {{spool}}Takes back what you did last.",
-    ), (), "test_the_signs_as_the_wiki_tells_it"),
+    ), (), "test_feeding_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}

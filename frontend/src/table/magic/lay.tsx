@@ -25,6 +25,13 @@ export function lays({ ask }: MagicBoard, laid: Laid): Laying | null {
   return { due, ready: n === due || upTo, word: n === due || (upTo && n) ? `${verb} ${n}` : upTo ? 'None' : `${due - n} more`, once: !again, stop: upTo ? NO_MORE : undefined };
 }
 
+/** The big button declines ("None", "Discard nothing"): it is pale until something is chosen, for the bright one is what one wants (2026-12-24). */
+export const useRefuses = (): '' | undefined => {
+  const { board: { ask }, laid, marked, table } = usePlay<MagicBoard>();
+  if (!ask || !table.yours || laid.size || marked || ask.picked.length) return undefined;
+  return (ask.lay ? ask.least === 0 : table.moves.some((m) => m.kind === 'done' && !m.why_not && / nothing$/.test(m.label))) ? '' : undefined;
+};
+
 /** Some of its answers are made: Undo takes back all of them. */
 export const between = ({ ask }: MagicBoard): boolean => !!ask?.lay?.got.length;
 

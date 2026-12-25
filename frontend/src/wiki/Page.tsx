@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { doorOf } from '../routes';
-import { gamesHere } from '../table/ahead';
+import { bringGames, gamesHere } from '../table/ahead';
 import { table as server } from '../table/api';
 import { Plain, Waiting, useGameModule } from '../table/LoadGame';
 import { dealLesson } from '../table/lesson-steps';
@@ -15,6 +15,7 @@ import { useOpening } from '../table/opening';
 import { useTurning } from '../turning';
 import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Entries } from './entries';
+import { Shut } from './here';
 import { useEntries } from './load';
 import { NotThere } from './Over';
 import { hole, roomNow, stands } from './room';
@@ -51,7 +52,7 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
     let live = true, timer: ReturnType<typeof setTimeout>;
     const draw = async () => {
       still();
-      const decks = lastPicked(game.id) ?? (gamesHere() ?? await server.games().catch(() => [])).find((g) => g.id === game.id)?.first;
+      const all = gamesHere() ?? await server.games().then(bringGames, () => []), decks = lastPicked(game.id) ?? all.find((g) => g.id === game.id)?.first; // the list is brought in any case: a door finds its paintings in it
       if (live && decks) setDoor(decks);
     };
     const wait = () => {
@@ -77,8 +78,9 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
   return (
     <div className="t-table t-wiki" data-ground="" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       <Book game={game} entries={entries} trail={trail} walk={on} lit={NOTHING_LIT} room={room} tutorial={tutorial} />
-      <div className="t-wiki-door t-door" aria-hidden style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
-        {door && Picture && <div className="t-door-picture"><Picture {...door} /></div>}
+      {/* `inert`: what can be pressed in the door itself (Cats' cats) would take the press from the way back under it. */}
+      <div className="t-wiki-door t-door" aria-hidden {...{ inert: '' }} style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
+        {door && Picture && <Shut onFail={() => setDoor(null)}><div className="t-door-picture"><Picture {...door} /></div></Shut>}
       </div>
     </div>
   );

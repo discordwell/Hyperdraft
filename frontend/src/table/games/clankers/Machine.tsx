@@ -2,7 +2,7 @@
 import { Fragment, memo, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
-import { Does, doesWide } from './does';
+import { Does, doesWide, doingOf } from './does';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 import { Sign, SMALL_HEX, SMALL_SAW } from './signs';
 
@@ -84,15 +84,17 @@ export const Worn = memo(function Worn({ card, level, flip, turn }: { card: Pick
 /** A hole for each third of its body that is gone. */
 const wounds = (left: unknown, whole: unknown): number => (typeof left === 'number' && typeof whole === 'number' && left > 0 && left < whole ? Math.min(3, Math.ceil((1 - left / whole) * 3)) : 0);
 
-/** The boxes the numbers on the parts take, pushed apart where they would lie on each other; none of them above `top` or below `low`. */
-function apart(at: { x: number; y: number; wide: number }[], r: number, w: number, top: number, low: number): { x: number; y: number }[] {
+/** The boxes the numbers on the parts take, pushed apart where they would lie on each other, one with a disc on its corner a little farther;
+ * none of them above `top` or below `low`. */
+function apart(at: { x: number; y: number; wide: number; disc: boolean }[], r: number, w: number, top: number, low: number): { x: number; y: number }[] {
   const within = (y: number) => Math.max(top, Math.min(low, y)), out = at.map(({ x, y }) => ({ x, y: within(y) }));
   for (let turn = 0; turn < 12; turn++) {
     for (let i = 0; i < out.length; i++) {
       for (let j = i + 1; j < out.length; j++) {
         const dx = out[j].x - out[i].x, dy = out[j].y - out[i].y, need = ((at[i].wide + at[j].wide) / 2) * r;
-        if (Math.abs(dx) >= need || Math.abs(dy) >= 2.5 * r) continue;
-        const push = (2.5 * r - Math.abs(dy)) / 2 + 0.1, down = dy > 0 || (dy === 0 && i < j) ? 1 : -1;
+        const down = dy > 0 || (dy === 0 && i < j) ? 1 : -1, high = (at[down > 0 ? j : i].disc ? 3 : 2.5) * r;
+        if (Math.abs(dx) >= need || Math.abs(dy) >= high) continue;
+        const push = (high - Math.abs(dy)) / 2 + 0.1;
         out[i].y = within(out[i].y - push * down);
         out[j].y = within(out[j].y + push * down);
       }
@@ -150,15 +152,20 @@ function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
 }
 
 /** What each part does and its two numbers, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity, keeps = [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free, counted from the left of its box: what stands on it is not cut by the edge. */ keeps?: readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity, keeps = () => [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free so far down from its top, counted from the left of its box. */ keeps?: (y: number) => readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
-  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card) }));
-  const at = apart(pairs, tag, w, under > 0 ? Math.min(h * 0.66, under + tag * 1.2) : -Infinity, over - tag * 1.34);
+  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card), disc: !!doingOf(card)?.when }));
+  const spread = (of: typeof pairs) => apart(of, tag, w, under > 0 ? Math.min(h * 0.66, under + tag * 1.2) : -Infinity, over - tag * 1.34);
+  const free = (of: { x: number; y: number }[]) => of.map(({ x, y }, i) => {
+    const [left, right] = keeps(y), half = (pairs[i].wide / 2) * tag;
+    return { x: Math.max(left + half, Math.min(right - half, x)), y };
+  });
+  const first = free(spread(pairs)), at = free(spread(pairs.map((pair, i) => ({ ...pair, x: first[i].x })))); // what had to step aside may lie on another there
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${Math.max(keeps[0] + (pairs[i].wide / 2) * tag, Math.min(keeps[1] - (pairs[i].wide / 2) * tag, at[i].x))}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
           <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
         </span>
       ))}
@@ -168,7 +175,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
 
 /** What a part does (`does.tsx`), and power and body of one card, side by side. A part that brings no power shows only its body. */
 export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The robot it is on. */ ready?: boolean }) {
-  if (card.body === undefined) return null;
+  if (card.body === undefined) return <Does card={card} />; // a program, a machine: what it does is its whole sign (a critic, 2026-12-24)
   return (
     <>
       <Does card={card} ready={ready} />

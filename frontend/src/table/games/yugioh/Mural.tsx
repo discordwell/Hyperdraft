@@ -4,29 +4,17 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { say } from '../../audio';
 import { Painting, useCanvasKey } from '../../kit';
-import { pic } from '../../kit/face';
 import floor from './court.webp';
 import DOOR from './door.json';
 import { COMES, lightOf } from './element';
+import { address, fiveOf, relief } from './leaders';
+import { unpacked } from './paintings';
 import { paintWall, type Wall } from './wall';
 
-type Five = [name: string, art: number, attribute?: string][];
-const fiveOf = (deck: string): Five => (DOOR as unknown as Record<string, Five>)[deck] ?? [];
-const address = (art: number) => pic(`ygo/${art}.jpg`, 640), DENSE = 0.8;
-
-const kept = new Map<string, Promise<HTMLImageElement>>();
-/** The painting, unpacked: asked for once. */
-function painted(art: number): Promise<HTMLImageElement> {
-  const src = address(art), had = kept.get(src);
-  if (had) return had;
-  const img = new Image(), made = (img.src = src, img.decode().then(() => img));
-  kept.set(src, made);
-  made.catch(() => kept.delete(src));
-  return made;
-}
+const DENSE = 0.8;
 
 function Leader({ deck }: { deck: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null), wall = useRef<Wall | null>(null), seen = useRef(''), key = useCanvasKey(canvas), [plain, setPlain] = useState(false), [[, art, attribute] = []] = fiveOf(deck);
+  const canvas = useRef<HTMLCanvasElement>(null), wall = useRef<Wall | null>(null), seen = useRef(''), { key } = useCanvasKey(canvas), [plain, setPlain] = useState(false), [[, art, attribute] = []] = fiveOf(deck);
   useEffect(() => {
     const own = canvas.current, its = own && paintWall(own);
     wall.current = its;
@@ -48,8 +36,8 @@ function Leader({ deck }: { deck: string }) {
       say('towers', { gain: -5 });
       if (attribute && COMES[attribute]) say(COMES[attribute], { after: 0.13, gain: -3 });
     }
-    void painted(art).then((img) => live && wall.current?.show(img, lightOf({ attribute })), () => undefined);
-    const rest = setTimeout(() => { for (const id of Object.keys(DOOR)) void painted(fiveOf(id)[0][1]).catch(() => undefined); }, 1200); // whoever is chosen next is there at once
+    void unpacked(address(art)).then((img) => live && wall.current?.show(img, lightOf({ attribute })), () => undefined);
+    const rest = setTimeout(() => { for (const id of Object.keys(DOOR)) void unpacked(address(fiveOf(id)[0][1])).catch(() => undefined); }, 1200); // whoever is chosen next is there at once
     return () => {
       live = false;
       clearTimeout(rest);
@@ -122,8 +110,9 @@ function Fan({ at }: { at: HTMLElement }) {
 }
 
 /** The court at noon, and the wall over it. Whoever stands on it steps forward when a match is asked for. */
-export function Mural({ you, going }: { you: string; foe: string; going?: boolean }) {
+export function Mural({ you, foe, going }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null), [page, setPage] = useState<HTMLElement | null>(null);
   useEffect(() => setPage(own.current?.closest<HTMLElement>('.t-table') ?? null), []);
+  useEffect(() => { for (const deck of [you, foe]) void relief(deck); }, [you, foe]); // they are in the floor of the match that is asked for next
   return <span className="yg-door" ref={own} data-going={going || undefined}><img className="yg-door-floor" src={floor} alt="" /><Leader deck={you} />{page && <Fan at={page} />}</span>;
 }

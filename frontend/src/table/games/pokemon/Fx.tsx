@@ -21,6 +21,7 @@ export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
 export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
+const VOLLEY_MS = 340; // all six of Phantom Dive in the air
 const WARD_MS = 1100; // the shield of the one that lets nothing through
 const FOUND = 1900; // nothing was found: the same, in a few words
 
@@ -29,12 +30,24 @@ const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'noth
 
 /** Each is drawn until it has run out, also when the next has begun; but only one lies in one place at a time, and of what one of theirs pays or gets back only the last is read. */
 export function Fx() {
-  const { table } = usePlay<PokemonBoard>();
+  const { table, board, laid, laying } = usePlay<PokemonBoard>();
   const { coming, beat, beats, beatMs, shows, step, steps, lookingBack, pace = COMMON_MS } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  // Damage counters that you have laid out leave together, as you say so. The rules take them one by one, and each Hit Point goes with its own.
+  const leaves = !!laying?.going && !!board.ask?.lay?.each, left = useRef(0);
+  useLayoutEffect(() => {
+    if (!leaves) return;
+    left.current = [...laid.values()].reduce((sum, n) => sum + n, 0);
+    const key = `volley ${step?.n}`, by = board.you.active ?? undefined;
+    setOn((was) => [...was, { key, beat: { kind: 'volley', by, at: [...laid.keys()], ns: [...laid.values()].map((n) => 10 * n) }, ms: VOLLEY_MS }]);
+    const timer = setTimeout(() => { timers.current.delete(timer); setOn((was) => was.filter((x) => x.key !== key)); }, LASTS);
+    timers.current.add(timer);
+  }, [leaves]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!coming || !beat) return;
+    if (beat.kind === 'counters' && beat.by && left.current > 0) { left.current--; return; }
+    if (beat.kind === 'nothing' && beat.seat === 'foe' && beats.some((b) => b.kind === 'find')) return; // half of what Arven looks for: what was found has just been seen, and the line above says the rest
     const key = `${coming.n}.${beats.length}`;
     const one = beatMs / (beat.lasts ?? 1);
     const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;
@@ -80,6 +93,7 @@ function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean
     case 'flip': return <Flip beat={beat} />;
     case 'damage': return <Blow beat={beat} />;
     case 'counters': return beat.struck_by ? <Blow beat={{ ...beat, by: beat.struck_by }} /> : <>{beat.by && <Struck beat={{ ...beat, at: [beat.on!] }} strike={HAUNT} ms={260} />}<Said on={beat.on} words={`−${beat.n}`} way="hurt" type="Psychic" aside={beat.aside} /></>;
+    case 'volley': return <><Struck beat={beat} strike={HAUNT} ms={ms} />{beat.at!.map((id, i) => <Said key={id} on={id} words={`−${beat.ns![i]}`} way="hurt" type="Psychic" />)}</>;
     case 'poison': case 'burn': case 'recoil': return <Said on={beat.on} words={`−${beat.n}`} way="hurt" type={beat.kind === 'burn' ? 'Fire' : 'Psychic'} />;
     case 'heal': return <Said on={beat.on} words={`+${beat.n}`} way="heal" aside={beat.aside} />;
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;

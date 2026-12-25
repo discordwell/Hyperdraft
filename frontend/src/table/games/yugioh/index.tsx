@@ -1,4 +1,5 @@
 import type { Move, Step } from '../../types';
+import { Skull } from '../../kit';
 import { defineGame } from '../../module';
 import { ASKS } from './Asked';
 import { beat, leaves, letGo } from './beat';
@@ -7,6 +8,7 @@ import { Face, lineOf } from './Face';
 import { flips, heavy } from './Field';
 import { TOSSED } from './coin';
 import { AnswerScreen, DeckStone, PAGES, StrengthScreen } from './intro';
+import { relief } from './leaders';
 import lesson from './lesson.json';
 import { Opening } from './Opening';
 import { Mural } from './Mural';
@@ -26,8 +28,17 @@ layCourt();
 
 const GUESSES: Record<string, string> = { attack: 'An attack', summon: 'A summon', neither: 'Neither' };
 
-/** One way of a move that has several: what a guess says, how a monster comes to stand, or the end of its own words. */
+/** What a card says that it does itself, as signs: who is given up for it, and what that takes from them. */
+function useName(move: Move, card: Card, board: DuelBoard) {
+  const [, n, each] = /\bthey take (\d+)( for each charge)?/.exec(card.text ?? '') ?? [], gives = /\bGive (it up|up 1 of your monsters):/.exec(card.text ?? '');
+  const goes = gives && (move.targets[0] ?? move.source!), much = Number(n) * (each ? card.charge ?? 0 : 1);
+  if (goes && much) return <span className="yg-guess yg-uses" role="img" aria-label={`Give up ${board.cards[goes].name}: they take ${much}`}><span className="yg-gives"><Face id={goes} card={board.cards[goes]} size="tiny" /><Skull /></span><b className="yg-much">−{much}</b></span>;
+  return gives ? ASKS.tribute[1] : /may turn itself face-down/.test(card.text ?? '') ? ASKS['turn down'][1] : undefined;
+}
+
+/** One way of a move that has several: what a guess says, how a monster comes to stand, what a card does itself, or the end of its own words. */
 function modeName(move: Move, board: DuelBoard) {
+  if (move.kind === 'no') return null; // what cannot be done is no way
   if (move.kind === 'guess') {
     const said = move.id.split(':')[2], fits = (answers: string[]) => (said === 'neither' ? !answers.includes('attack') && !answers.includes('summon') : answers.includes(said));
     const n = board.unseen.filter((c) => c.kind !== 'monster' && fits(c.answers)).reduce((sum, c) => sum + c.left, 0);
@@ -39,13 +50,19 @@ function modeName(move: Move, board: DuelBoard) {
   if (move.kind === 'flip' && card) {
     return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.turned_up ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{flips(card)}</small>}</span>;
   }
-  const own = move.label.split(': ');
+  const own = move.label.split(': '), life = /^(they take|gain) (\d+)$/.exec(own[own.length - 1]);
+  if (life) return <span className="yg-guess yg-uses" role="img" aria-label={own[own.length - 1]}><b className="yg-much" data-good={life[1] === 'gain' || undefined}>{life[1] === 'gain' ? '+' : '−'}{life[2]}</b></span>;
+  if (move.kind === 'use' && card && own.length === 1) return useName(move, card, board);
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
 }
+
+/** A card that is played on one that lies in a graveyard: it was chosen out of the tray, and not off the table. */
+const raises = (move: Move, { you, foe }: DuelBoard) => move.kind !== 'pick' && !!move.source && move.targets.length > 0 && move.targets.every((id) => you.grave.includes(id) || foe.grave.includes(id));
 
 /** What the button says that gives the answer pointed out: the card itself is seen there. */
 function pickWord(move: Move, board: DuelBoard): string {
   if (move.kind === 'answer') return { trap: 'Fire it', monster: 'Use it' }[board.cards[move.source!].kind as string] ?? 'Play it';
+  if (raises(move, board)) return ASKS[/summon/i.test(board.cards[move.source!].text ?? '') ? 'summon' : 'take'][1];
   const what = move.kind === 'pick' ? board.asks?.what ?? '' : '', at = move.targets[0];
   if (what === 'hero' && (['you', 'foe'] as const).some((s) => board[s].monsters.includes(at) || board[s].backs.includes(at))) return ASKS.destroy[1];
   return ASKS[what]?.[1] ?? move.label;
@@ -166,6 +183,7 @@ export default defineGame<DuelBoard>({
   Board: Table,
   dealsItself: true,
   opening: TOSSED,
+  readies: ({ decks }) => SIDES.forEach((side) => void relief(decks[side].id)),
   Face,
   Picture: Mural,
   DeckFace: DeckStone,
@@ -186,7 +204,9 @@ export default defineGame<DuelBoard>({
   reads,
   modeName,
   pickWord,
-  atOnce: (move, _board, touch) => !touch && move.kind === 'flip' && !move.chance, // the pointer has shown what stands up there, and Undo lays it down again
+  fires: raises,
+  // The pointer has shown what stands up there, and which card is meant where one is asked for (critic 14h, 2026-12-25); Undo takes either back.
+  atOnce: (move, _board, touch) => !touch && !move.chance && (move.kind === 'flip' || (move.kind === 'pick' && move.targets.length === 1)),
   again: (id, board, touch) => touch && !!board.cards[id]?.down && board.you.monsters.includes(id), // it turns up, by the button on it or by being touched again
   sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {

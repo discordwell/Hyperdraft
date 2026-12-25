@@ -1,6 +1,7 @@
 """The numbers that stand on SCP's table (`src/table/games/scp.py`), each next to the move that shows whether it is true."""
 from __future__ import annotations
 
+import itertools
 import random
 import re
 
@@ -9,7 +10,7 @@ import pytest
 from src.ai.scp.port import HAND, SEATS, Game, card_id
 from src.cards.scp.site import CREWS, SITES
 from src.engine import scp_core as C
-from src.engine.scp_core import GUARDS, MONSTER, ORDER, THIEVES
+from src.engine.scp_core import GUARDS, MONSTER, OFFICE, ORDER, THIEVES
 from src.table.games.scp import GAME, across
 from tests.ai.scp.test_rules import hold, is_door, laid, pass_turn, site
 
@@ -153,6 +154,18 @@ def test_a_question_says_how_many_cards_it_takes(key, gone, takes):
     assert left == list(range(takes, 0, -1))
 
 
+# The Press Conference asked with two cards out of nowhere, so the page held no strip up for it (2026-12-24).
+def test_only_a_question_for_a_card_comes_with_cards():
+    s = site("nightshift", "wreckers")
+    laid(s, hold(s, GUARDS, lambda card: card.kind == ORDER), 1, 0)
+    s.money[GUARDS] = 9
+    s.do(("play", hold(s, THIEVES, lambda card: card.key == "press"), 1))
+    assert s.to_move() == (GUARDS, "press")
+    asked = seen(s)["question"]
+    assert asked["kind"] == "press" and asked["cards"] == [] and seen(s, "thieves")["question"]["cards"] == []
+
+
+
 # The Mirror That Interviews You lay in the guards' office, and the thieves read "It has gone back to your hand once" (2026-12-24).
 def test_every_card_speaks_to_the_side_that_reads_it():
     """Of a card of the other side nothing says "you", and whoever is told to do something is named."""
@@ -229,3 +242,47 @@ def test_when_the_match_is_over_nothing_is_hidden_any_more(seat):
     assert len(end["foe"]["hand"]) == end["foe"]["hand_size"] == before["foe"]["hand_size"]
     assert [bool(c["card"]) for c in end["cells"]] == [bool(c["card"]) for c in before["cells"]]
     assert seen(s, seat) == before, "the match itself is as it was"
+
+
+def _lost(s, move) -> dict[str, int]:
+    """What the thieves lose by this move, as the rules tell it: the cards that burn or would have to, and money."""
+    ahead = s.clone()
+    ahead.log = []
+    ahead.do(move)
+    return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
+            "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+
+
+# "Burns 0" stood on the cell, and behind the curtain lay The Helpful Knife: 2 cards burned, and there was one (2026-12-24).
+@pytest.mark.parametrize("card", [c for c in C.BOOK.values() if c.side == GUARDS and c.kind != C.BOSS and c.key != "front"], ids=lambda c: c.key)
+@pytest.mark.parametrize("gear", ["", "safehouse", "benefactor"])
+def test_what_opening_a_place_can_take_holds_for_every_card_that_may_lie_there(card, gear):
+    for heat, cards, money, score, seen_by_them in itertools.product((0, 1, 3, 5), (0, 1, 4), (0, 2, 9), (0, 8), (False, True)):
+        s = site()
+        s.do(("end",))
+        if gear:
+            in_play(s, THIEVES, C.BOOK[gear].name)
+        s.cards = (*s.cards, card)
+        c = len(s.cards) - 1
+        s.hand[THIEVES], s.money[THIEVES], s.score[THIEVES] = s.hand[THIEVES][:cards], money, score
+        s.cells[OFFICE].doors = []
+        for place in (2, OFFICE):
+            here = s.clone()
+            if place == OFFICE:
+                here.hand[GUARDS] = [c]
+            else:
+                here.cells[place] = C.Cell(c, heat, (), here.turn - 1)
+            if seen_by_them:
+                here.seen.add(c)
+            board = seen(here, "thieves")
+            told, lost = (board["cells"][place - 1] if place else board["office"])["takes"], _lost(here, ("run", place))
+            for what in ("burns", "money"):
+                assert told[what][0] <= lost[what] <= told[what][1], (place, heat, cards, money, score, seen_by_them, told, lost)
+                assert not seen_by_them or told[what] == [lost[what]] * 2, (place, told, lost)
+            for called in (False, True) if place else (False,):  # at its last door, by the Oracle too; and in an office on its guard
+                at_it = here.clone()
+                at_it.run = C.Run(place, [])
+                at_it.run.met, at_it.run.called, at_it.run.heat = 1, called, 0 if place else heat
+                told, lost = seen(at_it, "thieves")["run"]["takes"], _lost(at_it, ("open",))
+                for what in ("burns", "money"):
+                    assert told[what][0] <= lost[what] <= told[what][1], (place, heat, cards, money, score, called, told, lost)
