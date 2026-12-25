@@ -1,0 +1,7 @@
+cannot delete non-empty directory: tests/clankers
+cannot delete non-empty directory: tests/cards/depths
+far: three heavy things run on machine 1, yours waits for a place
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+JSON report written to /tmp/clean-steel/out/after-page.json

@@ -1,0 +1,1 @@
+tests/table/test_what_a_match_promises.py tests/table/test_a_match_outlives_an_update.py tests/table/test_a_visiting_ai.py tests/table/test_nobody_is_kept_waiting.py tests/table/test_what_is_told.py tests/table/test_wikis.py tests/table/test_lessons.py tests/table/test_compiled_cores.py tests/server tests/wiki/test_what_a_wiki_answers.py tests/ai/core

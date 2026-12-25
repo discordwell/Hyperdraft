@@ -1,0 +1,26 @@
+import json
+B="src/ai/yugioh/bot.py"; W="src/ai/yugioh/win.py"; C="src/engine/yugioh_core.py"; T="src/table/games/yugioh.py"
+YB=["tests/table/test_yugioh_bots.py"]; YP=["tests/table/test_yugioh_promises.py"]; YC=["tests/table/test_yugioh_cards.py","tests/table/test_yugioh_rules.py"]
+f=[]
+def F(name,file,old,new,tests): f.append(dict(name=name,file=file,old=old,new=new,tests=tests))
+F("Hard clears away its own cards",B," and not only_its_own(d, seat, m):",":",YB)
+F("a Sheep stood up stays so",B,"        low = lies_down(d, seat) if ranked[0] == END else None","        low = None",YB)
+F("turns up only to be struck",B,"    if not stands_open(d, seat, ranked[0]):\n        return ranked","    return ranked",YB)
+F("Hard looks for no win",B,"    if line is not None:\n        return [line[0]]","",YB)
+F("Hard does not see their open win",B,"    if win.leaves_out(d, ranked[0], mind.sees, out_of_time):\n        return ranked","    return ranked",YB)
+F("a sorcerer banishes his own sheep",B,"        return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None","        return False",YB)
+F("ending the turn is looked at longer",B,"world.turn + ahead, taught)","n.turn + ahead, taught)",YB)
+F("asked after each own card",C,"    if seat in d.spared and seat == d.active and all(link[1] == seat for link in d.chain) and not _worth_asking(d, seat, passes, found):","    if False:",YP)
+F("their turn ends: for one's own cards",C,"(_own_only(d, seat, found) or seat in","(seat in",YP)
+F("their turn ends: every turn again",C," or seat in d.silent and not again and not _news(d, found)):","):",YP)
+F("nobody is asked for show",C,"    if d.plain or not might_answer(d, seat):","    if True:",YP)
+F("one answer is asked",T,"    return _goes_no_further(d) or _all_one(d)","    return None",YP)
+F("the same answers tell what is hidden",T,"return cid if cid in secret else","return cid if False else",YP)
+F("a loss is not told to fly",T,"            elif kind in (\"hurt\", \"heal\") and beat[\"card\"]:","            elif False:",YP)
+F("bare is not told",T,"            elif cid in down and (kind in","            elif False and (kind in",YP)
+F("comes is not told",T,"            if kind == \"land\" and beat[\"how\"] == \"special\" and beat[\"stands\"] != SET:","            if False:",YP)
+F("turned up says the printed ATK",T,"now[\"turned_up\"] = Y.attack_of(then, then.mon(m.id))","now[\"turned_up\"] = m.card.atk",YP)
+F("a face-down card shows its name",T,"if side != me and b.id not in d.known:","if False:",YP)
+F("ends_battle says nothing",T,"        return [move_id(m) for m in Y.moves(d, every=True) if left - {m[1]} and Y.ends_battle(d, m)]","        return []",YP)
+F("held says nothing",T,"                if b.on:\n                    now[\"says\"]","                if False:\n                    now[\"says\"]",YP)
+json.dump(f,open("/tmp/stone/yg1.json","w"))

@@ -1,0 +1,42 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+........................................................................ [ 81%]
+................                                                         [100%]
+============================= slowest 30 durations =============================
+2.93s call     tests/table/test_cats_bots.py::test_hard_does_not_give_points_away_that_cost_it_nothing
+1.69s call     tests/table/test_cats_promises.py::test_what_is_told_adds_up_to_the_board
+1.62s call     tests/table/test_finance_bots.py::test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight
+1.18s call     tests/table/test_finance_bots.py::test_hard_does_not_carry_a_debt_round_in_a_circle
+1.00s call     tests/wiki/about/test_about_house.py::test_every_chapter_of_the_rules_is_played_by_a_test[finance]
+0.83s call     tests/table/test_cats_promises.py::test_what_a_preview_calls_sure_is_so
+0.70s call     tests/wiki/about/test_about_house.py::test_every_chapter_of_the_rules_is_played_by_a_test[cats]
+0.69s call     tests/table/test_finance_promises.py::test_every_preview_of_capital_and_bill_is_what_comes
+0.62s call     tests/table/test_finance_bots.py::test_hard_with_no_time_plays_its_turn_to_the_end
+0.53s call     tests/table/test_finance_bots.py::test_a_turn_of_regular_comes_to_an_end
+0.46s call     tests/table/test_finance_rules.py::test_no_card_is_doubled_or_lost
+0.31s call     tests/table/test_cats_promises.py::test_what_a_place_and_the_basket_say_is_so
+0.26s call     tests/table/test_finance_promises.py::test_every_number_that_names_a_price_is_what_the_rules_then_take
+0.19s call     tests/table/test_cats_promises.py::test_a_covered_lead_is_named_to_its_owner_only
+0.15s call     tests/table/test_cats_promises.py::test_what_the_wiki_says_beats_a_cat_does
+0.15s call     tests/table/test_finance_bots.py::test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first[hard]
+0.12s call     tests/table/test_finance_bots.py::test_a_bot_that_owes_takes_the_cheaper_tomorrow
+0.11s call     tests/table/test_finance_bots.py::test_regular_goes_on_with_its_turn_where_its_first_look_ended
+0.04s call     tests/table/test_cats_rules.py::test_every_cat_does_what_its_words_say
+0.03s call     tests/table/test_cats_promises.py::test_a_lead_promises_what_their_likely_best_answer_leaves
+0.03s call     tests/table/test_finance_promises.py::test_a_guest_is_told_lines_that_can_be_played_with_an_attack_lined_up
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[duchess]
+0.02s call     tests/table/test_finance_rules.py::test_the_wiki_and_the_page_have_the_same_words
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[whiskers]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[burglar]
+0.02s call     tests/table/test_finance_promises.py::test_a_card_that_cannot_be_played_says_what_is_missing
+0.02s call     tests/table/test_finance_bots.py::test_hard_takes_the_win_on_the_table
+0.02s setup    tests/table/test_finance_rules.py::test_a_match_begun_with_one_cash_goes_on_as_it_began
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[inkblot]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[earl]
+88 passed in 15.99s
+
+real	0m21.128s
+user	0m0.424s
+sys	0m0.074s
+done

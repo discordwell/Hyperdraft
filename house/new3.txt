@@ -1,0 +1,38 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+far: three heavy things run on machine 4, yours waits for a place
+...........................................                              [100%]
+============================= slowest 30 durations =============================
+3.67s call     tests/table/test_cats_bots.py::test_hard_does_not_give_points_away_that_cost_it_nothing
+1.79s call     tests/table/test_cats_promises.py::test_what_is_told_adds_up_to_the_board
+1.61s call     tests/table/test_finance_rules.py::test_the_wiki_and_the_page_have_the_same_words_and_each_chapter_is_played
+1.10s call     tests/table/test_cats_promises.py::test_what_a_preview_calls_sure_is_so
+0.51s call     tests/table/test_finance_rules.py::test_no_card_is_doubled_or_lost
+0.36s call     tests/table/test_cats_promises.py::test_a_covered_lead_is_named_to_its_owner_only
+0.28s call     tests/table/test_cats_promises.py::test_what_a_place_and_the_basket_say_is_so
+0.17s call     tests/table/test_cats_promises.py::test_a_lead_promises_what_their_likely_best_answer_leaves
+0.13s call     tests/table/test_cats_promises.py::test_what_the_wiki_says_beats_a_cat_does
+0.05s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[burglar]
+0.05s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[duchess]
+0.04s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[pancake]
+0.04s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[earl]
+0.03s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[inkblot]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[whiskers]
+0.02s call     tests/table/test_finance_rules.py::test_a_match_begun_with_one_cash_goes_on_as_it_began
+0.01s setup    tests/table/test_finance_rules.py::test_a_match_begun_with_one_cash_goes_on_as_it_began
+0.01s call     tests/table/test_finance_rules.py::test_every_card_does_what_it_prints
+0.01s call     tests/table/test_cats_promises.py::test_every_choice_that_is_offered_can_be_made[knives]
+0.01s teardown tests/table/test_cats_promises.py::test_an_answer_in_sight_shows_what_they_may_do_with_it
+0.01s call     tests/table/test_cats_promises.py::test_every_choice_that_is_offered_can_be_made[fluffy:1]
+0.01s call     tests/table/test_cats_promises.py::test_every_choice_that_is_offered_can_be_made[sneaky:1]
+0.01s call     tests/table/test_cats_promises.py::test_a_score_waits_until_the_last_cat_lies_down
+0.01s call     tests/table/test_cats_promises.py::test_the_last_page_is_told_what_decided_a_round
+
+(6 durations < 0.005s hidden.  Use -vv to show these durations.)
+43 passed in 11.76s
+
+real	0m26.748s
+user	0m0.537s
+sys	0m0.155s
+done

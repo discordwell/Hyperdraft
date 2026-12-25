@@ -1,0 +1,27 @@
+import json
+f=[]
+def P(name,file,old,new,*tests): f.append([name,file,old,new,list(tests)])
+yd="yugioh/drags.test.tsx"; mb,mp,mw,ml="minecraft/beats.test.ts","minecraft/promises.test.tsx","minecraft/scene","minecraft/leaves.test.tsx"
+W="minecraft/World.tsx"
+P("Y ends: says always","yugioh/Slab.tsx","moves.length > 0 && moves.every((m) => board.ends_battle?.includes(m.id))","moves.length > 0 && !!board",yd)
+P("M strikes back later","minecraft/beats.ts","    if (back && is !== 'die' && blow.met","    if (false && back && blow.met",mb)
+P("M all torches refuse",W,"data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}","data-refuses={refuses.length ? '' : undefined}",mp)
+P("M never sought",W,"data-sought={sought.length ? '' : undefined}","data-sought={undefined}",mp)
+P("M winner stays",W,"number?.setAttribute('data-out', '');","",mp)
+P("M skinwalker two presses","minecraft/index.tsx","atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',","atOnce: () => false,",mp)
+P("M skinwalker finger at once","minecraft/index.tsx","atOnce: (move, { asked }, touch) => !touch && ","atOnce: (move, { asked }, touch) => (touch || true) && ",mp)
+P("M squares inverted",W,"  if (!lit) return `Dark and empty","  if (lit) return `Dark and empty",mp)
+P("M heart whole though kept awake","minecraft/board.ts","side.bed !== null && side.kept_awake_by == null","side.bed !== null",mp)
+P("M open said wrong",W,": !side.open ? `A mob","  : side.open ? `A mob",mp)
+P("M short never","minecraft/art.tsx","data-short={lack[s] ? '' : undefined}","data-short={undefined}",mp)
+P("M tired not told","minecraft/index.tsx","card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []","card.frozen ? ['Frozen'] : []",mp)
+P("M mobs change places","minecraft/scene/view.ts","  const ids = lane[who].mobs.filter((id) => known(board.cards[id]));","  const ids = lane[who].mobs.filter((id) => known(board.cards[id])).sort((a, b) => Number((board.cards[a] as McCard).tired ?? false) - Number((board.cards[b] as McCard).tired ?? false));",mp)
+P("M mob tired stands otherwise","minecraft/scene/view.ts","up: upOf({ ...card, tired: false }, fig)","up: upOf(card, fig) + (card.tired ? 3 : 0)",mp)
+P("M corners under what is out of reach",W,"  const met = (what: string) => strikes && LANES.some(","  const met = (what: string) => strikes && true || LANES.some(",mp)
+P("M corners nowhere",W,"  const met = (what: string) => strikes && LANES.some(","  const met = (what: string) => !strikes && LANES.some(",mp)
+P("M pointed not lit",W,"    body?.setAttribute('data-lit', '');","",mp)
+P("M your cost unsaid",W,"const costs = who === 'you' && hold?.source === side.id","const costs = false && hold?.source === side.id",mp)
+P("M armor takes all unsaid",W," || armored(board, preview.move, preview.board).you);",");",mp)
+P("M crowd: simple row","minecraft/scene/crowd.ts","  look(ways, ENOUGH);\n  if (!phone && most < HALF) look(other.flatMap(inRow), HALF);","  look(ways.slice(-1), ENOUGH);",mw)
+P("M crowd: all on one spot","minecraft/scene/crowd.ts","L.spot(lane, along(way[Math.min(i, n)][0]), way[Math.min(i, n)][1])","L.spot(lane, along(way[0][0]), way[0][1])",mw)
+json.dump(f,open("/tmp/stone/page2.json","w"))

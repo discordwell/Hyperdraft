@@ -1,0 +1,9 @@
+cannot delete non-empty directory: tests/clankers
+cannot delete non-empty directory: tests/cards/depths
+far: three heavy things run on machine 1, yours waits for a place
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 54%]
+...........................................................              [100%]
+131 passed in 16.72s

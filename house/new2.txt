@@ -1,0 +1,69 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+....................................F....F..F........................... [ 83%]
+..............                                                           [100%]
+=================================== FAILURES ===================================
+__________________ test_what_a_place_and_the_basket_say_is_so __________________
+tests/table/test_cats_promises.py:300: in test_what_a_place_and_the_basket_say_is_so
+    assert each * (many - bool(own)) + (int(own[1]) if own else 0) == points == int(re.search(r"(−?\d+) points?$", card["name"])[1].replace("−", "-")), text
+E   AssertionError: 3 points for each cat at your bowl. It holds 4: with more, all are sick, and each costs 1 point. Toby the Tubster counts as two.
+E   assert ((-1 * (2 - False)) + 0) == 6
+E    +  where False = bool(None)
+___ test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back ____
+tests/table/test_finance_rules.py:29: in test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back
+    assert f.seats[0].cash == n and size(f, "Lone Wolf")[0] == wolf.attack + n and not moves(f, "send"), "no Credit is left, and it came this turn"
+E   AssertionError: no Credit is left, and it came this turn
+E   assert (2 == 2 and 6 == (4 + 2) and not [('send', 's9c01')])
+E    +  where 2 = <src.engine.finance_core.Seat object at 0x7e68a96d3880>.cash
+E    +  and   4 = <Lone Wolf>.attack
+E    +  and   [('send', 's9c01')] = moves(<src.engine.finance_core.Floor object at 0x7e68ab6e0930>, 'send')
+________________________________ test_an_attack ________________________________
+tests/table/test_finance_rules.py:70: in test_an_attack
+    assert f.phase == "main" and capital(f)[0] == 30 - CARDS["Hedgehog"].attack, "nobody can block"
+E   AssertionError: nobody can block
+E   assert ('main' == 'main'
+E     
+E       main and 26 == (30 - 1))
+E    +  where 1 = <Hedgehog>.attack
+============================= slowest 30 durations =============================
+5.69s call     tests/table/test_cats_bots.py::test_hard_does_not_give_points_away_that_cost_it_nothing
+1.74s call     tests/table/test_finance_bots.py::test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight
+1.69s call     tests/table/test_cats_promises.py::test_what_is_told_adds_up_to_the_board
+1.56s call     tests/table/test_finance_bots.py::test_hard_does_not_carry_a_debt_round_in_a_circle
+1.30s call     tests/table/test_finance_promises.py::test_every_preview_of_capital_and_bill_is_what_comes
+1.20s call     tests/table/test_finance_rules.py::test_the_wiki_and_the_page_have_the_same_words_and_each_chapter_is_played
+1.05s call     tests/table/test_cats_promises.py::test_what_a_preview_calls_sure_is_so
+0.83s call     tests/table/test_finance_bots.py::test_a_turn_of_regular_comes_to_an_end
+0.68s call     tests/table/test_finance_bots.py::test_hard_with_no_time_plays_its_turn_to_the_end
+0.64s call     tests/table/test_finance_rules.py::test_no_card_is_doubled_or_lost
+0.34s call     tests/table/test_finance_promises.py::test_every_number_that_names_a_price_is_what_the_rules_then_take
+0.19s call     tests/table/test_cats_promises.py::test_a_covered_lead_is_named_to_its_owner_only
+0.16s call     tests/table/test_finance_bots.py::test_a_bot_that_owes_takes_the_cheaper_tomorrow
+0.15s call     tests/table/test_finance_bots.py::test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first[hard]
+0.15s call     tests/table/test_cats_promises.py::test_what_the_wiki_says_beats_a_cat_does
+0.14s call     tests/table/test_finance_bots.py::test_regular_goes_on_with_its_turn_where_its_first_look_ended
+0.05s call     tests/table/test_cats_promises.py::test_a_lead_promises_what_their_likely_best_answer_leaves
+0.05s call     tests/table/test_cats_rules.py::test_every_cat_does_what_its_words_say
+0.04s call     tests/table/test_finance_promises.py::test_a_guest_is_told_lines_that_can_be_played_with_an_attack_lined_up
+0.03s call     tests/table/test_finance_promises.py::test_what_a_stroke_over_several_traders_shows_is_what_it_does
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[duchess]
+0.02s call     tests/table/test_finance_bots.py::test_hard_takes_the_win_on_the_table
+0.02s call     tests/table/test_finance_promises.py::test_a_card_that_cannot_be_played_says_what_is_missing
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[inkblot]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[pancake]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[earl]
+0.02s call     tests/table/test_cats_promises.py::test_what_a_place_and_the_basket_say_is_so
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[whiskers]
+0.02s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[burglar]
+0.01s call     tests/table/test_finance_bots.py::test_hard_sees_the_win_that_comes_with_the_bell
+=========================== short test summary info ============================
+FAILED tests/table/test_cats_promises.py::test_what_a_place_and_the_basket_say_is_so
+FAILED tests/table/test_finance_rules.py::test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back
+FAILED tests/table/test_finance_rules.py::test_an_attack - AssertionError: no...
+3 failed, 83 passed in 19.82s
+
+real	0m26.102s
+user	0m0.479s
+sys	0m0.148s
+done

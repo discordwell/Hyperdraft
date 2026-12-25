@@ -1,0 +1,142 @@
+"""White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
+
+from mtg_card_kit import MTG, Table
+from src.engine.types import Event, EventType, ZoneType
+from src.wiki.testing import card_test, covers, play
+
+GROUND = "Bear Cub"
+
+
+@card_test(MTG, "Aang's Iceberg", text_sha="e800edb94abb7d6e85a3a318330b0fac5a7a789707858ae0090f9cdf5a6b52aa")
+@covers("When this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.",
+        "Waterbend {3}: Sacrifice this enchantment.",
+        "If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)")
+def test_aangs_iceberg_exiles_until_it_leaves_and_waterbends_itself_away():
+    t = Table()
+    bear = t.card(GROUND, owner=t.opp)
+    for name in ("Island", "Swamp", "Forest"):
+        t.card(name, ZoneType.LIBRARY)
+    iceberg = t.card("Aang's Iceberg", ZoneType.HAND)
+    t.lands("Plains", 6)
+    t.cast(iceberg)
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda choice: offered.extend(o["id"] for o in choice.options) or [bear.id]])
+    assert offered == [bear.id]  # nonland, other than the Iceberg
+    assert (iceberg.zone, bear.zone) == (ZoneType.BATTLEFIELD, ZoneType.EXILE)
+
+    top = [o.id for o in t.library()][:2]
+    t.activate(iceberg, "Waterbend {3}")
+    with play(t.game):
+        t.resolve(answers=[[top[0]]])  # scry 2: the top card goes to the bottom
+    assert iceberg.zone == ZoneType.GRAVEYARD
+    assert (bear.zone, bear.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
+    assert [o.id for o in t.library()][-1] == top[0]
+
+
+def test_aangs_iceberg_resolving_asks_for_no_scry():
+    # mtg.play.md break 4: the first prompt of a cast Iceberg was "Scry 2", which
+    # belongs to its Waterbend ability; the stack ran its text as a spell.
+    t = Table()
+    for _ in range(3):
+        t.card("Island", ZoneType.LIBRARY)
+    iceberg = t.card("Aang's Iceberg", ZoneType.HAND)
+    t.lands("Plains", 3)
+    t.cast(iceberg)
+    t.resolve()  # nothing to exile and nothing to scry: no choice is asked
+    assert iceberg.zone == ZoneType.BATTLEFIELD and t.asked == []
+
+
+@card_test(MTG, "Seam Rip", text_sha="bfe1fc10fb3996013c2c9a6fd4562591cc250c846db2b5cf040a3bc82f0beec7")
+@covers("When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.")
+def test_seam_rip_exiles_an_opposing_two_drop_until_it_leaves():
+    from src.engine import Event, EventType
+    t = Table()
+    claw = t.card("Hired Claw", owner=t.opp)  # mana value 1
+    t.card("Fire Elemental", owner=t.opp)  # mana value 5
+    t.card("Mountain", owner=t.opp)  # a land
+    t.card("Bear Cub")  # yours
+    rip = t.card("Seam Rip", ZoneType.HAND)
+    t.lands("Plains", 1)
+    t.cast(rip)
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [claw.id]])
+    assert offered == [claw.id]
+    assert claw.zone == ZoneType.EXILE
+
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
+    t.resolve()
+    assert rip.zone == ZoneType.GRAVEYARD
+    assert (claw.zone, claw.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
+
+
+def test_what_seam_rip_exiled_comes_back_at_once_and_nobody_can_answer_it():
+    """"Exile ... until this leaves" is one trigger, on entering. The return is no ability: it never waits on the stack."""
+    t = Table()
+    bear = t.card("Bear Cub", owner=t.opp)
+    rip = t.card("Seam Rip", ZoneType.HAND)
+    t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": rip.id, "from_zone_type": ZoneType.HAND, "to_zone_type": ZoneType.BATTLEFIELD}))
+    assert len(t.state.pending_triggers) == 1 and bear.zone == ZoneType.BATTLEFIELD
+    t.answer([bear.id])
+    assert bear.zone == ZoneType.EXILE
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
+    assert not t.state.pending_triggers and bear.zone == ZoneType.BATTLEFIELD
+
+
+@card_test(MTG, "Get Lost", text_sha="0c27ff2b12352d3174239785f59e5d6dd8958b7dde11a62dc9a3c74a74348ede")
+@covers("Destroy target creature, enchantment, or planeswalker.")
+def test_get_lost_destroys_the_target_it_was_cast_at_and_asks_no_other():
+    t = Table()
+    theirs, mine = t.card("Bear Cub", owner=t.opp), t.card("Bear Cub")
+    t.lands("Plains", 2)
+    t.cast(t.card("Get Lost", ZoneType.HAND), [theirs.id])
+    with play(t.game):
+        t.resolve()
+    assert (theirs.zone, mine.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+
+
+@card_test(MTG, "Get Lost", text_sha="0c27ff2b12352d3174239785f59e5d6dd8958b7dde11a62dc9a3c74a74348ede")
+@covers('Its controller creates two Map tokens. (They\'re artifacts with "{1}, {T}, Sacrifice this token: Target '
+        'creature you control explores. Activate only as a sorcery.")')
+def test_get_losts_maps_are_tokens_whose_ability_makes_a_creature_explore():
+    from src.engine.types import CardType
+
+    t = Table()
+    theirs = t.card("Bear Cub", owner=t.opp)
+    t.lands("Plains", 2)
+    t.cast(t.card("Get Lost", ZoneType.HAND), [theirs.id])
+    with play(t.game):
+        t.resolve()
+    maps = [o for o in t.battlefield() if o.name == "Map"]
+    assert len(maps) == 2 and all(m.controller == t.opp.id and m.state.is_token for m in maps)
+    assert all(CardType.ARTIFACT in m.characteristics.types and m.characteristics.subtypes == {"Map"} for m in maps)
+    assert [la for m in maps for la in t.offered(m, player=t.opp)] == []  # not on your turn: a sorcery's timing
+
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    scout = t.card("Bear Cub", owner=t.opp)
+    plains = t.lands("Plains", 2, owner=t.opp)
+    forest = t.card("Forest", ZoneType.LIBRARY, t.opp)  # a land on top: to the hand
+    t.activate(maps[0], "explores", [scout.id], player=t.opp)
+    assert maps[0].zone == ZoneType.GRAVEYARD and maps[0].state.tapped and plains[0].state.tapped
+    t.resolve()
+    assert forest.zone == ZoneType.HAND and not scout.state.counters.get("+1/+1")
+
+    shock = t.card("Shock", ZoneType.LIBRARY, t.opp)  # a nonland on top: a counter, and it may go
+    t.activate(maps[1], "explores", [scout.id], player=t.opp)
+    asked = []
+    t.resolve(answers=[lambda c: asked.append((c.player, [o["id"] for o in c.options])) or ["graveyard"]])
+    assert asked == [(t.opp.id, ["top", "graveyard"])]
+    assert scout.state.counters.get("+1/+1") == 1 and shock.zone == ZoneType.GRAVEYARD
+
+
+def test_ultima_destroys_artifacts_and_creatures_and_leaves_the_rest():
+    t = Table()
+    bear, lantern = t.card("Bear Cub", owner=t.opp), t.card("Soul-Guide Lantern", owner=t.opp)
+    talent = t.card("Artist's Talent", owner=t.opp)
+    t.lands("Plains", 5)
+    t.cast(t.card("Ultima", ZoneType.HAND))
+    t.resolve()
+    assert (bear.zone, lantern.zone, talent.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)

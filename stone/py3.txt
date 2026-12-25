@@ -1,0 +1,7 @@
+RED   Hard clears away its own cards | test_the_computer_never_clears_away_only_its_own_cards[hard]; test_the_computer_never_clears_away_only_its_own_cards[regular] (2)
+RED   Hard looks for no win | test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way[scene1-known1] (1)
+GREEN a sorcerer banishes his own sheep |  (0)
+RED   the same answers tell what is hidden | test_a_question_that_stays_away_tells_nothing_that_is_hidden (1)
+RED   a guess wrong deals anything | test_nothing_a_side_reads_hangs_on_what_is_hidden; test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_a_trap (2)
+RED   22 oil through armor | test_armor_keeps_the_oil_off_as_well_as_the_blow[Compleated Steve foe4-4-1] (1)
+RED   24 oil takes one inside | test_a_card_that_takes_a_mob_says_which_it_takes (1)

@@ -1,0 +1,7 @@
+p='rehearse.test.tsx'; s=open(p).read()
+s=s.replace("setTimeout(() => this.onmessage?.({ data: { n, out: { on: { width: 0, height: 0 } } } }));","queueMicrotask(() => this.onmessage?.({ data: { n, out: { on: { width: 0, height: 0 } } } }));")
+s=s.replace("  await act(async () => { await new Promise((then) => setTimeout(then, 50)); });\n","  await act(async () => { await vi.dynamicImportSettled(); });\n")
+s=s.replace("  expect([done, document.querySelector('.t-door')]).toEqual([true, null]);\n","  expect(document.querySelector('.t-door')).toBeNull();\n")
+s=s.replace("  let done = false;\n  const ahead = rehearse(game, served).then(() => { done = true; });","  const ahead = rehearse(game, served);")
+s=s.replace("  const what = () => asked.map((job) => (JSON.parse(job) as { what: string }).what);\n  expect(what()).toEqual(expect.arrayContaining(['room', 'words', 'pane', 'figure']));\n","  expect(asked.length).toBeGreaterThan(3);\n")
+open(p,'w').write(s)

@@ -1,0 +1,19 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+..............                                                           [100%]
+============================= slowest 30 durations =============================
+1.15s call     tests/wiki/about/test_about_house.py::test_every_chapter_of_the_rules_is_played_by_a_test[finance]
+0.91s call     tests/wiki/about/test_about_house.py::test_every_chapter_of_the_rules_is_played_by_a_test[cats]
+0.54s call     tests/table/test_finance_rules.py::test_no_card_is_doubled_or_lost
+0.02s call     tests/table/test_finance_rules.py::test_the_wiki_and_the_page_have_the_same_words
+0.02s call     tests/table/test_finance_rules.py::test_a_match_begun_with_one_cash_goes_on_as_it_began
+0.01s call     tests/table/test_finance_rules.py::test_every_card_does_what_it_prints
+
+(24 durations < 0.005s hidden.  Use -vv to show these durations.)
+14 passed in 3.29s
+
+real	0m9.612s
+user	0m0.413s
+sys	0m0.103s
+done

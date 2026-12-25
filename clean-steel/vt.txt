@@ -1,5 +1,6 @@
 cannot delete non-empty directory: tests/clankers
 cannot delete non-empty directory: tests/cards/depths
+far: three heavy things run on machine 1, yours waits for a place
 
  RUN  v2.1.9 ~/wt/clean-steel/frontend
 
@@ -10,13 +11,14 @@ stderr | src/table/games/depths/promises.test.tsx > a boat let go at a depth it 
 ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
 ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
 
- ✓ src/table/games/depths/promises.test.tsx (31 tests) 3187ms
-   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 363ms
-   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 362ms
-   ✓ a boat that is hit in any case and can only fire back does so at one press, and what it would do to theirs is shown before 889ms
+ ✓ src/table/games/depths/promises.test.tsx (31 tests) 4752ms
+   ✓ a boat let go at a depth it can go to goes there, wherever across the screen: 60 522ms
+   ✓ a Sea Scout opens an eye on what she may find, and finds the one that was touched, or the only one there is 791ms
+   ✓ asks for the target of what lies in the water already, where the button stands, and Undo takes it up again 364ms
+   ✓ of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot 417ms
 
  Test Files  1 passed (1)
       Tests  31 passed (31)
-   Start at  02:56:57
-   Duration  7.70s (transform 2.60s, setup 237ms, collect 3.27s, tests 3.19s, environment 317ms, prepare 128ms)
+   Start at  03:12:10
+   Duration  11.54s (transform 4.11s, setup 332ms, collect 5.11s, tests 4.75s, environment 310ms, prepare 200ms)
 

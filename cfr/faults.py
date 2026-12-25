@@ -40,3 +40,28 @@ FAULTS = {
 a, b = FAULTS["p_buried"], FAULTS["p_told_itself"]
 FAULTS["p_leak"] = (pg, [a[1], b[1]], [a[2], b[2]], [M])
 FAULTS["p_pointed"] = ("src/table/match.py", '        if hidden and who != seat:\n', '        if False:\n', [M, "tests/table/test_what_a_match_promises.py", "tests/table/test_what_is_told.py", "tests/table/test_a_visiting_ai.py"])
+FAULTS["p_private"] = (pg, 'shown = b.get("private") if beat["seat"] == "you" else None', 'shown = b.get("private")', [M, "tests/table/test_a_visiting_ai.py", MR])
+FAULTS["p_twice"] = (pg, "            if what == \"ko\" and b[\"on\"] in fell:\n                continue", "            if False:\n                continue", [M])
+FAULTS["p_same"] = (pc, "sorted([self.cards[e].n for e in m.energy]),\n                     self.cards[m.tool].n", "[*m.energy],\n                     self.cards[m.tool].n", [M, MR])
+T = "frontend/src/table/"
+FAULTS.update({
+ "Mp_pull": (G+"pokemon/Mon.tsx", "        own.current?.releasePointerCapture(e.pointerId);\n        onPokemon(el(`thing:${by}`), f, e, 'pull');\n      }}\n      onPointerUp={(e) => {\n        const f = from.current;\n        from.current = null;\n        if (!f) return;\n        if (off) {", "        make(move);\n      }}\n      onPointerUp={(e) => {\n        const f = from.current;\n        from.current = null;\n        if (!f) return;\n        if (off) {", [Mp]),
+ "Mp_sign": (G+"pokemon/index.tsx", "if (hold) flushSync(drop); // what was held is not given to the Active", "", [Mp]),
+ "Mp_finds": (G+"pokemon/Mon.tsx", "else if (!pointed && (f.touch || !finds)) point();", "else if (!pointed) point();", [Mp]),
+ "Mp_drag": (G+"pokemon/index.tsx", '<Place name="active" exact className="pk-front" data-who={who} label="Your Active Spot">{inside}</Place>', '<div className="pk-front" data-who={who}>{inside}</div>', [Mp]),
+ "p_drag": ("src/ai/pokemon/port.py", 'kind, placement = "promote", "active"', 'kind = "promote"', [M, MR, MB]),
+ "Kp_wide": (G+"kindling/Table.tsx", 'XX', 'XX', [Kp]),
+ "Hp_blank": (G+"hearthstone/Pane.tsx", "{(!got || painted) && <Painting", "{got && painted && <Painting", [Hp]),
+ "Hp_across": (G+"hearthstone/Face.tsx", "card.ember_across ?? card.ember ?? ''", "card.ember ?? ''", [Hp]),
+ "Hp_blow": (G+"hearthstone/types.ts", "gaveArmor(was, now, who), counted(was, now, who), 0);", "gaveArmor(was, now, who), 0);", [Hp]),
+ "Kp_across": (G+"kindling/words.ts", "  if (card.across) return toReader(card)!;\n", "", [Kp]),
+ "Kp_shadow": (G+"kindling/kindling.css", ".kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }", "", [Kp]),
+ "Kp_flight": (G+"kindling/beat.ts", "const takes = Math.min(ms, Math.max(least, Math.min(most, ms * part)));", "const takes = Math.max(least, Math.min(most, ms * part));", [Kp]),
+})
+
+FAULTS["p_drag"] = ("src/ai/pokemon/port.py", '        elif a.kind in ("promote", "switch"):\n            kind, placement = "promote", "active"\n', '', [M])
+
+FAULTS["Kp_wide"] = (G+"kindling/Table.tsx", ["<Place name=\"bench\" className=\"kin-bench\" label=\"Your bench\"\n        style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }}><i className=\"kin-over-bench\" /></Place>"], ["<div className=\"kin-bench\"><i className=\"kin-over-bench\" /></div>"], [Kp])
+
+FAULTS["k_full"] = ("src/ai/kindling/port.py", '            out.append(Action(f"lay:{id}", f"Lay {name}", "lay", source=id, placement="bench", disabled_reason="The bench is full"))', "            pass", [K, KR, KW])
+FAULTS["Mp_sign2"] = (G+"pokemon/index.tsx", "if (hold) flushSync(drop);", "if (up) flushSync(drop);", [Mp])

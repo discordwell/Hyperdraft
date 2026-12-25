@@ -1,0 +1,173 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+far: three heavy things run on machine 4, yours waits for a place
+FFFFFFFFF....F.........                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_a_door_in_the_hand_says_what_closing_it_will_take ____________
+tests/table/test_scp_promises.py:37: in test_a_door_in_the_hand_says_what_closing_it_will_take
+    told = at.board("guards")["cards"][f"k{at.id(key)}"]
+           ^^^^^^^^^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+                            ^^^^^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+___ test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what ___
+tests/table/test_scp_promises.py:50: in test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what
+    told = at.board("guards")["run"]["closed"]
+           ^^^^^^^^^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+_ test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[] _
+tests/table/test_scp_promises.py:78: in test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there
+    board = at.board()
+            ^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+_ test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[safehouse] _
+tests/table/test_scp_promises.py:78: in test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there
+    board = at.board()
+            ^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+_ test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[benefactor] _
+tests/table/test_scp_promises.py:78: in test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there
+    board = at.board()
+            ^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+______ test_a_question_says_how_many_cards_it_takes_and_shows_only_cards _______
+tests/table/test_scp_promises.py:97: in test_a_question_says_how_many_cards_it_takes_and_shows_only_cards
+    assert at.board("guards")["question"]["left"] is None
+           ^^^^^^^^^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+________ test_the_board_says_how_many_actions_the_next_turn_begins_with ________
+tests/table/test_scp_promises.py:111: in test_the_board_says_how_many_actions_the_next_turn_begins_with
+    told = at.board(seat)
+           ^^^^^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+_________ test_a_card_that_goes_to_a_place_goes_there_or_says_why_not __________
+tests/table/test_scp_promises.py:129: in test_a_card_that_goes_to_a_place_goes_there_or_says_why_not
+    doors = [past.board()["office"]["doors"][0], past.board()["cells"][1]["doors"][0]]
+             ^^^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+_______________ test_every_card_speaks_to_the_side_that_reads_it _______________
+tests/table/test_scp_promises.py:159: in test_every_card_speaks_to_the_side_that_reads_it
+    assert "the guards' hand once" in at.board()["cards"][f"k{at.id('mirror')}"]["across"]
+                                      ^^^^^^^^^^
+tests/table/scp_site.py:112: in board
+    return GAME.board(Game(self.s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+____________ test_when_the_match_is_over_nothing_is_hidden_any_more ____________
+tests/table/test_scp_promises.py:260: in test_when_the_match_is_over_nothing_is_hidden_any_more
+    end = GAME.at_end(Game(at.s), seat)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:354: in at_end
+    return self.board(type(game)(s), seat)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/table/games/scp.py:343: in board
+    "you": side(me), "foe": side(1 - me),
+           ^^^^^^^^
+src/table/games/scp.py:332: in side
+    boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+============================= slowest 30 durations =============================
+0.98s call     tests/table/test_scp_promises.py::test_what_showed_something_hidden_cannot_be_taken_back
+0.17s call     tests/table/test_scp_promises.py::test_nothing_that_is_said_or_offered_hangs_on_what_lies_hidden
+0.08s call     tests/table/test_scp_promises.py::test_the_record_the_page_is_tested_with_is_what_the_rules_say
+0.04s call     tests/table/test_scp_rules.py::test_no_card_is_doubled_or_lost
+0.02s call     tests/table/test_scp_rules.py::test_every_card_does_what_it_prints
+0.02s call     tests/table/test_scp_rules.py::test_the_board_and_the_wiki_mean_the_same_words
+0.02s call     tests/table/test_scp_rules.py::test_the_signs_on_the_cards_say_what_their_words_say
+
+(23 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED tests/table/test_scp_promises.py::test_a_door_in_the_hand_says_what_closing_it_will_take
+FAILED tests/table/test_scp_promises.py::test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what
+FAILED tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[]
+FAILED tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[safehouse]
+FAILED tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[benefactor]
+FAILED tests/table/test_scp_promises.py::test_a_question_says_how_many_cards_it_takes_and_shows_only_cards
+FAILED tests/table/test_scp_promises.py::test_the_board_says_how_many_actions_the_next_turn_begins_with
+FAILED tests/table/test_scp_promises.py::test_a_card_that_goes_to_a_place_goes_there_or_says_why_not
+FAILED tests/table/test_scp_promises.py::test_every_card_speaks_to_the_side_that_reads_it
+FAILED tests/table/test_scp_promises.py::test_when_the_match_is_over_nothing_is_hidden_any_more
+10 failed, 13 passed in 2.27s
+
+real	1m8.560s
+user	0m0.490s
+sys	0m0.122s
+done

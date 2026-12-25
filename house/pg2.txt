@@ -1,0 +1,48 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+
+ RUN  v2.1.9 ~/wt/clean-house/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/table/games/finance/promises.test.tsx > no flag and no slip says another number than what is paid 900ms
+ ✓ src/table/games/finance/promises.test.tsx > the bill on a banner is the next one that is paid, as a fight leaves it
+ ✓ src/table/games/finance/promises.test.tsx > a strip of a banner says that it is open until they have blocked, and names the cards that take
+ ✓ src/table/games/finance/promises.test.tsx > who would be out is said with how much is wanting, and who is out has an empty banner
+ ✓ src/table/games/finance/promises.test.tsx > the number comes down as the blow lands, not before and not as long again after it
+ ✓ src/table/games/finance/promises.test.tsx > names what took the last Capital
+ ✓ src/table/games/finance/promises.test.tsx > the button says what pressing it does
+ ✓ src/table/games/finance/promises.test.tsx > one click takes a card that lies there to choose from; a finger sees first what cannot be taken back
+ ✓ src/table/games/finance/promises.test.tsx > a Trader that lies on the pump borrows one Debt however long it lies there, and one more for each pull
+ ✓ src/table/games/finance/promises.test.tsx > the pump and the coin taken up and brought to a Trader do what they do for one that is brought to them, or say why not: mouse 330ms
+ ✓ src/table/games/finance/promises.test.tsx > the pump and the coin taken up and brought to a Trader do what they do for one that is brought to them, or say why not: touch
+ ✓ src/table/games/finance/promises.test.tsx > laid on a Trader it takes, or pays, one Debt for each pull: mouse .fi-pump
+ ✓ src/table/games/finance/promises.test.tsx > laid on a Trader it takes, or pays, one Debt for each pull: touch .fi-cash
+ ✓ src/table/games/finance/promises.test.tsx > a slip pays back one Debt, and one taken this turn says why it cannot be
+ ✓ src/table/games/finance/promises.test.tsx > where a Debt has been paid back this turn no click borrows it again
+ ✓ src/table/games/finance/promises.test.tsx > under a finger a slip first shows what it pays back, and pays at the second touch; a click pays at once
+ ✓ src/table/games/finance/promises.test.tsx > a stroke along the row takes each it goes through, and nobody on the way up the street
+ ✓ src/table/games/finance/promises.test.tsx > on a desk whoever stands keeps his place while the turn lasts, and nobody comes upon another 531ms
+ ✓ src/table/games/finance/promises.test.tsx > on a phone whoever stands keeps his place while the turn lasts, and nobody comes upon another 516ms
+ ✓ src/table/games/finance/promises.test.tsx > on a desk whoever is taken stands with the one who took him at once, and nobody else moves
+ ✓ src/table/games/finance/promises.test.tsx > on a phone whoever is taken stands with the one who took him at once, and nobody else moves
+ ✓ src/table/games/finance/promises.test.tsx > draws a card that a preview says will be drawn and does not name
+ ✓ src/table/games/finance/promises.test.tsx > a card of theirs speaks to who reads it, its gear too, and leads to its entry in the wiki unless it lies face down
+ ✓ src/table/games/finance/promises.test.tsx > what a card does to a Trader without a number is seen on him
+ ✓ src/table/games/finance/promises.test.tsx > whoever dies of a clash is gone before the next blow, and nothing comes after the last one
+ ✓ src/table/games/finance/promises.test.tsx > those who die together are told as one thing, and then what somebody gets of it, by himself
+ ✓ src/table/games/finance/promises.test.tsx > no longer foretells what an attack does once an order has sprung on it
+ ✓ src/table/games/finance/promises.test.tsx > does not call a Trader gone that went back to their hand
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  03:07:48
+   Duration  9.52s (transform 2.79s, setup 374ms, collect 4.66s, tests 2.72s, environment 677ms, prepare 138ms)
+
+
+real	0m15.116s
+user	0m0.419s
+sys	0m0.066s
+done
