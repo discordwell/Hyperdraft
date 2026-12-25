@@ -118,7 +118,7 @@ first, all from `play/`.
 
 | what a person met | when | shown by |
 |---|---|---|
-| A stop that was no fight could not be named, and the page stood still | 22 Dec | `road.check` "each order goes": a stop of every kind |
+| A stop that was no fight could not be named, and the page stood still | 22 Dec | `road.check` "the next stop may be of any kind" |
 | With the sound off the page threw, and the turn stood still | 23 Dec, 24 Dec | `silent.test` |
 | A worker without a place made a turn stand still | 23 Dec | `films.test` |
 | Two strangers let Fighters go right on a torpedo they were allowed to stop, and they went back | 23 Dec | `held.check` "any point of a ship" |

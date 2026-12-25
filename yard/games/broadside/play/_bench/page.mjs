@@ -21,8 +21,8 @@ export async function opened({ finger = false, calm = true, painted = false, fas
   const down = (p) => (finger ? touch('touchStart', p) : page.mouse.move(...p).then(() => page.mouse.down())), move = (p) => (finger ? touch('touchMove', p) : page.mouse.move(...p)), up = () => (finger ? touch('touchEnd') : page.mouse.up())
   const hand = {
     page, errors, finger, down, move, up,
-    /** A press, and what the page answers. */
-    press: async (p) => { await (finger ? page.touchscreen.tap(...p) : page.mouse.click(...p)); await hand.drawn() },
+    /** A press, and what the page answers. A mouse's button is down for longer than a picture takes: by the time it comes up, something else can lie under it. */
+    press: async (p) => { if (finger) await page.touchscreen.tap(...p); else { await down(p); await hand.drawn(); await up() } await hand.drawn() },
     /** Taken up at one place and carried to another, and still held there. */
     carry: async (from, to) => { await down(from); const on = (f) => [0, 1].map((i) => from[i] + (to[i] - from[i]) * f); await move(on(0.2)); await move(on(0.5)); await hand.drawn()
       const by = finger ? await page.evaluate(() => { const g = document.querySelector('.tb-ghost.on'), r = g?.getBoundingClientRect(); return r && [r.x + parseFloat(g.style.getPropertyValue('--gx')), r.y + parseFloat(g.style.getPropertyValue('--gy'))] }) : null // a card hangs over the finger, and one looks at the card
