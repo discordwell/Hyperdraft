@@ -5,7 +5,7 @@
 // Escape, a press let go where it began and UNDO are held to leave the turn as it was. On a page served by
 // `pnpm yard play --game pelagic --build --port 5301`, from yard/:
 //   node games/pelagic/client/test/hands.browser.ts [--url http://127.0.0.1:5301/] [--turns 12] [--form desk|phone] [--shots DIR] [--flat]
-// The cards of the hand are played so in cards.browser.ts, the ink and the stones in ink.browser.ts.
+// The cards of the hand are used so by `pnpm yard touch`, which carries no fish.
 // `--flat` draws the animals flat: with no graphics card the 3D ones stall the page, and a finger's tap lasts long enough to be a hold.
 
 import { mkdirSync } from "node:fs";

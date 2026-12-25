@@ -14,7 +14,7 @@ import { force } from "./blow.ts";
  * the threads that Sting goes by: they reach, cling, and are drawn in again. `gives`: what a keepsake does for one of hers,
  * or without hurting: a drop of light out of it, that goes into whoever it is for.
  */
-export const WORKS = ["bites", "arm", "jet", "boils", "quake", "ink", "hurls", "knocks", "holds", "vents", "sends", "stings", "gives"] as const;
+const WORKS = ["bites", "arm", "jet", "boils", "quake", "ink", "hurls", "knocks", "holds", "vents", "sends", "stings", "gives"] as const;
 export type Works = (typeof WORKS)[number];
 
 /** By the card, or the card kept, that does it. A card not named here is one of her arms. */
