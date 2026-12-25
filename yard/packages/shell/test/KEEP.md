@@ -129,7 +129,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 ## Only a browser shows it
 - A press still down as the page changes does nothing to the page that comes (2026-12-24): gfx/page-change
 - A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
-- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
+- Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, and the resize sweep of `pnpm gfx:input` (loops/resize.ts)
 - Every page uses the width of his window (owner, 2026-12-22): gfx/wide
 - A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
 - A game's files come from a second place, and from its own where that fails: gfx/elsewhere
