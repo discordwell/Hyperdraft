@@ -15,7 +15,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { Taken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../../packages/shell/src/ui/CardList.tsx";
-import { Card } from "../pictured.tsx";
+import { Card, Together } from "../pictured.tsx";
 import { CardsCell, shutInOf } from "../offer.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -60,7 +60,7 @@ import { offeredFace } from "../in-deck.ts";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidIn, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -384,18 +384,20 @@ export function PhoneReward(props: Dressed) {
       {parts.cards.length > 0 && (
         <div ref={cards} data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
-          {parts.cards.map((c, i) => {
-            const r = rectOf(l, `card ${i + 1}`);
-            const area = rectOf(l, "offer")!;
-            const at = r ?? { x: area.x + i * (l.face.w + 6), y: area.y, w: l.face.w, h: l.face.h };
-            const still = { ...at, x: at.x - area.x, y: at.y - area.y };
-            return (
-              <div key={c.uid} style={box(still)}>
-                <span aria-hidden="true" style={phoneFrame} />
-                <FaceTap card={c.card} uid={c.uid} o={o} r={{ ...still, x: 0, y: 0 }} zone="reward" open={() => setSheet(c.uid)} label={`Read ${titleOf(faceOf(c.card, c.uid, o))}`} />
-              </div>
-            );
-          })}
+          <Together cards={parts.cards.map((c) => offeredFace(c.card, c.uid, o))}>
+            {parts.cards.map((c, i) => {
+              const r = rectOf(l, `card ${i + 1}`);
+              const area = rectOf(l, "offer")!;
+              const at = r ?? { x: area.x + i * (l.face.w + 6), y: area.y, w: l.face.w, h: l.face.h };
+              const still = { ...at, x: at.x - area.x, y: at.y - area.y };
+              return (
+                <div key={c.uid} style={box(still)}>
+                  <span aria-hidden="true" style={phoneFrame} />
+                  <FaceTap card={c.card} uid={c.uid} o={o} r={{ ...still, x: 0, y: 0 }} zone="reward" open={() => setSheet(c.uid)} label={`Read ${titleOf(faceOf(c.card, c.uid, o))}`} />
+                </div>
+              );
+            })}
+          </Together>
         </div>
       )}
       {taken !== null && rectOf(l, "bonus 1") !== null && <PhoneBonusDone b={taken} r={rectOf(l, "bonus 1")!} />}
@@ -456,7 +458,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           {i > 0 && <span style={{ marginRight: short ? 0 : 4 }}>+</span>}
           {!short && <Glyph name="shut" size={14} />}
-          <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
+          <span>{short ? c.pays : `${paidIn(c)}×${paidIn(c)}${c.pays > paidIn(c) ** 2 ? "×2" : ""}`}</span>
         </span>
       ))}
       {n > 0 && <span>=</span>}
@@ -614,20 +616,22 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly siz
   if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} offered close={() => setRead(null)} />;
   return (
     <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: SHEET_OVER.page, background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
-      {t.things.map((x, i) => {
-        const r = rel(s.faces[i]!);
-        return x.on === "trophy" ? (
-          <span key={x.relic} style={box(r)}>
-            <TrophyFace t={x} o={o} w={r.w} h={r.h} />
-          </span>
-        ) : (
-          <span key={x.uid} style={box(r)} data-tray-card={x.uid} role="button" aria-label={`Read ${thingName(x)}`} onClick={() => setRead(x.uid)}>
-            <Explained t={x} o={o}>
-              <Card face={offeredFace(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
-            </Explained>
-          </span>
-        );
-      })}
+      <Together cards={t.things.map((x) => (x.on === "card" ? offeredFace(x.card, x.uid, o) : null))}>
+        {t.things.map((x, i) => {
+          const r = rel(s.faces[i]!);
+          return x.on === "trophy" ? (
+            <span key={x.relic} style={box(r)}>
+              <TrophyFace t={x} o={o} w={r.w} h={r.h} />
+            </span>
+          ) : (
+            <span key={x.uid} style={box(r)} data-tray-card={x.uid} role="button" aria-label={`Read ${thingName(x)}`} onClick={() => setRead(x.uid)}>
+              <Explained t={x} o={o}>
+                <Card face={offeredFace(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
+              </Explained>
+            </span>
+          );
+        })}
+      </Together>
       {page !== null && trophy !== null && (
         <div style={{ ...box({ ...rel(s.act), y: rel(s.act).y - TAP - 8, h: TAP }), display: "flex" }}>
           <UiButton control="sheet-wiki" label={`${trophy.name}: wiki`} tip={pageTip} attrs={trophyThing(trophy.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 20 }}>
@@ -852,7 +856,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
 }
 
-/** The cards used up this fight (not the ones in the Cardboard Box), as the replay has folded them, each faced as the deck faces it. */
+/** The cards used up this fight (not the ones in Wait For It's box), as the replay has folded them, each faced as the deck faces it. */
 function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;

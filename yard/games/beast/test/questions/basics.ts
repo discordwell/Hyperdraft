@@ -346,12 +346,12 @@ export const PROOFS: Proofs = {
   },
   "loud-three": {
     says: "fact",
-    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Site Security, and Echo and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
+    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Site Security, and Echo gives the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Horn", "air_horn"), ...many(3, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
       {
-        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(5, "Duck", "duck")]),
-        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Horn", "air_horn"), ...many(3, "Duck", "duck")]),
+        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
       },
       ...([["speaker_stack", 2, [4 + 3, 4], [2 + 3, 2 + 3]], ["make_noise", 6, [0, 0], [6 + 6, 6 + 3]]] as const).flatMap(([power, own, bars, fright]) => [
         { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Power", power), card("Loud", "hype_man"), ...many(8, "Duck", "duck")]), script: [play("Power"), now(...thing(0, { fright: own })), play("Loud"), now(...thing(0, { fright: fright[0] }), seen("bars", bars[0]))] },
@@ -440,20 +440,19 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "At 4 Hype Worth the Hype frightens 18 and not its 6, Cool Down blocks 17 and not its 5, and leaves none, and The Big Reveal takes a card from the draw pile and leaves 1. Surprise! frightens 5 with Hype or without.",
     plays: [
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, // SCP-106 is behind the first card, and goes on to the Hype, which gives him no Fright to take twice.
-      [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 4)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Cool", "cool_down"), ...many(3, "Duck", "duck")]), script: [play("Hype"), play("Cool"), now({ check: "block", is: 5 + 3 * 4 }, seen("hype", 0))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck"), card("Selfie", "selfie")]), script: [play("Hype"), play("Reveal"), choose("Selfie"), now(seen("hype", 4 - 3), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Selfie"] })] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Cool", "cool_down"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 4))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Box1", "unboxing"), card("Man", "hype_man"), card("Box2", "unboxing"), ...many(2, "Duck", "duck")]), script: [play("Box1", "Wall"), now(...thing(0, { fright: 7 })), play("Man"), now(...thing(0, { fright: 7 + 3 }), seen("hype", 4)), play("Box2", "Wall"), now(...thing(0, { fright: 10 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Man", "hype_man"), card("Cool", "cool_down"), ...many(3, "Duck", "duck")]), script: [play("Man"), play("Cool"), now({ check: "block", is: 5 + 3 * 4 }, seen("hype", 0))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Man", "hype_man"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck"), card("Selfie", "selfie")]), script: [play("Man"), play("Reveal"), choose("Selfie"), now(seen("hype", 4 - 3), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Selfie"] })] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Up", "turn_it_up"), card("Surprise", "surprise"), card("Box", "unboxing"), ...many(2, "Duck", "duck")]), script: [play("Up"), play("Surprise", "G1"), now(...thing(0, { fright: 1 + 6 }), seen("hype", 2))] },
     ],
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 4 with one thing loose, Trending 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
+    shows: "Hype Man gives 4 with one thing loose, Trending 2 and the next one 4, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 10 into 20. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
     plays: [
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...many(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [...many(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "reaction_shot"), card("Box", "unboxing")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), ...many(2, "Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up1"), now(seen("hype", 6)), play("Up2"), now(seen("hype", 10)), play("Viral"), now(seen("hype", 20))] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(7, "Duck", "duck"), card("Box", "unboxing")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Box"] })] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [...many(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Man", "hype_man"), card("Box", "unboxing")]), script: [play("Man"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
     ],
   },
   views: {

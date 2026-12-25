@@ -10,6 +10,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { act3FightId } from "../../content/act3/index.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -59,6 +60,14 @@ describe("what lies on a block", () => {
     expect(page).toMatch(/data-lists="[^"]*Drilled[^"]*"[^>]*data-card-zone="block:4"/);
     // A stone is said once, by the words every stone has.
     expect(lists(2).match(/stone/g)).toHaveLength(1);
+  });
+
+  // A promise of the game, that what a foe does is seen before WORK: a card laid on the block hid the stone that falls there
+  // once the card has gone, and only pointing at it told (2026-12-25, seen in The Low Gallery on Hard).
+  it("has the sign of a stone that will fall there over the card that lies on it", () => {
+    const f = foeFight([{ key: "delver2" }, { key: "hod" }], ["pick", "pick", { stands: { kind: "wall", health: 90 } }, "pick"], { hard: true, lit: true, len: 6, room: act3FightId(307) });
+    const page = (box: keyof typeof BOXES) => signs(render({ inner: f.s, row: [...rowOf(f.payload)!] }, box));
+    expect([page("desk"), page("phone")].map((x) => x.over)).toEqual([[0, 1], [0, 1]]);
   });
 
   it("says what the Work as laid makes of it only where that is another number, or is not there yet", () => {
