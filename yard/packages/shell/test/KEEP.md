@@ -174,6 +174,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A press made just as the script comes leads on from the page he was on, in a game too that has each picture seen first (lost on a phone, 2026-12-25): gfx/story, last-train/opening
 - The page before the script goes though something comes and goes on the script's alone (a cow that chews never did, every other visit, 2026-12-25): gfx/story-planted
 - Nothing of the run's page comes over the story that covers it (dark for half a second as the script came, 2026-12-25): gfx/story-planted
+- The run's page is painted under the story a little with each picture and is whole as the story goes (2.3 s without a picture after HARD, the owner's Mac, 2026-12-25): under
 - SKIP, Escape and the last CONTINUE are kept until the run is there; SKIP waits for no picture of a page he left (2026-12-25): gfx/story-planted
 - A press before the script is heard at once, by the game's sound for it, and never late (two games, 2026-12-25): gfx/story-planted
 - A story that is another one in another run waits for the script; who has begun a run before is told none: early-story, gfx/story-planted
