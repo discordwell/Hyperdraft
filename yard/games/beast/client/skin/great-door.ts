@@ -7,10 +7,10 @@ import { vertex } from "./room.ts";
 
 /** Its radius inside the frame, in the wall's px, 100 to a unit. */
 const RADIUS = 235;
-/** How fast it goes, shares of the way a second: while he is still to come, once he comes, and shut behind him. */
-const GOES = { opens: 1 / 1.35, open: 1 / 0.25, shut: -1 / 0.7 } as const;
+/** The least it takes to part, once he comes, and how long it takes to shut behind him, in ms. */
+const PARTS = 250, SHUTS = 700;
 
-const parts = `
+const opening = `
   varying vec2 tex;
   uniform sampler2D wall;
   uniform float open, middle;
@@ -34,18 +34,18 @@ const parts = `
     #include <colorspace_fragment>
   }`;
 
-/** Hangs it in a hall: `wall`, the painted wall, and `down`, the door's middle on it. What it says is `StageScene.scenery`'s `door` (table.tsx): it "opens" while he is still to come, stands "open" as he comes, and is shut where nothing is said. */
+/** Hangs it in a hall: `wall`, the painted wall, and `down`, the door's middle on it. `StageScene.scenery`'s `door` (../quiet.ts `doorNow`) is how long it takes to part, in ms; it shuts where nothing is said. */
 export function greatDoor(root: THREE.Group, plane: THREE.PlaneGeometry, wall: THREE.Texture, light: string, down: number): (time: number, scenery?: Readonly<Record<string, string | number>>) => void {
   const middle = (540 - down) / 100, uniforms = { wall: { value: wall }, open: { value: 0 }, middle: { value: middle }, lightTint: { value: new THREE.Color(light) } };
-  const door = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: parts }));
+  const door = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: opening }));
   door.scale.set(RADIUS / 50, RADIUS / 50, 1);
   door.position.set(0, middle, -5.795);
   door.visible = false;
   root.add(door);
-  let gone = 0, last = 0;
+  let gone = 0, last: number | null = null;
   return (time, scenery) => {
-    const says = scenery?.["door"], goes = says === "opens" || says === "open" ? GOES[says] : GOES.shut;
-    gone = Math.min(1, Math.max(0, gone + goes * (time - last)));
+    const says = scenery?.["door"], goes = typeof says === "number" ? 1 / Math.max(says, PARTS) : -1 / SHUTS;
+    gone = Math.min(1, Math.max(0, gone + goes * 1000 * (time - (last ?? time))));
     last = time;
     door.visible = gone > 0;
     uniforms.open.value = gone * gone * (3 - 2 * gone);

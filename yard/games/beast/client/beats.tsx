@@ -62,7 +62,7 @@ import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWEL
 import { THROW } from "./skin/lock-throw.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
 import { cageOf } from "./card-now.ts";
-import { quietOf } from "./quiet.ts";
+import { byTheDoor, quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
 import { RISE_MS } from "./chained.tsx";
@@ -128,10 +128,10 @@ function hold(ms: number, at: At, n: number | null = null): Beat {
  * The quiet before a boss (quiet.ts). The tape is laid from its end, so where the replay plays faster it begins part way
  * in and never runs on over his name. A press is over the quiet at once, and he comes in as ever.
  */
-const quietBeats = (q: Quiet): readonly Beat[] => [
+const quietBeats = (q: Quiet, door: boolean): readonly Beat[] => [
   { beat: "sound", sound: q.sound, lands: q.tape + q.still },
   // The great door is heard low under the tape as it stirs, and not in what is still (as asked, 2026-12-25).
-  ...(q.door === true ? [{ beat: "sound", sound: "door.opens", rate: 0.5, gain: -4 } as const] : []),
+  ...(door ? [{ beat: "sound", sound: "door.opens", rate: 0.5, gain: -4 } as const] : []),
   { beat: "hold", ms: q.tape + q.still, press: "over" },
 ];
 
@@ -189,11 +189,11 @@ function outOfItsMother(e: Of<"arrived">, cue: EventCue): { readonly out?: WayOu
   return mother === undefined ? {} : { out: { of: thingFigure(mother), laid: true } };
 }
 
-/** The great door in a hall's wall, whose boss comes out of it (quiet.ts `door`; as asked, 2026-12-25): where its foot is on the stage, and how large the stage's camera sees one who stands so far off; and how long he walks from there till the floor gives under him, in ms. */
+/** The great door in a hall's wall, whose boss comes out of it (quiet.ts `byTheDoor`; as asked, 2026-12-25): where its foot is on the stage, and how large the stage's camera sees one who stands so far off; and how long he walks from there till the floor gives under him, in ms. */
 const GREAT_DOOR: WayOut = { at: [0.5, 0.656], looks: 0.463 }, FROM_THE_DOOR = 800;
 const byTheGreatDoor = (e: Of<"arrived">, at: At): WayOut | undefined => {
-  const quiet = quietOf(at.obs?.screen.view === "encounter" ? (at.obs.screen.case.id as string) : null);
-  return quiet?.door === true && quiet.who(e.def as string) ? GREAT_DOOR : undefined;
+  const kase = at.obs?.screen.view === "encounter" ? (at.obs.screen.case.id as string) : null;
+  return kase !== null && byTheDoor(kase) && quietOf(kase)!.who(e.def as string) ? GREAT_DOOR : undefined;
 };
 
 /** One more SCP-3586 comes out of the beak of the first (mechanics/cage/foes/gull.ts; 2026-12-24), whole and small, and not in from the side: who that is, or null for one that was there from the start. */
@@ -1646,7 +1646,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
     case "encounterStarted": {
       const quiet = at.level === "off" ? null : quietOf(e.case as string);
-      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : []), ...(quiet === null ? [] : quietBeats(quiet))];
+      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : []), ...(quiet === null ? [] : quietBeats(quiet, byTheDoor(e.case as string)))];
     }
     case "day":
     case "runEnded":

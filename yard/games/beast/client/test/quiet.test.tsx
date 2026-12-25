@@ -13,7 +13,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
 import { audio } from "../audio.ts";
 import { cues } from "../beats.tsx";
-import { QUIETS, awaited, inQuiet, nameOver } from "../quiet.ts";
+import { QUIETS, awaited, byTheDoor, inQuiet, nameOver } from "../quiet.ts";
 import { thingFigure } from "../shape.tsx";
 import type { BeastEvent, CageTold, Model, Shape } from "../shape.tsx";
 import { NO_MS, onRefused, refuse, refusedBy, saysNo } from "../skin/no.ts";
@@ -28,7 +28,7 @@ describe("the quiet before a boss", () => {
     for (const kase of Object.keys(QUIETS)) {
       const q = QUIETS[kase]!, beats = beatsAt(kase);
       // The great door is heard as it stirs under the tape (as asked, 2026-12-25).
-      expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound, ...(q.door === true ? ["door.opens"] : [])]);
+      expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound, ...(byTheDoor(kase) ? ["door.opens"] : [])]);
       // A press is over it at once; and the tape is laid from its end, so a faster replay plays none of it over his name.
       expect(beats.filter((b) => b.beat === "hold").map((b) => [b.ms, b.press])).toEqual([[q.tape + q.still, "over"]]);
       expect(beats.flatMap((b) => (b.beat === "sound" && b.sound === q.sound ? [b.lands] : []))).toEqual([q.tape + q.still]);
