@@ -161,12 +161,12 @@ it.each(TABLES)('%s: your life goes down when the blow is felt, and not before',
 // 2026-12-24: Hired Claw took one as they attacked, and at the question who blocks the life after the attack was missing.
 it('what an attack will leave you stands beside your life, also when a part of it has come true', async () => {
   const attack = (left: number, ask: MagicBoard['ask']) => board({ active: 'foe', ask, you: side('p1', { life: left, creatures: ['seer'] }), foe: side('p2', { creatures: ['titan'] }), combat: fight('foe', 'attacked', [lane('titan', 'p1', { through: 6 })], { you: 13 }) });
-  await sit('mtg', attack(20, null), []);
-  expect(life('mtg')).toBe('2013');
+  await sit('draft', attack(20, null), []);
+  expect(life('draft')).toBe('2013');
   then('resolve', attack(19, asks('block')), { label: "Hired Claw's ability: 1 damage to you" }, [move('block', 'block')]);
-  await soon(() => expect(life('mtg')).toBe('1913'));
+  await soon(() => expect(life('draft')).toBe('1913'));
   await new Promise((done) => { setTimeout(done, 1000); }); // it was gone again a moment later
-  expect(life('mtg')).toBe('1913');
+  expect(life('draft')).toBe('1913');
 });
 
 // 2026-12-24: Blood Artist attacked with 0 power and lay there without arrow or number. And who may fall of what the fight sets off is seen as well.
@@ -202,8 +202,10 @@ it.each(TABLES)('%s: who falls is not told before the blow while nobody asks you
   then('still', blocked(asks('respond')), {}, [move('pass', 'pass')]);
   await soon(() => expect(doomed()).toBe(true));
   then('pass', blocked(null), { by: 'you' });
-  await new Promise((done) => { setTimeout(done, 300); });
-  expect(doomed()).toBe(true);
+  const word = one('.t-end')!.textContent;
+  fireEvent.click(one('.t-end')!);
+  await soon(() => expect(one('.t-end')!.textContent).not.toBe(word));
+  expect([sent, doomed()]).toEqual([['pass'], true]);
 });
 
 // 2026-12-24: "A dying creature gets tougher for 0.7 s: 1/2, then 1/4, then 1/0." And before that "3/-1".

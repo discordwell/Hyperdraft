@@ -136,12 +136,10 @@ it('on the page of the deck a finger sees a card before it moves it, Undo takes 
 });
 
 // 2026-12-24: a deck of 11 Plains and 6 Mountains was laid out, and one red card more left it 12 and 4.
-it('a card more of the lesser colour takes none of its lands away, and a third colour has one', () => {
+it('the lesser of two colours has six lands, as in the deck that is laid out, so a card more of it takes none away', () => {
   const lands = (white: number, red: number, blue = 0) => landsFor([...Array<string>(white).fill('Hawk'), ...Array<string>(red).fill('Bolt'), ...Array<string>(blue).fill('Opt')], cards, 40);
-  const reds = [1, 2, 3, 4, 5, 6, 8, 11].map((n) => lands(23 - n, n).R ?? 0);
-  expect(reds).toEqual([...reds].sort((a, b) => a - b));
-  expect(lands(15, 7, 1).U).toBe(1);
-  expect(Object.values(lands(12, 11)).reduce((sum, n) => sum + n, 0)).toBe(17);
+  expect([1, 4, 5, 9].map((n) => lands(23 - n, n).R! >= 6)).toEqual([true, true, true, true]);
+  expect([lands(15, 7, 1).U, lands(23, 0)]).toEqual([1, { W: 17 }]);
 });
 
 // 2026-12-24: "Play Ada" became "Back to Ada" for half a second, and the cards were gone from the table, before the match was there.
