@@ -21,7 +21,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
 import type { Find } from "../content/digs.ts";
-import { MARK_LINE, goesWords, noiseLine, sleeperWords } from "../mechanics/course/road.ts";
+import { DIG_TO_IT, MARK_LINE, goesWords, noiseLine, sleeperWords } from "../mechanics/course/road.ts";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { DigBlock, DigView, EventPage, Gave } from "./event.ts";
 import { type Swung, swungNow } from "./dig-times.ts";
@@ -128,7 +128,7 @@ function findWords(b: DigBlock): { readonly title: string; readonly is: readonly
 /** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
 function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
   const find = findWords(b);
-  return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
+  return find === null ? null : { title: find.title, line: [...find.is, DIG_TO_IT].join(" ") };
 }
 
 /** What a swing at a block does, in words. */

@@ -14,7 +14,7 @@ import type { EventHere } from "../mechanics/course/events.ts";
 import { choicePayload, digOf, eventHere, getsWords, gotAt, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { Woken } from "../mechanics/course/road.ts";
-import { wokenIn } from "../mechanics/course/road.ts";
+import { shownWords, wokenIn } from "../mechanics/course/road.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
@@ -149,7 +149,6 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const near = new Set(reach(d));
   const up = new Set(awake(d));
   const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
-  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x, { stop: d.stop, k: { n: 0 } }));
   const n = (xs: readonly number[]) => xs.length;
   const lost = (hp: number): readonly Sign[] => (hp > 0 ? [{ k: "hp", n: -hp }] : []);
   const gets = (x: Gets): readonly Sign[] => [signOf(game, run, x, { stop: d.stop, k: { n: 0 } })];
@@ -168,7 +167,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       const under = open ? null : shows(game, run, d, at), holds = under?.k === "hp" ? { ...under, n: hpOf(run, under.n) } : under;
       const sure = under === null || under.k === "between" ? [] : gets(under);
       return {
-        kind, open, holds, words: words(holds),
+        kind, open, holds, words: shownWords(game, run, d, holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
         either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives, { stop: d.stop, k: { n: 0 } }), hp: maybe.den.hp },
         signs: s === null ? null : maybe !== null ? signs([], gets(d.def.arrow!.gives), lost(maybe.den.hp)) : s.hp + sure.length === 0 ? null : signs(lost(s.hp), sure),

@@ -14,8 +14,9 @@ import { THE_BOSS, waitsView } from "../noise/index.ts";
 import type { NoiseTuning } from "../types.ts";
 import { noiseTuning } from "../noise/tuning.ts";
 import { stepsInWords } from "../noise/waits.ts";
-import type { Dig } from "./digsite.ts";
-import { awake, blockWords, eyes, nextRoom } from "./digsite.ts";
+import { getWord, hpOf } from "./changes.ts";
+import type { Dig, Shown } from "./digsite.ts";
+import { awake, blockWords, eyes, nextRoom, openAt, reach, shows } from "./digsite.ts";
 import { kingAhead } from "./hard-rooms.ts";
 import { numberWord } from "./words.ts";
 
@@ -70,12 +71,32 @@ export function kingsThings(game: Game, run: Pick<RunState, "deal" | "flags">): 
 export const MARK_LINE = "It may hide a mark that says who drew the arrow.";
 
 /** A dig's own lines: the act's noise, each who sleeps there by his block, what one that wakes does or who lives in a den, and what a stone may tell of an arrow. */
+/** What a block holds as she can tell, in words ("11 gold", "a Lampstone"); null for plain stone. */
+export const shownWords = (game: Game, run: RunState, d: Dig, x: Shown): string | null =>
+  x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x, { stop: d.stop, k: { n: 0 } });
+
+/** Of a find past her reach. */
+export const DIG_TO_IT = "Dig to the block beside it first.";
+
+/** The finds she sees and cannot reach yet, each with its block; null with none. */
+function farFinds(game: Game, run: RunState, d: Dig): string | null {
+  const near = new Set(reach(d));
+  const far = d.site.kinds.flatMap((_kind, at) => {
+    const x = near.has(at) || openAt(d, at, d.dug) ? null : shows(game, run, d, at);
+    const words = shownWords(game, run, d, x?.k === "hp" ? { ...x, n: hpOf(run, x.n) } : x);
+    return words === null ? [] : [`${words} at ${blockWords(d.site, at)}`];
+  });
+  return far.length === 0 ? null : `Further in: ${far.join("; ")}. ${DIG_TO_IT}`;
+}
+
 function digLines(game: Game, run: RunState, d: Dig): readonly string[] {
   const woken = wokenIn(game, run, d), up = awake(d);
   const asleep = d.site.sleepers.flatMap((s, i) => (up.includes(i) ? [] : [((x) => `${x.title}, ${blockWords(d.site, s.at)}: ${x.line}`)(sleeperWords({ woken, hears: d.def.hears }, { heard: eyes(s, d.dug), of: s.wakes, awake: false }))]));
+  const far = farFinds(game, run, d);
   const goes = woken.k !== "waits" ? null : `${goesWords(woken.who, waitsView(game, run, "next"))}.`, asks = d.def.arrow !== undefined && d.drew === undefined;
   return [
     noiseLine(actCount(game, run)),
+    ...(far === null ? [] : [far]),
     ...asleep,
     ...(goes === null ? [] : asleep.length > 0 ? [`One that wakes ${goes}`] : asks || d.drew?.is === "den" ? [`What lives in a den ${goes}`] : []),
     ...(asks && d.site.kinds.includes("mark") ? [`A stone to look in: ${MARK_LINE}`] : []),
