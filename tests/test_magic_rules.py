@@ -1,6 +1,6 @@
 """Rules of Magic that the engine once had wrong, played on the table a visitor plays on.
 
-What the cards of the decks do is shown in `tests/cards/mtg`, a turn and its questions in `tests/table/test_mtg*.py`, and what
+What the cards of the decks do is shown in `tests/table/test_mtg_cards.py`, a turn and its questions in the others of `tests/table/test_mtg*.py`, and what
 pays for a spell in `test_magic_mana.py`. Here is the engine under them: one test for each kind of fault that a match had, with
 creatures made for it where no card of the decks shows it alone."""
 from __future__ import annotations
