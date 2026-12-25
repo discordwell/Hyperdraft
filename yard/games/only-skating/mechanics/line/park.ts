@@ -44,12 +44,14 @@ export function receiverOf(game: Game): EnemyId | null {
   return id;
 }
 
-/** What its hits have grown by, `reached` turns in. */
-function interest(es: EncSim, s: LineState): number {
+/** What each of its hits grows by every turn. */
+export function growsBy(es: EncSim): number {
   const id = receiverOf(es.game);
   const h = id === null ? undefined : foeLineOf(es.game, id)?.habit;
-  return h?.does === "interest" ? habitN(es, h) * Math.max(0, s.reached - 1) : 0;
+  return h?.does === "interest" ? habitN(es, h) : 0;
 }
+/** What its hits have grown by, `reached` turns in. */
+const interest = (es: EncSim, s: LineState): number => growsBy(es) * Math.max(0, s.reached - 1);
 
 /** The hits of the move it shows: how many, and what they come to together before anything makes them harder. */
 function hitsShown(es: EncSim, who: EnemyState): { readonly n: number; readonly sum: number } {
