@@ -59,6 +59,13 @@ const DRAWN: GlyphSet = {
   lamp: { svg: line("M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z"), title: "One more lamp" },
   flat: { svg: line("M12 2v10M8 8l4 4 4-4M3 17h18M3 21h18"), title: "Flattens them" },
   pours: { svg: line("M4 9h16M6 13l-2 5M12 13l-2 7M18 13l-2 5M5 9a4 4 0 0 1 4-5 5 5 0 0 1 9 2"), title: "It all comes down" },
+  // What his cards have set going (kept.tsx).
+  sitsout: { svg: line("M5 4v16M5 14h12v6M17 14V9H8") + fill("M3 3h4v4H3Z"), title: "Sits this turn out" },
+  shift: { svg: line("M4 9a8.500 8.500 0 1 1-.5 6M4 3v6h6") + line("M12 9v6M9 12h6"), title: "One more turn" },
+  free: { svg: line("M12 3a6 9 0 1 0 .01 0ZM5 21L19 3"), title: "Cost 0" },
+  firstfree: { svg: line("M9 3h11v16H9zM4 6v15h11") + line("M14.500 7a2.500 4 0 1 0 .01 0"), title: "The first costs 0" },
+  alarm: { svg: line("M12 6a7.500 7.500 0 1 0 .01 0ZM12 9.500V14l3 2M4 6l3-3M20 6l-3-3"), title: "The alarm" },
+  lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 
