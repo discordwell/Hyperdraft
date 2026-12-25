@@ -1,6 +1,7 @@
-// Any symbol goes on the man himself once every other step of his case is full, each worth 6 of his health (dsl.ts
+// Any symbol goes on the man himself once every other step of his case is full, each worth 6 health, and 12 in Act 3 (dsl.ts
 // `defeatOrLay`, mechanics case/lays.ts; docs/yard/four-dollars/fights.md, rule 4): Captain Royce, the Ragman in his three
-// cases, the Professor, Victor and Soldier Dace. Each test plays the real game through the real `step`.
+// cases, the Professor, Victor, Soldier Dace, the County Recorder and Matron Pruce. Each test plays the real game through
+// the real `step`.
 
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameState, StepView } from "@yard/core";
@@ -8,7 +9,7 @@ import { cardUid, observe, onHimself, progressSteps, spendAction, stepKey } from
 import { A_SYMBOL, asksMore } from "../src/dsl.ts";
 import { act, edit, enc, end, gameWith, noir, play, skill, start } from "./verify/helpers.ts";
 
-/** The seven cases: the man, his step, and the last of the others, with a card whose symbol fills it. */
+/** The nine cases: the man, his step, and the last of the others, with a card whose symbol fills it. */
 const CASES: Readonly<Record<string, { readonly man: string; readonly step: string; readonly other: string; readonly fills: string }>> = {
   captain_royce: { man: "captain_royce", step: "defeat_captain_royce", other: "read_him_his_testimony", fills: "sweet_talk" },
   the_ledger_cage: { man: "ragman", step: "defeat_the_ragman", other: "dots_page", fills: "snoop" },
@@ -17,7 +18,11 @@ const CASES: Readonly<Record<string, { readonly man: string; readonly step: stri
   the_school_on_cable_street: { man: "professor", step: "defeat_the_professor", other: "talk_stanley_out", fills: "sweet_talk" },
   three_minutes_with_victor: { man: "victor", step: "beat_victor", other: "under_his_straw", fills: "snoop" },
   soldier_dace: { man: "soldier_dace", step: "beat_soldier_dace", other: "tell_him_so", fills: "sweet_talk" },
+  every_death_in_harrow: { man: "penhallow", step: "defeat_the_recorder", other: "the_signature", fills: "snoop" },
+  the_quiet_house: { man: "matron_pruce", step: "defeat_pruce", other: "the_charts", fills: "snoop" },
 };
+/** What a symbol on him is worth, as his step says it. */
+const worthOf = (id: string): number => noir.content.cases[id as never]!.beats.flatMap((b) => b.steps).find((x) => x.key === CASES[id]!.step)!.goals.flatMap((g) => (g.goal === "defeat" ? [g.symbolWorth!] : []))[0]!;
 
 const countOf = (st: { readonly def: { readonly goals: readonly { readonly goal: string }[] } }): number | null => st.def.goals.flatMap((g) => (g.goal === "symbols" ? [(g as unknown as { count: number }).count] : []))[0] ?? null;
 const stepOf = (s: GameState, key: string) => progressSteps(enc(s).progress).find((x) => x.key === key)!;
@@ -47,7 +52,7 @@ const holding = (s: GameState, ...ids: readonly string[]): GameState =>
 const at = (s: GameState, man: string, hp: number): GameState => edit(s, (c) => {
   const he = enc(c).enemies.find((x) => x.enemy === man)!;
   he.hp = hp; he.block = 0; he.statuses = { grit: 0, exposed: 0, shaken: 0, bleeding: 0 };
-  for (const x of progressSteps(enc(c).progress)) for (const g of x.def.goals) if (g.goal === "symbols" && g.worth !== undefined) (g as { count: number }).count = Math.ceil(hp / A_SYMBOL);
+  for (const x of progressSteps(enc(c).progress)) for (const g of x.def.goals) if (g.goal === "symbols" && g.worth !== undefined) (g as { count: number }).count = Math.ceil(hp / g.worth);
 });
 const lies = (s: GameState, key: string, n: number): GameState => edit(s, (c) => { progressSteps(enc(c).progress).find((x) => x.key === key)!.placed = n; });
 const inHand = (s: GameState): number[] => enc(s).piles.hand.map((h) => h.uid);
@@ -74,14 +79,14 @@ describe.each(Object.entries(CASES))("%s", (id, { man, step, fills }) => {
     expect([on(s, step), seen(s, man).lays]).toEqual([[0, null], undefined]);
     // Two symbols that no open step wants are not lost: they wait in the same spend for him.
     const after = end(noir, s, inHand(s));
-    const asks = Math.ceil(him(after, man)!.hp / A_SYMBOL);
+    const worth = worthOf(id), asks = Math.ceil(him(after, man)!.hp / worth);
     expect(on(after, step)).toEqual([2, asks]);
-    expect(seen(after, man).lays).toEqual({ step, worth: A_SYMBOL, placed: 2, toGo: asks - 2 });
+    expect(seen(after, man).lays).toEqual({ step, worth, placed: 2, toGo: asks - 2 });
   });
 
   it("what is laid and what is hit add up, and either closes the case, everybody else gone", () => {
-    // 25 health is 5 symbols: with 4 there one more closes it, and with 3 it does not.
-    const with_ = (laid: number, card: string): GameState => holding(lies(at(open(id), man, 25), step, laid), card);
+    // One more than four of them are worth is five: with 4 there one more closes it, and with 3 it does not.
+    const with_ = (laid: number, card: string): GameState => holding(lies(at(open(id), man, 4 * worthOf(id) + 1), step, laid), card);
     const spent = (laid: number): boolean => { const s = with_(laid, "duck"); return closed(end(noir, s, inHand(s))); };
     expect([spent(3), spent(4)]).toEqual([false, true]);
     // A blow that leaves him no more than what lies on him does it in mid turn, and one that leaves him more does not.
@@ -98,12 +103,12 @@ describe("any symbol on the man himself", () => {
   });
 
   // Regression (2026-12-24): the linen room, filled, sends the sleepers home, Gold Tooth fills 1 for each, and what those
-  // lost was taken off the card's own: "Fill -2".
+  // lost was taken off the card's own: "Fill -2". Its two are the linen room's last and one on Matron Pruce.
   it("and only what it lays itself, whatever its filling sets off", () => {
     const s = holding(edit(start(noir, { case: "the_quiet_house", deck: Array<string>(20).fill("duck"), relics: ["gold_tooth"] }), (c) => {
       for (const x of progressSteps(enc(c).progress)) if (countOf(x) !== null) { x.placed = countOf(x)! - (x.key === "the_linen_room" ? 1 : 0); x.filled = x.key !== "the_linen_room"; }
     }), "stool_pigeon");
-    expect(screen(s).hand[0]!.text).toMatch(/^Fill 1\b/);
+    expect(screen(s).hand[0]!.text).toMatch(/^Fill 2\b/);
   });
 
   const { man, step } = CASES["captain_royce"]!;
@@ -112,7 +117,7 @@ describe("any symbol on the man himself", () => {
 
   it("says so: his tile, and the line of the text", () => {
     expect(tile(oneShort("captain_royce"), step).text).toBe("Defeat Captain Royce");
-    expect(tile(lies(open("captain_royce"), step, 3), step).text).toBe("Defeat Captain Royce, or any symbol, each worth 6 of his health: 3 here, 26 to go");
+    expect(tile(lies(open("captain_royce"), step, 3), step).text).toBe("Defeat Captain Royce, or any symbol, each worth 6 health: 3 here, 26 to go");
   });
 
   it("a card that puts symbols on the case closes it in mid turn, and so do Bleeding and a card beside the blow, past the spend limit", () => {

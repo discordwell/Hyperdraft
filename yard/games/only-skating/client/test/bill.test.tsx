@@ -29,8 +29,8 @@ const PLAYS_ON = 0.72;
 /** A card is looked at in so many of its moments, one of each. */
 const LOOKS_AT = 3;
 
-/** What a part takes of her, as it is read: health back is hers, a Grip and her next turn's energy are no health, a shield is Block, and her line's points stand in for the health they spare. */
-const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0, energy: 0, line: 0 };
+/** What a part takes of her, as it is read: a blow told beside RIDE ON's price is the one that stands over him; health back is hers, a Grip and her next turn's energy are no health, a shield is Block, and her line's points stand in for the health they spare. */
+const SIGN: { readonly [K in PartWhy]?: number } = { blow: 0, mends: -1, grip: 0, block: 0, bares: 0, energy: 0, line: 0 };
 /** What stands over a foe of what an end takes: beside a landing's number stands what riding makes of it. */
 const its = (b: Over, e: Pick<End, "kind">): Seen => (e.kind === "ride" ? (b.ride ?? b) : b);
 /** What the page's own numbers come to for one end, read as anybody reads them: all that shines is hers to lose, less her Block; what her Block holds whole lies pale, and then, as where nothing comes that Block stops, what shines is all of it. */
@@ -81,7 +81,7 @@ function misread(turn: LineTurn, hp: number, block: number): readonly string[] {
     const e = asked === null ? turn.ends.find((x) => x.kind === "ride") : turn.ends.find((x) => x.key === asked);
     if (e === undefined || e.after === null || e.after.bail !== undefined || e.after.takes >= hp) return [];
     const c = costsOf(turn, null, asked, { hp, block }, null), sum = byEye(c, e, block), is = e.after.takes - (e.gains ?? 0), price = c.prices.get(e.key)!.comes;
-    if (e.kind !== "ride" && c.tail.some((p) => !p.pale || !turn.ends.some((x) => x.kind === "ride" && x.bill.parts.some((q) => q.why === p.part.why)))) return [`${asked}: RIDE ON has a part of the landing's, or one that shines`];
+    if (e.kind !== "ride" && c.tail.some((p) => !p.pale || (p.part.why !== "blow" && !turn.ends.some((x) => x.kind === "ride" && x.bill.parts.some((q) => q.why === p.part.why))))) return [`${asked}: RIDE ON has a part of the landing's, or one that shines`];
     const written = price === "hidden" || "stands" in price ? null : "gains" in price ? -price.gains : (price.n as number);
     return sum === is && written === is ? [] : [`${asked ?? "at rest"}: the page adds up to ${sum}, ${e.key} says ${written} and takes ${is}`];
   });

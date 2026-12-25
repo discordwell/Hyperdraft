@@ -1,0 +1,104 @@
+// The runs he keeps in this browser (session/kept.ts; the owner, 2026-12-24: "we should store run histories locally but only
+// on demand"). An ended run leaves its mark and nothing more; kept, the whole of it is there after a reload, told day by day by
+// the build that played it. The shelf's own rules (a full browser, a shut one) are the shell's (packages/shell/test/kept.test.ts).
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
+import { newRun, seed, step } from "@yard/core";
+import { noir, noirCity } from "@yard/content-noir";
+import { greedyPolicy, rand } from "@yard/sim";
+import { textOfRun } from "../../../shell/src/kept/shelf.ts";
+import type { FightTold, KeptStory, OfferTold } from "../../../shell/src/kept/story.ts";
+import { storyOf } from "../../../shell/src/kept/story.ts";
+import { tellKept } from "../../../shell/src/kept/telling.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import type { KeyValueStore } from "../../src/shared/session/save.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { RunLogBox } from "../../src/shared/session/runlog.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+
+function open(storage: KeyValueStore, record = true): Store {
+  let t = Date.parse("2026-12-20T10:00:00Z");
+  const runlog = new RunLogBox({ storage, url: null, transport: null, commit: "test0001", now: () => (t += 1500), randomId: () => "0000-kept-0001", enabled: record });
+  const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 1, runlog });
+  store.setSettings({ speed: "instant", record });
+  return store;
+}
+
+/** A run on `store`, played to its end. */
+function played(store: Store, runSeed: number, difficulty: "regular" | "hard"): GameState {
+  store.newRun(difficulty, { seed: runSeed });
+  expect(store.endedRun()).toBeNull();
+  const s = store.currentSession()!, r = rand(runSeed);
+  let mirror = newRun(noir, { seed: seed(runSeed), difficulty, profile: NEW_CLIENT_PROFILE });
+  for (let i = 0; i < 4000 && s.obs().screen.view !== "over"; i++) {
+    const c = s.act(greedyPolicy(r, s.obs().legal, mirror, noir).key);
+    const m = c.ok ? step(noir, mirror, c.action) : null;
+    if (m?.ok !== true) throw new Error("refused");
+    mirror = m.state;
+  }
+  return mirror;
+}
+
+describe("a run he keeps", () => {
+  it("leaves nothing without the press, and with it is there whole after a reload", async () => {
+    const storage = memoryStore(), store = open(storage);
+    played(store, 3, "hard");
+    const ended = store.endedRun()!;
+    expect(ended.run.result).toMatch(/won|lost/);
+    expect([...storage.data.keys()].filter((k) => /^yard\.noir\.(run|kept)/.test(k))).toEqual([]);
+
+    const { shelf } = store.keeps;
+    expect(shelf.keep(ended.lines)).toBe("kept");
+    const told = await tellKept(store.keeps, ended.run.runId, ended.run.endedAt);
+    expect(told?.from).toBe("whole");
+    const again = open(storage).keeps.shelf;
+    expect(again.runs()).toEqual([ended.run]);
+    expect(again.text(ended.run.runId)).toBe(textOfRun(ended.lines));
+    const story = again.story(ended.run.runId)!;
+    expect(story).toEqual(storyOf(JSON.stringify(told!.story)));
+
+    tells(story, store);
+  });
+
+  it("is recorded with RECORD RUNS off, for this browser alone", () => {
+    const store = open(memoryStore(), false);
+    played(store, 5, "regular");
+    expect(store.currentSession()!.recording).toBe(false);
+    expect(store.keeps.shelf.keep(store.endedRun()!.lines)).toBe("kept");
+  });
+});
+
+/** The story against the run as it stands: every day a stop, on the map, with the case it had; and what he had at the end. */
+function tells(story: KeptStory, store: Store): void {
+  const { run } = store.currentSession()!.obs();
+  expect(story.whole).toBe(true);
+  expect(story.end).toMatchObject({ hp: run.hp, most: run.maxHp, gold: run.gold });
+  expect(story.end!.deck.reduce((n, c) => n + c.n, 0)).toBe(run.deck.length);
+  expect(story.end!.relics).toEqual(run.relics.map((r) => r.relic));
+  const last = story.stops.at(-1)!;
+  expect([last.act, last.day]).toEqual([run.act, run.day]);
+  const days = story.stops.map((s) => `${s.act}.${s.day}`);
+  expect(new Set(days).size).toBe(days.length);
+  for (const act of new Set(story.stops.map((s) => s.act))) expect(story.stops.filter((s) => s.act === act).map((s) => s.day)).toEqual(Array.from({ length: story.stops.findLast((s) => s.act === act)!.day! }, (_, i) => i + 1));
+  for (const s of story.stops) {
+    // A day he gave to somebody who called is told by what he did, and lies nowhere on the map.
+    if (s.name === null) {
+      expect(s.parts).not.toEqual([]);
+      continue;
+    }
+    expect(noirCity.districts).toHaveProperty(s.at!);
+    for (const x of s.spot!) expect(x).toBeGreaterThanOrEqual(0), expect(x).toBeLessThanOrEqual(1);
+  }
+  const parts = story.stops.flatMap((s) => s.parts);
+  const fights = parts.filter((p): p is FightTold => p.t === "fight");
+  expect(fights.length).toBeGreaterThan(2);
+  for (const f of fights) {
+    expect(f.foes.length).toBeGreaterThan(0);
+    expect(f.turns.length).toBe(f.took);
+  }
+  const offers = parts.filter((p): p is OfferTold => p.t === "offer" && p.cards.length > 0);
+  expect(offers.length).toBeGreaterThan(0);
+  for (const c of [...offers.flatMap((o) => o.cards), ...story.end!.deck.map((d) => d.card)]) expect(story.faces[c]).toMatchObject({ own: { card: expect.any(String) } });
+}

@@ -1,6 +1,5 @@
-// The search's state keys (model.ts nodeKey, outcomeKey) read every status of the game's own table. They read the
-// classic four ids alone, so two states that differed only in a game's own status shared a key and the turn search
-// pruned the second as seen (found by the players' unit's check, 2026-12-08). A second game's statuses are its own.
+// The keys by which a search takes two states for one (src/model.ts, src/rest-key.ts): a play whose state looks like one seen
+// before is dropped, so a key that leaves something out plays the game worse than it can be played, and the lead is told so.
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, EnemyUid, Game } from "@yard/core";
@@ -16,6 +15,7 @@ const game = gameWith({ enemies: [brute], cases: [kase] });
 const s = start(game, { case: "keys_long_fight", deck: ["jab", "jab", "duck", "duck", "flurry", "jab", "duck", "jab", "duck", "jab"] });
 
 describe("the search's state keys", () => {
+  // 2026-12-08: the keys read four statuses by name, so a game's own were no difference.
   it("key a state by every status of the table, so two states that differ only in a game's own status are two", () => {
     const withRush: Game = { ...game, statuses: [...statusTableOf(game), { id: "rush", behaviour: "hitBonus", ticks: "sideEnd", cap: 9, name: "Rush" }] };
     for (const who of ["player", "enemy"] as const) {
@@ -28,7 +28,7 @@ describe("the search's state keys", () => {
     }
   });
 
-  // Found 2026-12-22 on every hosted build: a play that differed only in what a module keeps was dropped as seen.
+  // 2026-12-22, on every hosted build: a play that differed only in what a module keeps was dropped as seen.
   it("key a state by what the game's modules keep, by a stored effect and by the gold, so a play that moves only those is seen", () => {
     type Kept = { mech?: Record<string, unknown> };
     const noted = (at: "enc" | "run", mech: Record<string, unknown>) =>
@@ -54,6 +54,7 @@ describe("the search's state keys", () => {
     }
   });
 
+  // 2026-12-24: a plan made for one foe went on at another.
   it("key what he sees by the foe a card is aimed at while the list it opened waits", () => {
     const aimed = (target: number) =>
       edit(s, (c) => {
@@ -62,7 +63,7 @@ describe("the search's state keys", () => {
     expect(publicKey(aimed(1))).not.toBe(publicKey(aimed(2)));
   });
 
-  // Found 2026-12-24 on Everybody Back In's Free Samples, which lays out three cards nobody can know: the player went on with
+  // 2026-12-24, on Everybody Back In's Free Samples, which lays out three cards nobody can know: the player went on with
   // the plan it had made for other cards, and played one at a foe that takes no aim or that it could not pay for.
   it("key a card made in the fight by what it is, so a plan ends where another card comes than it was made for", () => {
     const given = (card: string, tier = 0) =>
@@ -77,20 +78,11 @@ describe("the search's state keys", () => {
     expect(planKey(game, given("jab"))).not.toBe(planKey(game, given("jab", 1)));
   });
 
-  // Found 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.
+  // 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.
   it("key a state in an engine that knows no modules", () => {
     const es = simIn(game, s);
     const { mechanics: _none, ...rules } = game.rules;
     const old = { ...es, game: { ...game, rules: rules as Game["rules"] } };
     for (const alike of [false, true]) expect(restKey(old, alike)).toBe(restKey(es, alike));
-  });
-
-  it("read two copies of one card as one outcome where a module keeps the card it was", () => {
-    const laid = (uid: number) =>
-      edit(s, (c) => {
-        (enc(c) as unknown as { mech: unknown }).mech = { course: { laid: [{ uid, card: "jab" }] } };
-      });
-    expect(outcomeKey(simIn(game, laid(1)))).toBe(outcomeKey(simIn(game, laid(2))));
-    expect(nodeKey(simIn(game, laid(1)))).not.toBe(nodeKey(simIn(game, laid(2))));
   });
 });

@@ -7,7 +7,7 @@
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
 export { forecastWork } from "../mechanics/course/forecast.ts";
@@ -249,7 +249,7 @@ const content: Content = {
  */
 export const game: Game = {
   content,
-  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  rules: { ...chassis, mechanics: { defining: course, risk: noise } },
   // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
   tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,

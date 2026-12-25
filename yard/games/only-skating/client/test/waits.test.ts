@@ -10,6 +10,7 @@ it("the page that goes is cut at the kerb in its turn, and stands whole down to 
   const cuts = TURNS.split("\n").filter((rule) => rule.includes("::view-transition-old(root)") && rule.includes("clip-path"));
   const waits = cuts.filter((rule) => rule.startsWith("html[data-waits]"));
   expect(cuts.length - waits.length).toBe(1);
-  expect(waits).toEqual([expect.stringMatching(/clip-path: inset\(0 0 6px 0\) !important/)]);
+  // Where the button she pressed fills there is no chalk line, and it stands whole to its foot.
+  expect(waits.map((rule) => /clip-path: (.+?) !important/.exec(rule)?.[1])).toEqual(["inset(0 0 6px 0)", "none"]);
   expect(TURNS).toMatch(/html\[data-waits\] body::after \{[^}]*height: 6px;/);
 });

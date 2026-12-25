@@ -300,7 +300,7 @@ What a game adds, each only where its data cannot say it:
     pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
     pnpm wiki:build --game <id>        the pages as files
 
-    vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
+    vitest run --project 'game*' packages/wiki/test/build.test.ts    Harrow, 1931's wiki with every check, each worked example among them
 
 Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, nothing
 of a surprise in the open. Advice is welcome and stands in `hints.ts`, never between the exact words.

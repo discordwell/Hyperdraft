@@ -112,7 +112,7 @@ export type ControlFact = {
 export type TipFact = { readonly at: "own" | "around" | "inside"; readonly title: string; readonly line: string };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
-export type CardFact = {
+type CardFact = {
   readonly uid: number;
   /** The game's word for where it is drawn (`hand`, `bench:2`, `reward`). */
   readonly zone: string;

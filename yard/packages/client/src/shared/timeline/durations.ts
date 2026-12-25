@@ -220,7 +220,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   symbolsLost: () => ({ dur: 300, gap: 120, runsOn: true }),
   held: () => fixed(300),
   stepFilled: () => ({ dur: 500, gap: 260, runsOn: true }),
-  rewritten: () => fixed(600),
+  // What they rewrite of his case is read before the next of it; what his own deed changes, as each man down does to the cage's size, runs on under it.
+  rewritten: (_e, c) => (c.within.includes("enemyAct") || c.within.includes("sceneAct") ? fixed(600) : { dur: 600, gap: 60, runsOn: true }),
   meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),
   meterFull: () => fixed(800),
   // The opening line holds long enough to read when the start itself goes on past it (Head Start serving the papers at

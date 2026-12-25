@@ -748,7 +748,7 @@ const LAYER_TAGS = (t: string): boolean => t === INTRO_TAG || t === STAGING_TAG 
  * its fact file at 1440 by 900 reads it (none pending first, then any), copied with `names:on`. `read` gives a frame's
  * facts, or null when it has none.
  */
-export function namesFrames<J extends { readonly f: Frame }>(jobs: readonly J[], read: (j: J) => Pick<v2.PageRead, "page"> | null): Frame[] {
+function namesFrames<J extends { readonly f: Frame }>(jobs: readonly J[], read: (j: J) => Pick<v2.PageRead, "page"> | null): Frame[] {
   const plain = jobs.filter((j) => !j.f.tags.some(LAYER_TAGS));
   const facts = new Map(plain.map((j) => [j, read(j)] as const));
   const out: Frame[] = [];

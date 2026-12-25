@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, HEALS_ON_HARD, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, REST_HP_ON_HARD, REST_ON_HARD, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -84,7 +84,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   hideIntents: { reads: ["intent"] },
   drinkScries: { makes: ["scry"], reads: ["drink"] },
 };
-const FIELD_TERMS: Readonly<Record<string, string>> = { studyUpgrades: "study", leadLifespan: "lead", offDutyPerAct: "off-duty", healAfterCase: "hp" };
+const FIELD_TERMS: Readonly<Record<string, string>> = { studyUpgrades: "study", leadLifespan: "lead", offDutyPerAct: "off-duty", healAfterCase: "hp", restHeal: "rest" };
 
 /** Every term a value says anywhere inside it: an effect, a trigger, a list of lasting changes. */
 function rolesIn(value: unknown): RoleOf[] {
@@ -317,6 +317,7 @@ export const terms: GameTerms = {
       page: [
         "Every kind of damage meets Block first: attacks, fire and water from the Scene, and damage from cards and relics.",
         "Only Bleeding goes past it.",
+        `On Hard it counts half against ${HALF_STOPPED}: 10 Block stops 5.`,
         "Your Block lasts through the enemy turn and is gone as your next turn starts, used or not.",
         "An enemy's Block lasts through your turn and is gone when that enemy next acts.",
       ],
@@ -532,8 +533,8 @@ export const terms: GameTerms = {
       short: `Your health. At 0 the run is over. You start with ${eco.maxHp}.`,
       page: [
         "The HP you lose stays lost from one case to the next.",
-        `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard.`,
-        `Rest, on a day off, heals ${REST} of your full HP.`,
+        `Closing a case heals ${eco.healAfterCase.regular}. On Hard it heals ${HEALS_ON_HARD}.`,
+        `Rest, on a day off, heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`,
         `Between two acts you get back all you have lost, or ${HARD_BETWEEN} of it on Hard.`,
         "Some rewards raise your full HP until the run is over.",
       ],
@@ -607,14 +608,14 @@ export const terms: GameTerms = {
       id: "defeat",
       name: "Defeat",
       short: "A step that fills when you beat the enemy it names.",
-      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do.", `With Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, any symbol goes there too once every other step is full. Each is worth ${ON_HIM} of his health, and adds to what you hit.`],
+      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do.", `With Captain Royce, the Ragman, the Professor, Victor, Soldier Dace, the County Recorder and Matron Pruce, any symbol goes there too once every other step is full. Each is worth ${ON_HIM} health, or ${ON_HIM_IN_ACT_3} in Act 3, and adds to what you hit.`],
     }),
     row({
       id: "held",
       name: "Saved symbols",
       forms: ["held symbols", "saved symbols", "(?<=(?:are|is|be) )held", "saved for the next steps"],
       short: "When all that is left in the open steps is somebody to beat, the symbols you spend wait for the next steps.",
-      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not.", "With five men, once every other step is full, any symbol goes on the man himself."],
+      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not.", "With seven people, once every other step is full, any symbol goes on them."],
     }),
     row({
       id: "optional-step",
@@ -767,7 +768,7 @@ export const terms: GameTerms = {
       short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act: none before the act's first lead, and never two days running.`,
       page: ["Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
     }),
-    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
+    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP, or ${REST_ON_HARD} on Hard.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}, or ${REST_HP_ON_HARD} on Hard.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({ id: "study", short: `A day off that upgrades ${eco.studyUpgrades} cards.`, page: ["You choose which. Each card can be upgraded once.", "You can upgrade fewer and stop.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({
       id: "fence",
@@ -857,7 +858,8 @@ export const terms: GameTerms = {
         `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
-        `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
+        `After a case you heal ${HEALS_ON_HARD}, not ${eco.healAfterCase.regular}. A Rest heals ${REST_ON_HARD} of your full HP, not ${REST}.`,
+        `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
         "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",
         "It pays the same.",

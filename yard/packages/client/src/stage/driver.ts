@@ -9,16 +9,23 @@ import type { Timeline } from "../shared/timeline/timeline.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import { StageClock } from "./clock.ts";
 import { stageBlockCues, stageEventCues, stageMarkCues } from "./cues.ts";
-import type { DirectorEnv } from "./director.ts";
+import { OWED_THING } from "../shared/theme/poses.ts";
+import type { Coming, DirectorEnv } from "./director.ts";
 import { Director } from "./director.ts";
 import type { StageScene } from "./scene.ts";
+
+/** Blows closer than this, in ms at Normal, are one moment: he cannot strike two men in it. */
+const ONE_MOMENT = 90;
 
 export class StageDriver {
   readonly director: Director;
   readonly time: StageClock;
   private readonly timeline: Timeline;
+  private readonly env: DirectorEnv;
+  private open: number | null = null;
 
   constructor(clock: Clock, timeline: Timeline, env: DirectorEnv) {
+    this.env = env;
     this.timeline = timeline;
     this.time = new StageClock(clock, timeline);
     this.director = new Director(env);
@@ -26,6 +33,7 @@ export class StageDriver {
 
   /** A cue from the timeline. A snap (a skip to the end, or Instant) shows the end state with no motion. */
   onCue(d: Delivered): void {
+    this.follow(d);
     if (d.snap) {
       const e = d.cue.t === "event" ? d.cue.event : null;
       if (e?.e === "defeated" && e.how === "killed" && e.up === undefined) this.director.lies(e.enemy);
@@ -44,13 +52,26 @@ export class StageDriver {
     if (c.t === "event" && c.event.e === "stepFilled") this.director.closes = endsOnStamp(this.timeline.pending());
     if (c.t === "event" && c.event.e === "waveIn") this.director.arriving = this.arrivals(d);
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
-    if (cue === null) return;
     const { t, dur } = this.time.of(d);
-    if (c.t === "event" && c.event.e === "hit") {
-      this.director.nextOn = this.nextOn(d, c.event.target);
-      this.director.nextBlow = c.within.includes("play") && c.event.attack ? this.nextBlow(d) : null;
+    const next = this.nextBlow(d);
+    this.director.homeBy = next.atHim;
+    if (cue !== null) {
+      if (c.t === "event" && c.event.e === "hit") {
+        this.director.nextOn = this.nextOn(d, c.event.target);
+        this.director.nextBlow = next.his;
+      }
+      this.director.asks = this.open !== null;
+      cue(this.director, t, dur);
     }
-    cue(this.director, t, dur);
+    this.director.ahead(next.his, t);
+  }
+
+  /** Which card of his is being played or still asks something, by the cards that have moved. */
+  private follow(d: Delivered): void {
+    if (d.cue.t !== "event" || d.cue.event.e !== "cardMoved") return;
+    const { card, from, to } = d.cue.event;
+    if (to === "resolving") this.open = card;
+    else if (from === "resolving" && card === this.open) this.open = null;
   }
 
   /**
@@ -69,13 +90,29 @@ export class StageDriver {
     return null;
   }
 
-  /** Augie's next blow on an enemy in the play now replaying, after this hit: when it lands, in stage time, and on whom; null for none. */
-  private nextBlow(d: Delivered): { readonly t: number; readonly on: number } | null {
+  /**
+   * What is still to come in this replay after `d`: `his` next blow, a card's, a Habit's or a keepsake's, with no blow at him
+   * before it, and when the next one `atHim` lands, in stage time; null for none. Of blows on several men in one moment his is
+   * the one that ends the fight or a boss, else the first.
+   */
+  private nextBlow(d: Delivered): { readonly his: Coming | null; readonly atHim: number | null } {
+    const now = this.time.of(d).t;
+    const struck = d.cue.t === "event" && d.cue.event.e === "hit" && d.cue.event.target.unit === "enemy" ? d.cue.event.target.uid : null;
+    let his: Coming | null = null;
     for (const c of this.timeline.pending()) {
-      if (c.cue.t === "block" && c.cue.block === "play" && c.cue.edge === "end") return null;
-      if (c.at > d.at && c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.event.attack && c.cue.event.target.unit === "enemy") return { t: this.time.of({ ...c, snap: false, replay: d.replay }).t, on: c.cue.event.target.uid };
+      if (c.seq <= d.seq || c.cue.t !== "event" || c.cue.event.e !== "hit") continue;
+      const { target, attack } = c.cue.event;
+      const t = this.time.of({ ...c, snap: false, replay: d.replay }).t;
+      if (his !== null && t >= his.t + ONE_MOMENT) break;
+      if (target.unit === "player") return { his, atHim: t };
+      const blow = c.cue.blow;
+      if (blow?.by !== "you" || (t < now + ONE_MOMENT && target.uid !== struck)) continue;
+      const fells = blow.fells === "last" || (blow.fells === "foe" && this.director.rigs.get(target.uid)?.role === "boss");
+      if (his !== null && (his.fells === true || !fells)) continue;
+      const thing = blow.later === true ? OWED_THING : this.open === null ? null : (this.env.strikesWith?.(this.open) ?? null);
+      his = { t, on: target.uid, ...(fells ? { fells } : {}), ...(attack ? { thing } : { extra: true }) };
     }
-    return null;
+    return { his, atHim: null };
   }
 
   /** How many enemies walk in after this wave's `waveIn` in this replay, before the next wave comes in. */

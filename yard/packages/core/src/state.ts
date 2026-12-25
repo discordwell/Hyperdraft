@@ -114,7 +114,7 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[] };
 
 /** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, the relics its first choice held (content `offersRelics`), and the fights it opened with, which stand on none of this one's first rows (content `MapRules.unlikeLast`). */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[]; readonly opened?: readonly CaseId[] };
@@ -357,7 +357,7 @@ export type EnemyState = {
    * enemy and new enemies come in, they should not attack right away.").
    */
   justIn: boolean;
-  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
+  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`, `oneGoesFirst`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
   moved?: true;
   /**
    * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
@@ -505,6 +505,8 @@ export type TurnState = {
   spendDelta: number;
   /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
   answered?: number;
+  /** The card somebody has his eye on this turn, and no other will do for him in place of his price (engine/answer.ts); null where the hand held none. Absent where he takes the dearest. */
+  eyed?: CardUid | null;
   /** A symbol was bought this turn (mechanics case/buy.ts). Absent while none was. */
   bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
@@ -718,8 +720,6 @@ export type EncounterState = {
   readonly soured: boolean;
   /** The kind of lead that brought you here; it says what the case pays. */
   readonly job?: DealtJob;
-  /** The last card you played or pitched: the one that closed the case, once it has. */
-  closer?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
@@ -739,6 +739,8 @@ export type EncounterState = {
   roomLeft?: number;
   /** You ended the last turn as the `sleepOn` operation asks, and this is what counts twice in the next, as the turn goes over. Absent where you did not. */
   sleptOn?: CountsTwice;
+  /** A card has called the last wave in once more, with nobody left to come (ops.ts `CallOp.again`). Absent until one has. */
+  calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */

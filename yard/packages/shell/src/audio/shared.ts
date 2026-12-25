@@ -70,7 +70,7 @@ export function sharedEvent(e: { readonly e: string }): SharedSound | null {
 }
 
 /** The player's hand: a card slid out of the row, a little brighter than one that flies, and slid back in, a little darker. A control's press is heard by what it does. */
-export function sharedTouch(what: Touch, on: Touched): SoundAsk | null {
+function sharedTouch(what: Touch, on: Touched): SoundAsk | null {
   if (on.kind !== "card") return null;
   if (what === "lift") return { sound: "card.slide" satisfies SharedSound, rate: 1.25, gain: -8 };
   return what === "back" || what === "refused" ? { sound: "card.slide" satisfies SharedSound, rate: 0.85, gain: -10 } : null;

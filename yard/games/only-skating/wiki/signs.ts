@@ -32,7 +32,6 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   grabbed: { line: "It holds you: you can land on nobody else, and riding on costs you to tear loose." },
   marked: { line: "Your next landing is a fifth smaller." },
   fee: { line: "Coin you pay if you ride." },
-  net: { line: "Ride with this many points or more and you lose 1 Grip." },
   aim: { line: "A hit that misses if you take this much of its health first." },
   floor: { line: "It takes away the spot's bonus for the rest of the fight." },
   shorthanded: { line: "It takes a card: next turn you draw this many fewer, but never none." },

@@ -7,7 +7,6 @@
 //   forever   the Bell gives a little Might; the Well heals whoever has Might, every turn
 //   choice    once Ink is used up, the Tide holds the foe every other turn, and hands out an Answer each turn: on the turns
 //             between (while Rush stands at two) it holds the foe, on the others it costs 15 health
-// `rules: false` takes each pair's rule out: the Lamp, Spark, the Well and the Tide ask nothing of the other half and give little.
 
 import type { ActionCardDef, CardFace, Game, Keyword, Op, RelicDef, Trigger } from "@yard/core";
 import { cardId, indexById, ownStatus, relicId } from "@yard/core";
@@ -31,7 +30,7 @@ function relic(id: string, name: string, ...triggers: Trigger[]): RelicDef {
 const started = (effect: Op[]): Trigger => ({ on: "encounterStart", when: null, effect });
 const everyTurn = (effect: Op[], when: Trigger["when"] = null): Trigger => ({ on: "turnStart", when, effect });
 
-export function pairsGame({ rules }: { readonly rules: boolean }): Game {
+export function pairsGame(): Game {
   const burning = { cond: "compare", of: { count: "statusStacks", status: "bleeding", target: chosen }, atLeast: 1 } as const;
   const might = { cond: "compare", of: { count: "statusStacks", status: "grit", target: { sel: "player" } }, atLeast: 1 } as const;
   const rush = (atLeast: number) => ({ cond: "compare", of: { count: "statusStacks", status: ownStatus("rush"), target: { sel: "player" } }, atLeast }) as const;
@@ -47,7 +46,7 @@ export function pairsGame({ rules }: { readonly rules: boolean }): Game {
     card("p_answer", "Answer", "skill", { ...face(0, [{ op: "if", cond: rush(2), then: [holdAll], else: [{ op: "damage", amount: 15, times: 1, target: { sel: "player" } }] }], ["exhaust"]), held: [] }, "special"),
     card("p_dust", "Dust", "skill", face(1, [{ op: "applyStatus", status: "shaken", stacks: 4, target: chosen }])),
     card("p_oil", "Oil", "skill", face(0, [{ op: "applyStatus", status: "bleeding", stacks: 3, target: chosen }])),
-    card("p_spark", "Spark", "attack", face(1, rules ? [{ op: "if", cond: burning, then: [hit(150)], else: [hit(6)] }] : [hit(6)])),
+    card("p_spark", "Spark", "attack", face(1, [{ op: "if", cond: burning, then: [hit(150)], else: [hit(6)] }])),
     card("p_jab", "Jab", "attack", face(0, [hit(4)])),
     card("p_hook", "Hook", "attack", face(1, [hit(8)])),
     card("p_pair", "One Two", "attack", face(1, [hit(4, 2)])),
@@ -55,14 +54,14 @@ export function pairsGame({ rules }: { readonly rules: boolean }): Game {
     card("p_peek", "Peek", "skill", face(1, [guard(3), { op: "draw", n: 1 }])),
   ];
   const relics = [
-    relic("p_lamp", "Lamp", ...(rules ? [everyTurn([holdAll], { cond: "statusesOnEnemies", statuses: ["shaken"] })] : [started([guard(6)])])),
+    relic("p_lamp", "Lamp", everyTurn([holdAll], { cond: "statusesOnEnemies", statuses: ["shaken"] })),
     relic("p_bell", "Bell", started([{ op: "gainGrit", n: 1 }])),
-    relic("p_well", "Well", ...(rules ? [everyTurn([{ op: "heal", amount: 14 }], might)] : [started([{ op: "heal", amount: 3 }])])),
-    relic("p_tide", "Tide", ...(rules ? [everyTurn(tide, inked)] : [started([guard(5)])])),
+    relic("p_well", "Well", everyTurn([{ op: "heal", amount: 14 }], might)),
+    relic("p_tide", "Tide", everyTurn(tide, inked)),
     relic("p_mat", "Mat", started([guard(8)])),
     relic("p_cup", "Cup", started([{ op: "gainEnergy", n: 1 }])),
   ];
   const { content } = probe1;
   const kept = Object.values(content.cards).filter((c) => c.rarity === "starter" || c.rarity === "special");
-  return { ...probe1, content: { ...content, name: `pairs-${rules ? "planted" : "plain"}`, cards: indexById([...kept, ...cards]), relics: indexById(relics) } };
+  return { ...probe1, content: { ...content, name: "pairs-planted", cards: indexById([...kept, ...cards]), relics: indexById(relics) } };
 }

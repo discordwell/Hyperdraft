@@ -27,8 +27,8 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { TIP_AMONG, placeAmong, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { edit, fightOf } from "../../test/helpers/fight.ts";
-import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { act, edit, fightOf, play } from "../../test/helpers/fight.ts";
+import { lineFor, spotFight, standing, toCome, unhurt } from "../../test/helpers/spots.ts";
 import { MARK_H } from "../marks.tsx";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
@@ -46,7 +46,7 @@ import { SHEET } from "../sheet.ts";
 import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { topOf } from "../bodies.ts";
-import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
+import { ON_HIS_WAY, cardMarks, foesLaid, laidFoes, onHisWay, placeIn, presentedHand } from "../table.tsx";
 
 /** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
 const PILE_HALF = 22;
@@ -442,6 +442,16 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  // A real fault (played by thumb, 2026-12-25): once the last wave had come her Styles in play had no room at all, and of their names stood "CRO" and "VE +" for the rest of the fight.
+  it("leaves the Styles in play their room once nobody is left to come", () => {
+    const wide = (s: GameState, size: readonly [number, number]): number => Number(/data-region="in-play"[^>]*?[;"]width:([\d.]+)px/.exec(phoneMarkup(s, size, null).html)![1]);
+    const first = unhurt(spotFight("a2-first-swarm", {}, ["vertigo", ...STARTER])), uid = Number(Object.keys(first.run.deck)[0]);
+    const before = play(game, edit(game, first, (es) => { Object.assign(es.enc.piles, { hand: [{ uid, paired: false }], window: [], unseen: Object.keys(es.run.deck).map(Number).filter((u) => u !== uid) }); }), uid).state;
+    let last = before;
+    while (toCome(last) > 0) last = act(game, lineFor(last, 9999), `endTurn:land:${standing(last)[0]!.uid}`).state;
+    for (const size of [[712, 300], [844, 390], [932, 430]] as const) expect(wide(last, size), size.join("x")).toBeGreaterThanOrEqual(wide(before, size));
+  });
+
   // Regression (2026-12-24): how often Lord Alabaster gets up lay across his shins, and his first line across the first piece of his collection.
   it("has Lord Alabaster's own signs before his feet, and his first line under what hangs over it", () => {
     for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
@@ -717,7 +727,9 @@ describe("the stage on a phone", () => {
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
-          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
+          // Whoever has just stepped in is still half a pace behind his plate.
+          const him = enc!.enemies.find((e) => `e${e.uid}` === fig.id), back = him !== undefined && onHisWay(him, m) ? ON_HIS_WAY.back * want.height : 0;
+          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual({ x: want.feet.x + back, y: want.feet.y });
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);
         }
       }

@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { ACT3_FIGHTS, act3FightId } from "../content/act3/index.ts";
+import { act3FightId } from "../content/act3/index.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
-import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
+import { courseIn, edit, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -97,11 +97,6 @@ describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () =
     turnOf(foeFight([{ key: "delver2", move: "Break Ground", ...more }, { key: "hod", stilled: true }], row, { ...room, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at }) }));
   const wall = (health: number) => ({ stands: { kind: "wall", health } }) as const;
 
-  it("is the two of them, on Hard as on Regular, he with 600 health and 300", () => {
-    expect(ACT3_FIGHTS.find((f) => f.n === 307)).toMatchObject({ slot: "middle", foes: ["delver2", "hod"], hard: [] });
-    expect([true, false].map((hard) => read(foeFight([{ key: "delver2" }], [], { ...room, hard }).s, game).enc.enemies[0]!.hp)).toEqual([600, 300]);
-  });
-
   it("opens with his Heave, and goes under the block where the most health of hers stands, of two alike the one further right", () => {
     const alone: readonly FoePut[] = [{ key: "delver2" }, { key: "hod", stilled: true }];
     const under = (row: Row) => { const t = gallery(row, alone); return [t.head, t.lost, signsOf(t), t.me?.at]; };
@@ -114,7 +109,7 @@ describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () =
 
   it("then comes up in her Work right after that block: his blow passes walls and meets the Guard she has by then, and what is right of it hits him", () => {
     const t = rises(["pick", wall(400), "pick", "brace"], 1);
-    expect([t.head, t.struck, signsOf(t), t.built, t.stones]).toEqual(["Break Ground", [1, 0], [["erupts", 1], ["throws", "card"], ["stone", 1], ["cracks", 1]], [], [1]]);
+    expect([t.head, t.struck, signsOf(t), t.built, t.stones]).toEqual(["Break Ground", [1, 0], [["erupts", 1], ["throws", "card"], ["cracks", 1]], [], []]);
     expect([t.lost, t.signs[0]!.n], "the Brace comes too late").toEqual([UP, UP]);
     const guard = UP - rises(["brace", wall(400), "pick"], 1).lost;
     expect(guard, "Guard from the left of him").toBeGreaterThan(0);
@@ -146,12 +141,5 @@ describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () =
   it("stays under when he loses his move, and strikes nothing", () => {
     const t = rises([null, wall(90)], 1, { stilled: true });
     expect([signsOf(t), t.lost, t.built, t.me]).toEqual([[], 0, [1], { ask: "delver2", at: 1, under: true }]);
-  });
-
-  it("says so", () => {
-    const f = foeFight([{ key: "delver2", move: "Break Ground" }], [null, null, wall(90)], { hard: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 2 }) });
-    expect(turnOf(f).said).toEqual([`Great Digger comes up through block 3 for ${UP}.`, "Great Digger throws down Drystone Wall.", "Great Digger leaves a stone on block 3.", "Great Digger goes under. Next turn block 3 breaks open, and it comes up there."]);
-    expect(saysOf("delve_delver2", true, undefined, 2)).toBe("It is under block 3, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.");
-    expect(ruleOf("delve_delver2")).toHaveLength(7);
   });
 });

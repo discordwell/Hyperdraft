@@ -117,18 +117,24 @@ const first = (name: string): string => /^[a-z]+\b(?!['’-])/i.exec(name)?.[0] 
 /** The orders in a name after its first: "End turn: hold the door (take 4)", "Eat it, and go on". A card's name has its verbs in capitals. */
 const NEXT = /((?: and |; |: |\())([a-z]+)\b/g;
 
+/** A name's first sentence, without its full stop. The stop of a title ends none: UNDO said "before you played St" of St. Elmo's Fire (2026-12-25). */
+function firstSentence(name: string): string {
+  const end = [...name.matchAll(/([a-z]*)\.(?= |$)/gi)].find(([, word]) => !/^(?:st|dr|mr|mrs|ms)$/i.test(word!));
+  return end === undefined ? name : name.slice(0, end.index + end[1]!.length);
+}
+
 /**
  * A name of the engine's told as what was done: "End turn" is "ended the turn". What it tells after its order of what comes
  * is left out ("Land on Trooper: 5 × 3 = 15" is "landed on Trooper"). Where a stop's name stands before the order, the order
  * is told alone: "The Tinker: Walk on" is "walked on". A name that is no order is quoted, without its price: `chose "A warm bed"`; what is said is said.
  */
 export function didOf(name: string): Did {
-  const said = name.replace(/^end turn\b/i, "end the turn").replace(/^leave behind: ([^,]+)/i, "leave $1 behind").replace(/\.( .*)?$/, "");
+  const said = firstSentence(name).replace(/^end turn\b/i, "end the turn").replace(/^leave behind: ([^,]+)/i, "leave $1 behind");
   const verb = first(said), past = pastOf(verb), colon = said.indexOf(": "), after = colon < 0 ? "" : said.slice(colon + 2);
   if (past === null) {
     if (pastOf(first(after)) !== null) return didOf(after);
     if (/^["“].*["”]$/.test(name)) return { do: `say ${name}`, did: `said ${name}`, done: `said ${name}` };
-    const told = `"${name.split(/: |\. |, for /)[0]!}"`;
+    const told = `"${firstSentence(name).split(/: |, for /)[0]!}"`;
     return { do: `choose ${told}`, did: `chose ${told}`, done: `chosen ${told}` };
   }
   const rest = said.slice(verb.length, colon < 0 || (/^[a-z]/.test(after) && pastOf(first(after)) !== null) ? undefined : colon);
