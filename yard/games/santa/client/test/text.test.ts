@@ -3,14 +3,18 @@
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
+import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
+import { doors } from "../../content/doors.ts";
 import { FIGHTS, LAST_FIGHTS } from "../../content/fights.ts";
+import { SACK } from "../../content/limit.ts";
 import { homeOf, laterOf, outOf, partsShown, paysFor, presentsIn } from "../../content/signs.ts";
+import { krampusTold, officeSays, sackTold } from "../../content/stops.ts";
 import { type Tried, engine } from "../engine.tsx";
 import { deedChips } from "../kept.tsx";
+import { nightOf } from "../people.ts";
 import { enemyPlate } from "../table.tsx";
-import { END, after, game, into } from "../../test/fight.ts";
+import { END, after, enc, game, into } from "../../test/fight.ts";
 
 const DECK = ["alarm", "lights", "meeting", "shift", "trial", "split", "build", "stash", "night", "allhands", "friday", "delegate", "squash", "fix"];
 
@@ -39,4 +43,30 @@ it("the page's signs are told in the text", () => {
       s = after(s, at % 3 === 0 && o.screen.pending === null || plays.length === 0 ? END : plays[(at * 7 + k) % plays.length]!.action);
     }
   }
+  // On the map: whoever sleeps in the houses ahead and what they give for a present, who comes after him, and the sack.
+  const begun = newRun(game, { seed: seed(7), difficulty: "regular" }), s = after(begun, observe(game, begun).legal[0]!.action), o = observe(game, s), text = renderObservation(o), night = nightOf(engine.observe(s)), waits = o.run.map!.stops.flatMap((x) => night.at(x.id) ?? []);
+  expect(waits.length).toBeGreaterThan(5);
+  for (const line of [...waits.flatMap((d) => [d.name, d.gets]), krampusTold({ brings: night.brings, left: night.left, gave: night.gave.length }), sackTold(night.sack).line]) expect(text).toContain(line);
+});
+
+// Regressions (a reader of the text, 25 December 2026): at the last desk of an act the line of the presents told of the next act's sack, and an office's
+// two choices were two words.
+it("on the road the text tells of the sack he has, and of what a choice brings", () => {
+  let s: GameState = structuredClone(doors(game)["captcha"]());
+  const text = (): string => renderObservation(observe(game, s)), asked = (): boolean => observe(game, s).legal.some((l) => l.action.t === "mech" && l.action.payload === "desk:keep");
+  Object.assign(enc(s).mech!["limit"] as object, { sack: 1 });
+  for (const e of enc(s).enemies) e.hp = 1;
+  while (s.screen.screen === "encounter") s = after(s, observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target !== null)?.action ?? END);
+  while (!asked()) s = after(s, observe(game, s).legal.at(-1)!.action);
+  expect(text()).toContain(sackTold(1).title);
+  expect(text()).not.toContain(sackTold(SACK).title);
+
+  s = after(s, observe(game, s).legal.find((l) => l.action.t === "mech" && l.action.payload === "desk:keep")!.action);
+  // Whoever draws the sleigh is chosen before the first house of the new act.
+  while (s.screen.screen !== "board") s = after(s, observe(game, s).legal.at(-1)!.action);
+  const office = s.run.map!.stops.find((x) => x.kind === "rest")!;
+  Object.assign(s.run, { day: office.row + 1, hp: 20, map: { ...s.run.map, at: office.id } });
+  const told = text(), rested = after(s, observe(game, s).legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest")!.action).run.hp - s.run.hp;
+  const { improves } = engine.observe(s) as Tried;
+  for (const line of Object.values(officeSays({ heals: rested, all: false, improves: improves! }))) expect(told).toContain(line);
 });

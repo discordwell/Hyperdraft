@@ -14,7 +14,7 @@ import * as green from "./green.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
 import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, played, turnEnds, turnStarts, words } from "./ways.ts";
-import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
+import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, shifts, turnNow, type Fight, type Night } from "./night.ts";
 import * as red from "./red.ts";
 import { WORTH, suitcaseSays } from "./relics.ts";
 import { roads } from "./roads.ts";
@@ -30,7 +30,7 @@ export { livesAt, livesHere } from "./houses.ts";
 export { presses } from "./red.ts";
 export { cardsMore, fullOf, leftOver, type LeftOver } from "./things.ts";
 export { brought } from "./krampus.ts";
-export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, sackOnMap, turnNow, type Fight, type Night, type Turn } from "./night.ts";
+export { HAND, LIMIT, SACK, TURNS, WINDOW, fightOf, nightOf, passedBy, sackOnMap, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt, and of which there may be `half`. */
 function whole(es: EncSim, by: "clock" | "present", half: number | null = null): void {
@@ -120,6 +120,8 @@ export const own: Mechanic<Fight, Night> = {
   ],
   init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
+  // What is left as the clock resets is gone, but not with Sonnet in front.
+  energyStays: (es, s) => (s.left > 1 || things.has(es.run, "sonnet") ? es.enc.player.energy : 0),
   observe: tells, narrate: told,
   hooks: {
     turnStart: tick,
@@ -216,6 +218,6 @@ export const own: Mechanic<Fight, Night> = {
   check: (g: Game) => eventFaults(g, EVENTS),
   endTurn: {
     // Another turn before the foes act: what a turn's end does happens, but for them.
-    goesOn: (es) => (deeds.shifts(es) ? () => { turnEnds(es); deeds.turnEnds(es); deeds.onShift(es); if (es.enc.outcome !== null) return; discardHandAtEndOfTurn(es); foesDone(es, false); startPlayerTurn(es); } : null),
+    goesOn: (es) => (shifts(es) ? () => { turnEnds(es); deeds.turnEnds(es); deeds.onShift(es); if (es.enc.outcome !== null) return; discardHandAtEndOfTurn(es); foesDone(es, false); startPlayerTurn(es); } : null),
     none: () => "", menu: () => [""], cards: () => [], search: { seeds: () => [""] }, problem: (_, payload) => (payload === "" ? null : "Nothing is spent as a turn ends."), name: () => "end turn" },
 };

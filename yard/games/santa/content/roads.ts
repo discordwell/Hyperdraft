@@ -3,12 +3,12 @@
 // map's own lines say already (what a house pays, where its ways lead) is left to them, and so is the tale of whoever sleeps there.
 
 import type { Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, aheadOf, bossCase, openStops, rewardText } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, bossCase, choosingAt, economyValue, openStops, restHealOf, rewardText, wordsOf } from "../../../packages/core/src/index.ts";
 import { HOUSE, livesHere } from "./houses.ts";
 import { brought } from "./krampus.ts";
-import { LAST_ACT, nightOf, sackOnMap } from "./night.ts";
+import { LAST_ACT, SACK, nightOf, passedBy, sackOnMap } from "./night.ts";
 import { said, type Sign } from "./signs.ts";
-import { krampusTold, sackTold, stopTold } from "./stops.ts";
+import { FIGHT, OFFICE, krampusTold, officeSays, sackTold, stopTold } from "./stops.ts";
 
 /** Lines of what is the same for several houses: the words, and each house they are for. */
 function together(all: readonly (readonly [house: string, words: string])[]): readonly (readonly [string, readonly string[]])[] {
@@ -29,12 +29,18 @@ export function roads(game: Game, run: RunState): readonly string[] {
     const { title, line } = stopTold({ place: HOUSE.get(s.kind)!, word: "", name: last?.name, pays, line: "", been: been(s) ? "taken" : undefined, who: who === null ? null : { ...who, did: "" }, lit: been(s) && who !== null && night.gave.includes(who.id), krampus: been(s) && s.id !== map.at, only: null });
     return { title, line: line.trim() };
   };
-  const houses = map.stops.filter((s) => HOUSE.has(s.kind)).map((s) => ({ s, sign: signOf(s) })).filter(({ sign }) => sign.line !== "");
+  // Where he stands at the desk and is asked, the question says it.
+  const houses = map.stops.filter((s) => HOUSE.has(s.kind) && !(s.id === map.at && night.desk !== null)).map((s) => ({ s, sign: signOf(s) })).filter(({ sign }) => sign.line !== "");
+  // How high a house is, and so how hard its fight: once for each kind, where there are both ahead.
+  const kinds = [...HOUSE].filter(([kind, place]) => place !== "boss" && map.stops.some((s) => s.kind === kind && can.has(s.id))).map(([kind, place]) => `${game.content.map!.kinds[kind]!.word}: ${FIGHT[place]}.`);
+  const office = choosingAt(game, run), heals = restHealOf(game, run), behind = officeSays({ heals, all: run.hp + heals >= run.maxHp, improves: economyValue(game, run, "studyUpgrades") }), { dayOffAction } = wordsOf(game);
   return [
+    ...(office ?? []).flatMap((what) => (what === "fence" ? [] : [`${dayOffAction[what]}: ${OFFICE[what]}. ${behind[what]}`])),
+    ...(kinds.length > 1 ? [kinds.join(" ")] : []),
     // One person may sleep in several houses that no road joins.
     ...together(houses.filter(({ s }) => can.has(s.id)).map(({ s, sign }) => [s.id, said(sign)])).map(([words, at]) => `${at.join(" ")} ${words}`),
     ...together(houses.filter(({ s }) => been(s)).map(({ s, sign }) => [`${s.id} ${sign.title}`, sign.line])).map(([words, at]) => `${at.join(", ")}: ${words}`),
-    ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: brought(game, run), left: night.been.filter((id) => !night.gave.includes(id)).length, gave: night.gave.length }) })]),
+    ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: brought(game, run), left: passedBy(night).length, gave: night.gave.length }) })]),
     said(sackTold(sackOnMap(run, night))),
   ];
 }

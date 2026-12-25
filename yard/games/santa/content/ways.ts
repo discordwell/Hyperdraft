@@ -234,6 +234,8 @@ const click = (payload: string): Click | undefined => { const verb = payload.spl
 export const clicks = { of: click, menu: (es: EncSim): readonly string[] => inPlay(es).flatMap((w) => Object.values(w.click ?? {}).flatMap((c) => c.menu(es))) };
 
 const MORE: Readonly<Record<string, Word>> = { ...green.WORDS, ...red.WORDS };
+/** Those of them that set something the rule keeps, which no event of the move shows; and the card he takes is gone out of the hand before he moves. */
+const KEPT_WORDS: readonly string[] = ["links", "reads", "owes", "lamps", "couples", "skips"];
 /** The words of a foe's move that only this game has. */
 export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
   apply: (es, _, ev, n, by) => {
@@ -255,6 +257,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       }
     }
   },
+  unlogged: (es, _, ev) => KEPT_WORDS.includes(ev) || (ev === "takes" && es.enc.piles.hand.length > 0),
   // How many links it is this time the round says, not the move.
   now: (es, _, ev, n, by) => (ev === "links" ? adds(es) : ev === "around" ? (es.enc.enemies.length > 1 ? n : 0) : (MORE[ev]?.now?.(es, n, by) ?? n)),
   text: (ev, n) => {

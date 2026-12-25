@@ -4,7 +4,7 @@
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
-import { clockAhead, eachHits, linksAhead, presentAhead } from "./krampus.ts";
+import { clockAhead, eachHits, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";
 import { noRefill, presentsIn, wholeIn, type Sign } from "./signs.ts";
 import type { LeftOver } from "./things.ts";
@@ -46,9 +46,9 @@ export const DROPPED: typeof DROPS = { list: "Tore up the list. You can hit him 
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
-  const s = fightOf(state), gives = clockAhead(game, state);
-  if (s?.last === undefined || gives === null) return null;
-  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: linksAhead(state), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  const s = fightOf(state), clock = clockAhead(game, state);
+  if (s?.last === undefined || clock === null) return null;
+  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives: clock.gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
   return { ...seen, things: seen.things.map((t) => ("card" in t ? t : { limit: t.limit ?? 1 })) };
 }
 

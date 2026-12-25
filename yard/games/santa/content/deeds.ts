@@ -500,8 +500,7 @@ export function turnEnds(es: EncSim): void {
   put(es, { push: 1, pushed: [], press: null, shift: shift === "now" ? null : shift });
   if (es.enc.outcome === null) thrown(es, handAtEndOfTurn(es).thrown);
 }
-/** Whether he takes another turn before the foes act, and that it is this one. */
-export const shifts = (es: EncSim): boolean => its(es).shift === "next";
+/** This turn is the one more he takes before the foes act (`shifts`, night.ts). */
 export const onShift = (es: EncSim): void => put(es, { shift: "now" });
 export const sitsOut = (es: EncSim): boolean => its(es).skip !== null;
 /** After a turn that was sat out they mean to do what they meant to. */

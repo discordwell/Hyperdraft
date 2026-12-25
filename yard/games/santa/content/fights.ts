@@ -14,7 +14,7 @@ const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
 export const FIGHTS: readonly CaseDef[] = [
   // The easy ones, for the first two houses.
   fight("first", "The Flat over the Bakery", "normal", ["flaky", 60]),
-  fight("clock", "The Hall Clock", "normal", ["cron", 62]),
+  fight("clock", "The Hall Clock", "normal", ["cron", 56]),
 
   fight("puddle", "The Bathroom Floor", "normal", "leak"),
   fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
@@ -41,7 +41,7 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("eaves", "Under the Eaves", "elite", "timeout", "timeout_big", "heisenbug"),
   fight("yard", "The Yard", "elite", "watchdog"),
   // Letters are something one can feed to a dog.
-  fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 64]),
+  fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 56]),
   // Whoever kills the one at the boiler first has fewer tokens at the clock reset; whoever does not has a test that fails harder each time.
   fight("boiler", "The Boiler Room", "elite", ["flaky", 52], "daemon"),
 

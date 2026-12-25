@@ -6,6 +6,7 @@ import { newRun, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
+import { RELICS } from "../content/relics.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...cards, ...Array.from({ length: n - cards.length }, () => "fix")];
@@ -187,6 +188,14 @@ describe("a foe", () => {
 });
 
 describe("an artifact", () => {
+  // Regression (a reader of the text, 25 December 2026): the Packed Suitcase kept its first words for good.
+  it("says for how many fights it is still good", () => {
+    for (const r of RELICS.filter((x) => (x.fights ?? 1) > 1)) {
+      const s = into("cellar", undefined, [r.id]), said = Array.from({ length: r.fights! }, (_, worn) => observe(game, { ...s, run: { ...s.run, worn: { [r.id]: worn } } } as GameState).run.relics.find((x) => x.relic === r.id)!.text);
+      expect(new Set(said).size, r.name).toBe(r.fights);
+    }
+  });
+
   const cost = (s: GameState, card: string): number => left(s) - left(play(s, card));
   const lost = (s: GameState): number => s.run.hp - after(s, END).run.hp;
 
@@ -260,8 +269,11 @@ describe("a card of the second half", () => {
     expect(() => play(play(into("clock", fill(5, "meeting")), "fix"), "meeting")).toThrow("no meeting");
   });
 
+  // Regression (a reader of the text, 25 December 2026): the blows of the turn after it were told as those that come as this one ends.
   it("lets him take two turns before the foes act once, with his Block", () => {
     const s = play(play(into("cellar", fill(5, "shift", "freeze")), "freeze"), "shift"), extra = after(s, END);
+    const comes = (a: GameState): number => { const { screen } = observe(game, a); return screen.view === "encounter" ? screen.incoming.total : 0; };
+    expect([comes(s), comes(extra) > 0]).toEqual([0, true]);
     expect([lost(s, END), mech(extra).left, enc(extra).player.block]).toEqual([0, 2, enc(s).player.block]);
     expect(said(extra)).toEqual(said(s));
     expect(enc(after(extra, END)).turn).toBe(3);
