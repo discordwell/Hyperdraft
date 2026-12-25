@@ -724,7 +724,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forfeit-block",
       q: "Does Block stop what a lost dare costs me?",
-      a: `Only Block that ${cardName("take_cover")} keeps for your next turn. Any other Block is gone before the ${dare.forfeit} health is taken.`,
+      a: `Yes, if you still have it. As your next turn starts, only Block that ${cardName("take_cover")} keeps is left. As your next fight starts, the Block your trophies start it with comes first.`,
       also: [`Can I block the ${dare.forfeit} damage from a dare?`, "Does my shield help when I lose a bet?"],
     },
   ],

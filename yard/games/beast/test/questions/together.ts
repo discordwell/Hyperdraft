@@ -358,7 +358,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "forfeit-block": {
-    says: "fact",
+    says: "yes",
     shows: "A dare lost with nobody left to hit him. Duck's 5 Block stands as the turn ends and all 7 health goes. Take Cover's 7 is there as the next turn starts, and takes it.",
     plays: [
       { setup: EYES([...LOST_DARE, card("Duck", "duck"), ...rest(4)]), script: [...plays("Dare", "Surprise>Moth", "Hello", "Prize>Eyes", "Duck"), now(block(5)), end(), now(hp(HP - dare.forfeit), block(0))] },

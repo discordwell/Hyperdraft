@@ -150,6 +150,15 @@ export function lastFight(es: EncSim): boolean {
   return tier === "boss" && isLastAct(es.game, es.run) && leadsOn === undefined;
 }
 
+/** The forfeits due land, one hit each, which Block stops as it stops any other; what the end of the fight leaves of them stays due. */
+function land(es: EncSim, d: DareState): void {
+  while (d.due.length > 0 && es.enc.outcome === null) {
+    const n = d.due.shift()!;
+    emit(es, "forfeit", n);
+    dealHit(es, { src: "case" }, null, { unit: "player" }, n, false);
+  }
+}
+
 /**
  * Every open dare the turn's marks judge, paid or billed: a lost one's forfeit lands at the next turn's start, or, lost
  * as the room clears, is owed at the next fight's first turn (`run.close` carries it). As the room clears every dare still
@@ -344,6 +353,8 @@ export type DareSeen = { readonly bet: number; readonly forfeit: number; readonl
 export type DareView = {
   readonly open: readonly DareSeen[];
   readonly due: readonly number[];
+  /** The health the forfeits owed from the last fight took as this one began (`DareState.took`). */
+  readonly took?: number;
   /**
    * Null since A3 r1: the Stunt Mat took the first forfeit of a fight, and now halves every forfeit as its dare is taken,
    * so it has no state to show. Kept for the client, which reads it, until graphics drops it (ask A3-mat-halves).
@@ -580,23 +591,21 @@ export const dare: Mechanic = {
   },
   hooks: {
     // Before the cage's start (the engine's order): every open dare reads this turn's marks from the first, as the cage
-    // is about to empty them; then the forfeits due land.
+    // is about to empty them; then the forfeits due land. Those owed from the last fight wait for `afterDraw`.
     turnStart: (es, s) => {
       const d = dareOf(s);
       for (const x of d.open) x.from = 0;
       // A room one hand long has no second turn to land one in: `close` carries it on.
-      if (es.enc.turn > 1 && oneTurn(es)) return;
-      const landing = d.due;
-      d.due = [];
-      for (let i = 0; i < landing.length; i++) {
-        if (es.enc.outcome !== null) {
-          d.due = landing.slice(i);
-          return;
-        }
-        const n = landing[i]!;
-        emit(es, "forfeit", n);
-        dealHit(es, { src: "case" }, null, { unit: "player" }, n, false);
-      }
+      if (es.enc.turn > 1 && !oneTurn(es)) land(es, d);
+    },
+    // A fight's first turn has begun, the Block his trophies start it with on him: the forfeits owed land now. A reader,
+    // 2026-12-25: they landed first, and that Block came too late to stop any of it.
+    afterDraw: (es, s) => {
+      const d = dareOf(s);
+      if (es.enc.turn !== 1 || d.due.length === 0) return;
+      const hp = es.run.hp;
+      land(es, d);
+      d.took = hp - es.run.hp;
     },
     // After the cage's turn end (the engine's order): each dare the turn's marks judge is paid or billed. A turn end that
     // wins the fight judges every dare still open, as the close would.
@@ -646,6 +655,7 @@ export const dare: Mechanic = {
         };
       }),
       due: [...d.due],
+      ...(d.took === undefined ? {} : { took: d.took }),
       mat: null,
       lands: landsNow(es),
       next: { forfeit: forfeitFor(es, openNow(es, d).length), most: mostAtDoor(es) },
