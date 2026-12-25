@@ -31,6 +31,13 @@ import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 button for the file). `box` is the place of the two lines that say there is no room, with that button under them. `className` is
 the class of your own small buttons: with one it has nothing of the shell's look. It draws nothing on a run that goes on.
 
+**A row of ways on with one button more than it has room for:** `useRowFits(sizes)` (`ui/row-fits.ts`) gives the row its letters, the
+largest of `sizes` at which all of it stands on one line, and at none of them the smallest on two. The row takes `ref` and `style`, each
+button `ROW_LETTERS`.
+
+**A test** has a run that has ended and was recorded from `endedRun(client, state, "won")` (`packages/shell/test/ended-run.ts`); a frame's state
+alone draws no button.
+
 **A title of your own** has the row by `<LastRuns />` already. `most` is how many marks there is room for: each is 20 px wide on a
 desk and the newest 26, on a phone each is a finger wide. A row you draw yourself goes by three things: `store.past.last`
 (newest first), `<RunMark>` from `ui/Past.tsx`, and `store.shelf.runs()` with `store.openKept(runId)` for the ones he kept.

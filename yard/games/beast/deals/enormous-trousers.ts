@@ -1,5 +1,5 @@
-// Written from beast-deals 1 and its critic's reading (2026-12-22). The rule, what a turn draws and what stays played
-// between fights, is mechanics/cage/deals.ts.
+// Written from beast-deals 1 and its critic's reading (2026-12-22). The rule, what a turn draws and when what is played
+// comes back, is mechanics/cage/deals.ts.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { trophyId } from "../content/keys.ts";
@@ -13,7 +13,9 @@ export const PLAYS = 6;
 
 export const ENORMOUS_TROUSERS: DealFile = {
   name: "Enormous Trousers",
-  face: "Your whole deck is your hand, and you can play six cards a turn. What you play comes back only when the rest is gone, even if that is in the next fight.",
+  // As asked, 2026-12-24: it ends here, and every fight starts with the whole deck. While what he played stayed played in the
+  // next fight, a fight already won was best held open until his hand was played out.
+  face: "Your whole deck is your hand, and you can play six cards a turn. What you play comes back only when the rest is gone.",
   sets: {
     "economy.playsPerTurn.limit": PLAYS,
     "economy.playsPerTurn.shownFrom": 0,

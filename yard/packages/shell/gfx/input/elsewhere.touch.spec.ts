@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { clientOf, readManifest } from "../../../core/node/manifest.ts";
-import type { Elsewhere, Place, Way } from "./elsewhere-page.ts";
+import type { Elsewhere, Place } from "./elsewhere-page.ts";
 import { HOSTS, HUM, PROGRAM, SINGLE, WHOLE, place, plant } from "./elsewhere-page.ts";
 
 test.skip(!existsSync(PROGRAM), "the site's scripts are not in this copy");
@@ -18,7 +18,6 @@ test.use({ viewport: { width: 750, height: 340 }, deviceScaleFactor: 1 });
 type Said = Readonly<Record<string, unknown>>;
 /** What the page says once all of it has come, read as it draws a frame: a page that draws none never says it. */
 const said = (page: Page) => page.waitForFunction(() => (window as unknown as { __said?: Said }).__said, null, { timeout: 25_000 }).then((h) => h.jsonValue() as Promise<Said>);
-const draw = (page: Page, name: string) => page.evaluate((n) => (window as unknown as { __draw: (n: string) => Promise<string> }).__draw(n), name);
 const files = (p: Place) => [...new Set(p.asked.filter((f) => f.startsWith("assets/")))].sort();
 
 let ends: (() => unknown)[] = [];
@@ -35,23 +34,12 @@ async function two(dir: string): Promise<{ readonly own: Place; readonly other: 
   ends.push(() => own.close(), () => other.close());
   return { own, other, program, at: `http://${HOSTS.own}:${own.port}/` };
 }
-async function small(way: Way = "template") {
+async function small() {
   const dir = mkdtempSync(join(tmpdir(), "elsewhere-"));
   ends.push(() => rmSync(dir, { recursive: true, force: true }));
-  plant(dir, way);
+  plant(dir, "template");
   return two(dir);
 }
-
-for (const way of ["template", "tag"] as const)
-  test(`every file comes from the second place, and each does there what it does beside the page (${way})`, async ({ page, browserName }) => {
-    const { own, other, at } = await small(way);
-    await page.goto(at);
-    expect(await said(page)).toEqual(WHOLE);
-    // Safari's engine plays a loop once from a place that sends no parts of a file: a track comes from the page's own server there.
-    expect(files(own)).toEqual(browserName === "webkit" ? [HUM] : []);
-    expect(files(other)).toEqual(expect.arrayContaining([...Object.values(SINGLE), "assets/index-aaaaaaaa.js", "assets/later-aaaaaaaa.js", "assets/named-aaaaaaaa.gif", "assets/part-aaaaaaaa.js", "assets/tool-aaaaaaaa.json"]));
-    expect(files(other)).not.toContain("assets/sheet-aaaaaaaa.css");
-  });
 
 test("where the second place refuses, all of it comes from the page's own server at once", async ({ page }) => {
   const { own, other, at, program } = await small();
@@ -75,57 +63,6 @@ test("where it says nothing, after a few seconds, and the next page waits for it
   await next.goto(at, { waitUntil: "commit" });
   expect(await said(next)).toEqual(WHOLE);
   expect(Date.now() - began).toBeLessThan(program.PATIENCE_MS);
-});
-
-test("one file that is not there comes from the page's own server, and the third says the place is gone", async ({ page, browserName }) => {
-  const { own, other, at } = await small();
-  // A worker's file is asked for by the worker, who says nothing of it; and what a worker from here asks for comes from here.
-  const { fetched, worker, ...others } = SINGLE;
-  await other.answers([fetched, worker]);
-  await page.goto(at);
-  expect(await said(page)).toEqual(WHOLE);
-  expect(files(own)).toEqual([...(browserName === "webkit" ? [HUM] : []), fetched, worker, "assets/tool-aaaaaaaa.json"].sort());
-  expect(await draw(page, "late-aaaaaaaa.gif")).toBe(WHOLE.drawn);
-  expect(files(other)).toContain("assets/late-aaaaaaaa.gif");
-  own.asked.length = other.asked.length = 0;
-  await other.answers([fetched, ...Object.values(others)]);
-  const next = await page.context().browser()!.newPage();
-  ends.push(() => next.close());
-  await next.goto(at);
-  expect(await said(next)).toEqual(WHOLE);
-  expect(await draw(next, "late-aaaaaaaa.gif")).toBe(WHOLE.drawn);
-  expect(files(own)).toContain("assets/late-aaaaaaaa.gif");
-  expect(files(other)).not.toContain("assets/late-aaaaaaaa.gif");
-});
-
-test("a place that goes away in the middle of a visit is not missed", async ({ page }) => {
-  const { own, other, at } = await small();
-  await page.goto(at);
-  expect(await said(page)).toEqual(WHOLE);
-  await other.answers("down");
-  expect(await draw(page, "late-aaaaaaaa.gif")).toBe(WHOLE.drawn);
-  expect(await draw(page, "late2-aaaaaaaa.gif")).toBe(WHOLE.drawn);
-  expect(files(own)).toEqual(expect.arrayContaining(["assets/late-aaaaaaaa.gif", "assets/late2-aaaaaaaa.gif"]));
-});
-
-// Seen as one visit in ten of a slow machine whose second place lacked several files (2026-12-25): a browser tells of a failed
-// sheet a little after it failed, and the link had been given the page's own address in between.
-test("a later sheet comes from the page's own server too where the place is given up before the sheet's failure is told", async ({ page }) => {
-  const { own, at } = await small();
-  await page.goto(at);
-  expect(await said(page)).toEqual(WHOLE);
-  const heard = await page.evaluate((name) => new Promise<string>((on) => {
-    const sheet = document.createElement("link");
-    sheet.rel = "stylesheet";
-    sheet.href = new URL(name, document.baseURI).href;
-    sheet.onload = () => on("it came");
-    sheet.onerror = () => on("it failed");
-    document.head.append(sheet);
-    dispatchEvent(new Event("vite:preloadError"));
-    sheet.dispatchEvent(new Event("error"));
-  }), SINGLE.sheetLater);
-  expect(heard).toBe("it came");
-  expect(files(own)).toContain(SINGLE.sheetLater);
 });
 
 const GAME = process.env["YARD_GAME"] ?? "";

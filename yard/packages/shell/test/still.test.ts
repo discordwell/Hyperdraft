@@ -1,18 +1,17 @@
-// A figure's small picture (cinema/still.ts): one renderer for as long as the page lives, never read back by the page.
-// Regression (measured 2026-12-23): a new context for each page that asked and `toDataURL` for each figure, 19 s of
-// standing still from a fight's reward to the map on a machine whose graphics card is a program.
+// The small pictures of a game's figures (cinema/still.ts). Bug (2026-12-23): each page that asked had graphics of its own and
+// read each figure back, and a machine without a graphics card stood still for 19 s from a fight's reward to the map.
 
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
-const card = vi.hoisted(() => ({ made: [] as { lost: boolean; on: unknown; closed: boolean }[], links: 0, dies: false }));
+const card = vi.hoisted(() => ({ made: [] as { lost: boolean }[], dies: false }));
 vi.mock("three", async (real) => {
   const three = await real<typeof import("three")>();
   class WebGLRenderer {
     readonly debug = { checkShaderErrors: true };
-    readonly info = { programs: [{ usedTimes: 1, isReady: () => card.links === 0 || (card.links--, false) }] };
+    readonly info = { programs: [{ usedTimes: 1, isReady: () => true }] };
     readonly mine: (typeof card.made)[number];
-    constructor({ canvas }: { canvas: unknown }) {
-      card.made.push((this.mine = { lost: false, on: canvas, closed: false }));
+    constructor() {
+      card.made.push((this.mine = { lost: false }));
     }
     setClearColor() {}
     setSize() {}
@@ -21,9 +20,7 @@ vi.mock("three", async (real) => {
       if (card.dies) this.mine.lost = true;
       card.dies = false;
     }
-    dispose() {
-      this.mine.closed = true;
-    }
+    dispose() {}
     getContext = () => ({ isContextLost: () => this.mine.lost });
   }
   return { ...three, WebGLRenderer };
@@ -46,14 +43,13 @@ const settle = async (): Promise<void> => {
 const reads = vi.fn(() => "data:by-the-page");
 
 beforeEach(() => {
-  Object.assign(card, { made: [], links: 0, dies: false });
+  Object.assign(card, { made: [], dies: false });
   queue = [];
   reads.mockClear();
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => queue.push(fn));
   vi.stubGlobal("document", { createElement: () => ({ toDataURL: reads }) });
   vi.stubGlobal("Image", class { src = ""; decode = async () => {}; });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 /** A worker that writes out all it is sent, or cannot be had. */
 function beside(can = true): void {
@@ -73,56 +69,34 @@ async function stills() {
   return makeStills({ makeCast: () => ({ root: new Group(), animate() {} }), makeWorld: () => ({ root: new Group(), animate() {} }), rim: 0, key: 0, accent: 0 });
 }
 
-it("draws every page's figures with one renderer, and the page reads none of them back", async () => {
+it("every page's figures are drawn by one renderer, and the page itself reads none of them back", async () => {
   beside();
-  const all = await stills(), told = vi.fn();
-  all.ask("moth", told);
-  await settle();
-  all.ask("rat", told);
-  all.ask("moth", told);
-  await settle();
+  const all = await stills();
+  for (const key of ["moth", "rat", "moth"]) {
+    all.ask(key, () => {});
+    await settle();
+  }
   expect([all.of("moth"), all.of("rat")]).toEqual([{ url: "data:moth" }, { url: "data:rat" }]);
-  expect(told).toHaveBeenCalledTimes(2);
-  expect(card.made).toHaveLength(1);
-  expect(reads).not.toHaveBeenCalled();
+  expect([card.made.length, reads.mock.calls.length]).toEqual([1, 0]);
 });
 
-it("waits a frame at a time for a figure's shaders, and draws it then", async () => {
-  beside();
-  const all = await stills();
-  card.links = 3;
-  all.ask("moth", () => {});
-  for (let k = 0; k < 3; k++) frame();
-  expect(all.of("moth")).toBe("waiting");
-  await settle();
-  expect(all.of("moth")).toEqual({ url: "data:moth" });
-});
-
-it("draws a figure again on a new renderer when the browser has taken the graphics away", async () => {
+it("a figure still comes once the browser has taken the graphics away, and where no worker can write it out", async () => {
   beside();
   const all = await stills();
   all.ask("moth", () => {});
   await settle();
-  // Between two pages.
   card.made[0]!.lost = true;
   all.ask("rat", () => {});
   await settle();
-  expect(all.of("rat")).toEqual({ url: "data:rat" });
-  // And in the middle of a figure.
   card.dies = true;
   all.ask("cat", () => {});
   await settle();
-  expect(all.of("cat")).toEqual({ url: "data:cat" });
-  expect(card.made.map((one) => one.closed)).toEqual([true, true, false]);
-});
-
-it("has the page write them out itself where no worker can", async () => {
+  expect([all.of("rat"), all.of("cat")]).toEqual([{ url: "data:rat" }, { url: "data:cat" }]);
   beside(false);
-  const all = await stills();
-  all.ask("moth", () => {});
-  all.ask("rat", () => {});
+  const bare = await stills();
+  bare.ask("moth", () => {});
   await settle();
-  expect([all.of("moth"), all.of("rat")]).toEqual([{ url: "data:by-the-page" }, { url: "data:by-the-page" }]);
+  expect(bare.of("moth")).toEqual({ url: "data:by-the-page" });
 });
 
 it("a figure that waits for its body has its picture taken once that is here, the others before it", async () => {

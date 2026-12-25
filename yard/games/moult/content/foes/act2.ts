@@ -147,6 +147,7 @@ export const left2: CardDef[] = [
  * The Earwig and Blackbeetle have one too: the eggs hatch on turn 3, and the beetle's two bites look alike.
  *
  * Who comes in late here comes as turn 1 ends: as turn 2 did, a deck of that stop had the room empty by then and killed them as they stood in the door.
+ * Let in from the third stop on, they ended 9 of 24 decks of a player who goes by habit at the Door and the Drill, and cost the strongest nothing (2026-12-25).
  * Chinches and Panels are as they were: more than half the decks lose something there already, or who came ended the poor ones.
  */
 export const fights2: CaseDef[] = [
@@ -164,12 +165,12 @@ export const fights2: CaseDef[] = [
   or(fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"), "chinch", "sabre_wasp"),
   // The first two go down to small hits, one to dodge and one to take the head off. The third undoes what she wears meanwhile.
   late(or(fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"), "long_legs@reaches", "blackbeetle@bites"), DEEP, { comes: ["dubber"], after: 1 }),
-  // The Shell she wants against two claws, sham or not, is what the Wasp lays in.
-  late(or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"), DEEP, { comes: ["sabre_wasp"], after: 1 }),
+  // The Shell she wants against two claws, sham or not, is what the Dubber undoes. The Wasp that came until 2026-12-25 cost a good deck 3 and a poor one 14; the Dubber 5 and 7.
+  late(or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"), DEEP, { comes: ["dubber@picks"], after: 1 }),
   // The eggs want the Earwig dead by turn 3, and every second hit on the Long-legs misses.
   late(fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"), DEEP, { comes: ["long_legs"], after: 1 }),
-  // Take the beetle's head off, and as often as not it walks into one of the others and not into her.
-  late(or(fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"), "dubber@picks", "chucker_out@boots"), DEEP, { comes: ["blackbeetle"], after: 1 }),
+  // The claw wants Shell, the Dubber takes it off her, and the Chinch is hardly to be hurt before it has bitten through. The beetle that came until 2026-12-25 cost a good deck 3 and a poor one 16.
+  late(or(fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"), "dubber@picks", "chucker_out@boots"), DEEP, { comes: ["chinch"], after: 1 }),
   // The eggs want the Earwig dead by turn 3, and what she wears against the three of them is what the Wasp lays in.
   late(fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"), DEEP, { comes: ["sabre_wasp@drill"], after: 1 }),
   /*

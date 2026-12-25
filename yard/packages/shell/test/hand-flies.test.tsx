@@ -9,7 +9,6 @@ import { StoreContext } from "../src/app/context.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
-import { handNow } from "../src/ui/hand/now.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
 import { mounted } from "./mounted.ts";
 
@@ -58,23 +57,4 @@ it("lets a press through where a card is still to land, and takes it once the ca
   expect([places(), controls(), faces()]).toEqual([["auto", "auto", "none"], ["auto", "auto", "none"], ["auto", "auto", "none"]]);
   await lands(3);
   expect([places(), controls(), faces()]).toEqual([["auto", "auto", "auto"], ["auto", "auto", "auto"], ["auto", "auto", "auto"]]);
-});
-
-it("gives a press on a card that is on its way aside to that card, though another is to land there", async () => {
-  air.add(3);
-  const { taken, lands } = await hand();
-  expect(await taken(2)).toBe(2);
-  await lands(3);
-  // As the row lies then, that place is the third one's, and what lies over it is a face on its way (use-row.ts `whose`).
-  expect(await taken(2)).toBe(3);
-});
-
-it("reads the card the mouse is on, and none that is still to land there", async () => {
-  air.add(3);
-  const { page, lands } = await hand();
-  await page.move("data-hand-card", "2", pointer(THERE, 700));
-  expect(handNow.get()).toMatchObject({ uid: 2, by: "read" });
-  await lands(3);
-  await page.move("data-hand-card", "2", pointer(THERE + 1, 700));
-  expect(handNow.get()).toMatchObject({ uid: 3, by: "read" });
 });

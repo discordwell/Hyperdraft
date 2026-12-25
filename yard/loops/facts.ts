@@ -657,7 +657,7 @@ const V2_PLANTS: readonly V2Plant[] = [
   ...(Object.keys(VEILS) as VeilKind[]).map((k): V2Plant => ({ name: VEILS[k], need: "choice", lay: (page, f, s) => plantVeil(page, f, s, k) })),
   { name: PLAY_VEIL, need: "play", lay: (page, f, s) => plantVeil(page, f, s, "veil", PLAY_VEIL) },
   // The cards in reach in overlapping wrappers (packages/shell/gfx/plants.ts; ask T7-cover-wrapper): every card in its
-  // wrapper must read about all shown, as gfx/input/fan.spec.ts holds on its own page.
+  // wrapper must read about all shown.
   {
     name: WRAPPER_FAN,
     need: "play",

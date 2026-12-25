@@ -11,7 +11,7 @@ Counted on Hard, read 01:21 UTC on 25 December 2026. The strongest test player w
 | Only Skating | 14 of 20 | 14 of 20 | 56 to 58 | coin |
 | Harrow | 9 of 20 | 10 of 20 | 87 to 88 | health and coin: The Funhouse, where health changes places, and The Back Room at Dunphy's, which pays by the turn |
 | Delve! | 12 of 20 | 11 of 20 | 46 to 45 | one more ore to dig |
-| Hold Fast | 92 of 96 | 93 of 96 | 50 to 52 | wrecks and thrown containers; both have been changed since |
+| Hold Fast | 92 of 96 | 93 of 96 | 50 to 52 | wrecks and thrown containers; on 872047b15 it stays about a third less often, for a wreck still adrift |
 | Last Train | | | | nothing that it keeps, since Carry On and Breakfast Shovel were changed: 10 of 298 fights, to avoid a wound |
 | Pelagic | | | | nothing: 2 of 119 fights, to avoid a wound |
 | Moult | | | | next to nothing: 5 of 839 fights |
