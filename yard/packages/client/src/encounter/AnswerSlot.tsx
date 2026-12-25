@@ -1,7 +1,7 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
 // a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
-// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card
+// pays it; where he takes a card in its place, the card goes in the same slot. The slot takes only the card
 // that answers. Beside it, on his row, his figure or his plate, a card plays, but one that answers him and cannot be
 // played on him does so there too (answer.ts `answersHim`), and the slot lights for it. A move he shows a turn ahead has
 // the same slot in grey (`later`), which takes the same card now: he does nothing next turn, and the slot stands filled
@@ -155,7 +155,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
     a === null
       ? { title: "", line: "" }
       : a.symbol === null
-        ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
+        ? { title: `${what} stops this${a.cards.length > 0 ? ", or the card he wants" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the card he wants: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
         : a.does !== undefined
           ? { title: `${a.does.name}: spend ${what} here`, line: a.does.says }
           : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing ${later ? "next" : "this"} turn.` };

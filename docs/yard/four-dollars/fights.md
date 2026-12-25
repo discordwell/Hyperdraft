@@ -1192,12 +1192,13 @@ The gates on the Hill Road, nobody to fight · plate `district/crown_hill`
 
 *At every gate he asks for something, and you pick what.*
 
-- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn".
+- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more." Beside End Turn: "Spending opens one gate a turn". On Hard: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it." Pointed at: "He wants the best one you begin the turn with: play it, and he takes no other. Spending opens one gate a turn, and Fill opens more."
 - **Who:** a man behind the bars with a lantern, not yours to hit. T1 is for nothing. T2 25, and 5 more every turn. Instead you may pay him 12 gold, 6 more each time you do, or the dearest card in your hand, which is his for good.
+- **On Hard** he has his eye on one card a turn: the best of the hand you begin it with (the rarest, then the better made, then the dearer, never a favor), marked in your hand from the moment it is drawn. With it played only money stops him. Before that whoever played the good card first paid him with a cheap one, and the last gates cost nothing.
 - **Asks:** five gates, any 2 each. What you spend opens one a turn; a Fill opens the next ones too.
 - **Pays:** 40 to 50 gold, and 1 of 3 cards already upgraded.
 - **Breaks:** thinking health is the only thing you spend.
-- **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
+- **Best:** Block while his blow is small, and money on the turn you need the card he wants; on Regular play the dear card first, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
 - **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
 - **Built** 2026-12-22. Four gates and a card back at the end of the act were two rules more than anybody would read, so there are five gates and he keeps it. On Hard: 8 played carefully (7 fights) and a payment or two; blind 11 (8 of 10 fights: in the other two that player gave him a card every turn until he had none).
 

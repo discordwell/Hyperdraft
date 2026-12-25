@@ -11,7 +11,7 @@ import { worth } from "./wake.ts";
 const EV = "boxed";
 
 /** The best card in your hand: the rarest, then the better made, then the dearer. A favor is not yours to lose. */
-const best = (es: EncSim): CardUid | null => dearestFirst(es).filter((uid) => !isFavor(es.run, uid)).sort((a, b) => worth(es, b) - worth(es, a))[0] ?? null;
+export const bestInHand = (es: EncSim): CardUid | null => dearestFirst(es).filter((uid) => !isFavor(es.run, uid)).sort((a, b) => worth(es, b) - worth(es, a))[0] ?? null;
 
 /** Whether what he shows he is about to do puts a card in the box. */
 const boxes = (es: EncSim, e: EnemyState): boolean =>
@@ -20,7 +20,7 @@ const boxes = (es: EncSim, e: EnemyState): boolean =>
 /** Whether the card is still to be had: somewhere in this fight, and not in his box yet. */
 const there = (es: EncSim, card: CardUid | null): card is CardUid => card !== null && !["deck", "taken"].includes(zoneOf(es.enc, card));
 
-const mark = (es: EncSim): void => keep(es, best(es));
+const mark = (es: EncSim): void => keep(es, bestInHand(es));
 
 /** `s` is the card he has his eye on this turn. */
 export const boxedRule: RoomRule<CardUid | null> = {

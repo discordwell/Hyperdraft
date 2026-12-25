@@ -244,7 +244,7 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or a card of your hand, the dearest or the one he has his eye on (state.ts `eyed`), which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
 /** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. `acts`: he makes his move all the same, so nothing may say that it stops him. */
 export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true; readonly acts?: true };
