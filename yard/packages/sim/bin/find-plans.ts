@@ -228,7 +228,9 @@ for (const [i, runs] of rounds.entries()) {
 }
 
 const best: Judged[] = [];
-for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(r);
+// Trials take twice the seconds, so a set goes by them only where it won more by them than without.
+const cheaper = (r: Judged): Judged => last.find((x) => alike(x.set, r.set) === 1 && x.set.others !== true && x.set.out.join() === r.set.out.join() && x.won >= r.won) ?? r;
+for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(cheaper(r));
 const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, ...(set.others === true ? { others: true as const } : {}), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
