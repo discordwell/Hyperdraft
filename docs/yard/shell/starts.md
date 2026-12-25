@@ -48,6 +48,8 @@ photographers and the players find the ways by them. Do not write an `onClick` o
   handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under Regular?**
   `useStarts({ under: false })`: `StartLine` is empty at rest, and how far UNDO goes is said with the rest as one points at Regular. While the
   title still stands for the run on its way, its ways are as they were; `useAsLeft` (`src/app/as-left.ts`) keeps anything else of yours so.
+- **More asked after every run won**: `GameClient.startsUnder` is handed the runs this browser remembers and the level, and says which of your
+  named tunings the new run plays (Santa Claude, whose list grows on Hard). Such runs count as the game's own.
 - **Dress them** by `button[data-lit]` (the one to press: Continue, or the Tutorial for a browser that never played, or what he started last;
   while a button asks, that button alone) and `button[data-asking]`. Neither may change the button's size or place.
 
