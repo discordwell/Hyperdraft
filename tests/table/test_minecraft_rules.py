@@ -217,9 +217,10 @@ def test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day():
 
 
 # 2026-12-22: Oil is as much as reaches the player. A Crusader's strike of 2 at a player in Diamond Armor left 2 oil and took no health.
-def test_armor_keeps_the_oil_off_as_well_as_the_blow():
-    s = Scene(mine="Phyrexian Crusader foe4", their_gear="Diamond Armor").do("strike Phyrexian Crusader > you")
-    assert (s.w.seats[FOE].hp, s.w.seats[FOE].oil) == (HEALTH, 0)
+@pytest.mark.parametrize("who, oil, more", [("Phyrexian Crusader foe4", 0, 0), ("Compleated Steve foe4", 4, 1)])
+def test_armor_keeps_the_oil_off_as_well_as_the_blow(who, oil, more):
+    s = Scene(mine=who, their_gear="Diamond Armor", their_oil=oil).do(f"strike {who[:-5]} > you")
+    assert (HEALTH - s.w.seats[FOE].hp, s.w.seats[FOE].oil - oil) == (more, more)
 
 
 # A promise: a match ends, whatever is played, and what the preview and the computer try on a copy never touches the match.
