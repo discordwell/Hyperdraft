@@ -102,7 +102,7 @@ function cheaper(es: EncSim, uid: CardUid, face: CardFace, itself = false): numb
   if (takesAll(face) || inParts(face)) return 0;
   if ((itself ? freeItself : freeBy)(es, uid, face) !== null) return costs(es, uid, face);
   const d = its(es), kind = kindOf(es, uid), crunch = isDry(es) && defOf(es.game, es.run, uid).type === "attack" ? inForce(es, "crunch").length : 0;
-  return (d.less[uid] ?? 0) + (d.today[uid] ?? 0) + (wordOn(face, "lessPlayed") === undefined ? 0 : d.kinds.length) + crunch + (has(es.run, "carbon") && d.kinds.filter((k) => k === kind).length === 1 ? 1 : 0);
+  return (d.less[uid] ?? 0) + (d.today[uid] ?? 0) + (wordOn(face, "lessUsed") === undefined ? 0 : now(es).used) + crunch + (has(es.run, "carbon") && d.kinds.filter((k) => k === kind).length === 1 ? 1 : 0);
 }
 /** The same with `also`, what the reindeer take off it. */
 export const less = (es: EncSim, uid: CardUid, face: CardFace, also: number): number => (takesAll(face) ? 0 : cheaper(es, uid, face) + also);
@@ -131,7 +131,7 @@ function paidFor(es: EncSim, uid: CardUid): boolean {
   return free;
 }
 /** What a card says of itself, which is not what it does. */
-const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "above", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessPlayed", "firstCard"];
+const ITSELF: readonly LimitWord[] = ["cached", "onTop", "stays", "above", "mine", "dryFree", "onlyEmpty", "allLeft", "thrown", "lessUsed", "firstCard"];
 /** It is paid for, `cost` of it: what it does now, an attack into the press where there is one, and what is remembered of it. */
 export function playing(es: EncSim, uid: CardUid, cost: number, effect: Effect): Effect {
   const gift = its(es).gifts.includes(uid), free = paidFor(es, uid), face = faceOf(es.game, es.run, uid)!, { type } = defOf(es.game, es.run, uid);
@@ -341,7 +341,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     if (was + k < WHOLE) return put(es, { parts: { ...parts, [card]: was + k } });
     const effect = [blow(n)];
     put(es, { parts, last: { card, effect } });
-    pushEffect(es, plays(es, card, k, effect, false), by(es, card, target), null);
+    pushEffect(es, plays(es, card, WHOLE, effect, false), by(es, card, target), null);
   },
   note: (es, _, { card, target }) => { const { last } = its(es); if (last !== null) put(es, { last: { card, effect: withNumbers(es, last.effect, by(es, card, target)) } }); },
   paste: (es, _, { target, how }) => {
@@ -411,7 +411,7 @@ export function saysOf(ev: string, n: Amount): string {
     case "refund": return "Puts a present you opened this turn back into the sack";
     case "friday": return `Only while the clock's next reset is whole. It gives nothing then, and your next ${k} cards this turn cost 0`;
     case "firstCard": return "Only as your first card this turn";
-    case "lessPlayed": return "Costs 1 less for each card you played this turn";
+    case "lessUsed": return "Costs 1 less for each 1 of your limit you used this turn";
     case "plug": return `A foe does nothing this turn. Next turn you draw ${k} card${s} fewer`;
     case "stopAll": return "No foe acts this turn, and what they meant to do is gone";
     case "clear": return `Discard your hand: ${k} Block for each card`;

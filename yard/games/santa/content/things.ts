@@ -59,7 +59,7 @@ export const keptLess = (es: EncSim, card: CardUid, cost: number): number => (no
 /** How much less of the limit a card uses than `cost`. */
 export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : keptLess(es, card, cost));
 
-/** A card is paid for, `cost` of it: what it does then. */
+/** A card is paid for, `cost` of it, or in parts, all of them together: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
   const by = !free && cost === 0 && printed(es, card) === 1 ? carried(es) : undefined;
   if (by !== undefined) did(es, by);

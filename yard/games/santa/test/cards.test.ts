@@ -311,6 +311,20 @@ describe("a card of the second half", () => {
     }
   });
 
+  it("works twice where 3 or more were paid for it, together or in parts, and not where it had become free", () => {
+    const deals = (s: GameState, card: string, how?: string): number => health(s) - health(play(s, card, how)), deck = ["memoize", "refactor", "scratch", "fix", "fix"];
+    const s = into("krampus_list", deck, ["opus"]), once = deals(into("krampus_list", deck), "refactor");
+    expect(deals(s, "refactor")).toBe(2 * once);
+    expect(deals(choose(play(s, "memoize"), "refactor"), "refactor")).toBe(once);
+    expect(deals(after(play(s, "scratch", "10"), END, END, END), "scratch", "2")).toBe(200);
+  });
+
+  it("costs less by what was used this turn, whatever it went into", () => {
+    const s = into("clock", ["merge", "scratch", "fix", "fix", "fix"]), used = (x: GameState): number => left(x) - left(play(x, "merge"));
+    expect(used(s)).toBe(7);
+    expect(used(play(play(s, "fix"), "scratch", "3"))).toBe(3);
+  });
+
   // Regression (an agent at the last house, 25 December 2026): worked twice, it put a present into the sack that nobody had opened.
   it("puts back what was opened, and nothing more", () => {
     const s = after(into("legacy", fill(5, "refund"), ["opus"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack;
@@ -319,8 +333,9 @@ describe("a card of the second half", () => {
 
   it("is taken out of the discard pile once a turn", () => {
     const s = play(into("clock", fill(5, "cherry", "cherry", "check")), "check"), first = play(s, "cherry"), took = after(first, { t: "chooseCard", card: enc(first).piles.discard[0]! } as Action);
-    const again = play(play(took, "check"), "cherry");
-    expect(observe(game, again).legal.flatMap((l) => (l.action.t === "chooseCard" ? [again.run.deck[l.action.card]!.card] : []))).toEqual(["cherry"]);
+    const again = play(took, "check");
+    expect(enc(again).piles.discard.map((c) => again.run.deck[c]!.card)).toEqual(["check"]);
+    expect(observe(game, again).legal.some((l) => l.action.t === "play" && l.action.card === held(again, "cherry"))).toBe(false);
   });
 });
 

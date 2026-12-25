@@ -73,7 +73,8 @@ const COMMON: readonly CardDef[] = [
     says: ["Deal 7 damage to every foe. Goes back into your draw pile at cost 0 until the reset.", "Deal 10 damage to every foe. Goes back into your draw pile at cost 0 until the reset."],
     hand: ["Deal # damage to every foe. Goes back into your draw pile at cost 0 until the reset.", "Deal # damage to every foe. Goes back into your draw pile at cost 0 until the reset."],
   }),
-  card("cherry", "Cherry-Pick", "skill", "common", face(1, limit("cherry", 1)), face(1, limit("cherry", 2))),
+  // (the owner, 2026-12-25: "your deck manipulation tech is just too strong") This one, Memoize and Merge Everything gave the biggest card of a deck for next to nothing on every turn.
+  card("cherry", "Cherry-Pick", "skill", "common", once(face(1, limit("cherry", 1))), face(1, limit("cherry", 1))),
   card("inbox", "Inbox Zero", "skill", "common", face(0, limit("firstCard", 0), limit("clear", 3)), face(0, limit("firstCard", 0), limit("clear", 5))),
   card("meeting", "Call a Meeting", "skill", "common", once(face(1, limit("firstCard", 0), limit("skip", 0))), once(face(1, limit("firstCard", 0), limit("skip", 1))), {
     says: ["Only as your first card. You and the foes skip this turn; the clock does not.", "First card only. You and the foes skip this turn, the clock does not. Keep your hand."],
@@ -94,7 +95,7 @@ const UNCOMMON: readonly CardDef[] = [
     says: ["Deal 4 damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal 5 damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
     hand: ["Deal # damage. Until the reset it deals 4 more each time, and goes back into your draw pile at cost 0.", "Deal # damage. Until the reset it deals 6 more each time, and goes back into your draw pile at cost 0."],
   }),
-  card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), face(1, limit("memo", 0))),
+  card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), once(face(0, limit("memo", 0)))),
   card("standup", "Stand-up", "skill", "uncommon", face(1, block(5), limit("callHome", 0)), face(1, block(5), limit("callHome", 1))),
   power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5), ["Each turn the first subagent to come home deals 3 damage to every foe, the second 6, the third 9.", "Each turn the first subagent to come home deals 5 damage to every foe, the second 10, the third 15."]),
   card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, limit("gain", 4), limit("owe", 5)), face(0, limit("gain", 5), limit("owe", 5))),
@@ -111,9 +112,9 @@ const UNCOMMON: readonly CardDef[] = [
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11))), {
     says: ["Send two subagents. In 2 turns each deals 8 damage to every foe.", "Send two subagents. In 2 turns each deals 11 damage to every foe."],
   }),
-  card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0)), {
-    says: ["Deal 30 damage to every foe. Costs 1 less for each card you played this turn.", "Deal 40 damage to every foe. Costs 1 less for each card you played this turn."],
-    hand: ["Deal # damage to every foe. Costs 1 less for each card you played this turn.", "Deal # damage to every foe. Costs 1 less for each card you played this turn."],
+  card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessUsed", 0)), face(7, sweep(40), limit("lessUsed", 0)), {
+    says: ["Deal 30 damage to every foe. Costs 1 less for each 1 of your limit you used this turn.", "Deal 40 damage to every foe. Costs 1 less for each 1 of your limit you used this turn."],
+    hand: ["Deal # damage to every foe. Costs 1 less for each 1 of your limit you used this turn.", "Deal # damage to every foe. Costs 1 less for each 1 of your limit you used this turn."],
   }),
   card("squash", "Squash", "attack", "uncommon", face(1, limitAt("squash", 8)), face(1, limitAt("squash", 8), limit("more", 4)), {
     says: ["Deal 8 damage as your turn ends. Your later attacks this turn join it as one blow.", "Deal 8 damage as your turn ends. Your later attacks join it as one blow, each with 4 more."],
