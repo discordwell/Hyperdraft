@@ -3,7 +3,7 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, cls } from "../bits.tsx";
+import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, Wide, cls } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
 import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
@@ -17,12 +17,13 @@ const shownIn = (w: Wiki, s: Step): readonly PicKey[] => (s.shows ?? []).filter(
 function Shown(props: { readonly pics: readonly PicKey[] }) {
   const { w, form, box, draw } = useFrame();
   const at = PANEL[form], n = props.pics.length;
-  // How wide a panel is within its edges is the dress's too: what is wider together stands smaller.
+  // How large a panel is within its edges is the window's and the dress's too: what is wider together, or higher, stands smaller.
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = row.current!, panel = el.parentElement!, { paddingLeft, paddingRight } = getComputedStyle(panel);
-    const room = panel.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-    el.style.transform = el.offsetWidth > room ? `scale(${room / el.offsetWidth})` : "";
+    const el = row.current!, panel = el.parentElement!, { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(panel);
+    const wide = panel.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight), high = panel.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+    const fits = Math.min(1, wide / el.offsetWidth, high / el.offsetHeight);
+    el.style.transform = fits < 1 ? `scale(${fits})` : "";
   }, [box.w, box.h, form, n]);
   const things = props.pics.map((p) => {
     if (p.startsWith("c:")) return <CardBox key={p} id={p.slice(2)} at="step" />;
@@ -49,9 +50,16 @@ const REST = "The rest of it";
 /** A step: what it speaks of, and its words under that. With nothing to show it is its words alone, and its number stands beside them. */
 function StepOf(props: { readonly s: Step; readonly n: number | null }) {
   const { w } = useFrame();
-  const pics = shownIn(w, props.s), n = props.n !== null && <em>{props.n}</em>;
+  const { scene } = props.s, pics = scene === undefined ? shownIn(w, props.s) : [], told = scene === undefined && pics.length === 0;
+  const n = props.n !== null && <em>{props.n}</em>;
   return (
-    <figure className={cls("wk-step2", pics.length === 0 && "wk-told-only")}>
+    <figure className={cls("wk-step2", told && "wk-told-only")}>
+      {scene !== undefined && (
+        <div className="wk-ph wk-ph-scene">
+          <Wide pic={scene} alt="" />
+          {n}
+        </div>
+      )}
       {pics.length > 0 && (
         <div className="wk-ph">
           <Shown pics={pics} />
@@ -59,7 +67,7 @@ function StepOf(props: { readonly s: Step; readonly n: number | null }) {
         </div>
       )}
       <figcaption>
-        {pics.length === 0 && n}
+        {told && n}
         <div>
           <b>{props.s.head}</b>
           <p>
