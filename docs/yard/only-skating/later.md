@@ -32,3 +32,4 @@ player stumbles over it. One line each, the most-met first.
 - In a phone's full hand a card with its name on two lines that brings a piece of the Collection down and also goes twice has no room
   for what it brings to the multiplier, and half its price is covered.
 - On a phone Lord Alabaster's first words lie over the pool, just under the pieces that hang there.
+- A grind card with three lines of words and two signs, pointed at in a desk hand: what it brings to the multiplier covers one of the signs.
