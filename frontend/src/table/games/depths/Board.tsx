@@ -88,6 +88,34 @@ function useFiresBack({ hold, by, sent, table, make }: P, id: string | null) {
 /** So long a question has stood there when a press can be an answer to it. */
 const READ_MS = 350;
 
+/** The boat that a Sea Scout finds where she would be laid now: the only one there is, or the one the hand is on. That one is meant, and nobody asks
+ * "Find which?" of who has pointed at it (critic-14e, 2026-12-24). On open water it is asked as ever. */
+function useFinds({ hold, aim, sent, table, make, el, board }: P): string | null {
+  const [meant, setMeant] = useState<string | null>(null), last = useRef<{ held: string; finds: string } | null>(null);
+  const held = sent ? null : hold?.source ?? null, laid = hold?.picked[0] ?? null;
+  const ways = useMemo(() => table.moves.filter((x) => x.kind === 'launch' && x.source === held && x.targets.length === 1 && x.why_not === null), [table.moves, held]);
+  const ids = useMemo(() => [...new Set(ways.map((x) => x.targets[0]))], [ways]);
+  useEffect(() => {
+    if (ids.length < 2) return;
+    const see = ({ clientX: x, clientY: y, pointerType }: PointerEvent) => {
+      const on = ids.map((id) => ({ id, r: el(`thing:${id}`)?.getBoundingClientRect() })).filter(({ r }) => r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+      const far = (r?: DOMRect) => Math.hypot(r!.left + r!.width / 2 - x, r!.top + r!.height / 2 - y);
+      setMeant((was) => on.sort((a, b) => far(a.r) - far(b.r))[0]?.id ?? (pointerType === 'mouse' ? null : was)); // a finger that says yes to it may do so beside it
+    };
+    const kinds = ['pointerdown', 'pointermove', 'pointerup'] as const;
+    kinds.forEach((kind) => window.addEventListener(kind, see, true));
+    return () => { setMeant(null); kinds.forEach((kind) => window.removeEventListener(kind, see, true)); };
+  }, [ids, el]);
+  const finds = laid !== null || !aim?.startsWith('place:depth_') ? null : ids.length === 1 ? ids[0] : meant !== null && aim === `place:depth_${board.cards[meant]?.depth}` ? meant : null;
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = held !== null && finds !== null ? { held, finds } : null;
+    const does = was?.held === held && ids.length > 1 ? ways.find((x) => laid === `place:${x.placement}` && x.targets[0] === was!.finds) : undefined;
+    if (does) make(does);
+  });
+  return finds;
+}
+
 /** Where the numbers of each boat lie, from its middle, once nobody's lies on another's or on another boat (`spread`). The boat that is held lies in its gap already;
  * `ringed`: the one that the next tap is for, and nobody else's lie under its ring; `again`: when that has become another one. */
 function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.RefObject<Stage>, boats: Berth[], m: Metrics, focus: ReadonlySet<string> | null, held: Held | null, ringed: Ringed | null, again: React.MutableRefObject<() => void>): React.RefObject<Map<string, Box>> {
@@ -338,6 +366,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const then = forecast(play, held, beat), saved = savedBy(play, held);
   const may = risks(board, held, mark, shot, aim);
   useFiresBack(play, firesBack(shot));
+  const finds = useFinds(play);
   /** What the shot under a finger may cost the boat that fires it. */
   const cost = mark && held?.finger ? dearer(may.get(held.id), held.card.left ?? 0) : undefined;
   const again = secondTap(play), taps = again === null ? null : aim === TABLE ? 'sea' : aim!.startsWith('thing:') ? aim!.slice(6) : held?.launches ? 'ghost' : 'step';
@@ -380,7 +409,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
-          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
+          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} found={b.id === finds} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
       {held?.launches && <Ghost held={held} m={m} stage={stage} lit={held.depth! <= board.light} again={taps === 'ghost' ? again : null} />}
@@ -518,7 +547,7 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn, later, own, lensed, usable, look, again }: {
+function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn, later, own, found, lensed, usable, look, again }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
@@ -535,6 +564,8 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   stepsIn?: boolean;
   /** The torpedo is meant for it. */
   own: boolean;
+  /** What is held finds it, where it would be laid now. */
+  found: boolean;
   /** Nothing has happened yet: what the next tap on it does. */
   again: string | null;
   lensed: boolean; usable: boolean; look: boolean;
@@ -595,7 +626,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
         )}
         {card.next && b.seen !== 'dark' && <Soon next={card.next} mine={mine} />}
         {mine && (!lit || seen !== undefined) && <Eye shut={!(seen ?? card.seen)} then={seen !== undefined} data-say={seen === undefined ? undefined : `After this they ${seen ? 'see it' : 'no longer see it'}.`} />}
-        {dark && (spot ? <Eye then data-say="It is found, and that costs no Sonar." /> : <Look card={card} off={!look} />)}{/* to be found by what is held, and then it costs nothing */}
+        {dark && (spot || found ? <Eye then data-say="It is found, and that costs no Sonar." /> : <Look card={card} off={!look} />)}{/* to be found by what is held, and then it costs nothing */}
       </span>
       {again !== null && <Again data-say={again} />}
     </Thing>

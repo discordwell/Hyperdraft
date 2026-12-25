@@ -338,5 +338,10 @@ export function makePainter(canvas) {
   }
 
 
-  return { gl, soft, upload, free, setLight, paint, portrait, close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
+  /** A mark behind all that has been painted: asked, it says whether that lies there by now. Without a graphics card it is long after `paint`. */
+  function painted() {
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    return () => gl.isContextLost() || gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.SIGNALED;
+  }
+  return { gl, soft, upload, free, setLight, paint, painted, portrait, close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
 }

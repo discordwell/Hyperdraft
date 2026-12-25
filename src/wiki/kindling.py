@@ -249,7 +249,7 @@ MANUAL = (
         "The haunts, on a ghost and at the creature it was fed to. {HAUNTS}",
         "{{candle}}A candle that burns, {{candle out}}and one that is out. {{candle goes −{ONE}}}Nobody stands in front: an attack puts out a candle. "
         "{{match}}A card you may still feed this turn. {{pile {DECK}}}How many cards lie in a pile. {{bell}}Ends your turn. {{spool}}Takes back what you did last.",
-    ), (), "test_the_signs_as_the_wiki_tells_it"),
+    ), (), "test_feeding_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
