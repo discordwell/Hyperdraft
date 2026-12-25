@@ -6239,3 +6239,12 @@ the private copy of his words and in no file of this repository.)
   them stronger.
 - **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
   that thing, however they came about.
+
+### 5.181 Santa Claude: presents stay given, no "light of", more names (2026-12-25)
+
+> anyhow, there is one minor thing I'd like you to correct. If you get your presents back at the end it becomes *way* too powerful! I don't really like the "light of X developer" framing! And can we have a few more american and european names in addition to the world ones! Some asian ones as well! Though I do like that Santa is global :)
+
+- A present given away does not come back in the last fight. Everybody who got one sends one token, once, as it
+  opens. Krampus is measured anew with it.
+- No text speaks of a developer's light or window. A developer has got a present or has not.
+- About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
