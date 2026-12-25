@@ -7,7 +7,7 @@ import { SCHEMA, caseId, contentHash, createLog, initialRun, legalAction, observ
 import type { Strikes } from "@yard/mechanics";
 import { EMIL_OSTROW, noir } from "../src/index.ts";
 
-type Room = "union_hall_the_last_rally";
+type Room = "union_hall_the_last_rally" | "bennys_envelope";
 
 function begin(room: Room, hand: readonly string[], difficulty: "hard" | "regular" = "hard", relics: readonly string[] = []): GameState {
   const deck = hand.map((card) => ({ card: card as never, upgraded: false }));
@@ -76,10 +76,37 @@ describe("The Last Rally on Hard", () => {
   });
 });
 
+describe("Benny's Envelope on Hard", () => {
+  const HAND = ["jab", "rough_up", "snoop", "cheap_shot", "mop_the_floor", "peephole"];
+  const at = (difficulty?: "regular"): GameState => begin("bennys_envelope", HAND, difficulty);
+
+  it("hits you for a card with a symbol you have played this turn, as that card says from then on", () => {
+    const boot = play(at(), "jab"), again = play(boot, "rough_up");
+    expect([priced(at()).size, [...priced(boot).keys()]]).toEqual([0, ["rough_up", "cheap_shot"]]);
+    expect([lost(at(), boot), lost(boot, again)]).toEqual([0, priced(boot).get("rough_up")]);
+    expect(lost(boot, again)).toBeGreaterThan(0);
+  });
+
+  it("takes no wild for one, nor a card you spend, and forgets them with the turn", () => {
+    const wild = play(at(), "mop_the_floor");
+    expect([priced(wild).size, lost(wild, play(wild, "peephole"))]).toEqual([0, 0]);
+    const snoop = view(at()).hand.find((h) => (h.card as string) === "snoop")!.uid;
+    const boot = play(at(), "jab");
+    const spent = press(boot, view(boot).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(`${snoop}`))!.key).state;
+    expect([lost(boot, spent), priced(spent).size]).toEqual([0, 0]);
+  });
+
+  it("asks nothing on Regular", () => {
+    const s = at("regular"), two = play(s, "jab", "rough_up");
+    expect([lost(s, two), priced(play(s, "jab")).size]).toEqual([0, 0]);
+  });
+});
+
 // The promise that the page foretells what happens, over every card there is: what its mark says is what it costs you. One that
 // asks you something first may cost less by your answer, and never more.
 describe.each<[Room, (s: GameState) => void]>([
   ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; }],
+  ["bennys_envelope", (s) => { enc(s).mech["case"] = { shown: { turn: enc(s).turn, symbols: ["boot", "lens", "lips", "key", "book"] } }; }],
 ])("the price on a card in %s", (room, set) => {
   // The Umbrella gives its Block as the blow comes, and END TURN counts it.
   it.each([["no relic", []], ["the Umbrella", ["umbrella"]]] as const)("is what playing it takes, with %s", (_, relics) => {

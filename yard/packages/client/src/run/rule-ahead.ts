@@ -10,7 +10,7 @@ type Says = NonNullable<CaseRules["says"]>;
 /** The rule of the case on this difficulty, where it is one to choose a road by; null for any other. */
 export function ruleAhead(content: Content, id: CaseId, difficulty: Difficulty): Says | null {
   const says = roomAt(content, id, difficulty).says;
-  return says?.ahead === true ? says : null;
+  return says?.ahead === undefined ? null : says;
 }
 
 /** The rule in its whole sentence, after one that names the case, or nothing. */

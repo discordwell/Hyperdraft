@@ -148,7 +148,7 @@ export const hints: Hints = {
     man_at_the_switch: "Spend a boot on him when he goes for the light. That saves you the blow and everything already on the step.",
     coyle: "Put at least one symbol on “The pages that haven't burned” every turn, or it asks 1 more.",
     gus: "Fill “Get the men out of the forms”, and he never pours again.",
-    benny_lusk: "Spend a lips card on him when he offers you a drink or money. Take it only when he is nearly beaten: it costs you energy and gives him Grit.",
+    benny_lusk: "Spend a lips card on him when he offers you a drink or money. Take it only when he is nearly beaten: it costs you energy and gives him Grit. On Hard, play cards with different symbols and spend the doubles: a symbol you play twice in a turn hits you.",
     mayor_hale: "Fill “Close the gate” early. The water hits you harder the more of his boxes are full, and after that it drains.",
     the_numbers_man: "Hit him in the first turns. You get $4 for each 10 damage, up to $40, and he leaves on turn 4.",
     man_with_a_bag: "Fill “Find the right bag” before you beat any of them. Beat the wrong man, and the one with the money walks off.",
