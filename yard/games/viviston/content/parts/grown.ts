@@ -539,10 +539,7 @@ export const welcomeAboard = part({
   own: { name: "Old Reflexes", text: "That hand strikes the ship with the least hull each turn, for its largest blow as a ship." },
   metal: {
     name: "Early Graft", text: "The ship breaks once its hull is less than its pull.",
-    on: {
-      hurtHeld: (c, a, _n, f) => signs(c, a, f),
-      pulled: (c, a, _n, f) => signs(c, a, f),
-    },
+    on: { hurtHeld: (c, a, _n, f) => signs(c, a, f) },
   },
 });
 

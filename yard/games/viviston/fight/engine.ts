@@ -815,10 +815,8 @@ export class Fight implements C {
     this.ev.push({ t: "mend", id: f.id, n: x });
   }
   pull(f: SeenFoe, by: number): void {
-    const had = f.pull;
     (f as Foe).pull = Math.max(0, f.pull + by);
     this.ev.push({ t: "pull", id: f.id, n: by, now: f.pull });
-    if (f.pull < had) for (const a of this.holders(f.id)) if (this.inPlay(a)) this.moment("pulled", a, f, had - f.pull);
   }
   bleedFoe(f: SeenFoe, x: number): void {
     (f as Foe).bleeds = Math.max(0, f.bleeds + x);
