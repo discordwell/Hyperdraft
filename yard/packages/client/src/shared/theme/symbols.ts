@@ -346,6 +346,14 @@ export const SYMBOLS = {
     title: "Just in",
     line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. What it does next turn stands behind this, small.",
   },
+  goesFirst: {
+    family: "board",
+    // A man in stride toward you, his turn not waited for (core `DealRules` oneGoesFirst).
+    svg: `<circle cx="9.4" cy="3.8" r="3"/><path d="M12.6 8.6 8.8 13.6l4.6 2.6-.8 5.6" ${S} stroke-width="3"/><path d="M12.2 9 6 9.6 3.6 13.4" ${S} stroke-width="2.4"/><path d="M8.4 14.6 5 20.6" ${S} stroke-width="3"/><path d="M17.4 7.4h4.8M16.8 12.4h5.4M17.4 17.4h4.8" ${S} stroke-width="2.2"/>`,
+    name: "Goes first",
+    title: "Goes first",
+    line: "He makes his move before your cards land.",
+  },
   // --- the case
   advance: {
     family: "case",
@@ -758,7 +766,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
   drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
-  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
+  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in", goesFirst: "t:spend-limit",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
@@ -776,7 +784,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -786,7 +794,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "window", "exhaust", "spend", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  table: ["deck", "discard", "window", "exhaust", "spend", "goesFirst", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
   words: ["eye", "discard", "exhaust"],
   /** A step's pips. */
@@ -805,13 +813,13 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist", settled: "shield" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist", settled: "shield", turns: "fist" };
 
 /** What is taken away, a thing or a card of yours: its number is a loss. */
 const TAKEN: readonly string[] = ["carry", "habit", "boxed"];
 
 /** The number beside it where that is no gain (`+n`): none where there is nothing to count, what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "settled" ? null : ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
+export const mechNumber = (ev: string, n: number): string | null => (ev === "settled" ? null : ev === "slow" ? "1" : ev === "hatchet" || ev === "turns" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
 
 /** What of it is against you, so its sign is red: a card of yours taken, a red that costs you more. */
 export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed" || ev === "stake";

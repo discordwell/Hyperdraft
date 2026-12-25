@@ -630,7 +630,7 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       // Rules 138 and 176: the call brings the first wave still to come, so its enemies are on the track as a summon's
       // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
       // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
-      for (const slot of calledWaves(es, op.waves).flatMap((i) => caseHere(es).waves[i]!.enemies)) {
+      for (const slot of calledWaves(es, op).flatMap((i) => caseHere(es).waves[i]!.enemies)) {
         if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
         v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;

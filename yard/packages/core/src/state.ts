@@ -357,7 +357,7 @@ export type EnemyState = {
    * enemy and new enemies come in, they should not attack right away.").
    */
   justIn: boolean;
-  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
+  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`, `oneGoesFirst`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
   moved?: true;
   /**
    * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
@@ -739,6 +739,8 @@ export type EncounterState = {
   roomLeft?: number;
   /** You ended the last turn as the `sleepOn` operation asks, and this is what counts twice in the next, as the turn goes over. Absent where you did not. */
   sleptOn?: CountsTwice;
+  /** A card has called the last wave in once more, with nobody left to come (ops.ts `CallOp.again`). Absent until one has. */
+  calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */

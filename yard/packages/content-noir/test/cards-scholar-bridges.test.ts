@@ -529,25 +529,12 @@ describe("Come On In", () => {
   const at = (up: boolean, relics: readonly string[] = []) => edit(begin(["come_on_in", "come_on_in", "come_on_in"], { up, case: "sb_door" }), (s) => void (s.run.relics = relics.map(relicId)));
   /** The one of 10 HP falls in the doorway. */
   const room = (s: GameState) => enc(s).enemies.map((e) => [e.enemy === DUMMY ? "small" : "post", e.maxHp - e.hp, e.justIn]);
-  const says = (s: GameState) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.hand[0]! : null; };
 
   it("brings the next wave in now and hits each of them and nobody else; who stands sits the enemy turn out", () => {
     const s = at(false);
-    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("come_on_in")] as PlayableCardDef, up);
-    expect([printed(false), printed(true)]).toEqual(["The next wave comes in now. Deal 12 damage to each of them.", "The next wave comes in now. Deal 12 damage to each of them. Fill 1 for each of them."]);
     const after = play(G, s, 1);
     expect(room(after)).toEqual([["post", 0, false], ["post", 12, true]]);
     expect(room(play(G, after, 2))).toEqual([["post", 0, false], ["post", 12, true], ["post", 12, true]]);
-  });
-
-  it("with nobody left who would come when called it cannot be played, and says why; it can still go on the case", () => {
-    const s = play(G, play(G, at(false), 1), 2);
-    const { legal } = observe(G, s);
-    const plays = legal.filter((l) => l.action.t === "play" && l.action.card === 3);
-    // The third wave comes on its own turn and hears nobody.
-    expect(plays).toEqual([]);
-    expect(says(s)?.why).toBe("nobody is left to come in");
-    expect(legal.some((l) => l.action.t === "endTurn" && l.key.includes("3"))).toBe(true);
   });
 
   it("upgraded it Fills 1 for each who came in, one who fell in the doorway too", () => {

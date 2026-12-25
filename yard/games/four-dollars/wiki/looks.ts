@@ -23,7 +23,7 @@ export const SIGN_LOOKS: Looks = {
   ko: "a man knocked down", tick: "a check mark", chevron: "an arrowhead pointing right", plus: "a plus sign", or: "a slash", hat: "a head and shoulders", folder: "a folder with a tick", rout: "two men lying down", meter: "four small squares",
   coin: "a dollar sign", clue: "a folder with a plus", tip: "a note with a clock", heart: "a heart", loss: "a broken heart", maxHp: "a heart inside a heart", heal: "a heart with a plus",
   first: "an arrow to a line", next: "two arrowheads, fast forward", deck: "cards with a diamond", discard: "two loose cards", window: "a card with a man", eye: "a card with an eye", exhaust: "a card with a flame",
-  spend: "an arrow leaving a tray", moon: "half a moon, a crescent", bribe: "an envelope, a letter", undo: "an arrow turning back", link: "two links, a chain", relic: "a medal with a star", sour: "a wilted plant, dead flower", consequence: "a snowflake",
+  spend: "an arrow leaving a tray", goesFirst: "a running man, speed lines", moon: "half a moon, a crescent", bribe: "an envelope, a letter", undo: "an arrow turning back", link: "two links, a chain", relic: "a medal with a star", sour: "a wilted plant, dead flower", consequence: "a snowflake",
   upgrade: "a card with an arrow", remove: "a card with a minus", copy: "two cards side by side", pickOne: "three cards, one lifted", pickTwo: "three cards, two lifted", closed: "a padlock", dayOff: "a bed on a calendar", casebook: "a closed folder", log: "a page of writing",
   boot: "a boot, a shoe", lens: "a magnifying glass", lips: "a mouth", key: "a key", book: "an open book", wild: "four small signs together",
   pip: "an empty circle", pipOn: "a filled circle", pipGhost: "a dot in a circle",
@@ -40,7 +40,7 @@ export const TRAIT_LOOKS: Looks = {
   on_the_crate: "a wooden crate", wont_go_first: "two men shoving", says_it_was_you: "an exclamation mark", hard_head: "a head hitting a door", under_the_hook: "a weight over a man", nells_man: "a man in a house",
   votes_the_dead: "a ballot box", has_the_money: "a dollar sign", on_the_lid: "a card with an arrow", alive: "an open eye, wide awake", beside_you: "a shield with a heart", your_client: "a hand holding money",
   at_the_microphone: "a microphone", keep_her_alive: "a heart in a ring", his_coffee: "a hand holding a cup", in_a_pack: "two rats", in_his_coat: "a coat with a letter", hates_long_answers: "a speech bubble crossed out",
-  a_policeman: "a policeman in a cap", on_the_line: "a ringing telephone",
+  a_policeman: "a policeman in a cap", on_the_line: "a ringing telephone", loves_a_crowd: "two hands clapping",
 };
 
 /** What a case's odd rule folds into, where it is a thing of the place (`encounter/rule-things.ts`), found on the case's page. */

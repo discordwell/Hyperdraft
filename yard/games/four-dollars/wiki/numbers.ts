@@ -1,7 +1,7 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, cardId, caseId, dollars, goldRange } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 
 export { noir };
@@ -34,14 +34,20 @@ export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
 /** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */
 export const LAST_BLOWS = Math.min(...Object.values(noir.content.cases).filter((c) => c.lastBlows === true).map((c) => c.act));
 
-/** How much of a man's health a symbol put on him is worth, where any goes on him in the end. */
-export const ON_HIM = has(noir.content.cases[caseId("captain_royce")]?.beats.flatMap((b) => b.steps).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined ? [g.symbolWorth] : []))[0], "worth of a symbol on the man himself");
+/** What a symbol put on somebody is worth in health, where any goes on them in the end: in Acts 1 and 2, and in Act 3. */
+const onThem = (id: string): number => has(noir.content.cases[caseId(id)]?.beats.flatMap((b) => b.steps).flatMap((s) => s.goals).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined ? [g.symbolWorth] : []))[0], `worth of a symbol in ${id}`);
+export const ON_HIM = onThem("captain_royce");
+export const ON_HIM_IN_ACT_3 = onThem("the_quiet_house");
 
 /** The Drunk at which an Attack starts to miss, and at which symbols start to die. */
 export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);
 export const DEAD_FROM = tune.deadByDrunk.findIndex((x) => x > 0);
 export const missAt = (drunk: number): string => pct(tune.missByDrunk[drunk]!);
 export const deadAt = (drunk: number): string => pct(tune.deadByDrunk[drunk]!);
+
+/** The Drunk that Drunk and Disorderly pours as it is played. */
+const loud = noir.content.cards[cardId("drunk_and_disorderly")];
+export const POURS = has(loud?.type !== "habit" ? null : loud.base.effect.flatMap((op) => (op.op === "drink" ? [op.n] : []))[0], "Drunk and Disorderly that pours");
 
 /** "1 wild", "2 wilds". */
 export const wilds = (n: number): string => `${n} ${n === 1 ? "wild" : "wilds"}`;

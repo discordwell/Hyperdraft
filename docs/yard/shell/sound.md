@@ -26,6 +26,10 @@ A game with `audio: null` gets the shell's nine sounds and one track from these 
 
 Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --game <id>`, and play a fight with the sound on. The built track and its download are git-ignored; commit neither.
 
+A built track is two to three megabytes, half a minute of the owner's line, and is wanted with the first page. Its lean copy, 200 KB
+that go round for a minute, is made by `node tools/audio/lean.ts <the built track> games/<id>/audio/lean` and is committed;
+`games/only-skating/client/tune.ts` plays it on a slow line until the first fight is won, and has the whole one come in that fight.
+
 - **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
   slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
   little of it; `ambient-horror` is the other choice. Two games never share one: `tools/audio/shared.test.ts` fails.

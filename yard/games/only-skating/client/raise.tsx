@@ -71,16 +71,19 @@ const herBoard = () => targetsOnPage().filter((t) => t.name === DROP.board);
 /** A card with its middle there is over her board: as small as it is then, it touches it, or the pointer is on it. `reach`: half as wide as it hung. */
 const overHer = (x: number, y: number, reach: number, pointer: Point): string | null => dropUnder(herBoard(), x, y, reach * OVER_BOARD) ?? dropUnder(herBoard(), pointer.x, pointer.y, 0);
 /**
- * Where it is drawn over her board: about its middle, brought down to a pointer that holds it by its foot, and over a
- * finger; and as it comes to the place it goes to, over that, whose picture of it is seen.
+ * Where it is drawn over her board: it shrinks round what holds it, so a pointer stays on the spot of the card it took and a
+ * finger under its foot, and it never hangs above the board; and as it comes to the place it goes to, over that, whose
+ * picture of it is seen. Regression (2026-12-24): it shrank about its own middle, and one held by its corner hung half off
+ * the page while the pointer stood on her board.
  */
 const sizeOver = (finger: boolean) => (held: DragState): HeldSize | null => {
   const board = held.over === DROP.board ? herBoard()[0]?.rect : undefined;
   if (board === undefined) return null;
+  const at = held.at ?? { x: held.x, y: held.y }, shrunk = (from: number, middle: number): number => from + (middle - from) * OVER_BOARD;
   const [w, h] = [held.w * OVER_BOARD, held.h * OVER_BOARD], place = designRect(document.querySelector("[data-next-sticker]"));
-  const by = Math.max(held.y, Math.min(held.at?.y ?? held.y, board.y)), foot = by + (finger ? -CLEAR : h / 2);
-  const beside = Math.max(0, Math.abs(held.x - place.x - place.w / 2) - (place.w + w) / 2), near = place.w === 0 ? 0 : Math.max(0, 1 - beside / w);
-  return { w, h, above: held.y - foot + near * Math.max(0, foot - place.y + CLEAR) };
+  const x = shrunk(at.x, held.x), y = Math.max(finger ? at.y : shrunk(at.y, held.y), Math.min(held.y, board.y)), foot = y + (finger ? -CLEAR : h / 2);
+  const beside = Math.max(0, Math.abs(x - place.x - place.w / 2) - (place.w + w) / 2), near = place.w === 0 ? 0 : Math.max(0, 1 - beside / w);
+  return { w, h, beside: x - held.x, above: held.y - foot + near * Math.max(0, foot - place.y + CLEAR) };
 };
 /** The card of the page in the air, as large as it hung there. */
 export function OfferedInAir(props: { readonly faceOf: (uid: number) => CardFace | null; readonly own: { readonly w: number; readonly h: number }; readonly draw: (face: CardFace) => ReactNode }) {
