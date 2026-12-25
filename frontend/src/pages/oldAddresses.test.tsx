@@ -18,7 +18,7 @@ import { useGameStore } from '../stores/gameStore';
 /** Where `/game/:id` leads for a match of each game: its old board, or, where that is gone, to a page that is there. */
 const LEADS: Record<string, string> = {
   mtg: '/game/m1', hearthstone: '/game/m1', cats: '/game/m1', clankers: '/game/m1', pokemon: '/game/m1/pkm', minecraft: '/game/m1/mc',
-  yugioh: '/draft/yugioh', depths: '/spectate/m1', scp: '/',
+  yugioh: '/draft/yugioh', depths: '/spectate/m1', finance: '/spectate/m1', scp: '/',
 };
 
 interface Seen { kind: string; viewer: string; state: GameState }
