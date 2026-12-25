@@ -2,7 +2,7 @@
 // Reported 2026-12-24: two wrecks had the same part; after a click on "Take Twin Lance" the second one's stood in the same place under the same words, and a second click took it too.
 
 import { readFileSync } from "node:fs";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { isGuarded, isGuarding } from "../../../packages/shell/src/ui/click.ts";
 import { engine } from "../client/engine.ts";
 import type * as Did from "../client/move/did.ts";
@@ -31,6 +31,8 @@ beforeAll(async () => {
   vi.stubGlobal("document", { documentElement: { dataset: {} }, body: { dataset: {}, append: (el: El) => plates.push(el) }, createElement: () => new El(), querySelector: (css: string) => (coming && css.includes("data-coming") ? new El() : null) });
   did = await import("../client/move/did.ts"); did.watches();
 });
+// The files of this game share a worker: a page left standing here met whatever file came next, and that one did not load.
+afterAll(() => { vi.unstubAllGlobals(); });
 beforeEach(() => { coming = false; lasts(20_000); plates.splice(0); });
 
 /** A click there, or a key's on it (`detail` 0): whether the page hears it. */
