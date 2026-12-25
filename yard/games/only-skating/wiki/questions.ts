@@ -210,7 +210,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-hard-changes",
       q: "What does Hard change?",
-      a: "Foes have half as much health again, and most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      a: "Foes have half as much health again, and in Act 1 most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
       also: [
         "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
         "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
@@ -246,7 +246,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. You get back more health when an act ends, and there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard, and in Act 1 they hit about half as hard. In Acts 2 and 3 their own hits are as hard as there. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {

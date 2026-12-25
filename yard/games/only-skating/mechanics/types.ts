@@ -266,7 +266,7 @@ export type CaseLine = {
   /** Bare floor: no trick here, and no bonus for a kind either. */
   readonly bare?: true;
   /** A hard fight's and a boss's: the men who hit harder with their later moves (`FoeLine.later`) hit for so much of that here, as hard as with their first; so in the two plain fights whose own rules hold her. */
-  readonly even?: Readonly<Record<"regular" | "hard", number>>;
+  readonly even?: number;
 };
 
 // ---- a spot's trick (line/spots.ts) --------------------------------------------------------------------------------------

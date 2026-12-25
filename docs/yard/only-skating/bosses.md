@@ -135,7 +135,7 @@ one goes below it.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
 
-If he is too much for a new player's twelve cards, his share on Regular is in `GENTLER` (content/level.ts).
+If he is too much for a new player's twelve cards, his share on Regular is in `APART` (content/level.ts).
 
 **To see him:** `?start=a1-clock` opens before him with what a run brings there on Hard (client/doors.ts); again deals another
 of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack,acts,forks}.test.ts`,
@@ -475,7 +475,7 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
   the first big line and the one that fells him costs her that line's blow.
 - **A turn-1 kill** is a line of 3,400 on turn 1.
 - **To make him harder or easier:** `PUNCH.each` first, then his health.
-- **On Regular:** 1,989 health, 4 and 1 more for each 80: under the Receiver's, who is the run's largest there too.
+- **On Regular:** 1,989 health and the same blow (4 and 1 more for each 80 until 25 December 2026): under the Receiver's, who is the run's largest there too.
 - **LAND's number is his blow as it will come:** it is read off a copy of the landing, so what a card does as she lands is in
   it (Disarm halves it), as `asksAfter` says.
 
@@ -520,7 +520,7 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
   **It asks a big deck** to have Block for the other's blow in the turn its great landing fells the first.
 - **They are over when both are down.** Nobody has to go first.
 - **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
-- **On Hard:** 1,200 health each. **On Regular:** 780 each, 6 and 1 more for each 50.
+- **On Hard:** 1,200 health each. **On Regular:** 780 each, and the same blow (6 and 1 more for each 50 until 25 December 2026).
 - **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 20.2 health
   in 4.6 turns, none lost. Suet (`a2-boss`) took 14.2 from the same twelve in 4.4 turns and beat none. The six decks that
   bring a Bailiff paid 27.5 (at Suet 13.7), the six without 12.8 (at Suet 14.7). Before what is left of a landing went on
@@ -610,7 +610,7 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing
   is too big for him and none is made smaller.
 - **No turn-1 kill.** Turn 3 is the soonest.
-- **On Regular:** 65 in 100 of his health, half the blow and half the sand.
+- **On Regular:** 65 in 100 of his health, the whole blow (half of it until 25 December 2026) and half the sand.
 - **To make it harder or easier:** `DEEP.sand` is what a deck with a hundred Block a turn feels, `DEEP.blow` what one with
   little of it does. `DEEP.hp` makes him longer for a middling deck and is not noticed by a strong one.
 - **Counted** on Hard before fourteen decks the strongest test player had brought to Act 3's last fight (44 health in the
@@ -656,7 +656,7 @@ scene before it, the reward and the story are the ones of every way; his first l
   nothing himself. Now each has its price in health, and it is paid again for a kind brought down before he has got up.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
-- **On Regular:** 65 in 100 of his health, 10 a piece and 2 of it past her Block, 8 for his own blow. That is still more health than the Receiver's there, the
+- **On Regular:** 65 in 100 of his health, 10 a piece and 2 of it past her Block, 12 for his own blow as on Hard (8 until 25 December 2026). That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.past`, what of a piece no Block stops. Every deck pays it once for each kind it
   wants; the rest of `piece` and `own` are felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
