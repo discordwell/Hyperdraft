@@ -25,8 +25,8 @@ type Lies = { readonly left: number; readonly top: number; readonly px: number }
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
- * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs, and
- * what a card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
+ * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs,
+ * what a card takes, and what it is stamped with. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
  * goes under that, beside the wheel; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
@@ -62,7 +62,7 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     return { four, hangs, box, px, left: right - wide, top: props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in };
   };
   const { four, hangs, px, left, top } = lay(bare);
-  const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
+  const { ref: tipAt, ...tip } = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
   const mark = useRef<HTMLSpanElement>(null), shows = adds !== 0 || b.four.length > 0;
   // A slim card lays its name on two lines once it has measured it, and its picture is lower then.
   const [, again] = useState(0);
@@ -81,8 +81,10 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
       for (let k: HTMLElement | null = part; k !== null && k !== host; k = k.offsetParent as HTMLElement | null) (x += k.offsetLeft), (y += k.offsetTop);
       return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
     };
-    const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && getComputedStyle(x).visibility !== "hidden").map(boxOf);
-    const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs]");
+    // A card still on its way into the hand is hidden, and all on it: what lies there will be there.
+    const hidden = (x: HTMLElement): boolean => getComputedStyle(x).visibility === "hidden", comes = hidden(picture);
+    const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && (comes || !hidden(x))).map(boxOf);
+    const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs], [data-stamp]");
     const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false);
     if (adds !== 0 && bare !== (whole === null)) return setBare(whole === null);
     const is = whole ?? lies(true) ?? { left, top, px };
@@ -91,13 +93,13 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
   if (!shows) return null;
   return (
     <PieceMark
-      piece={(el) => (tip.ref(el), void (mark.current = el))}
+      piece={(el) => (tipAt(el), void (mark.current = el))}
       adds={adds}
       four={four}
       bare={bare}
       px={`${px}px`}
       anew={b.anew === true}
-      attrs={{ ...tip, ref: undefined, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
+      attrs={{ ...tip, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
       style={{ position: "absolute", left, top, zIndex: 2, boxShadow: OUTLINE }}
       hangs={hangs ? { boxShadow: OUTLINE } : undefined}
     />

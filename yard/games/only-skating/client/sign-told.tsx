@@ -42,7 +42,7 @@ export function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: T
   return TOLD.find((w) => parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
 }
 /** What is said of it: one sentence, or two. */
-export const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
+const toldLine = (w: Told, parts: readonly BillPart[]): string => (w === "falls" ? fallLine(parts) : partLine(parts.find((p) => p.why === w)!));
 
 /** So long it has stood there before a press says that it was read, in ms. */
 const READ_MS = 1500;

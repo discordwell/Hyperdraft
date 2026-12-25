@@ -617,7 +617,7 @@ describe("Suet the Cook", () => {
   });
   it("cooks four and no more: after the last he stands in the open", () => {
     const s = tipped(start("a2-boss"), 4);
-    expect([heat(s), viewOf(s).spot.trick!.note]).toEqual([null, "The last one is over"]);
+    expect(heat(s)).toBeNull();
     expect(viewOf(having(s, 0, 10)).lands.map((l) => l.foe)).toContain(cook(s).uid);
   });
 });

@@ -55,3 +55,6 @@ export function shareWord(x: number): string {
 
 /** A number as it reads in a rule: at most two places ("0.5", "4.67"). */
 export const figure = (x: number): string => String(Number(x.toFixed(2)));
+
+/** A card's words where she holds the Best Trick Medal: it changes what these mean. */
+export const medalSaid = (words: string): string => words.replaceAll("the trick before it", "the biggest trick in the line").replaceAll("the last trick in your line", "the biggest trick in your line");
