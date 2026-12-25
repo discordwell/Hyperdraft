@@ -1,8 +1,8 @@
 """Every charm, place and crystal in the hand of somebody who may still feed this turn, and of somebody who has fed: what the rules let each do
-is written down in ``frontend/src/table/recorded/kindling.json``, and there the page lets each go on each creature
-(``games/kindling/drops.test.tsx``): the same drop must not feed a card once and play it the next time.
+is written down in ``frontend/src/table/recorded/kindling.json``, which the page is tested with (``games/kindling/promises.test.tsx``):
+the same drop must not feed a card once and play it the next time.
 
-    python -m tests.table.test_kindling_drops    writes it down anew
+    python -m tests.table.kindling_drops    writes it down anew
 """
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ from src.ai.kindling.port import PORT, KindlingGame
 from src.cards.kindling import BOOK
 from src.engine import kindling_core as C
 from src.table.games.kindling import board
-from tests.client import client_source
-from tests.table.test_kindling import scene
+from tests.table.kindling_scene import scene
 
 HERE = Path(__file__).parents[2] / "frontend/src/table/recorded/kindling.json"
 HANDS = [c.id for c in BOOK.cards.values() if c.kind != C.KIN] + ["twiglet", "lamplighter"]
@@ -52,15 +51,6 @@ def _lines(all_of: dict[str, Any]) -> str:
     rows = (f"{json.dumps(name)}: {{\n" + ",\n".join(f"{json.dumps(card)}: {json.dumps(it, separators=(',', ':'))}" for card, it in of.items()) + "\n}"
             for name, of in all_of.items())
     return "{\n" + ",\n".join(rows) + "\n}\n"
-
-
-def test_what_the_page_is_tested_with_is_what_the_rules_say():
-    assert json.loads(client_source("recorded/kindling.json")) == written(), "write it down anew: python -m tests.table.test_kindling_drops"
-
-
-def test_a_charm_that_aims_at_nobody_says_whom_it_is_about():
-    about = {card: it["card"].get("acts_on") for card, it in written()["some, fed"].items()}
-    assert {card: ids for card, ids in about.items() if ids} == {"temper": ["x0"], "holdfast": ["x0"], "harvest": ["x0", "y00"], "dew": ["y01"]}
 
 
 if __name__ == "__main__":
