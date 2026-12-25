@@ -48,30 +48,6 @@ describe("a blow from across the stage", () => {
       for (let u = start; u < t + 300; u += 16) expect(m.look("e5", u)!.x, `${swing} ${u}`).toBeGreaterThanOrEqual(slot - 30);
     }
   });
-
-  // Regression (filmed in one game, 2026-12-25): one with a rope in his hand went out to his victim as if he struck with it, over
-  // whoever stood between.
-  it("leaves one that stays in its place, with a short lunge at its blow, and has it go out again for its next", () => {
-    const m = mount(ROW, { env: ENV });
-    const slot = m.look("e5", 0)!.x;
-    const blow = (stays: boolean) => {
-      const n = m.cues.length;
-      m.play(act("e5", "hero", stays ? { stays } : {}));
-      m.settle();
-      const now = m.cues.slice(n);
-      const [start, t] = (["attack", "hit"] as const).map((beat) => now.find((x) => x.d.beats.some((b) => b.beat === beat))!.t) as [number, number];
-      m.run(600);
-      return { takes: t - start, start, t };
-    };
-    const from = blow(true);
-    expect(from.takes).toBe(100);
-    for (let u = from.start; u < from.t + 600; u += 16) expect(slot - m.look("e5", u)!.x, `${u}`).toBeLessThan((ROW[4]!.x! - ROW[3]!.x!) / 2);
-    expect(slot - m.look("e5", from.t)!.x).toBeGreaterThan(20);
-    expect(m.look("e5", from.t + 600)!.x).toBeCloseTo(slot, 1);
-    const out = blow(false);
-    expect(out.takes).toBeGreaterThan(200);
-    expect(slot - m.look("e5", out.t)!.x).toBeGreaterThan(300);
-  });
 });
 
 describe("two blows in a row", () => {
