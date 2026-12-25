@@ -153,7 +153,7 @@ function waysAt(es: EncSim, uid: CardUid, face: CardFace): readonly PlayWay[] {
   return (wordOn(face, "bothNext") !== undefined ? foes.filter((f) => can(es, f)) : wordOn(face, "plug") !== undefined ? foes.filter((f) => enemyByUid(es, f)?.intent?.hesitate === false) : foes).map((target) => ({ target, how: "" }));
 }
 /** As much as he likes of what he has, the most of it first; the part that makes it whole is aimed at somebody. */
-const WHOLE = 12;
+export const WHOLE = 12;
 const partsOf = (es: EncSim, uid: CardUid): readonly { readonly how: string; readonly whole: boolean }[] => { const more = WHOLE - (its(es).parts[uid] ?? 0); return Array.from({ length: Math.min(more, es.enc.player.energy) }, (_, i) => i + 1).reverse().map((n) => ({ how: String(n), whole: n === more })); };
 const memoable = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost > 0 && !face.keywords.includes("unplayable"); };
 const picked = (es: EncSim, uid: CardUid): boolean => { const face = faceOf(es.game, es.run, uid); return face !== null && face.cost <= 2 && !takesAll(face) && defOf(es.game, es.run, uid).type === "attack"; };
@@ -338,9 +338,9 @@ const again = (es: EncSim, card: CardUid): void => { const kind = kindOf(es, car
 /** The number one power has under this name. */
 const numberOf = (es: EncSim, uid: CardUid, of: string): number => { const def = defOf(es.game, es.run, uid), face = es.run.deck[uid]!.tier > 0 ? "upgraded" : "base"; return def.type !== "habit" ? 0 : sum(def[face].passives.statics.flatMap((m) => (m.mod === "mech" && m.of === of ? [m.n] : []))); };
 
-/** All Hands is offered from the second act on: with Sync Up in the first it ends every fight there. And nobody is offered a card the page cannot play: Cherry-Pick asks for a card out of a pile, and there is no page for that yet. */
-const LATER: readonly string[] = ["allhands"], NO_PAGE: readonly string[] = ["cherry"];
-export const offered = (run: Pick<RunState, "act">, card: string): boolean => !NO_PAGE.includes(card) && (run.act > 1 || !LATER.includes(card));
+/** All Hands is offered from the second act on: with Sync Up in the first it ends every fight there. */
+const LATER: readonly string[] = ["allhands"];
+export const offered = (run: Pick<RunState, "act">, card: string): boolean => run.act > 1 || !LATER.includes(card);
 /** Half a present, as a card for this fight. */
 export const HALF = "half";
 function lends(es: EncSim, id: string, tier: number): void {
