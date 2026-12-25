@@ -21,7 +21,7 @@ import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { Tips } from "../src/ui/Tip.tsx";
 import { UndoButton } from "../src/ui/UndoButton.tsx";
-import { FRAME_SIGNS } from "../src/wiki/signs.tsx";
+import { Sign } from "../src/wiki/signs.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny, tinySkin } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -86,7 +86,8 @@ describe("the corner", () => {
   // the wiki has no cross of its own under the corner: nothing said how to leave it.
   it("has the sign of what is open say so, the wiki's by a cross for its book, and shut it by the same press", async () => {
     const store = inRun({ ...withCorner(), wiki: { frame: later(async () => ({})) } as never }), page = await mounted(layer(store));
-    const says = () => [...["deck", "rules", "settings"].filter((name) => page.of("button").find((b) => b["data-control"] === name)!["aria-expanded"] === "true"), ...(page.of("path").some((p) => p["d"] === FRAME_SIGNS.x.props.d) ? ["a cross"] : [])];
+    const [, cross] = / d="([^"]+)"/.exec(render(store, createElement(Sign, { name: "x" })))!;
+    const says = () => [...["deck", "rules", "settings"].filter((name) => page.of("button").find((b) => b["data-control"] === name)!["aria-expanded"] === "true"), ...(page.of("path").some((p) => p["d"] === cross) ? ["a cross"] : [])];
     for (const [name, open] of [["deck", ["deck"]], ["rules", ["rules", "a cross"]], ["settings", ["settings"]]] as const) {
       expect(says(), `before ${name}`).toEqual([]);
       await page.point("data-control", name);
