@@ -141,9 +141,6 @@ export const OWN_LAYER = { willChange: "transform" } as const;
 /** How large the signs of a debt's price are over the head of the Bailiff who came for it, and beside her. */
 const ASKS_PX = { over: 20, beside: 17 } as const;
 
-/** A foe's plate while the card picked up can be played on it, or the line landed on him: ringed in her rose. */
-export const AIMED_LOOK = takesPlate({ over: false, strong: false });
-
 /** What the crowd wants and what her board does stand on the iron after the line, and the most each is wide there. */
 
 /** The ring at a foe's feet while what is held can go on him (takes.tsx), in px of the page as drawn: a target mark, wider than a landing's ring. */
@@ -155,7 +152,7 @@ export type OverOne = { readonly uid: number; readonly x: number; readonly foot:
  * nothing that stands along the page's top, the place's sign, who is next in and the signs at its corner. The others' is beside
  * her (asks.tsx `Owes`).
  */
-export function pricesWorn(over: readonly OverOne[], mech: Pick<FightMech, "debt"> | null, l: FightLayout, place: FightPlace, next: { readonly right: number; readonly room: number }, box: DesignBox): ReturnType<typeof pricesOver> {
+function pricesWorn(over: readonly OverOne[], mech: Pick<FightMech, "debt"> | null, l: FightLayout, place: FightPlace, next: { readonly right: number; readonly room: number }, box: DesignBox): ReturnType<typeof pricesOver> {
   const signs = over.filter((s) => s.high > 0).map((s): Rect => ({ x: s.x - s.wide / 2, y: s.foot - s.high, w: s.wide, h: s.high }));
   const heads = l.foes.filter((f) => over.some((s) => s.uid === f.uid)).map((f): Rect => { const him = f.height * DRAWN_SHARE; return { x: f.feet.x - him * 0.1, y: f.intent.y, w: him * 0.2, h: him * 0.16 }; });
   const corner = cornerSizes(box.size.w, false), from = Math.min(corner.x, box.size.w - next.right - next.room);
@@ -167,7 +164,7 @@ export function pricesWorn(over: readonly OverOne[], mech: Pick<FightMech, "debt
   );
 }
 /** From where to where on the stage's floor nobody stands: from her to the first of them. */
-export function roomBeside(l: Pick<FightLayout, "hero" | "stage" | "foes">, box: DesignBox): { readonly from: number; readonly to: number } {
+function roomBeside(l: Pick<FightLayout, "hero" | "stage" | "foes">, box: DesignBox): { readonly from: number; readonly to: number } {
   const said = saidRect(l, box);
   return { from: l.hero.feet.x + l.hero.height * 0.5, to: said.x + said.w };
 }
@@ -196,7 +193,7 @@ export type CardClick = { readonly t: "pick" } | { readonly t: "show" } | { read
  * the card brings no click here, and a quick one that only slipped does (the shell's ui/drag.ts). A finger's tap on a spine
  * shows its card. `feeds`: the Wood Chipper would take it, whether or not it can be played.
  */
-export function clickOnCard(c: { readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
+function clickOnCard(c: { readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
   if (c.touch && c.spine && !c.aimed) return { t: "show" };
   return c.plays.length > 0 || c.feeds === true ? { t: "pick" } : { t: "none" };
 }
@@ -250,7 +247,7 @@ export function OverStage(props: { readonly takes: ActionKey | null; readonly ac
 const TAKES_A_CLICK = "button, [data-action-key], [data-card-uid], [data-control], [data-plate-of]";
 
 /** Whether a pointer's click on the fight puts the card picked up back: one is held, and the click lands on nothing that takes it. */
-export const putsBack = (aim: number | null, detail: number, takenBySomething: boolean): boolean => aim !== null && detail !== 0 && !takenBySomething;
+const putsBack = (aim: number | null, detail: number, takenBySomething: boolean): boolean => aim !== null && detail !== 0 && !takenBySomething;
 /** A press on the page beside all of that, by mouse or finger, with the card `aim` up. */
 export const pressBeside = (aim: number | null, send: Props["send"]) => (e: MouseEvent<HTMLDivElement>): void => {
   if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
@@ -393,7 +390,7 @@ function AimButton(props: { readonly card: HandCard; readonly note: string | und
 export const FEED_LINE = "It can't be played now, but the Wood Chipper would eat it.";
 
 /** What a card with a foe to pick says: the click that picks it up, and the drag. */
-export const AIM_LINE = "Click it, then click the one it's for. Or drag it onto them.";
+const AIM_LINE = "Click it, then click the one it's for. Or drag it onto them.";
 
 /**
  * A card with one play and no foe to pick: picked up by a click on it (its slot takes the pointer's click: `Fight`) and
@@ -402,7 +399,7 @@ export const AIM_LINE = "Click it, then click the one it's for. Or drag it onto 
  * card with a foe is never one, even with one foe to pick: drawn so, Pressure Flip took no press and rang no foe, and
  * its foe's plate took no press after it (the owner's play, 2026-12-19).
  */
-export const PLAY_LINE = "Click it, then click the stage. Or drag it up there.";
+const PLAY_LINE = "Click it, then click the stage. Or drag it up there.";
 /** A hand card's line with what its stamp means before it. */
 export const noted = (note: string | undefined, line: string): string => (note === undefined ? line : `${note} ${line}`);
 /** The same card once it is up. */
@@ -753,7 +750,7 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
  * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner.
  */
-export function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean }, u: number, box: DesignBox): CSSProperties | null {
+function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean }, u: number, box: DesignBox): CSSProperties | null {
   const { wide, two, least, gap } = SPOKEN, foot = at.foot - gap * u;
   // One as tall as the page's top row has his line beside what stands in that row.
   const to = foot - two * u >= TOP_ROW * u ? box.size.w - gap * u : at.alone === true ? cornerSizes(box.size.w, false).x - 2 * gap * u : nextFrom(box), w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
@@ -775,7 +772,7 @@ const tokensOf = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N
  * Narration (a zine's note) is said by no one. T7 r6 (first-timer 2): every fight's spoken line lived only in the screen
  * reader's region, so a sighted player never heard who was after her or why.
  */
-export function spokenLines(line: { readonly name: string; readonly says: string; readonly narrated?: true } | null): readonly Line_[] {
+function spokenLines(line: { readonly name: string; readonly says: string; readonly narrated?: true } | null): readonly Line_[] {
   if (line === null || line.says.trim() === "") return [];
   const by = line.narrated === true || line.name.trim() === "" ? null : `${line.name.charAt(0).toUpperCase()}${line.name.slice(1)}`;
   const room = CAPTION_WORDS - (by === null ? 0 : tokensOf(by));

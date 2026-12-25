@@ -134,7 +134,7 @@ const SIGNS = 4;
  * says under the pointer.) `was`: what it is made of now, where `parts` is what a card looked at would make it: what comes
  * with the card is in its light. `of`: what stands round a kind (the kerb's words for it).
  */
-export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly was?: readonly TimesPart[] | undefined; readonly glyph?: number; readonly style?: CSSProperties; readonly of?: (k: KindPart, signs: ReactNode) => ReactNode }) {
+function SumParts(props: { readonly parts: readonly TimesPart[]; readonly was?: readonly TimesPart[] | undefined; readonly glyph?: number; readonly style?: CSSProperties; readonly of?: (k: KindPart, signs: ReactNode) => ReactNode }) {
   const size = props.glyph ?? 16;
   const { kinds, together, given, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
   const adds = (x: number, before: number | undefined): ReactNode => <span style={was !== null && before !== x ? wouldCome() : { color: "var(--game-spin)" }}>+{figure(x)}</span>;
@@ -233,7 +233,7 @@ const isBig = (p: Pick<Playback, "force">): boolean => p.force > BIG_FROM;
 /** A sign of the big number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
 /** The size of a number of so many signs at `force`, no wider than `room`. */
-export const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
+const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
 
 /** Where a blow's number stands on a figure: at the chest, a little away from whoever struck it (`side`: 1 for one struck from the left). */
 export const chestOf = (f: { readonly feet: Point; readonly height: number; readonly holds?: true }, side: 1 | -1): Point => (f.holds === true ? { x: f.feet.x, y: f.feet.y - f.height * UNDER } : { x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });

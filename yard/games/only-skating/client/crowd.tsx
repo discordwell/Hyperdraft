@@ -37,7 +37,7 @@ import { Slip } from "./slip.tsx";
 import { figure } from "./sum.tsx";
 import { u, unitOf } from "./unit.ts";
 
-export const CROWD_ASKS = "Everyone who chased you came to watch. What do they get?";
+const CROWD_ASKS = "Everyone who chased you came to watch. What do they get?";
 
 /** What a call is worth, in the fight's own steps. */
 export const crowdRule = (step: number): string => `Each card of that kind in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;

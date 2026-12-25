@@ -133,7 +133,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * window's right edge (T7 r5, the verifier's finding 1: 82.5 by 35 of it left to a finger at 932 by 430). `under`: how far
  * down what hangs from the top there reaches.
  */
-export function skateAt(l: FightLayout, under: number = TOP.foot): { readonly x: number; readonly y: number } {
+function skateAt(l: FightLayout, under: number = TOP.foot): { readonly x: number; readonly y: number } {
   // Close under what hangs from the top, before the foes' part: the crowd's sign stands over the kerb below it.
   return { x: Math.round(Math.min(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap, foesPart(l.stage.w).from - PHONE.gap - SKATE_W)), y: Math.round(under) + 2 };
 }
@@ -141,7 +141,7 @@ export function skateAt(l: FightLayout, under: number = TOP.foot): { readonly x:
 const SKATE_W = 190, SKATE_H = 40;
 
 /** What stands over each of them, how large it is drawn, and where its middle and its foot are: in his own column, over nobody's head and nothing of another's (signs.ts). */
-export function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number) {
+function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number) {
   const splash = foes.length >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash, sign = (OVER_HEAD.deed * splash) / OVER_HEAD.splash, signs = cornerSizes(W, true);
   const row = [...l.foes].sort((a, b) => a.feet.x - b.feet.x), way = (i: number, j: number): number => (row[j] === undefined ? (j < i ? 2 * (row[i]!.feet.x - foesPart(W).from) : 2 * (W - PHONE.gap - row[i]!.feet.x)) : Math.abs(row[j]!.feet.x - row[i]!.feet.x));
   const all = foes.map(({ uid, intent, over, stops }): Bearer => {
@@ -159,7 +159,7 @@ export function overRows(l: FightLayout, foes: readonly { readonly uid: number; 
 const ONTO_HEAD: CSSProperties = { position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex: "calc(var(--z-live) + 1)", transition: GOES_UP };
 
 /** The size of a landing's count and of a blow's number, against a desk's. */
-export const PHONE_UNIT = 0.62;
+const PHONE_UNIT = 0.62;
 
 /** What a foe is about to do, on a phone: one thing to touch, which says all of it. */
 function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean; readonly name: string; readonly at: Point; readonly k: number; /** How high its splash and a deed are, in px of the page as drawn. */ readonly h: number; readonly deed: number; readonly owes: ReactNode; readonly asks: ReactNode; readonly traits: readonly FoeTrait[] | undefined; readonly out: CSSProperties }) {
@@ -202,7 +202,7 @@ const NEXT_CLEAR = 14;
  * Where who is next in hangs on a phone, and what it may take there: before the foes' part, beside the place's sign, or under
  * it where what is left there has no room for one of them; and under the rule while that is said whole.
  */
-export function phoneNext(line: LineView, price: Seen | null, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage" | "u">, fresh: boolean): { readonly room: number; readonly at: CSSProperties } {
+function phoneNext(line: LineView, price: Seen | null, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage" | "u">, fresh: boolean): { readonly room: number; readonly at: CSSProperties } {
   const k = unitOf(box), from = foesPart(box.size.w).from - PHONE.gap, least = nextWide(line, { each: false, lots: 0 }, true);
   // Where that is too narrow for one of them, as far on as the first foe's own column leaves free: under the sign it lies on her head (The Long Trench on Hard).
   const needs = (signEnd(line, price, box) + NEXT_CLEAR + least) * k, to = needs > from && needs <= Math.min(...l.foes.map((f) => f.plate.x)) - PHONE.gap ? needs : from;
@@ -247,7 +247,7 @@ function LandAt(props: { readonly actionKey: ActionKey; readonly name: string; r
  * What a finger's tap on a hand card does: picks it up, or puts it back where it is held already; null for a card nothing
  * plays now and the Wood Chipper would not take (`feeds`). A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
  */
-export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number, feeds = false): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
+function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number, feeds = false): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
   if (plays.length === 0 && !feeds) return null;
   return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
 }
@@ -333,7 +333,7 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
 }
 
 /** How far over his health what is stuck on him stands: over the iron, and right on it where his health is up on a card (`hop`), or it would lie on his head and on what he will do. */
-export const marksOver = (l: Pick<FightLayout, "kerb">, hop: number): number => (hop === 0 ? l.kerb.iron : 2);
+const marksOver = (l: Pick<FightLayout, "kerb">, hop: number): number => (hop === 0 ? l.kerb.iron : 2);
 /** From so many foes on, what is stuck on one lies on his own body: before it, between two who stand so near, it read as the other's. */
 const MARKS_ON_HIM = 4;
 /**
@@ -341,7 +341,7 @@ const MARKS_ON_HIM = 4;
  * whoever stands before him; undefined where nothing of his stands there. Regression (2026-12-24, the plank and the Bell Tower
  * with two Bailiffs, by thumb, somebody new): what one of them had grown by stood nearer the man before him.
  */
-export function roomBefore(l: Pick<FightLayout, "hero" | "foes" | "kerb">, f: FightLayout["foes"][number]): { readonly to: number; readonly room: number } | undefined {
+function roomBefore(l: Pick<FightLayout, "hero" | "foes" | "kerb">, f: FightLayout["foes"][number]): { readonly to: number; readonly room: number } | undefined {
   if (l.foes.length >= MARKS_ON_HIM) return undefined;
   const body = (x: Pick<FightLayout["hero"], "feet" | "height">): Rect => figureRect(x.feet, x.height, l.kerb.y), from = body(f).x;
   return { to: from - f.plate.x, room: from - Math.max(...[l.hero, ...l.foes].filter((o) => o.feet.x < f.feet.x).map((o) => body(o).x + body(o).w)) };

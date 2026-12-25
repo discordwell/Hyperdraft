@@ -12,7 +12,7 @@ import { PLANS } from "../../../players/engines.ts";
 import { edit, fightOf, nextFight } from "../../../test/helpers/fight.ts";
 
 /** Numbers by chance, the same again from the same seed. */
-export type Rand = { readonly n: () => number; readonly upTo: (k: number) => number; readonly pick: <T>(xs: readonly T[]) => T; readonly some: <T>(xs: readonly T[], k: number) => T[]; readonly odds: (p: number) => boolean };
+type Rand = { readonly n: () => number; readonly upTo: (k: number) => number; readonly pick: <T>(xs: readonly T[]) => T; readonly some: <T>(xs: readonly T[], k: number) => T[]; readonly odds: (p: number) => boolean };
 export function randOf(seed: number): Rand {
   let a = (seed * 2654435761) >>> 0;
   const n = (): number => {

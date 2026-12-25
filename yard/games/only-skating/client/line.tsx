@@ -59,7 +59,7 @@ export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly m
  * What each kind is for, in a line, as a small tutorial says it (LN606; synthesis 2.2's hover words, kept as written).
  * Spin is damage (LN604), grind is Block (LN607), Hands give Grip (LN609), flip keeps the bar (LN610).
  */
-export const KIND_FOR: Readonly<Record<Kind, string>> = {
+const KIND_FOR: Readonly<Record<Kind, string>> = {
   spin: "Spin is the best for dealing large damage. Four is a 720.",
   grind: "Grind is Block.",
   hands: "Each hand trick gives one Grip. Grip lets you take a hit without wiping out.",

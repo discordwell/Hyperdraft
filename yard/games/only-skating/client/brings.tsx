@@ -29,7 +29,7 @@ type Lies = { readonly left: number; readonly top: number; readonly px: number }
  * goes under that, beside the wheel, or left of it; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
-export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): Lies | null {
+function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): Lies | null {
   const { left, right, top, foot, w, h, wheel, others } = on, holds = (wide: number, high: number): number => Math.min(on.px, wide / w, high / h);
   const over = (px: number): readonly Box[] => [...(wheel === null ? [] : [wheel]), ...others].filter((o) => o.right > right - w * px && o.left < right && o.bottom > top && o.top < top + h * px);
   const most = holds(right - left, foot - top);

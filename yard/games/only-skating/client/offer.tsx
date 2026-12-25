@@ -56,16 +56,16 @@ import { dont } from "./standins.tsx";
 import { foePage } from "./table.tsx";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
-export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
+const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
-export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
+const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
 /** The deal where they want health there and then. */
-export const HEALTH_RULE = [DEAL_RULE[0], "Its god takes your health for it, now, and no Bailiff comes."] as const;
+const HEALTH_RULE = [DEAL_RULE[0], "Its god takes your health for it, now, and no Bailiff comes."] as const;
 /** The blessings she holds, by the act each was taken in. */
 const heldOf = (g: Pick<Gods, "places">) => g.places.filter((x) => x.blessing !== null);
 /** The lines on the gods' name in `act`: the deal until she has taken her first gift, then what the ones she holds change; or the deal in health. */
-export const dealLines = (g: Pick<Gods, "places">, act: number): readonly string[] => (healthFor(debtTuning(game), act, heldOf(g)) !== null ? HEALTH_RULE : heldOf(g).length === 0 ? DEAL_RULE : [HELD_RULE]);
+const dealLines = (g: Pick<Gods, "places">, act: number): readonly string[] => (healthFor(debtTuning(game), act, heldOf(g)) !== null ? HEALTH_RULE : heldOf(g).length === 0 ? DEAL_RULE : [HELD_RULE]);
 
 /** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
 export const ONE_OF_THEM = "Take one. That's all for this act.";

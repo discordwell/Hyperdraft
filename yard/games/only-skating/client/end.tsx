@@ -241,7 +241,7 @@ function Close(props: { readonly left: Left }) {
     </div>
   );
 }
-export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
+const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
 
 /** The run's biggest landing, the number large; `under` the title, its height clear of it; `over`: the page's largest thing, on a line under the words that say what it is. */
 function Landing(props: { readonly best: Best | null; readonly px: number; readonly under?: true; readonly over?: true }) {
@@ -362,7 +362,7 @@ const LEAST = 280;
  * row (`lost`) a narrow page has less for it. `keeps`: whether KEEP THIS RUN has room there, on every last page of this
  * width or on none, so that it keeps one place.
  */
-export function footLay(box: DesignBox, lost: boolean): { readonly board: number; readonly ways: number; readonly edge: number; readonly keeps: boolean } {
+function footLay(box: DesignBox, lost: boolean): { readonly board: number; readonly ways: number; readonly edge: number; readonly keeps: boolean } {
   const { w } = box.size, phone = box.form === "phone", z = ROW[phone ? "phone" : "desk"], { iron, stone } = kerbOf(box), edge = marginOf(w, phone);
   const wins = z.end + z.title + 2 * (z.gap + z.plate), waits = z.gap + nextRoom(box) + z.gap + z.undo + undoRoom(box), keeps = w - 2 * edge - wins - waits - z.gap - z.keep >= LEAST;
   const ways = Math.ceil(wins + (keeps ? z.gap + z.keep : 0) + (lost ? waits : 0));

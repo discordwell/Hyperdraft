@@ -490,7 +490,7 @@ export type Share = { readonly x: number; readonly y: number };
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
 /** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
-export type Perch = Share & { readonly air?: number };
+type Perch = Share & { readonly air?: number };
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Perch[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
@@ -743,8 +743,7 @@ export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" |
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
  * LN606). A rule word in any sentence the shell draws is marked by the registry; a thing on the page that has a meaning
  * and no sentence (a kind on the bar, Grip, the counter, a feat, a god's mark, a debt's crack, a Bailiff's sign) anchors
- * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts
- * (test/terms.test.tsx holds both ways).
+ * its term by this id, so a hover opens the term's popout and a click its wiki page. Each id is a term of terms.ts.
  */
 export const TERM = {
   kind: { spin: "spin", grind: "grind", flip: "flip", hands: "hands" } as const satisfies Readonly<Record<Kind, string>>,

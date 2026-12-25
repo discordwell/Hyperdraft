@@ -3,7 +3,7 @@
 // and checks read (T7 r5, unit words; LN496, LN606; ask T4-game-terms). The client hands it to the shell as
 // `words.terms` (client/index.tsx), so a rule word in any sentence the shell draws opens its popout on a hover and its
 // page on a click, and a thing on the page with no sentence (a kind on the bar, Grip, a feat, a god's mark, a debt's
-// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`; test/terms.test.tsx holds both ways).
+// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`).
 //
 // - A term's `page` is the game's own rules, word for word: the module rules it rests on (core `rulesOf`), or the
 //   sentence of one that is about it. The page keeps no rule of its own (B5.29-page-says).

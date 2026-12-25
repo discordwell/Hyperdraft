@@ -129,7 +129,7 @@ const kindsSaid = (put: Symbols, one: "a" | "the"): string => andList(KINDS.flat
  * A card of the line in words. Regressions (2026-12-24, two people on the main line): Nose Grab said "A hand trick trick",
  * and a card of two kinds named one of them; a sign gone grey after a ride said nothing of why.
  */
-export function chipWords(t: LineChip): TipWords {
+function chipWords(t: LineChip): TipWords {
   const put = kindsSaid(t.put, "a"), off = t.off ?? {}, lost = KINDS.reduce((n, k) => n + (off[k] ?? 0), 0);
   const line = [
     ...(t.stale === undefined ? [] : [staleLine(t.stale)]),
@@ -182,7 +182,7 @@ const addsOn = (t: LineChip): readonly { readonly text: string; readonly ink: st
  * Regressions: of six cards up the last showed its grind and not its +11 (the owner's Mac, 2026-12-23); the +4 of a hand
  * trick and a flip touched the card's edge, and a fixed one's signs lay on its + (2026-12-24).
  */
-export function stuckLay(t: LineChip, w: number, text = 1) {
+function stuckLay(t: LineChip, w: number, text = 1) {
   const h = CARD.h - 4, room = inside(w) - 2, most = Math.round(h * 0.42 * text), large = Math.round(15 * text), least = Math.round(11 * text);
   const adds = addsOn(t), all = KINDS.map((k) => ({ k, n: t.put[k] ?? 0 })).filter((x) => x.n > 0);
   const signs = all.reduce((n, x) => n + x.n, 0) > EACH_SIGN ? all : all.flatMap(({ k, n }) => Array.from({ length: n }, () => ({ k, n: 1 })));
@@ -290,7 +290,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
 }
 
 /** What lies on the bar and no card of the line put there (a landing left it, a blessing brought it): it counts as they do, so it is seen where they are. */
-export function looseOn(bar: Bar, cards: readonly Pick<LineChip, "put" | "off" | "goes">[]): Symbols {
+function looseOn(bar: Bar, cards: readonly Pick<LineChip, "put" | "off" | "goes">[]): Symbols {
   return Object.fromEntries(KINDS.flatMap((k) => {
     const n = bar[k] - cards.reduce((m, c) => m + (c.goes === true ? 0 : (c.put[k] ?? 0) - (c.off?.[k] ?? 0)), 0);
     return n <= 0 ? [] : [[k, n]];
@@ -303,7 +303,7 @@ const LOOSE_GAP = { row: 1, beside: 2 } as const;
  * Regression (a machine that plays act 1 at 1280x720, 2026-12-24): of six cards up the next one lay over the numbers, "×" and
  * no more, and the third kind stuck out at the card's foot.
  */
-export function looseLay(put: Symbols, room: number) {
+function looseLay(put: Symbols, room: number) {
   const signs = KINDS.flatMap((k) => ((put[k] ?? 0) === 0 ? [] : [{ k, n: put[k]! }])), w = room - EDGE;
   const rowsAt = (sign: number): number => {
     let rows = 1, x = 0;
@@ -351,7 +351,7 @@ type Ground = keyof typeof GROUND;
 const GAP = 4;
 
 /** How far one card of `n` lies from the next in `long` px of a ground, less what the total `takes` of it, and what of each is seen, in its own px: beside each other, or laid over each other where they would not fit. */
-export function lieIn(n: number, long: number, on: Ground, takes = 0): { readonly step: number; readonly seen: number } {
+function lieIn(n: number, long: number, on: Ground, takes = 0): { readonly step: number; readonly seen: number } {
   const { k } = GROUND[on], keeps = Math.max(GROUND[on].keeps, takes), w = CARD.w * k, step = n < 2 ? w + GAP : Math.min(w + GAP, (long - keeps - w) / (n - 1));
   return { step, seen: Math.min(CARD.w, step / k) };
 }
@@ -360,7 +360,7 @@ export function lieIn(n: number, long: number, on: Ground, takes = 0): { readonl
  * Where there are more of them than that holds, the first of them as one pile, so that what is seen adds up all the same;
  * what goes with what she looks at is not in it.
  */
-export function piled(cards: readonly LineChip[], long: number, on: Ground, takes = 0): { readonly pile: readonly LineChip[]; readonly rest: readonly LineChip[] } {
+function piled(cards: readonly LineChip[], long: number, on: Ground, takes = 0): { readonly pile: readonly LineChip[]; readonly rest: readonly LineChip[] } {
   const { k, least, keeps } = GROUND[on], holds = 1 + Math.max(1, Math.floor((long - Math.max(keeps, takes) - CARD.w * k) / (least * k)));
   const n = cards.length <= holds ? 0 : cards.length - holds + 1;
   return { pile: cards.slice(0, n), rest: cards.slice(n) };

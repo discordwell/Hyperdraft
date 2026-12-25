@@ -128,7 +128,7 @@ export const HOLD = {
 export const STRUCK = { on: 209, there: 640 } as const;
 
 /** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */
-export const HANG_POSE = "hang";
+const HANG_POSE = "hang";
 
 /**
  * The pose a stage shows for a pose it has no move for (`Beat.pose.as`). The 2D stage draws Scuff idle, at the attack
@@ -140,10 +140,10 @@ export const HANG_POSE = "hang";
 export const AS = { trick: "attack", card: "play", wipeOut: "hit" } as const;
 
 /** A landing's pose where no card of the line names it. */
-export const LAND_POSE = "land";
+const LAND_POSE = "land";
 
 /** A wipe-out's pose: she comes off the board, the pose plan's `bail` (style/poses.json), and gets back on with the line kept (LN501). A stage with no move for it shows her hit. */
-export const WIPE_OUT_POSE = "bail";
+const WIPE_OUT_POSE = "bail";
 
 /** She rides on: a push, on the press. */
 const pushesOff = (): Beat => ({ ...(move(RIDES_ON, AS.card) as Extract<Beat, { readonly beat: "pose" }>), quick: true });
