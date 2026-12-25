@@ -792,6 +792,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   for (const how of ['pointerup', 'pointercancel']) root.addEventListener(how, () => clearTimeout(rested?.wait), true)
   root.addEventListener('click', (e) => {
     wakes(); if (rested?.told) { rested = null; return } // a finger that rested on a button of the board has read what it does, and gives no order (2026-12-23)
+    if (e.detail /* not one of the keyboard */ && !began && e.target.closest('button')) return // a finger's click goes to what lies under it by now: a tap that began on the board has sent somebody, and the ×2 that came up there was not meant (found on a phone's page, 2026-12-25)
     if (e.target === panel) return does.close() // a press beside a box closes it
     const b = e.target.closest('button, [data-do]') ?? (began && document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button')) /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next; one that began on the board has sent somebody there, and the ×2 that came under it was not meant */ ?? (began && Math.hypot(began.x - e.clientX, began.y - e.clientY) < 12 ? began.b : null) /* and a button that is pressed is a little smaller, so a press at its edge ends beside it */; if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
