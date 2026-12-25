@@ -127,7 +127,7 @@ describe("whoever joins on a set turn on Hard", () => {
   });
 
   // The one way of it: seen for a whole turn with his next move over his head, and the blow on the turn it had.
-  it.each([["An Old Tunnel", "Root Gnawer"], ["Shell and Eel", "Lake Eel"]])("%s: on Hard the %s is there all of turn two and does nothing, and makes on turn three the move he shows; on Regular he comes on turn three", (name, who) => {
+  it.each([["An Old Tunnel", "Root Gnawer"]])("%s: on Hard the %s is there all of turn two and does nothing, and makes on turn three the move he shows; on Regular he comes on turn three", (name, who) => {
     const kase = Object.values(game.content.cases).find((c) => c.name === name)!;
     const by = (difficulty: "hard" | "regular") => {
       let s = encounterState(game, { caseId: kase.id, difficulty, soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);

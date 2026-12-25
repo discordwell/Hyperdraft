@@ -161,7 +161,7 @@ describe("the Shield-bearer covers half the course", () => {
   });
 
   it("36 dealt from the open left turns him to it", () => {
-    const first = fight([{ kind: "capstone", tier: 2 }, { kind: "drive", tier: 3 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
+    const first = fight([{ kind: "brace", tier: 2 }, { kind: "drive", tier: 4 }, { kind: "pick", tier: 3 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
     const turn = asShown(first);
     expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(36);
     expect(under(turn.next, first)).toEqual([1, 3]);

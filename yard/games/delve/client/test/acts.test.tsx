@@ -47,7 +47,7 @@ describe("the table of acts", () => {
   });
 
   it("has an act of its own for the fire of each card that works only once the row has fired", () => {
-    const later = pool.filter((id) => cardData(game, id)?.ops.some((op) => "after" in op && op.after === true));
+    const later = pool.filter((id) => cardData(game, id)?.ops.some((op) => op.op === "roll" || ("after" in op && op.after === true)));
     expect(later.length).toBeGreaterThan(0);
     expect(Object.keys(SETS).sort()).toEqual(later.sort());
   });
@@ -181,6 +181,24 @@ describe("Wren in her row", () => {
     expect(Math.abs(actor.x(420) - there)).toBeLessThan(9);
     expect(actor.body(430).hy).toBeGreaterThan(down + 5);
     expect(actor.act(500)?.at).toBe(.5);
+  });
+
+  it("leans on her pick through the foes' turn after Is That All?, till a blow gets to her or her next turn", () => {
+    const lay = (then: (a: Actor) => void) => {
+      const actor = new Actor(ground(() => "a")), one = { spot: 1, lead: 270, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null } as const;
+      actor.begin("delve_isthatall", one, 0, null);
+      then(actor);
+      return actor;
+    };
+    const leans = lay((a) => a.yawns(2000));
+    expect(leans.busy(1500)).toBe(false);
+    expect([leans.stance(1500), leans.stance(3000)]).toEqual([leans.stance(1900), leans.stance(1900)]);
+    expect(leans.stance(1500)).not.toEqual(REST);
+    expect(leans.hands(1500).lead).toMatchObject({ kind: "pick", size: 1.75 });
+    for (const up of [lay((a) => a.straightens(2000)), lay((a) => a.rest(2000))]) {
+      expect(up.poses(1999)).toBe(true);
+      expect(up.stance(2600)).toBe(REST);
+    }
   });
 
   // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.

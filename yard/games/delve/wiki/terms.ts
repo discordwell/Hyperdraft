@@ -54,7 +54,6 @@ export const T = {
   behindWalls: "behind-your-walls",
   fold: "beside-walls",
   struck: "each-ore-hits",
-  kinds: "kinds-of-card",
   statuses: "statuses",
   thrown: "thrown-down",
   cairn: "cairn",
@@ -135,8 +134,6 @@ function countTerms(c: Count): TermId[] {
       return [T.cracks];
     case "statuses":
       return [T.rise, T.cracks, T.undermined, T.blinded];
-    case "kinds":
-      return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
     case "hand":
     case "lost":
@@ -185,13 +182,13 @@ const OP_SAYS: OpSays = {
     return { ...g, reads: [...(g.reads ?? []), statusTerm(o.status)] };
   },
   hitStatus: (o) => ({ reads: [statusTerm(o.status), ...whoReads(o.who)] }),
-  hitPerStatuses: (o) => ({ reads: [...countTerms("statuses"), ...whoReads(o.who)] }),
+  hitLost: (o) => ({ reads: whoReads(o.who) }),
   strip: (o) => {
     const reads = o.what === "rise" ? [T.rise] : [T.guard];
     if (o.gain !== true) return { reads };
     return o.what === "rise" ? { status: { term: T.rise, on: "you", ways: ["passes"] }, reads } : { makes: [T.guard], reads };
   },
-  hitGuard: () => ({ reads: [T.guard] }),
+  guardHits: () => ({ reads: [T.guard, T.front] }),
   statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status)] }),
   statusLifts: (o) => ({ reads: [statusTerm(o.status), T.edge] }),
   statusByNext: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["puts"] } }),
@@ -201,10 +198,8 @@ const OP_SAYS: OpSays = {
   guardPer: (o) => ({ makes: [T.guard], reads: countTerms(o.count) }),
   guardRise: (o) => ({ makes: [T.guard], reads: countTerms(o.count) }),
   cairnfall: (o) => ({ makes: [T.thrown], reads: [T.cairn, ...whoReads(o.who)] }),
-  liftEdges: () => ({ reads: [T.edge] }),
   tierKeep: () => NONE,
-  edgesKeep: () => ({ reads: [T.edge] }),
-  asEdge: () => ({ makes: [T.edge] }),
+  asHigh: () => NONE,
   mendWalls: () => ({ reads: [T.wall] }),
   robWalls: (o) => ({ reads: [T.wall, ...whoReads(o.who)] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
@@ -212,6 +207,7 @@ const OP_SAYS: OpSays = {
   strikeOff: () => ({ makes: [T.joins], reads: [T.wall, T.front] }),
   rebuild: () => ({ makes: [T.thrown], reads: [T.wall, T.cairn] }),
   stagger: () => ({ reads: [T.wall] }),
+  packWalls: () => ({ reads: [T.wall] }),
   spread: () => NONE,
   reveal: () => ({ reads: [T.dark] }),
   lampWalls: () => ({ makes: [T.light], reads: [T.wall, T.light] }),
@@ -224,12 +220,13 @@ const OP_SAYS: OpSays = {
   oreExtra: () => ({ makes: [T.ore] }),
   oreAgain: () => ({ makes: [T.beyond, T.ore] }),
   digHits: () => ({ reads: [T.dig] }),
+  putBack: () => ({ makes: [T.guard], reads: [T.ore, T.seam] }),
   again: () => NONE,
   acrossGap: () => NONE,
   climb: () => NONE,
   sand: () => NONE,
   drawNext: () => NONE,
-  countLaid: () => NONE,
+  blockTimes: () => NONE,
   keep: () => NONE,
   fireHand: () => ({ reads: [T.light] }),
   edgesFromHand: () => ({ reads: [T.edge] }),
@@ -238,7 +235,8 @@ const OP_SAYS: OpSays = {
   pull: () => NONE,
   thaw: () => ({ reads: [T.rime] }),
   halfGuard: () => ({ reads: [T.guard] }),
-  doubleGuard: () => ({ makes: [T.guard], reads: [T.guard] }),
+  hunker: () => ({ makes: [T.guard] }),
+  balance: (o) => ({ reads: whoReads(o.who) }),
   reachToWalls: () => ({ makes: [T.behindWalls], reads: [T.reach, T.behind, T.wall, T.guard] }),
   oreOnFall: () => ({ makes: [T.ore] }),
   forgeFree: () => ({ reads: [T.forge] }),
@@ -249,11 +247,22 @@ const OP_SAYS: OpSays = {
   mend: () => NONE,
   exhaustJunk: () => NONE,
   lastJob: () => ({ makes: [T.thrown] }),
+  heap: () => ({ makes: [T.cairn] }),
+  rework: () => ({ reads: [T.edge] }),
+  cap: () => ({ reads: [T.cairn] }),
   pair: () => NONE,
+  burnBlock: () => NONE,
+  roll: () => NONE,
   repeat: (o) => ({ reads: countTerms(o.count) }),
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
+  marks: () => ({ reads: [T.edge] }),
+  drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  shine: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  freeze: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  bone: () => ({ reads: [T.arrival] }),
+  drop: () => NONE,
 };
 
 function opSays(o: CourseOp): Says {
@@ -372,11 +381,6 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   {
     ref: { kind: "card", id: "delve_shalewall" },
     terms: [T.cracks],
-    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
-  },
-  {
-    ref: { kind: "card", id: "delve_hurdle" },
-    terms: [T.blinded],
     why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
   },
   {
@@ -530,6 +534,8 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
   "course.used-up": "Once a fight",
   "course.hand-stays": "Cards left in the hand",
   "course.hand-fires": "Activating from the hand",
+  "course.on-thing": "Cards laid on a thing that stands",
+  "course.on-block": "What lies on a block",
   "course.stone": "Stones on the blocks",
   "course.frozen": "Frozen blocks",
   "course.snaps": "Snaps",
@@ -588,8 +594,9 @@ export const terms: GameTerms = {
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
         "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
+        "Keld's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
       ],
-      rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.stone", "course.frozen"],
+      rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-thing", "course.on-block", "course.stone", "course.frozen"],
     }),
     row({
       id: T.width,
@@ -680,7 +687,7 @@ export const terms: GameTerms = {
       forms: ["beside the blocks"],
       short: "Some things leave their block after the Work they are laid in, and stand beside the blocks for the rest of the fight. They take up no block and activate every turn. A light there stays lit.",
       page: [
-        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line and Keld's Mark.",
+        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Keld's Mark, Look for Flaws and Freeze and Thaw.",
         "They activate there as each later Work starts, before the cards on the blocks.",
       ],
       rules: ["course.stands"],
@@ -724,9 +731,8 @@ export const terms: GameTerms = {
       short: "A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Some cards lift your tools or count them.",
       page: [
         `The tools are ${listed(TOOLS)}.`,
-        "Temper, the Anvil and some other cards lift or repeat the tools to their right, and say so.",
+        "Temper and some other cards lift or repeat the tools to their right, and say so. A tool laid on the Anvil returns next turn, higher for the fight.",
         "Temper lifts them more each turn it stands. One laid on the last block to dig is lifted too.",
-        "Sharpen makes the next card a tool for that Work alone, whatever it is.",
       ],
       rules: ["course.temper-row", "course.count"],
     }),
@@ -748,9 +754,9 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.flat,
-      name: "Stands up again",
+      name: "Stands up",
       kind: "term",
-      forms: ["stands? up again"],
+      forms: ["stands? up(?: again)?"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
       page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],
@@ -762,7 +768,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Hits with cards beside it"],
       short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
-      page: ["Turf Wall and Swinging Gate do this. Each hits once each time that card activates, however many foes the card hits."],
+      page: ["Turf Wall does this. It hits once each time that card activates, however many foes the card hits."],
       rules: [],
     }),
     row({
@@ -800,21 +806,12 @@ export const terms: GameTerms = {
       rules: ["noise.heard"],
     }),
     row({
-      id: T.kinds,
-      name: "kinds of card",
-      kind: "term",
-      forms: ["kinds? of card"],
-      short: "The kinds are Cairn, wall, light, tool, and any card that gives Cracks. Each counts once, laid this turn or standing.",
-      page: ["Bit of Everything counts them."],
-      rules: [],
-    }),
-    row({
       id: T.statuses,
       name: "different statuses",
       kind: "term",
       forms: ["different status(?:es)?"],
       short: "The statuses are Cracks, Blinded, Undermined, Rise and Ravenous. Each one the foe has counts once, however many points of it.",
-      page: ["Every Weak Spot and Tinker's Box count those on the front foe."],
+      page: ["Tinker's Box counts those on the front foe."],
       rules: [],
     }),
     row({
@@ -837,7 +834,7 @@ export const terms: GameTerms = {
       forms: ["Cairns?"],
       short: "A pile of stones that stands on its block. Some cards get stronger with each Cairn standing. You find Cairns among the rewards.",
       page: [
-        "Some cards count as a Cairn, and Heaped Cairn counts as two. A Cairn counts only while it stands on a block.",
+        "Some cards count as a Cairn, and Heaped Cairn counts as one more for each card laid on it. A Cairn counts only while it stands on a block, or beside the blocks once a Capstone lies on it.",
         "A card that counts them reads the blocks as it activates: a Cairn built to its left in this Work counts, one laid to its right does not yet.",
       ],
       rules: ["course.count"],
@@ -966,9 +963,10 @@ export const terms: GameTerms = {
       name: "frozen",
       kind: "term",
       forms: ["rime", "frozen", "freezes?", "thaws?"],
-      short: "A foe can freeze blocks for your next turn. A frozen block takes no card.",
+      short: "A frozen block takes no card for a turn. Some foes freeze blocks, and so does Freeze and Thaw.",
       page: [
-        "The Thaw freezes the blocks you strike it from.",
+        "The Thaw freezes the blocks you strike it from. Freeze and Thaw freezes the blocks you leave empty.",
+        "A frozen block thaws as your next Work ends. With Freeze and Thaw it gives every foe Cracks then, whoever froze it.",
         "A block where something stands does not freeze, and the last free block never does.",
         "Salt the Ice thaws every block, and none freezes before your next Work.",
       ],

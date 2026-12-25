@@ -478,16 +478,16 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
 
 /**
  * The front Site Security's hold on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): a
- * hook sits on the gate's edge for as long as he is loose, on a line from the end of the catch pole he carries (staff.ts).
+ * hook sits on the gate's edge for as long as he is loose, on a line from the hook of the pole he holds (units1.ts).
  * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
-  // Where his pole ends, and where it does with the net back over his head for a blow (skin/foe-acts.ts `cocks`), measured on the page.
-  const end = t.strikes === true ? { x: t.box.x + t.box.w * 0.284, y: t.box.y + t.box.h * 0.617 } : { x: t.box.x + t.box.w * 0.126, y: t.box.y + t.box.h * 0.69 };
+  // Where the hook is from his middle and over his feet, in his heights; with his pole up for a blow it is higher and nearer to him.
+  const [out, up] = t.strikes === true ? [0.3, 0.43] : [0.48, 0.335], end = { x: t.box.x + t.box.w / 2 - out * t.box.h, y: t.box.y + (1 - up) * t.box.h };
   const eye = { x: gate.x + 13 * u, y: gate.y - 9 * u };
   // Slack in the middle, the longer the more: a line and no second pole.
   const line = `M${end.x} ${end.y}Q${(end.x + eye.x) / 2} ${(end.y + eye.y) / 2 + Math.min(34 * u, Math.abs(end.x - eye.x) * 0.12)} ${eye.x} ${eye.y}`;
@@ -995,7 +995,8 @@ export function Signs(props: SignsProps) {
       {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} of={thingFigure(t.x.uid)} figure={t.box} stage={props.stage} head={t.head} u={u} /> : null))}
       {loose.map((t) => {
         const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
-        return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
+        // On his way in he has let go of them: his place on the page is in the cage by then, and no net hangs before that.
+        return cards.length === 0 || t.box.x + t.box.w / 2 < props.cage.x + props.cage.w ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
       })}
       {loose.map((t) => {
         const cap = does.find((s) => s.kind === "caps" && "thing" in s.on && s.on.thing === t.x.uid)?.n;
@@ -1170,7 +1171,9 @@ function Leans(props: { readonly n: number; readonly who: readonly string[]; rea
   );
 }
 
-/** A guard's net with his cards in it (mechanics/cage/foes/security.ts), hung at the guard's side. */
+/** How far left of his middle the net under the Red Right Hand's gun hangs, and how high the hook it hangs on is over his feet, in his heights (skin/units2.ts). */
+const HOOK = { left: 0.28, up: 0.64 } as const;
+/** The Red Right Hand's net with his cards in it (mechanics/cage/foes/security.ts), where it hangs under his gun: over the one he holds. */
 function Net(props: { readonly who: string; readonly cards: readonly Small[]; readonly by: Rect; readonly stage: Rect; readonly u: number }) {
   const { cards, by, stage, u } = props;
   const [cw, ch] = [Math.max(...cards.map((c) => c.w)), Math.max(...cards.map((c) => c.h))];
@@ -1178,8 +1181,8 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
   const [pad, top] = [12 * u, 30 * u];
   const w = cw + step * (cards.length - 1) + 2 * pad;
   const h = ch + top + pad;
-  const x = Math.max(stage.x + 4 * u, by.x - w * 0.45);
-  const y = Math.min(stage.y + stage.h - h - 4 * u, by.y + by.h * 0.36);
+  const x = Math.max(stage.x + 4 * u, by.x + by.w / 2 - HOOK.left * by.h - w / 2);
+  const y = Math.min(stage.y + stage.h - h - 4 * u, by.y + by.h * (1 - HOOK.up));
   const bag = `M${w / 2 - 9} 14C${w * 0.2} 18 2 ${top} 3 ${top + ch * 0.5}C4 ${h - 6} ${w * 0.2} ${h - 2} ${w / 2} ${h - 2}S${w - 4} ${h - 6} ${w - 3} ${top + ch * 0.5}C${w - 2} ${top} ${w * 0.8} 18 ${w / 2 + 9} 14Z`;
   const id = `net-${Math.round(by.x)}`;
   const gap = 25 * u;
