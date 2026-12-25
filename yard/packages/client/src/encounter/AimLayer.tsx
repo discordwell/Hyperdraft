@@ -111,7 +111,6 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
 /** The light that falls on whoever moves before your cards land, for a card laid past your limit (plan.ts `firstOf`): it goes with the card. */
 export function FirstLayer(props: { readonly m: EncounterModel; readonly first: readonly number[] }) {
   const l = props.m.layout;
-  if (props.first.length === 0) return null;
   return (
     <svg data-region="goes-first" aria-hidden="true" width={l.backdrop.w} height={l.backdrop.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible", mixBlendMode: "screen" }}>
       <defs>
