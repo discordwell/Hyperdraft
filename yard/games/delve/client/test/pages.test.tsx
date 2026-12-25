@@ -27,6 +27,7 @@ import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { terms } from "../../wiki/terms.ts";
 import { engine } from "../engine.tsx";
+import { facts } from "../facts.tsx";
 import client from "../index.tsx";
 import { openNight } from "../bunk.tsx";
 import { drawPileOf } from "../deck.tsx";
@@ -134,12 +135,15 @@ describe("on every page", () => {
     const wrong = inRun().flatMap(({ id, form, page, o }) => wrongOn(page, o).map((w) => `${id}, ${form}: ${w}`)), drawn = new Set(inRun().flatMap(({ page }) => [...page.matchAll(/data-value-of="(?:[^".]*\.)?([a-zA-Z-]+)/g)].map((m) => m[1]!)));
     expect(wrong).toEqual([]);
     expect(["hp", "maxHp", "gold", "ore", "seam", "wall", "after-hp"].filter((field) => !drawn.has(field)), `drawn: ${[...drawn]}`).toEqual([]);
+    let dug = 0;
     for (const { id, form, page, o, store } of inRun()) {
-      const { run, screen } = o.inner;
+      const { run, screen } = o.inner, won = facts.truth(o)[VALUE.dug] ?? 0;
       if (screen.view === "over" || store.getSnapshot().shell.screen !== "game") continue;
+      if (won > 0 && ++dug) expect(valuesOf(page, VALUE.dug), `${id}, ${form}: the ore dug in this fight`).toContain(`${won}`);
       expect(page, `${id}, ${form}`).toContain(`Wren: health ${run.hp} of ${run.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${id}, ${form}: gold`).toContain(`${run.gold}`);
     }
+    expect(dug, "pages with ore dug in their fight").toBeGreaterThan(1);
   });
 
   // As asked, 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"

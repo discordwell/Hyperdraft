@@ -7,16 +7,16 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 
 ## Real bugs
 
-- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). (2026-12-19, 12-22, 12-23, 12-24, 12-25)
-  Shown by `preview-is-the-fight` "each foe is as his tag said, she is as hers said". Before: 137 tests in 18 files.
+- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). So is a wall's on its block, and every number a page draws is the run's or the fight's. (2026-12-09, 12-19, 12-20, 12-22, 12-23, 12-24, 12-25)
+  Shown by `preview-is-the-fight` "each foe is as his tag said, each wall as its block said" and "whoever flees as the boss falls", `pages` "every number of a fight is the fight's". Before: 137 tests in 18 files.
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
   Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before". Before: 10 tests in 4 files.
 - **B3** A card says one level and one number wherever it stands: hand, block, offer, forge tile, raised face, under every keepsake. (2026-12-19 (LN449, LN450, LN456), 12-22, 12-23)
   Shown by `shown-is-got` "in the hand as laid on an empty course" and "on an offer, on the forge's tile and on its raised face". Before: 22 tests in 5 files.
 - **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446))
   Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
-- **B5** The price on a forge tile is what its press takes, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
-  Shown by `shown-is-got` "a raise costs what its tile says". Before: 9 tests in 2 files.
+- **B5** The price on a forge tile, on a tag and on the button that pays is what is then taken, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
+  Shown by `shown-is-got` "a raise costs what its tile says", `never-pays` "a thing taken up says on its button what it then takes". Before: 9 tests in 2 files.
 - **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. (2026-12-22, 12-23, 12-24, 12-25)
   Shown by `preview-is-the-fight` "says so where the card finds nothing to do". Before: 11 tests in 6 files.
 - **B7** What a foe stops of a card is struck through on the card, in the air and laid. (2026-12-24)
@@ -39,16 +39,16 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `foe-words` "name every foe one way". Before: 39 tests in 2 files.
 - **B16** The sign over a foe and his words say the same next move with the same number, and a move that is hidden is said to be hidden and no other. (2026-12-12 (G2; LN37, LN53, LN94), 12-22, 12-23, 12-24)
   Shown by `foe-words` "the sign over his head and his words give one number", `pages` "a foe's move is hidden over his head exactly where the dark hides it". Before: 57 tests in 7 files.
-- **B17** A foe's own rule stands on him from the first turn, with what the row as laid makes of it, and never a mark that reads as something else. (2026-12-22, 12-23, 12-24 (three))
-  Shown by `foe-words` "stands on his plate from the first turn" and "says on him, before the press, what the row as laid makes of it". Before: 130 tests in 7 files.
+- **B17** A foe's own rule stands on him from the first turn, with what the row as laid makes of it and what he snaps back for, and never a mark that reads as something else. The dark that draws in stands on who must fall, with its turns. (2026-12-22, 12-23, 12-24 (three))
+  Shown by `foe-words` "stands on his plate from the first turn", "says on him, before the press, what the row as laid makes of it", "the dark that draws in stands on each foe" and "what he snaps back for stands beside his blow". Before: 130 tests in 7 files.
 - **B18** A card named by a keepsake, an event or a wager shows itself when its name is pointed at or held. (2026-12-22, 12-23)
   Shown by `things` "shows itself when its name is pointed at or held". Before: 4 tests in 1 file.
 - **B19** All she gets or pays is shown and counted once, with what it is: an event, a trade, a night, a fight's pay. (2026-12-12 (G2, four), 12-23 (four), 12-24)
   Shown by `gave` "every choice of every event", "comes in once, each sum what the run then has more" and "a night's page says what it went on". Before: 28 tests in 8 files.
 - **B20** The forge's tiles stay where they stood as a card is raised or dug for, and two of one card are told apart. (2026-12-12 (G2), 12-22, 12-23 (four), 12-24)
   Shown by `gave` "no tile of the forge moves under the hand". Before: 11 tests in 4 files.
-- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear. (2026-12-12, 12-19, 12-23, 12-24 (two; LN443))
-  Shown by `pages` "says why, truly". Before: 22 tests in 8 files.
+- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear, a find past her reach; and Skip, that it leaves the seam. (2026-12-12, 12-19, 12-22, 12-23, 12-24 (two; LN443))
+  Shown by `pages` "says why, truly", "says at the stall why a card trades for none of hers", "has every card of the deck on the night's list" and "says of each find past her reach what it is", `gave` "says at Skip that it leaves the seam". Before: 22 tests in 8 files.
 - **B22** The run's last page names who felled her and where, in her own Work too, and leads on. (2026-12-12 (G2, three), 12-25)
   Shown by `ending` "names who felled her" and "leads on". Before: 10 tests in 3 files.
 - **B23** No hand, no page and no reload stops the game. (2026-12-21 (a blank page), 12-24 (fifteen cards in a hand; a card taken up at the rest))
@@ -60,7 +60,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **B26** "Why did I lose?" names the turn and the card, and plays the turn as it was. (2026-12-24)
   Shown by `ending` "names the turn a wall was laid on the wrong block" and "can still be asked of a run lost before an update". Before: 5 tests in 1 file.
 - **B27** E works the row and W is the wiki's, and all of a turn can be played by keys. (2026-12-24)
-  Shown by `pages` "E works the row". Before: 2 tests in 2 files.
+  Shown by `pages` "E works the row", `hand-carried` "is reached by a key and picked up by one". Before: 2 tests in 2 files.
 - **B28** A page does not come before its pictures: the one before it stands until those that the next one shows are there, and waits for no other. (2026-12-24)
   Shown by `stills-queue` "waits for the pictures that the one that comes shows". Newer than that commit.
 - **B29** What a foe will do to the course is on the page before Work: the gas a turn before it comes, a stone also where a card lies. (2026-12-25)
@@ -117,7 +117,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **R24** A phone held upright is asked to turn, and nothing else is asked. (2026-12-20)
   Shown by `phone-walk` "held on its side plays with no ask". Before: 6 tests in 2 files.
 - **R25** The game is as loud as every other, each boss comes in with his own sound, and what happens once is heard once. (2026-12-23 (four), 12-24 (two))
-  Shown by `audio` "a session is as loud as every game's", "every event of a fight's Works" and "is heard once". Before: 16 tests in 5 files.
+  Shown by `audio` "a session is as loud as every game's", "every event of a fight's Works", "every boss comes in with a sound of his own" and "is heard once". Before: 16 tests in 5 files.
 - **R26** No picture is waited for longer than a blink. (2026-12-23)
   Shown by no test: `yard playable` names each page that changes in one frame (its part `sound`). Before: 48 tests in 6 files.
 - **R27** Settings, TEXT makes the words of a hand larger, all at one size, as far as the wordiest card still says all it says and keeps half its picture. (as asked, 2026-12-25)

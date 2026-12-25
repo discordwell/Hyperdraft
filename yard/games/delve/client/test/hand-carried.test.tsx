@@ -159,12 +159,14 @@ describe("a card of the hand taken up by a click of the mouse", () => {
       drags.springBack(card);
     });
     expect(h.says()).toEqual([expect.stringMatching(/block/)]);
-    // 2026-12-09: with the keyboard alone no card could be laid. A key reaches it and picks it up, and each block that takes it is a button.
-    setInputKind("keys");
+  }, 120_000);
+
+  // 2026-12-09: with the keyboard alone no card could be laid.
+  it("is reached by a key and picked up by one, and then each block that takes it is a button", async () => {
+    const h = await fight(), [uid] = h.uids as [number], card = h.one("data-hand-card", `${uid}`)!;
     for (const later of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(later, () => 0);
-    const it = h.one("data-hand-card", `${uid}`)!;
-    await h.page.after(() => heardBy(it)["onKeyDown"]!({ key: "Enter", ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, currentTarget: it, nativeEvent: {} }));
-    expect([it.attrs.get("role"), it.attrs.get("tabindex"), drags.get(), h.aim(), h.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(`lay:${uid}@`)).length]).toEqual(["button", "0", null, uid, h.takes(uid).length]);
+    await h.page.after(() => heardBy(card)["onKeyDown"]!({ key: "Enter", ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, currentTarget: card, nativeEvent: {} }));
+    expect([card.attrs.get("role"), card.attrs.get("tabindex"), drags.get(), h.aim(), h.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(`lay:${uid}@`)).length]).toEqual(["button", "0", null, uid, h.takes(uid).length]);
   }, 120_000);
 
   it("is home before WORK, UNDO and the corner do their work", async () => {

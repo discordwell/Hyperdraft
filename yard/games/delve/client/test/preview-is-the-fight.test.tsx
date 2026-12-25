@@ -172,7 +172,7 @@ describe("each laid card's face", () => {
     // 2026-12-09, 12-20: a Pick right of the blow that ends the fight showed no mark, and its face still said that it digs.
     const over = foeFight([{ key: "wolf", hp: 1 }], ["mattock", "pick"]), x = told("the last blow", over.s, observe(game, over.s), over.payload), last = over.uids[1] as unknown as number;
     expect(x.work.some((e) => e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === last)).toBe(false);
-    for (const form of FORMS) expect(draw({ inner: over.s, row: x.row }, form).split(`data-marks-at="${x.row[1]!.at}"`)[1], form).toMatch(/^[^>]*>(?:(?!data-marks-at=)[\s\S])*?Never activates/);
+    for (const form of FORMS) expect(draw({ inner: over.s, row: x.row }, form).split(`data-marks-at="${x.row[1]!.at}"`)[1] ?? "", form).toMatch(/^[^>]*>(?:(?!data-marks-at=)[\s\S])*?Never activates/);
     // A level more of nothing is no gain: held behind a Staircase, a card that hits says what it comes to there, and one for walls nothing.
     const gains = (["hammer", "staggered"] as const).map((k) => {
       const f = foeFight([{ key: "wolf" }], ["grain", "brace", k]), at: DelveState = { inner: f.s, row: rowOf(f.payload)!.slice(0, 2) };
@@ -210,7 +210,7 @@ describe("in every fight on Hard", () => {
   // without who comes in, without what a wall hits him back for. 2026-12-25: nor what his Cracks take by Splitting Wedges.
   // 2026-12-09: a standing wall's mend showed only after the Work, and a wall laid to be fired twice stood with more than its face said.
   it("each foe is as his tag said, each wall as its block said, she is as hers said where no dark acts, and whoever comes in stood on the page before", () => {
-    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, split: 0, splitLast: 0, came: 0, felled: 0, whole: 0, struck: 0, drawnWalls: 0, drawnBites: 0, drawnLost: 0, drawnIdle: 0, drawnDigs: 0 };
+    const wrong: string[] = [], reach = { rows: 0, pastGuard: 0, dark: 0, bitten: 0, split: 0, splitLast: 0, came: 0, felled: 0, whole: 0, struck: 0, drawnWalls: 0, drawnStood: 0, drawnBites: 0, drawnLost: 0, drawnIdle: 0, drawnDigs: 0 };
     /** The foes' turn after her Work, to where her next one starts. */
     const foesTurnOf = (x: Told): readonly GameEvent[] => x.then.slice(0, ((i) => (i < 0 ? x.then.length : i))(x.then.findIndex((e) => e.e === "turnStarted")));
     /** The same turn with every hidden move lost: all she can see. */
@@ -227,7 +227,7 @@ describe("in every fight on Hard", () => {
     const held = CASES.map((_, i) => RELICS[(i * 3) % RELICS.length]!), wedges = keepsakeId("splitting");
     [...CASES.map((c, i) => ({ c, i, relic: held[i]! })), ...CASES.flatMap((c, i) => (i % 4 === 0 ? [{ c, i, relic: wedges }] : []))].forEach(({ c, i, relic }) => {
       const deck = Array.from({ length: 9 }, (_, n) => ({ k: n === 0 ? ("pick" as const) : POOL[(i * 9 + n * 5) % POOL.length]!, tier: 1 + ((i + n) % 3) })), s0 = fight(c.id, deck, [relic], 300 + i);
-      let drawn = false;
+      let drawn = false, mended = false;
       for (const x of walk(`${c.id} ${relic}`, relic === wedges ? few(s0) : s0, { turns: c.tier === "boss" ? 3 : 2, none: true })) {
         reach.rows++;
         const { after } = x.turn, foes = (x.o.inner.screen as EncounterView).enemies, sees = darkActing(foes, after) > 0 ? seenOnly(x) : x;
@@ -275,13 +275,16 @@ describe("in every fight on Hard", () => {
             if (h.next !== real) wrong.push(`${x.where}: her tag says ${h.next}, her next turn starts at ${real}`);
           }
         }
-        // And one row of each fight is drawn: the numbers on the page are these.
-        if (drawn || x.row.length === 0 || after.won) continue;
+        // And one row of each fight is drawn, and one with a wall that stands and will have another health: the numbers on the page are these.
+        const { blocks } = x.turn.course, stood = after.walls.filter((w) => w.health > 0 && blocks[w.at]?.stands?.wall === true && blocks[w.at]!.stands!.health !== w.health);
+        if (x.row.length === 0 || after.won || (drawn && (mended || stood.length === 0))) continue;
         drawn = true;
-        const form = FORMS[i % 2]!, store = storeAt({ inner: x.s, row: [...x.row] }), page = pageOf(store, form), blocks = x.turn.course.blocks;
+        mended ||= stood.length > 0;
+        reach.drawnStood += stood.length;
+        const form = FORMS[i % 2]!, store = storeAt({ inner: x.s, row: [...x.row] }), page = pageOf(store, form);
         wrong.push(...wrongOn(page, store.obs()!).map((w) => `${x.where}, ${form}: ${w}`));
         const marks = (at: number): string => page.split(`data-marks-at="${at}"`)[1]?.split("data-marks-at=")[0] ?? "";
-        const toCome = [...after.walls.flatMap((w) => (w.health > 0 && blocks[w.at]?.stands?.wall === true && blocks[w.at]!.stands!.health !== w.health ? [[w.at, w.health] as const] : [])), ...[...laidWalls(x.o)].flatMap(([at, w]) => (w.health > 0 ? [[at, w.health] as const] : []))];
+        const toCome = [...stood.map((w) => [w.at, w.health] as const), ...[...laidWalls(x.o)].flatMap(([at, w]) => (w.health > 0 ? [[at, w.health] as const] : []))];
         for (const [at, health] of toCome) expect(valuesOf(page, VALUE.wallAfter(at)), `${x.where}, ${form}: the wall on ${at} ${++reach.drawnWalls}`).toContain(`${health}`);
         for (const l of x.turn.idle) expect(marks(l.at), `${x.where}, ${form}: ${l.uid} finds nothing to do ${++reach.drawnIdle}`).toMatch(/data-idle-short=|data-glyph="idle"/);
         // On a phone a foe's bar and his column say these.
