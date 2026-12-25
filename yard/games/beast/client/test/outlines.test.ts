@@ -54,10 +54,10 @@ describe.skipIf(WRITES)("the outlines", () => {
 
   it("are the figures as they stand today, in the square a still fills", () => {
     const off = HAVE.flatMap((key) => {
-      const figure = makeCast(key), kept = OUTLINES[key]!;
-      const same = alike(maskOf(figure), covered(kept), 1 / FINE), moved = Math.max(...outlineOf(figure)[0].map((x, i) => Math.abs(x - kept[0][i]!)));
-      // An outline cuts a corner by half a square, which on limbs as thin as SCP-4975's comes to 0.055 of it.
-      return same < 0.94 || moved > 4 ? [`${key} ${same.toFixed(3)} ${moved}`] : [];
+      const figure = makeCast(key), kept = OUTLINES[key]!, today = outlineOf(figure);
+      // Against the outline that would be written now: one drawn in thin lines (the Quiet Thing) loses a twentieth of itself as its corners are left out, though nothing of it has changed.
+      const same = alike(covered(today), covered(kept)), traced = alike(maskOf(figure), covered(today), 1 / FINE), moved = Math.max(...today[0].map((x, i) => Math.abs(x - kept[0][i]!)));
+      return same < 0.95 || traced < 0.9 || moved > 4 ? [`${key} ${same.toFixed(3)} ${traced.toFixed(3)} ${moved}`] : [];
     });
     expect(off, `these figures have changed: in yard/, ${COMMAND}`).toEqual([]);
   });

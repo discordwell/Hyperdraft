@@ -31,6 +31,7 @@ import { inFight } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
 import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
 import { caughtPart, press } from "./last-room.ts";
+import { WRITES, writeTable } from "./write-table.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
 const BOXES = SIZES.map(([w, h, form]) => {
@@ -160,7 +161,7 @@ function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: num
     root.traverse((x) => {
       if (!(x instanceof THREE.Mesh) || !x.visible) return;
       const at = x.geometry.getAttribute("position");
-      for (let i = 0; i < at.count; i += 7) points.push(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(x.matrixWorld));
+      for (let i = 0; i < at.count; i += 7) points.push(x.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(x.matrixWorld));
     });
     return points.map((p) => ({ x: s.feet.x + p.x * unit, y: floor - p.y * unit }));
   };
@@ -265,7 +266,8 @@ const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
 };
 
 describe("the room a figure leaning back is given", () => {
-  // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure.
+  // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure;
+  // write-table.ts has the command that writes them all.
   it("is as far right as it is drawn, however it stands", () => {
     // One that stays in the cage is drawn there and never in the row.
     const measured = Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => {
@@ -274,6 +276,7 @@ describe("the room a figure leaning back is given", () => {
       const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));
       return [art, Math.ceil((right - figureFeet(art)) * 100) / 100] as const;
     });
+    if (WRITES) return writeTable("reach.ts", "CAST_RIGHT", Object.fromEntries(measured));
     expect(CAST_RIGHT).toEqual(Object.fromEntries(measured));
     expect(CAST_RIGHT[HERO]).toBeUndefined();
   });
@@ -301,6 +304,7 @@ describe("the ring round a boss", () => {
         if (rule !== move && past.some((n) => n > 0.02 || n < -0.1)) boxes[`${rule}+${move}`] = both;
       }
     }
+    if (WRITES) return writeTable("cast-drawn.ts", "CAST_DRAWN", measured);
     expect(CAST_DRAWN).toEqual(measured);
   }, 120_000);
 });
