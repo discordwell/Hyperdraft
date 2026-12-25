@@ -10,7 +10,7 @@ import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
-import { comersOf, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
+import { comersOf, inAll, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
@@ -145,10 +145,10 @@ export function weightOf(def: string): Weight {
 /** What a status or a count does, as RULES says it (pack.tsx `terms`). */
 const saysOf = (id: string): string => terms.terms.find((t) => t.id === id)?.short ?? id;
 
-/** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
+/** Said after what a status does, where it hurts every turn and goes down by 1. */
 function stillToCome(id: string, n: number): string {
   const d = (game.statuses ?? []).find((x) => x.id === id);
-  return d?.behaviour === "overTime" && d.ticks === "afterHurt" && n > 1 ? ` Left as it is, ${(n * (n + 1)) / 2} health in all over ${n} turns.` : "";
+  return d?.behaviour === "overTime" && d.ticks === "afterHurt" && n > 1 ? ` ${inAll(n)}` : "";
 }
 
 export function statusChips(s: Statuses): StatusChip[] {

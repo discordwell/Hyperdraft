@@ -78,6 +78,8 @@ export const comersOf = (all: readonly { readonly name: string; readonly count: 
 const BARE = new RegExp(`(,? and |, )${NOTHING}`);
 /** A foe's move in words. The engine writes a bare hit as the sign shows it ("Fails 13", "Snaps 4x5"). */
 export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.parts.length === 1 && (i.parts[0]!.part === "call" || i.parts[0]!.part === "arrives") ? comersOf(i.parts[0]!.arrivals) : i.text.replace(BARE, "").replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
+/** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
+export const inAll = (n: number): string => `Left as it is, ${(n * (n + 1)) / 2} health in all over ${n} turns.`;
 /** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */
 export const partsShown = (i: IntentView): readonly PartView[] => i.parts.filter((p) => !(p.part === "mech" && p.text === NOTHING));
 /** Of one that does not get to its move, if the turn ends as it is: a Meeting that gets up and leaves, an icicle somebody else breaks off. The engine gives such a move with every number at 0. */
