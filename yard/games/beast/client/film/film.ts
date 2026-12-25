@@ -47,13 +47,17 @@ vec2 leaves(vec2 q) {
   float a = left + shut * (middle - left), b = right - shut * (right - middle);
   if (p.x > a && p.x < b) return q;
   bool his = p.x <= a;
-  float all = shut * (his ? middle - left : right - middle), body = shut * (his ? middle - wallL : wallR - middle), more = all - body, x = p.x;
-  for (int i = 0; i < 7; i++) {
-    // What gives way beside them is the dark of the wall between the hinges and its lamp, and lower down the floor.
-    float low = smoothstep(540., 700., p.y), edge = his ? mix(262., 92., low) : mix(1488., 1576., low);
+  float all = shut * (his ? middle - left : right - middle), body = shut * (his ? middle - wallL : wallR - middle), more = all - body;
+  // What gives way beside them is the dark of the wall between the hinges and its lamp, and lower down the floor.
+  float low = smoothstep(540., 700., p.y), edge = his ? mix(262., 92., low) : mix(1488., 1576., low);
+  // Halved, and not gone after step by step: the wall gives way so fast that a step went past and back for good (two lamps for one).
+  float lo = his ? p.x - all : p.x, hi = his ? p.x : p.x + all, x = p.x;
+  for (int i = 0; i < 10; i++) {
+    x = .5 * (lo + hi);
     float held = his ? smoothstep(edge - mix(100., 190., low), edge, x) : 1. - smoothstep(edge, edge + mix(70., 130., low), x);
     float floors = his ? smoothstep(560., left, x) : 1. - smoothstep(right, 1500., x);
-    x = his ? p.x - body * held - more * floors : p.x + body * held + more * floors;
+    float at = his ? x + body * held + more * floors : x - body * held - more * floors;
+    if (at < p.x) lo = x; else hi = x;
   }
   return vec2(x / ${PAINTED.w}., q.y);
 }
