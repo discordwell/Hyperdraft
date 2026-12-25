@@ -8,8 +8,8 @@
 import * as core from "@yard/core";
 import { economyValue, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
 import type { Game, GameState, Observation } from "@yard/core";
-import type { Page } from "@yard/protocol";
-import { aheadOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
+import type { Page, Unlisted } from "@yard/protocol";
+import { aheadOf, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
@@ -77,10 +77,18 @@ function hidesOf(game: Game, { run }: Observation, book: PageWords | null): stri
   return by === undefined ? (book?.hides ?? undefined) : `${by.name}: ${by.text}`;
 }
 
+/** What a fight takes that its list may leave out: whatever the game reads as it is typed, listed or not (core mechanic.ts `read`), and any order of cards for an answer to a look at the pile. */
+function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[] {
+  if (s.view !== "encounter") return [];
+  if (s.pending !== null) return s.pending.choice === "scryPlace" && s.pending.take !== 1 ? ["answer"] : [];
+  const { plays, acts, endTurn } = game.rules.mechanics.defining;
+  return [...(plays?.read === undefined ? [] : ["play" as const]), ...(acts?.read === undefined ? [] : ["act" as const]), ...(endTurn?.read === undefined ? [] : ["end" as const])];
+}
+
 /** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
 function doesOf(game: Game, state: GameState, obs: Observation): ReadonlyMap<string, readonly string[]> {
   if (obs.screen.view !== "encounter") return new Map();
-  return new Map(obs.legal.map(({ key, action }) => [key, ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
+  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
 }
 
 /**
@@ -113,6 +121,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     wordsTold: book !== null,
     hides: hidesOf(game, obs, book),
     ...(draw === undefined ? {} : { toDraw: draw }),
+    more: unlistedIn(game, obs),
     lines: linesOf(game, obs),
     ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
     ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),

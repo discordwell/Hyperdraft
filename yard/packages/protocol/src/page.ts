@@ -27,8 +27,14 @@ export type Page = {
   readonly heard?: readonly string[];
   /** Where you are, and all that lies there. */
   readonly at: Place;
-  /** Everything you can do now. */
+  /** What you can do now. It is everything but for what `more` names, and the `settings` of the place you are at, which are taken by their ids too. */
   readonly acts: readonly Act[];
+  /**
+   * The kinds of act of which `acts` may leave some out, since there can be too many to list: other ways to play a card,
+   * other acts, other ends of the turn, other answers. One is typed like those listed, in words or as an id, and what
+   * can't be done is refused with why.
+   */
+  readonly more?: readonly Unlisted[];
   /** The act's map, where a run goes by one. */
   readonly map?: ActMap;
   /** What else holds of this choice: what a won fight heals, what comes at once after it. */
@@ -40,6 +46,8 @@ export type Page = {
   /** The game's words that stand here, with what each means, and rules that begin to matter now (those without a name). In "all", every one. */
   readonly words?: readonly Word[];
 };
+
+export type Unlisted = "play" | "act" | "end" | "answer";
 
 export type Calls = {
   /** Your own health, and a foe's: a game may call yours something else. */
@@ -119,7 +127,11 @@ export type HandCard = Card & {
 };
 
 export type Act = {
-  /** What `act` takes, as it takes the words. It stays the same for as long as the act does, whatever else is done before it. */
+  /**
+   * What `act` takes, as it takes the words. It stays the same whatever else is done before it, and holds no ";", which
+   * parts one act from the next. It names the button and not what it comes to: what turns a thing on and off again can
+   * have one id for both, and `says` tells which it is now.
+   */
   readonly id: string;
   /** The act in words, as you can type it. */
   readonly says: string;
@@ -186,7 +198,7 @@ export type Fight = {
   /** How the drink you had marked this turn's hand. */
   readonly drawn?: string;
   readonly hand: readonly HandCard[];
-  /** You can play every card of it: none costs anything and nothing counts them. */
+  /** No card of it costs anything and nothing counts them, so all of them but those with a `cannot` can be played. */
   readonly free?: true;
   /** The most cards your hand holds, told when it is nearly full. */
   readonly handMost?: number;
@@ -269,8 +281,11 @@ export type Move =
   | {
       readonly is: "meant";
       readonly says: string;
-      /** The hits in it, before your block; `says` has the same numbers. */
-      readonly hits?: readonly { readonly damage: number; readonly times: number }[];
+      /**
+       * The hits in it, before your block, with the numbers that `says` has. `least`: something is added to it, and `says`
+       * has for what. `times` is 0 for one that would not land if the turn ended now.
+       */
+      readonly hits?: readonly Hit[];
       /** What the hits count that will be otherwise by then. */
       readonly counts?: string;
       /** What stops it. */
@@ -279,6 +294,8 @@ export type Move =
       /** What makes it do something else instead, and what. */
       readonly or?: string;
     };
+
+export type Hit = { readonly damage: number; readonly times: number; readonly least?: true };
 
 /** `once`: at the start, one time. `then`: over and over, or with `random` one of them each turn. `next`: which of all these comes next, from 0. */
 export type Moves = {
@@ -337,7 +354,7 @@ export type ActMap = {
   readonly rows: number;
   /** The stop you stand on; absent before the first row. */
   readonly on?: string;
-  /** The stops you may go to now. */
+  /** The stops that paths lead to from there: you go to one of them next, now where `acts` has it, else once you are done here. */
   readonly next: readonly string[];
   readonly stops: readonly Stop[];
   /** How many hidden stops you can still come to, what such a one may be, and when it is known. */

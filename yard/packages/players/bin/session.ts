@@ -28,7 +28,7 @@
 //                                       fight's end (@yard/sim ahead.ts, BRIEF 5.172); with no line, the best few it finds
 //   wiki    --dir D [--json] "Firewall" what the game's own wiki says of a thing by its name: a foe with its turns, a card and what
 //                                       it becomes, a word, an event; or its answer to a question. The first time in a run it takes
-//                                       up to 40 seconds
+//                                       up to 40 seconds. What its page keeps back until the run has met it is told with --anyway
 //   weigh   --dir D                     the answers on a screen between fights that change the deck or the relics, each tried in
 //                                       the same fights that are still to come (@yard/sim weigh.ts, BRIEF 5.172)
 //
@@ -41,7 +41,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, contentHash, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
-import type { Entries } from "../../wiki/src/entries.ts";
+import type { Entries, Reached } from "../../wiki/src/entries.ts";
 import { loadTermsFile } from "../../wiki/src/load-terms.ts";
 import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
 import type { Shown } from "@yard/sim";
@@ -71,7 +71,6 @@ import {
   laidOut,
   sessionScreen,
   foeBookOf,
-  nextOf,
   splitCommands,
   noStoryYet,
   pageWords,
@@ -160,7 +159,7 @@ const USAGE = `usage:
   session forecast --dir D "<end of turn>"
   session try     --dir D "<command>"
   session look    --dir D ["<command>; <command>; ..." ...]
-  session wiki    --dir D [--json] "<name or question>"
+  session wiki    --dir D [--json] [--anyway] "<name or question>"
   session weigh   --dir D`;
 
 class UsageError extends Error {}
@@ -186,7 +185,7 @@ function parseArgs(argv: readonly string[]): Args {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
-    } else if (a === "--hard" || a === "--brief" || a === "--all" || a === "--keys" || a === "--json" || a === "--does") flags.add(a);
+    } else if (a === "--hard" || a === "--brief" || a === "--all" || a === "--keys" || a === "--json" || a === "--does" || a === "--anyway") flags.add(a);
     else if (a.startsWith("--")) throw new UsageError(`unknown option ${a}`);
     else rest.push(a);
   }
@@ -266,7 +265,7 @@ function cmdAct(a: Args, p: Played): void {
   const page = { ...optionsOf(a), above: batch.lines.flatMap((l) => l.happened) };
   if (a.flags.has("--json")) {
     const did = batch.lines.map((l) => ({ line: l.line, act: l.action, happened: l.happened, ...(l.story === undefined ? {} : { story: l.story }) }));
-    out(laidOut({ did, ...(stop === null ? {} : { stopped: { command: commands[stop.index], refused: stop.stop === "rejected", why: stop.reason, notDone: batch.notApplied } }), page: screenOf(game, p, a.dir, batch.state, last, page).page }));
+    out(laidOut({ did, ...(stop === null ? {} : { stopped: { command: stop.command, refused: stop.stop === "rejected", why: stop.reason, notDone: batch.notApplied } }), page: screenOf(game, p, a.dir, batch.state, last, page).page }));
     return;
   }
   for (const l of batch.lines) {
@@ -348,15 +347,12 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
-    const cut = splitCommands(typed), keys: string[] = [];
-    for (let i = 0; i < cut.length; ) {
-      const obs = observe(game, at), named = actionNames(obs), { command, took } = nextOf(cut, i, named), parsed = parseCommand(command, named, obs, game);
+    return splitCommands(typed).map((command) => {
+      const obs = observe(game, at), parsed = parseCommand(command, actionNames(obs), obs, game);
       if (!parsed.ok) throw new UsageError(`"${command}" in "${typed}": ${parsed.error}`);
       at = door.play(at, parsed.legal.key);
-      keys.push(parsed.legal.key);
-      i += took;
-    }
-    return keys;
+      return parsed.legal.key;
+    });
   };
   const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
@@ -401,14 +397,27 @@ async function entriesOf(p: Played, a: Args): Promise<Entries> {
   return made;
 }
 
+/** How far a run has come: its act, and the foes that have stood in it, for which the log is played again only if they are asked for. */
+function reachedIn(p: Played, meta: SessionMeta, { state, lines }: Pick<ReturnType<typeof load>, "state" | "lines">): Reached {
+  let met: Set<string> | null = null;
+  const seen = (into: Set<string>, { screen: s }: GameState): void => void (s.screen === "encounter" && s.enc.enemies.forEach((x) => into.add(x.enemy)));
+  const all = (): Set<string> => {
+    const foes = new Set<string>();
+    replay(p.game, meta, lines, { visit: ({ before }) => seen(foes, before) });
+    seen(foes, state);
+    return foes;
+  };
+  return { act: state.run.act, met: { has: (id) => (met ??= all()).has(id) } };
+}
+
 /** `wiki`: what the game's own wiki says of a thing. */
 async function cmdWiki(a: Args, p: Played): Promise<void> {
   const asked = a.rest.join(" ").trim(), meta = readMeta(a.dir);
   if (asked === "") throw new UsageError('wiki needs a name or a question, as in wiki --dir D "Block"');
   if (meta.knows === "page") throw new UsageError("this run knows only what its own pages have shown, and not the wiki");
   if (meta.tuning !== undefined || existsSync(join(a.dir, ARM_FILE))) aside(a, "(The wiki tells the game as it is, and this run plays it otherwise: a number may differ.)");
-  const { screen } = load(gameOf(p, meta), a.dir).state;
-  const answer = wikiOf(await entriesOf(p, a), asked, { hard: meta.difficulty === "hard", fight: screen.screen === "encounter" ? screen.enc.caseId : undefined });
+  const run = load(gameOf(p, meta), a.dir), { screen } = run.state;
+  const answer = wikiOf(await entriesOf(p, a), asked, { hard: meta.difficulty === "hard", fight: screen.screen === "encounter" ? screen.enc.caseId : undefined, reached: reachedIn(p, meta, run), anyway: a.flags.has("--anyway") });
   out(a.flags.has("--json") ? laidOut(answer) : tellWiki(answer));
 }
 

@@ -3,7 +3,7 @@
 import type { AnswerView, CardFaceView, CardView, ChassisPart, EncounterView, EnemyView, IfClearedView, IntentView, MovesView, Observation, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, TellView, Words } from "@yard/core";
 import { andList, answerThing, beatWord, blockWord, cagedWord, capitalize, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, secondWhen, statusNameIn, sumSaid } from "@yard/core";
 import type { PageOptions } from "./page-of.ts";
-import type { Ask, Beat, Card, Fight, Foe, HandCard, Incoming, Move, Moves, Status, Step } from "./page.ts";
+import type { Ask, Beat, Card, Fight, Foe, HandCard, Hit, Incoming, Move, Moves, Status, Step } from "./page.ts";
 import { foeName, useUpVerb, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import { marksLines, rulesSaid, saidInViews } from "./views.ts";
@@ -157,6 +157,19 @@ function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: W
 }
 
 /**
+ * The hits of a move with the numbers its sentence has. A game may word a move itself, by rules that core's parts do not
+ * know (core mechanic.ts `intentText`), so where the two differ the sentence is right, and where it names no number for a
+ * hit there are none here. Regression (a check of the data, 2026-12-25): a Dazzled foe of Pelagic strikes for half, and the
+ * data had the whole of it.
+ */
+function hitsOf({ parts, text }: IntentView): readonly Hit[] | undefined {
+  const hits = parts.flatMap((p) => (p.part === "hit" ? [only<Hit>({ damage: p.more?.least ?? p.perHit, times: p.hits, least: p.more === undefined ? undefined : true })] : []));
+  const numbers = [...text.matchAll(/\d+/g)].map(([n]) => Number(n)), dealt = [...text.matchAll(/(\d+) damage\b/g)].map(([, n]) => Number(n));
+  const said = dealt.length === hits.length ? dealt : hits.every((h) => numbers.includes(h.damage)) ? hits.map((h) => h.damage) : hits.length === 1 ? numbers.slice(0, 1) : [];
+  return said.length === 0 ? undefined : hits.map((h, i) => ({ ...h, damage: said[i]! }));
+}
+
+/**
  * A move with the statuses its hit counts that differ from the screen's (rule 47); one that would do nothing now is named
  * with why (rule 155), since players read a bare "does nothing" as Hesitate (tier 2 pilot 1, wording 3); a Scene without
  * a pattern, or Quiet, does nothing; under V34f an enemy's intent is hidden.
@@ -176,7 +189,7 @@ function moveOf(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
     is: "meant",
     // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
     says: midSentence(moveSaid(i.text)),
-    hits: some(i.parts.flatMap((p) => (p.part === "hit" ? [{ damage: p.perHit, times: p.hits }] : []))),
+    hits: hitsOf(i),
     counts: counts.length === 0 ? undefined : `counts ${counts.join(" and ")} by then${w.ruleNumbers ? ", rule 47" : ""}`,
     stop: i.answered === true ? undefined : stoppedBy(i.stop, answer, w),
     stopped: i.answered,
@@ -526,8 +539,9 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
     drawn: v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0) ? `This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.` : undefined,
     hand: v.hand.map((h) => only<HandCard>({ ...card(h), marks: marksOf(h, v), cannot: h.why ?? undefined })),
-    // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is free.
-    free: !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null && h.cost === null) ? true : undefined,
+    // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is
+    // free. And (a check of the data, the same day): Pelagic has no energy either, and its cards cost mana (`head`).
+    free: !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null) && v.hand.every((h) => h.cost === null && h.head === undefined) ? true : undefined,
     // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
     handMost: v.hand.length >= v.handCap - 2 ? v.handCap : undefined,
     owed: v.rack?.map(({ card: f }) => only<HandCard>({ id: f.uid, name: f.name, symbols: some(f.symbols), says: f.text, cannot: f.why ?? undefined })),

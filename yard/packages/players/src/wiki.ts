@@ -4,8 +4,8 @@
 //
 // The entries are the file that the wiki in the game is drawn from (packages/wiki src/entries.ts).
 
-import type { AnyEntry, Course, Entries, FightRow, Marked, Turn } from "../../wiki/src/entries.ts";
-import { allEntries, bare } from "../../wiki/src/entries.ts";
+import type { AnyEntry, Course, Entries, FightRow, Marked, Reached, Turn } from "../../wiki/src/entries.ts";
+import { allEntries, bare, isOpen } from "../../wiki/src/entries.ts";
 import { find, indexOf, shownOf } from "../../wiki/src/find.ts";
 
 export type WikiPage = {
@@ -51,6 +51,8 @@ export type WikiAnswer = {
   readonly version: 1;
   /** What is called so. */
   readonly pages: readonly WikiPage[];
+  /** That there is more, which the wiki's page keeps behind a press until the run has come to it, and how to read it now. */
+  readonly ahead?: string;
   /** With no such name: the questions that the wiki answers, and the names that come nearest. */
   readonly asked?: readonly Asked[];
   readonly near?: readonly string[];
@@ -81,8 +83,8 @@ function foeIn(e: Entries, row: Omit<FightRow, "foe"> & { readonly foe: string }
 /** How many of a foe's fights its page has. */
 const FIGHTS = 4;
 
-/** For whom the wiki is read: the run's difficulty, and the fight under way. */
-export type WikiReader = { readonly hard: boolean; readonly fight?: string | undefined };
+/** For whom the wiki is read: the run's difficulty, the fight under way, how far the run has come. `anyway`: what is still ahead is told too. */
+export type WikiReader = { readonly hard: boolean; readonly fight?: string | undefined; readonly reached: Reached; readonly anyway?: boolean };
 
 function pageOfEntry(e: Entries, x: AnyEntry, by: WikiReader): WikiPage {
   const asked = e.asks.filter((a) => a.on === x.to).map((a) => ({ question: a.q, answer: bare(a.a) })), page = entrySaid(e, x, by);
@@ -126,14 +128,33 @@ function entrySaid(e: Entries, x: AnyEntry, { hard, fight }: WikiReader): WikiPa
 /** A name as it is typed: without capitals, an article, a number behind it or the mark of its level. */
 const plain = (s: string): string => s.toLowerCase().replace(/^the /, "").replace(/( #?\d+|\++)$/, "").trim();
 
-/** What the wiki says to `line`: the pages of what is called so; else what its search finds. */
+const ANYWAY = "wiki --anyway tells it now.";
+
+/**
+ * What the wiki says to `line`: the pages of what is called so; else what its search finds. What waits until it is met
+ * (entries.ts `Waits`) is kept back as the page keeps it (shell wiki/frame made.ts); what waits for its act alone is
+ * told, for its act stands beside its name. Regression (a check of the data, 2026-12-25): the last fight of Moult was told
+ * in act 1, and nothing said that its page keeps it to itself.
+ */
 export function wikiOf(e: Entries, line: string, by: WikiReader): WikiAnswer {
-  const called = allEntries(e).filter((x) => plain(bare(x.it.name)) === plain(line));
-  if (called.length > 0) return { version: 1, pages: called.map((x) => pageOfEntry(e, x, by)) };
-  const found = find(indexOf(e), line), shown = found === null ? null : shownOf(found);
-  // The search of the page does not say the name of what is to stay unsaid until it is met.
-  const near = shown?.groups.flatMap((g) => g.hits).filter((h) => h.doc.entry?.it.waits?.unsaid !== true).map((h) => bare(h.doc.name)) ?? [];
-  return only<WikiAnswer>({ version: 1, pages: [], asked: some(shown?.asks.map(({ ask }) => ({ question: ask.q, answer: bare(ask.a) }))), near: some([...new Set(near)]) });
+  const all = allEntries(e), open = (x: AnyEntry | null | undefined): boolean => by.anyway === true || isOpen(x?.it.waits, by.reached);
+  const untold = (x: AnyEntry | null | undefined): boolean => x?.it.waits?.unsaid === true && !open(x);
+  const kept = (x: AnyEntry): boolean => !open(x) && (untold(x) || x.it.waits?.secret === true || x.it.waits?.met !== undefined);
+  const called = all.filter((x) => plain(bare(x.it.name)) === plain(line)), back = called.filter(kept);
+  if (called.length > 0) {
+    const ahead = back.length === 0 ? undefined : back.some((x) => untold(x) || x.it.waits?.secret === true) ? `Something in the last fight. You may want to meet it there first; ${ANYWAY}` : `You have not met it yet; ${ANYWAY}`;
+    return only<WikiAnswer>({ version: 1, pages: called.filter((x) => !back.includes(x)).map((x) => pageOfEntry(e, x, by)), ahead });
+  }
+  const found = find(indexOf(e), line), shown = found === null ? null : shownOf(found), at = new Map(all.map((x) => [x.to as string, x]));
+  const hits = shown?.groups.flatMap((g) => g.hits) ?? [], near = hits.filter((h) => !untold(h.doc.entry));
+  const asks = shown?.asks ?? [], asked = asks.filter(({ ask, itself }) => (itself ? !untold(at.get(ask.on)) : open(at.get(ask.on))));
+  return only<WikiAnswer>({
+    version: 1,
+    pages: [],
+    ahead: near.length === hits.length && asked.length === asks.length ? undefined : `Some of what it has on this is still ahead of you; ${ANYWAY}`,
+    asked: some(asked.map(({ ask }) => ({ question: ask.q, answer: bare(ask.a) }))),
+    near: some([...new Set(near.map((h) => bare(h.doc.name)))]),
+  });
 }
 
 /** Turns alike that follow each other are told once: "2 to 8. Pricks: Hits you for 3." */
@@ -182,7 +203,8 @@ function pageTold(p: WikiPage): string[] {
 
 /** An answer of the wiki in words. */
 export function tellWiki(a: WikiAnswer): string {
-  if (a.pages.length > 0) return a.pages.map((p) => pageTold(p).join("\n")).join("\n\n");
-  if (a.asked === undefined && a.near === undefined) return "The wiki has nothing by that name.";
-  return [...askedTold(a.asked).map((x) => x.trim()), ...(a.near === undefined ? [] : [`${a.asked === undefined ? "Nothing is called so. " : ""}Near it: ${a.near.join(", ")}`])].join("\n");
+  const ahead = a.ahead === undefined ? [] : [a.ahead];
+  if (a.pages.length > 0) return [...a.pages.map((p) => pageTold(p).join("\n")), ...ahead].join("\n\n");
+  if (a.asked === undefined && a.near === undefined) return ahead[0] ?? "The wiki has nothing by that name.";
+  return [...ahead, ...askedTold(a.asked).map((x) => x.trim()), ...(a.near === undefined ? [] : [`${a.asked === undefined ? "Nothing is called so. " : ""}Near it: ${a.near.join(", ")}`])].join("\n");
 }

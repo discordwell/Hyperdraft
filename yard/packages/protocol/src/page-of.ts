@@ -3,11 +3,11 @@
 import type { CardFaceView, IfClearedView, Observation, Words } from "@yard/core";
 import { blockWord, capitalize, healthWord, heroHealthWord, moneyWord, pluralOf, relicWord } from "@yard/core";
 import type { NamedAction, Vocabulary } from "./names.ts";
-import { actionNames, vocabularyOf } from "./names.ts";
+import { actionNames, idOf, vocabularyOf } from "./names.ts";
 import { flagsSaid } from "./flags.ts";
 import { betweenOf, cardIn, mapOf } from "./page-between.ts";
 import { cardOf, energyWord, fightOf, only, some } from "./page-fight.ts";
-import type { Act, Calls, Page, Run } from "./page.ts";
+import type { Act, Calls, Page, Run, Unlisted } from "./page.ts";
 import { PAGE_VERSION } from "./page.ts";
 import { saidInViews } from "./views.ts";
 
@@ -36,6 +36,8 @@ export type PageOptions = {
   readonly foesOwn?: ReadonlyMap<number, readonly string[]>;
   /** What clearing the room brings with the foes felled in the other order, where that is something else (core `clearedOtherwise`). */
   readonly clearedOtherwise?: IfClearedView | null | undefined;
+  /** What can be done beside the acts the observation lists (page.ts `more`), which the game knows and an observation does not. */
+  readonly more?: readonly Unlisted[];
   /** The lines of each of the game's modules by its id (core mechanic.ts `narrate`). An observation alone has them all together. */
   readonly lines?: Readonly<Record<string, readonly string[]>>;
 };
@@ -97,7 +99,7 @@ function actsOf(obs: Observation, named: readonly NamedAction[], viewsSaid: bool
   const { screen, run } = obs, fight = screen.view === "encounter";
   // What an answer takes stands beside it, and is no part of its name.
   const answers = fight && viewsSaid ? saidInViews(screen, "").answers : null, card = fight ? () => undefined : cardIn(run.deck);
-  return named.map(({ legal, name }) => only<Act>({ id: legal.key, says: name, takes: answers?.get(legal.key), card: card(name), ends: legal.action.t === "endTurn" ? true : undefined }));
+  return named.map(({ legal, name }) => only<Act>({ id: idOf(legal.key), says: name, takes: answers?.get(legal.key), card: card(name), ends: legal.action.t === "endTurn" ? true : undefined }));
 }
 
 /** Every text in a part of a page put through `f`. */
@@ -119,6 +121,7 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
     heard: some(heardIn(obs)),
     at: s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true }),
     acts: actsOf(obs, named, viewsSaid),
+    more: some(o.more ?? []),
     map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words) : undefined,
   });
   if (!viewsSaid) return page;

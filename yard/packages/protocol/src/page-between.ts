@@ -5,7 +5,7 @@ import type { Action, BoardView, CardFaceView, EndingPanel, FenceView, HubView, 
 import { andList, article, behindLine, capitalize, cardLabel, cardsForSale, exhibitSaid, goldBounds, goldText, hardFight, heroHealthWord, joinedLine, payWithoutZero, relicWord, ruleCited, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP } from "@yard/core";
 import * as core from "@yard/core";
 import type { NamedAction } from "./names.ts";
-import { hubName, settingLine } from "./names.ts";
+import { hubName, idOf, settingLine } from "./names.ts";
 import { cardOf, only, sentence, some } from "./page-fight.ts";
 import type { ActMap, Board, Extra, Lead, Offer, Over, Place, Reward, Road, Setting, Shop, Stop, Work } from "./page.ts";
 
@@ -28,7 +28,7 @@ function extrasOf(hub: readonly HubView[] | undefined, deck: Deck): readonly Ext
   const card = cardIn(deck);
   return some((hub ?? []).map((h) => {
     const says = hubName(h);
-    return only<Extra>({ act: h.key, says, gives: h.gives, instead: h.instead, card: card(`${says}${h.gives === undefined ? "" : `: ${h.gives}`}`) });
+    return only<Extra>({ act: idOf(h.key), says, gives: h.gives, instead: h.instead, card: card(`${says}${h.gives === undefined ? "" : `: ${h.gives}`}`) });
   }));
 }
 
@@ -36,7 +36,7 @@ function extrasOf(hub: readonly HubView[] | undefined, deck: Deck): readonly Ext
  * The modules' settings (core mechanic.ts Settings; ask T3-settings): typed as each reads, as often as wanted, and never
  * among the numbered actions.
  */
-const settingsOf = (settings: readonly SettingView[] | undefined): readonly Setting[] | undefined => settings?.map((x) => ({ id: x.key, says: settingLine(x) }));
+const settingsOf = (settings: readonly SettingView[] | undefined): readonly Setting[] | undefined => settings?.map((x) => ({ id: idOf(x.key), says: settingLine(x) }));
 
 // ---------------------------------------------------------------------------
 // The map
@@ -218,7 +218,7 @@ function boardOf(v: BoardView, w: Words, deck: Deck): Board {
 
 /** The id of the one act that `takes` a thing; none where no act does now, or several ways to pay are. */
 type ActFor = (takes: (a: Action) => boolean) => string | undefined;
-const actFor = (named: readonly NamedAction[]): ActFor => (takes) => ((all) => (all.length === 1 ? all[0]!.legal.key : undefined))(named.filter((n) => takes(n.legal.action)));
+const actFor = (named: readonly NamedAction[]): ActFor => (takes) => ((all) => (all.length === 1 ? idOf(all[0]!.legal.key) : undefined))(named.filter((n) => takes(n.legal.action)));
 
 /** How a card on offer is told: with its rarity, and in "all" with what it can become. */
 type Shows = { readonly rarity: true; readonly better: boolean };

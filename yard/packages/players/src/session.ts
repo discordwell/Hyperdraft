@@ -66,7 +66,7 @@ export type Rejection = { readonly afterLine: number; readonly command: string; 
 export type BatchStop =
   | { readonly stop: "rejected"; readonly index: number; readonly command: string; readonly reason: string }
   /** `index` is the last command applied. */
-  | { readonly stop: "interrupted"; readonly index: number; readonly reason: string };
+  | { readonly stop: "interrupted"; readonly index: number; readonly command: string; readonly reason: string };
 
 export type BatchResult = {
   readonly state: GameState;
@@ -107,21 +107,6 @@ export function splitCommands(input: string): string[] {
 }
 
 /**
- * The command that stands at `i`, and of how many of the parts it is: an action whose listed name or id holds a ";" itself
- * was cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was
- * listed. An id of Pelagic's cut so ("mech:fall:ink:c17d.c25;in=f5") is another act that is there too.
- */
-export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string; readonly legal: { readonly key: string } }[]): { readonly command: string; readonly took: number } {
-  const plain = (x: string): string => x.replace(/\s+/g, " ").trim().toLowerCase();
-  for (let took = commands.length - i; took > 1; took--) {
-    const parts = commands.slice(i, i + took), typed = plain(parts.join("; ")), id = parts.join(";");
-    const hit = named.find((n) => plain(n.name) === typed || n.legal.key === id);
-    if (hit !== undefined) return { command: hit.legal.key === id ? id : hit.name, took };
-  }
-  return { command: commands[i]!, took: 1 };
-}
-
-/**
  * Why a batch should stop after an action although commands remain: the
  * player wrote them before it could see what this action revealed. Null
  * when the rest of the batch still reads the same screen.
@@ -153,14 +138,12 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
-  for (let i = 0; i < commands.length; i++) {
-    const before = observe(game, current), named = actionNames(before), at = i;
-    const { command, took } = nextOf(commands, i, named);
-    i += took - 1;
-    const reject = (reason: string) => done({ stop: "rejected", index: at, command, reason }, i + 1);
+  for (const [i, command] of commands.entries()) {
+    const before = observe(game, current), named = actionNames(before);
+    const reject = (reason: string) => done({ stop: "rejected", index: i, command, reason }, i + 1);
     if (current.screen.screen === "over") return reject("the run is over");
     // A number names a line of the screen the player last saw, which an earlier command in this batch has changed.
-    if (at > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${at} changed that screen. Use the action's name in a batch.`);
+    if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
     const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
@@ -191,7 +174,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     current = result.state;
     if (i < commands.length - 1) {
       const why = interruption(prev, current);
-      if (why !== null) return done({ stop: "interrupted", index: i, reason: why }, i + 1);
+      if (why !== null) return done({ stop: "interrupted", index: i, command, reason: why }, i + 1);
     }
   }
   return done(null, commands.length);

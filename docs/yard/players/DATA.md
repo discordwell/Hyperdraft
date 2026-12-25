@@ -41,8 +41,17 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
 }
 ```
 
-- **What you can do** is `acts`, all of it. `act` takes an id or the words, several with ";" between them. An id
-  stays the same for as long as the act does; a number out of the printed list does not.
+- **What you can do** is `acts`. `act` takes an id or the words, several with ";" between them. An id stays the same
+  whatever is done before it; a number out of the printed list does not.
+- **What `acts` leaves out:** where a fight has too many ways to list, `more` names their kinds ("play", "act", "end",
+  "answer"). They are typed like those listed: several cards in one Work of Delve!, an ink of Pelagic's with other
+  cards, an answer to a look at the pile in another order. What can't be done is refused with why. Between fights,
+  `at.settings` has what can be set as often as one likes; `act` takes those by their ids too.
+- **An id names the button** and not what it comes to: what turns a thing on and off again can have one id for both
+  (a card kept or let go of in Santa Claude), and `says` tells which it is now. So do not send an act twice when its
+  answer got lost: `line` in `show --json` is one higher for each act that was done.
+- **Where the map leads:** `map.next` has the stops you go to next, also while you are not done where you stand. You
+  can go to one now if `acts` has it ("travel:2b").
 - **`act --json`** prints `did` (each act with what happened), `stopped` where not all was done (which command, why,
   whether it was refused, what was not done) and then `page`, the page after it.
 - **What the page hides** is left out or stands as hidden, with why: a foe's move (`"is":"hidden"`, and `hides`), a stop
@@ -52,7 +61,9 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   hand we met (202 acts, Harrow).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.
 - **`wiki`** has what the page's own wiki has: a foe with its turns, a card and what it becomes, a word, an event, or the
-  answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none.
+  answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none. A few
+  things the page's wiki keeps to itself until you have met them, such as a last fight: then `ahead` says so, and
+  `--anyway` tells them, as the page's own button does.
 - **The version** goes up when a part changes its name or its meaning. A new part does not raise it: pass over what you
   do not know.
 
