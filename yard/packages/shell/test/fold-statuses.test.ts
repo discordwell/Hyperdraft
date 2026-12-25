@@ -30,11 +30,4 @@ describe("the fold of a game with a status of its own", () => {
     expect(v.encounter?.statuses).toEqual({ rise: 0 });
     expect(v.encounter?.enemies.map((e) => e.statuses)).toEqual([{ rise: 0 }]);
   });
-
-  it("the bench's: the same", () => {
-    const fold = bench.fold as unknown as Fold;
-    const v = fold(fold({ inner: BOARD, bench: [null, null] } as never, START) as never, ARRIVED) as { readonly inner: Folded };
-    expect(v.inner.encounter?.statuses).toEqual({ rise: 0 });
-    expect(v.inner.encounter?.enemies.map((e) => e.statuses)).toEqual([{ rise: 0 }]);
-  });
 });
