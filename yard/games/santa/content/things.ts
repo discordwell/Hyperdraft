@@ -1,8 +1,8 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
-import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
 import { changeEnergy, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
-import { nightOf, now, set } from "./night.ts";
+import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
 /** Once a turn, once a reset or once a fight: whether it still can, and that it has. */
@@ -16,6 +16,15 @@ const suitcase = (es: EncSim): number => (has(es.run, JORGE) ? (relicDef(es.game
 /** What a reset by the clock gives in place of the whole limit: the fight after the three that cost nothing begins with half. */
 export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn === 1 && suitcase(es) === 1 ? Math.min(whole, 5) : whole);
 
+/** What a reset gives beside the ten, and the cards it deals beside the hand's own. */
+const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0);
+/** The whole bar. */
+export const fullOf = (run: Pick<RunState, "relics">): number => LIMIT + more(run);
+export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "cardindex") ? 2 : 0);
+/** Turns from this reset by the clock to the next. */
+export const windowOf = (es: EncSim): number => (es.enc.turn === 1 && has(es.run, "timer") ? WINDOW - 1 : WINDOW);
+/** Turns gone since the clock's last reset, on the fight's `turn`th. */
+export const sinceReset = (es: EncSim, turn: number): number => (has(es.run, "timer") && turn > 2 ? turn % WINDOW : (turn - 1) % WINDOW);
 /** As a fight's first turn begins, before the hand is dealt. */
 export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
@@ -52,6 +61,16 @@ export const hold = {
 };
 export const stays = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.map((c) => c.uid).filter((uid) => uid === now(es).holds);
 
+/** How much of his Block a turn's end leaves him. */
+export const wedged = (es: EncSim): number => (has(es.run, "wedge") ? Math.min(5, es.enc.player.block) : 0);
+/** A hit of a foe's as it is thrown, and what of one comes to him: his Block stops as much of it as ever. */
+export const louder = (es: EncSim, amount: number): number => (has(es.run, "bell") ? amount + 2 : amount);
+export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
+  const { block } = es.enc.player, through = amount - block;
+  if (through <= 0 || !can(es, "reset:pads")) return { pass: amount, block: true };
+  did(es, "reset:pads");
+  return { pass: block + Math.floor(through / 2), block: true };
+}
 /** A hit has cost him minutes. */
 export function hurt(es: EncSim, lost: number): void {
   if (lost <= 0 || !can(es, "fight:davit")) return;

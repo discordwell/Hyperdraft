@@ -121,6 +121,65 @@ describe("a foe", () => {
   });
 });
 
+describe("an artifact", () => {
+  const cost = (s: GameState, card: string): number => left(s) - left(play(s, card));
+  const lost = (s: GameState): number => s.run.hp - after(s, END).run.hp;
+
+  it("sends somebody at each reset, by the clock and out of a present", () => {
+    const s = into("clock", undefined, ["walkie"]), was = health(s);
+    expect(away(game, s)).toMatchObject([{ card: null, turns: 1 }]);
+    expect(health(after(s, END))).toBeLessThan(was);
+    expect(away(game, after(s, OPEN)).length).toBe(2);
+  });
+
+  it("gives more at every reset, and a card can fill the bar as far", () => {
+    const whole = left(into("clock")), s = into("legacy", fill(5, "borrow"), ["battery"]);
+    expect(left(s)).toBeGreaterThan(whole);
+    expect(left(after(play(s, "fix"), OPEN))).toBe(left(s));
+    expect(left(play(play(s, "fix"), "borrow"))).toBe(left(s));
+  });
+
+  it("brings the first reset a turn early, and the foes that go by the clock with it", () => {
+    const s = into("clock", undefined, ["timer"]), plain = into("clock");
+    expect([s, after(s, END), after(s, END, END)].map((x) => ahead(game, x)[0]!.turn)).toEqual(["full", "dry", "full"]);
+    expect(lost(after(s, END))).toBe(lost(after(plain, END, END)));
+    expect(after(s, END, END, END, END).screen).toMatchObject({ enc: { mech: { limit: { left: 1 } } } });
+  });
+
+  it("makes the first card of a dry turn cost nothing, and no other", () => {
+    const dry = after(into("clock", fill(5, "refactor", "refactor"), ["candle"]), END, END);
+    expect(cost(dry, "refactor")).toBe(0);
+    expect(cost(play(dry, "refactor"), "refactor")).toBeGreaterThan(0);
+    expect(cost(after(into("clock", fill(5, "refactor"), ["candle"]), END), "refactor")).toBeGreaterThan(0);
+  });
+
+  it("makes the second card of a name cheaper, not the third", () => {
+    const s = into("clock", fill(5), ["carbon"]), second = play(s, "fix"), third = play(second, "fix");
+    expect(cost(second, "fix")).toBeLessThan(cost(s, "fix"));
+    expect(cost(third, "fix")).toBe(cost(s, "fix"));
+  });
+
+  it("takes the first blow after a reset that gets through, and the next one not", () => {
+    const s = into("cellar", undefined, ["pads"]), plain = into("cellar");
+    expect(lost(s)).toBeLessThan(lost(plain));
+    expect(lost(after(s, END))).toBe(lost(after(plain, END)));
+    expect(lost(after(s, END, OPEN))).toBeLessThan(lost(after(plain, END, OPEN)));
+  });
+
+  it("deals more cards at a reset alone", () => {
+    const plain = into("clock"), s = into("clock", undefined, ["cardindex"]), more = (...a: readonly Action[]): number => hand(after(s, ...a)).length - hand(after(plain, ...a)).length;
+    expect(more()).toBe(more(OPEN));
+    expect(more()).toBeGreaterThan(0);
+    expect(more(END)).toBe(0);
+  });
+
+  it("lets a little of the Block stay", () => {
+    const kept = (s: GameState): number => enc(after(s, END)).player.block, deck = fill(5, "freeze");
+    expect(kept(play(into("clock", deck, ["wedge"]), "freeze"))).toBeGreaterThan(0);
+    expect(kept(play(into("clock", deck), "freeze"))).toBe(0);
+  });
+});
+
 // Regression (an agent's walk through whole nights, 25 December 2026): the whiteboard gave a card that had another name by then.
 it("what lies on the road names cards that there are", () => {
   const named = EVENTS.flatMap((e) => e.choices.flatMap((c) => [...c.pays, ...c.gets])).flatMap((x) => ("card" in x ? [x.card] : "curse" in x ? [x.curse] : []));
