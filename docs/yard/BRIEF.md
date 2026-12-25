@@ -6103,3 +6103,12 @@ ship in none.
   and **trying a card**: the deck with and without it against what is to come, with the same luck for all
   options. Quick enough to be asked at every choice.
 - The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 Santa Claude: deliver account resets to all the good developers (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- "Straight through": no stop waits for him. Where HOW.md says that he picks (world, toy, look), the lead picks, the page stays open for
+  him, and the work goes on.
+- An account reset, for whoever does not know: a developer works with Claude on an account that has a usage limit. When it is used up they
+  sit there until it resets at some hour of the night. A reset makes the limit whole at once.

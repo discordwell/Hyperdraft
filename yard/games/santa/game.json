@@ -1,0 +1,11 @@
+{
+  "id": "santa",
+  "title": "Santa Claude",
+  "hook": "You are Santa Claude, and you must deliver account resets to all the good developers.",
+  "pack": {
+    "module": "yard/games/santa/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/santa/client/index.tsx",
+  "wiki": "yard/games/santa/wiki/index.ts"
+}
