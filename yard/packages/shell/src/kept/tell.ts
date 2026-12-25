@@ -246,10 +246,12 @@ class Teller<G extends GameShape> {
     this.says(this.stopAt(b), after, null);
   }
 
-  /** What he did by a step, as one tells it afterwards: "Fixed Ollie". A name that is no order stands as it is. */
+  /** What he did by a step, as one tells it afterwards: "Fixed Ollie". A name that is no order stands as it is, and whoever is answered stands before the answer: "Friday Money: Gave it back". */
   private did(before: ObsOf<G>, key: ActionKey): string {
-    const { engine } = this.game, { did } = didBy(engine, before, key), says = did.startsWith('chose "') ? engine.name(before, key) : did;
-    return says.charAt(0).toUpperCase() + says.slice(1);
+    const { engine, kept } = this.game, { did } = didBy(engine, before, key), name = engine.name(before, key);
+    if (did.startsWith('chose "')) return name.charAt(0).toUpperCase() + name.slice(1);
+    const who = kept?.answers?.(before, key) === true ? /^.*?: /.exec(name)?.[0] ?? "" : "";
+    return who + did.charAt(0).toUpperCase() + did.slice(1);
   }
 
   /** A step of a page between fights. `named`: the stop is named by it already. */
