@@ -16,7 +16,7 @@ import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, ROOM_COMES, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, ROOM_COMES, WALKED_IN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -142,6 +142,14 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     const way = ends !== null && (s.his === null || s.his.at < s.struckAt) ? s.over + s.dash(ends) : s.his === null || s.his.on === his ? 0 : s.his.at + s.dash(his, s.his.on);
     const there = Math.max((s.came.get(his) ?? Number.NEGATIVE_INFINITY) + COMES_FIRST, way);
     const before = s.cues.at(-1);
+    if (there > s.t && before !== undefined) {
+      before.keeps = Math.max(before.keeps ?? 0, there - before.at);
+      s.t = there;
+    }
+  }
+  // A beat's painting covers the whole page: whoever has just come in stands there first.
+  if (e.e === "beatOpened" && e.panel !== undefined) {
+    const there = Math.max(...s.came.values()) + WALKED_IN, before = s.cues.at(-1);
     if (there > s.t && before !== undefined) {
       before.keeps = Math.max(before.keeps ?? 0, there - before.at);
       s.t = there;
@@ -548,6 +556,14 @@ export class Timeline {
     if (i === -1) return;
     const early = Math.min(this.cues[i]!.waits!, this.cues[i]!.at - this.t);
     this.cues = this.cues.map((c, n) => (n < i ? c : { ...c, at: c.at - early, ...(n === i ? { waits: 0 } : {}) }));
+    this.total -= early;
+  }
+
+  /** What was held until `till` is over now, and all that follows comes that much sooner. */
+  passes(till: number): void {
+    const early = till - this.t;
+    if (!this.running || early <= 0) return;
+    this.cues = this.cues.map((c, n) => (n < this.next ? c : { ...c, at: Math.max(this.t, c.at - early) }));
     this.total -= early;
   }
 
