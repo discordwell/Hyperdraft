@@ -623,11 +623,13 @@ function struckBy(cue: EventCue): FigureId | null {
   if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
   return ["bell", "cart", DIPPED].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
-/** Whether the Ditch's flood is what costs her this: it has come up in this landing, with no loss of hers since. Whoever steps in behind those it took is there before it. */
-function ofTheFlood(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue);
-  const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hp" && x.unit.unit === "player") || isMech(x, LINE, LINE_EV.spotMoved)));
-  return was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.spotMoved) && (was.about?.own as SpotMoved | undefined)?.thing === "water";
+/**
+ * Whether it is the place that costs her this as she ends her turn: the Ditch's flood, or its price for a ride or a landing. A fall has its number already.
+ * Regression (2026-12-25): what a landing or a ride took at The Pots, Same as His, The Bigger They Come and two more went off her bar with no number.
+ */
+function ofThePlace(e: Of<"hp">, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), was = list[i - 1];
+  return cue.within.some((b) => b.block === "endTurn") && e.by?.src === "module" && e.by.id === LINE && !(was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.wipedOut));
 }
 /** What gets past her Block with this blow of his, whatever that stops: of the pieces of Lord Alabaster's collection that came down in it. */
 function pastWith(cue: EventCue): number {
@@ -1432,8 +1434,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
           // A hammer on its bell, and a cart's sand: either comes down on her. What boils out of the Cook's pot comes at her from him.
           return last ? [...lastOfHer(strikes, striker, at), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
-        // The flood is a blow to her as well: its number at her, while the water stands (spot-board.tsx `LASTS`).
-        if (!last && ofTheFlood(cue)) return [{ ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }];
+        // What the place takes is a blow to her as well: its number at her, the flood's while the water stands (spot-board.tsx `LASTS`).
+        if (!last && ofThePlace(e, cue)) return [{ ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }];
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at, "under");
       }

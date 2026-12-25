@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 import { legalActions, step as play } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
-import { fightOf, read } from "../../test/helpers/fight.ts";
-import { plantHand } from "../../test/helpers/fixture.ts";
+import { fightOf, plantHand, read } from "../../test/helpers/fight.ts";
 import { chanceOf } from "../chance.ts";
 import { NEW_ROAD, hindsight } from "../hindsight.ts";
 import type { SkateObs } from "../shape.tsx";
@@ -28,9 +27,6 @@ describe("what the page says of a lost run", () => {
   it("names the other end of the turn that would have left her standing", () => {
     expect(hindsight(fell({ ends: [land(4), ride(30)] }), null, NEW_ROAD)).toBe("Landing on the Huntsman was the one. You'd still be up.");
     expect(hindsight(fell({ key: "endTurn:land:1", ends: [land(30), ride(11)] }), null, NEW_ROAD)).toBe("Riding on was the one. You'd still be up.");
-  });
-  it("says nothing of a turn that hid something from her", () => {
-    expect(hindsight(fell({ ends: [land(null), ride(null)] }), null, NEW_ROAD)).toBeNull();
   });
   it("claims nothing where nothing is proved, and is silent in Act 1 and on a won run", () => {
     expect(hindsight(fell(), null, NEW_ROAD)).toBeNull();

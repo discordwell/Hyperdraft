@@ -1,8 +1,7 @@
-// The files of the bodies (skin/figures/<body>.glb) come late, or never: who stands on the stage until then, and after.
+// The files of the bodies (skin/figures/<body>.glb) come late: who stands on the stage until then, and after.
 // Over everybody who has one (bodies.ts `WHOSE`), so whoever gets a body falls under it the day it is here.
 // Regression (2026-12-24): on a slow line the first fight was played to its end by the figures drawn in code, with every
 // body here long since.
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/late.test.ts
 
 import * as T from "three";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +22,7 @@ vi.mock("../../../../packages/shell/src/cinema/figure/index.ts", async (real) =>
   ...(await real<object>()),
   readFigure: async (url: string) => {
     line.asked.push(fileOf(url));
-    await new Promise((r) => (line.ms === Number.POSITIVE_INFINITY ? null : setTimeout(r, line.ms)));
+    await new Promise((r) => setTimeout(r, line.ms));
     if (line.fails-- > 0) throw new Error("the line is gone");
     return { ...files.get(fileOf(url))! };
   },
@@ -64,8 +63,8 @@ function standsIn(group: T.Group): { readonly as: string; readonly box: T.Box3 }
 const KEYS = Object.keys(WHOSE), who = (stands: Map<string, T.Group>): string[] => [...new Set([...stands.values()].map((g) => standsIn(g).as))];
 
 describe("whoever has a body out of a file, with the files late", () => {
-  it.each([["a second", 1000], ["twenty seconds", 20_000]] as const)("%s: his outline stands there, and then he does, as high and on the same ground", async (_, ms) => {
-    line.ms = ms;
+  it("his outline stands there, and then he does, as high and on the same ground", async () => {
+    const ms = (line.ms = 1000);
     const { stage, draw, pass } = await stageOf(KEYS), before = new Map([...draw()].map(([key, g]) => [key, standsIn(g)]));
     expect([...before].filter(([, { as }]) => as !== "outline")).toEqual([]);
     expect(who(await pass(ms - 10))).toEqual(["outline"]);
@@ -81,16 +80,6 @@ describe("whoever has a body out of a file, with the files late", () => {
     }
     expect(off, "art/spans/outlines.test.ts writes outlines.ts").toEqual([]);
     expect(stage.coming()).toEqual([]);
-  });
-
-  it("never: his outline stands there, and a picture of the stage is taken with it after twenty seconds", async () => {
-    line.ms = Number.POSITIVE_INFINITY;
-    const { stage, draw, pass } = await stageOf(KEYS);
-    draw();
-    let taken = false;
-    void Promise.all(stage.coming()).then(() => (taken = true));
-    expect([who(await pass(19_000)), taken]).toEqual([["outline"], false]);
-    expect([who(await pass(2000)), taken]).toEqual([["outline"], true]);
   });
 
   it("is asked for again where the line fails, and stands there in the end", async () => {

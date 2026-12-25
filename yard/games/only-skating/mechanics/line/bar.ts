@@ -143,14 +143,6 @@ export function barCounted(es: EncSim, bar: BarRead): BarRead {
 }
 
 /**
- * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
- * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).
- */
-export function mixAdds(t: LineTuning, bar: BarRead): number {
-  return t.adds.perTrick * barSize(bar) + (t.adds.kinds[kindsOn(bar).length] ?? 0);
-}
-
-/**
  * What a line's multiplier is made of beside the 1 it starts at: each trick on the bar, the spins (`spins`, with one more
  * where a blessing counts it), the kinds, and what cards and parts add (`more`, `effects.ts` `timesMore`), what they add
  * for spins and for kinds counted with those. A part that adds nothing is left out. Whatever else ever adds to the multiplier goes in here, and the

@@ -479,9 +479,6 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
 /** What the undercity pays: a street fight's coin this many times over. */
 export const UNDER_PAYS = 2;
 
-/** The act's first fights, by its page. */
-export const firstsOf = (act: 1 | 2 | 3): NonEmpty<CaseId> => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.first).map(fight) as unknown as NonEmpty<CaseId>;
-
 // ---- an act ----------------------------------------------------------------------------------------------------------------
 
 /** A lead's id: the fight it leads to, its page key with underscores ("lead_a2_first_scouts"; a content id holds no hyphen). */
