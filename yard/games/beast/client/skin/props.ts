@@ -81,7 +81,6 @@ const BUILDS = {
   toolbox: (p) => { p.box(red, 0, -4, 0, 42, 20, 20); p.box(steel, 0, 7, 0, 43, 4, 21); p.ring(black, 0, 10, 0, 9, 2); p.box(gold, 0, 5, 11, 7, 7, 2); post(p, steel, 14, 8, 0, 1.8, 1.8, 14, -.3); p.box(steel, 18, 22, 0, 9, 6, 4, -.3); },
   torch: (p) => { tube(p, steel, -8, 0, 0, 3.4, 3, 26); tube(p, gold, 17, 0, 0, 3.4, 1.8, 7); tube(p, flame, 24, 0, 0, 3.4, .4, 15); p.cord(black, 1.8, [-8, 0, 0], [-20, -8, 2], [-18, -30, 2]); p.box(red, -2, -7, 0, 4, 10, 4, .2); },
   chalk: (p) => { tube(p, white, -4, 0, 0, 3.8, 3.4, 24); tube(p, chalk, -5, 0, 0, 4, 4, 5); },
-  keys: (p) => { p.ring(steel, 0, 2, 0, 11, 1.6); for (const a of [-.7, 0, .7]) { const x = sin(a) * 12, y = -cos(a) * 12 + 2; p.ring(gold, x, y - 3, 0, 4, 1.7); p.box(gold, x + sin(a) * 12, y - 14, 0, 3, 18, 3, a); p.box(gold, x + sin(a) * 15 + 3, y - 20, 0, 6, 3, 3, a); } },
   ruler: (p) => { tube(p, lemon, -30, 0, 0, .1, .1, .1); p.box(lemon, 10, 0, 0, 74, 11, 2.4); for (let k = 0; k < 12; k++) p.box(ink, -24 + k * 6, k % 3 === 0 ? 2 : 3.4, 1.6, 1.1, k % 3 === 0 ? 7 : 4, 1); },
   pipe: (p) => { tube(p, steel, -14, 0, 0, 3.2, 3.2, 58); tube(p, red, -16, 0, 0, 4, 4, 14); tube(p, navy, 40, 0, 0, 4.6, 4.6, 6); },
 

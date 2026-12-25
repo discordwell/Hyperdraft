@@ -170,7 +170,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
   rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
   behind: { motion: "duck", hand: "bar_panel" },
-  check_locks: { motion: "weld", hand: "keys", fly: "none" },
+  // No keys in his hand or in a card's picture: a padlock, as asked, 2026-12-25.
+  check_locks: { motion: "weld", hand: "padlock", fly: "none" },
   scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
   measure: { motion: "weld", hand: "ruler", fly: "none" },
   brace: { motion: "bars", hand: "plank" },

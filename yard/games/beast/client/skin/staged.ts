@@ -349,7 +349,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     things: [{ name: "small_cage", at: [-0.12, 0, 0], size: 0.95 }],
     people: [{ at: [0.54, -0.1, 0.7], tall: 0.5, turn: [Math.PI - 0.2] }],
   },
-  // The lock as big as a house, and the key on its way in.
+  // The lock as big as a house, and his finger on it.
   check_locks: {
     kind: "bars", tone: 1, eye: { from: [0.15, 0, 1.7], to: [0, 0.02, 0], sees: 32 }, middle: [0.5, 0.5], floor: null,
     things: [{ name: "bar", at: [-0.5, 0, -0.3] }, { name: "bar", at: [-0.17, 0, -0.3] }, { name: "bar", at: [0.17, 0, -0.3] }, { name: "bar", at: [0.5, 0, -0.3] }, { name: "padlock", at: [0.06, 0, -0.05], size: 2 }, { name: "taps", at: [0.4, 0.1, 0.3], size: 0.9 }],
@@ -727,10 +727,10 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 1.2, eyes: 0.2, near: [50, 14, 10], far: [-50, 14, 10], curl: 1 } },
     things: [{ name: "cymbal", at: [0.56, 0.14, 0.2], size: 1, turn: [-0.75] }, { name: "cymbal", at: [-0.56, 0.14, 0.2], size: 1, turn: [0.75] }],
   },
-  // The keys, near; what they lock, far off and small.
+  // The lock, near; what it locks in, far off and small.
   hundred_days: {
     kind: "bars", tone: 2, eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5], floor: 0.72,
-    things: [{ name: "keys", at: [-0.16, 0.06, 0.4], size: 1.6, turn: [0.2, 0, 0.12] }, { name: "taps", at: [-0.12, 0.3, 0.4], size: 0.7, turn: [0, 0, 0] }, { name: "small_cage", at: [0.42, -0.1, -0.9], size: 0.55, turn: [-0.3] }],
+    things: [{ name: "padlock", at: [-0.16, 0, 0.4], size: 1.1, turn: [0.2, 0, 0.12] }, { name: "taps", at: [-0.12, 0.3, 0.4], size: 0.7, turn: [0, 0, 0] }, { name: "small_cage", at: [0.42, -0.1, -0.9], size: 0.55, turn: [-0.3] }],
     people: [{ at: [0.42, -0.1, -0.9], tall: 0.42, turn: [0.1] }],
   },
   // It is late, and that is a large cup.
