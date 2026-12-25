@@ -246,6 +246,8 @@ export const FALLS = {
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
     knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
+    // His knees give under him first: lifted by the blow, he would stand on nothing meanwhile.
+    stays: true,
     ends: { hips: { ahead: -0.03, down: 0.342, faces: 57 }, trunk: { bent: 12, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.24, up: 0.065, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.3, up: 0.065, heel: 0, out: 0.33, sole: 57 }, hand: { at: -72, out: 0.99, aside: 0.03, up: 0 }, holds: 0, other: { at: -104, out: 0.99, aside: 0.08, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);

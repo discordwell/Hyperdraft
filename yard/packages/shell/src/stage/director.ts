@@ -399,6 +399,13 @@ export type Act = {
 /** A blow to come, on the stage's clock: on whom, when it lands, its hit's window and the pause it holds. */
 export type Landing = { readonly who: FigureId; readonly t: number; readonly dur: number; readonly pause: number };
 
+/**
+ * Whose figure an art's key says, without how it stands (the words behind a `+`, for a stage whose figures stand another way
+ * and are not built anew: cinema/scene.tsx `Cast.becomes`). Regression (filmed, 2026-12-24): a man who had been set for a
+ * blow counted as another figure once he was not, so he ran into the cage drawn at a third of his size from the first frame.
+ */
+export const figureIn = (art: string): string => art.split("+")[0]!;
+
 /** Where a figure stands, as `Act.to` is reckoned from it: its feet and its height, in px. */
 type Spot = { readonly x: number; readonly y: number; readonly tall: number };
 
@@ -1199,7 +1206,7 @@ export class Director {
       else r.value.to(t, beat.brighten, r.bright, ease.inOut);
     }
     if (!playing) this.turnTo(r, f.turned === true, t);
-    const swaps = r.art !== was, swap = this.swapAt(t), hair = HAIR_PX * this.scale();
+    const swaps = figureIn(r.art) !== figureIn(was), swap = this.swapAt(t), hair = HAIR_PX * this.scale();
     const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
     if (r.looks.goes === "at once" && swap === null && r.leaveAt === null) {
       // What it was doing it did where it stood.
@@ -1287,7 +1294,7 @@ export class Director {
     const climbs = moves && r.rides === null;
     r.boards = climbs && playing && r.coil !== null && r.coil.blow > t ? f : null;
     if (r.boards !== null) return;
-    if (moves && r.art === was && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
+    if (moves && figureIn(r.art) === figureIn(was) && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
     r.rides = f.rides ?? null;
     if (!fresh) this.rimTo(r, f.dark, t);
     if (!fresh && !playing) this.turnTo(r, f.turned === true, t);

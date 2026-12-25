@@ -25,6 +25,7 @@ import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
+import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
 import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { cues } from "../beats.tsx";
@@ -210,14 +211,14 @@ describe("the sign over a thing", () => {
     ]);
   });
 
-  // As asked (2026-12-24): "From turn 7 it hears you breathe: one bite more each turn", and he sees it before he plays a card.
-  it("counts SCP-939's bites for his breath from turn 7 before he plays a card, and says which they are", () => {
+  // As asked (2026-12-24): "From turn 12 it hears you breathe: one bite more each turn", and he sees it before he plays a card.
+  it("counts SCP-939's bites for his breath before he plays a card, and says which they are", () => {
     const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [n, times, per, tip.slice(tip.indexOf(": ") + 2)]);
     let f = foeFight(["scp_939"], ["hello"], { hp: 500 });
-    for (let turn = 1; turn < 7; turn++) f = press(f).after;
-    const each = "it hits you for 10 for each Loud card you play this turn, and";
-    expect(over(f)).toEqual([[10, 1, "loud", `${each} once for your breath, 10 so far.`]]);
-    expect(over(press(f).after)).toEqual([[10, 2, "loud", `${each} twice for your breath, 20 so far.`]]);
+    for (let turn = 1; turn < BREATH_FROM; turn++) f = press(f).after;
+    const each = (n: number) => `it hits you for ${n} for each Loud card you play this turn, and`;
+    expect(over(f)).toEqual([[12, 1, "loud", `${each(12)} once for your breath, 12 so far.`]]);
+    expect(over(press(f).after)).toEqual([[10, 2, "loud", `${each(10)} twice for your breath, 20 so far.`]]);
   });
 });
 
@@ -735,7 +736,8 @@ describe("END TURN, the slips and the turn's end say one number for Law's Left H
             }, pack));
             const drawn = page(f);
             const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            const said = /data-costs="press"[^]*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
+            // A minus before it, or in a room one hand long the fist of the one who hits (cage.tsx `hitOnly`).
+            const said = /data-costs="press"[^]*?(?:−<\/span>|<\/svg>)(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
             // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts,

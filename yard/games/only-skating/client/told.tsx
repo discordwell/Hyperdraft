@@ -16,6 +16,6 @@ export function PartTold(props: { readonly part: SeenPart; readonly h: number; r
 /** `of`: the end whose price it is, null for one that has no words now. Where nothing takes anything the control's own words open on it. */
 export function PriceTold(props: Omit<PriceProps, "attrs"> & { readonly of: Pick<End, "after" | "bill" | "cards" | "gains" | "own"> | null; readonly block: number }) {
   const { of, block, ...price } = props, line = of === null ? null : sumLine(of, block);
-  const tip = useTip({ title: of === null ? "" : sumTitle(of), line: line ?? "" }, { focusable: false });
+  const tip = useTip({ title: of === null ? "" : sumTitle(of, block), line: line ?? "" }, { focusable: false });
   return <Price {...price} attrs={line === null ? {} : { ...tip, "data-sum": "" }} />;
 }

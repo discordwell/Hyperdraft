@@ -38,6 +38,8 @@
 //                      turn through without them, and sees them again on the next (src/overlooks.ts). 1 is the usual: 2 loses
 //                      far more whole runs. It goes with --habits and with --positions too, where habits alone fight as the
 //                      strongest does
+//   --stay TURNS       the player may stay in a fight it could win, for up to so many turns, wherever that leaves the run more:
+//                      what of a game grows by staying (src/stay.ts). A row says where it stayed and what for
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
@@ -102,7 +104,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "stay", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -293,6 +295,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
     ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
     ...(a["overlooks"] === undefined ? {} : { overlooks: text(a, "overlooks")! }),
+    ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };

@@ -114,7 +114,7 @@ const LINES: Partial<Record<SymbolName, string>> = {
   coin: "Pays N gold.",
   // R7 (story v2 BUILD K6, 2026-12-09): the clue's line is its flag's casebook meaning (symbols.ts), and the tip's is the
   // story's; with no elite left the tip is drawn as its gold.
-  tip: "A hot tip: an elite lead tomorrow, for one day.",
+  tip: "A hot tip: a hard case tomorrow, for one day.",
 };
 function glyphWords(glyph: string): { name: string; line: string } | null {
   const d = (SYMBOLS as Readonly<Record<string, { name: string; line: string }>>)[glyph];

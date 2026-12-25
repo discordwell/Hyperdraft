@@ -55,7 +55,7 @@ function split(image: HTMLCanvasElement) {
     const canvas=document.createElement("canvas");
     canvas.width=width;
     canvas.height=height;
-    canvas.getContext("2d")!.drawImage(image,x,y,width,height,0,0,width,height);
+    canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image,x,y,width,height,0,0,width,height);
     return {x,y,canvas};
   });
 }

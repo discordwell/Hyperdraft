@@ -153,12 +153,17 @@ opened from a home screen has it already). It is not kept for the next visit: a 
 is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
 
 TEXT (normal, large, largest) is one too. It makes every size of the shell's larger, `--fs-2xs` to `--fs-num`: by 15 and by 30 in a
-hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki, the drawers and the
-lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting. So do the names on the wiki's
-shelf, which stand as large as it is wide for, and a title (`--fs-title`), which is a drawing.
+hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki with its shelf, the
+drawers, the cards and the lines of a scene follow by themselves. A title (`--fs-title`) does not: it is a drawing.
 
 - A size the game writes itself follows where it says so: `asText(13)` in place of `13` or `13px`, in a style and in a sheet. A part
   that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.
+- A card is fitted as at the normal size first. Then its words and its name are made as much larger as they have the room, and its
+  picture gives up to half of its height for them (`src/ui/card/larger.ts`). Two are left to the game: a face whose one size it says
+  itself (`one` in the skin's `reads(face, w, h, larger)`, where `larger` is how many times the normal size the player has the text),
+  and a `<Card larger={false}>`, for a game that makes its words larger in its own way.
+- `useLargest()` (`src/ui/largest.ts`) draws a part at the largest size its box holds, for a page of the game's own that is laid out by
+  hand. The words of a slip (`tips.slip(page, picture, text)`) and what a page needs (`needs(page, obs, at)`) are told the size too.
 - What finds no room at the largest wraps or scrolls. Look at a page so: `yard.<game>.settings` in the browser's storage with
   `"text": "largest"`.
 - A page of settings the game draws from data of its own, and not from `rows`, has no such row until it draws one: three choices, each
@@ -428,6 +433,26 @@ browser keeps, and puts it into the page (`node/early.ts`, `src/app/early.ts`). 
 lit, and made once the script stands. The title's letters and the script are asked for after the title itself, and the script
 starts once the title is on the screen. Its words wait for their own face, three seconds at most, unless the `FontFace` says
 another `display`. A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
+
+Somebody new reads the opening story before the script too (`node/early-story.ts`, `src/app/early-story.ts`). The build draws its
+pages as it draws the title, and writes them into a file of their own, 16 to 65 KB, which the title asks for with the first page's
+pictures. On a slow line both come before the script, and the script's files behind them a few at a time, so that a page he goes
+on to has the line first. A press on REGULAR or HARD goes to the first page once its pictures can be painted, or after five seconds
+with their small copies. SKIP and the last CONTINUE lead into the run and wait for the script, their button filling. The script takes
+the story over on the page he is on, and nothing on it moves.
+
+- A game does nothing for it. Its story waits for the script as before where a page of it cannot be drawn in Node, is another in
+  another run, shows other pictures at another size, or is laid out by what its lines measure: the build says which in one line.
+  So `Intro.draw` counts from `box`, never from the window, the run or a measured word.
+- It is drawn at the sizes most windows give and read between them. What a page lays out in steps (a whole number of px, a size
+  tried until its words fit) may then lie some px elsewhere than on the script's page. There the page before the script stays on
+  the glass until he goes on, so he sees nothing jump. It stays too where a game's own page does something as it comes up (its
+  figures act): what he has read once does not begin again.
+- No hook runs in Node. What one puts on the page's root, as a game's own times, is not there before the script: a story's page
+  carries what it counts by itself. A picture that acts is drawn there whole, as it ends (`typeof document === "undefined"`).
+- It is told to nobody who has begun a run, has a save, or has chosen another speed or livelier moves.
+- `YARD_GAME=<id> node_modules/.bin/playwright test -c gfx/playwright.config.ts input/story` (in `packages/shell`, on a finished
+  build) compares each page before and after the script comes, to the pixel, by mouse and by finger in both engines.
 
 ## Pictures
 

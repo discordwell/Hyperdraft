@@ -3,13 +3,13 @@
 // there (Frame.tsx), so nothing here knows how the wiki is opened or left.
 
 import type { CSSProperties, ReactNode } from "react";
-import { Fragment, useEffect, useRef, useState } from "react";
-import type { Address, AnyEntry, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import type { Address, AnyEntry, Ask, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, byReason, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -63,7 +63,7 @@ export function Gl(props: { readonly name: string | undefined; readonly size: nu
 }
 
 /** A picture in a box of `w` by `h`: an entry's, a sign, or one of the game's own. With none, the book. */
-export function Pic(props: { readonly pic: PicKey | null; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly className?: string }) {
+export function Pic(props: { readonly pic: PicKey | null; readonly w: number; readonly h: number; readonly fit?: "cover" | "contain"; readonly alt?: string; readonly className?: string; readonly nth?: number }) {
   const { draw, w } = useFrame();
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
@@ -79,7 +79,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const fit = props.fit ?? (own.startsWith("c:") ? "cover" : "contain");
   return (
     <span className={cls("wk-pic", fit === "contain" && "wk-fig", props.className)} style={box}>
-      <draw.Pic pic={own} w={props.w} h={props.h} fit={fit} {...(props.alt === undefined ? {} : { alt: props.alt })} />
+      <draw.Pic pic={own} w={props.w} h={props.h} fit={fit} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(props.nth === undefined ? {} : { nth: props.nth })} />
     </span>
   );
 }
@@ -361,12 +361,40 @@ export function Copy() {
 
 // ---- small questions, and what else stands on a page ------------------------------------------------------------------
 
+/** Why what a question asks for cannot be done on the page now; nothing where it can. */
+export function Now(props: { readonly ask: string }) {
+  const now = useFrame().reasons.filter((r) => r.ask === props.ask);
+  return now.length === 0 ? null : (
+    <ul className="wk-reasons">
+      {now.map((r) => (
+        <li key={r.says}>
+          <em>Now</em>
+          <span>
+            <Txt text={r.says} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** A small question with its answer, and between them what the page has to say to it now. */
+export const SmallAsk = ({ ask }: { readonly ask: Ask }) => (
+  <>
+    <b>{ask.q}</b>
+    <Now ask={ask.id} />
+    <p>
+      <Txt text={ask.a} />
+    </p>
+  </>
+);
+
 /** How many questions stand open; the rest behind a press. */
 const FEW = 5;
 /** The small questions about a thing. `asked`: the one that led here stands open and lit. */
 export function SmallAsks(props: { readonly on: string; readonly title?: string; readonly asked?: string | null }) {
-  const { w } = useFrame();
-  const all = w.asksOn.get(props.on) ?? [];
+  const { w, reasons } = useFrame();
+  // Those the page has a reason to now stand first.
+  const all = useMemo(() => byReason(w.asksOn.get(props.on) ?? [], (a) => a.id, reasons), [w, props.on, reasons]);
   const at = all.findIndex((a) => a.id === props.asked);
   const [more, setMore] = useState(false);
   const lit = useRef<HTMLDivElement>(null);
@@ -380,10 +408,7 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
       <h3>{props.title ?? "Small questions"}</h3>
       {shown.map((a) => (
         <div key={a.id} ref={a.id === props.asked ? lit : undefined} className={cls("wk-sq", a.id === props.asked && "wk-asked-for")}>
-          <b>{a.q}</b>
-          <p>
-            <Txt text={a.a} />
-          </p>
+          <SmallAsk ask={a} />
         </div>
       ))}
       {shown.length < all.length && (
@@ -596,7 +621,7 @@ export function Row(props: { readonly to: string; /** The one of its ways that w
           {hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)}
           {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
         </b>
-        <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[way.asks, way.gives].filter((s) => s !== undefined).join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
+        <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[...(way.asks === undefined ? [] : [costs(way.asks).replace(/\.$/, "")]), cap(way.gives)].join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>
   );

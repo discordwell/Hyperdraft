@@ -102,9 +102,7 @@ describe("whoever falls last", () => {
   ] as const)("lies where the page after the fight has him from his fall till it comes: %s", (_, foes, row, move, page) => {
     const { frames, seen, lies, there, his, over, foot } = wins(foes, row, page, { hard: move === HURLS }), fell = cueOf(seen, move), still = frames.filter((f) => f.t > fell + (move === HURLS ? 1100 : 700));
     expect(lies).not.toBeNull();
-    // On a phone the cards of the row are where that page has his foot, and he lies over them.
-    expect({ ...lies, y: page[2] === "phone" ? there!.y : lies!.y }).toEqual(there);
-    expect(lies!.y).toBeLessThanOrEqual(there!.y);
+    expect(lies).toEqual(there);
     expect(over - fell).toBeGreaterThan(1300);
     // All of him is on the page's pictures.
     expect(Math.max(...his.map((d) => d.y + d.h))).toBeLessThanOrEqual(foot);
@@ -121,8 +119,8 @@ describe("whoever falls last", () => {
       const same = after.filter(([at, ink]) => { const [x, y] = at.split(":").map(Number); return [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => left.get(`${x! + i}:${y! + j}`) === ink)); });
       expect(after.length).toBeGreaterThan(200);
       expect(same.length / after.length, page[2]).toBeGreaterThan(0.8);
-      // On a phone he lies over the cards of the row till the page turns, as anyone does.
-      expect({ ...lies, y: page === PHONE ? there!.y : lies!.y }).toEqual(there);
+      // On a phone as well. Regression (2026-12-24): there he lay over the cards of the row, and was 50 px lower as the page turned.
+      expect(lies).toEqual(there);
       expect(Math.max(...his.map((d) => d.y + d.h))).toBeLessThanOrEqual(foot);
     }
   });
@@ -141,6 +139,13 @@ describe("whoever falls last", () => {
   it("is the one the page after the fight has lying there, wherever in the line he stood", () => {
     expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 2 }], ["chisel", "pick"]).fell).toMatchObject({ enemy: "delve_watch", i: 0, of: 2 });
     expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "pick"]).fell).toMatchObject({ enemy: "delve_wolf", i: 1, of: 2 });
+  });
+
+  // Regression (See You Downstairs seen on the page, 2026-12-24): he dropped down the hole, and lay dead on the page after it.
+  it("is nobody where the last of them dropped down a hole, and he who fell before him in the same Work where one did", () => {
+    const { fell, lies, there } = wins([{ key: "wolf", hp: 16 }], ["downstairs", null]);
+    expect([fell, lies, there]).toEqual(["nobody", null, null]);
+    expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 16 }], ["pick", "downstairs", null]).fell).toMatchObject({ enemy: "delve_watch" });
   });
 });
 

@@ -70,7 +70,7 @@ function cell(b: Brush): void {
   b.rect(bl + 26, 474, br - bl - 52, 62, b.shade(474, 536, "#5f7078", "#46555d"));
   b.round(bl + 36, 420, 92, 32, 13, "#ffffff");
   for (const x of [bl + 34, br - 48]) b.rect(x, 536, 14, 66, "#56646a");
-  b.rect(br - 150, 268, 116, 9, "#66747a"); b.round(br - 104, 238, 30, 30, 5, "#f4f8f5"); b.stroke("#f4f8f5", 6, [br - 74, 246], [br - 62, 250], [br - 74, 260]);
+  b.rect(br - 150, 268, 116, 9, "#66747a"); b.round(br - 104, 238, 30, 30, 5, "#f4f8f5"); b.stroke("#f4f8f5", 5, [br - 75, 244], [br - 60, 244], [br - 60, 260], [br - 75, 260]);
   b.stroke("#56646a", 10, [bl + 74, 236], [bl + 74, 254], [bl + 88, 254]);
   // The gate.
   for (let x = left - 236; x < left - 24; x += 30) b.rect(x, top + 6, 11, FLOOR - top - 6, b.across(x, x + 11, "#c3ccce", "#56646a"));

@@ -108,7 +108,8 @@ describe("Forty-legs", () => {
 
   it.each([["a pinch", 0], ["a great blow", 60]])("%s takes off one pair, and the card says how many are left", (_, might) => {
     let state = strong(facing("a1_forty"), might);
-    for (let n = 14; n > 11; n--) {
+    const all = left(state);
+    for (const n of [all - 1, all - 2, all - 3]) {
       const key = keyOf(state, "play");
       expect(page(state).heeds![key as string]).toMatchObject({ sign: "pairs", n });
       state = does(state, key);

@@ -100,12 +100,12 @@ export type MarksRow = { readonly scale: number; readonly side: MarksSide };
  * stand from its block's right edge clear of the row before, stands from its left edge instead, on into that room, where
  * it ends inside it at the floor or larger (example-2's last row, a fire twice and the face's take, had no room left of it and drew its numbers at 8.65 px).
  */
-export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number, tail = 0): ReadonlyMap<number, MarksRow> {
+export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number; /** What lies on the block has its sign first in it, whose place is the block's left end (on-block.tsx), where the row fits the block. */ readonly left?: true }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number, tail = 0): ReadonlyMap<number, MarksRow> {
   const room = c.block + c.gap;
   const down = (k: number): number => Math.floor(k * 100) / 100;
   const sorted = [...rows].sort((a, b) => a.at - b.at);
   const scale = new Map(sorted.map((r) => [r.at, r.w <= room ? 1 : Math.max(least, down(room / r.w))]));
-  const sides = new Map(sorted.map((r) => [r.at, marksSide(r.at, len)]));
+  const sides = new Map(sorted.map((r) => [r.at, r.left === true && r.w <= c.block ? "left" as const : marksSide(r.at, len)]));
   const extent = (r: { readonly at: number; readonly w: number }): { readonly l: number; readonly r: number } => {
     const x = r.at * room;
     const d = r.w * scale.get(r.at)!;

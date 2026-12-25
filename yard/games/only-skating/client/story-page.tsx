@@ -2,12 +2,13 @@
 // paper, who says it on the slip's band of ink, and the way on is the page's tail as everywhere else (the owner's sheet,
 // 2026-12-24, section 9; of the page before it he saw a second, faded way on below CONTINUE). The opening is drawn so and
 // every picture on the way (over.tsx). A phone's window is low, and what tells of a picture would lie under those words or
-// below the page: there the picture stands whole at the left, and the same slips beside it, over the tail (`besideOf`).
+// below the page: there the picture stands whole at the left, and the same slips beside it, over the tail (`besideOf`). A
+// picture painted less wide than the story's (`Shown.wide`) stands whole on a desk too, in the middle of the page.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Intro, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -18,6 +19,7 @@ import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
 import { storyFrom } from "./newcomer.ts";
+import { paceVars } from "./pace.ts";
 import { COSTS } from "./skin/palette.ts";
 import { letters, u, unit, unitOf } from "./unit.ts";
 import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
@@ -28,8 +30,9 @@ const CUT = "polygon(0 3%,.4% 0,99.6% 2%,100% 97%,99.4% 100%,.3% 98%)";
 /** How each lies askew, in degrees. */
 const LEAN = [-0.25, 0.2, -0.15] as const;
 
-/** Every picture of the story is painted so wide for its height. */
+/** Every picture of the story is painted so wide for its height, but where it says so. */
 const WIDE = 16 / 9;
+type Shown = ScenePicture & { readonly wide?: number };
 /** Beside a picture, in px of a phone's page as drawn: the least room its words have across, what they keep from its edge and the page's, a slip's sides, the room over and under its rows, a name's band with its sides and the room after it; and how large the words are, smaller only where the picture would have to be. A letter's width is of its size, with the space between two words. */
 const BESIDE = { least: 176, edge: 9, sides: 16, over: 11, name: 14, words: [15.5, 14.5, 13.5], row: 1.25, letter: 0.44, strip: 44 } as const;
 type Line = ScenePicture["lines"][number];
@@ -49,17 +52,23 @@ const NAME = 1.12;
 /** Where a low window's page has a picture and what is said in it, in design px, and how large the words are: the picture whole, as large as the page over its kerb and the words beside it leave it; the words between the signs at the corner and the way on. */
 export type Beside = { readonly picture: Rect; readonly said: Rect; readonly px: number };
 /** `signs`: the corner's four stand on this page; `strips`: what leaves the story lies over its tail; `as`: a size of words as the player has it (TEXT in Settings). */
-export function besideOf(box: Pick<DesignBox, "form" | "size">, lines: readonly Line[], over: { readonly signs: boolean; readonly strips: boolean }, as: (px: number) => number = (px) => px): Beside {
-  const k = unitOf(box), W = box.size.w, H = box.size.h - kerbH(box), edge = BESIDE.edge * k, most = Math.min(H * WIDE, W - BESIDE.least * k);
+export function besideOf(box: Pick<DesignBox, "form" | "size">, lines: readonly Line[], over: { readonly signs: boolean; readonly strips: boolean }, as: (px: number) => number = (px) => px, wide: number = WIDE): Beside {
+  const k = unitOf(box), W = box.size.w, H = box.size.h - kerbH(box), edge = BESIDE.edge * k, most = Math.min(H * wide, W - BESIDE.least * k);
   const top = over.signs ? underCorner(W, true) + 2 : edge, foot = box.size.h - tailH(box) - (over.strips ? BESIDE.strip + 4 * k : 0) - 4 * k;
-  const at = (w: number, px: number): Beside => ({ picture: { x: 0, y: Math.round((H - w / WIDE) / 2), w: Math.round(w), h: Math.round(w / WIDE) }, said: { x: Math.round(w + edge), y: top, w: Math.round(W - w - 2 * edge), h: Math.round(foot - top) }, px });
+  const at = (w: number, px: number): Beside => ({ picture: { x: 0, y: Math.round((H - w / wide) / 2), w: Math.round(w), h: Math.round(w / wide) }, said: { x: Math.round(w + edge), y: top, w: Math.round(W - w - 2 * edge), h: Math.round(foot - top) }, px });
   const holds = (p: Beside): boolean => lines.reduce((h, l, i) => h + (i > 0 ? SAID.phone.apart * k : 0) + BESIDE.over * k + rowsIn(l, p.said.w - BESIDE.sides * k, p.px, k) * p.px * BESIDE.row, 0) <= p.said.h;
   // As large as the player has them, and as they were drawn only where a picture of two fifths leaves them no room.
   for (const words of [BESIDE.words.map(as), BESIDE.words]) for (let w = most; w > W * 0.4; w -= 8 * k) for (const px of words) { const p = at(w, px * k); if (holds(p)) return p; }
   return at(W * 0.4, BESIDE.words[2] * k);
 }
 
-type StoryProps = { readonly box: DesignBox; readonly picture: ScenePicture; readonly n: number; readonly level: MotionLevel; readonly region: string; readonly kerb: boolean; readonly strips?: true; readonly children: ReactNode };
+type StoryProps = { readonly box: DesignBox; readonly picture: Shown; readonly n: number; readonly level: MotionLevel; readonly region: string; readonly kerb: boolean; readonly strips?: true; readonly children: ReactNode };
+/** The page round a picture that stands whole on it is the same place, soft and dark. */
+const Round = ({ picture, w, h }: { readonly picture: string | null; readonly w: number; readonly h: number }) => (
+  <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: h, overflow: "hidden", background: COSTS.ink }}>
+    {picture !== null && <div style={{ position: "absolute", inset: -30, filter: "blur(16px) brightness(.42)" }}><Art artKey={picture} w={w} h={h} fit="fill" /></div>}
+  </div>
+);
 /** One picture of the story, the `n`th of those that play now. `region`: what its picture is called; `kerb`: the bare stone under it, where the page behind has none of hers to show, and the signs at its corner none to lie over; `strips`: what leaves the story lies over its tail; `children`: the page's way on. */
 export function StoryPage(props: StoryProps) {
   return props.box.form === "phone" ? <StoryBeside {...props} /> : <StoryOver {...props} />;
@@ -76,13 +85,10 @@ function useComes(n: number, level: MotionLevel): { readonly ms: number; readonl
 
 function StoryBeside(props: StoryProps) {
   const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - kerbH(box);
-  const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx()), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
+  const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx(), picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
-      {/* The page round the picture is the same place, soft and dark. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: H, overflow: "hidden", background: COSTS.ink }}>
-        {picture.picture !== null && <div style={{ position: "absolute", inset: -30, filter: "blur(16px) brightness(.42)" }}><Art artKey={picture.picture} w={box.size.w} h={H} fit="fill" /></div>}
-      </div>
+      <Round picture={picture.picture} w={box.size.w} h={H} />
       <div data-region={props.region} style={{ ...rect(at.picture), background: COSTS.ink, boxShadow: `0 0 ${14 * k}px ${shade(0.75)}` }}>
         <ScenePictures picture={picture.picture} over={picture.front} size={at.picture} turn={{ n: props.n, ms }} />
       </div>
@@ -115,14 +121,15 @@ function Paper(props: { readonly n: number; readonly first: boolean; readonly ch
 
 function StoryOver(props: StoryProps) {
   const { box, picture } = props, z = SAID.desk, k = unitOf(box);
-  const size = { w: box.size.w, h: box.size.h - kerbH(box) }, { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box);
+  const H = box.size.h - kerbH(box), size = { w: picture.wide === undefined ? box.size.w : Math.min(box.size.w, Math.round(H * picture.wide)), h: H }, { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box);
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
-      <div data-region={props.region} style={{ position: "absolute", left: 0, top: 0, width: size.w, height: size.h, background: COSTS.ink }}>
+      {size.w < box.size.w && <Round picture={picture.picture} w={box.size.w} h={H} />}
+      <div data-region={props.region} style={{ position: "absolute", left: (box.size.w - size.w) / 2, top: 0, width: size.w, height: size.h, background: COSTS.ink, ...(size.w < box.size.w ? { boxShadow: `0 0 ${40 * k}px ${shade(0.75)}` } : {}) }}>
         <ScenePictures picture={picture.picture} over={picture.front} size={size} turn={{ n: props.n, ms }} />
       </div>
       {props.kerb && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
-      <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart) }}>
+      <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: box.size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart) }}>
         {picture.lines.map((l, i) => (
           <Paper key={i} n={i} first={first}>
             {l.by !== null && <span className="display" data-words="screen" data-intro-by="" style={{ flex: "none", display: "flex", alignItems: "center", padding: `0 ${u(z.by * 0.46)}`, background: COSTS.ink, color: COSTS.bone, fontSize: letters(z.by), lineHeight: 1, letterSpacing: "0.02em" }}>{l.by}</span>}
@@ -151,14 +158,18 @@ export function StoryDots(props: { readonly n: number; readonly of: number }) {
 /** The opening, drawn so: what goes on from it is the shell's own button on the tail (sheet.ts), and what leaves the rest of it lies over that on strips of paper. */
 export const drawIntro = (intro: Intro): NonNullable<Intro["draw"]> => ({ screen, box, level, skip, go }) => <Opening {...{ screen, box, level, skip, go }} n={intro.screens?.indexOf(screen) ?? 0} of={intro.screens?.length ?? 1} />;
 function Opening(props: Omit<Parameters<NonNullable<Intro["draw"]>>[0], "dots"> & { readonly n: number; readonly of: number }) {
-  const { box, screen } = props;
-  storyFrom(useStore());
+  const { box, screen } = props, store = useStore(), { settings } = useSnap().shell;
+  storyFrom(store);
   // With their words they are broader than the tail, and end where it does.
   const strip: CSSProperties = { ["--paper-of" as string]: useThing("paper"), pointerEvents: "auto", alignSelf: "flex-end", marginRight: (box.form === "phone" ? 8 : 12) * unitOf(box) };
+  // The page's root has its times from a hook (pace.ts), which nothing runs in the page that stands before the script: there
+  // the slips lay still, and slid in only on the pages after (seen 2026-12-25).
   return (
+    <div style={{ display: "contents", ...paceVars(settings) }}>
     <StoryPage box={box} picture={{ picture: screen.picture, lines: screen.lines.map(introLine) }} n={props.n} level={props.level} region="intro-picture" kerb strips>
       <Tail over={<StoryDots n={props.n} of={props.of} />}>{props.go}</Tail>
       <OverTail><span data-region="intro-leave" style={strip}>{props.skip}</span></OverTail>
     </StoryPage>
+    </div>
   );
 }

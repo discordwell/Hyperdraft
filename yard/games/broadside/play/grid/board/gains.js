@@ -20,10 +20,10 @@ export function gains({ card, part, kinds = {}, of, plain, better = (id) => id, 
     family, kind: (id) => { const [i, how] = of(plain(id) ?? id) ?? []; return i === undefined ? '' : family(i, how) },
     /** A card or a part by its picture, and how many of it there are. */
     pic(id, { n = null, is, cls = '', more = '' } = {}) { const w = thing(id, is); return `<span class="ic-card${cls && ` ${cls}`}" style="--tone:${w.tone ?? 'var(--bay)'}" ${told('pic', { name: w.name, says: says(w), more })}><i data-pic="${esc(w.pic ?? id)}"><u>${named(w.name)}</u>${plain(id) ? PLUS : ''}</i>${n === null ? '' : `<b>\u00d7${n}</b>`}</span>` },
-    /** Small foes, and those who come later: [[turn, kind], ...] as the fight has them. */
-    foes(all) {
+    /** Small foes, and those who come later: [[turn, kind], ...] as the fight has them. large: they are all there is to see of a stop, so each lies there as the ship it is, and stands together with those who come in the same turn (24 December 2026: under the map a third of the page held six signs of forty pixels). */
+    foes(all, large = false) {
       const at = [...new Set(all.map(([t]) => t))].sort((a, b) => a - b), n = (t, k) => all.filter((q) => q[0] === t && q[1] === k).length
-      return at.map((t) => `${t ? icon('comes', null, { turns: t, his: true }) : ''}${[...new Set(all.filter((q) => q[0] === t).map((q) => q[1]))].map((k) => { const w = kinds[k] ?? card(k); return icon('pic', `\u00d7${n(t, k)}`, { his: true, pic: small(k, true), name: w.name, says: says(w) ?? '' }) }).join('')}`).join('')
+      return at.map((t) => `${large ? '<span class="tp-wave">' : ''}${t ? icon('comes', null, { turns: t, his: true }) : ''}${[...new Set(all.filter((q) => q[0] === t).map((q) => q[1]))].map((k) => { const w = kinds[k] ?? card(k); return icon('pic', large && n(t, k) === 1 ? null : `\u00d7${n(t, k)}`, { his: true, pic: small(k, true, large), name: w.name, says: says(w) ?? '' }) }).join('')}${large ? '</span>' : ''}`).join('')
     },
     /** What something costs: { hull, steel, jammed, next } as a signal has it. */
     costs: ({ hull, steel, jammed, next }) => [hull && icon('hull', minus(hull), { harm: true }), steel && icon('steel', minus(steel)), jammed && icon('jammed', plus(jammed), { harm: true }), next && icon('tailed', plus(1), { harm: true, says: `The next fight begins with ${NEXT[next]}.` })].filter(Boolean).join(''),

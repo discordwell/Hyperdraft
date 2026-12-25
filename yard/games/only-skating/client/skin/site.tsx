@@ -100,6 +100,9 @@ export const comesFirst = (part: Later<unknown>, stands: () => boolean): void =>
 /** Whether these spots' sets and these bodies are here, or will not come. */
 export const allCame = (spots: readonly SpotId[], bodies: readonly BodyId[]): boolean => spots.every((id) => settled(setOf(id))) && allHere(bodies);
 
+/** Whether nobody waits for these bodies any more: they are here or will not come, or this page draws none. */
+export const bodiesCame = (bodies: readonly BodyId[]): boolean => !ownStage() || CITY.now().lost || allHere(bodies);
+
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
@@ -179,7 +182,8 @@ const ownSet = (spot: SpotId | null): SpotId | null => (spot === null || CITY.no
 /** What a fight at this spot is still waiting for, these standing in it (their keys), while it is on its way; null once it can stand there, or where it will not come. */
 export function fightNeeds(spot: SpotId | null, foes: readonly string[]): Promise<unknown> | null {
   if (!ownStage()) return null;
-  if (!settled(CITY)) return STAGE.want();
+  // Who is in it is waited for behind the city too: else what comes after them, her cards and the kerb, has the line before them.
+  if (!settled(CITY)) return STAGE.want().then(() => fightNeeds(spot, foes));
   if (CITY.now().it === null) return null;
   const id = ownSet(spot), bodies = bodiesThere(id, bodiesOf(foes)), place = placeOf(id, bodies);
   // The stage may have stood under the story for longer than it waits by itself: the page that is pressed away waits its own time.
@@ -207,7 +211,7 @@ function Standing(props: StageProps) {
   return place === null || settled(place) ? <Here {...props} /> : <Coming {...props} />;
 }
 
-export const Theatre = Object.assign(Standing, { part: STAGE });
+export const Theatre = Object.assign(Standing, { part: STAGE, ahead: Here.ahead! });
 
 /** The title's picture: the city, and her in the body she has in the fights, which comes next behind it (first.ts). Until both are here, and where her body will not come, the still of her stands. */
 const HER = bodyOf("scuff");

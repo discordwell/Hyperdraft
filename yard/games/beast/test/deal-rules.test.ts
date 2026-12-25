@@ -83,19 +83,32 @@ describe("Enormous Trousers", () => {
     expect(won(endTurn(six, "press", dealt).state)).toBe(true);
   });
 
-  it("what is played stays played into the next fight, and comes back when nothing held can be played", () => {
+  // Regression (the paper on staying in a won fight, 2026-12-24): what he had played stayed played in the next fight, so a
+  // fight already won was best held open until his hand was played out. A run saved then has such a list still.
+  it("every fight starts with the whole deck, in a run saved with cards still played too", () => {
     const { dealt, state } = runOf(deal);
     const first = playAll(dealt, fightIn(dealt, state, "moths"), [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"]]);
     const between = endTurn(first, "press", dealt).state;
-    const second = fightIn(dealt, between, "guards");
-    expect(handKinds(second, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(["surprise", "put_up_bars", "duck", "duck", "hello"]);
-    expect(read(second, dealt).enc.piles.discard).toHaveLength(5);
-    // Four of the five: one is left, so nothing comes back.
-    const four = playAll(dealt, second, [["surprise", 0], ["put_up_bars"], ["duck"], ["duck"]]);
-    const kept = endTurn(four, "press", dealt).state;
-    expect(handKinds(kept, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(["hello"]);
+    expect(won(between)).toBe(true);
+    const saved = structuredClone(between);
+    Object.assign(saved.run.mech!["cage"] as object, { away: deckCards(saved.run).slice(0, 5).map((c) => c.uid) });
+    for (const run of [between, saved]) {
+      const second = fightIn(dealt, run, "guards");
+      expect(handKinds(second, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
+      expect(read(second, dealt).enc.piles.discard).toEqual([]);
+    }
+  });
+
+  it("what is played comes back when nothing held can be played", () => {
+    const { dealt, state } = runOf(deal);
+    // One thing, and more nerve than his four Surprise! take.
+    const opened = fightIn(dealt, state, "padded");
+    // Six of the ten, so nothing comes back.
+    const six = playAll(dealt, opened, [["put_up_bars"], ["put_up_bars"], ["put_up_bars"], ["duck"], ["duck"], ["surprise", 0]]);
+    const kept = endTurn(six, "press", dealt).state;
+    expect(handKinds(kept, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(["surprise", "surprise", "surprise", "hello"]);
     // The last of them: the next turn starts with the whole deck.
-    const last = endTurn(playOne(dealt, kept, "hello").state, "press", dealt);
+    const last = endTurn(playAll(dealt, kept, [["surprise", 0], ["surprise", 0], ["surprise", 0], ["hello"]]), "press", dealt);
     expect(cageEvents(last.events)).toContain("back:10");
     expect(handKinds(last.state, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
   });

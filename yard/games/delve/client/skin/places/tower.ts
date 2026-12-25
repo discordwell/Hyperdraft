@@ -1,5 +1,5 @@
-// A Dry Fountain (delve_fight_303): "It should run. They cut the water off upstream." A tower of bathtubs, sinks and jugs, each
-// of which would run over into the next, all of them dry; and before it a queue of buckets that somebody set down to wait.
+// A Dry Fountain (delve_fight_303): "It should run. They cut the water off upstream." A tower of bathtubs and sinks under a pipe, each
+// of which would run over into the next, all of them dry: the wheel on the pipe is turned shut; and before it a queue of buckets that somebody set down to wait.
 
 import { INK as I, tone } from "../../skin.tsx";
 import { FAR, groundAt } from "../land.ts";
@@ -45,18 +45,18 @@ function basin(r: Raster, x: number, y: number, z: number, w: number, h: number,
 function stack(r: Raster) {
   const { x, z } = groundAt(r, r.w*MID, FOOT, 1), k = Math.max(.5, (r.h-FOOT)/94);
   let y = 3;
-  for (const [n, [w, h, d, at, ink, feet]] of ([[74, 16, 26, -2, WARE[0], true], [52, 14, 22, 5, WARE[1], true], [36, 12, 18, -4, WARE[2], false], [25, 10, 14, 3, WARE[3], false], [15, 9, 10, -1, WARE[0], false]] as const).entries()) {
+  for (const [n, [w, h, d, at, ink, feet]] of ([[74, 16, 26, -2, WARE[0], true], [52, 14, 22, 5, WARE[1], true], [36, 12, 18, -4, WARE[2], false], [25, 10, 14, 3, WARE[3], false]] as const).entries()) {
     const W = Math.round(w*(1+k)/2), H = Math.round(h*k), D = Math.round(d*k);
     basin(r, x-Math.round(W/2)+at, y, z+Math.round((26*k-D)/2), W, H, D, ink, -2, feet);
     y += H+(n === 0 ? 3 : 1);
   }
-  jug(r, x-3, y, z+Math.round(9*k), 7, I.scarf, -2);
+  valve(r, x+1, y, z+Math.round(8*k), -2);
 }
-/** A jug with its handle. */
-function jug(r: Raster, x: number, y: number, z: number, w: number, ink: string, light: number) {
-  r.box(x, y, z, w, 7, w-1, ink, "hide", light);
-  r.box(x+2, y+7, z+1, w-4, 3, w-4, ink, "hide", light);
-  r.box(x+w, y+3, z+2, 2, 5, 2, ink, "hide", light-1);
+/** The pipe the water came by, up out of the top one, and on it the wheel that shuts it, its face to the page (2026-12-24, as asked: no jug). */
+function valve(r: Raster, x: number, y: number, z: number, light: number) {
+  r.box(x-2, y-4, z+2, 4, 40, 4, I.iron, "steel", light-1);
+  r.box(x-3, y+3, z+1, 6, 5, 6, I.iron, "steel", light);
+  for (const [a, b, w, h] of [[-3, 0, 6, 2], [-3, 9, 6, 2], [-5, 2, 2, 7], [3, 2, 2, 7], [-1, 1, 2, 9], [-4, 4.5, 8, 2]] as const) r.box(x+a, y+b, z-2, w, h, 2, I.scarf, "hide", light+3);
 }
 
 /** The buckets, one behind the other, and no two alike. */

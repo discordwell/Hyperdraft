@@ -43,6 +43,7 @@ const NAMED: { readonly [K in keyof Laid]-?: (value: string) => string } = {
   draft: (v) => `--draft ${v}`,
   opens: (v) => `--opens ${v}`,
   overlooks: (v) => `--overlooks ${v}`,
+  stay: (v) => `--stay ${v}`,
 };
 
 /** The player as rows name it: as asked for, with what is laid on it. */
