@@ -81,7 +81,7 @@ import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { inStack, stack, stackSize } from "./stack.ts";
 import { Unspent } from "./unspent.ts";
-import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, hersIn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
+import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, crates, endsOf, foeOf, goesIn, handOf, handsOn, hersIn, holds, isWound, meets, moveOf, outFor, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
 import { does, idles, turnedOn } from "./foretell.ts";
 import type { Over } from "./arrival.ts";
 import { Arrival } from "./arrival.ts";
@@ -4148,6 +4148,8 @@ export class Stage {
       const spent = this.trial && (benched(a) || this.goesSpent(a));
       const seen = this.seenOf(a); t.globalAlpha = full * seen * this.bares(`${a.id}#`, p, a.on);
       if (!spent && seen > 0.02 && !this.isSunk(a.id) && !this.shares(v, a) && !along && !(this.iconic && a.on !== null && this.drags(a.on) && foeOf(v, a.on) !== undefined) && !(this.finger && this.load !== null && this.drags(a.id) && aim?.verb !== "stow")) { const /* and on the page, where its hand is led over the edge */ inside = (q: Spot): Spot => ({ x: Math.max(26 * z, Math.min(this.w - 26 * z, q.x)), y: Math.min(this.h - 26 * z, q.y) }), at = this.drags(a.id) ? inside(aim?.verb === "stow" && this.trial ? this.besideBay(a, aim, read) : this.apart((this.trial ? this.arms.heel?.(a.id) : null) ?? p, [...read, ...this.callMarks()])) : (this.onWrist(a) ?? p); if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, this.grasped(a.on) === undefined && !this.trial ? s * 1.12 : this.figure(s), this.finger && aim?.verb === "stow"); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = fine(this.phone, z, 17), y = at.y + 1.05 * s; if (this.iconic) this.puts(t, a, [{ icon: "loose", color: WARN, says: "Slips off as this turn ends." }], { x: at.x, y }); else this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
+      // A hand that is shut in has no grip to speak of: there stands how many turns that lasts (asked for so, 2026-12-25).
+      if (a.stuck != null && (a.out ?? 0) > 0 && seen > 0.02) { t.globalAlpha = Math.min(1, 2 * t.globalAlpha); this.puts(t, a, [{ dots: a.out!, says: `Shut in: ${outFor(a)}.` }], this.onWrist(a) ?? p); }
       // That it was made better stands across its wrist from its number (asked for so, 2026-12-24).
       const signs = this.isSunk(a.id) ? 0 : rules.plus(a).length, plus = signs === 0 ? null : this.crosses(a, signs, read);
       /* also of one that is spent, a little plainer than that lies there */ if (spent) t.globalAlpha = Math.min(1, 1.8 * t.globalAlpha);

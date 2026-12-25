@@ -2,7 +2,7 @@
 
 import { type Act, type Broken, type C, type Did, foe, type FoeKind, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, graze, GRAZES, type Roll, row, strewn } from "./common.ts";
+import { dropsWhenCaught, graze, GRAZES, names, type Roll, row, strewn } from "./common.ts";
 
 // Each of these is a decision: its own rule bites harder the longer she plays it the obvious way, and there is another way.
 
@@ -153,13 +153,6 @@ export const leastSaid = foe({
   },
 });
 
-/** It names the hands it puts to sleep: the first of these. `always`: caught or not. */
-function snuffs(c: C, f: SeenFoe, longest: readonly Hand[], always?: true): void {
-  const was = f.acts.filter((a) => a.t === "snuff");
-  if (was.every((a, i) => a.id === longest[i]?.id && a.always === always)) return;
-  let i = 0;
-  c.setActs(f, f.acts.map((a) => { if (a.t !== "snuff") return a; const id = longest[i++]?.id; return { t: "snuff", ...(id === undefined ? {} : { id }), ...(always && { always }) }; }));
-}
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
   act: 3, blunt: true, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 13, big: 23, small: 6, blows: 3 },
@@ -169,7 +162,7 @@ export const lightsOutAtNine = foe({
     return [...Array.from({ length: n.hands }, (): Act => ({ t: "snuff" })), ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : strewn(roll, n.blows, n.small))];
   },
   does: { snuff: { text: "Puts one of the hands that have held on longest to sleep, for as long as it held.", run: (c, _f, _n, act) => { const a = c.hand(act.id ?? null); if (a) { const held = a.turns; c.letGo(a, "made"); c.out(a, held + 1); } } } },
-  on: { look: (c, f) => snuffs(c, f, c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
+  on: { look: (c, f) => names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null && a.turns > 0).sort((a, b) => b.turns - a.turns)) },
   // Who holds it has to hold it with two hands more than that takes (asked for so, 2026-12-24).
   hard: {
     pieces: 2,
@@ -177,7 +170,7 @@ export const lightsOutAtNine = foe({
     on: {
       look: (c, f) => {
         // Of those that have held as long, its own let go first.
-        snuffs(c, f, c.s.arms.filter((a) => a.on !== null && a.stuck === null).sort((a, b) => b.turns - a.turns || Number(b.on === f.id) - Number(a.on === f.id)), true);
+        names(c, f, "snuff", c.s.arms.filter((a) => a.on !== null && a.stuck === null).sort((a, b) => b.turns - a.turns || Number(b.on === f.id) - Number(a.on === f.id)), true);
         const go = f.acts.flatMap((a) => (a.t === "snuff" && a.id !== undefined ? [a.id] : [])), strikes = c.caught(f) && !c.caught(f, go);
         if (f.acts.some((a) => a.t === "shot" && (a.always === true) !== strikes)) c.setActs(f, f.acts.map((a) => { if (a.t !== "shot") return a; const { always: _, ...shot } = a; return strikes ? { ...shot, always: true } : shot; }));
       },
