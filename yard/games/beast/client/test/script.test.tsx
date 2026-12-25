@@ -67,10 +67,11 @@ describe("the last room's lines", () => {
     expect([asks, answers, adds].map((x) => x!.place)).toEqual(["her", "him", "him"]);
   });
 
-  it("all stand at once with nothing moving, for as long as they take to read", () => {
+  it("stand at once with nothing moving, for as long as they take to read: what is typed together, and what is said once that is read", () => {
     for (const t of TURNS) {
       const at = timed(SCRIPT[t]!, true);
-      expect(drawn(at, 0).map((d) => d.text).sort()).toEqual(SCRIPT[t]!.map((l) => l.text).sort());
+      for (const { at: from, place } of at) expect(drawn(at, from).map((d) => d.text).sort()).toEqual(at.filter((x) => x.at === from && (x.place === "machine") === (place === "machine")).map((x) => x.line.text).sort());
+      expect(at.map((x) => x.line)).toEqual(SCRIPT[t]);
       expect(at[0]!.upto).toBeGreaterThanOrEqual(readsIn(SCRIPT[t]![0]!.text));
     }
   });

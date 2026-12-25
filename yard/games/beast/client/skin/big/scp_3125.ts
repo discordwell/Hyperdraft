@@ -9,7 +9,7 @@ const D = Math.PI / 180;
 const KIND: Kind = { name: 'hand', fore: 150, thick: 1.2, wound: true, low: [-50, 0, 0], high: [46, 94, 0] };
 const OWN: Own = { pace: .8, feels: 1, rest: [2, 68, 0, -14 * D, 1.2, .06, .12, 0, .2, 1.25, 1] };
 /** Where on him it lands as it goes for him, right of his middle and up from his feet, in his heights. */
-const SPOT = { right: .17, up: .86 };
+const SPOT = { right: .21, up: .86 };
 
 export const part: Build = (kit) => {
   const { mood } = kit, to = new THREE.Vector3();
