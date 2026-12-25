@@ -20,7 +20,7 @@ import { type Face, Mind, Reading, type Whole } from "./genre.ts";
 type Shown = { readonly card: CardId; readonly text: string; readonly rarity: string; readonly tier: number; readonly head?: string; readonly symbols: readonly unknown[]; readonly type: string };
 
 /** How rare a card is says how strong it is, to somebody who knows such games; and what it adds up to, by so much for each step from the middle. */
-const RARE: Readonly<Record<string, number>> = { starter: 0.35, common: 1, uncommon: 1.3, rare: 1.7, special: 0.8 }, STEP = 0.3;
+const RARE: Readonly<Record<string, number>> = { starter: 0.6, common: 1, uncommon: 1.3, rare: 1.7, special: 0.8 }, STEP = 0.3;
 /** A card made better is worth so much more. */
 const BETTER = 0.5;
 /** Junk is worse than nothing. */
