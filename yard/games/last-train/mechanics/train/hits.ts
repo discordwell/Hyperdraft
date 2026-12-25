@@ -20,6 +20,7 @@ import type { FoeCar, Hears, Landing, StandingName, TrainCtx } from "../types.ts
 import { THROUGH, at } from "../types.ts";
 import { FOE_CAR, foesCar, isFoeCar } from "./foe-words/cars.ts";
 import { HIT_WORDS } from "./foe-words/hurt.ts";
+import { pastBlock } from "./foe-words/past.ts";
 import { settleFoes } from "./foes.ts";
 import type { About } from "./hear.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
@@ -65,12 +66,6 @@ export function carHit(ctx: TrainCtx, hit: Hit, block: number): HitAnswer {
   const reaches = pass - Math.min(pass, stops, Math.max(0, block + port.block() - had));
   if (hit.source !== null && reaches > 0) turn.reached[String(hit.source)] = (turn.reached[String(hit.source)] ?? 0) + reaches;
   return { pass, block: true, ...(stops === n ? {} : { stops }) };
-}
-
-/** How much of a foe's hit gets past any Block: its Strength, where it has the word `past`. */
-function pastBlock(ctx: TrainCtx, source: number | null): number {
-  const foe = source === null ? undefined : ctx.port.foes().find((f) => f.uid === source);
-  return foe !== undefined && ctx.foe(foe.key)?.past === true ? ctx.port.strengthOf(foe.uid) : 0;
 }
 
 /** The carriage a hit is aimed at, or null: it is aimed at none, or none is there. */
