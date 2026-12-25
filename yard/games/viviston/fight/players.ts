@@ -6,7 +6,7 @@
 // would, on a new deal of what is hidden. PLAIN is a beginner with a dozen random ideas.
 
 import type { Known } from "./engine.ts";
-import { can, copy, Fight, guess, heldBy, holds, RULES, step } from "./engine.ts";
+import { can, copy, Fight, guess, heldBy, holds, kindIn, RULES, step } from "./engine.ts";
 import type { Arm, Foe, Hooks, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -88,8 +88,8 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const late = 1 + w.hurry * Math.max(0, s.turn + 1 - RULES.dark);
   const [hull, haul] = [w.hull * late, w.haul * late];
   /** A foe that is still to come. */
-  const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
-  for (const x of s.comes ?? []) v -= owed(x.kind);
+  const owed = (id: string, blood?: number): number => { const kind = kindIn(k, s, id, blood); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
+  for (const x of s.comes ?? []) v -= owed(x.kind, x.blood);
   for (const x of s.foes) {
     const kind = f.kind(x);
     for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);

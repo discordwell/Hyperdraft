@@ -15,13 +15,14 @@ export type Foe = { readonly id: string; readonly kind: string; hull: number; re
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; /** The ship it hangs on. */ readonly by?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** Some ships are otherwise there. */ readonly hard?: true; /** Another ship comes as this one breaks: only her containers are hers then, and nothing turns gold yet (asked for so, 2026-12-24). */ readonly follows?: true; /** Her cubicles that hold cargo: first where each of her containers stood as it began. Left out: a fight from an older build. */ readonly cubicles?: readonly number[]; readonly turn: number; /** What her hands did this turn. */ readonly did?: readonly Did[]; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; /** Who comes later, in how many turns, and which place among the ships is kept for it (asked for so, 2026-12-23). */ comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number; /** What it took from us, and gives back once it is broken. */ readonly blood?: number; /** Another ship sends it, and says when. */ readonly sent?: true }[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** Some ships are otherwise there. */ readonly hard?: true; /** Another ship comes as this one breaks: only her containers are hers then, and nothing turns gold yet (asked for so, 2026-12-24). */ readonly follows?: true; /** Her cubicles that hold cargo: first where each of her containers stood as it began. Left out: a fight from an older build. */ readonly cubicles?: readonly number[]; readonly turn: number; /** What her hands did this turn. */ readonly did?: readonly Did[]; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; /** Who comes later, in how many turns, and which place among the ships is kept for it (asked for so, 2026-12-23). */ comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number; /** What it took from us, and gives back once it is broken. */ readonly blood?: number; /** Another ship sends it, and says when. */ readonly sent?: true; /** It broke, and is back whole: the id it had. */ readonly again?: string }[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
 /** Nobody has done anything in it yet. */
 export const untouched = (f: Pick<Fight, "turn" | "arms">): boolean => f.turn === 1 && f.arms.every((a) => !a.acted && a.on === null);
 /** It begins with a boss that is still to come (`entry.ts`). */
 export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.rank === "boss" && untouched(f);
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
+  /** A ship that breaks is whole again in so many turns. */ readonly back?: number;
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
   readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; /** And it was cut off this. */ readonly off?: string; /** The hand that comes with it. */ readonly hand?: Hand; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
@@ -56,7 +57,7 @@ export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.o
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
-export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; readonly says: string };
+export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** It is no part of what is said of the grip: it stands clear of that and of the ring (asked for so, 2026-12-25). */ readonly apart?: true; readonly says: string };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -118,6 +119,8 @@ export interface Rules {
   notice(f: Fight, foe: Foe, end: Tried | null): string | null;
   /** The same for the new look: an icon each, with its number and the sentence it says when it is pointed at (asked for so, 2026-12-23). `words`: what no icon says yet. */
   signs(f: Fight, foe: Foe, end: Tried | null): { readonly icons: readonly Sign[]; readonly words: string | null };
+  /** It has broken in this fight, and is back later: null for every other ship (asked for so, 2026-12-24). */
+  returns(f: Fight, id: string): Sign | null;
   /** Whether a blow of this ship is a blunt one, that leaves no wound. Without an act: what it strikes with. */
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
   /** A blunt blow of `x` that nothing stops at that bay: the wound that a hand of hers makes of it, and which hand; null: it takes the blood. */
@@ -132,6 +135,8 @@ export interface Rules {
   pieces(f: Fight, foe: Foe): Pieces | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
+  /** What comes down when the pane of the Glasshouse that is hit next breaks; null: nothing (asked for so, 2026-12-24). */
+  glass(f: Fight, foe: Foe): Sign | null;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
   means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "hands" | "far" | "burn" | "blow", a?: Act): string;
   /** Of a ship that has taken so much from us in this run, and is there again: what we get back with it. */
