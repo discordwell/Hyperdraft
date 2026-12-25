@@ -7,9 +7,11 @@ import { LostScene } from "./lost.tsx";
 import type { Size } from "./ink.tsx";
 import { Fir, Page, Sleeper, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
-import { Scene } from "./places.tsx";
+import { Scene, over } from "./places.tsx";
 
 const ACROSS = 6, X = 610, Y = 236, W = 104, H = 72, DX = 128, DY = 118;
+/** Where the paper lies on the lost picture, 1440 wide: over the town, between him at the left and Krampus at the right. */
+const LOST_X = 638;
 
 /** What the end says, by how many got one. */
 function lines(won: boolean, n: number): { readonly title: string; readonly line: string } {
@@ -21,7 +23,7 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
   const { size, phone, won, gave } = props, said = lines(won, gave.length), rows = Math.ceil(DEVELOPERS.length / ACROSS), got = new Set(gave.map((d) => d.id));
   return (
     <Page act={props.act} region="ending">
-      {!won ? <LostScene size={size} gave={gave} /> : <Scene size={size}>
+      {!won ? <LostScene size={size} phone={phone} gave={gave} /> : <Scene size={size}>
         <rect width="1440" height="810" fill="var(--sky)" />
         <path d="M0 560L150 420L250 490L400 370L560 520L760 430L1440 520V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="5" />
         {Array.from({ length: 60 }, (_, i) => <circle key={i} cx={rnd("d", i) * 1440} cy={rnd("d", i + 60) * 520} r={1.4 + rnd("d", i + 99) * 2.4} fill="var(--sheet)" />)}
@@ -45,7 +47,7 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
         })}
         {rows > 0 && <><Fir x={566} y={770} s={210} row={3} seed="d1" /><Fir x={1420} y={780} s={260} row={3} seed="d2" /></>}
       </Scene>}
-      <div className="i-note" style={{ position: "absolute", left: phone ? 12 : 48, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : 470, maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>
+      <div className="i-note" style={{ position: "absolute", left: won ? (phone ? 12 : 48) : over(size).at(LOST_X, 0).left, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : 470, maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>
         {!won && <LimitStrip left={0} h={phone ? 18 : 30} label="The limit is at 0" style={{ marginBottom: phone ? 8 : 18 }} />}
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 27 : 52, lineHeight: 1 }}>{said.title}</h1>
         <p data-words="story" style={{ margin: phone ? "3px 0 8px" : "10px 0 22px", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{said.line}</p>
