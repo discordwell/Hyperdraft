@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Win } from "./finger.ts";
-import { opened } from "./finger.ts";
+import { DEEP, opened } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 test.use({ viewport: { width: 750, height: 340 } });
@@ -28,7 +28,7 @@ test("stands in its drawings while no picture comes, and draws every picture onc
     refused.push(r.request().url());
     return r.abort("connectionrefused");
   });
-  await opened(page);
+  await opened(page, DEEP);
   down = true;
   await page.evaluate(async () => {
     const y = (window as unknown as Win).__yard;
