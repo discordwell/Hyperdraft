@@ -11,7 +11,7 @@ export const TABLE = 'cards';
 export type Seen = { readonly people: readonly string[]; /** It is late in the run. */ readonly late: boolean; /** What the run has dealt for this stop. */ readonly deals: string; /** Who it was at the stop before. */ readonly before: string | null };
 const cast = (of: string): number => { let n = 0x811c9dc5; for (let i = 0; i < of.length; i++) n = Math.imul(n ^ of.charCodeAt(i), 0x01000193); n ^= n >>> 15; return (Math.imul(n, 0x2c1b3c6d) >>> 0) / 2 ** 32; };
 /** Who is seen: the cards when it is late and one of those who play is aboard, else one of them all as the run has it. Never the same twice running while there is another. */
-export function whoIsHome({ people, late, deals, before }: Seen): string | null {
+function whoIsHome({ people, late, deals, before }: Seen): string | null {
   const table = late && people.some((id) => (CARDS.who as readonly string[]).includes(id)), all = people.filter((id) => atHome(id) !== null), others = all.filter((id) => id !== before);
   if (table && (before !== TABLE || others.length === 0)) return TABLE; const from = others.length > 0 ? others : all; return from[Math.floor(cast(deals) * from.length)] ?? null;
 }

@@ -1,74 +1,29 @@
-// Before she is there a picture of her stands in the page, and she takes its place without a jump: it lies where she will, and stands until all that is seen of her has come (asked for so, 2026-12-24).
+// The title as the page has it before the script comes.
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
-import baked from "../first/her.json" with { type: "json" };
-import { madeOf } from "../first/made-of.ts";
-import { partsOf } from "../her.ts";
-import type { Her } from "../ship.ts";
-import { STARTER_BODY } from "../start.ts";
-import { FLANK } from "../../look/flank.ts";
-
-const { cuts } = baked;
-/** The pictures that are here; all others are on their way for as long as the test lasts. */
-let here: (name: string) => boolean = () => true;
-vi.mock("../../look/art.ts", async (original) => {
-  const picture = (name: string): Promise<object> => (here(name) ? Promise.resolve({ width: 60, height: 40, name }) : new Promise(() => undefined));
-  return { ...(await original<object>()), picture, pictureFirst: picture, layer: () => { const c = canvas(); return [c, c.getContext()]; } };
-});
-const host = { append: () => undefined, prepend: () => undefined, style: {}, dataset: {} } as unknown as HTMLElement;
-function canvas(): { getContext: () => object } {
-  const g = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: () => true });
-  return { ...{ width: 1, height: 1, dataset: {}, style: {}, remove: () => undefined, append: () => undefined }, getContext: () => g };
-}
-const page = { style: {}, first: true };
-beforeEach(() => {
-  page.first = true; here = () => true;
-  const under = { get dataset() { return new Proxy({}, { deleteProperty: () => { page.first = false; return true; } }); }, querySelectorAll: () => [] };
-  vi.stubGlobal("document", { createElement: canvas, addEventListener: () => undefined, /* the page before the script stands over it still, with a picture of its own */ querySelector: () => under, querySelectorAll: () => [], hidden: false, body: { dataset: {}, querySelector: () => (page.first ? under : null) } });
-  vi.stubGlobal("requestAnimationFrame", () => 0); vi.stubGlobal("cancelAnimationFrame", () => undefined); vi.stubGlobal("devicePixelRatio", 1); vi.stubGlobal("addEventListener", () => undefined); vi.stubGlobal("Path2D", function () { return new Proxy({}, { get: () => () => undefined }); });
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const { makeHer } = await import("../../look/her.ts");
-/** She herself, in a window of this size, where the title puts her. */
-async function stands(at: { readonly x: number; readonly y: number }, long: number, { w, h }: { readonly w: number; readonly h: number }): Promise<Her> {
-  vi.stubGlobal("innerWidth", w); vi.stubGlobal("innerHeight", h); const it = await makeHer(host, { still: true });
-  await it.tell({ view: { is: "whole", at, long }, parts: partsOf(STARTER_BODY) }); return it;
-}
+import { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 
 type Early = typeof import("../../../../packages/shell/src/app/early-draw.tsx");
 const early = await loadClientWith<Early, GameClient<GameShape>>(readManifest("viviston"), join(import.meta.dirname, "../../../../packages/shell/src/app/early-draw.tsx"));
 
-describe("her picture", () => {
-  it.each([{ w: 1728, h: 934 }, { w: 1280, h: 692 }, { w: 844, h: 390 }])("lies in a window of $w by $h where she will", async (window) => {
-    const fit = boxOf(window, early.client.forms ?? [], undefined, early.client.fillsWindow === true); if (!fit.ok) throw new Error(fit.reason);
-    const html = early.other.titleOf(early.client, { save: false, runs: 0, streak: false, device: null })(fit.box);
-    const { great } = await import("../title.tsx"), { laidIn } = await import("../parts.tsx"), box = laidIn(fit.box), { view } = great(box), she = await stands({ x: view.x * box.scale + box.offset.x, y: view.y * box.scale + box.offset.y }, view.w * box.scale, window);
-    for (const of of ["her", "work", "load"] as const) {
-      const style = new RegExp(`data-of="${of}"[^>]* style="([^"]*)"`).exec(html)![1]!, side = (name: string): number => Number(new RegExp(`(?:^|;)${name}:(-?[\\d.]+)px`).exec(style)![1]);
-      // The same two places of her, on the picture and on her: where a container stands.
-      for (const n of [0, 16]) {
-        const room = FLANK.bays!.cubicles[n]!, dot = { x: room.x, y: room.y + (room.high - FLANK.bays!.box.high) / 2 }, cut = cuts[of], x = side("left") + ((dot.x - cut.x) / cut.w) * side("width"), y = side("top") + ((dot.y - cut.y) / cut.h) * side("height"), at = she.place(`cubicle:${n}`, true)!;
-        expect(Math.hypot(x * box.scale + box.offset.x - at.x, y * box.scale + box.offset.y - at.y), `${of} ${n}`).toBeLessThan(0.5);
-      }
-    }
-  });
-  it("is of her as she looks now: else run `node client/first/bake.mjs <built site>` again", () => { expect(baked.made).toBe(madeOf()); });
-  it.each([["her doors", FLANK.doors!.picture, false], ["a container", "box-3", false], ["a wound that she has not got", "wound-large-lit", true], ["the hide of a machine that she has not got", FLANK.postless!, true]])("and she says so: without %s", async (_, name, whole) => {
-    here = (n) => n !== name; let is = false; const she = await stands({ x: 800, y: 400 }, 1400, { w: 1728, h: 934 });
-    void she.whole!().then(() => { is = true; }); await new Promise((done) => setTimeout(done, 20)); expect(is).toBe(whole);
-  });
+// Regression (2026-12-24): after a run that was won the page opened with Continue, and lost it again as the script came.
+it.each([["none", false, false], ["one that goes on", true, true], ["one that was won", "won", false]] as const)("it has Continue only with a run to go on with: %s", (_, save, is) => {
+  const fit = boxOf({ w: 1728, h: 934 }, early.client.forms ?? [], undefined, true); if (!fit.ok) throw new Error(fit.reason);
+  const html = early.other.titleOf(early.client, { save, runs: save === "won" ? 5 : 0, streak: save === "won", device: null })(fit.box);
+  expect(/<button[^>]*data-control="continue"/.test(html)).toBe(is);
 });
 
-// Regression (2026-12-24): after a run that was won the page opened with Continue, and lost it again as the script came.
-describe("the ways to begin before the script", () => {
-  it.each([["none", false, false], ["one that goes on", true, true], ["one that was won", "won", false]] as const)("have a run to continue: %s", (_, save, is) => {
-    const fit = boxOf({ w: 1728, h: 934 }, early.client.forms ?? [], undefined, true); if (!fit.ok) throw new Error(fit.reason);
-    const html = early.other.titleOf(early.client, { save, runs: save === "won" ? 5 : 0, streak: save === "won", device: null })(fit.box);
-    expect(/<button[^>]*data-control="continue"/.test(html)).toBe(is);
-  });
+// Reported 2026-12-23: with an explanation open, a finger's tap on "Regular" only closed that.
+it.each(["new-hard", "new-regular"])("a tap on %s while an explanation is open presses it, and does not only close that", (control) => {
+  const fit = boxOf({ w: 844, h: 390 }, early.client.forms ?? [], undefined, true); if (!fit.ok) throw new Error(fit.reason);
+  const html = early.other.titleOf(early.client, { save: false, runs: 0, streak: false, device: null })(fit.box), marks = new RegExp(`<button[^>]*data-control="${control}"[^>]*>`).exec(html)?.[0] ?? "";
+  const win = new EventTarget(), doc = new EventTarget(), tips = new Tips({ win, doc } as never); tips.show(tips.id(), { title: "Regular", line: "" }, { isConnected: true } as HTMLElement, true);
+  const tap = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "touch" }), click = new Event("click", { cancelable: true });
+  Object.defineProperty(tap, "target", { value: { closest: (css: string) => (css.startsWith("[") && marks.includes(css.slice(1, -1)) ? { matches: () => true, getAttribute: () => null, closest: () => null } : null) } });
+  doc.dispatchEvent(tap); win.dispatchEvent(click);
+  expect([tips.get(), tap.defaultPrevented, click.defaultPrevented]).toEqual([null, false, false]);
 });

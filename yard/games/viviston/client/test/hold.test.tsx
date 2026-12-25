@@ -1,4 +1,4 @@
-// The page after a fight, as it is and as it was: both open on a run that an older build saved there, and both offer all that the rules offer.
+// The page after a fight opens on a run that an older build saved there, and offers all that the rules offer.
 // From yard/: node_modules/.bin/vitest run --config games/viviston/client/vitest.config.ts
 
 import { readFileSync } from "node:fs";
@@ -14,10 +14,8 @@ import { memoryStore, writeSlot } from "../../../../packages/shell/src/session/s
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Model, Shape } from "../engine.ts";
 import { engine } from "../engine.ts";
-import { HandsPage } from "../hold.tsx";
 import { HeldPage } from "../../look/hold.tsx";
 import { fresh, letGo, update } from "../local.ts";
-import { WrecksPage } from "../pages.tsx";
 import type { Props } from "../parts.tsx";
 import { profiles } from "../streak.ts";
 import { skins } from "../theme.ts";
@@ -59,15 +57,11 @@ function opened(kept?: readonly KeptWreck[]) {
 const wreckOf = (key: string): string | undefined => key.split(":")[1];
 
 describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("after a fight, on the %s", (form, w, h) => {
-  it("cards in a row offer everything at once", () => {
-    const { model, drawn } = opened();
-    expect([...drawn(WrecksPage, form, w, h).keys].sort()).toEqual([...model().legal].sort());
-  });
 
-  it.each([["as they are", HandsPage], ["in the new look", HeldPage]] as const)("her hands, %s, offer all of one wreck, and the next when that is dealt with", (_, Hands) => {
+  it("her hands offer all of one wreck, and the next when that is dealt with", () => {
     const { model, drawn, act } = opened();
     for (let wrecks = new Set([...model().legal].map(wreckOf)).size; wrecks > 0; wrecks--) {
-      const legal = [...model().legal], { keys, others } = drawn(Hands, form, w, h), up = wreckOf(keys[0] as string);
+      const legal = [...model().legal], { keys, others } = drawn(HeldPage, form, w, h), up = wreckOf(keys[0] as string);
       expect([...keys].sort()).toEqual(legal.filter((k) => wreckOf(k) === up).sort());
       expect(others).toBe(wrecks - 1);
       act(`eat:${up}`);

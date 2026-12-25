@@ -1,0 +1,97 @@
+// What the board of a fight says is what comes: the numbers on it, its icons and the words of its cards; and all of it can be read. That it can be done is in `stage.test.ts` and `played.test.ts`.
+
+import { expect, test, vi } from "vitest";
+import { rules } from "../client/fight/rules.ts";
+import { moveOf } from "../client/fight/seam.ts";
+import { PARTS } from "../content/cards.ts";
+import { KINDS } from "../content/foes.ts";
+import { step } from "../fight/engine.ts";
+import type { Act, State } from "../fight/types.ts";
+import { ICONS } from "../look/icons.ts";
+import { ask, board, K } from "./board.ts";
+import { acts, keysOf } from "./boards.ts";
+import { browser, draw, goes, page, phones, seen, spot, tamed } from "./page.ts";
+
+vi.mock("../client/art.ts", () => ({ painted: () => null }));
+vi.mock("../client/her-layer.tsx", () => ({ under: () => ({ hold: { append: () => undefined } }) }));
+vi.mock("../look/art.ts", async (original) => (await import("./page.ts")).pictures(await original<object>()));
+browser();
+
+// Regression (2026-12-22): Everybody Pull over a ship that two others hold said 3, and would have had 7.
+test("the number on a hand in the air is the grip it will have there, for every part whose grip depends on where it is", async () => {
+  const hangs = Object.keys(PARTS).filter((id) => { const p = PARTS[id as keyof typeof PARTS] as unknown as Record<"fight" | "own" | "metal", { readonly on?: object } | undefined>; return [p.fight, p.own, p.metal].some((q) => q?.on !== undefined && ["power", "lend", "counts"].some((hook) => hook in q.on!)); }); expect(hangs.length).toBeGreaterThan(5);
+  let changed = 0;
+  for (const id of hangs) for (const way of ["", "+both"]) {
+    const s = board({ hand: [`${id}${way}`, "palm:2", "palm:2", "palm:3"], foes: [{ kind: "picket", hull: 90, pull: 30 }], things: [{ kind: "wreck", n: 5 }], crates: 4, wounds: { 1: 8, 3: 4 }, on: { a1: "f1", a2: "f1", a3: "w3" }, turn: 2 }), { stage, written } = await page(s), had = ask(s).power(s.arms[0]!);
+    for (const to of ["f1", "w1"]) {
+      const m = stage.legalFor("a0").find((q) => q.to === to), at = m === undefined ? null : stage.spot(m); if (m === undefined || at === null) continue; goes(stage, spot(stage.p("a0")), at);
+      const it = ask(step(K, s, stage.aimed ?? m.key).state), a = it.s.arms.find((q) => q.id === "a0"), will = a?.on == null ? had : it.power(a), own = stage.own; if (will !== had) changed++;
+      expect(written().filter((q) => own !== null && Math.abs(q.y + q.h / 2 - own.y) < 3 && Math.abs(q.x + q.w / 2 - own.x) < 1).map((q) => q.s), `${id}${way} over ${to}, and it had ${had}`).toContain(String(will)); stage.cancel(); draw(5);
+    }
+    stage.dispose();
+  }
+  expect(changed).toBeGreaterThan(1);
+});
+
+// Reported 2026-12-22: a Cutter that was caught still had its red line to the strongest hand, and "Cuts the strongest hand".
+test("a caught ship leaves nothing on the board or its card of an act it will not do", async () => {
+  const waits = (a: Act): boolean => (a.in ?? 0) > 0 || a.t === "load" || a.t === "none", quiet = new Set<string>(), { stage, shows, written } = await page(board({ hand: ["palm"], foes: ["picket", "picket"], turn: 2 }));
+  const says = (at: State): unknown => { shows(at); draw(10); return { words: written().map((q) => q.s).sort(), icons: stage.icons.map((q) => `${q.id}: ${q.says}`).sort(), cards: ["f1", "f2"].map((id) => rules.tell(seen(at), id)) }; };
+  for (const kind of Object.keys(KINDS)) for (const turn of [2, 3]) {
+    const free = board({ hand: [`palm:${KINDS[kind]!.pull + 3}`, "palm:4", "palm"], foes: [{ kind, hull: 400 }, { kind: "picket", hull: 400 }], crates: 3, turn, wounds: { 2: 3 }, on: { a1: "f2" } }); if (kind === "oyster" /* it is open to a hit while it means to shoot, caught or not */ || !keysOf(free).includes("grab:a0:f1")) continue;
+    const s = step(K, free, "grab:a0:f1").state, bare: State = { ...s, foes: s.foes.map((f) => ({ ...f, acts: f.acts.filter((a) => (f.id === "f1" ? a.always === true || waits(a) : a.if !== "f1")) })) }, gone = s.foes.flatMap((f, i) => f.acts.filter((a) => !bare.foes[i]!.acts.includes(a)).map((a) => a.t)); if (gone.length === 0 || !rules.caught(seen(s), seen(s).foes[0]!)) continue;
+    expect(step(K, s, "end").events, `${kind}: so it goes`).toEqual(step(K, bare, "end").events); expect(says(s), `${kind}, turn ${turn}: ${gone.join()}`).toEqual(says(bare)); for (const t of gone) quiet.add(t);
+  }
+  stage.dispose();
+  for (const t of ["shot", "snip", "press"]) expect([...quiet]).toContain(t);
+});
+
+// Regression (2026-12-22): under a Reading Lamp the lines went to other ribs than the shots.
+test("where the board says a shot goes is where it goes, whatever her hands hold", () => {
+  let turned = 0;
+  for (let seed = 0; seed < 20; seed++) {
+    const s = board({ hand: [seed % 3 === 0 ? "readingLamp+own" : "readingLamp", "palm:9", "palm"], foes: [0, 1, 2].map((i) => ({ kind: "picket", hull: 90, pull: 5, acts: [{ t: "shot", n: 5 + i, rib: (seed * 7 + i * 3) % 5 }] })), wounds: { 1: 4, 3: 5 }, crates: 3, on: { a0: ["w1", "c0", "w3", "f1"][seed % 4]!, ...(seed % 5 === 0 ? { a1: "f2" } : {}) }, turn: 3, seed }), v = seen(s), end = rules.ends(v);
+    for (const f of v.foes) for (const a of f.acts) { const to = rules.aims(v, f, a); if (to !== a.rib) turned++; for (const e of end.events) if (e.by === f.id && ["wound", "block", "blank"].includes(e.t)) expect(e.rib, `seed ${seed}, ${f.id}`).toBe(to); }
+  }
+  expect(turned).toBeGreaterThan(5);
+});
+
+// Regression (2026-12-24): wounds bled after the last ship had broken, from 32 to 1, and nothing had said so.
+test.each(phones)("what her wounds bleed as the turn ends stands at her blood before the last ship breaks, and is what a turn that wins costs her, on %s", async (_, phone) => {
+  const s = tamed({ hand: ["palm:6", "palm:6"], foes: [{ kind: "picket", hull: 5, acts: [{ t: "shot", rib: 2, n: 8 }] }], things: [{ kind: "wreck", n: 9, in: "a0" }], wounds: { 1: 11, 3: 9 }, blood: 32, turn: 2 }), won = step(K, s, `throw:${s.arms[0]!.on}:f1`).state, over = step(K, won, "end").state, lost = s.blood - over.blood; expect([won.foes.length, over.over, lost > 0]).toEqual([0, "won", true]);
+  const { stage, shows } = await page(s, { phone }), says = (): string => stage.icons.filter((q) => q.id === "blood" && q.icon === "bleeds").map((q) => q.says).join();
+  expect(says()).toContain(` ${lost} `); shows(won); draw(10); expect(says(), "the ship is broken").toContain(` ${lost} `); stage.dispose();
+});
+
+// Asked for so, 2026-12-23: icons and numbers, no sentence; and each icon explains itself.
+test("no sentence stands on the board, and every icon says what it is when it is pointed at", async () => {
+  const words: string[] = [], dumb: string[] = [], said = new Set<string>(), { stage, shows, written, told } = await page(board({ hand: ["palm"], foes: ["picket"], turn: 2 }));
+  for (const kind of Object.keys(KINDS)) {
+    let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm"], gone: ["palm"], foes: kind === "bumboat" || kind === "tagalong" ? [kind, "picket"] : kind === "properDistance" ? [kind, "cable"] : [kind], on: { a0: "c1", a1: "f1" }, crates: 4, turn: 2, things: [{ kind: "wreck", n: 5, of: "picket" }] });
+    for (let turn = 2; turn < 4 && s.over === null; turn++, s = step(K, s, "end").state) {
+      shows(s); draw(10); for (const q of written()) if (/[a-z]{2}/i.test(q.s)) words.push(`${kind}, turn ${turn}: "${q.s}"`);
+      for (const q of [...stage.icons]) { const at = { x: q.x + q.w / 2, y: q.y + q.h / 2 }; stage.move(at); draw(1); said.add(q.says); if (!stage.icons.some((i) => Math.abs(at.x - i.x - i.w / 2) <= i.w / 2 + 8 && Math.abs(at.y - i.y - i.h / 2) <= i.h / 2 + 8 && told().startsWith(i.says))) dumb.push(`${kind}, turn ${turn}: "${q.says}" is answered with "${told()}"`); }
+    }
+  }
+  stage.dispose();
+  expect(words).toEqual([]); expect(dumb).toEqual([]); expect(said.size).toBeGreaterThan(25);
+});
+
+// Asked for so, 2026-12-24.
+test("every act of every ship has an icon, and the number of hands that let go is how many then do", () => {
+  const signs = (s: State): ReturnType<typeof rules.signs> => rules.signs(seen(s), seen(s).foes[0]!, rules.ends(seen(s))), does = (kind: string, act: Act): State => board({ hand: ["palm", "palm"], foes: [{ kind, acts: [act] }, "picket"], crates: 3, on: { a0: "c1" } });
+  const own = Object.entries(KINDS).flatMap(([kind, k]) => Object.entries(k.does ?? {}).flatMap(([t, d]) => (d.text === "" || t === "graze" || t === "haul" || t === "sends" ? [] : [[`${kind}: ${t}`, does(kind, { t, n: 2, always: true })] as const]))); expect(own.length).toBeGreaterThan(15);
+  const all = ([{ t: "call", of: "picket" }, { t: "seize", id: "c0" }, { t: "stick", id: "a1" }, { t: "cut", id: "a0", n: 1 }, { t: "lift" }, { t: "mend", n: 1 }, { t: "light" }, { t: "leave" }] as Act[]).map((a) => [a.t, does("picket", a)] as const);
+  for (const [what, s] of [...own, ...all]) { const { icons, words } = signs(s); expect(words, what).toBeNull(); expect(icons.length, what).toBeGreaterThan(0); for (const q of icons) expect(ICONS[q.icon], what).toBeDefined(); }
+  for (const on of [{}, { a0: "f1" }, { a0: "f1", a1: "f1" }] as Readonly<Record<string, string>>[]) { const s = step(K, board({ hand: ["palm:9", "palm:9"], foes: ["wipeYourFeet"], crates: 3, on }), "end").state; expect(signs(s).icons.find((q) => q.icon === "drops")?.n).toBe(rules.ends(seen(s)).events.filter((e) => e.t === "letgo" && e.why === "made").length); }
+});
+
+// No other check sees what is written on the board, for it is a canvas.
+test.each(phones)("nothing that is read on the board lies on anything else that is read, on %s", async (_, phone) => {
+  const wrong = new Set<string>(), kinds = Object.keys(KINDS), looks = (where: string, all: readonly { readonly s: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]): void => all.forEach((a, i) => { for (const b of all.slice(0, i)) { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (w > 0 && h > 0 && w * h > 0.1 * Math.min(a.w * a.h, b.w * b.h)) wrong.add(`${where}: "${b.s}" and "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`); } });
+  for (const [foes, on] of [...kinds.flatMap((_, i) => (i % 3 === 0 ? [[kinds.slice(i, i + 3).filter((k) => !/^(sentence|glasshouse|lightsOutAtNine|everythingInItsPlace|station|cable|turret.)$/.test(k)), {}] as const] : [])), [["sentence"], { a0: "f1", a1: "f1" }], [["glasshouse"], { a0: "f1", a1: "f1", a2: "f1" }], [["monitor", "picket", "cutter"], { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1" }]] as readonly (readonly [readonly string[], Readonly<Record<string, string>>])[]) {
+    if (foes.length === 0) continue; const s = board({ hand: ["palm", "greatArm", "sling", "seam", "palm+own"], deck: ["palm", "palm"], gone: ["palm"], foes, on, crates: 4, turn: 8, lights: 13, wounds: { 2: 4 }, things: [{ kind: "wreck", n: 5, of: "picket" }] }), { stage, written } = await page(s, { phone }); looks(foes.join(), written());
+    const m = acts(s).map((k) => moveOf(k)!).find((q) => q.who === "a0" && q.to === "f1"), to = m === undefined ? null : stage.spot(m); if (to !== null) { goes(stage, spot(stage.p("a0")), to); draw(10); looks(`${foes.join()}, a hand over the first`, written()); } stage.dispose();
+  }
+  expect([...wrong]).toEqual([]);
+});

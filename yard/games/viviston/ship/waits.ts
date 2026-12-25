@@ -9,7 +9,7 @@ const SOON = 3000;
 
 const waits = new Set<() => void>();
 /** The page is seen or pressed again. */
-export const seenAgain = (): void => { for (const w of [...waits]) w(); };
+const seenAgain = (): void => { for (const w of [...waits]) w(); };
 if (typeof document !== 'undefined' && typeof addEventListener === 'function') {
   for (const e of ['pointerdown', 'keydown', 'focus', 'pageshow', 'online']) addEventListener(e, seenAgain, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) seenAgain(); });

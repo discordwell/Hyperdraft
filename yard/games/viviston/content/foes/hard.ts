@@ -23,6 +23,8 @@ export const seenAndNotHeard = foe({
       c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
     },
   },
+  // Fewer blows, each of them as large as Hard makes them: a first run is to end in act 2 or 3 more often than not (asked for so, 2026-12-25). So with the Precedent, the Flayer and the Capstan.
+  hard: { plan: (_f, turn, _roll, n) => [{ t: "shot", rib: null, n: turn === 1 ? n.first : turn % 2 === 1 ? n.big : n.small, always: true }] },
 });
 
 /** What she did most in a turn, and how often. */
@@ -63,6 +65,7 @@ export const ifEveryoneDidThat = foe({
       c.memo(f, "what", what);
     },
   },
+  hard: { n: { first: 7, hit: 10 } },
 });
 
 /** Can you fight without holding on? */
@@ -86,6 +89,7 @@ export const handsToYourself = foe({
       c.memo(f, "longer", longer + n.more);
     },
   },
+  hard: { n: { wide: 2, bays: 1 } },
 });
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */

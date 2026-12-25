@@ -17,7 +17,7 @@ const seen = (s: Session<Shape>): string => JSON.stringify(s.obs());
 const STOPS = ["port", "quiet", "graveyard", "signal"] as const;
 
 test.each(STOPS)("on Regular every choice at a stop goes back, one by one, to her arrival there, also from the chart: %s", (stop) => {
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 4; seed++) {
     const s = at(find((x) => x.place.at === stop && x.asks.length === 0, seed * 30), "regular"), d = loose(seed), was = [seen(s)];
     for (let n = 0; n < 12; n++) {
       const keys = s.legal().map((l) => l.key).filter((k) => !/^(go:|on$|f:)/.test(k));

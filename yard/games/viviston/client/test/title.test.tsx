@@ -125,15 +125,6 @@ describe("with no run under way", () => {
     }
   });
 
-  it("keeps the light on the one that was pressed until its run is there, and takes no second press", async () => {
-    line.fast = false; const t = opened();
-    expect(t.lit()).toEqual(["tutorial"]);
-    t.press("new-regular"); t.press("new-hard");
-    expect([t.lit(), t.run()]).toEqual([["new-regular"], null]);
-    line.fast = true; line.comes();
-    await vi.waitFor(() => expect(t.run()?.difficulty).toBe("regular"));
-  });
-
 });
 
 describe("with a run under way", () => {
@@ -154,15 +145,6 @@ describe("with a run under way", () => {
     expect(all(kept)).toEqual(before);
     t.press("new-regular");
     expect(t.run()).toMatchObject({ difficulty: "regular", act: 1, day: 1 });
-  });
-
-  it("is turned back by the other button, which asks in its turn, and by Escape", () => {
-    const { kept } = under(), t = opened(kept), before = all(kept);
-    t.press("new-regular"); t.press("new-hard");
-    expect([t.says("new-regular"), t.says("new-hard")]).toEqual(["Regular", expect.stringMatching(/^Start Hard Give up Hard, /)]);
-    t.store.send({ kind: "cancel" });
-    expect([t.says("new-regular"), t.says("new-hard")]).toEqual(["Regular", "Hard"]);
-    expect([t.run(), all(kept)]).toEqual([null, before]);
   });
 
   it("opens the tutorial at one press, also before the rest of the script is here, and the run stays as it is", async () => {

@@ -55,8 +55,6 @@ export const frontOf = ({ at: bays }: Bays, rib: number): Spot => { const [, hig
 
 /** Where the piece of the `n`-th part stands on her strip, 0 at her tail. The first that finds no seat stands on the stem of her tail, and those after it further out. */
 export const seatAt = ({ seats, stem }: Bays, n: number): Room => seats[n] ?? stem[Math.min(n - seats.length, stem.length - 1)]!;
-/** The bay beside which this seat is, by its rib; null: at her neck or on the stem. */
-export const besideOf = (n: number): number | null => { const from = Math.floor(n / SEATS); return from < BAYS ? BAYS - 1 - from : null; };
 
 /** The frame of a cradle, how far its middle is from the wall of her last bay and from her strip, and how far it is to the next one, beside it and under it. */
 const CRADLE = { wide: 92, high: 74, x: 148, y: -2, aside: 94, lower: 76, up: 36 } as const;

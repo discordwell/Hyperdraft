@@ -12,17 +12,12 @@ import type { Shown, Stage } from "../client/fight/stage.ts";
 import { boxPart, partsOf } from "../client/her.ts";
 import type { Her } from "../client/ship.ts";
 import { STARTER_BODY } from "../client/start.ts";
-import { door as makeDoor } from "../fight/door.ts";
 import { step } from "../fight/engine.ts";
 import type { Arm, State } from "../fight/types.ts";
 import { fights } from "../look/stand.ts";
-import { BOOK, K } from "./board.ts";
+import { board, K } from "./board.ts";
+import { keysOf } from "./boards.ts";
 
-const door = makeDoor(BOOK);
-/** What the page is given to offer: just what the game gives it, never more. */
-export const keysOf = (s: State): string[] => door.legal(s).map((a) => a.key);
-/** The same without the end of the turn. */
-export const acts = (s: State): string[] => keysOf(s).filter((k) => k !== "end");
 /** The state as the page takes it. */
 export const seen = (s: State): Fight => s as unknown as Fight;
 
@@ -98,3 +93,12 @@ export async function page(s: State, { phone = false, calm = true, ...more }: { 
   shows(s); for (let i = 0; i < 100 && (stage.busy || i < 3); i++) { draw(); await new Promise((r) => setTimeout(r, 0)); } draw(calm ? 8 : 30); expect(stage.busy).toBe(false);
   return { stage, done, shows, written: () => written, told: () => told, plays(at, key) { const { state, events } = step(K, at, key), played = { n: ++n, key, events: events as readonly Ev[] }; shows(at, { next: seen(state), played, clock: () => 0, legal: new Set() }); return { state, played }; } };
 }
+
+export const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
+/** Where it is now, for a place on the board goes on moving. */
+export const spot = ({ x, y }: Spot): Spot => ({ x, y });
+/** The ships that hands hold were caught in the turn before, so that they can be thrown. */
+export const tamed = (o: Parameters<typeof board>[0]): State => { const s = board(o); return { ...s, foes: s.foes.map((f) => (s.arms.some((a) => a.on === f.id) ? { ...f, tame: true } : f)) }; };
+/** Where something is brought to in two steps, as a pointer comes there. */
+export const goes = (stage: Board, from: Spot, to: Spot): void => { stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); draw(); stage.move(to); draw(); };
+export const phones = [["a desk", false], ["a phone", true]] as const;
