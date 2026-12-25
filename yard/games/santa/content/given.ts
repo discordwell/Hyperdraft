@@ -1,9 +1,18 @@
-// Cards nobody chooses from three: pushed into his hand by what stands in the way.
+// Cards no reward offers: pushed into his hand by what stands in the way, or given at a desk.
 
-import type { CardDef } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardDef, CardFace } from "../../../packages/core/src/index.ts";
 import { cardId } from "../../../packages/core/src/index.ts";
+import { limit } from "./words.ts";
 
 export const LETTER = cardId("letter");
+const given = (id: string, name: string, base: CardFace, upgraded = base): ActionCardDef => ({ type: "skill", id: cardId(id), name, rarity: "special", archetype: "neutral", symbols: [], base, upgraded });
+const skip = (...more: CardFace["effect"]): CardFace => ({ cost: 0, keywords: ["exhaust"], effect: [limit("later", 0), { op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }, ...more] });
 export const GIVEN: readonly CardDef[] = [
-  { type: "skill", id: LETTER, name: "Your Sleigh's Warranty", rarity: "special", archetype: "neutral", symbols: [], base: { cost: 1, keywords: ["exhaust"], effect: [] }, upgraded: { cost: 1, keywords: ["exhaust"], effect: [] } },
+  given("letter", "Your Sleigh's Warranty", { cost: 1, keywords: ["exhaust"], effect: [] }),
+  given("notest", "Take Out the Test", skip(), skip({ op: "draw", n: 1 })),
 ];
+
+/** Putri's: every rare card once more, as one that stays as it is and stays in the deck. */
+const FOR_NOW = "_fornow";
+export const forNow = (cards: readonly CardDef[]): CardDef[] => cards.filter((c) => c.rarity === "rare").map((c) => ({ ...c, id: cardId(`${c.id}${FOR_NOW}`), rarity: "special", kept: "every", oneForm: true }) as CardDef);
+export const isForNow = (id: string): boolean => id.endsWith(FOR_NOW);

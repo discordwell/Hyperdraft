@@ -187,15 +187,20 @@ export const foes: FoeRules<Fight> = {
   move: (es, _, uid, picked) => {
     const e = enemyByUid(es, uid);
     if (e === null) return picked;
+    const owed = now(es).later?.[uid];
+    if (owed?.turn === es.enc.turn && keptOf(es, uid).moved === 1) return owed.move as typeof picked;
     // Shown as a fight opens it is the first turn's; else it is always the next one's.
     const its = own(es, e).clock === true ? byClock(es, e, es.enc.turn === 0 ? "full" : turnNext(now(es))) : picked;
     return (WAYS[e.enemy]?.move?.(es, e, its) ?? its) as typeof picked;
   },
+  acted: (es, _, uid) => keep(es, uid, { moved: (keptOf(es, uid).moved ?? 0) + 1 }),
+  again: (es, s, uid) => s.later?.[uid]?.turn === es.enc.turn && keptOf(es, uid).moved === 1,
   takes: (es, _, uid, amount, source) => { const w = wayOf(es, uid); return w?.[0].takes?.(es, w[1], amount, source) ?? amount; },
   reach: (es, _, uid) => { const e = enemyByUid(es, uid); return e === null || e.enemy === "cookie" || (here(es, "cookie").length === 0 && WAYS[e.enemy]?.reach?.(es, e) !== false); },
   traits: (es, s, uid) => {
     const w = wayOf(es, uid), back = s.banner ?? 0;
-    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
+    const owed = s.later?.[uid], late = owed === undefined || owed.turn < es.enc.turn ? [] : [{ id: "both", name: "Does both", says: `${owed.turn === es.enc.turn ? "This" : "Next"} turn it does what it did not do last turn as well.` }];
+    return [...(w?.[0].traits?.(es, w[1]) ?? []), ...late, ...(back > 0 && enemyByUid(es, uid)?.enemy !== "cookie" ? [{ id: "banner_back", name: "The banner is coming back", says: `At the reset it hangs in front of this again, with ${back} health.`, n: s.left }] : [])];
   },
   gone: (es, _, __, { was, behind, left }) => {
     if (left || es.enc.outcome !== null) return;

@@ -24,7 +24,7 @@ export function DeskPage({ at }: { readonly at: DeskAt }) {
       </div>
       <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
         <ActionButton actionKey={at.leave?.key ?? null} reason="The sack is empty." style={{ minWidth: 380, padding: 18 }}>
-          <span className="col" style={{ gap: 6, alignItems: "center" }}><span className="display" style={{ fontSize: "var(--fs-lg)" }}>Leave a reset ({at.sack} left)</span><span style={{ textTransform: "none" }}>{at.who.name} gives you {at.who.gives.length > 0 ? at.leave?.gives : ""}, and is there in the last fight.</span></span>
+          <span className="col" style={{ gap: 6, alignItems: "center" }}><span className="display" style={{ fontSize: "var(--fs-lg)" }}>Leave a reset ({at.sack} left)</span><span style={{ textTransform: "none" }}>{at.who.gets} In the last fight {at.who.name} gives it back.</span></span>
         </ActionButton>
         <ActionButton actionKey={at.keep.key} moveOn="leave" style={{ minWidth: 260, padding: 18 }}>Keep it and go on</ActionButton>
       </div>
