@@ -319,9 +319,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick", "spot"],
   },
   long_ride_home: {
-    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it.
+    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it till her line can win.
     suits: (c) => mixes(c.card) || rides(c.card),
-    says: () => "Win after turn 1: your bar starts the next fight.",
+    says: () => "Win after turn 1: the bar of your first line that could win starts the next fight.",
     did: (n) => `${n} on the bar`,
     worth: (w) => 4 * w.symbol("spin"),
     reads: ["bar"],
@@ -587,8 +587,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: (p) => `Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
-    did: (n) => `${n}, stamped`,
+    says: (p) => `As turn 1 ends, the first ${numberWord(p.stampCards)} cards of your line turn into copies of its last trick, for good. They're in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
+    did: (n) => `${n} stamped`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],

@@ -5,6 +5,8 @@
 
 import type { CardUid, EnemyId, Game, GameEvent, GameState, LogEntry } from "../../../../../packages/core/src/index.ts";
 import { endTurnPlan, legalActions, legalAction, step } from "../../../../../packages/core/src/index.ts";
+import { game } from "../../../content/index.ts";
+import { nameOfCard } from "../../../mechanics/line/card-name.ts";
 import { FOE_EV } from "../../../mechanics/line/foes.ts";
 import { CAUGHT } from "../../../mechanics/line/observe.ts";
 import type { EndPrice, Landing, LandPrice, LineView, SpotDone, ThingPrice } from "../../../mechanics/types.ts";
@@ -259,10 +261,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     else if (/^Whoever is left goes home\.$/.test(x)) {
       if (!won) out("land/goes-home", `"${x}", and it goes on`);
     }
-    else if ((m = /^Beats the one before: (.+?) (?:is free|turns into a free (.+))\.$/.exec(x)) !== null) {
-      const stamped = mechOf(engine.observe(d.to))?.line.company.stamped ?? [];
-      if (!won && !dead && now !== null && stamped.length === 0) out("land/beats", `"${x}", and nothing is stamped`);
-    } else if ((m = /(?:you lose|costs you) (\d+) health\.$/.exec(x)) !== null) {
+    else if (/^The Inspector (?:turns|makes) /.test(x)) stamps("land", x, s, d, out);
+    else if ((m = /(?:you lose|costs you) (\d+) health\.$/.exec(x)) !== null) {
       // What the place takes, and never a hit.
       const lost = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.cause !== "damage" ? [-y.e.delta] : []));
       if (!lost.includes(Number(m[1])) && sum(lost) !== Number(m[1]) && !dead) out("land/place-takes", `"${x}", and she lost ${lost}`);
@@ -363,6 +363,19 @@ function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out)
   if (!shows.includes(`${m[3]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
 }
 
+/** The cards the Inspector turns as turn 1 ends: each by its name, into a free one more of the last of them. */
+function stamps(kind: string, x: string, s: GameState, d: Did, out: Out): void {
+  if (d.to.run.hp <= 0) return;
+  const m = /^The Inspector (?:turns (.+?) into (?:a free|free copies of) (.+?))?(?:, and )?(?:makes (.+) free)?\.$/.exec(x)!, to = m[2] ?? m[3]!;
+  const name = (y: GameState, uid: string): string => { const c = y.run.deck[uid as never]!; return nameOfCard(game, c.card, c.tier); }, own = (y: GameState): string[] => Object.keys(y.run.deck).filter((uid) => y.run.deck[uid as never]!.lifetime === "run");
+  const gone = own(s).filter((uid) => !own(d.to).includes(uid)).map((uid) => name(s, uid)), came = own(d.to).filter((uid) => !own(s).includes(uid)).map((uid) => name(d.to, uid));
+  // "Tuck and Roll and Ollie" is two cards: whichever way of cutting it names two that are gone.
+  const parts = (m[1] ?? "").split(" and "), ways = m[1] === undefined ? [[]] : [[m[1]], ...parts.slice(1).map((_, i) => [parts.slice(0, i + 1).join(" and "), parts.slice(i + 1).join(" and ")])];
+  const told = ways.map((w) => [...(w[1] === "the other one" ? [w[0]!, w[0]!] : w), ...(m[3] === undefined ? [] : [m[3]])]);
+  const fits = (w: readonly string[]): boolean => w.every((n) => gone.filter((y) => y === n).length >= w.filter((y) => y === n).length) && came.filter((n) => n === to).length >= w.length;
+  if (!told.some(fits)) out(`${kind}/stamps`, `"${x}", and gone are ${gone.join()}, and ${came.join()} came`);
+}
+
 /** The health the falls of a ride take, but for one out of a grab she had too little Grip for: that one has a sentence of its own. */
 function fallsOf(d: Did): number {
   const falls = line(d, LINE_EV.wipedOut).map((y) => y.n);
@@ -443,7 +456,8 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
       if (sum(line(d, LINE_EV.crumpled).map((y) => y.n)) !== Number(m[1])) out("ride/off-line", `"${x}", and it was ${line(d, LINE_EV.crumpled).map((y) => y.n)}`);
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {
       if (!won && !gained(g, s, d.to).some((y) => y.n === Number(m![2]))) out("ride/learns", `"${x}", and it was ${JSON.stringify(gained(g, s, d.to))}`);
-    } else if (/^Your flips keep the bar: Four Under\.$/.test(x)) {
+    } else if (/^The Inspector (?:turns|makes) /.test(x)) stamps("ride", x, s, d, out);
+    else if (/^Your flips keep the bar: Four Under\.$/.test(x)) {
       if (line(d, LINE_EV.decayed).some((y) => y.n > 0)) out("ride/four-under", `"${x}", and decay took some`);
     }
     // What the place does with it is told as it does it.
