@@ -17,7 +17,7 @@ import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } f
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, andList, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -52,13 +52,14 @@ import { Or } from "./asks.tsx";
 import { Deed, Plaster, Price, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
+import { BEFORE_VELVET } from "./fall.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
 import { partyOf } from "./foe-signs.ts";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
-import { kindGlyph, pageObs, partyOfMark } from "./shape.tsx";
+import { PLATE, kindGlyph, pageObs, partyOfMark } from "./shape.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { onlyLies, WENT_THERE } from "./pointed.ts";
@@ -83,6 +84,8 @@ export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: st
   return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: last?.name ?? "", who: foe === null ? null : nameOfFoe(foe) } : null;
 }
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
+/** The run's last fight, which has no map of its own: the road goes on to it from whoever ends the act before. */
+const LAST = (({ boss, road }) => ({ name: game.content.cases[boss.fallback]!.name, by: road ?? [], from: BEFORE_VELVET }))(game.content.acts.find((a) => a.act === LAST_ACT)!);
 
 /**
  * The run layer's state (game.ts `Views.layer`): the run is travelled on the act's map, so its places are the map's
@@ -167,6 +170,11 @@ const givenBack = (run: Observation["run"]): number =>
   (healsBetween(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name })).find((h) => h.into === run.act + 1)?.share[run.difficulty] ?? 0) / 10000;
 /** The same in a sentence. */
 const backSays = (share: number): string => `After this fight you get back ${share === 1 ? "all " : ""}${shareOf(share, "the health")} you've lost.`;
+/**
+ * That whoever ends the act before the last is not the end of the run. Regression (somebody new, three runs on Hard,
+ * 2026-12-25): each took Lord Alabaster for it, and spent on him all the coin or health there was.
+ */
+const THEN_LAST = `The last fight comes after him, in ${LAST.name.replace(/^The /, "the ")}.`;
 
 /** What earlier places of the act have left on a stop she has not come to (`leftAt`). */
 const leftOn = (s: Stop, reads: Reads): readonly LeftAt[] => {
@@ -244,7 +252,7 @@ export const UNMET = "You find out who it is when you get there.";
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
   const left = leftOn(s, reads).map((x) => x.says);
-  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: [spotSays(key, reads.hard)?.ahead ?? "", ...(s.been === undefined && (reads.back ?? 0) > 0 ? [backSays(reads.back!)] : []), ...left].join(" ") };
+  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: [spotSays(key, reads.hard)?.ahead ?? "", ...(s.been === undefined && (reads.back ?? 0) > 0 ? [backSays(reads.back!)] : []), ...(s.been === undefined && reads.act === LAST.from ? [THEN_LAST] : []), ...left].join(" ") };
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
@@ -556,6 +564,7 @@ export function ZineMap(props: ZineMapProps) {
     return { tall: Math.min(many ?? geo.figure.tall * k, under, headroom({ ...p, r: size / 2 }, broad, rings)), broad };
   };
   const swept = byId.get(sweptOf(map, way !== null) ?? "");
+  const ends = map.stops.find((s) => s.kind === LAST_STOP), beyond = beyondOf(map, geo, props.act, corner === null ? geo.stop * BEYOND.least : corner.foot - on.y, paper);
   // The trick whose small sign hangs at a stop: where hers came off, and at the places she chooses between.
   const tagOf = (s: MapStopFacts): string | null => {
     const came = reads.came?.includes(s.id) === true, key = trickOf(s as Stop);
@@ -572,6 +581,7 @@ export function ZineMap(props: ZineMapProps) {
       {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} />}
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
+        {beyond !== null && <line x1={at(ends!.id).x} y1={at(ends!.id).y} x2={beyond.x + beyond.w / 2} y2={beyond.y + beyond.h / 2} {...road("ahead", unit)} />}
         {start !== null && way === null && [...next].map((id) => <path key={`start>${id}`} data-start-road={id} d={startRoad({ x: start.x, y: start.y + feet }, at(id), [...next].map(at), geo.stop)} fill="none" {...road("open", unit)} />)}
         {map.paths.map(([a, b]) => {
           const p = at(a), q = at(b), line = { x1: p.x, y1: p.y, x2: q.x, y2: q.y };
@@ -595,6 +605,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
+      {beyond !== null && <Beyond at={beyond} boss={ends!.name ?? ""} kinds={map.kinds} shade={shadeOf(ends!.id)} />}
       {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} hard={reads.hard} />}
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} tagged={(s) => tagOf(s) !== null} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
@@ -866,10 +877,11 @@ const AT_THE_DOME = { tall: 1.15, broad: 1.43, left: 0.6, up: 0.95 } as const;
  * and in Act 2 he stood behind the shop with nothing of him to be seen but his sign.
  */
 export function beforeHisDome(map: MapFacts, geo: ZineGeometry): number {
-  const last = map.stops.find((s) => s.kind === LAST_STOP)!, end = geo.at(last.id).x;
-  const taken = map.stops.filter((s) => s !== last && !isBelow(s)).map((s) => geo.at(s.id).x + (geo.figure.broad * geo.sizeOf(s, false)) / geo.stop / 2);
-  return Math.min(end, Math.max(end - geo.stop * AT_THE_DOME.left, ...taken.map((x) => x + (geo.stop * AT_THE_DOME.broad) / 2)));
+  const end = geo.at(map.stops.find((s) => s.kind === LAST_STOP)!.id).x;
+  return Math.min(end, Math.max(end - geo.stop * AT_THE_DOME.left, takenTo(map, geo) + (geo.stop * AT_THE_DOME.broad) / 2));
 }
+/** How far along the road whoever stands before its last stop reaches. */
+const takenTo = (map: MapFacts, geo: ZineGeometry): number => Math.max(0, ...map.stops.filter((s) => s.kind !== LAST_STOP && !isBelow(s)).map((s) => geo.at(s.id).x + (geo.figure.broad * geo.sizeOf(s, false)) / geo.stop / 2));
 /** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
 const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
@@ -888,6 +900,30 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   return (
     <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", filter: size.dim, maskImage: "linear-gradient(#000 84%, transparent)" }}>
       <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
+    </div>
+  );
+}
+
+/** Where the run's last fight lies on the map of the act before it: so many stops wide where the road leaves it the room, and how far over the head of whoever stands before it, less where the page is short. */
+const BEYOND = { wide: 2.1, high: 9 / 16, over: 0.7, least: 0.06, name: 0.14 } as const;
+/** The hole in the paper it is seen through, in hundredths of it. */
+const TORN = "polygon(2% 9%, 13% 2%, 29% 6%, 47% 1%, 66% 5%, 84% 0%, 98% 7%, 96% 31%, 100% 55%, 97% 82%, 99% 95%, 81% 100%, 62% 96%, 41% 100%, 22% 95%, 3% 99%, 0% 74%, 4% 48%, 0% 27%)";
+/** Its box, `top` the highest and `right` the furthest it may reach; null on a map with no such place. */
+function beyondOf(map: MapFacts, geo: ZineGeometry, act: number, top: number, right: number): Rect | null {
+  const last = map.stops.find((s) => s.kind === LAST_STOP);
+  if (last === undefined || act !== LAST.from || geo.orient !== "across") return null;
+  const p = geo.at(last.id), head = p.y - geo.sizeOf(last, false) * (BOSS_IN_RINGS.tall - BOSS_IN_RINGS.foot), w = Math.min(geo.stop * BEYOND.wide, right - takenTo(map, geo)), h = w * BEYOND.high;
+  const foot = Math.min(head - geo.stop * BEYOND.least, Math.max(top + h, head - geo.stop * BEYOND.over));
+  return { x: Math.min(p.x - w / 2, right - w), y: foot - h, w, h };
+}
+/** The Last Park, past whoever ends the act before it, from that act's first day: in the dark, by its name, and not who waits there. A picture, never a control. */
+function Beyond(props: { readonly at: Rect; readonly boss: string; readonly kinds: MapFacts["kinds"]; readonly shade: Shade }) {
+  const { x, y, w, h } = props.at;
+  const tip = useTip({ title: LAST.name, line: `The last fight is here, after ${props.boss}. You go to it with the cards, the parts and the health you have left; on the way there's only ${andList(LAST.by.map((k) => `a ${props.kinds[k] ?? k}`))}.` }, { focusable: false });
+  return (
+    <div {...tip} {...props.shade} role="img" aria-label={LAST.name} data-region="beyond" style={{ position: "absolute", left: x, top: y, width: w, height: h, clipPath: TORN, background: MAP.edge }}>
+      <Art artKey={PLATE["last-park"]} w={w} h={h} />
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: h * 0.1, textAlign: "center", whiteSpace: "nowrap", fontSize: w * BEYOND.name, lineHeight: 1, color: COSTS.bone, textShadow: `0 0 4px ${MAP.edge}, 0 0 4px ${MAP.edge}` }}>{LAST.name}</span>
     </div>
   );
 }
@@ -919,7 +955,7 @@ function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
 }
 function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")}` }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
+  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")} ${THEN_LAST}` }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
   if (who === null) return null;
   const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall;
   return (
