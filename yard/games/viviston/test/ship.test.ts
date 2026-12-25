@@ -11,10 +11,11 @@ import { Yard } from "../ship/yard.ts";
 
 describe("the ship", () => {
   it("draws each of them, as it comes and grown further, with no number that is not one", () => {
-    const wrong: string[] = [], drawn = (what: string) => ({ ...THINGS, ...FOLK })[what]!.draw !== undefined;
-    for (const what of [...Object.keys(THINGS), ...Object.keys(FOLK)]) for (const way of [undefined, "own"] as const) {
-      const p = plan([{ id: "one", kind: "gland", what, at: 0.47, ...(way === undefined ? {} : { way, level: 1 }) }], 1, new Map(), true);
-      if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite) || p.placed[0]!.cloud.length < (drawn(what) ? 4 : 0)) wrong.push(`${what} ${way ?? ""}`);
+    const wrong: string[] = [], each = { ...THINGS, ...FOLK }, all = Object.keys(each);
+    for (let i = 0; i < all.length; i += 10) for (const way of [{}, { way: "own", level: 1 } as const]) {
+      const ten = all.slice(i, i + 10), p = plan(ten.map((what, n) => ({ id: what, kind: "gland", what, at: 0.1 + n * 0.08, ...way })), 1, new Map(), true);
+      if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite)) wrong.push(`no number, in one of ${ten.join()}`);
+      wrong.push(...ten.filter((what, n) => each[what]!.draw !== undefined && p.placed[n]!.cloud.length < 4));
     }
     expect(wrong).toEqual([]);
   });

@@ -64,12 +64,12 @@ const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
   return [[stops.fight, 1 - p], [stops.fight + 1, p]];
 };
 /** Those a stop of that act may hold: not what comes of a choice at another, nor the later pages of one. */
-export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && b.signals[id]?.inside === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
+const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && b.signals[id]?.inside === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
 const poolAt = { port: undefined, graveyard: "taken", quiet: "grown" } as const;
 /** The list such a stop shows parts from in an act: some parts have one place of their own, and a port sells common ones only up to an act. */
 export const poolOf = (b: Lists, at: keyof typeof poolAt, act = 1): string[] => [...partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at) && (at !== "port" || act <= b.numbers.port.commons || rarityOf(b, id) !== "common")), ...(at === "graveyard" ? b.lies(act) : [])];
 /** Her own new parts: one of those a port sells is always of these, in every act. */
-export const hersAtPort = (b: Lists): string[] => partsOf(b, "grown").filter((id) => b.mayShow(id, "port"));
+const hersAtPort = (b: Lists): string[] => partsOf(b, "grown").filter((id) => b.mayShow(id, "port"));
 /** Who is locked up in a group's ships. */
 export const lockedIn = (b: Lists, group: string): string | null => b.groups[group]?.foes.map((f) => b.foes[f]?.frees).find((p) => p !== undefined) ?? null;
 export const showsOf = (b: Lists, rank: Rank): number => b.numbers.shows[rank] + b.numbers.rules.shown;
@@ -145,7 +145,7 @@ export const onWrecks = (b: Lists, group: string): readonly number[] => kindsIn(
 /** The chance of each part to be on a wreck she holds of each fight. Kept: only another share of wrecks held changes it. */
 let fromFights: { readonly b: Lists; readonly held: number; readonly of: ReadonlyMap<string, ReadonlyMap<string, number>> } | null = null;
 const fightsOf = (b: Lists, held: number): ReadonlyMap<string, ReadonlyMap<string, number>> => (fromFights?.b === b && fromFights.held === held ? fromFights : (fromFights = { b, held, of: new Map(Object.keys(b.groups).map((g) => [g, fromFight(b, g, held)])) })).of;
-export function fromFight(b: Lists, group: string, held: number): Map<string, number> {
+function fromFight(b: Lists, group: string, held: number): Map<string, number> {
   const g = b.groups[group];
   const miss = new Map<string, number>(), none = new Map<string, number>();
   for (const { parts, ships } of kindsIn(b, group)) for (let n = 1; n <= ships; n++) {

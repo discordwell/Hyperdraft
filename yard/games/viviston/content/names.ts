@@ -13,11 +13,11 @@ export const TITLE = "HOLD FAST";
 
 const namesOf = (of: Readonly<Record<string, { readonly name: string }>>): Record<string, string> => Object.fromEntries(Object.entries(of).map(([id, x]) => [id, x.name]));
 
-export const ARM_NAMES: Record<keyof typeof ARMS, string> = {
+const ARM_NAMES: Record<keyof typeof ARMS, string> = {
   plain: "A Plain Arm", davit: "Locked Joint", shyOne: "Sheltered Fold", nightWatch: "Late Reflex", backDoor: "Return Duct", redArm: "Fever Arm", crane: "Great Shoulder",
 };
 
-export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
+const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
   crate: "A Container Adrift", stack: "A Stack of Containers", larder: "A Cold Store", keel: "A Sound Frame", logbook: "A Siege Code Book", surgery: "An Operating Room",
   tank: "A Blood Tank", beacon: "A Relay Mirror",
 };
@@ -36,7 +36,7 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
 };
 
 /** A name says who has it to sell, and why is in story/REASONS.md; under 24 letters, for a dock's cards are narrow (asked for so, 2026-12-23). */
-export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
+const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
   retiredGunner: "A Retired Lancer", dockWidow: "A Shipbreaker's Widow", twoBrothersCrane: "A Salvage Crew", pawnbroker: "A Parts Broker", shipPieces: "A Ship Being Scrapped", collector: "A Weapons Collector",
   deserter: "A Deserter", riggingSchool: "A Grafting School", honestSmuggler: "A Smuggler", understudy: "A Rigger out of Work", manKey: "A Customs Guard", lateShift: "A Yard's Night Shift",
   someonesUncle: "An Old Salvager", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Crew Paid Off", nightPorter: "A Dock Loader", bankrupt: "A Bankrupt Captain", secondMate: "A Stranded Pilot",

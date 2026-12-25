@@ -25,7 +25,7 @@ async function forProduction<T>(work: () => Promise<T>): Promise<T> {
   try { return await work(); } finally { if (was === undefined) delete process.env["NODE_ENV"]; else process.env["NODE_ENV"] = was; }
 }
 
-export async function buildHandbook(out: string): Promise<string> {
+async function buildHandbook(out: string): Promise<string> {
   const { build } = await from<Bundler>("vite");
   const { default: react } = await from<{ readonly default: () => object }>("@vitejs/plugin-react");
   const made = await forProduction(() => build({

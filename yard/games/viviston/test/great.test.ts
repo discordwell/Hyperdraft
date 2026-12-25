@@ -4,7 +4,8 @@ import { expect, it } from "vitest";
 import { PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import { KINDS } from "../content/foes.ts";
 import type { State } from "../fight/types.ts";
-import { board, type Board, end, events, press } from "./board.ts";
+import { Fight } from "../fight/engine.ts";
+import { board, type Board, end, events, K, press } from "./board.ts";
 
 const on = (o: Omit<Board, "hand">, hard: boolean): State => board({ hand: Array.from({ length: 5 }, () => "palm:9"), deck: Array.from({ length: 20 }, () => "palm"), hits: 1.56, hulls: 1.3, blood: 500, hard, ...o });
 const ship = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
@@ -40,4 +41,25 @@ it("Sentence comes apart in pieces, no more than one in a turn, and on Regular i
     return n;
   };
   expect([turns(true), turns(false)]).toEqual([KINDS["sentence"]!.hard!.pieces, 1]);
+});
+
+it("Absolute breaks a piece at a time, and on Regular as fast as it is squeezed", () => {
+  const turns = (hard: boolean): number => {
+    let s = on({ foes: ["everythingInItsPlace", "station"] }, hard);
+    for (let i = 1; i < 20; i++) { s = end({ ...s, blood: 500, arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) }); if (s.over !== null) return i; }
+    throw new Error("it stands");
+  };
+  expect(turns(true)).toBeGreaterThan(turns(false));
+});
+
+it("a shutter pulls harder with each turn that a hand holds it, and as at first after a turn without one", () => {
+  const pull = (s: State): number => new Fight(K, s).pullOf(s.foes.find((f) => f.id === "f2")!);
+  const held = (s: State, by: string | null): State => ({ ...s, foes: s.foes.map((f) => ({ ...f, hull: f.max })), arms: s.arms.map((a) => (a.id === "a0" ? { ...a, on: by, grip: 9 } : a)) });
+  const pulls = (hard: boolean): readonly number[] => {
+    const one = held(on({ foes: ["everythingInItsPlace", "station"] }, hard), "f2"), two = held(end(one), "f2"), three = held(end(two), "f2");
+    return [one, two, three, end(held(three, null))].map(pull);
+  };
+  const [one = 0, two = 0, three = 0, free = 0] = pulls(true);
+  expect([two > one, three > two, free === one]).toEqual([true, true, true]);
+  expect(new Set(pulls(false)).size).toBe(1);
 });

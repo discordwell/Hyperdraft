@@ -1,4 +1,4 @@
-// What a small face was cut from, as one number: its painting and the window over it (`faces.mjs`, `test/people.test.ts`).
+// What a small face was cut from, as one number: its painting and the window over it (`faces.mjs`, `test/parts.test.ts`).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { FACES } from "./people.ts";
