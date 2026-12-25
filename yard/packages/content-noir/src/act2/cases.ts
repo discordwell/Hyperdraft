@@ -297,7 +297,7 @@ export const pourNight: CaseDef = {
 const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: 1 less energy and 1 card spent next turn, and he hits ${grit} harder.`, short: `Take it: he hits ${grit} harder`, sign: { pic: "envelope", n: `+${grit}` } }, rule: { id: "bought" } });
 
 /** What it does to you on Hard to show him the same thing twice in a turn. */
-const SEEN_IT = 4;
+const SEEN_IT = 3;
 const KNOWS_YOU: CaseRules = {
   says: { line: `Benny has told them all your tricks: each card with a symbol you've already played this turn hits you for ${SEEN_IT}.`, more: goSlow(TAKEN_ON_HARD).says!.line, short: "They know that one", sign: { pic: "envelope", n: `−${SEEN_IT}` } },
   rule: { id: "bought", again: SEEN_IT },

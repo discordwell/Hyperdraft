@@ -20,7 +20,7 @@ const beaten = { of: { count: "beaten" } } as const;
 const putDown = { of: { count: "beaten", only: "down" } } as const;
 const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten`, sign: { pic: "coffin", n: `+${h.per}` } } });
 /** What he puts on your bill on Hard for a card that costs nothing. */
-const BILLS = 8;
+const BILLS = 10;
 const ON_HARD: CaseRules = {
   says: { line: `Nothing is free at Crale and Sons: each card you play that costs nothing hits you for ${BILLS}.`, more: rule(HITS_ON_HARD).says!.line, short: "A free card goes on your bill", sign: { pic: "coffin", n: `−${BILLS}` } },
   rule: { id: "boxed", bills: BILLS },
