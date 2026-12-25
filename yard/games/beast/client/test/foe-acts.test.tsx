@@ -414,8 +414,8 @@ describe("how a thing stands while its rule holds it so", () => {
     }
   });
 
-  // Regression (seen in a fight, 2026-12-24): with too few bars it stood up in the cage to shove, and the prize's tag hung over both its eyes.
-  it("keeps SCP-2006 down in the cage, its head under the prize's tag, whether it sits there or shoves at the bars", () => {
+  // Regression (seen in a fight, 2026-12-25): in the cage it sat on the floor with its knees at its chin, a small ghost one might have won. (The prize's tag, for which it sat, hangs at the cage's foot now.)
+  it("has SCP-2006 fill the cage with its knees bent, whether it waits there or shoves at the bars", () => {
     const top = (so: Stance | null): number => {
       const it = makeCast(so === null ? "enemy/beast_scp_2006" : stanced("enemy/beast_scp_2006", so)), box = new THREE.Box3();
       for (let t = 0; t < 2; t += 0.05) { it.root.position.set(0, 0, 0); it.root.rotation.set(0, 0, 0); it.root.scale.set(1, 1, 1); it.animate(t, 0, 0); }
@@ -424,7 +424,10 @@ describe("how a thing stands while its rule holds it so", () => {
       return box.max.y - box.min.y;
     };
     const stands = top(null);
-    expect([top("huddles") < 0.8 * stands, top("shoves") < 0.8 * stands]).toEqual([true, true]);
+    for (const so of ["huddles", "shoves"] as const) {
+      expect(top(so)).toBeGreaterThan(0.88 * stands);
+      expect(top(so)).toBeLessThan(1.03 * stands);
+    }
   });
 
   // 2026-12-22: the Doorman stands another way every turn, and the shell built his whole figure anew for each: a frame or

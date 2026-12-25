@@ -92,9 +92,9 @@ const POSTURES = {
   // In the cage it stands with its knees bent and its head down, for it is too tall for it: its horns are at the bar above and its claws round
   // the ones before it. Regression (seen in a fight, 2026-12-25): it sat on the floor of it with its knees at its chin, a small plush ghost.
   sits: {
-    arms: [[[-12.4, 41, 2], [-21, 33.4, 3], [-20.4, 41.6, 13], [.16, .95, .26], [.12, -.24, .96], [.9, 1.15, .9]], [[11.8, 41, 2], [21, 33, 3], [20.6, 40.4, 13], [-.16, .95, .26], [-.12, -.24, .96], [.9, 1.15, .9]]],
-    legs: [[[-8, 17.6, 0], [-16.6, 14.6, 7], [-14.6, 4, 0], [-.6, 0, .8]], [[8.4, 17.6, 0], [17, 14.6, 7], [14.4, 4, 0], [.4, 0, .9]]],
-    head: [-.9, 47, 5, -.1, .16, .06], trunk: [[0, 16.6, -2], [0, 21.4, -2], [0, 30, -2], [-.3, 38.6, -1.2], [-.7, 44.4, 1]], tail: [[5, 14, -8], [13, 9, -10], [21, 5.4, -6], [25, 3.8, 2], [24, 3.4, 9], [19, 3, 14]], more: [0, 0, 0, 0],
+    arms: [[[-12.4, 43, 2], [-21, 35.4, 3], [-20.4, 43.8, 13], [.16, .95, .26], [.12, -.24, .96], [.9, 1.15, .9]], [[11.8, 43, 2], [21, 35, 3], [20.6, 42.6, 13], [-.16, .95, .26], [-.12, -.24, .96], [.9, 1.15, .9]]],
+    legs: [[[-8, 19.4, 0], [-16.2, 15, 7], [-14.6, 4, 0], [-.6, 0, .8]], [[8.4, 19.4, 0], [16.6, 15, 7], [14.4, 4, 0], [.4, 0, .9]]],
+    head: [-.9, 49.4, 5, -.1, .16, .06], trunk: [[0, 18.6, -2], [0, 23.4, -2], [0, 32, -2], [-.3, 40.8, -1.2], [-.7, 46.6, 1]], tail: [[5, 14, -8], [13, 9, -10], [21, 5.4, -6], [25, 3.8, 2], [24, 3.4, 9], [19, 3, 14]], more: [0, 0, 0, 0],
   },
   // Asleep where it sat down, its head fallen on its knees.
   nods: {
@@ -436,7 +436,7 @@ function face(kit: Kit, head: Piece, under: Piece) {
   // (2026-12-25: they lay on the cloth like two buttons.) They lie deep in the torn holes, small, wet and amber, in lids of dark skin.
   const flesh = coat(0x2b1d19, .18, .01, -.6);
   const pair = sides.map((side) => {
-    const eye = joint(eyes, side * EYE[0], EYE[1], EYE[2] - .1), ball = joint(eye), lidUp = joint(eye), lidLow = joint(eye), r = 1.42;
+    const eye = joint(eyes, side * EYE[0], EYE[1], EYE[2] + .1), ball = joint(eye), lidUp = joint(eye), lidLow = joint(eye), r = 1.42;
     ball.name = 'eye';
     const g = new THREE.SphereGeometry(r, 28, 24).rotateX(PI / 2), p = g.getAttribute('position'), c = new Float32Array(p.count * 3), white = lit(0x6d5748), vein = lit(0x4a201a), iris = lit(0xc47a1c), ring = lit(0x2a1406);
     for (let i = 0; i < p.count; i++) {
@@ -459,7 +459,7 @@ function face(kit: Kit, head: Piece, under: Piece) {
       for (const [k, { eye, ball, lidUp, lidLow }] of pair.entries()) {
         // Without the sheet they lie deep under its brow, their lids lower to the nose.
         eye.scale.setScalar((1 + .16 * (wide - 1)) * mix(.88, .58, bare));
-        eye.position.z = EYE[2] - .1 + 1.25 * bare;
+        eye.position.z = EYE[2] + .1 + 1.05 * bare;
         lidUp.rotation.z = (k === 0 ? -1 : 1) * mix(.10, .46, bare);
         ball.rotation.set(-y * .5, x * .6, 0);
         lidUp.rotation.x = mix(mix(-.34, -.22, bare) - .55 * (wide - 1), .92, lids);

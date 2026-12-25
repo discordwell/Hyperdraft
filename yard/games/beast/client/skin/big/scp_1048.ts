@@ -125,7 +125,7 @@ const ARMS = {
   opens: [[-.66, -.44, .62], [.66, -.48, .62]], nears: [[-.62, -.02, .78], [.62, -.02, .78]], hugs: [[-.20, .02, .98], [.16, -.10, .98]],
   flung: [[-.72, -.5, .42], [.78, -.42, .4]],
   // Asleep, and with its back to the bars.
-  lies: [[-.5, -.84, .3], [.5, -.84, .3]], pushes: [[-.3, .08, .96], [.3, .05, .96]],
+  lies: [[-.62, -.70, .34], [.62, -.70, .34]], pushes: [[-.3, .08, .96], [.3, .05, .96]],
 } as const satisfies Readonly<Record<string, Arms>>;
 type Held = keyof typeof ARMS;
 const SHOULDER = { x: 10, y: 72.6 } as const, HIP = { x: 5.4, y: 44 } as const;
