@@ -25,7 +25,7 @@ function Then({ at, u }: { readonly at: Later; readonly u: number }) {
 }
 
 function Whole({ when, u }: { readonly when: string; readonly u: number }) {
-  const tip = useTip({ title: "Then your limit is whole", line: `The clock makes it whole ${when}, whatever is left of it.` });
+  const tip = useTip({ title: "Then your limit is whole", line: `The clock makes it whole ${when}, whatever is left of it.` }, { page: "t:reset" });
   return <span {...tip} role="img" aria-label="Then your limit is whole" style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
 }
 

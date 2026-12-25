@@ -35,7 +35,7 @@ const CSS = `
 @keyframes r-roll { from { top: 0; } to { top: 100%; } }
 @keyframes r-in { from { opacity: 0; } to { opacity: 1; } }
 .r-name { font-family: var(--font-display); text-transform: none; letter-spacing: -.01em; line-height: .88; color: var(--sheet); margin: 0; text-shadow: 3px 3px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 7px 8px 0 var(--k); }
-.i-page .r-starts button { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); text-transform: none; letter-spacing: .01em; font-size: var(--fs-xl); min-width: 0; padding: 7px 20px 8px; text-align: left; transition: transform 90ms, box-shadow 90ms; }
+.i-page .r-starts button { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); text-transform: none; letter-spacing: .01em; font-size: var(--fs-xl); min-width: min-content; padding: 7px 20px 8px; text-align: left; transition: transform 90ms, box-shadow 90ms; }
 .i-page .r-starts button[data-lit] { background: var(--coat); color: var(--sheet); }
 .i-page .r-starts button:hover:not(:disabled) { transform: translate(-1px, -2px); box-shadow: 6px 8px 0 var(--k); }
 .i-page .r-small button { background: none; border: none; color: var(--sheet); text-transform: none; letter-spacing: .02em; font-size: var(--fs-lg); padding: 6px 12px; min-width: 0; text-decoration: underline; text-decoration-color: var(--snow-1); text-underline-offset: 5px; }
@@ -69,7 +69,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * 0.56 }}>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
         {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? 380 : 560, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
-        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", flexWrap: phone ? "nowrap" : "wrap" }}>{ways.map((way) => <StartButton key={way.id} way={way} />)}</div>
+        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", flexWrap: phone ? "nowrap" : "wrap", ...(phone ? { width: w * 0.72 } : {}) }}>{ways.map((way) => <StartButton key={way.id} way={way} />)}</div>
       </div>
       <div className="r-small row" style={{ position: "absolute", left: w * 0.045 - 12, bottom: phone ? 4 : 18, gap: 4, justifyContent: "flex-start" }}>
         {starts.ending !== null && <StartButton way={starts.ending} />}

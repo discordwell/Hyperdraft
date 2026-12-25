@@ -107,11 +107,13 @@ const Boss = (props: { readonly look: Look; readonly of: string }) => (
 
 type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: At; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly planned: boolean; readonly plot: ((id: string) => void) | null; readonly phone: boolean; /** Where the roof in front of it begins, if one lies over its middle. */ readonly until: number };
 
-/** What one is told of a house: what stands in the way; who sleeps there, what they did, what they give for a reset. */
+/** What one is told of a stop: what it is and what it pays; of a house also who sleeps there, what they did, what they give for a reset. */
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
-  const { stop: s, who } = p, says = stopSays(s), people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a reset: ${who.gets}`}`;
-  const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined;
-  return { title: s.name ?? (says === "" || who !== null ? word : `${word}: ${says}`), line: [people, who === null ? stopLine({ ...s, ...(s.name === undefined ? {} : { name: says === "" ? word : says }) }) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
+  const { stop: s, who, place } = p, says = stopSays(s).replace(/^heal (\d+) at most/, "$1 minutes back at most").replace(/make (\d+ cards?) better/, "improve $1"), fight = place === "house" || place === "hard" || place === "boss";
+  const what = says === "" ? "" : fight ? `${place === "hard" ? "A hard fight" : place === "boss" ? "The act's last fight" : "A fight"} for ${says}.` : `${says[0]!.toUpperCase()}${says.slice(1).replace(/\.$/, "")}.`;
+  const people = who === null ? "" : `${who.name}. ${who.did} ${p.lit ? "Got a reset." : `For a present: ${who.gets}`}`;
+  const ahead = p.plot !== null && p.actionKey === undefined && s.been === undefined, { name: _, ...unnamed } = s;
+  return { title: s.name ?? word, line: [what, people, who === null ? stopLine(unnamed) : "", ahead ? (p.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ") };
 }
 
 /** How large a stop is drawn, by what stands there, over the middle of its foot. */
