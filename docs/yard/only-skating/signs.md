@@ -34,8 +34,8 @@ marks with their words; `client/spot-sign.tsx` lays it all on the page.
   too few for all of it, it says the one thing she must do, and what is under the pointer carries the rest.
 - **On a phone** it stands right of her head where she is as high as it reaches, clear of the first man's signs.
 - **All 57 have it.** The three rooms under the city (Brother Many, Health and Safety, The Reading Room) are like the rest.
-- The five fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending, The
-  Huntsman) have no sentence.
+- The four fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending) have no
+  sentence.
 
 ![The Bell Tower and The Flyover as they begin, and after the first press](signs/start.jpg)
 
@@ -93,9 +93,9 @@ and 18, and 18 and 14 for the marks.
 - **The kinds this place favours go into the sign**, at its end, each its picture alone. What it gives is under the pointer:
   3 more Block for a grind, 1 off the hit that closes in for each Grip, one more kept at the turn's end for a flip, 1/3 in
   place of 1/4 for a spin. The page has it counted already in every number of a card, a line and a blow.
-  It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The
-  Oathless; Private View; Lord Alabaster; The Last Park) and in four without one: The Provost, The Walking Cathedral, The
-  Unbending and The Huntsman have a sign of these kinds alone. In the other 49 the kind gives nothing, and it stands in the
+  It counts in nine fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Huntsman; The Teeming,
+  Grown; The Oathless; Private View; Lord Alabaster; The Last Park) and in three without one: The Provost, The Walking
+  Cathedral and The Unbending have a sign of these kinds alone. In the other 49 the kind gives nothing, and it stands in the
   sign only while a card or a part of hers reads it. New Boots has a bare floor and no sign. The picture over her health
   goes.
 - The ring on the thing, the numbers chalked on the stage and the prices on LAND and RIDE ON stay as they are.
@@ -188,6 +188,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Long Trench | `daylight` | 2: rides still to go, one straight after the other | a line up, so she can ride on | **over** | a second card |
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
+| The Huntsman | `net` | none: beside it the kind his net hangs over; from her second turn on it rests while it hangs over nothing | | **health** −4; a net, pale, over the kind it goes to as the turn stands |  |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | (**hits them** 150); **health** −1, the splash. What a dip costs stands on RIDE ON |  |
 | The Prizefighter | `fists` | (8: what he hits for now): it stands over him | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |

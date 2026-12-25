@@ -806,10 +806,12 @@ first hit 2.4 times harder: [level.md](level.md).)
 
 ### The hard two (`a2-hunt`, `a2-road`)
 
-The Huntsman's has no trick of a place: what a turn costs there is his own.
+What they ask, and what it costs: `hard-asks.md`, 1 and 2.
 
 - **The Huntsman** stands up again when he falls, a landing breaks his aim, and most decks that get here fell him in
-  three turns, so his knife seldom came. **His net**, which nothing breaks, hits for 17 where it hit for 8.
+  three turns, so his knife seldom came. **His net** goes over the kind of trick she did most as her turn ends, and in
+  her next turn each of that kind costs her 4 health as she plays it (2 on Regular), past her Block. `NET` makes it harder
+  (`mechanics/line/spots-hard.ts`).
 - **The Teeming, Grown:** three Crawlers; then four more, who bite her for 6 each as they come up; then what they all
   came out of and one of hers, who bite for 9 and 6. Before, she came second, and nobody bit as he came.
 - **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15

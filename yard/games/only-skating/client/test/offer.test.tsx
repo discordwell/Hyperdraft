@@ -30,7 +30,7 @@ import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { godName } from "../gods.ts";
-import { DEAL_RULE, HEALTH_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
+import { DEAL_RULE, GODS_SLIP, HEALTH_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -205,6 +205,27 @@ describe("the gods' offer", () => {
   // its god asks now, in the kinds' symbols, and the Bailiff who comes until it is landed.
   // A stranger (2026-12-24) read the slip as a price, "20, 3, four signs, a small box and 3": what she gets comes first, one
   // word stands before what is wanted for it, and its Bailiff's numbers and her deck's are on the large page alone.
+  // Regression (looked at 1728 by 934, 2026-12-24): every offer of Act 2 asked for seven signs, and the edge of a desk's strip
+  // cut the sixth in two and left the seventh off: a price a kind short.
+  it("has room on a desk's strip for every sign a gift asks for, in every act", () => {
+    // What LAND takes, the room on either side of it, and a little air before the strip's edge.
+    const { wants, him, land } = GODS_SLIP.desk, LAND = land * 1.9 + 42;
+    for (const act of [1, 2, 3]) {
+      const at = { ...rest, run: { ...rest.run, act, map: { ...rest.run.map!, act } } } as GameState;
+      const html = renderState(client, at, [1728, 934]), strips = html.split(`data-price-act="${act}"`).slice(1);
+      expect(strips.length, `act ${act}`).toBeGreaterThan(0);
+      for (const strip of strips) for (const way of strip.slice(0, strip.indexOf("</button>")).split("data-best=")[0]!.split("data-way=").slice(1)) {
+        const gap = Number(/column-gap:(\d+)px/.exec(way)![1]);
+        for (const row of way.split("data-row=")) {
+          const signs = [...row.matchAll(/<svg[^>]*data-glyph="[^"]*"[^>]*>/g)].map(([tag]) => Number(/width="([\d.]+)"/.exec(tag)?.[1] ?? /width:([\d.]+)px/.exec(tag)![1]));
+          // Where they are counted a number stands before each.
+          const wide = signs.reduce((n, w) => n + w + gap, -gap) + (gap > 2 ? signs.length * 13 : 0);
+          expect(wide, `act ${act}: ${signs.length} signs in a row`).toBeLessThanOrEqual(wants - him - LAND);
+        }
+      }
+    }
+  });
+
   it("holds each blessing out of the dark under its god's name, then the feat it asks now with no number beside it, and all of the price in its explanation", () => {
     const o = observe(game, first);
     const owed = (client.engine.observe(first) as SkateObs).gods.owed.map((d) => d.god);

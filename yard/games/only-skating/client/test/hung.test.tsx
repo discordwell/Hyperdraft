@@ -67,10 +67,10 @@ const stamps = (html: string): readonly string[] => [...html.matchAll(/data-stal
 
 describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collection at %s", (size) => {
   it.each(["hard", "regular"] as const)("says on every piece, and on every card that brings one down, what it adds (%s)", async (difficulty) => {
-    const n = pieceHits(difficulty === "hard"), hit = n - piecePast(difficulty === "hard"), html = await page(dealt(difficulty), size);
+    const n = pieceHits(difficulty === "hard"), html = await page(dealt(difficulty), size);
     expect(pieces(html)).toEqual({ spin: `up ${n}`, grind: `up ${n}`, hands: `up ${n}`, flip: `up ${n}` });
-    // On a card, what it adds over his head: the Kickflip and the 5-0 have one symbol each and the Smith two; the Ollie and the Brace none.
-    expect([...stamps(html)].sort()).toEqual([`+${hit}`, `+${hit}`, `+${2 * hit}`].sort());
+    // On a card the same number: the Kickflip and the 5-0 have one symbol each and the Smith two; the Ollie and the Brace none.
+    expect([...stamps(html)].sort()).toEqual([`+${n}`, `+${n}`, `+${2 * n}`].sort());
   });
   it("says before a card is played what it makes of his hit, then has the piece over her, then in the pool with a ×2", async () => {
     const s = dealt("hard"), n = pieceHits(true), hit = n - piecePast(true), kick = uidOf(s, "kickflip");
@@ -126,12 +126,13 @@ describe.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [932, 430]] as
 });
 
 describe("the stamp on a card in hand", () => {
-  /** What stands over his head. */
+  /** What stands over his head, and what comes past her Block with it: 5 of each piece that hangs loose. */
   const hits = (s: GameState): number => {
-    const { screen } = client.engine.observe(s);
-    return (screen.view === "encounter" ? screen.enemies[0]!.intent?.parts ?? [] : []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+    const { screen } = client.engine.observe(s), loose = lineIn(game, s).spot.trick!.on.filter((x) => x === LOOSE).length;
+    return (screen.view === "encounter" ? screen.enemies[0]!.intent?.parts ?? [] : []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), loose * piecePast(true));
   };
-  it.each([[], ["locals_only"]])("is what playing it adds to his hit, for every card of the game (parts: %s)", (...parts) => {
+  // The rule and the piece both say 20, and a card that said 15, which is what his hit gains by it, read as another price.
+  it.each([[], ["locals_only"]])("is what playing it has her hit for in all, for every card of the game (parts: %s)", (...parts) => {
     const wrong: string[] = [];
     for (const card of CARD_KEYS) for (const upgraded of [false, true]) {
       const s = plantHand(game, fightOf(game, fight("a3-collection"), [card, ...Array.from({ length: 12 }, () => "brace")], { hp: 200, difficulty: "hard", parts, fixed: upgraded ? [0] : [] }), [card]);

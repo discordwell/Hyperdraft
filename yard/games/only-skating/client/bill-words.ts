@@ -17,6 +17,7 @@ import type { End, Took } from "./shape.tsx";
 export function partLine(p: BillPart): string {
   const { n } = p;
   switch (p.why) {
+    case "blow": return `Hits you for ${n} if you ride on, less your Block.`;
     case "hits": return `Hits you for ${n} once you have landed.`;
     case "closes": return `They close in for ${n}. It doubles each turn${p.through === true ? ", and Block doesn't stop it" : " you don't land"}.`;
     case "falls": return n > 0 ? `You wipe out: ${n} health.` : "You wipe out.";

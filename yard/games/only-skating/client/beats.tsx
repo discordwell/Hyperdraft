@@ -57,7 +57,7 @@ import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
 import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
-import { SIGNS } from "../mechanics/line/spots-hard.ts";
+import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
@@ -455,6 +455,16 @@ function calledIn(at: At): readonly Beat[] {
   const cook = keyAt(at) === "a2-boss" && at.level !== "off" ? at.view.encounter?.enemies.find((x) => x.hp > 0 && foeAt(at, FIG.foe(x.uid)) === "cook") : undefined;
   return cook === undefined ? [] : [{ beat: "pose", who: FIG.foe(cook.uid), pose: GONG, as: "idle", ms: CALLS }, { beat: "sound", sound: "foe.gong", after: Math.round(CALLS * STRIKES_AT), dip: 4 }];
 }
+/** The Huntsman's net: he throws it over a kind of her tricks as her turn ends, whatever else he does this turn; and in her next one it catches a trick of that kind, on her as she does it. */
+function netted(e: Mech, at: At): readonly Beat[] {
+  const him = e.about?.foe, over = him === undefined ? mechOf(at.before ?? null)?.line.spot.trick?.net?.over : KINDS[e.n];
+  if (over == null) return [];
+  if (him === undefined) return [stamp(HERO, `net-${over}`), { beat: "sound", ...CATCHES }];
+  const who = FIG.foe(him as number);
+  return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: CAST.ms }, { beat: "sound", sound: "foe.breech", rate: 1.5, gain: -8, after: CAST.ms * STRIKES_AT }, hold(CAST.ms * STRIKES_AT, at.level), stamp(HERO, `net-${over}`, 1, him as number), hold(CAST.seen, at.level)];
+}
+/** His throw, and how long the net is looked at over her before he does anything else, ms; and what it sounds like as it catches. */
+const CAST = { ms: 640, seen: 420 } as const, CATCHES = { sound: "foe.block", rate: 1.3, gain: -6 } as const;
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -463,6 +473,7 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     const who = FIG.foe(e.about.foe as number);
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
   }
+  if (thing === CASTS) return netted(e, at);
   // The Cook dips her in the pot she rode on under: he has the lid off it, and what boils over goes to her; what it costs her lands as it is there.
   if (thing === DIPPED && e.about?.foe !== undefined && at.level !== "off") {
     const who = FIG.foe(e.about.foe as number);
@@ -1039,7 +1050,7 @@ function onHer(e: Of<"hit">, past: number): Extract<Beat, { readonly beat: "hit"
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
-const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.hushed]: "hush", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip" };
+const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.hushed]: "hush", [FOE_EV.framed]: "framed" };
 
 /** The one a deed is by, where he stepped in this turn: what he does as he comes stands in no act of his (line/arrives.ts). */
 function newcomer(e: Mech, at: At): number | null {

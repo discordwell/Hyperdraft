@@ -36,9 +36,10 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   short: { glyph: "shorthanded", says: "off your next hand" },
   // What she keeps goes under the glass case.
   stays: { glyph: thingGlyph("case"), says: "in your hand" },
+  nets: { glyph: "net-spin", says: "next turn his net hangs here" },
 };
-/** A trick that is not to be done is shown by its kind where the rule has one. */
-export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);
+/** A trick that is not to be done is shown by its kind where the rule has one, and so is one a net goes over. */
+export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : m.does === "nets" && m.kind !== undefined ? `net-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
 const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: "next turn, if you leave it" };
 /** With a 0 beside it the trick may be done, and scores nothing. */

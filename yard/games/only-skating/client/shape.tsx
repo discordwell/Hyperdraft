@@ -195,6 +195,8 @@ export type LineTurn = {
   readonly noRide: string | null;
   /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
+  /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
+  readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -648,7 +650,9 @@ export const GLYPHS = [
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
-  "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate", "cleared",
+  "whistle", "armour", "mend", "cue", "fee", "sign", "heave", "aim", "collect", "plate", "cleared",
+  // the Huntsman's net over each kind of trick
+  "net-spin", "net-grind", "net-hands", "net-flip",
   // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
   "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
