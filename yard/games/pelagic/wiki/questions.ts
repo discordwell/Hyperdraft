@@ -17,9 +17,9 @@
 import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import type { FightKey } from "../content/foes.ts";
-import { EASIER, HUNTER_SPECS, STEPS_UP } from "../content/foes.ts";
+import { EASIER, HUNTER_SPECS, STEPS_UP, easierOf } from "../content/foes.ts";
 import { game } from "../content/index.ts";
-import { hunterOf } from "../content/keys.ts";
+import { FIGHTS, hunterOf } from "../content/keys.ts";
 import { cardOf, faceAt, idOf } from "../mechanics/fall/data.ts";
 import { TOGETHER } from "../mechanics/fall/run.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
@@ -81,6 +81,8 @@ const { most } = ruleOf("a2-oarfish", "cap");
 const back = `${numberWord(eco.bossHealMissing.regular / 1000)} tenths`;
 /** How much more health a hunter has on Hard, as a part of what it has on Regular. */
 const [more, moreThere] = [{ 85: "a sixth" }[EASIER.health], { 75: "a third" }[STEPS_UP.health]];
+/** The most that a hunter's strikes are harder there. */
+const hardest = Math.max(...FIGHTS.map((f) => easierOf(f.key).strike));
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- food
@@ -258,7 +260,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hunt-eat-strike", q: "The hunter shows an Eat and a strike. Is that strike already bigger by what it eats?", a: "No. The number over a strike is the number that lands. What the hunter eats counts from the next round on.", also: ["When does the hunter get stronger from eating?"] },
     { id: "hunt-eat-dropped", q: "If I drop food after the foes have shown their moves, will they eat it?", a: "Only a foe that shows an Eat eats this round. The rest do what they showed.", also: ["Will dropping food make the enemy eat?"] },
   ],
-  "t:grow": [{ id: "grow-once", q: "Does the hunter get stronger every turn, or only once?", a: "Once, for most of them: they Grow 1 on turn 1. After that they grow only by what they eat, until they frenzy and get stronger every turn.", also: ["Does Grow 1 happen each turn?", "Why do its hits keep getting bigger?", "Why do its strikes get stronger?"] }],
+  "t:grow": [{ id: "grow-once", q: "Does the hunter get stronger every turn, or only once?", a: "Once, for most of them: they Grow 1 on turn 1. After that they grow only by what they eat, until they frenzy and get stronger every turn. The Hooded Seal strikes 2 harder for each turn it slept.", also: ["Does Grow 1 happen each turn?", "Why do its hits keep getting bigger?", "Why do its strikes get stronger?"] }],
   "t:grown": [{ id: "plus-one", q: "What does the +1 beside the hunter mean?", a: "It has grown: each of its strikes is 1 stronger until the fight ends, and the numbers over its strikes count that already.", also: ["What is +1 -> +2 next to it?"] }],
   "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tired, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tired." }],
   "t:swallow": [{ id: "taken-cards-back", q: "Do I lose a card for good when a foe swallows or steals it?", a: "No. Whatever a foe takes from you in a fight is in your deck again when the fight is over, even if you win with it still inside.", also: ["Do I get back the fish it swallowed?", "Are the cards under Carmine's ink gone for the run?", "Is my card gone if I win with it still inside?"] }],
@@ -381,7 +383,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "undo-lost", q: "I died. Can I go back?", a: "Yes, on Regular: UNDO takes back the turn you died in. On Hard the run is over.", also: ["Can I undo losing?", "Is my run over when my health is gone?", "Can I retry the last fight?"] },
     { id: "undo-same-draw", q: "If I undo a draw and draw again, do I get other cards?", a: "No. The same cards come again, and the hunter does the same again.", also: ["Can I reroll my draw with undo?", "Is it random again after undo?", "Will the enemy do something else if I go back?"] },
   ],
-  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Every hunter has about ${more} more health and strikes ${EASIER.strike} harder. In a hard fight of Act 1 and a plain one of Act 2 that is ${moreThere} more health and ${STEPS_UP.strike} harder. Your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
+  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Every hunter has more health, about ${more}, and about ${moreThere} in a plain fight of Act 2. Each strikes harder too, by ${EASIER.strike} in Act 1 and by up to ${hardest} after it. Your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
   // ---- between the fights
   "u:fall.deck": [
     { id: "deck-adds", q: "Do I have to send a card home for each new one?", a: "No. The new card goes into your deck whether you send one home or not, and a deck can hold as many cards as you like.", also: ["Does a new card replace an old one?", "What does \"instead of\" ask me?", "Can my deck have more than ten cards?"] },

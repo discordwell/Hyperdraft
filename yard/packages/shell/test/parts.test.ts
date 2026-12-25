@@ -356,5 +356,6 @@ describe("a card title's last steps", () => {
     expect(syllables("BARRIER").split(SOFT_HYPHEN)).toEqual(["BAR", "RIER"]);
     expect(syllables("EVERYBODY!").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY!"]);
     expect(syllables("STRIKE")).toBe("STRIKE");
+    for (const said of ["GROUND-SWELL", "DRIFT-WOOD", "LIGHT-KEE-PER", "MOON-STONE", "SEARCH-LIGHT", "BLACK-SMITH"]) expect(syllables(said.replaceAll("-", "")).split(SOFT_HYPHEN).join("-")).toBe(said);
   });
 });

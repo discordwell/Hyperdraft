@@ -181,6 +181,8 @@ function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
   const start = grownFirst(h.turns[0]);
   const grows = h.grows ?? 1;
   const from = h.turns.length + 1;
+  // One that sleeps has grown with each turn it slept through; every other on turn 1 alone.
+  const grown = (on: number): number => (h.own?.word === "sleeps" ? h.own.harder * Math.min(on - 1, h.own.until - 1) : on === 1 ? 0 : start);
   const each = h.own?.word === "fewer" ? h.own.each : null;
   const health = hard ? h.health : given(HUNTERS, key).hp;
   const less = hard ? 0 : easierOf(key).strike;
@@ -190,20 +192,20 @@ function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
     on, blows: blowsOf(t, grown, { less, allThrough }), times: each === null ? 1 : Math.ceil(health / each), eats: eaten(t), stirs: stirred(t), rakes: t.reduce((n, m) => n + (m.does === "rake" ? m.n : 0), 0),
     swallows: swallows(t), tail: t.some((m) => m.does === "tail"), quiet: t.every((m) => m.does === "rest" || m.does === "grow"), comes: kin.filter((x) => x.turn === on).map((x) => idOf(kinKey(x.kin, actOf(key)))),
   });
-  const one = (t: Turn, on: number, said: string): HuntPart => ({ kind: "turn", turns: [drawn(t, on, on === 1 ? 0 : start)], grows: 0, said });
+  const one = (t: Turn, on: number, said: string): HuntPart => ({ kind: "turn", turns: [drawn(t, on, grown(on))], grows: 0, said });
   const eats = (t: Turn): string => (swallows(t) ? "It swallows your biggest follower, and then " : eaten(t) === 0 ? "" : `It eats up to ${eaten(t)} food, and then `);
   const sleep = h.own?.word === "sleeps" && h.awake !== undefined ? { until: h.own.until, awake: h.awake } : null;
   // One that sleeps, left alone: it wakes by itself.
   const as = (t: Turn, turn: number): Turn => (sleep === null || turn < sleep.until ? t : sleep.awake[(turn - sleep.until) % sleep.awake.length]!);
   const quiet = (t: Turn): string | null => t.flatMap((m) => (m.does === "rest" ? [`it ${m.called.toLowerCase()}s, and nothing strikes`] : []))[0] ?? null;
-  const hunts = h.turns.slice(1).map((t, i) => one(as(t, i + 2), i + 2, `Turn ${i + 2}. ${cap(`${eats(t)}${quiet(as(t, i + 2)) ?? turnSaid(as(t, i + 2), start, { each, less })}`)}.`));
-  const woken: readonly HuntPart[] = sleep === null ? [] : [{ kind: "awake", turns: sleep.awake.map((t, i) => drawn(t, i + 1, start)).map((t) => ({ ...t, comes: [] })), grows: 0, said: `Those are its turns if no hit takes ${h.own?.word === "sleeps" ? h.own.from : 0} or more from it. Woken sooner, it makes ${and(sleep.awake.map((t, i) => `${i === 0 ? "" : i === sleep.awake.length - 1 ? "at last " : "then "}${turnSaid(t, start, { each, less })}`))}, a turn each from the turn it wakes, and begins again.` }];
+  const hunts = h.turns.slice(1).map((t, i) => one(as(t, i + 2), i + 2, `Turn ${i + 2}. ${cap(`${eats(t)}${quiet(as(t, i + 2)) ?? turnSaid(as(t, i + 2), grown(i + 2), { each, less })}`)}.`));
+  const woken: readonly HuntPart[] = sleep === null ? [] : [{ kind: "awake", turns: sleep.awake.map((t, i) => drawn(t, i + 1, start)).map((t) => ({ ...t, comes: [] })), grows: 0, said: `Those are its turns if no hit takes ${h.own?.word === "sleeps" ? h.own.from : 0} or more from it. Woken sooner, it makes ${and(sleep.awake.map((t, i) => `${i === 0 ? "" : i === sleep.awake.length - 1 ? "at last " : "then "}${turnSaid(t, start, { each, less })}`))}, a turn each from the turn it wakes, and begins again. Each of those is ${h.own?.word === "sleeps" ? h.own.harder : 0} stronger for every turn it slept.` }];
   const more = `${grows} stronger`;
   const begins = `From turn ${from} it frenzies${all ? ", and all its strikes have Through" : ""}.`;
-  const raging = (i: number): string => turnSaid(h.frenzy[i]!, start + i * grows, { each, less, allThrough: all });
+  const raging = (i: number): string => turnSaid(h.frenzy[i]!, grown(from) + i * grows, { each, less, allThrough: all });
   const meal = swallows(h.frenzy[0]) ? "it swallows your biggest follower, and makes" : eaten(h.frenzy[0]) === 0 ? "it makes" : `it eats up to ${eaten(h.frenzy[0])} food, and makes`;
   const frenzy: HuntPart = {
-    kind: "frenzy", turns: h.frenzy.map((t, i) => drawn(t, from + i, start + i * grows, all)), grows,
+    kind: "frenzy", turns: h.frenzy.map((t, i) => drawn(t, from + i, grown(from) + i * grows, all)), grows,
     said: h.own?.word === "breath"
       ? `${begins} Turn ${from} is ${raging(0)}, turn ${from + 1} is ${raging(1)}, ${more} every turn, and then it is out of breath, if it was not before, and you win.`
       : h.frenzy.length === 1
@@ -364,7 +366,7 @@ function ownMore(key: FightKey, own: OwnRule, first: Turn, tails: boolean, at: A
   if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is ${light(own.each)} in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
   if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is ${light(own.each)} every turn from then on.`];
   if (own.word === "cap") return ["A strike, a guard's bite, a Vent, a trick and what its Sting takes in one go are a hit each."];
-  if (own.word === "sleeps") return [`One hit that takes ${own.from} health off it wakes it, and it strikes in that same turn. Smaller hits do not, and it is awake on turn ${own.until} whatever you do. What its Sting takes in one go is a hit too.`, "The health it puts on is on top of all it came with."];
+  if (own.word === "sleeps") return [`One hit that takes ${own.from} health off it wakes it, and it strikes in that same turn. Smaller hits do not, and it is awake on turn ${own.until} whatever you do. What its Sting takes in one go is a hit too.`, "The health it puts on is on top of all it came with, and its strikes stay as hard as its sleep has made them."];
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
   if (own.word === "lights") return ["That is your strikes, Vents and tricks. Sting is on it already and goes on, and a kin that blocks is struck as ever.", "A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine."];
   if (own.word === "barrels") return ["It does it from turn 2 on, once every strike of the turn is done: whoever guards still guards. The one it takes sinks and leaves its food, and the Pram is a 3/3 whatever that one was.", "One Pram is with it as the fight opens. Sink one and it makes another, so two you leave alone are the last."];
