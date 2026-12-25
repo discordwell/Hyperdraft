@@ -1,7 +1,7 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
 import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
-import { changeEnergy, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
+import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
@@ -17,7 +17,7 @@ const suitcase = (es: EncSim): number => (has(es.run, JORGE) ? (relicDef(es.game
 export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn === 1 && suitcase(es) === 1 ? Math.min(whole, 5) : whole);
 
 /** What a reset gives beside the ten, and the cards it deals beside the hand's own. */
-const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0);
+const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0) + (has(run, "wifi") ? 2 : 0);
 /** The whole bar. */
 export const fullOf = (run: Pick<RunState, "relics">): number => LIMIT + more(run);
 export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "cardindex") ? 2 : 0);
@@ -29,6 +29,7 @@ export const sinceReset = (es: EncSim, turn: number): number => (has(es.run, "ti
 export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
   if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
+  if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     es.enc.noRelic = true;
     for (const e of es.enc.enemies) {
@@ -41,18 +42,18 @@ export function opens(es: EncSim): void {
 
 /** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
 const PACKED = 8;
-/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn. */
-export const less = (es: EncSim, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 && now(es).deeds.kinds.length < PACKED || face.cost === 1 && can(es, "turn:haiku") ? cost : 0);
+/** How much less of the limit a card uses than `cost`: all of it on the suitcase's first turns, and with Haiku in front the first 1 of a turn; 1 of a card Fable kept. */
+export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (es.enc.turn === 1 && suitcase(es) > 1 && now(es).deeds.kinds.length < PACKED || face.cost === 1 && can(es, "turn:haiku") ? cost : now(es).stayed === card ? Math.min(1, cost) : 0);
 
 /** A card is paid for, `cost` of it: what it does then. */
 export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, free: boolean): Effect {
-  if (!free && cost === 0 && printed(es, card) === 1 && can(es, "turn:haiku")) did(es, "turn:haiku");
+  if (!free && cost === 0 && printed(es, card) === 1 && can(es, "turn:haiku")) { did(es, "turn:haiku"); return [...effect, { op: "draw", n: 1 }]; }
   if (cost < 3 || effect.length === 0 || !can(es, "reset:opus")) return effect;
   did(es, "reset:opus");
   return [...effect, ...effect];
 }
-/** Sonnet wastes nothing: what a reset finds left. A fight's first finds nothing, it is the start. */
-export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) ? es.enc.player.energy : 0);
+/** Sonnet wastes nothing: what a reset finds left, and 2. A fight's first finds nothing, it is the start. */
+export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) && es.enc.player.energy > 0 ? es.enc.player.energy + 2 : 0);
 
 /** Fable: the card that stays, chosen by a click in the turn (`hold:<card>`), and the same click lets it go. */
 export const hold = {
@@ -69,6 +70,7 @@ export const wedged = (es: EncSim): number => (has(es.run, "wedge") ? Math.min(5
 export const louder = (es: EncSim, amount: number): number => (has(es.run, "bell") ? amount + 2 : amount);
 export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
   const { block } = es.enc.player, through = amount - block;
+  if (through > 0 && can(es, "fight:tape")) { did(es, "fight:tape"); return { pass: block, block: true }; }
   if (through <= 0 || !can(es, "reset:pads")) return { pass: amount, block: true };
   did(es, "reset:pads");
   return { pass: block + Math.floor(through / 2), block: true };

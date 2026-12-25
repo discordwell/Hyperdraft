@@ -11,6 +11,7 @@ import { FIGHTS, LAST_FIGHTS, LEADS } from "./fights.ts";
 import { FOES, LAST_FOES } from "./foes.ts";
 import { GIVEN, forNow } from "./given.ts";
 import * as green from "./green.ts";
+import * as red from "./red.ts";
 import { LIMIT, own } from "./limit.ts";
 import { LAST_ACT } from "./night.ts";
 import { REINDEER, RELICS } from "./relics.ts";
@@ -37,7 +38,7 @@ const MAP: MapRules = {
   // The map is shown before each stop, the last fight too.
   waits: ["rooms", "last"],
   // The two easy ones come first, one after the other; everybody else from the third row on. In a later act one meets each alone before two together.
-  caseRows: Object.fromEntries([...FIGHTS, ...green.FIGHTS].filter((f) => f.tier === "normal").map((f) => [f.id, EASY.includes(f.id) ? EASY.indexOf(f.id) : green.ALONE.includes(f.id) ? 0 : 2])),
+  caseRows: Object.fromEntries([...FIGHTS, ...green.FIGHTS, ...red.FIGHTS].filter((f) => f.tier === "normal").map((f) => [f.id, EASY.includes(f.id) ? EASY.indexOf(f.id) : [...green.ALONE, ...red.ALONE].includes(f.id) ? 0 : 2])),
 };
 
 // ---- numbers --------------------------------------------------------------------------------------------------------
@@ -72,15 +73,14 @@ const act = (of: Pick<ActDef, "act" | "name" | "coldOpens" | "road">, bosses: No
 };
 const OLD_HOUSES = act({ act: 1, name: "The Old Houses", coldOpens: [caseId("first")] }, ["legacy", "fireplace", "window"]);
 const SUMMER = act({ act: 2, name: "Summer", coldOpens: [caseId("mailbox")] }, ["cloud", "lights", "queen"]);
+const ON_CALL = act({ act: 3, name: "On Call", coldOpens: [caseId("corridor")] }, ["debt", "bottleneck", "consensus"]);
 /** One road, a border and then him. */
 const LAST_HOUSE = act({ act: LAST_ACT, name: "The Last House", coldOpens: [caseId("krampus_list")], road: ["rest"] }, ["krampus_list", "krampus_basket", "krampus_chain"]);
-/** Whether a night goes on to the last house. It does once the other two acts stand before it; until then `santa(true)` is a game to try it in. */
-const TO_THE_END = false;
 
-const content = (toTheEnd: boolean): Content => ({
+const content: Content = {
   name: "santa", economy, tuning,
-  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById([...FOES, ...green.FOES, ...(toTheEnd ? LAST_FOES : [])]), cases: indexById([...FIGHTS, ...green.FIGHTS, ...(toTheEnd ? LAST_FIGHTS : [])]), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [OLD_HOUSES, SUMMER, ...(toTheEnd ? [LAST_HOUSE] : [])],
+  cards: indexById([...CARDS, ...GIVEN, ...forNow(CARDS)]), relics: indexById(RELICS), enemies: indexById([...FOES, ...green.FOES, ...red.FOES, ...LAST_FOES]), cases: indexById([...FIGHTS, ...green.FIGHTS, ...red.FIGHTS, ...LAST_FIGHTS]), leads: indexById(LEADS), people: {}, flags: {},
+  acts: [OLD_HOUSES, SUMMER, ON_CALL, LAST_HOUSE],
   starterDeck: ["fix", "fix", "fix", "fix", "check", "check", "check", "check", "refactor", "alarm"].map((k) => cardId(k)),
   // Who goes in front is chosen before the first house.
   firstChoice: { at: "start", relics: REINDEER },
@@ -91,7 +91,6 @@ const content = (toTheEnd: boolean): Content => ({
     lines: ["NAUGHTY", "1. Santa Claude. Last year he opened one himself.", "2. Everybody else."],
     who: "Santa Claude", doing: "bringing account resets to all the good developers"
   },
-});
+};
 
-export const santa = (toTheEnd: boolean): Game => ({ content: content(toTheEnd), anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words });
-export const game: Game = santa(TO_THE_END);
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: own as unknown as Mechanic } }, statuses, words };

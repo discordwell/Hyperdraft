@@ -3,6 +3,7 @@
 
 import type { CardUid, EncSim, EnemyUid, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Deeds } from "./deeds.ts";
+import type { Red } from "./red.ts";
 
 /** What a fight's three turns are paid from. */
 export const LIMIT = 10;
@@ -16,7 +17,7 @@ export const SACK = 4;
 export const NAMED = "Not this one. It has a name on it.";
 
 /** The act of the last house: the one after all the others. */
-export const LAST_ACT = 3;
+export const LAST_ACT = 4;
 
 /** The three turns between two resets, and what the page calls them. */
 export type Turn = "full" | "middle" | "dry";
@@ -45,7 +46,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
  * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
  * fight and has done ("turn:haiku", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
- * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends.
+ * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends; `stayed`: the one that did as the last ended.
  * `deeds`: what the cards keep (deeds.ts).
  */
 export type Fight = {
@@ -53,7 +54,7 @@ export type Fight = {
   readonly sack: number; readonly opened: number;
   readonly used: number; readonly owed: number; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
-  readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null;
+  readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null; readonly stayed?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
   readonly deeds: Deeds;
   /** Things one foe alone goes by: the health the cookie banner comes back with; the door open now and the next three; the squares with chimneys, and the last turn the window stands open; the cord on each drawer, and the one that stood first as this turn began. */
@@ -64,18 +65,20 @@ export type Fight = {
   /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps. */
   readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number;
   readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
+  /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
+  readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
   /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
   readonly last?: Last;
   readonly back?: readonly string[];
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
- * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers.
+ * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true;
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
