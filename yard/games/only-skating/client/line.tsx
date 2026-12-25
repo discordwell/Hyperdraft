@@ -26,6 +26,7 @@ import { UNSURE } from "./num.tsx";
 import { markGlyph } from "./place-marks.ts";
 import type { End, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { DROP, FIG, KINDS, VALUE, foeOfFigure } from "./shape.tsx";
+import { COSTS } from "./skin/palette.ts";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -40,10 +41,11 @@ export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
 /**
- * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
- * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ * A press on LAND or RIDE ON does what the button says though an explanation is open, which closes with it (ui/Tip.tsx
+ * `tapWhilePinned`): nobody presses one of them to be rid of the words. Regression (played by thumb, 2026-12-24): it only
+ * closed them, and a turn was thought ridden that was not; three taps rode once.
  */
-export const LANDS_THROUGH = { "data-tip-through": "" } as const;
+export const ENDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
@@ -164,10 +166,15 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+
+/** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
+export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
 
 /** What a stamp says on a card whose trick would score nothing now. */
 export const NOTHING = "0";
+/** On a card's place in the hand: its picture goes out (stickers.ts) for the turn she cannot play it in, and where its kind counts for nothing. */
+export const darkened = (s: Stamp | null): Readonly<Record<string, string>> => (s?.barred === true ? { "data-roped": "" } : s?.out === true ? { "data-kind-out": "" } : {});
 export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
@@ -176,7 +183,8 @@ export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING |
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
-    <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+    <span data-stale="" {...(props.stamp.next === undefined ? {} : { "data-next-turn": props.stamp.next })} aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...notYet(props.stamp.next), fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+      {props.stamp.next !== undefined && <Glyph name="turns" size={props.brief === true ? 12 : 16} />}
       {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
       {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>

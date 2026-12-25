@@ -37,10 +37,11 @@ import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
-import { takesBlock } from "./arrives.ts";
+import { comesToMuch, takesBlock } from "./arrives.ts";
 import { arrivesHere, fallsFor, goWith, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { pastShut } from "./spot-verbs.ts";
+import { shutsOut } from "./shuts.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -239,7 +240,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
+  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
 }
 
 /**
@@ -348,7 +349,7 @@ function firstTurnHits(es: EncSim, s: LineState): number | null {
 const withPurse = (es: EncSim, gold: number): EncSim => (gold === es.run.gold ? es : encSim({ game: es.game, state: { ...es.state, run: { ...es.state.run, gold } }, log: es.log }));
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what they do as they come. */
-function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found: EncSim = now): Pick<LineView, "next" | "nextThen" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextComes"> {
+function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found: EncSim = now): Pick<LineView, "next" | "nextThen" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextShuts" | "nextComes"> {
   const es = pastShut(now, landing);
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const slots = slotsOf(es, i);
@@ -357,14 +358,16 @@ function nextIn(now: EncSim, s: LineState, landing: Landing | null = null, found
   const swing = slots.length === 0 ? 0 : own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length;
   // What the landing itself pays them (`paid`) is settled as it comes down, out of the purse it finds: `found`.
   const asks = slots.length === 0 ? null : arrivesHere(es, s, landing), does = asks?.paid === true ? arrivesHere(found, s, landing) : asks;
+  // Her Block meets his hit first: he takes what that leaves.
+  const nextDoes = does?.does === "collect" && own?.noHit !== true ? takesBlock(Math.max(0, does.n - swing)) : does;
   return {
     next: lotOf(es, i),
     nextThen: es.enc.waves.flatMap((w, k) => (k > i && i >= 0 && w.came === 0 ? [lotOf(es, k)] : [])),
     nextSwing: swing,
     nextSays: own === null || own.says === "" ? null : own.says,
     nextNoHit: own?.noHit === true && own.n > 0,
-    // Her Block meets his hit first: he takes what that leaves.
-    nextDoes: does?.does === "collect" && own?.noHit !== true ? takesBlock(Math.max(0, does.n - swing)) : does,
+    nextDoes,
+    nextShuts: shutsOut(es, s, nextDoes),
     nextComes: comes,
   };
 }
