@@ -15,7 +15,7 @@ import { plantHand } from "./helpers/fixture.ts";
 
 type Row = { readonly part?: PartKey; readonly card?: CardKey; readonly fixed?: true; readonly deal?: string };
 const ROWS: readonly Row[] = [{ part: "long_ride_home" }, { part: "stamp_of_approval" }, { part: "notched_deck" }, { part: "hat_on_the_ground" }, { part: "finders_keepers" },
-  { card: "cover_shot" }, { card: "cover_shot", fixed: true }, { card: "whiplash_claim" }, { card: "whiplash_claim", fixed: true }];
+  { card: "cover_shot" }, { card: "cover_shot", fixed: true }, { card: "whiplash_claim" }, { card: "whiplash_claim", fixed: true }, { deal: "the-same-ten" }];
 
 const DECK: readonly CardKey[] = ["ollie", "fifty_fifty", "five_forty", "five_forty", "kickflip", "triple_flip", "brace"];
 /** The line that wins: a 720. */
