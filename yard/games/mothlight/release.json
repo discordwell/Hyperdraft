@@ -1,10 +1,10 @@
 {
- "commit": "346b90d32479641590a389a0e2e551a8e9ed2e06",
+ "commit": "d233d74d61c4b35fd320c93ea22255999b410db3",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-25T12:50:29Z",
+ "moved": "2026-12-25T23:17:54Z",
  "news": {
-  "said": "Clearer words",
-  "at": "2026-12-25T12:50:29Z"
+  "said": "On a phone the map now shows the way to a stop and everything it still leads to",
+  "at": "2026-12-25T23:17:54Z"
  }
 }
