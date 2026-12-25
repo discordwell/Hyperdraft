@@ -44,7 +44,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
   // The first stop, at dusk; the train stands. MOVES: her idle smoke, his tail, the straw in his mouth, tufts of grass each by itself, the high clouds. STANDS: he and his face, Daisy, the train.
   "panel/a1_points": [
     { kind: "run", spine: [[-60, 95, 110], [1260, 95, 110]], in: { at: [[-60, -30], [1228, -30], [1238, 52], [880, 56], [600, 52], [520, 120], [-60, 185]], soft: 26 }, speed: 8, seam: 0.3, edge: 0.3 },
-    { kind: "run", spine: [[1277, 243, 16], [1282, 190, 28], [1305, 145, 42], [1360, 103, 57], [1435, 70, 72], [1520, 25, 82], [1605, -25, 96], [1700, -75, 105]], in: { at: [[1235, -20], [1690, -20], [1690, 79], [1650, 82], [1600, 91], [1550, 110], [1500, 127], [1450, 144], [1400, 159], [1350, 175], [1325, 188], [1312, 205], [1302, 236], [1288, 241], [1260, 241], [1235, 200]], soft: 2 }, speed: 11, churn: 0.05, edge: 0.18, level: 1, seam: 0.2, from: [0.5, 1] },
+    { kind: "run", spine: [[1277, 243, 20], [1282, 190, 35], [1305, 145, 52], [1360, 103, 71], [1435, 70, 90], [1520, 25, 102], [1605, -25, 120], [1700, -75, 131]], in: { at: [[1235, -20], [1690, -20], [1690, 79], [1650, 82], [1600, 91], [1550, 110], [1500, 127], [1450, 144], [1400, 159], [1350, 175], [1325, 188], [1312, 205], [1302, 236], [1288, 241], [1260, 241], [1235, 200]], soft: 2 }, speed: 11, churn: 0.05, edge: 0.18, level: 1, seam: 0.2, from: [0.1, 0.68] },
     { kind: "cut", of: { at: POINTS_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [1002, 462], tip: [1041, 718], by: [48, -6], beat: { every: 1700, calm: 0.35, spell: 4200 }, lag: 0.2 } },
     { kind: "sway", in: { at: [[500, 232], [612, 232], [612, 288], [500, 304]], soft: 16 }, root: [630, 257], tip: [525, 282], by: [0, 10], beat: { every: 2300, calm: 0.3 }, lag: 0.1 },
     { kind: "sway", in: { at: [[-40, 745], [130, 745], [130, 862], [-40, 880]], soft: 22 }, root: [40, 895], tip: [90, 765], by: [16, 3], beat: { every: 2700, calm: 0.25 }, lag: 0.2 },
@@ -54,7 +54,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // Seen out of the cab: he gallops beside her. MOVES: his hat, waved; the horse's tail and mane, dust rolling back from the hooves, the tag in her ear. STANDS: he and his face, the horse, Daisy, the cab's frame.
   "panel/a1_mid": [
-    { kind: "run", spine: [[850, 775, 44], [925, 722, 58], [1015, 668, 72], [1115, 612, 86], [1215, 560, 98]], in: { at: [[915, 640], [960, 585], [1100, 552], [1205, 560], [1200, 640], [1120, 710], [960, 755], [850, 775], [868, 700]], soft: 34 }, speed: 46, churn: 0.05, edge: 0.3, level: 0.5, seam: 0.3 },
+    { kind: "run", spine: [[850, 775, 55], [925, 722, 72], [1015, 668, 90], [1115, 612, 108], [1215, 560, 122]], in: { at: [[915, 640], [960, 585], [1100, 552], [1205, 560], [1200, 640], [1120, 710], [960, 755], [850, 775], [868, 700]], soft: 34 }, speed: 46, churn: 0.05, edge: 0.3, level: 0.5, seam: 0.3 },
     { kind: "sway", in: { at: [[405, 278], [470, 290], [545, 318], [545, 352], [505, 372], [455, 352], [410, 325]], soft: 18 }, root: [385, 325], tip: [535, 335], by: [2, 8], beat: { every: 900 }, lag: 0.4 },
     { kind: "sway", in: { at: [[330, 262], [410, 268], [420, 292], [360, 300]], soft: 14 }, root: [330, 300], tip: [412, 280], by: [1, 5], beat: { every: 1050, phase: 0.4 }, lag: 0.3 },
     { kind: "cut", of: { at: MID_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [872, 445], tip: [1190, 445], by: [6, 24], beat: { every: 1300 }, lag: 0.4 } },
@@ -64,7 +64,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // The train steams along, the crane behind it. MOVES: her smoke, her wheels and rod, the sleepers and the grass that go by, and what hangs from the hook, as one heavy thing. STANDS: Daisy, the ox on his wagon, the crane, the sky.
   "panel/a1_late": [
-    { kind: "run", spine: [[180, 352, 42], [192, 314, 54], [240, 272, 72], [330, 243, 102], [440, 215, 114], [560, 180, 126], [690, 146, 150], [820, 106, 166], [960, 62, 172], [1120, 12, 178], [1260, -32, 180]], in: { at: [[110, 351], [235, 351], [420, 352], [600, 316], [820, 300], [1000, 250], [1300, 160], [1300, -20], [540, -20], [440, 50], [300, 100], [110, 240]], soft: 3 }, speed: 30, churn: 0.05, edge: 0.14, level: 1, seam: 0.2, from: [0.18, 0.72], fade: [0, 0.3] },
+    { kind: "run", spine: [[174, 374, 50], [192, 314, 68], [240, 272, 90], [330, 243, 128], [440, 215, 142], [560, 180, 158], [690, 146, 188], [820, 106, 208], [960, 62, 215], [1120, 12, 222], [1260, -32, 225]], in: { at: [[112, 352], [138, 362], [152, 358], [175, 356], [200, 356], [222, 360], [240, 354], [420, 352], [600, 316], [820, 300], [1000, 250], [1300, 160], [1300, -20], [540, -20], [440, 50], [300, 100], [110, 240]], soft: 3 }, speed: 28.8, churn: 0.05, edge: 0.14, level: 1, seam: 0.2, from: [0.222, 0.734], fade: [0, 0.3] },
     { kind: "run", spine: [[905, 676, 14], [1690, 676, 14]], in: { at: box(908, 666, 800, 22), soft: 3 }, speed: 70, edge: 0.1, seam: 0.1 },
     { kind: "run", spine: [[-20, 719, 16], [1692, 719, 16]], in: { at: box(-40, 708, 1760, 20), soft: 4 }, speed: 110, edge: 0.1, seam: 0.06 },
     { kind: "run", spine: [[-20, 840, 120], [1692, 840, 120]], in: { at: box(-40, 732, 1760, 260), soft: 14 }, speed: 150, edge: 0.05, seam: 0.15 },
@@ -108,7 +108,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // The lost property desk. MOVES: the clerk's pen, his lamp, the labels on the two cows nobody has asked for, the smoke of her engine at rest, the grass. STANDS: every face, the shelves, the desk, the engine.
   "panel/a1_desk": [
-    { kind: "run", spine: [[1262, 292, 20], [1268, 262, 25], [1281, 237, 31], [1306, 206, 38], [1345, 173, 42], [1395, 158, 45], [1450, 131, 62], [1510, 111, 72], [1575, 88, 84], [1645, 60, 90], [1740, 30, 96]], in: { at: [[1225, 268], [1246, 273], [1262, 268], [1316, 262], [1326, 236], [1352, 214], [1405, 200], [1692, 166], [1692, -20], [1480, -20], [1380, 40], [1290, 110], [1225, 210]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.18, level: 1, seam: 0.2, from: [0.3, 0.95] },
+    { kind: "run", spine: [[1262, 292, 25], [1268, 262, 31], [1281, 237, 39], [1306, 206, 48], [1345, 173, 52], [1395, 158, 56], [1450, 131, 78], [1510, 111, 90], [1575, 88, 105], [1645, 60, 112], [1740, 30, 120]], in: { at: [[1225, 268], [1246, 273], [1262, 268], [1316, 262], [1326, 236], [1352, 214], [1405, 200], [1692, 166], [1692, -20], [1480, -20], [1380, 40], [1290, 110], [1225, 210]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.18, level: 1, seam: 0.2, from: [0.3, 0.95] },
     { kind: "light", in: { at: round([167, 670], 38, 34), soft: 9 }, more: 0.1, less: 0.24, like: "lamp" },
     { kind: "light", in: { at: round([167, 660], 88, 78), soft: 60 }, more: 0.12, less: 0.16, like: "lamp" },
     { kind: "sway", in: { at: [[418, 664], [446, 672], [470, 710], [462, 724], [430, 718], [416, 690]], soft: 9 }, root: [432, 726], tip: [430, 676], by: [3.4, 1], beat: { every: 420, calm: 0.4, spell: 2600 }, lag: 0 },
@@ -121,7 +121,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // A form to sign, and a pen on a string. MOVES: the form, the pen, the lamp over his shelf and the one on the wall, her smoke, the steam under her. STANDS: the clerk, Daisy, the hut, the papers on the ground.
   "panel/a1_form": [
-    { kind: "run", spine: [[622, 184, 12], [606, 171, 16], [580, 158, 23], [545, 145, 31], [490, 129, 38], [420, 119, 44], [350, 101, 55], [280, 84, 78], [200, 72, 88], [110, 52, 96], [0, 22, 104], [-120, -10, 112]], in: { at: [[-20, -20], [400, -20], [520, 60], [620, 110], [640, 172], [596, 170], [140, 169], [110, 175], [60, 215], [-20, 215]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.16, level: 1, sky: "above", seam: 0.2, from: [0.28, 0.82] },
+    { kind: "run", spine: [[622, 184, 15], [606, 171, 20], [580, 158, 29], [545, 145, 39], [490, 129, 48], [420, 119, 55], [350, 101, 69], [280, 84, 98], [200, 72, 110], [110, 52, 120], [0, 22, 130], [-120, -10, 140]], in: { at: [[-20, -20], [400, -20], [520, 60], [620, 110], [640, 172], [596, 170], [140, 169], [110, 175], [60, 215], [-20, 215]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.16, level: 1, seam: 0.2, from: [0.28, 0.82] },
     { kind: "lick", in: { at: [[562, 822], [585, 806], [632, 808], [672, 820], [700, 820], [722, 836], [690, 846], [640, 854], [562, 852]], soft: 9 }, by: 11, size: 48, speed: 26 },
     { kind: "light", in: { at: round([1250, 232], 40, 14), soft: 8 }, more: 0.12, less: 0.4, like: "loose" },
     { kind: "light", in: { at: round([1506, 302], 34, 34), soft: 8 }, more: 0.08, less: 0.22, like: "lamp" },
@@ -143,7 +143,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // The scales before the trough. MOVES: the pointer, trembling; the tails of the two who lean in, the lantern in the hut, her headlamp, her smoke, the grass. STANDS: every face, the trough, the train.
   "panel/a1_trough": [
-    { kind: "run", spine: [[172, 312, 32], [185, 282, 42], [212, 252, 52], [260, 228, 62], [330, 208, 68], [400, 188, 74], [470, 172, 84], [540, 158, 92], [620, 140, 96], [700, 122, 98], [800, 98, 100], [920, 70, 102]], in: { at: [[112, 317], [160, 315], [236, 317], [330, 306], [520, 275], [700, 235], [785, 186], [980, 170], [980, -20], [560, -20], [300, 60], [112, 230]], soft: 2 }, speed: 13, churn: 0.05, edge: 0.16, level: 1, seam: 0.2, from: [0.14, 0.64], fade: [0, 0.35] },
+    { kind: "run", spine: [[168, 332, 38], [185, 282, 52], [212, 252, 65], [260, 228, 78], [330, 208, 85], [400, 188, 92], [470, 172, 105], [540, 158, 115], [620, 140, 120], [700, 122, 122], [800, 98, 125], [920, 70, 128]], in: { at: [[112, 317], [160, 315], [236, 317], [330, 306], [520, 275], [700, 235], [785, 186], [980, 170], [980, -20], [560, -20], [300, 60], [112, 230]], soft: 2 }, speed: 12.3, churn: 0.05, edge: 0.16, level: 1, seam: 0.2, from: [0.186, 0.659], fade: [0, 0.35] },
     { kind: "light", in: { at: round([88, 451], 14, 26), soft: 6 }, more: 0.06, less: 0.2, like: "lamp" },
     { kind: "light", in: { at: round([1539, 468], 34, 40), soft: 26 }, more: 0.18, less: 0.3, like: "lamp" },
     { kind: "cut", of: { at: TROUGH_NEEDLE, soft: 1.5 }, behind: "round", goes: { how: "swing", pivot: [821, 354], deg: 2.6, beat: { every: 520, calm: 0.35, spell: 2800 } } },
@@ -155,7 +155,7 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
 
   // Past the engines nobody drives any more. MOVES: her smoke, her headlamp, the two young crows that want feeding, the ox's tail, the dry flowers. STANDS: the old crow, Daisy, the ox, both trains.
   "panel/a1_yard": [
-    { kind: "run", spine: [[626, 306, 58], [634, 264, 68], [662, 226, 80], [722, 202, 90], [800, 166, 108], [900, 132, 122], [1010, 104, 130], [1110, 78, 136], [1220, 46, 140], [1340, 10, 142], [1500, -36, 144]], in: { at: [[545, 262], [600, 259], [690, 260], [712, 274], [860, 276], [1000, 245], [1180, 222], [1300, 170], [1520, 130], [1520, -20], [740, -20], [600, 120], [545, 215]], soft: 2 }, speed: 24, churn: 0.05, edge: 0.27, level: 1, seam: 0.2, from: [0.24, 0.68], fade: [0, 0.35] },
+    { kind: "run", spine: [[626, 306, 72], [634, 264, 85], [662, 226, 100], [722, 202, 112], [800, 166, 135], [900, 132, 152], [1010, 104, 162], [1110, 78, 170], [1220, 46, 175], [1340, 10, 178], [1500, -36, 180]], in: { at: [[545, 262], [600, 259], [690, 260], [712, 274], [860, 276], [1000, 245], [1180, 222], [1300, 170], [1520, 130], [1520, -20], [740, -20], [600, 120], [545, 215]], soft: 2 }, speed: 24, churn: 0.05, edge: 0.27, level: 1, seam: 0.2, from: [0.24, 0.68], fade: [0, 0.35] },
     { kind: "light", in: { at: round([540, 447], 20, 32), soft: 7 }, more: 0.06, less: 0.2, like: "lamp" },
     { kind: "cut", of: { at: YARD_CHICK, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [204, 244], tip: [228, 200], by: [3, -5], beat: { every: 760, calm: 0.4, spell: 2600 }, lag: 0 } },
     { kind: "cut", of: { at: YARD_CHICK_2, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [245, 250], tip: [266, 207], by: [3, -5], beat: { every: 690, phase: 0.4, calm: 0.4, spell: 2200 }, lag: 0 } },
