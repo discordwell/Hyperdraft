@@ -1,7 +1,7 @@
 // The faces the page after this one draws, set in their sizes while this one stands (the shell's ui/card/FacesAhead.tsx):
 // each by the same props as its own page draws it with, or nothing would be found of it there.
 
-import type { CardFace, DesignBox, Size } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { laidFace, laidRow, rowFace } from "./course.tsx";

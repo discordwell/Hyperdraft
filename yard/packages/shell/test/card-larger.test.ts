@@ -8,7 +8,7 @@ import type { Settable } from "../src/ui/card/Card.tsx";
 import type { NamedStep } from "../src/ui/card/larger.ts";
 import { largerNames, largerShare, largerThan, largerWords } from "../src/ui/card/larger.ts";
 import type { NameStep } from "../src/ui/card/name.ts";
-import { NAME_LINE, nameBox, nameSteps, phoneNameSteps } from "../src/ui/card/name.ts";
+import { NAME_INK, NAME_LINE, lineNameSteps, nameBox, nameSteps, phoneNameSteps } from "../src/ui/card/name.ts";
 
 const GROW = 1 + TEXT_MORE.largest, W = 170, H = W / FACE_ASPECT, PAD = padOf(W);
 const windowAt = (step: number): number => windowHeight(W - 2 * PAD, H, PAD, step);
@@ -75,6 +75,13 @@ describe("a card's name where the player has the text larger", () => {
     // Its row is as high as it was, whatever the name's own box is.
     const high = (s: NameStep): number => Number(nameBox(s).paddingTop) * 2 + NAME_LINE * s.px;
     expect(own.slice(0, 6).map((s) => Math.round(100 * (high(s) - 2 * s.over)))).toEqual(Array(6).fill(Math.round(100 * high(own[5]!))));
+  });
+
+  it("stands over a row as high as the game says, which reads all its names at a size of its own", () => {
+    const tall = NAME_LINE + 2 * NAME_INK, asked = largerNames(lineNameSteps(24.5), 1, 19);
+    for (const s of asked) expect(tall * s.px - 2 * s.over).toBeCloseTo(tall * Math.min(s.px, 19), 6);
+    expect(asked[0]!.over).toBeGreaterThan(0);
+    expect(largerNames(lineNameSteps(24.5), 1).every((s) => s.over === 0)).toBe(true);
   });
 
   // One game's sheet draws the steps it knows by their numbers: "0 to 2 beside the price, 3 to 8 under it".

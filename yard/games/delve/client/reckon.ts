@@ -81,7 +81,7 @@ function wordsOn({ first, rest }: Pick<Printed, "first" | "rest">, across: numbe
 
 /** A card on a face of this size, as the shell shares its height out (Card.tsx `shareFace`), its letters at `reads` and its words `clear` of its left, its right and its foot by so much. `past`: how far they stand past that foot, in px. */
 export function shared(c: Printed, size: Size, short?: "first" | "sentences", reads: Reads = readsAt(size.w, size.h), clear: OnFace["wordsClear"] = [0, 0]) {
-  const { w, h } = size, [left, right, foot = 0] = clear, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * titleOn(c, size, reads).px);
+  const { w, h } = size, [left, right, foot = 0] = clear, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * Math.min(titleOn(c, size, reads).px, reads.row ?? Infinity));
   const room = h - 2 * pad - bar - 2 * (narrow ? 2 : 3) - foot, words = wordsOn(c, w - 2 * pad - left - right, reads.first / reads.words);
   const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, true);
   return { ...at, past: Math.round((words.at(at.px, at.lines)?.tall ?? 0) + at.high - room) };
@@ -105,8 +105,8 @@ export const drawnAs = (on: OnFace, reads: Reads, phone: boolean) => shared(prin
 /** How many times as large as at the normal size cards have their words, and their names. */
 export type Grown = { readonly words: number; readonly name: number };
 const half = (px: number): number => Math.floor(2 * px + 1e-6) / 2;
-/** `reads` so much larger. */
-export const largerBy = (reads: Reads, by: Grown): Reads => ({ ...reads, words: half(reads.words * by.words), first: firstAt(half(reads.words * by.words)), name: half(reads.name * by.name) });
+/** `reads` so much larger, its names over a row as high as it was, so that they take nothing from the pictures. */
+export const largerBy = (reads: Reads, by: Grown): Reads => ({ ...reads, row: reads.row ?? reads.name, words: half(reads.words * by.words), first: firstAt(half(reads.words * by.words)), name: half(reads.name * by.name) });
 
 /** A face, and what it has its letters at, at the normal size of the text. */
 export type AtNormal = { readonly on: OnFace; readonly reads: Reads };
@@ -142,7 +142,7 @@ export function grown(cards: readonly AtNormal[], larger: number, phone = false)
     return 1;
   };
   const words = most(Math.max(...cards.map((c) => c.reads.words)), (by) => holds({ ...none, words: by }));
-  return { words, name: most(Math.max(...cards.map((c) => c.reads.name)), (name) => named({ words, name }) && holds({ words, name })) };
+  return { words, name: most(Math.max(...cards.map((c) => c.reads.name)), (name) => named({ words, name })) };
 }
 
 /** What a card on a face has its letters at for a player who has the text `larger`, read together with `row`: other cards of its row or list, or none for one that is read by itself. */
