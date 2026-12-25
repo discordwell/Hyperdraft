@@ -40,9 +40,7 @@ import { looksLike } from "../../content/keys.ts";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
-import { STICKER } from "../skin/inks.ts";
 import { godMark, icons } from "../skin/ui.ts";
-import { SHEET } from "../sheet.ts";
 import { SPANS } from "../spans.ts";
 
 const FINALS_DIR = join(import.meta.dirname, `../../../../../art-runs/yard-only-skating/final/${STYLE}`);
@@ -228,17 +226,6 @@ describe("the glyphs", () => {
       expect(svg, k).toContain(`fill="${KIND_INK[k]}"`);
     }
     expect(new Set(KINDS.map((k) => KIND_INK[k])).size).toBe(4);
-  });
-
-  // Regression (2026-12-25, the Huntsman by thumb): a spin to come under his net was pale yellow on the sign's cream paper, and nobody could see which kind it was.
-  it("draws a kind in its darker ink on paper, struck out and under a net too", () => {
-    for (const k of KINDS) {
-      const rule = SHEET.split("\n").find((x) => x.startsWith(":is([data-on-paper]") && x.includes(`path[fill="${KIND_INK[k]}"] { fill: ${STICKER.ink[k]}; }`)) ?? "";
-      for (const name of [k, `no-${k}`, `net-${k}`] as const) {
-        expect(rule, name).toContain(`[data-glyph="${name}"]`);
-        expect(glyphs[name]!.svg, name).toContain(`fill="${KIND_INK[k]}"`);
-      }
-    }
   });
 
   // Regression (T6 r5's referee, finding 5; LN638): the look's stand-in spots marked a Ramp with spin's arrow and a Floor

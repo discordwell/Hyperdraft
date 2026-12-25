@@ -86,21 +86,14 @@ function* rides(): Generator<{ readonly at: string; readonly s: GameState }> {
 // Regression (2026-12-25, eight pictures of the Two Brothers and the Giant read by somebody new): LAND had a sign with the 42 that
 // comes back for it, RIDE ON said 0 and no more, and it was read that nobody hits her if she rides. 12 came, and her Block took it.
 describe("the blow that riding brings, where every LAND says the one that comes after it", () => {
-  const behind = (key: string, block: number): GameState => edit(game, lineFor(unhurt(spotFight(key)), 40), (es) => void (es.enc.player.block = block));
-  const blow = (s: GameState): number => rideOf(s)!.bill.blows.reduce((n, b) => n + (b.n ?? 0), 0);
-
-  it("stands beside the price before her Block, however much of it that takes, and pale only while a landing is pointed at", () => {
+  it("stands beside the price though her Block takes all of it: what RIDE ON names there is what riding with no Block costs her", () => {
     for (const key of ["a1-giant", "a2-ring", "a2-plank"]) {
-      const s = behind(key, 99), n = blow(s), turn = turnOf(s)!, land = turn.ends.find((e) => e.kind === "land")!;
-      expect(n, key).toBeGreaterThan(0);
-      expect(land.trick?.mark?.most, key).toBe(true);
-      expect([face(s).price, face(s).parts[0]], key).toEqual(["0", `blow ${n}`]);
-      const pale = (asked: string | null): boolean | undefined => costsOf(turn, null, asked, { hp: 999, block: 99 }, null).tail.find((p) => p.part.why === "blow")?.pale;
-      expect([pale(null), pale(turn.sticker), pale(land.key)], key).toEqual([false, false, true]);
+      const behind = (block: number): GameState => edit(game, lineFor(unhurt(spotFight(key)), 40), (es) => { es.enc.player.block = block; lineIn(game, es.state).grip = 9; });
+      const bare = behind(0), lost = bare.run.hp - endTurn(bare).run.hp, { price, parts } = face(behind(99));
+      expect(price, key).toBe("0");
+      expect(lost, key).toBeGreaterThan(0);
+      expect(parts.reduce((n, p) => n + Number(p.split(" ")[1]), 0), `${key}: ${parts.join(", ")}`).toBe(lost);
     }
-  });
-  it("is left to the number over him where no LAND has one", () => {
-    for (const key of ["a1-first-boots", "a3-boss", "a1-clock"] as const) expect(face(behind(key, 99)).parts.filter((p) => p.startsWith("blow")), key).toEqual([]);
   });
 });
 

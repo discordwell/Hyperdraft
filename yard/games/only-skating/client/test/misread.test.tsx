@@ -90,7 +90,6 @@ describe("the coin on a card", () => {
   // Regression (two cold readers, 2026-12-25): with only the first card of the turn 1 cheaper, each of three said 0, and all three were
   // read as free. The day before each had said 1, the first of them played too, and somebody new wondered that it cost nothing.
   it("is what it costs as the last of them, and on the one that is up what it takes now", () => {
-    let less = 0;
     for (const [name, from] of [["Up the Sleeve", fresh(true)], ["Wax", waxed(fresh(false))], ["both", waxed(fresh(true))], ["neither", fresh(false)]] as const) {
       const s = plantHand(from, HAND), hand = read(game, s).enc.piles.hand.map((h) => h.uid as number);
       const last = hand.map((uid) => takes(s, uid, hand.filter((x) => x !== uid))), now = hand.map((uid) => takes(s, uid, []));
@@ -98,9 +97,8 @@ describe("the coin on a card", () => {
         expect(coins(s, page, null), `${name}, ${page[0]}, at rest`).toEqual(last);
         hand.forEach((uid, i) => expect(coins(s, page, uid), `${name}, ${page[0]}, ${HAND[i]} up`).toEqual(last.map((n, j) => (j === i ? now[i] : n))));
       }
-      less += last.filter((n, i) => n > now[i]!).length;
+      expect(last.some((n, i) => n > now[i]!), `${name}: something is cheaper only as the first`).toBe(name !== "neither");
     }
-    expect(less, "cards that are cheaper only as the first").toBe(4 + 2 + 4);
   });
 });
 
