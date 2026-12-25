@@ -1,4 +1,4 @@
-// Cards and keepsakes do what they say (KEPT.md, bugs 5, 6, 7, 11 to 14, 23, 31, 32; rulings 7, 9, 14, 46): every card of the pack read
+// Cards and keepsakes do what they say (KEPT.md, bugs 4 to 7, 11 to 14, 23, 31, 32; rulings 7, 9, 14, 46): every card of the pack read
 // and played by itself, and those whose words were once untrue.
 
 import { describe, expect, it } from "vitest";
@@ -104,6 +104,15 @@ describe("every card of the pack, by itself", () => {
     expect(dug.size).toBe(2);
   });
 
+  // 2026-12-24: with a Once More on each side of it, Both Hands had them go again for as long as anybody stood.
+  it("ends, whatever has it activate again", () => {
+    const ends = KEYS.filter((x) => x !== "bothhands" && KINDS[x].width === 1).flatMap((k) => {
+      const f = fight([k, k, "bothhands"], { foes: [{ hp: 20_000 }], place: "hall", alone: true }), row = `${k}@1 bothhands@2 ${k}2@3`;
+      return f.may(row) ? [[k, f.work(row).won]] : [];
+    });
+    expect([ends.length > 40, ends.filter(([, felled]) => felled)]).toEqual([true, []]);
+  });
+
   // Regression (2026-12-23): a card and a foe were both called Standing Stone. And (2026-12-24) Cairn Wall read as the Drystone Wall does.
   it("shares its name with no keepsake and no foe, and its words with no other card, and its face says what it counts as", () => {
     const { cards, relics, enemies } = game.content;
@@ -198,6 +207,20 @@ describe("a card does what its words say", () => {
     }
   });
 
+  // 2026-12-24: each was found to do less than its words when a player's questions were played, and now does what they say.
+  it("a Dirt Heap has more health with a Mother Lode, a hit that a Bounce Back gives back adds Cracks right of a Brittle Ground, and a Cairn on the last block digs with a Mossy Cairn", () => {
+    const heap = (row: string) => fight(["motherlode", "tailings", "pick"], { place: "hall", seam: RICH, alone: true }).work(row).on(2)!.health!;
+    expect(heap("motherlode@1 tailings@2 pick@6")).toBeGreaterThan(heap("tailings@2 pick@6"));
+    const cracks = (row: string) => {
+      const f = fight(["brittle", "buttress", "wall"], { place: "hall", foes: [{ hit: 5 }], alone: true });
+      Object.assign(f.foes[0]!.statuses, { [CRACKS]: 5 });
+      return f.work(row).stacks(CRACKS);
+    };
+    expect(cracks("brittle@1 buttress@2 wall@3")).toBeGreaterThan(cracks("buttress@1 brittle@2 wall@3"));
+    const moss = fight(["cairn"], { seam: RICH, relics: ["mossy"], alone: true }).work("cairn@4"), { dug } = moss.course;
+    expect([dug > 0, moss.on(4)?.name, moss.work().course.dug > dug]).toEqual([true, "Cairn", true]);
+  });
+
   // Regression (2026-12-22): Ambush did nothing to a foe of the next wave.
   it("Ambush hits every foe that came in this fight, whichever way he came, and none that stood there from the start", () => {
     const wave = fight(["ambush", ["pick", 4]], { foes: [FRAIL], wave: { foes: [IDLE, IDLE] }, alone: true });
@@ -271,6 +294,12 @@ describe("a keepsake does what its words say", () => {
       return f.oreAll;
     };
     expect(paid(["ropebell"]) - paid([])).toBe(NOISE_TUNING.ropeOre);
+  });
+
+  // Regression (2026-12-23): one the noise woke at the first size came as heavy as without it, so in Act 1 it did nothing.
+  it("the Listening Stick has whoever the noise wakes come with less health, the first of Act 1 too", () => {
+    const wakes = (relics: readonly string[]) => fight(["mattock"], { seam: { metal: 2, ore: 90 }, relics }).work("mattock@3").foe("wolf").maxHp;
+    expect(wakes(["listening"])).toBeLessThan(wakes([]));
   });
 
   // BRIEF 5.58 (LN563): it paid for every dig, so a won fight was worth staying in.

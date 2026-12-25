@@ -36,6 +36,12 @@ describe("the battle log", () => {
     expect(seen).toEqual(new Set(["walled", "flat", "broke"]));
   });
 
+  // Regression (LN35; 2026-12-22): a Throw Ore with too little ore did nothing, and no line said so.
+  it("says so of a card that does nothing for want of ore", () => {
+    const f = fight(["paydirt"], { alone: true }), uid = f.uid("paydirt");
+    expect(f.work("paydirt@1").told.some((e) => e.e === "mech" && e.ev === "short" && e.about?.card === uid && (e.told ?? "") !== "")).toBe(true);
+  });
+
   // Regression (2026-12-20): "The fight is over, so the 2 cards to the right do not activate. You go down."
   it("tells why a fight ended before what is left undone by it", () => {
     const deck: readonly Card[] = ["pick", "pick"];

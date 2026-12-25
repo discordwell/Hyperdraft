@@ -1,4 +1,4 @@
-// What was decided of single foes (KEPT.md, rulings 27 to 41; 2026-12-22 to 12-24), one case for each, every turn held to
+// What was decided of single foes (KEPT.md, rulings 27 to 41 and 52; 2026-12-22 to 12-24), one case for each, every turn held to
 // what was shown before it (`asShown`). The wiki's proofs play rulings 30, 31 and 42 (questions/against.ts).
 
 import { describe, expect, it } from "vitest";
@@ -47,12 +47,32 @@ describe("the King", () => {
     expect(t.hits.map(([foe]) => foe)).toEqual([f.foes[0], man]);
   });
 
+  // Regression (2026-12-23): in the dark the block said 14 and Work said that nothing would be lost.
+  it("30: his staff on a block is in what Work says she will lose, in the Old Country's dark too", () => {
+    const f = fight([{ ...HIM, move: "Blow" }], [], (es, c) => {
+      c.place = "hall";
+      c.foes![firstOf(es).uid]!.at = 2;
+    }, { lit: false });
+    expect(asShown(f).lost).toBeGreaterThan(0);
+  });
+
   it("32: in gold he loses nothing to a small hit, and his blow is as hard as what is left on him", () => {
     const turn = (row: Row) => asShown(fight([{ key: "kinggold", move: "First Blow" }], row, (es, c) => void Object.assign(c.foes![firstOf(es).uid]!, { n: 20, whole: 20 })));
     const t = turn(["pick"]), chip = t.signs.find((s) => s.kind === "chips")!;
     expect([chip.n! < 20, firstOf(read(t.next, game)).hp]).toEqual([true, GOLD.hp[1]]);
     expect([turn([]).lost, t.lost]).toEqual([20, chip.n]);
   });
+});
+
+// As asked, 2026-12-24. Regression: the ice stayed where it had been counted from, beside the block that had been frozen.
+it("52: what lies on a block goes with it when the King takes it, and stays where it is when the Mason pushes the row", () => {
+  const lies: Before = (es, c) => void Object.assign(c, { marks: { 1: 1, 2: 2, 4: 4 }, rime: { n: 2, until: es.enc.turn + 1, at: [1, 4] } });
+  const left = (foe: FoePut, row: Row) => {
+    const { built, marks, rime } = courseIn(asShown(fight([foe], row, lies)).next, game);
+    return [marks, rime.at, built.map((b) => b.at)];
+  };
+  expect(left({ key: "stowe" }, ["brace", null, { kind: "pick", tier: 3 }])).toEqual([{ 1: 1, 3: 4 }, [1, 3], []]);
+  expect(left({ key: "maren", move: "Break" }, [null, null, { stands: "cairn" }])).toEqual([{ 1: 1, 2: 2, 4: 4 }, [1, 4], [3]]);
 });
 
 describe("the Badger", () => {

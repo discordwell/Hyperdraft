@@ -10,6 +10,7 @@ import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { checkClaim, simulateFights } from "../../../packages/wiki/src/simulate.ts";
 import { game } from "../content/index.ts";
+import { HOW, hints } from "../wiki/hints.ts";
 import { own } from "../wiki/plan.ts";
 import { READINGS, STRONG_DECK } from "../wiki/readings.ts";
 import { T, terms } from "../wiki/terms.ts";
@@ -45,6 +46,15 @@ it("no term's page and no question on an open page names a foe the wiki hides un
   const open = [...Object.entries(terms.questions ?? {}).filter(([page]) => file.pages.some((p) => p.id === page)).flatMap(([page, qs]) => qs.map((x) => [page, `${x.q} ${x.a}`] as const)), ...terms.terms.map((t) => [t.id, [t.short, ...t.page.filter((l) => !wagers.has(l))].join("\n")] as const)];
   const says = hidden.map((n) => [n, new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u")] as const);
   expect(open.flatMap(([page, text]) => says.filter(([, re]) => re.test(text)).map(([n]) => `${page} names ${n}`))).toEqual([]);
+});
+
+// 2026-12-23, 2026-12-24.
+it("no hint for a player's first runs names a foe of a later act, and no act's part of the plan one of the last act before it", () => {
+  const foes = Object.values(game.content.enemies), from = (act: number) => [...new Set(foes.map((e) => e.name))].filter((n) => foes.filter((e) => e.name === n).every((e) => Math.min(...e.acts) >= act));
+  const read = [...[...HOW.turn, ...HOW.hard!, ...HOW.run!].map((s) => `${s.head} ${s.text}`), ...hints.ways.flatMap((w) => [w.name, ...w.lines]), ...hints.mistakes].join("\n");
+  const plan = JSON.stringify(Object.entries(own.hidden!).map(([act, parts]) => parts!.map((h) => (Number(act) < 3 ? h : h.title))));
+  expect([from(2).length > from(3).length, from(3).length > 0]).toEqual([true, true]);
+  expect([from(2).filter((n) => read.includes(n)), from(3).filter((n) => plan.includes(n))]).toEqual([[], []]);
 });
 
 // Regression (2026-12-22): nine foes' pages named a move that comes "when the fight calls for it" and never said when.

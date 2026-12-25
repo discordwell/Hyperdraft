@@ -1,4 +1,4 @@
-// The way through the mountain, stop by stop (KEPT.md, bugs 3, 17, 18, 20, 21; rulings 2, 5, 16, 17, 23, 24, 26; promise 16):
+// The way through the mountain, stop by stop (KEPT.md, bugs 3, 17, 18, 20, 21, 38; rulings 2, 5, 8, 16, 17, 23, 24, 26, 48, 49; promises 14, 16):
 // what the map and a stop say before the press, and what the press does.
 
 import { describe, expect, it } from "vitest";
@@ -10,15 +10,18 @@ import type { DigKey } from "../content/digs.ts";
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
 import type { Change } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { KIT } from "../content/kit.ts";
 import type { LessonStep } from "../content/lesson.ts";
 import { LESSON_ROWS, LESSON_STEPS, lessonBoard } from "../content/lesson.ts";
 import { MIDDLES } from "../content/fights.ts";
 import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
+import type { Dig } from "../mechanics/course/digsite.ts";
+import { openAt, reach, siteOf } from "../mechanics/course/digsite.ts";
 import { digOf } from "../mechanics/course/dug.ts";
 import { eventHere, metOf } from "../mechanics/course/events.ts";
 import { freeOf } from "../mechanics/course/forge.ts";
 import { waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { waitsView } from "../mechanics/noise/index.ts";
+import { caseNoise, waitsView } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -63,6 +66,41 @@ describe("the map", () => {
     const stops = Array.from({ length: 10 }, (_, n) => mapView(game, onMap(1, n + 1)!.run)!.stops).flat();
     const says = (kind: string) => stops.filter((x) => x.kind === kind).map((x) => [/keepsake/.test(x.says), / ore/.test(x.says)].join());
     expect([new Set(says("vein")), new Set(says("hollow"))]).toEqual([new Set(["true,false"]), new Set(["false,true"])]);
+  });
+
+  // 2026-12-23: a first player saw what each hard room pays before going in, and not who is in it.
+  it("says who waits in each hard room, and he is who is met there", () => {
+    let met = 0;
+    for (const act of ACTS)
+      for (let n = 1; n <= 12; n++) {
+        const { stops } = onMap(act, n)!.run.map!;
+        for (const room of stops.filter((x) => x.kind === "vein")) {
+          const s = onMap(act, n, (x) => x.kind !== "bench" && x.to.includes(room.id));
+          if (s === null || !waysOn(s).includes(room.id)) continue;
+          const { name } = mapView(game, s.run)!.stops.find((x) => x.id === room.id)!, { screen } = took(s, `travel:${room.id}`).s;
+          expect([name, screen.screen === "encounter" && screen.enc.enemies.some((e) => name.includes(game.content.enemies[e.enemy]!.name))]).toEqual([name, true]);
+          met++;
+        }
+      }
+    expect(met).toBeGreaterThan(20);
+  });
+
+  // LN54, LN325. Regression: on 120 of 300 maps every road came to the King with two keepers' things or more.
+  it("names each fight that gives a keeper's thing, which is hers as it is won, and some road comes to the King with one at most", () => {
+    const got = new Set<string>(), gives = new Set(Object.values(game.content.cases).filter((c) => {
+      const f = fight([["sledge", 9]], { room: c.id, weak: true, hp: 900, alone: true });
+      for (let turn = 0; turn < 12 && c.onClose.length > 0 && f.s.screen.screen === "encounter"; turn++) f.work(f.may("sledge@1") ? "sledge@1" : "");
+      for (const flag of f.s.run.flags) got.add(flag);
+      return f.s.run.flags.length > 0;
+    }).map((c) => c.id as string));
+    expect(got).toEqual(new Set(Object.values(KIT)));
+    for (let n = 1; n <= 40; n++)
+      for (const act of [2, 3] as const) {
+        const { run } = onMap(act, n)!, { stops } = run.map!, has = (x: MapStop): number => Number(x.case !== null && gives.has(x.case));
+        for (const x of mapView(game, run)!.stops) expect([x.id, x.marks?.length ?? 0]).toEqual([x.id, has(stops.find((y) => y.id === x.id)!)]);
+        const least = (x: MapStop): number => has(x) + (x.to.length === 0 ? 0 : Math.min(...x.to.map((id) => least(stops.find((y) => y.id === id)!))));
+        expect(Math.min(...stops.filter((x) => x.row === 0).map(least))).toBeLessThan(2);
+      }
   });
 
   // Regression (2026-12-23): the same middle fight stood on day 4 of 104 runs out of 104.
@@ -140,7 +178,9 @@ describe("a stop", () => {
   it("an Event gives nothing for nothing: each choice but walking on has a price or can go badly, and no act there adds a card for free", () => {
     const bad = (xs: readonly Change[]): boolean => xs.length === 0 || xs.some((x) => (x.k === "hp" || x.k === "gold") && x.n < 0);
     for (const e of EVENTS) for (const c of e.choices) expect(walksOn(c) || c.pays.length > 0 || (betOf(c) ?? []).some((o) => bad(o.gets)), `${e.id}: ${c.label}`).toBe(true);
-    let cards = 0;
+    // LN469: two or three choices, and one of them is to walk on.
+    for (const e of EVENTS.filter((x) => x.dig === undefined)) expect([e.id, [2, 3].includes(e.choices.length), e.choices.filter(walksOn).length]).toEqual([e.id, true, 1]);
+    const tiers = ACTS.map((): number[] => []);
     for (const act of ACTS)
       for (let n = 1; n <= 12; n++) {
         const s = onMap(act, n, (x) => x.kind === "bench" && x.row > 0);
@@ -148,14 +188,17 @@ describe("a stop", () => {
         s.run.gold = 200;
         for (const key of keysOf(s)) {
           const { s: after, events } = took(s, key);
-          if (!events.some((e) => e.e === "cardGained")) continue;
-          cards++;
+          const got = events.flatMap((e) => (e.e === "cardGained" ? [e.tier] : []));
+          if (got.length === 0) continue;
+          tiers[act - 1]!.push(...got);
           const choice = metOf(courseRun(after)).at(-1)?.choice, here = eventHere(game, s.run, s.run.mech![COURSE]!);
           const bet = here !== null && choice !== undefined && betOf(here.def.choices[choice]!) !== null;
           expect(bet || events.some((e) => ((e.e === "hp" || e.e === "gold") && e.delta < 0) || e.e === "cardRemoved"), `act ${act}, run ${n}: ${key}`).toBe(true);
         }
       }
-    expect(cards).toBeGreaterThan(0);
+    // LN439: a card given there comes at a higher level later in the run too.
+    const [first, second, third] = tiers.map((all) => Math.min(...all));
+    expect([first! < second!, second! < third!]).toEqual([true, true]);
   });
 
   // 2026-12-24.
@@ -182,6 +225,16 @@ describe("a stop", () => {
 });
 
 describe("a dig", () => {
+  // KEPT.md, promise 14: nothing in the game is out of reach.
+  it("lets her dig out every block that holds something", () => {
+    for (const [key, def] of Object.entries(DIGS))
+      for (const face of def.faces) {
+        const site = siteOf(def, face), d = { def, site, drew: { is: "den" } } as unknown as Dig, dug: number[] = [];
+        for (let more = reach(d, dug); more.length > 0; more = reach(d, dug)) dug.push(...more);
+        expect([key, face, site.kinds.flatMap((k, at) => (["gold", "find", "mark", "arrow", "past"].includes(k) && !openAt(d, at, dug) ? [at] : []))]).toEqual([key, face, []]);
+      }
+  });
+
   const SITES = (Object.keys(DIGS) as DigKey[]).flatMap((key) => eventOf(key).acts.map((act) => ({ key, act })));
   const heard = (s: GameState): number => (s.run.mech![NOISE] as unknown as NoiseRun).count / 10;
   const hasOf = (s: GameState) => ({ hp: s.run.hp, gold: s.run.gold, noise: heard(s), ore: Object.values(courseRun(s).ore).reduce((a, n) => a + n, 0), raise: freeOf(courseRun(s)), card: Object.keys(s.run.deck).length, keepsake: s.run.relics.length });
@@ -267,6 +320,10 @@ it("a Work that wakes somebody as it wins says what he makes of the one who wait
   expect(more.joins.map((j) => j!.who.name)).toEqual([more.waits!.name, more.waits!.name]);
   expect([more.joins[0]!.who, more.joins[1]!.who]).toEqual([more.joins[1]!.was, more.waits]);
   expect(more.waits!.hp).toBeGreaterThan(more.joins[0]!.was.hp);
+  // Regression (2026-12-23): the page said of a Starving Wolf that he strikes for 0.
+  const { run } = newRun(game, { seed: seed(1), difficulty: "hard" });
+  for (const kind of new Set(Object.values(game.content.cases).map((c) => (caseNoise(c) as { readonly sends: string }).sends)))
+    expect([kind, waitsView(game, { ...run, mech: { ...run.mech, [NOISE]: { act: 1, count: 0, waits: { kind, level: 1 } } as unknown as Json } })!.hit > 0]).toEqual([kind, true]);
 });
 
 // BRIEF 5.147.

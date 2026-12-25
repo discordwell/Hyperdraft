@@ -1,4 +1,4 @@
-// What Hard may do to her, and the bosses and harder fights on both difficulties (KEPT.md, rulings 3, 4, 18 to 21 and 43):
+// What Hard may do to her, and the bosses and harder fights on both difficulties (KEPT.md, rulings 1, 3, 4, 18 to 21, 43 and 50):
 // every fight of the pack played, on both, by one who lays nothing, by one who lays walls and by one who lays the worst.
 
 import { describe, expect, it } from "vitest";
@@ -68,14 +68,31 @@ describe.each([["Regular", false], ["Hard", true]] as const)("a foe's blow on %s
     expect(theirs.filter((a) => !a.asks)).toEqual([]);
   });
 
+  // BRIEF 5.24 (LN74). Regression: the bosses and hard fights' foes of Act 2 opened on a turn that hit nobody.
+  it("or somebody he calls comes within the first two turns of every boss and of every hard fight's foe", () => {
+    const theirs = bare.filter((a) => a.role === "boss" || a.role === "elite"), of = (a: Act) => `${a.room}: ${a.foe}`, soon = new Set(theirs.filter((a) => a.turn <= 2 && a.asks).map(of));
+    expect(theirs.map(of).filter((x) => !soon.has(x))).toEqual([]);
+  });
+
   // 2026-12-22 to 12-24. One who is in the room on turn two was named on turn one, and on Regular so was one who comes on turn three.
   if (hard)
     it("is never struck in the turn he comes by one who joins later", () => {
       expect(bare.filter((a) => a.came && a.turn > 2 && a.all > 0).map((a) => `${a.room}: ${a.foe}, turn ${a.turn}`)).toEqual([]);
+      // As asked, 2026-12-23: he is seen for a whole turn before a blow past her walls of 25 and more. Regression: the Climber of A Lamp on
+      // the Stair grabbed for 29 in the turn he came. The Ravine's was left as it is.
+      expect(CASES.flatMap((c) => acts(c, true, true)).filter((a) => a.came && a.past >= 25).map((a) => a.room)).toEqual(["The Ravine"]);
     });
 });
 
 describe("on Hard", () => {
+  // BRIEF 5.23 (LN43); 2026-12-22. Regression: with the foes of its hard fights and its boss grown, three times as many runs ended in Act 1.
+  it("nobody in Act 1 hits harder than on Regular, in a hard fight and the boss's neither", () => {
+    for (const c of CASES.filter((x) => x.act === 1)) {
+      const [regular, hard] = [false, true].map((on) => acts(c, on, false).map((a) => [a.turn, a.foe, a.move, a.all]));
+      expect([c.name, hard]).toEqual([c.name, regular]);
+    }
+  });
+
   // 2026-12-23, 2026-12-24.
   it("one more foe comes into nearly every room of Acts 2 and 3 but a boss's, once those before him are felled too, and into none of Act 1", () => {
     /** Those who came, each felled in the turn she met him. */
@@ -136,6 +153,11 @@ describe("the King, with one keeper's thing in her hands", () => {
     expect(parts.length).toBeGreaterThan(0);
     expect(holding.slice(1).filter((t) => t.lost === 0 && !t.comes)).toEqual([]);
   });
+});
+
+// As asked, 2026-12-22. Regression: a strong row felled the first of them and met the second alone, and the rooms cost next to nothing.
+it.each([12, 301, 304].map((n) => [game.content.cases[fightId(n)]!.name, game.content.cases[fightId(n)]!] as const))("in %s the second foes come by turn three, though the first still stand", (_name, { id, enemies }) => {
+  for (const hard of [undefined, true] as const) expect([hard, fight([], { room: id, hp: 900, alone: true, ...(hard && { hard }) }).work().work().foes.length > enemies.length]).toEqual([hard, true]);
 });
 
 // 2026-12-23, 2026-12-24.

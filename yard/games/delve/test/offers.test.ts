@@ -1,15 +1,16 @@
-// What a run is offered (KEPT.md, bugs 9 and 10; rulings 8, 10 and 12): the rewards after a fight, the stall's two shelves,
+// What a run is offered (KEPT.md, bugs 9 and 10; rulings 8, 10, 12, 47 and 51): the rewards after a fight, the stall's two shelves,
 // and the keepsakes of the harder fights and the bosses.
 
 import { describe, expect, it } from "vitest";
-import type { MapStop, RelicRarity, RngKey, RunState } from "../../../packages/core/src/index.ts";
+import type { GameState, MapStop, RelicId, RelicRarity, RngKey, RunState } from "../../../packages/core/src/index.ts";
 import { cloneState, fenceOnlyCards, makeMap, newRun, relicPool, rngKeys, rollCardOffer, rollFenceStock, rollRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { EVENTS, betOf, givesOf } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { ROAD_POOL, RUN_POOL } from "../content/pool/skeleton.ts";
-import { keepsakeId } from "../mechanics/course/keepsakes.ts";
+import { keepsakesLeft } from "../mechanics/course/changes.ts";
+import { PRICED, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { canAct, keepsakeSuits } from "../mechanics/course/offers.ts";
+import { brings, canAct, keepsakeSuits, waitsFor } from "../mechanics/course/offers.ts";
 
 const ACTS = [1, 2, 3] as const;
 type Offer = { readonly card: string; readonly tier: number };
@@ -38,6 +39,19 @@ describe("a card offered", () => {
     expect(Object.entries(ROAD_POOL).flatMap(([road, { partners }]) => partners.filter((k) => !seen.has(kindId(k)) && !game.content.starterDeck.includes(kindId(k))).map((k) => `${road}: ${k}`))).toEqual([]);
   });
 
+  // 2026-12-23. Regression: somebody's first Landslide came before any Cairn.
+  it("comes in Act 1, where it only reads Cairns or Cracks, after one that brings them, and from Act 2 on to every deck", () => {
+    const early = (act: 1 | 2): readonly string[] => {
+      const { run } = cloneState(newRun(game, { seed: seed(464), difficulty: "hard" })), deck = Object.values(run.deck).map((c) => c.card);
+      run.act = act;
+      return Array.from({ length: 300 }, (_, i) => rollCardOffer(game, run, `offer/early-${i}` as RngKey, "normal").map((o) => o.card)).flatMap((page) => page.filter((card, i) => {
+        const needs = waitsFor(game, card);
+        return needs !== null && ![...deck, ...page.slice(0, i)].some((x) => brings(game, x, needs));
+      }));
+    };
+    expect([early(1), early(2).length > 0]).toEqual([[], true]);
+  });
+
   // BRIEF 5.56 (LN538).
   it("is the Trader's own at her stall and nowhere else", () => {
     const hers = new Set<string>(fenceOnlyCards(game).map((c) => c.id));
@@ -61,6 +75,14 @@ describe("a keepsake laid out", () => {
       return [run];
     });
 
+  /** What a second choice lays out, once `first` has been taken of the one before it. */
+  function then(s: GameState, choice: "bossRelic" | "eliteRelic", first: readonly RelicId[], key: RngKey): readonly RelicId[] {
+    const r = step(game, { ...s, screen: { screen: "reward", queue: [{ choice, options: first }], later: [{ choice, key }], followUps: [], bossClosed: false } }, { t: "takeRelic", relic: first[0]! });
+    const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
+    if (open?.choice !== choice) throw new Error("no second choice");
+    return open.options;
+  }
+
   // Regression (2026-12-22): the hard fight of Act 2 laid out one keepsake, and what it did was on the meadow, which the run had left.
   it("can still do something in what is left of the run", () => {
     const pool = (run: RunState) => relicPool(game, run, ["common", "uncommon", "rare"] as readonly RelicRarity[]) as readonly string[];
@@ -83,6 +105,22 @@ describe("a keepsake laid out", () => {
     const none = unfit("brace");
     expect([unfit(), unfit("brace", "wall", "pick", "chisel")]).toEqual([[], []]);
     for (const more of ["wall", "pick"] as const) expect([more, unfit("brace", more).length < none.length, unfit("brace", more).length > 0]).toEqual([more, true, true]);
+    // One of a hard fight's two has one.
+    for (let n = 1; n <= 40; n++) {
+      const s = newRun(game, { seed: seed(n), difficulty: "regular", deck: [{ card: kindId("brace"), upgraded: true }] });
+      const two = then(s, "eliteRelic", [keepsakeId("vest") as RelicId], rngKeys.relic(rngKeys.bossRelics(2) as never));
+      expect([n, two.length, two.every((id) => none.includes(id))]).toEqual([n, 2, false]);
+    }
+  });
+
+  // BRIEF 5.104: she can leave one that costs her something.
+  it("is never one with a price of its own where an Event gives it unseen, and may be one after a hard fight", () => {
+    for (const act of ACTS) {
+      const priced = (all: readonly string[]) => PRICED.filter((k) => all.includes(keepsakeId(k))).length;
+      const unseen = runsAt(act, (s) => s.kind === "bench").flatMap((run) => keepsakesLeft(game, run, { k: "keepsake" }));
+      expect([act, unseen.length > 0, priced(unseen)]).toEqual([act, true, 0]);
+      expect(priced(runsAt(act, (s) => s.kind === "vein").flatMap((run) => relicPool(game, run, ["common", "uncommon", "rare"])))).toBeGreaterThan(0);
+    }
   });
 
   // Regression (2026-12-22): the second boss laid out the one passed over at the first.
@@ -90,10 +128,8 @@ describe("a keepsake laid out", () => {
     for (let n = 1; n <= 8; n++) {
       const s = cloneState(newRun(game, { seed: seed(n), difficulty: "regular" }));
       const three = rollRelics(game, s.run, rngKeys.bossRelics(1), relicPool(game, s.run, ["boss"]), 3, 0);
-      const r = step(game, { ...s, screen: { screen: "reward", queue: [{ choice: "bossRelic", options: three }], later: [{ choice: "bossRelic", key: rngKeys.bossRelics(2) }], followUps: [], bossClosed: false } }, { t: "takeRelic", relic: three[0]! });
-      const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
-      if (open?.choice !== "bossRelic") throw new Error("no second boss's choice");
-      expect([n, open.options.length, open.options.filter((x) => three.includes(x))]).toEqual([n, 3, []]);
+      const next = then(s, "bossRelic", three, rngKeys.bossRelics(2));
+      expect([n, next.length, next.filter((x) => three.includes(x))]).toEqual([n, 3, []]);
     }
   });
 });
