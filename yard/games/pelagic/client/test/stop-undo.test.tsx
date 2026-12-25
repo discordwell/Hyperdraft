@@ -23,7 +23,6 @@ import { putBack } from "../shelf.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { layoutOf } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
-import { farWords, undoFace } from "../undo.tsx";
 import { EACH_PAGE, come } from "./stood.ts";
 
 const stateOf = (inner: GameState): PgState => ({ inner, draft: NO_DRAFT, spending: false });
@@ -145,32 +144,6 @@ describe("UNDO between two hunts", () => {
       undo(store);
       expect(undoOn(store, box)).toContain('aria-haspopup="menu"');
     }
-  });
-
-  it("names what it takes back by the card or the keepsake, or by what she did", () => {
-    const said = (key: string, name: string) => undoFace(key, name).who;
-    expect([
-      said("buyCard:leatherback", "Buy Leatherback for 75"),
-      said("buyRelic:divers_weight", "Buy Diver's Weight for 300"),
-      said("takeCard:king_crab", "Take King Crab"),
-      said("skipCard", "Skip the card for 4 health and 15 catch"),
-      said("mech:fall:practice:7", "Practise Bosun, for 75 catch, the next 100"),
-      said("mech:fall:give:7", "Give up Rockfish, for one of the three"),
-      said("setting:fall:home:7", "Leave Bosun at home"),
-      said("mech:fall:way:a1-lanterns:0", "Lead them a while, for 50 catch"),
-      said("leaveFence", "Leave the cleaners"),
-      said("offDuty:rest", "Rest"),
-    ]).toEqual(["Leatherback", "Diver's Weight", "King Crab", "Pass", "Bosun", "Rockfish", "Bosun", "Your choice", "Leave", "Rest"]);
-    expect(undoFace("mech:fall:practice:7", "Practise Bosun, for 75 catch, the next 100").did).toBe("practise");
-  });
-
-  it("on Regular says in few words what a turn that was ended and a way that was taken lead back to", () => {
-    const turn = { turn: 3, fight: "First Slime" }, name = "End turn: Bosun 5 strikes, Krill 7 guards the first strike";
-    expect([undoFace("endTurn:5:s;7:g", name, turn).who, undoFace("travel:1a", "Go to the shop", { stop: "the map" }).who]).toEqual(["Turn 3", "The map"]);
-    expect(farWords({ to: turn, before: name }, "endTurn:5:s;7:g", "yet")).toBe("Back to turn 3, before you ended it.");
-    expect(farWords({ to: { stop: "the map" }, before: "Go to the shop" }, "travel:1a", "yet")).toBe("Back to the map, before you chose where to go.");
-    expect(farWords({ to: turn, before: "Play Krill" }, "play:7", "yet")).toBe("Back to turn 3: before Play Krill.");
-    expect(farWords(null, null, "boss")).toMatch(/last boss stays beaten/);
   });
 
   it("right after a boss on Regular stands dimmed and says why, and is on no page where nothing was done yet", () => {

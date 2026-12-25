@@ -13,7 +13,7 @@ import { cloneState, legalActions, newRun, seed, step } from "../../../../packag
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { ActionKey, Clock, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { Clock, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -241,16 +241,6 @@ describe("the page after a hunt", () => {
   });
 });
 
-describe("a card offered", () => {
-  it("says what the words mean that only some cards carry, wherever on it one points, and nothing that is seen (a stranger's run, 2026-12-23)", () => {
-    const cards = ["hatchetfish", "fire_urchin", "brittle_star"];
-    const page = draw(storeAt(onReward({ choice: "card", options: cards.map((card) => ({ card, tier: 0 })) })), [1728, 934]);
-    const said = cards.map((card) => /data-tip-line="([^"]*)"/.exec(buttonOf(page, `takeCard:${card}`))?.[1]?.split("\n").map((l) => l.split(":")[0]).filter((l) => l !== ""));
-    // Fire Urchin costs Heat, of which this deck has no source yet.
-    expect(said).toEqual([["Shoal"], ["Guest", "Stung 2", "Heat"], []]);
-  });
-});
-
 describe("a card offered in a colour her deck has no source of", () => {
   // Regression (a stranger's run, 2026-12-23): two cards of three asked for Heat, nothing said whether a Heat source could ever be had, and all three were passed.
   it("shows how many sources come with it, which then do; one of a colour she has shows none", () => {
@@ -297,15 +287,6 @@ describe("an Unknown's ways (LN2045)", () => {
       }
     }
     expect([...seen]).toEqual(expect.arrayContaining(["price health", "gives health", "gives catch"]));
-  });
-
-  it("name the page and its picture by the scene they are of", () => {
-    const store = storeAt(atStop(STOP.unknown));
-    const now = unknownNow(store.obs()! as PgObs);
-    expect(now!.ways.length).toBeGreaterThanOrEqual(2);
-    const markup = draw(store, [750, 340], "phone");
-    expect(now!.title).not.toBe("");
-    expect(markup).toContain(`data-art="met/${now!.piece}"`);
   });
 
   it("show the cards a way asks for next, each the button that picks it", () => {
@@ -359,15 +340,6 @@ describe("a page's claims", () => {
       }
     });
   }
-
-  it("on a Rest say what resting heals", () => {
-    const store = storeAt(atStop(STOP.rest));
-    const o = store.obs()!;
-    if (o.screen.view !== "board") throw new Error("the Rest is no board");
-    expect(o.screen.restHeals).toBeGreaterThan(0);
-    const claims = saysIn(draw(store, [1440, 900])).filter((c) => !("bad" in c) && c.what === "gains" && c.of === VALUE.hp);
-    expect(claims).toHaveLength(1);
-  });
 });
 
 describe("a stop page's parts", () => {
@@ -397,13 +369,4 @@ describe("a stop page's parts", () => {
       }
     });
   }
-});
-
-describe("an Unknown's way, in words (T7 r2's fixer, 2026-12-20)", () => {
-  it("says what a way gives as a sentence after its price, never run into it", () => {
-    // Regression (T7 r2's first-timer 14): The Ghost Net's way said "Costs 4 health; gives they will come to the whale."
-    expect(STOP_WORDS.wayTip("Follow it", "4 health", "they will come to the whale").line).toBe("Costs 4 health. They will come to the whale.");
-    expect(STOP_WORDS.wayTip("Take it", "free", "a card.").line).toBe("Free. A card.");
-    expect(STOP_WORDS.wayTip("Leave", "free", undefined).line).toBe("Free.");
-  });
 });

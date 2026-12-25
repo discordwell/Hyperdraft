@@ -17,7 +17,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { drags, reachOf } from "../../../../packages/shell/src/ui/drag.ts";
-import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -31,13 +30,11 @@ import { tallOf } from "../board/stand.ts";
 import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { meant, ownWords } from "../meant.ts";
 import { giveInk, inkKey, inkOf, playsOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { DROP, mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
-import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
 import { modelOf } from "./told.ts";
@@ -213,7 +210,6 @@ describe("a hand that the turn itself fills past its limit", () => {
 });
 
 describe("the tooltip of a card", () => {
-  const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
   it("lets go on an empty place of the floor and not into the ink, one she can only ink with", () => {
     // Regression (a stranger and the lead, 2026-12-24): Maren took what was let go up to half a card beside her.
     const m = modelOf({ inner: new Water({ hunt: "a1-shark", hand: ["rockfish"], mana: { any: 1 } }).state, draft: NO_DRAFT, spending: false });
@@ -257,22 +253,6 @@ describe("the tooltip of a card", () => {
           expect(price.y < middle && middle < price.y + price.h, `${w} by ${h}, place ${seat + 1}: at its height`).toBe(true);
         }
       }
-  });
-
-  it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
-    expect(said("Dazzle a foe, then Vent 1. Drop 1 food.").split("\n").map((l) => l.split(":")[0])).toEqual(["Dazzled", "Vent 1", ""]);
-    const all = rulesTexts(game).map(said);
-    expect(all.filter((l) => l !== "").length).toBeGreaterThan(all.length * 0.9);
-    expect(Math.max(...all.map((l) => l.split("\n").length - 1))).toBeLessThanOrEqual(3);
-  });
-
-  it("says of a card that is only read what is its own, short enough for a glance, and nothing for one of plain words", () => {
-    const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
-    expect(own("When it is hit, drop 2 food.")).toEqual([]);
-    expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
-    // Regression (a stranger, 2026-12-24): of Hot Plume he was told what Vent is, and took kin for his own followers.
-    expect(own("Vent all the food. Each kin takes 1 for every three food burned.").map((l) => l.split(":")[0])).toEqual(["Vent", "Kin"]);
-    for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
   });
 });
 

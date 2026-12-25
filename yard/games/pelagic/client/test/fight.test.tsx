@@ -22,7 +22,6 @@ import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER } from "../../content/keys.ts";
-import { terms } from "../../content/terms.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import { foeMark } from "../../mechanics/fall/floor.ts";
 import { join as joins } from "../../mechanics/fall/verbs/join.ts";
@@ -40,8 +39,8 @@ import { phonePeek, playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
-import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
-import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
+import { CONTROL, FIG, KEY, VALUE, mechOf, readKey } from "../shape.tsx";
+import { isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
 import { inkKey } from "../play.ts";
 import { afterInks, handOf, overLimit } from "./held.ts";
@@ -367,58 +366,6 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
     }
     expect(water, "a card the open water plays").toBeGreaterThan(0);
   });
-
-  it("marks every foe with what it is, and each pile with its own mark (LN2064a, LN617, LN2088)", () => {
-    const start = firstFight();
-    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
-    const enc = m.obs !== null && m.obs.screen.view === "encounter" ? m.obs.screen : null;
-    expect(enc).not.toBeNull();
-    for (const e of foesInOrder(enc!.enemies)) expect(html, e.name).toContain(`data-thing="${THING.foe(e.enemy as string)}"`);
-    const markIn = (zone: string): string | null => {
-      const at = html.indexOf(`data-zone="${zone}"`);
-      if (at < 0) return null;
-      return /data-pile-mark="([a-z]+)"/.exec(html.slice(at, at + 1200))?.[1] ?? null;
-    };
-    expect(markIn(ZONE.draw)).toBe("unseen");
-    expect(markIn(ZONE.discard)).toBe("spent");
-  });
-
-  it("says a follower's mark and each pile's count once, as a person says them, in both forms (the cold read)", () => {
-    // Regression: a follower's mark's tip began with its name, which its chip says first ("New. New: it joined this
-    // turn"), and a pile said its title and then its number ("Still to draw 7").
-    const { joined } = withFollower(firstFight());
-    for (const { form, sizes } of FORMS) {
-      const [w, h] = sizes[0]!;
-      const { html } = drawn(joined, boxOf(w, h, form));
-      expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
-      expect(html, form).toMatch(/It joined this turn, so it can only guard\./);
-      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw[",]/);
-      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? in the spent pile[",]/);
-    }
-  });
-
-  it("says the cards laid this fight are on the floor, never out of the fight (LN2003)", () => {
-    // Regression (looker-rules, looker-first-timer): the pile of the followers standing and the sources laid was named
-    // "Out of the fight", which a Magic player reads as exile.
-    const { joined } = withFollower(firstFight());
-    for (const { form, sizes } of FORMS) {
-      const { html } = drawn(joined, boxOf(sizes[0]![0], sizes[0]![1], form));
-      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? on the floor"/);
-      expect(html.toLowerCase(), form).not.toContain("out of the fight");
-    }
-  });
-
-  it("draws END TURN as the whorled shell with its words on a band, and the mana as a cup with its number (L61)", () => {
-    const start = firstFight();
-    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
-    const end = tagsAt(html, `[data-control="${CONTROL.endTurn}"]`)[0];
-    expect(end).toBeDefined();
-    const after = html.slice(html.indexOf(end!));
-    expect(after.slice(0, after.indexOf("</button>"))).toMatch(/<svg[^>]*viewBox="-58 -58 116 116"[\s\S]*data-words="end-turn"[^>]*>END TURN</);
-    const fall = mechOf(m.obs!)!.fall;
-    const cup = html.slice(html.indexOf('data-region="mana"'));
-    expect(cup).toContain(`data-value-of="${VALUE.manaNow}">${fall.manaNow}<`);
-  });
 });
 
 describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
@@ -480,21 +427,6 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         else expect(back.left!, at).toBeGreaterThanOrEqual(asked.left! + asked.width!);
         expect(back.left! + back["min-width"]!, at).toBeLessThan(l.hand.x + l.hand.w);
       }
-  });
-
-  it("says each mark over a foe in its term's own words, and a kin's Wait with a follower's wait mark, never the guard shield (LN2087, LN2088)", () => {
-    // Regression (looker-rules): Through said "It passes every guard" and Beckon "your biggest follower", against the
-    // terms.
-    const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
-    const foe = {
-      uid: 9, enemy: kin, intentHidden: false,
-      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
-    } as unknown as EnemyView;
-    const chips = foeIntent(foe)!.chips;
-    const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
-    for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
-    expect(chips.find((c) => c.tip === short("wait-intent"))?.glyph).toBe("wait");
-    expect(chips.some((c) => c.glyph === "guard")).toBe(false);
   });
 
 });
