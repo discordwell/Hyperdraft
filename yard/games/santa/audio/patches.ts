@@ -114,17 +114,17 @@ export const PATCHES = {
   "zombie.strikes": fx(420, 0, (s) => { snow(s, 0, 1.1); thump(s, 0, 112, 50, 0.16, 1); }),
   "zombie.struck": fx(360, -1, (s) => { snow(s, 0, 1); thump(s, 0, 134, 62, 0.11, 0.8); }),
   // A heavy cloth, wet at the hem.
-  "banner.strikes": fx(420, 0, (s) => { s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 420, to: 1500, q: 0.7, attack: 0.09, peak: 0.6 }); s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: s.vary(1250, 0.08), q: 0.6, attack: 0.0008, peak: 1 }); thump(s, 0.13, 128, 64, 0.12, 0.8); }),
-  "banner.struck": fx(300, -2, (s) => { s.burst({ at: 0, dur: 0.14, type: "lowpass", freq: s.vary(1100, 0.08), to: 300, q: 0.7, attack: 0.003, peak: 1 }); thump(s, 0, 118, 66, 0.1, 0.7); }),
+  "cookie.strikes": fx(420, 0, (s) => { s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 420, to: 1500, q: 0.7, attack: 0.09, peak: 0.6 }); s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: s.vary(1250, 0.08), q: 0.6, attack: 0.0008, peak: 1 }); thump(s, 0.13, 128, 64, 0.12, 0.8); }),
+  "cookie.struck": fx(300, -2, (s) => { s.burst({ at: 0, dur: 0.14, type: "lowpass", freq: s.vary(1100, 0.08), to: 300, q: 0.7, attack: 0.003, peak: 1 }); thump(s, 0, 118, 66, 0.1, 0.7); }),
   // A goose, which is a thing with a hinge in it.
-  "goose.strikes": fx(520, 0, (s) => {
+  "merge.strikes": fx(520, 0, (s) => {
     for (const [at, f, d] of [[0, 392, 0.16], [0.13, 330, 0.2]] as const) { const p = s.vary(f, 0.04), o = s.osc("sawtooth", p, at, d, p * 0.8); for (const [hz, q, a] of [[860, 6, 1.6], [1740, 7, 1.1], [2900, 8, 0.5]] as const) s.chain(o, s.filter("bandpass", hz, q), s.swell(at, 0.012, d * 0.4, d * 0.5, a)); }
     thump(s, 0.02, 160, 80, 0.09, 0.8); s.burst({ at: 0.02, dur: 0.02, type: "bandpass", freq: 2100, q: 0.8, attack: 0.0006, peak: 0.7 });
   }),
-  "goose.struck": fx(340, -1, (s) => { thump(s, 0, 150, 74, 0.11, 1); s.burst({ at: 0.01, dur: 0.2, type: "bandpass", freq: 900, to: 2400, q: 0.7, attack: 0.03, peak: 0.45 }); const p = s.vary(470, 0.05); s.chain(s.osc("sawtooth", p, 0.03, 0.09, p * 0.72), s.filter("bandpass", 1100, 5), s.swell(0.03, 0.01, 0.03, 0.05, 0.9)); }),
+  "merge.struck": fx(340, -1, (s) => { thump(s, 0, 150, 74, 0.11, 1); s.burst({ at: 0.01, dur: 0.2, type: "bandpass", freq: 900, to: 2400, q: 0.7, attack: 0.03, peak: 0.45 }); const p = s.vary(470, 0.05); s.chain(s.osc("sawtooth", p, 0.03, 0.09, p * 0.72), s.filter("bandpass", 1100, 5), s.swell(0.03, 0.01, 0.03, 0.05, 0.9)); }),
   // Ice that breaks.
-  "icicle.strikes": fx(560, 0, (s) => { ice(s, 0, 1); thump(s, 0, 150, 70, 0.1, 0.8); s.grains({ at: 0.06, span: 0.36, count: 12, dur: [0.006, 0.02], freq: [2600, 7000], q: 6, db: [-18, -6], accel: 0.8 }); }),
-  "icicle.struck": fx(420, -2, (s) => { ice(s, 0, 0.9); thump(s, 0, 160, 90, 0.07, 0.6); }),
+  "timeout.strikes": fx(560, 0, (s) => { ice(s, 0, 1); thump(s, 0, 150, 70, 0.1, 0.8); s.grains({ at: 0.06, span: 0.36, count: 12, dur: [0.006, 0.02], freq: [2600, 7000], q: 6, db: [-18, -6], accel: 0.8 }); }),
+  "timeout.struck": fx(420, -2, (s) => { ice(s, 0, 0.9); thump(s, 0, 160, 90, 0.07, 0.6); }),
   // Letters through a slot, and its flap.
   "spam.strikes": fx(480, 0, (s) => { iron(s, 0, 520, 0.7, 0.14); iron(s, 0.055, 480, 0.4, 0.1); thump(s, 0, 140, 72, 0.09, 0.7); paper(s, 0.05, 0.28, 18, -3, 4600); }),
   "spam.struck": fx(360, -1, (s) => { iron(s, 0, 430, 0.8, 0.18); thump(s, 0, 138, 70, 0.1, 0.8); paper(s, 0.04, 0.14, 8, -8); }),
@@ -146,6 +146,11 @@ export const PATCHES = {
   // A cupboard as high as the house. Something falls over in it, somewhere else.
   "legacy.strikes": fx(1200, 1, (s) => { thump(s, 0, 88, 34, 0.32, 1.1); wood(s, 0, 92, 1, 0.24); creak(s, 0.12, 0.5, 170, 96, 10, 0.5); wood(s, 0.52, 240, 0.4, 0.1); wood(s, 0.61, 310, 0.28, 0.07); iron(s, 0.7, 900, 0.12, 0.12); }),
   "legacy.struck": fx(760, 0, (s) => { wood(s, 0, 128, 1, 0.18); thump(s, 0, 116, 50, 0.15, 0.9); wood(s, 0.29, 270, 0.32, 0.08); iron(s, 0.37, 760, 0.1, 0.1); }),
+  // Krampus: the chain, and the wood of his mask. His basket: wicker, full of light.
+  "krampus.strikes": fx(1300, 1, (s) => { thump(s, 0, 98, 36, 0.3, 1.1); wood(s, 0, 164, 0.7, 0.14); for (let i = 0; i < 8; i++) iron(s, i * 0.036 + s.rng() * 0.012, s.between(420, 760), 0.5 - i * 0.045, 0.14); note(s, "chain", 62, 0.1, 0.5); }),
+  "krampus.struck": fx(620, 0, (s) => { thump(s, 0, 122, 52, 0.15, 1); wood(s, 0, 236, 0.9, 0.12); for (let i = 0; i < 4; i++) iron(s, 0.03 + i * 0.04, s.between(520, 900), 0.18, 0.1); }),
+  "basket.strikes": fx(420, 0, (s) => { creak(s, 0, 0.2, 520, 300, 9, 0.9); thump(s, 0, 130, 66, 0.1, 0.7); }, 2),
+  "basket.struck": fx(420, -1, (s) => { creak(s, 0, 0.16, 620, 420, 8, 0.9); thump(s, 0, 138, 70, 0.1, 0.7); note(s, "celesta", 81, 0.05, 0.2, 0.1); }, 2),
 
   // Ends. Won: the four notes, and this time home. Lost: the lights are out and it is getting light.
   won: fx(3400, -3, (s) => { for (const [k, at] of [[82, 0], [81, 0.25], [82, 0.375], [79, 0.5], [83, 0.86]] as const) note(s, "box", k, at, at === 0.86 ? 0.95 : 0.8); note(s, "bell", 55, 0.86, 0.5); note(s, "piano", 43, 0.86, 0.6); }, 1),
