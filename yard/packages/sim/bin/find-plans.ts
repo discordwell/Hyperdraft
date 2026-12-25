@@ -4,9 +4,9 @@
 //
 //   node packages/sim/bin/find-plans.ts --game ID (--commit SHA | --tree) --player P --sets FILE --out DIR [...]
 //
-//   --player P --route R --habits H   the player the sets are forced on, as play-build takes it
+//   --player P --route R --habits H --turned T   the player the sets are forced on, as play-build takes it
 //   --sets FILE      sets somebody wrote who read the cards: [{"name", "cards": {"id": 2, ...}, "out": [ids], "better": [ids]}]
-//   --rows FILE,...  rows of play-build: what their winning runs held is made into sets too
+//   --rows FILE,...  rows of play-build: what their winning runs held is made into sets too, --winners N of them (default 6)
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6)
@@ -45,8 +45,8 @@ const joined = (argv: readonly string[]): string[] => argv.flatMap((x, i) => (["
 const { values: v } = parseArgs({
   args: joined(process.argv.slice(2)),
   options: {
-    game: { type: "string" }, commit: { type: "string" }, tree: { type: "boolean" }, player: { type: "string" }, route: { type: "string" }, habits: { type: "string" },
-    sets: { type: "string" }, rows: { type: "string" }, made: { type: "string", default: "6" }, runs: { type: "string", default: "6,16,40" }, keep: { type: "string", default: "14,6" },
+    game: { type: "string" }, commit: { type: "string" }, tree: { type: "boolean" }, player: { type: "string" }, route: { type: "string" }, habits: { type: "string" }, turned: { type: "string" },
+    sets: { type: "string" }, rows: { type: "string" }, made: { type: "string", default: "6" }, winners: { type: "string", default: "6" }, runs: { type: "string", default: "6,16,40" }, keep: { type: "string", default: "14,6" },
     change: { type: "string", default: "6" }, beside: { type: "string" }, from: { type: "string", default: "0" }, "at-once": { type: "string" }, "only-round": { type: "string" },
     out: { type: "string" }, write: { type: "boolean" },
   },
@@ -99,15 +99,19 @@ function byWords(n: number): Set_[] {
   }).sort((a, b) => b.weight - a.weight).slice(0, n).map((x) => x.set);
 }
 
-/** Of each winning run, the picked cards that winners held more often than the others, no more than six. */
-function byWinners(rows: readonly KitRow[]): Set_[] {
+/** Of winning runs, the picked cards that winners held more often than the others, no more than six of each; and of these sets the `n` whose cards did so most, no two alike by half. */
+function byWinners(rows: readonly KitRow[], n: number): Set_[] {
   const base = (c: string): string => c.replace(/\+*$/, ""), held = (r: KitRow): string[] => r.deck.map(base).filter((c) => offered.some((o) => o.id === c));
   const share = (rs: readonly KitRow[], c: string): number => (rs.filter((r) => held(r).includes(c)).length + 0.5) / (rs.length + 1);
   const won = rows.filter((r) => r.result === "won"), lost = rows.filter((r) => r.result === "lost");
-  return won.map((r) => {
-    const its = [...new Set(held(r))].sort((a, b) => share(won, b) / share(lost, b) - share(won, a) / share(lost, a)).slice(0, 6);
-    return asSet(`winner-${r.seed}${r.player.includes("--draft") ? "" : "-forced"}`, "winners", Object.fromEntries(its.map((c) => [c, Math.min(2, held(r).filter((x) => x === c).length)])));
-  });
+  const more = new Map(offered.map((c) => [c.id as string, Math.log(share(won, c.id) / share(lost, c.id))]));
+  const all = won.map((r) => {
+    const its = [...new Set(held(r))].sort((a, b) => more.get(b)! - more.get(a)!).slice(0, 6);
+    return { set: asSet(`winner-${r.seed}`, "winners", Object.fromEntries(its.map((c) => [c, Math.min(2, held(r).filter((x) => x === c).length)]))), more: mean(its.map((c) => more.get(c)!)) };
+  }).sort((a, b) => b.more - a.more).map((x) => x.set);
+  const made: Set_[] = [];
+  for (const s of all) if (made.length < n && !made.some((m) => alike(m, s) >= 0.5)) made.push(s);
+  return made;
 }
 
 /** The best sets with one card changed: out goes the card whose sets did worst on the mean, in comes one whose sets did best. */
@@ -148,7 +152,7 @@ atEnd(() => { for (const c of playing) c.kill(); });
 /** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
 function playOne(set: Set_, at: number, n: number): Promise<void> {
   const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
-    ...(set.by === "beside" ? v.beside!.split(/\s+/) : ["--turned", forcing(set)]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
+    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : ["--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
   return new Promise((done) => {
     const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
     playing.add(child);
@@ -180,7 +184,7 @@ function show(round: number, ranked: readonly Judged[]): void {
 // ---- the rounds --------------------------------------------------------------------------------------------------------
 
 const seen = (v.rows ?? "").split(",").filter((f) => f !== "").flatMap((f) => readRows(readFileSync(f, "utf8")));
-let sets: Set_[] = [...written(), ...byWords(Number(v.made)), ...byWinners(seen)];
+let sets: Set_[] = [...written(), ...byWords(Number(v.made)), ...byWinners(seen, Number(v.winners))];
 sets = sets.filter((s, i) => !sets.slice(0, i).some((x) => x.name === s.name || alike(x, s) === 1));
 const beside = v.beside === undefined ? null : asSet("beside", "beside", {});
 let last: Judged[] = [];
@@ -194,7 +198,7 @@ for (const [i, runs] of rounds.entries()) {
 
 const best: Judged[] = [];
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(r);
-const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
