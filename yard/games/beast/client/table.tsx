@@ -64,13 +64,16 @@ import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import type { InDeck } from "./in-deck.ts";
+import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Arrival, BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { ART, HERO, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
+import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { opensShot } from "./last-opens.ts";
 import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
@@ -815,7 +818,10 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const rightOf = (uid: number): number => Math.max(size(uid).right ?? size(uid).reach, doorOf(uid) ? doorNeeds(size(uid).reach) : 0);
   const pastIt = (uid: number | undefined): number => (uid === undefined ? 0 : Math.max(0, Math.max(cellReach(size(uid).reach), rightOf(uid)) - Math.max(size(uid).reach, BOX_HALF)) * styled(uid));
   const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0), pastIt(row[row.length - 1]));
-  // The spiders' two ranks (shares.ts `inRanks`), as large as the floor under the captions holds them.
+  // What the limbs come through is the gap in the wall: one points at it there (2026-12-25).
+  const gapUid = i.roster.find((uid) => i.sizes.get(uid)?.place === "back");
+  if (gapUid !== undefined) spots.set(gapUid, ((h) => ({ ...spots.get(gapUid)!, feet: { x: stage.x + stage.w / 2, y: overItsEye(stage).y + h }, height: h, intent: overItsEye(stage) }))(stage.h * 0.36));
+  // The limbs' two ranks (shares.ts `inRanks`), as large as the floor under the captions holds them.
   const ranks = rowRoom(i).last !== "script" ? null : inRanks(i, row, { from: from - GAP / 2, to: to + GAP / 2, tall: Math.min(heroH * RANKED_TALL, tallest, ...row.map(styled)), under: ground - ceiling - INTENT_H - 12 });
   const laid = (by: number) => {
     const widths = ranks === null ? sharesOf(rowW - column - by, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true)) : row.map((uid) => ranks.get(uid)!.share);
@@ -961,7 +967,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     bandTop,
     ground,
     ...(furnace === null ? {} : { furnace }),
-    ...(gapAt === undefined ? {} : { gapAt }),
+    ...(gapAt === undefined ? {} : { gapAt: overItsEye(stage) }),
     hero: { figure: HERO, box: boxOf(hero, 0.32) },
     heroPlate,
     cage,
@@ -1043,6 +1049,7 @@ function sizesOf(m: AsHeld & Partial<Pick<Model, "told">>): ReadonlyMap<number, 
  * Regression: she, her desk, her stool and her laptop were all there in the same moment, out of nothing.
  */
 export const DESK = -1;
+const RUTH_ART = "enemy/beast_a3_ruth";
 const deskWaits = (m: Pick<Model, "obs" | "shown" | "view">): boolean => cageOf(pageObs(m))?.gate?.computer !== undefined && !placesOf(m).some((x) => x.enemy === BOSSES_LATER.enemies.terminal);
 
 /**
@@ -1385,6 +1392,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
+    if (ruthIsThere(pageObs(m))) {
+      const { feet, height } = ruthStand(hero);
+      figures.unshift({ id: RUTH_FIGURE, art: stanced(RUTH_ART, "behind"), faces: "left", feet: local(feet), height, weight: "small", kind: "bystander", dark: false });
+    }
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
     const dark = new Map(outOfTheDark(m));
@@ -1416,9 +1427,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
       // door is shut, so its things are in its middle too, but for one that is never seen to move (SCP-1471). Regression (filmed, 2026-12-23): a leg stood out at its left.
       else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : { ...local(s.feet), x: local(s.feet).x + (t.stand === "cage" && sizeOf(enemy, g).lies?.whole !== true ? ((1 - CAGE_BODY) / 2) * l.cage.w : 0) }, height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
-        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(enemy === BOSSES_LATER.enemies.terminal ? { was: thingFigure(DESK) } : {}) };
+        const hers = enemy === BOSSES_LATER.enemies.terminal;
+        const prop: StageFigure = { id: t.figure, art: stanced(look.figureArt(enemy), hers && m.told?.ruth === "stands" ? "empty" : null), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(hers ? { was: thingFigure(DESK) } : {}) };
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
         else figures.push(prop);
+        // Ruth at it, or on her feet beside it while the two of them talk: drawn in the computer's own measure, so its place and height are hers.
+        if (hers) figures.push({ id: RUTH_FIGURE, art: stanced(RUTH_ART, m.told?.ruth === "stands" ? "talks" : null), faces: "left", feet: local(s.feet), height: s.height, weight: "small", kind: "bystander", dark: false });
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.stand === "loose" && holdsPrize(m, t.uid) ? (["prized"] as const) : []), ...(t.back === true ? (["back_rank"] as const) : []));
@@ -1483,6 +1497,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
   };
 }
 
+/** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
+export const overItsEye = (stage: Rect): Point => ({ x: stage.x + stage.w / 2, y: stage.y + stage.h * 0.165 });
+
 /** One the card held would let in, dark where it will stand: a figure of its own, so that whoever then comes walks in from the side everybody comes in from. */
 export const expectedFigure = (uid: number): FigureId => `expected:${thingFigure(uid)}`;
 
@@ -1491,8 +1508,11 @@ const PIZZA = { before: 0.42, tall: 0.42 };
 const pizzaBoxAt = (s: Stand, uid: number, local: (p: Point) => Point): StageFigure => ({ id: `pizza:${uid}`, art: PIZZA_BOX, faces: "left", feet: ((p) => ({ x: p.x - PIZZA.before * s.height, y: p.y + 1 }))(local(s.feet)), height: PIZZA.tall * s.height, weight: "small", kind: "bystander", dark: false });
 
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
-export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands" | "gapAt" | "window">): Cut | null {
   if (!ownStage()) return null;
+  // SCP-3125's second fight opens: the camera goes to its field's sign and then to him (last-opens.ts).
+  const opens = m.told?.opens;
+  if (opens !== undefined && levelOf(m.shell.settings.motion) !== "off") return { shot: opensShot(opens.on, l, "phone" in l ? 0.7 : 1, [...l.stands.keys()]), line: null };
   const at = placesOf(m).find((x) => x.enemy === AT_LAPTOP);
   return cutOf(m, l.stage, l.stands.get(HERO), at === undefined ? undefined : l.stands.get(thingFigure(at.uid)));
 }

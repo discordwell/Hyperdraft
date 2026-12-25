@@ -60,7 +60,8 @@ function stepsOf(seeds: number): ReadonlyMap<string, { readonly state: GameState
       const g = gameForRun(game, s.run);
       if (s.screen.screen !== "encounter") {
         const o = obsOf(s);
-        for (const l of o.legal) if (!found.has(kindOf(o, l.action))) found.set(kindOf(o, l.action), { state: s, key: l.key as unknown as ActionKey });
+        // The painted scene he is asked on has buttons of its own.
+        if (o.run.onward === undefined) for (const l of o.legal) if (!found.has(kindOf(o, l.action))) found.set(kindOf(o, l.action), { state: s, key: l.key as unknown as ActionKey });
       }
       const r = step(g, s, greedyPolicy(luck, legalActions(g, s), s, g).action);
       if (!r.ok) throw new Error(`seed ${n}: the bot was refused`);

@@ -138,7 +138,7 @@ describe("inside SCP-3125's room", () => {
     }
   });
 
-  it("draws the back rank clear behind the front one, and both before the star", () => {
+  it("draws the back rank clear behind the front one", () => {
     // The 3D stage draws by depth: in one plane the legs of two neighbours go through one another.
     const depth = (art: string, tall: number) => {
       const { root, animate } = cast(art);
@@ -149,10 +149,9 @@ describe("inside SCP-3125's room", () => {
     };
     const front = depth("enemy/beast_a3_spider", 1), back = depth(stanced("enemy/beast_a3_spider", "back_rank"), 0.84);
     expect(back.near).toBeLessThan(front.far);
-    expect(depth("enemy/beast_a3_portal", 1.15).near, "the star, as small as it stands on a phone").toBeLessThan(back.far);
   });
 
-  it("keeps the tear behind the row, the laptop clear at the front and every limb over its own plate", () => {
+  it("keeps the gap over the row, the computer clear at the front and every limb over its own plate", () => {
     const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
       const { l, onPhone, phone, roster, spiders, terminal, portal, id } = lastRow(size, count);
@@ -196,7 +195,7 @@ describe("inside SCP-3125's room", () => {
     const wide = (words: string, px: number) => widthOf(words, px, "loud", 0);
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }, { w: 712, h: 300 }]) {
       const { l, spiders } = lastRow(size, 5);
-      for (const uid of spiders) for (const fright of [1, 99, 145, 250]) for (const nerve of [fright, 250]) for (const ghost of [null, fright + 5]) for (const more of [false, true]) {
+      for (const uid of spiders) for (const fright of [1, 99, 145, 385]) for (const nerve of [fright, 385]) for (const ghost of [null, fright + 5]) for (const more of [false, true]) {
         const { w } = l.lines.get(uid)!, x = { fright, nerve, push: 55 }, set = numbersSet(w, x, ghost, more);
         const has = w - 2 * 1.5 - set.side, what = `${size.w}: ${fright}/${nerve} to ${ghost} in ${w}`;
         expect(set.bare, what).toBe(ghost !== null);

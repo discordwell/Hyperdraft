@@ -308,11 +308,11 @@ describe("a Work as it is told", () => {
     const miner: FoePut = { key: "hallminer", move: "Strike", hp: 90, full: 90 };
     const f = foeFight([{ ...miner, ...first }, miner, miner], row, { lit: true, len: 4, meadow: true, ...(sleeps ? { sleeps } : {}), before: (es) => {
       es.run.hp = es.run.maxHp = 999;
-      es.enc.enemies.forEach((e, i) => void Object.assign(e.statuses, { [RISE]: 20 * (i + 1), ...(i === 0 && cracked !== undefined ? { [CRACKS]: cracked } : {}) }));
+      es.enc.enemies.forEach((e, i) => void Object.assign(e.statuses, { [RISE]: 100 * (i + 1), ...(i === 0 && cracked !== undefined ? { [CRACKS]: cracked } : {}) }));
     } });
     const { acts } = toldOf(laidIn(f, row));
     const strikes = acts.flatMap((a) => a.beats.flatMap((b) => (b.beat === "attack" && b.at.includes(HERO) ? [b.who] : [])));
-    const blows = acts.flatMap((a) => flat([a.block]).flatMap((e) => (e.e === "hit" && isBlow(e) ? [foeFigure(f.foes[Math.floor(e.amount / 20) - 1]!)] : [])));
+    const blows = acts.flatMap((a) => flat([a.block]).flatMap((e) => (e.e === "hit" && isBlow(e) ? [foeFigure(f.foes[Math.floor(e.amount / 100) - 1]!)] : [])));
     expect(blows.length).toBeGreaterThan(0);
     expect(strikes).toEqual(blows);
   });

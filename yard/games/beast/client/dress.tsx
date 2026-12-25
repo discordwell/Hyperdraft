@@ -19,7 +19,7 @@
 // game the run is on, and the chapter names the act's place, both read through acts.ts `gameAt`.
 
 import type { ReactNode } from "react";
-import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
@@ -32,7 +32,6 @@ import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
-import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -353,39 +352,23 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 
 type StoryScene = (typeof story.scenes)[number];
 
-/** What is said in each room's fight, by its case id: the pack's one line, where it has one (content/said.ts), its captions at once. */
-export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
-  Object.values(game.content.cases).flatMap((c) => (c.opening === null ? [] : [[c.id as string, beatsOf(whoSays(c.opening), c.opening.says)[0]!] as const])),
-);
-
-/** Who says a line of the pack, by the name its caption shows. */
-function whoSays(l: Line): string {
-  if (l.who.by === "enemy") return capital(game.content.enemies[l.who.enemy]?.name ?? l.who.enemy);
-  return speakerName("player");
-}
-
-/** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
+/** The captions over the fight now: the front gate's, by its chain. What is said in a room comes from who says it (room-says.tsx). */
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
-  // Nobody has a word in the quiet before a boss, whose name is not up yet (quiet.ts).
-  if (inQuiet(m)) return [];
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
   // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
   // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.
   const settings = m.shell?.settings;
   if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
-  if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
-  const gate = gateCaptions(o);
-  if (gate !== null) return gate;
-  return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
+  if (gateNow(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
+  return gateCaptions(o) ?? [];
 }
 
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's lines by its stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn. Nobody says another
- * word there (2026-12-23, as asked).
+ * The gate's lines by its stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn.
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
@@ -409,12 +392,12 @@ export function givenBack(m: Pick<Model, "obs" | "shown" | "view">): readonly nu
   return taken.filter((uid) => !has.has(uid));
 }
 
-const gateOf = (o: BeastObs): { readonly stage: GateStage; readonly turn: number } | undefined =>
+export const gateNow = (o: BeastObs): { readonly stage: GateStage; readonly turn: number } | undefined =>
   o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined)?.gate : undefined;
 
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {
-  const g = gateOf(o);
+  const g = gateNow(o);
   if (g === undefined || g.turn < 1) return g === undefined ? null : [];
   // The script's lines come from who says them (script-stage.tsx).
   if (g.stage === "script") return [];

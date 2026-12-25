@@ -295,10 +295,12 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
   const { from, n } = drags(es);
   return { ...e.statuses, shaken: Math.max(0, e.statuses.shaken - 1), grit: e.statuses.grit + (es.enc.turn + 1 >= from && !young(es, e) ? n : 0) };
 }
+/** What a move does on this run's level: Loy's blows are heavier on Hard (content/foes/kit.ts `LOY_HITS`). */
+export const madeOf = (es: EncSim, x: ActionDef): Effect => (es.run.difficulty === "hard" ? (x.hardEffect ?? x.effect) : x.effect);
 /** The hits of a move as they would land now, or on that `turn`, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
 function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>, turn = es.enc.turn): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
   const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
-  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
+  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(madeOf(es, x))).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
   const land = (o: FoeAttack): number => computeHit(sized(by, move, o, turn), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o, turn);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
