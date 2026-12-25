@@ -7,7 +7,7 @@ import { lease } from "../../../lock/src/index.ts";
 import { findLines, lookAhead, tellLook } from "../../../sim/src/ahead.ts";
 import { openDoor } from "../../../sim/src/doors/hold.ts";
 import type { Tried } from "../../../sim/src/weigh.ts";
-import { apartIn, tellWeighed, weighBy } from "../../../sim/src/weigh.ts";
+import { apartIn, tellWeighed, WEIGHING, weighBy } from "../../../sim/src/weigh.ts";
 import { inFight, pageOf } from "./game.ts";
 import type { Hold, Meeting, Rank, RunState } from "./game.ts";
 import type { Knows } from "./store.ts";
@@ -105,8 +105,8 @@ const ROLE: Readonly<Record<Rank, Role>> = { fight: "plain", hard: "hard", boss:
 const PLAIN = 4;
 /** Lights that a run which goes well has left at the last fight, before its containers light more (`CITY` in the game's wiki). */
 const LAST_LIGHTS = 12;
-/** Rounds at the most, more where a round is short: a page is answered by so many fights, however fast the machine is. */
-const ROUNDS = 4, SOME = 48;
+/** Rounds at the most, more where a round is short (up to the fights that @yard/sim gives an answer): a page is answered by so many fights, however fast the machine is. */
+const ROUNDS = 4;
 
 const spots = (role: Role, times: number, of: readonly One[]): Spot[] => (of.length === 0 ? [] : Array.from({ length: times }, (_, i) => ({ role, of: of.map((_, k) => of[(i + k) % of.length]!) })));
 const lastLights = (h: Hold, s: RunState): number => Math.min(s.lights, LAST_LIGHTS) + s.containers * h.book.numbers.relights;
@@ -204,11 +204,11 @@ export async function weigh(h: Hold, state: RunState, knows: Tools): Promise<Wei
     fights += orders.length;
     let i = 0;
     return asked.map(({ which, from, to }) => { const its = got.slice(i, (i += to - from)); scores[which]!.push(...its); return its; });
-  }, { least: round.length, most: round.length * Math.max(ROUNDS, Math.ceil(SOME / round.length)) }, round.length));
+  }, { least: round.length, most: round.length * Math.max(ROUNDS, Math.ceil(WEIGHING.most / round.length)) }, round.length));
   const roles = [...new Set(round.map((x) => x.role))], apart = apartIn(its, scores, roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, apart: apart[i]!, played: null }));
   return { fights, lines: [
-`Nothing has changed. Each answer fought the same fights with the same luck, from full blood, played by a quick, plain player: what a rest, containers or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(h, state, knows, round)}:`,
+    `Nothing has changed. Each answer fought the same fights with the same luck, from full blood, played by a quick, plain player: what a rest, containers or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(h, state, knows, round)}:`,
     ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l)}`),
   ] };
 }
