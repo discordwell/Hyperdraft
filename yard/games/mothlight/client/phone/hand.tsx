@@ -90,7 +90,7 @@ export function Rest({ card, width, live }: { readonly card: HandCard; readonly 
       // For a player who has the text larger, as much larger as its longest line has room for: no line breaks elsewhere.
       const words = document.createRange(), all = el.getBoundingClientRect().width / el.offsetWidth;
       words.selectNodeContents(el);
-      const grow = Math.min(larger, room / (Math.max(1, ...[...words.getClientRects()].map((r) => r.width)) / all));
+      const grow = Math.min(larger, (room - 2) / (Math.max(1, ...[...words.getClientRects()].map((r) => r.width)) / all));
       if (grow > 1) el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * grow}px`;
     }
   }, [set, room, broken, whole, larger]);
