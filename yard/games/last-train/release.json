@@ -1,14 +1,14 @@
 {
- "commit": "29702833405c1e7efa5077077b6f2ef49ea61053",
+ "commit": "7949a968fb3e6d16ef3cdd2deabf8c41dad4181e",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T08:55:41Z",
+ "moved": "2026-12-25T11:17:41Z",
  "news": {
-  "said": "A crash mended",
-  "at": "2026-12-25T08:55:41Z"
+  "said": "Act 3 bites harder",
+  "at": "2026-12-25T11:17:41Z"
  }
 }
