@@ -35,6 +35,8 @@ export const DRESS = `
 [data-region="title"] { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 [data-front="desk"] { padding-top: 112px; }
 [data-front="desk"]:has([data-region="gives-up"]) { padding-top: 72px; }
+/* In a low window it all stands higher, his last runs with it: at 1280 by 640 they stood under the edge (2026-12-25). */
+@media (max-height: 680px) { [data-front="desk"] { padding-top: 72px; } [data-front="desk"]:has([data-region="gives-up"]) { padding-top: 30px; } }
 [data-front="phone"] { padding: 8px 10px 0 0; gap: 7px; justify-content: center; }
 [data-region="title"] > * { flex: none; }
 [data-region="title"] h1 { flex: none; margin: 0; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }

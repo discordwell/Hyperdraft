@@ -15,6 +15,7 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 **Pages**
 - The shell's offered cards beside the open map (`ui/Offered.tsx`) as plain props, for a game with a client of its own (Harrow has its own now).
 - A lesson of the shell's own that waits for the deal, with the seven points of Pelagic's lead (ADDENDUM-258).
+- A picture of the opening story that acts stands still on the page before the script, and stays so until he goes on (Moult; `src/app/early.ts` `liesAs`). Last Train's painting only lives, so the script takes it over at once and moves it from where it stood (`games/last-train/client/alive.tsx`); one that acts would have to begin from its place at rest.
 
 **The wiki**
 - A page for each act: whom one may meet there, which events, how many stops, what comes after it, its bosses behind a press.
