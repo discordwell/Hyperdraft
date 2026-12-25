@@ -6230,3 +6230,12 @@ the private copy of his words and in no file of this repository.)
 - **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
   given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
 - More than one answer to resets that shrink.
+
+### 5.180 Santa Claude: Fan Out sends subagents (2026-12-25)
+
+> Fan Out really should be treated as subagents for subagent dekcs :)
+
+- Whoever Fan Out sends is a subagent in everything a card or an artifact says of subagents, also where it makes
+  them stronger.
+- **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
+  that thing, however they came about.
