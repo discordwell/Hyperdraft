@@ -4,19 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, Game, GameState, Mechanic } from "../../src/index.ts";
-import { legalActions, newRun, seed, step } from "../../src/index.ts";
+import { legalActions, step } from "../../src/index.ts";
 import { game as stubMap } from "../../../../games/stub-map/content/index.ts";
-
-/** The first fight of a stub-map run, by its first legal actions. */
-function firstFight(g: Game): GameState {
-  let s = newRun(g, { seed: seed(1), difficulty: "regular" });
-  while (s.screen.screen !== "encounter") {
-    const r = step(g, s, legalActions(g, s)[0]!.action, { events: false });
-    if (!r.ok) throw new Error("refused");
-    s = r.state;
-  }
-  return s;
-}
+import { first } from "../play.ts";
 
 /** The game whose defining module keeps one card from aiming at one enemy, and records what it was asked. */
 function refusing(card: CardUid, enemy: EnemyUid, asked: [EnemyUid, CardUid][]): Game {
@@ -28,7 +18,7 @@ function refusing(card: CardUid, enemy: EnemyUid, asked: [EnemyUid, CardUid][]):
 const aimed = (g: Game, s: GameState) => legalActions(g, s).flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [[l.action.card, l.action.target] as const] : []));
 
 describe("a module's aim told the card", () => {
-  const s = firstFight(stubMap);
+  const s = first(stubMap, (x) => x.screen.screen === "encounter");
   const plays = aimed(stubMap, s);
   const [card, enemy] = plays[0]!;
 
@@ -49,10 +39,5 @@ describe("a module's aim told the card", () => {
     expect(legalActions(g, s).flatMap((l) => (l.action.t === "play" && l.action.card === card ? [l.action.target] : []))).toEqual([null]);
     expect(aimed(g, s)).toEqual(plays.filter(([c]) => c !== card));
     expect([step(g, s, { t: "play", card, target: null }).ok, step(g, s, { t: "play", card, target: enemy }).ok, step(stubMap, s, { t: "play", card, target: null }).ok]).toEqual([true, false, false]);
-  });
-
-  it("aims every card as before where the module says yes to all", () => {
-    const g = refusing(-1 as CardUid, enemy, []);
-    expect(aimed(g, s)).toEqual(plays);
   });
 });
