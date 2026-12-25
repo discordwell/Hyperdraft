@@ -201,7 +201,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
   { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["corgi", "squid", "third_chair", "squid", "gator"], people: [RUTH_BEHIND] },
   // The Storm Drains, bars for all of them at once: one card lands on all three, so all three break together.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["gator", "gator", "gator"], hitFirst: 1, hardDoor: ["gator"], people: [RUTH_BEHIND] },
+  // They come up one after another (2026-12-25): with a fourth at the door, on Hard, all of them bit on turn two for 68, which ended a run at full health.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["gator", "gator", "gator"], waits: [0, 1, 2], people: [RUTH_BEHIND] },
 
   // Row 4. Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard. It has opened every door there is, and two of them walked in.

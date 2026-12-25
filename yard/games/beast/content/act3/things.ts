@@ -420,7 +420,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // SCP-1175: 9, 13. Hammer Down's numbers.
   goat: { name: "SCP-1175", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Horns Down", "club", 9), move("Sickle and Staff", "knife", 13)], waits: "Scrape the Ground" },
   // SCP-3579: 7, 10. Three of them break together, so their pushes are one of 24.
-  gator: { name: "SCP-3579", role: "regular", nerve: 28, push: 8, cls: "euclid", moves: [move("Up Out of the Puddle", "bite", 7), move("Roll Over", "bite", 5, 2)], waits: "Sink Out of Sight" },
+  gator: { name: "SCP-3579", role: "regular", nerve: 28, push: 8, cls: "euclid", moves: [move("Up Out of the Puddle", "bite", 7), move("Roll Over", "bite", 5, 2)], waits: "Sink Out of Sight", long: true },
   // SCP-3899: 6, 10. The Angle Grinder's numbers.
   truck: { name: "SCP-3899", role: "regular", nerve: 23, push: 10, cls: "keter", moves: [move("Full Beam", "reach", 6), move("Death of All Barriers", "club", 10)], waits: "Rev the Engine" },
   // SCP-1568: 8, 12. Bigger than the Field Medic, whose rule it has, for it comes alone.
