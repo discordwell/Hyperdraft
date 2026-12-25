@@ -20,7 +20,7 @@ type Memo = Readonly<Record<string, number | string>>;
 type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
 type Card = { readonly id: string; readonly card: string; readonly way: string | null; readonly plus: number; readonly learned: readonly unknown[]; readonly ever: Memo };
 type Arm = Card & { readonly on: string | null; readonly also: readonly string[]; readonly acted: boolean; readonly limp: boolean; readonly stuck: string | null; readonly out: number; readonly waits: string | null; readonly grip: number };
-type Foe = { readonly id: string; readonly kind: string; readonly slot: number; readonly hull: number; readonly max: number; readonly still: number; readonly acts: readonly Act[]; readonly memo: Memo };
+type Foe = { readonly id: string; readonly kind: string; readonly slot: number; readonly hull: number; readonly max: number; readonly still: number; readonly acts: readonly Act[]; readonly whole: number; readonly hurt?: true; readonly memo: Memo };
 type Thing = { readonly id: string; readonly kind: string; readonly n: number; readonly of: string | null; readonly rib: number | null; readonly home: number | null; readonly land: number | string | null; readonly left: number | null; readonly air: number };
 /** The engine's state, as far as this door looks into it. `deal`: this is no true position, and what comes of it hangs on this. */
 export type Fight = {
@@ -29,16 +29,17 @@ export type Fight = {
   readonly wounds: readonly { readonly n: number }[]; readonly people: readonly { readonly id: string }[]; 
   readonly did: readonly unknown[]; readonly didLast: readonly unknown[]; readonly letBy: readonly string[];
   readonly group: string; readonly places: readonly string[]; readonly begins: readonly string[]; readonly cubicles?: readonly number[]; readonly beaten?: readonly string[];
-  readonly comes?: readonly { readonly kind: string; readonly slot: number }[];
+  readonly comes?: readonly { readonly kind: string; readonly slot: number; readonly in: number }[];
   readonly deal?: number;
 };
 type Roll = (below: number) => number;
-type Asks = { readonly s: Fight };
+/** `early`: whoever comes in as this turn ends was awaited for a later one. */
+type Asks = { readonly s: Fight; readonly early?: boolean };
 type Plan = (f: Foe, turn: number, roll: Roll, n: unknown, c: Asks) => readonly Act[];
 type Kind = { readonly plan: Plan; readonly hard?: { readonly plan?: Plan } };
 type Pack = { readonly foes: Readonly<Record<string, Kind>>; readonly name: (id: string) => string };
 type Known = { readonly book: Pack };
-type Playing = { readonly s: Fight; press(key: Key): void; keys(every: boolean): Key[]; caught(f: Foe): boolean };
+type Playing = { readonly s: Fight; early?: boolean; press(key: Key): void; keys(every: boolean): Key[]; caught(f: Foe): boolean };
 type Told = { readonly title: string; readonly words: string; readonly now?: string; readonly next?: string };
 /** games/viviston/fight/engine.ts, words.ts and the pack's own door. */
 export type Rules = {
@@ -103,6 +104,8 @@ function mayPlan(kind: string, plan: Plan, hard: boolean): Plan {
     // One that does the job of another strikes as that one does. The Glasshouse begins anew when its glass has fallen.
     const as = SAYS[String(f.memo["job"] ?? kind)], may = as === undefined ? () => true : as(f, turn, c.s, hard), from = kind === "glasshouse" ? Number(f.memo["fell"] ?? 0) : 0;
     if (may === null) return own;
+    // It has just come in, and while she waited for it its line said what it does first (`late` in words.ts), for the turn it was to come in.
+    if (f.whole === 0 && f.hurt === undefined && c.early !== true) return own;
     // It has said on the page that it strikes now.
     const due = loads(f.acts), like: number[] = [];
     for (let u = from + 1; u <= from + ROUND; u++) if (may(u) && (!due || (u > from + 1 && loads(plan(f, u - 1, none, n, c))))) like.push(u);
@@ -178,6 +181,7 @@ export function holdDoor({ known, engine, words, health }: Rules): FightDoor<Fig
       // However many dice this turn threw, the next one's are the same.
       // Its events are kept, though nobody reads them here: a Throwing Iron counted its hits by them until the game's lead takes the change of 2026-12-25.
       const f = new Playing(on(s), s.deal !== undefined && key === "end" ? { ...next, dice: bits(s.deal, s.turn + 1, FOR.dice) } : next);
+      if (s.comes !== undefined && s.comes.length > 0 && !s.comes.some((x) => x.in <= 1)) f.early = true;
       f.press(key);
       return f.s;
     },
@@ -190,13 +194,15 @@ export function holdDoor({ known, engine, words, health }: Rules): FightDoor<Fig
     alike: (s) => alike(s),
     says: (s, key) => words.actText(known, s, key),
     seen(s) {
-      const f = new Playing(on(s), s, true), told = (id: string): Told => words.tell(known, s, id);
+      const f = new Playing(on(s), s, true), goes = (id: string): boolean => s.foes.some((x) => x.id === id && !f.caught(x));
+      // What hangs on another ship is not done while that one is caught (the second blows under an Adjutant), and the page leaves it out.
+      const board = { ...s, foes: s.foes.map((x) => ({ ...x, acts: x.acts.filter((a) => a.if === undefined || goes(a.if)) })) }, told = (id: string): Told => words.tell(known, board, id);
       const line = (id: string): string => { const { title, words: says, now } = told(id); return [`${title}.`, says, now ?? ""].filter((x) => x !== "").join(" "); };
       const free = s.arms.filter((a) => !a.acted && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null);
       return {
         turn: s.turn,
         you: { id: "you", name: "you", health: s.blood, most: s.max, guard: sum(s.things.filter((x) => x.rib !== null).map((x) => x.n)) },
-        foes: s.foes.map((x) => {
+        foes: board.foes.map((x) => {
           const { words: rule, now = "", next } = told(x.id), comes = x.still > 0 ? [] : f.caught(x) ? x.acts.filter((a) => a.always === true) : x.acts;
           return { id: x.id, name: name(s, x.id), health: x.hull, most: x.max, guard: 0, does: now, hits: sum(comes.map((a) => (HITS.has(a.t) && (a.in ?? 0) <= 0 ? (a.n ?? 0) : 0))), moves: [rule, ...(next === undefined ? [] : [`Next turn: ${next}`])] };
         }),

@@ -90,6 +90,11 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("the door to a fi
       expect(moves.size).toBeGreaterThan(1);
       expect(next(s)).toEqual(moves);
     }
+    // What the page says of a ship still to come, what it does first, holds in every deal (2026-12-25: an Oyster said to come shut came open).
+    for (let s = against("lanesTurnAbout"), i = 0; i < 2; i++, s = truly(s, "end")) {
+      const awaits: Fight = { ...s, comes: [{ kind: "oyster", in: 1, slot: 3 }] }, first = (t: Fight): string => t.foes.find((f) => f.kind === "oyster")!.acts.map((a) => a.t).join();
+      expect(new Set(Array.from({ length: 40 }, (_, n) => first(door.play(door.might(awaits, n), "end"))))).toEqual(new Set([first(truly(awaits, "end"))]));
+    }
     // "Fires every second turn" stands on the Picket.
     for (let s = against("lanesTurnAbout"), i = 0; i < 4; i++, s = truly(s, "end")) for (const at of [0, 1]) expect(next(s, at)).toEqual(new Set([blows(truly(s, "end"))[at]!]));
   });
