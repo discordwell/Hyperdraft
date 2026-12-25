@@ -1,14 +1,14 @@
 {
- "commit": "9c9aaef0e76f63adb3f411113a2048bed83f0c88",
+ "commit": "8d195424029de5325123aa3564aa6ea1ea02d622",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-25T23:22:15Z",
+ "moved": "2026-12-25T23:39:29Z",
  "news": {
-  "said": "A new town map with clearer streets, ten more developers with gifts of their own, and a proper first page on a phone",
-  "at": "2026-12-25T23:22:15Z"
+  "said": "A Presents button on the map shows what a present brings at every house",
+  "at": "2026-12-25T23:39:29Z"
  }
 }
