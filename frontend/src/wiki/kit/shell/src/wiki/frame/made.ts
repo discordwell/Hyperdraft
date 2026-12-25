@@ -2,9 +2,10 @@
 // what of it goes together. Made once a file.
 
 import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf } from "../../../../wiki/src/entries.ts";
-import type { Index } from "../../../../wiki/src/find.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf, wayIn, wayName } from "../../../../wiki/src/entries.ts";
+import type { AskHit, Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
+import type { LitThing, Reason } from "../lit-thing.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
 
 type OfKind<K extends Kind> = Extract<AnyEntry, { readonly kind: K }>["it"];
@@ -92,7 +93,7 @@ export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?
 export type Place =
   | { readonly on: "table" }
   | { readonly on: "now" }
-  | { readonly on: "entry"; readonly to: Address; readonly ask: string | null }
+  | { readonly on: "entry"; readonly to: Address; readonly ask: string | null; /** The one of its ways that is told before the others (entries.ts `wayAt`). */ readonly way: string | null }
   | { readonly on: "section"; readonly id: SectionId; readonly query: URLSearchParams }
   | { readonly on: "side"; readonly cards: readonly string[] }
   | { readonly on: "question"; readonly q: string }
@@ -123,14 +124,15 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (page === PLAN_PAGE) return { on: "section", id: "plan", query: new URLSearchParams() };
   const q = questionOf(page);
   if (q !== null) return { on: "question", q };
-  if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
+  const { to, way } = wayIn(page);
+  if (w.at.has(to)) return { on: "entry", to: to as Address, ask: null, way };
   const [path = "", query = ""] = page.split("?");
   const with_ = new URLSearchParams(query);
   if (path === NOW) return { on: "now" };
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
-  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
+  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask"), way: with_.get("way") } : { on: "section", id: at.section, query: with_ };
 }
 
 /** The address of a place behind the game's own: what a link carries, and what "Copy its address" copies. */
@@ -138,7 +140,8 @@ export function addressOf(w: Wiki, asked: string | null): string {
   const page = nowAt(w, asked);
   if (page === null) return "#/how";
   if (page === PLAN_PAGE) return "#/plan";
-  return `#${w.at.has(page) ? pathOf(page as Address) : page.startsWith("/") ? page : "/how"}`;
+  const { to } = wayIn(page);
+  return `#${w.at.has(to) ? `${pathOf(to as Address)}${page.slice(to.length)}` : page.startsWith("/") ? page : "/how"}`;
 }
 
 /** The section a place stands in, for the shelf. */
@@ -234,6 +237,12 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
 /** What nobody is told of yet: no list, no search and no link says that it exists. */
 export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
 
+/** The same of a sign: it waits with what it leads to, for its name and its line say what that does. */
+export const signTold = (w: Wiki, s: SignEntry, at: Reached, opened: ReadonlySet<string>): boolean => {
+  const x = s.to === undefined ? undefined : w.at.get(s.to);
+  return !untold(x, at) && shutBy(x?.it, at, opened, s.to ?? "") === null;
+};
+
 // ---- two of one name --------------------------------------------------------------------------------------------------
 
 /** What one line says of an entry; of a card, on the level it has. */
@@ -243,7 +252,7 @@ export function lineOf(x: AnyEntry, tier = 0): string {
     case "e": return x.it.rule;
     case "r": return bare(x.it.text);
     case "t": return x.it.plain ?? bare(x.it.short);
-    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
+    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map(wayName).join(" · ");
     case "s": return x.it.line;
     case "d": return x.it.line;
     case "u": return bare(x.it.text[0] ?? "");
@@ -285,7 +294,27 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
 
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 
+/** Questions with those before the others whose reason stands on the page now. */
+export function byReason<T>(all: readonly T[], id: (x: T) => string, reasons: readonly Reason[]): readonly T[] {
+  const known = new Set(reasons.map((r) => r.ask));
+  return [...all].sort((a, b) => Number(known.has(id(b))) - Number(known.has(id(a))));
+}
+/** Whether a question that was found may be answered: one about what is still ahead waits with it, unless it was typed as it stands in the wiki. */
+export const answersNow = (w: Wiki, { ask, itself }: AskHit, at: Reached, opened: ReadonlySet<string>): boolean => (itself ? !untold(w.at.get(ask.on), at) : shutBy(w.at.get(ask.on)?.it, at, opened, ask.on) === null);
+
+/** The level a card stands on where it is lit: 0 as found. */
+export const tierOf = (t: Pick<LitThing, "face">): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
+/** What it is called on that level. */
+export const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
+
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * What a way of an event asks, where a line says it beside what the way gives: a bare price ("50 gold", "a card") after the
+ * word that tells it from a gain, which is as bare (a game's lead, 2026-12-24: "30 gold" was what one choice costs and what
+ * the next one gives); one that says itself what it is ("Lose 5 health.", "If you kept the key") as it stands.
+ */
+export const costs = (asks: string): string => (BARE_PRICE.test(bare(asks)) ? `Costs ${asks.replace(/^[A-Z][a-z]*/, (first) => first.toLowerCase())}` : cap(asks));
+const BARE_PRICE = /^(?:\d|(?:an?|the|your|all|one|half|every|each|any|some)\b).*[^.!?]$/is;
 /** The names of what a text leads to, for what cannot hold a link. */
 export const leadsOf = (w: Wiki, text: string): readonly string[] => linksOf(text).map((to) => w.at.get(to)?.it.name ?? "").filter((n) => n !== "");
 export const wordsOfCard = (w: Wiki, ids: readonly string[] | undefined): readonly WordEntry[] => (ids ?? []).flatMap((id) => entry(w, "t", id) ?? []);

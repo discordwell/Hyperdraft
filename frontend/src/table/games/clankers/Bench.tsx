@@ -36,7 +36,7 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
 }
 
 /** Your compute: what is left of this turn's, and how much the next turn brings. */
-export function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
+function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   const { preview, table } = usePlay<Clankers>();
   const { you } = board, { s, phone } = hall, mine = table.coming?.by === 'you' && table.beats.length ? table.coming : null;
   const now = mine && mine.board.active === 'you' ? Math.min(you.compute, mine.board.you.compute) : you.compute, // what your own card costs is paid as you let it go, not when all it does has been seen

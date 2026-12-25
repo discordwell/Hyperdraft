@@ -143,7 +143,7 @@ def run_sync(coroutine: Any) -> Any:
 def _cursor(game: Any) -> dict[str, Any]:
     cur = getattr(game.state, CURSOR, None)
     if cur is None:
-        raise PortError("this game has no port cursor: call PORT.start or PORT.adopt first")
+        raise PortError("this game has no port cursor: call PORT.start first")
     return cur
 
 
@@ -1446,41 +1446,6 @@ class MTGPort:
         cur = _new_cursor(game, "mulligan")
         cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": False, "bottom": 0}
         _advance(game)
-
-    def adopt(self, game: Any, kind: str) -> None:
-        """Give a game built at a decision (the puzzle loader's) its cursor, that decision open."""
-        tm, ps, state = game.turn_manager, game.priority_system, game.state
-        if kind == "mulligan":
-            cur = _new_cursor(game, "mulligan")
-            seat = ps.priority_player or tm.active_player
-            order = list(tm.turn_order or state.players)
-            cur["mull"] = {"order": order, "i": order.index(seat), "taken": 0, "dealt": True, "bottom": 0}
-            _decide(cur, seat, "mulligan")
-            return
-        step_seg = {
-            Step.UPKEEP: "draw", Step.DRAW: "main1", Step.BEGINNING_OF_COMBAT: "declare_attackers",
-            Step.DECLARE_ATTACKERS: "after_attackers", Step.DECLARE_BLOCKERS: "first_strike",
-            Step.FIRST_STRIKE_DAMAGE: "combat_damage", Step.COMBAT_DAMAGE: "end_combat",
-            Step.END_OF_COMBAT: "after_combat", Step.END_STEP: "cleanup",
-        }
-        then = {Phase.PRECOMBAT_MAIN: "after_main1", Phase.POSTCOMBAT_MAIN: "end_step"}.get(tm.phase) \
-            or step_seg.get(tm.step, "cleanup")
-        if kind == "attack":
-            cur = _new_cursor(game, "declare_attackers")
-            _decide(cur, tm.active_player, "attack")
-            return
-        if kind == "block":
-            cur = _new_cursor(game, "declare_blockers")
-            _decide(cur, _defender(game), "block")
-            return
-        cur = _new_cursor(game, then)
-        cur["window"] = {"log": [], "n": 0}
-        if kind == "choice" or kind == "target":
-            _decide_choice(game, state.pending_choice)
-        elif kind in ("main", "respond"):
-            _decide(cur, ps.priority_player, _priority_kind(game, ps.priority_player))
-        else:
-            raise PortError(f"no decision kind {kind!r} to adopt")
 
     def decision(self, game: Any) -> Optional[Decision]:
         cur = getattr(game.state, CURSOR, None)

@@ -61,17 +61,6 @@ def mark_warp_cast(player_id: str, state: GameState) -> None:
     td[f"void_{player_id}"] = True
 
 
-def reset_void_state(state: GameState) -> None:
-    """Clear void flags. Called at end of turn (TurnManager already clears
-    state.turn_data globally; this is a defensive helper for tests)."""
-    td = getattr(state, "turn_data", None)
-    if td is None:
-        return
-    keys = [k for k in list(td.keys()) if k == "void_global" or k.startswith("void_")]
-    for k in keys:
-        td.pop(k, None)
-
-
 # =============================================================================
 # System interceptor registration
 # =============================================================================

@@ -1,6 +1,6 @@
 """What pays for a spell of Magic when the table taps the lands by itself.
 
-What a land may be tapped for by hand is shown in `tests/cards/mtg/test_mtg_cards_lands.py`. Here is the choice nobody sees until it
+What a land may be tapped for by hand is shown in `tests/table/test_mtg_rules.py`. Here is the choice nobody sees until it
 is wrong: which cards are tapped, and what is left for the rest of the hand."""
 from __future__ import annotations
 

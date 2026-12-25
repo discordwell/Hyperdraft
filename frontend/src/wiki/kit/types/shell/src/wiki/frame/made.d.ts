@@ -1,5 +1,6 @@
 import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import type { Index } from "../../../../wiki/src/find.ts";
+import type { AskHit, Index } from "../../../../wiki/src/find.ts";
+import type { LitThing, Reason } from "../lit-thing.ts";
 type OfKind<K extends Kind> = Extract<AnyEntry, {
     readonly kind: K;
 }>["it"];
@@ -37,6 +38,7 @@ export type Place = {
     readonly on: "entry";
     readonly to: Address;
     readonly ask: string | null;
+    readonly way: string | null;
 } | {
     readonly on: "section";
     readonly id: SectionId;
@@ -88,9 +90,15 @@ export declare const shutBy: (x: {
     };
 } | null | undefined, at: Reached, opened: ReadonlySet<string>, key: string) => "act" | "met" | null;
 export declare const untold: (x: AnyEntry | undefined, at: Reached) => boolean;
+export declare const signTold: (w: Wiki, s: SignEntry, at: Reached, opened: ReadonlySet<string>) => boolean;
 export declare function lineOf(x: AnyEntry, tier?: number): string;
 export declare function apartIn(w: Wiki, tos: readonly string[], hard: boolean): ReadonlyMap<string, string>;
+export declare function byReason<T>(all: readonly T[], id: (x: T) => string, reasons: readonly Reason[]): readonly T[];
+export declare const answersNow: (w: Wiki, { ask, itself }: AskHit, at: Reached, opened: ReadonlySet<string>) => boolean;
+export declare const tierOf: (t: Pick<LitThing, "face">) => number;
+export declare const nameAt: (x: AnyEntry, tier: number) => string;
 export declare const cap: (s: string) => string;
+export declare const costs: (asks: string) => string;
 export declare const leadsOf: (w: Wiki, text: string) => readonly string[];
 export declare const wordsOfCard: (w: Wiki, ids: readonly string[] | undefined) => readonly WordEntry[];
 export declare const everywhere: (w: Wiki, word: string) => boolean;

@@ -286,11 +286,3 @@ export const useCardZoneStore = create<CardZoneState>((set, get) => ({
       engineId: null,
     }),
 }));
-
-/** Convenience selectors — used by the hooks below. */
-export const selectActiveCardId = (s: CardZoneState): string | null =>
-  s.dragCardId ?? s.primedCardId;
-export const selectIsZoneValid = (zoneId: string) =>
-  (s: CardZoneState): boolean => s.validZoneIds.has(zoneId);
-export const selectIsZoneHovered = (zoneId: string) =>
-  (s: CardZoneState): boolean => s.hoveredZoneId === zoneId;

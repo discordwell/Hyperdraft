@@ -127,7 +127,7 @@ const farther = (c: Clock, shoots: boolean): Clock => {
   return { ...c, winds: c.winds + (shoots ? more : 0), hits: c.hits + more, gives: c.gives + more, arrives: c.arrives + more };
 };
 /** How long a blow of a row takes, in ms at the usual pace: faster and faster, and the one with all the weight long. The first one after a fight (`run` 0) has its way still to go, and the last has to walk home. */
-export const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (weighs(row) ? 1000
+const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (weighs(row) ? 1000
   : Math.max(row.nth === row.of - 1 ? 440 : row.many ? 320 : 215, 600 * 0.77 ** (row.run === 0 ? Math.min(row.nth, 1) : row.nth)));
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
 const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);

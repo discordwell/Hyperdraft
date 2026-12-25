@@ -62,6 +62,7 @@ export type CardEntry = Entry & {
     readonly tiers: readonly [Tier, ...Tier[]];
     readonly does?: readonly string[];
     readonly words?: readonly string[];
+    readonly face?: readonly string[];
     readonly goes?: readonly Row[];
     readonly starts?: number;
     readonly price?: string;
@@ -156,6 +157,8 @@ export type RelicEntry = Entry & {
     readonly exact?: readonly Marked[];
 };
 export type Way = {
+    readonly id?: string;
+    readonly when?: string;
     readonly name: string;
     readonly asks?: Marked;
     readonly gives: Marked;
@@ -179,6 +182,7 @@ export type EventKind = {
     readonly line?: string;
     readonly stop?: string;
     readonly pic?: Pic;
+    readonly byName?: true;
 };
 export type StopEntry = Entry & {
     readonly line: string;
@@ -364,6 +368,12 @@ export declare const wordOfSign: (e: Entries, s: SignEntry) => Address | null;
 export declare const signsOf: (e: Entries) => SignAt[];
 export declare const slugged: (id: string) => string;
 export declare const pathOf: (to: Address) => string;
+export declare const wayName: (w: Pick<Way, "when" | "name">) => string;
+export declare const wayAt: (to: string, way: string) => string;
+export declare function wayIn(page: string): {
+    readonly to: string;
+    readonly way: string | null;
+};
 export declare function placeOf(path: string, among: ReadonlyMap<string, Address>): {
     readonly to: Address;
 } | {

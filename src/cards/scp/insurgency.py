@@ -7,8 +7,7 @@ acting on the Foundation. Card types: OPERATIVE (breaker), TOOL (persistent), EV
 (one-shot), IDENTITY.
 
 The run itself is the Infiltrate *action* (engine verb), not a card; events here feed it
-(econ, breach, intel) rather than triggering runs, so AP accounting stays honest. Every
-card is exercised by tests/test_scp_cards.py (the effect gate).
+(econ, breach, intel) rather than triggering runs, so AP accounting stays honest.
 """
 
 from __future__ import annotations
