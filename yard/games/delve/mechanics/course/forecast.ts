@@ -300,7 +300,8 @@ function withBlanks(game: Game): Game {
   let g = blanked.get(game);
   if (g === undefined) {
     const blanks = Object.entries(game.content.cards).flatMap(([id, def]) => {
-      const data = def.type === "junk" ? null : cardData(game, id);
+      if (def.type === "junk") return [];
+      const data = cardData(game, id);
       if (data === null || data.kind === "stands" || data.kind === "spike" || data.wall !== undefined) return [];
       const { digs: _digs, onFace: _onFace, deep: _deep, ...rest } = data;
       return [[`${id}${BLANK}`, { ...def, mech: { ...def.mech, [COURSE]: { ...rest, ops: [] } } }]];
