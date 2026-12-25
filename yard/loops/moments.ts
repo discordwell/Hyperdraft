@@ -39,7 +39,7 @@ export function nameOf(e: E, s: S, content: unknown): string {
 }
 
 /** What a person asks for: `act 3 boss`, `last fight`, `shop`, `12`. Each word stands in the name; `act` and `turn` go with their number. */
-export function momentNamed(all: readonly Moment[], words: string): Moment | null {
+function momentNamed(all: readonly Moment[], words: string): Moment | null {
   if (/^\d+$/.test(words.trim())) return all.find((m) => m.n === Number(words)) ?? null;
   const want = words.toLowerCase().match(/(?:act|turn)\s+\d+|[^\s]+/g) ?? [];
   const last = want[0] === "last";

@@ -6,8 +6,8 @@
 // player's and each enemy's health, and how the item ended. Moving state leaves it unchanged; changing a rule, or how a
 // bot plays, changes it. `node packages/sim/bin/digest.ts` records it before a refactor and compares it after.
 //
-// Every read of the state goes through a Contract. CORE is the engine as it stands; a test hands in another to show
-// that the digest never reads the state's layout (test/behaviour-plants.ts).
+// Every read of the state goes through a Contract. CORE is the engine as it stands; the text digest (text-digest.ts)
+// hands in one that reads aloud what it is given.
 
 import { createHash } from "node:crypto";
 import type { Action, Difficulty, EventBlock, Game, GameState, LegalAction, Observation } from "@yard/core";

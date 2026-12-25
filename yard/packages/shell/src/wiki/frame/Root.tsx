@@ -495,7 +495,7 @@ export function WikiRoot(props: WikiRootProps) {
         {table ? (
           <Table lit={lit} on={on} onPoint={(i) => i !== on && !pressed.current.lit && point(i)} />
         ) : (
-          <main ref={leaf} className="wk-leaf" tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
+          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
             {reads}
           </main>
         )}
@@ -570,7 +570,7 @@ const AskWhole = (props: { readonly q: string }) => (
 );
 
 /** The letters of a tab under its picture, and the way back over the shelf with its word, in the frame's px. `px`: how large its letters are at the most, `bare` where they stand alone, and `edge` how far from the shelf's edges they keep. */
-const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 19, most: 30, px: 13, bare: 15, edge: 4 } } as const;
+const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 24, most: 30, px: 13, bare: 15, edge: 4 } } as const;
 /** How high a picture is over its word along the foot. */
 const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word, which may stand in two lines. */

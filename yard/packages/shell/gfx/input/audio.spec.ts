@@ -36,7 +36,7 @@ async function stepWithSound(page: Page): Promise<AudioProbe> {
 test("the page makes no sound before a press, then plays its table's sounds and beds, and obeys sound off", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("index.html?hooks=1&motion=light");
+  await page.goto("index.html?hooks=1&motion=light&nowebgl=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const first = await probe(page);

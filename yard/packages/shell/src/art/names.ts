@@ -23,11 +23,8 @@ export function callOf(name: string, hero: string | null): ArtCall | null {
   return { kind: "picture", key: parts.join("/") };
 }
 
-/** The call in words, as a fault names it: `figure("enemy/eel", "idle")`, `picture("card/wall")`. */
-export const callText = (c: ArtCall): string => (c.kind === "figure" ? `figure("${c.art}", "${c.pose}")` : `picture("${c.key}")`);
-
 /** The file a URL loads, without the folder, the extension, a query or a fragment; null for a drawing made in code. */
-export function fileOfUrl(url: string): string | null {
+function fileOfUrl(url: string): string | null {
   if (url.startsWith("data:") || url.startsWith("blob:")) return null;
   const file = decodeURIComponent(url.split(/[?#]/)[0]!.split("/").at(-1) ?? "");
   return file.replace(/\.[A-Za-z0-9]+$/, "");

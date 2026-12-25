@@ -12,7 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { BossDeck } from "../content/boss-decks.ts";
 import { game } from "../content/index.ts";
 import { figureAspect, look } from "./art.tsx";
-import { Card, STILL_CSS, Still } from "./card.tsx";
+import { Card, STILL_CSS, Still, Together } from "./card.tsx";
 import type { BossPage } from "./boss-start.ts";
 import { cardOf, packName, startName } from "./boss-start.ts";
 import { bedrockOf, groundOf } from "./plan.ts";
@@ -77,6 +77,7 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
         </span>
       ) : (
         <span aria-hidden="true" data-fan="" style={{ position: "relative", display: "block", width: size.w, height: size.h + 14 }}>
+          <Together faces={faces.map((face) => ({ face, ...CARD }))}>
           {faces.map((f, i) => (
             <span key={f.id} style={lies(i, held, w)}>
               <SmallCard layout={CARD} size={size}>
@@ -84,6 +85,7 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
               </SmallCard>
             </span>
           ))}
+          </Together>
         </span>
       )}
       <span className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>

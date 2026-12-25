@@ -6054,3 +6054,61 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - His words are exact and marked as such in the code.
 - She goes in with him and first stands in the room as the first turn of the second fight ends (5.168):
   the airlock lets one person through at a time, and he goes first.
+
+### 5.170 The Beast: what the story is about, simpler (2026-12-25)
+
+> IDK I had some idea that Ruth would, like, be slightly antimemetic herself (hidden story) & Beast can get around that because he knows his videos. Honestly I think it's too confusing; I don't think that 3125 takes memories more like if you see it then it can see you.
+>
+> let's just drop the whole thing. Ruth says she's in Antimemetics when she introduces herself but drop the whole "I can see you" "where's a camera" that thing.
+>
+> you can already fight 096; he's one of the best known SCPs. pick another one. Honestly it doesn't matter IDK if the camera thing is necessary! Let's drop that whole narrative. More like Beast is locked up and Ruth is researching him (as far as he is concerned he is doing a challenge video and Ruth is just someone he knows).
+
+- It takes back the first exchange of 5.167 and what was made of it: nobody overlooks Ruth, nobody looks
+  for a camera, nobody forgets anything.
+- The premise: he is locked up, she is the researcher who studies him. He takes it for a challenge
+  video, and her for somebody he knows.
+- Her introduction stays ("Ruth, Antimemetics. It's my first day." "No it isn't. Why do you all say
+  that, anyways?" "Sorry. Inside joke. Occupational hazard, I guess.").
+- SCP-3125: if you see it, it can see you. It takes cards, never memories.
+- 5.168 and 5.169 stand.
+
+### 5.171 A test player who knows the genre and not the game (2026-12-25)
+
+> we might need to re-tune the difficulty here! It would be interesting to "seed" a beginner with general roguelike deckbuilder game knowledge (e.g. look for combos / think about your final build before it's final /
+
+Said of HOLD FAST, where a careful beginner on Hard lost Act 1 in 36 of 100 runs and whoever knows the
+ship in none.
+
+- A first run on Hard is judged by a player who has never seen this game and has played others of its
+  kind: takes cards that work together, has a deck in mind before it is whole, keeps it thin, spends at
+  the shop for what the plan lacks, looks at the way ahead, turns to defence when a blow is coming.
+- He stands between the careful beginner and the one who knows. Act 1 on Hard, and the whole of Hard, is
+  tuned with him in the count. HOLD FAST first.
+
+### 5.172 Test players that think: guidance, a look ahead, trying a card (2026-12-25)
+
+> so this is where you read a bunch of MTG and deckbuilder articles and compress it into guidance and, more importantly, code tools it can use to, like, simulate how taking a card would affect the deck
+>
+> also it can play each turn tactically efficiently; you can give it a tool that'll let it look a few steps ahead in the combat math. It doesn't know precisely what cards it'll get but it knows the range & range of possible enemy actions. So it can math out something like "if I take 5 bleed to grab this enemy instead of tossing, how does my next turn look. This is a problem that is well-represented in literature there are algorithmic search trees.
+>
+> If we can make it fast we can even run it when the agent is considering which option to take.
+>
+> maybe, like, our gold standard agent has access to some figured-out combos and knowledge of "how does this perform across the expected future run," the educated beginner has general roguelike & deckbuilder guidance
+
+- Two players that think, each as a program that plays hundreds of runs and as a language model that plays
+  a few: the **beginner who knows the genre** (general guidance, both tools, knows only what the page has
+  shown) and the **gold standard** (the same tools, the combinations found so far, and how a card does
+  across whole runs).
+- Two tools for both: **looking ahead in a fight** over the range of hands and of what the foes may do,
+  and **trying a card**: the deck with and without it against what is to come, with the same luck for all
+  options. Quick enough to be asked at every choice.
+- The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 A Christmas game: Santa Claude (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- Its own game, id `santa`, made straight through: where HOW.md lets the owner pick, the lead picks and
+  goes on, and the page stays open for him.
+- An account reset makes a used-up usage limit whole at once. It is the present.
+- Playable first; the first hosting is asked for.

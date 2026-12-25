@@ -2,13 +2,12 @@
 // owner, 2026-12-23: "an icon with numbers is all you need"). Which way of ending it a row is for, and what it gives in
 // words, are under the pointer or a finger held on it; the row it would pay as the room stands is the lit one.
 
-import type { JobView, PayingView } from "@yard/core";
+import type { PayingView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact, sentence } from "../run/parts.tsx";
+import { Fact, Given, PayCoin, PayMark, owesTip, pickFact, sentence } from "../run/parts.tsx";
 import { PAYS } from "../shared/layout/encounter.ts";
-import { cardName } from "../shared/ui/card/words.ts";
-import { Strike, Sym } from "../shared/ui/Sym.tsx";
+import { Strike } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -66,23 +65,6 @@ function Row(props: { readonly words: TipWords; readonly state: "now" | "not" | 
   );
 }
 
-/** The kind of lead this case came as, and beside it, once the next press closes the case, the card that makes better. */
-function JobRow(props: { readonly m: EncounterModel; readonly job: JobView; readonly reduced: boolean }) {
-  const { m, job } = props;
-  const face = m.betters === undefined ? null : m.faceOf(m.betters);
-  return (
-    <Row words={{ page: null, title: job.name, line: face === null ? job.says : `Close it now and ${cardName(face)} is upgraded.` }} state={face === null ? "open" : "now"} reduced={props.reduced}>
-      <JobStamp job={job} />
-      {face !== null && (
-        <span className="enc-betters" data-betters={m.betters}>
-          <Sym name="upgrade" size={Math.max(16, 20 * m.layout.u)} />
-          {cardName(face)}
-        </span>
-      )}
-    </Row>
-  );
-}
-
 /**
  * Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it
  * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it;
@@ -100,18 +82,14 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
   const paying = listed(m) ? m.enc.paying : undefined;
-  const job = m.layout.phone === true ? undefined : m.enc.job;
   const things = m.layout.phone === true ? null : thingsOf(m.enc);
-  if (paying === undefined && job === undefined && things === null) return null;
+  if (paying === undefined && things === null) return null;
   const u = m.layout.u;
   const size = Math.max(16, 20 * u);
   const top = props.down + (props.under && props.down === 0 ? PAYS.tabs : PAYS.bare) * u;
   const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u) || (drawn !== null && overHisFace(m, drawn, top));
   return (
     <div ref={el} data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={beside ? { top: 0, left: `calc(100% + ${props.along + 8 * u}px)` } : { top: `calc(100% + ${top}px)` }}>
-      {job !== undefined && (
-        <JobRow m={m} job={job} reduced={reduced} />
-      )}
       {things !== null && (
         <span className="enc-pays-things">
           {things.map((t) => (
@@ -139,14 +117,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   const phone = m.layout.phone === true;
   // The things a case pays with stand in the list too, each with what it is worth (PaysList).
   const paying = listed(m) || (thingsOf(m.enc) !== null && !phone) ? undefined : m.enc.paying;
-  const job = phone ? m.enc.job : undefined;
-  if (paying === undefined) {
-    return job === undefined ? null : (
-      <span data-region="pays-now" style={{ display: "contents" }}>
-        <JobRow m={m} job={job} reduced={reduced} />
-      </span>
-    );
-  }
+  if (paying === undefined) return null;
   // The things of a room that pays with them are named one by one, in the list or under the pointer: here how many, the gold
   // and the card. All of it ran out of the box and over END TURN (Mrs. Toth's six things, 2026-12-23).
   const { gives, ...short } = paying.now;

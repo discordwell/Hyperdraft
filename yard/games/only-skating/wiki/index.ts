@@ -81,7 +81,7 @@ function health(foe: string, caseId: string | null): string | null {
 
 /** Who else is painted of a foe, and what becomes of it. */
 const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
-  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The gate, once it is down" }] }],
+  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
 /** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */
@@ -139,6 +139,8 @@ export const wikiData: PackWikiData = {
   differ: START,
   own: {
     caseParts,
+    // On Hard the next ones step in beside the last who stands, in the places that say so (mechanics/line/spots.ts `spotBeside`).
+    nextLot: (caseId, on) => (on === "hard" && rowOf(caseLineOf(game, caseId as CaseId)?.trick ?? "")?.beside === true ? "as soon as only one still stands" : null),
     health,
     enemyParts,
     strongDeck,

@@ -24,11 +24,10 @@ export const PICTURES = later(async () => {
   if (REST !== null) learn(await REST());
   return REST;
 });
-/** The wiki (wiki/Frame.tsx) and the words it explains, which the page marks from then on; what it knows of the game is fetched behind it. */
+/** The wiki (wiki/Frame.tsx) with what it knows of the game, so that it opens whole, and the words it explains, which the page marks from then on. Where what it knows cannot be had, the wiki itself says so. */
 export const WIKI = later(async () => {
-  const [frame, { terms }] = await Promise.all([import("../wiki/Frame.tsx"), import("../../../../../games/four-dollars/wiki/terms.ts")]);
+  const [frame, { terms }] = await Promise.all([import("../wiki/Frame.tsx"), import("../../../../../games/four-dollars/wiki/terms.ts"), ENTRIES.want()]);
   bringTerms(terms);
-  void ENTRIES.want();
   return frame;
 });
 /** The run's opening over its first fight. */

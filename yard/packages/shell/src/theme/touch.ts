@@ -31,7 +31,7 @@ ${FIELD} { -webkit-touch-callout: default; }
 @media (hover: hover) { button:hover:has([data-flying]) { outline: none; } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */
-export const fingerCanTouch = (win: Pick<Window, "matchMedia"> | undefined = globalThis.window): boolean => win?.matchMedia?.(FINGER_MEDIA).matches === true;
+export const fingerCanTouch = (): boolean => globalThis.window?.matchMedia?.(FINGER_MEDIA).matches === true;
 
 /** How far a finger goes, in the window's px, and still taps. */
 const TAPS = 8;

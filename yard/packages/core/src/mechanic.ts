@@ -29,7 +29,7 @@ export type MechanicId = string;
 export type MechanicRole = "defining" | "risk";
 
 /** A counted amount as it stands: `n`, said right after the words `after` of the card's text; null where what it counts is hidden from her now, which is written "?". */
-export type AmountNow = { readonly n: number | null; readonly after: string; /** What so many of it are, where that is no count of now: "(6 tricks)". */ readonly of?: string };
+export type AmountNow = { readonly n: number | null; readonly after: string };
 
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
@@ -166,8 +166,9 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
+ * `half`: each 2 of your Block stop 1 of it (Harrow's Soldier Dace on Hard).
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number; readonly half?: true };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -495,8 +496,8 @@ export type MechRule = { readonly id: string; readonly text: string; readonly ti
  */
 export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
 
-/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
-export type HandChoiceWords = { readonly pick: string; readonly done: string };
+/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping; `what`, with no name after it, where `pick` needs one. */
+export type HandChoiceWords = { readonly pick: string; readonly done: string; readonly what?: string };
 
 /** A card of a module's list (`Mechanic.picks`), and why it cannot be taken now: words for the player, or null where it can. */
 export type ListedCard = { readonly card: CardUid; readonly why: string | null };
@@ -1007,6 +1008,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * never the hunter); a module that lets every card aim alike ignores it.
    */
   readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid, card: CardUid) => boolean;
+  /**
+   * The defining module's only: whether this aimed card goes out at nobody now, for what it does with no target (beast's
+   * Switcheroo with nobody in the cage). It is then one play, at no target, and `aimable` says no to every enemy for it.
+   */
+  readonly atNobody?: (es: EncSim, s: S, card: CardUid) => boolean;
   /**
    * The defining module's only: a card's weight in the roll of a card reward, read from the run as the choice comes up
    * (ask T3-weights, T3-reward-weight; LN2066 (1), narrowed by LN2068a: pelagic's rewards lean toward the deck's colours,
@@ -1802,7 +1808,7 @@ export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
     const now = m.amountNow;
     const said = now === undefined ? null : ask(es, m, "amountNow", now, card);
     const at = said === null ? -1 : out.indexOf(said.after);
-    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n ?? "?"} ${said.of ?? "now"})${out.slice(at + said.after.length)}`;
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n ?? "?"} now)${out.slice(at + said.after.length)}`;
   }
   return out;
 }
@@ -1823,6 +1829,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let block = true;
   let { amount } = hit;
   let gold = 0;
+  let half = false;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
@@ -1832,8 +1839,9 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
     amount = a.amount ?? amount;
     gold += a.gold ?? 0;
+    half ||= a.half === true;
   }
-  return { pass, block, amount, ...(gold === 0 ? {} : { gold }) };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(half ? { half } : {}) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */
@@ -1972,6 +1980,12 @@ export function mechAimable(es: EncSim, enemy: EnemyUid, card: CardUid): boolean
   const m = es.game.rules.mechanics.defining;
   const say = m.aimable;
   return say === undefined ? null : ask(es, m, "aimable", say, enemy, card);
+}
+
+/** Whether the defining module plays this aimed card at nobody now (`atNobody`). */
+export function mechAtNobody(es: EncSim, card: CardUid): boolean {
+  const m = es.game.rules.mechanics.defining;
+  return m.atNobody !== undefined && ask(es, m, "atNobody", m.atNobody, card);
 }
 
 /**

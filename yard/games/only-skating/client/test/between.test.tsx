@@ -137,6 +137,23 @@ describe("the pump room before the last fight", () => {
       expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="rest-boss"');
       expect(html.match(/data-control="rest-boss"/g)).toHaveLength(1);
     });
+
+  // Regression (somebody new to it, 2026-12-24): after Lord Alabaster DROP IN stood on a strip over a large WALK ON, and that
+  // one more boss waits there was said nowhere.
+  for (const form of ["desk", "phone"] as const)
+    it(`shows who waits there beside it, and while the gods offer their way past lies over it and says what it is (${form})`, () => {
+      const offers = (s: GameState): GameState => { const at = structuredClone(s) as unknown as { run: { mech: { debt: { offer: { ended: boolean } } } } }; at.run.mech.debt.offer.ended = false; return at as unknown as GameState; };
+      for (const as of [undefined, offers]) {
+        const html = renderToStaticMarkup(stands("run-act-4", form, undefined, as).node), from = (mark: string): string => html.slice(html.indexOf(mark));
+        const [who, tail] = [from('data-region="waits-there"'), from('data-region="tail"')];
+        const name = /data-waits=""[^>]*>([^<]*)</.exec(who)?.[1];
+        expect(who).toContain('data-stands="foe/villain"');
+        expect(/data-tail-word=""[^>]*>([^<]*)</.exec(tail)?.[1]).toBe("Drop in");
+        expect(/data-tip-line="([^"]*)"/.exec(tail)?.[1]).toContain(name);
+        expect(html.includes('data-control="walk-on"')).toBe(as !== undefined);
+        if (as !== undefined) expect(/data-control="walk-on".*?data-does=""[^>]*>([^<]*)</s.exec(from('data-region="over-tail"'))?.[1]).toBeTruthy();
+      }
+    });
 });
 
 describe("a picture of the story", () => {

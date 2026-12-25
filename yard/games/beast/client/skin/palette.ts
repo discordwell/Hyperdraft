@@ -62,9 +62,13 @@ export const PALETTE = {
   steelDark: "#7E8E8A",
   lilac: "#C8B4E2",
   lilacDark: "#9680BE",
-  /** His fur. */
+  /** His fur, light and dark, the pads of his paws and his hoodie, on the page's small signs. */
+  fur: "#D98C48",
+  furLight: "#F0B872",
+  pad: "#5E382B",
+  hoodie: "#159F9C",
+  /** The purple of before he was furry: a deck's cover, a hair colour, what is velvet. */
   plum: "#7A4A80",
-  plumLight: "#AA80B0",
   /** The guards' grease pencil: a deep slate. */
   grease: "#283E5C",
   /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 Law's Left Hand's stamp (signs.tsx), the coordinator's word. */

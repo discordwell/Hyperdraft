@@ -1,8 +1,8 @@
 // The fixture game with an opening story of its own, for the story before the script (story-planted.touch.spec.ts): three
 // pages, each a picture of a file of its own, a plate counted from the page's size, one that stands where the page's width
-// takes it in steps, and a move that goes on for good.
+// takes it in steps, and a move that goes on for good. The page under it has a curtain that stands high.
 
-import type { GameClient } from "../../src/game.ts";
+import type { GameClient, ViewProps } from "../../src/game.ts";
 import { Art } from "../../src/ui/Art.tsx";
 import { tiny } from "../../test/fixture/game.tsx";
 import type { TinyShape } from "../../test/fixture/engine.ts";
@@ -14,8 +14,31 @@ const addressOf = (name: string): string => FROM?.[name] ?? new URL(`./assets/${
 
 const SAID = ["Somebody walks in.", "Nobody is at home.", "The door shuts."];
 
+const Fight = (props: ViewProps<TinyShape>) => (
+  <>
+    <tiny.views.fight {...props} />
+    {props.model.shell.intro && <div data-curtain="" style={{ position: "absolute", inset: 0, zIndex: 40, background: "var(--ground)", pointerEvents: "none" }} />}
+  </>
+);
+
 const game: GameClient<TinyShape> = {
   ...tiny,
+  views: { ...tiny.views, fight: Fight },
+  audio: {
+    sounds: {
+      tick: {
+        bus: "ui", variants: 1, ms: 60, level: 0,
+        draw: (ctx) => {
+          const tone = ctx.createOscillator();
+          tone.connect(ctx.destination);
+          tone.start(0);
+        },
+      },
+    },
+    beds: {},
+    bed: () => null,
+    touch: (what, on) => (what === "press" && on.kind === "control" ? { sound: "tick" } : null),
+  },
   art: { ...tiny.art, picture: (key) => (key.startsWith("panel/") ? addressOf(key.slice("panel/".length)) : null) },
   words: {
     ...tiny.words,

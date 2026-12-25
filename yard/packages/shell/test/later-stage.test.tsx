@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { begun } from "../src/app/App.tsx";
 import { holdUntil, later } from "../src/app/later.ts";
 import { askFor } from "../src/art/coming.ts";
 import { laterStills, laterTheatre } from "../src/cinema/later.tsx";
@@ -61,4 +62,12 @@ it("the small pictures of a first fight wait for the story before it, and for th
   }
   expect(calls).toEqual([0, 0, 1]);
   holdUntil(Promise.resolve());
+});
+
+// Bug (played, 2026-12-23): a lesson's first words stood where the plates came in half a second later, and moved.
+it("a fight has begun once everybody in it stands there, and has until he leaves its page", () => {
+  const two = scene([{ id: "a" }, { id: "b" }]);
+  expect([["hero", "a"], ["hero", "a", "b"]].map((there) => begun(false, "fight", two, new Set(there)))).toEqual([false, true]);
+  expect(begun(true, "fight", two, new Set(["hero"])), "one more comes in").toBe(true);
+  expect(begun(true, "run", null, null)).toBe(false);
 });

@@ -245,7 +245,7 @@ export const APART = { cards: 14, pairs: 26, pair: 4 } as const;
  * full, but no wider than reads well. One alone in its row may be larger than the rest. `pairs`: each stands beside what
  * it becomes. (cardgames' lead, 2026-12-24, on a page 390 wide: "one column of 168 with 120 px empty beside it".)
  */
-export function listWide(leaf: number, list: number, pairs = false): number {
+function listWide(leaf: number, list: number, pairs = false): number {
   const gap = pairs ? APART.pairs : APART.cards, one = pairs ? 2 * list + APART.pair : list;
   const n = Math.max(1, Math.floor((leaf + gap) / (one + gap))), each = (leaf - (n - 1) * gap) / n;
   return Math.floor(pairs ? Math.min(list * 1.25, (each - APART.pair) / 2) : Math.min(list * (n === 1 ? 1.6 : 1.25), each));

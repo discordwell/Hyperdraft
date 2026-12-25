@@ -77,7 +77,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   const go = useRef<HTMLButtonElement>(null);
   const lines = useRef<HTMLDivElement>(null);
   // The introduction covers the run bar: its Rules control stands among its own (RunBar.tsx `RulesControl`).
-  const terms = useStore().game.words.terms !== undefined;
+  const store = useStore(), terms = store.game.words.terms !== undefined;
   // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
   // its controls in the window at 1024 by 768).
   const [measured, setMeasured] = useState<{ readonly at: number; readonly h: number } | null>(null);
@@ -141,7 +141,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   if (props.intro.draw !== undefined)
     return (
       <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
-        {props.intro.draw({ screen, box: props.box, level: props.level, skip, dots, go: goOn })}
+        {props.intro.draw({ screen, box: props.box, level: props.level, skip, dots, go: goOn, stood: store.introHad === at })}
       </div>
     );
   const controls = (

@@ -4,7 +4,7 @@
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
-import { action, always, apply, attack, cycle, defeat, defeatOrLay, gainBlock, inOrder, says, self, step, symbols } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, defeat, defeatOrLay, gainBlock, halfStopped, inOrder, self, step, symbols } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 
 const SOLDIER_DACE = caseId("soldier_dace");
@@ -36,7 +36,10 @@ const people: readonly EnemyDef[] = [
 export const soldierDace: Fight = {
   kase: {
     id: SOLDIER_DACE, name: "Soldier Dace", act: 2, tier: "elite", street: false,
-    mech: says(`After your first hit on him in a turn, every other hit does ${AFTER}.`, "He feels one hit a turn", { pic: "first_blow" }, { rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM } }),
+    mech: halfStopped(DACE, {
+      says: { line: `After your first hit on him in a turn, every other hit does ${AFTER}.`, short: "He feels one hit a turn", sign: { pic: "first_blow" } },
+      rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM },
+    }),
     place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
     opening: null,
     people: [],

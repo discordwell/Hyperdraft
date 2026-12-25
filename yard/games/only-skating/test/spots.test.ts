@@ -6,7 +6,6 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, foe, part } from "../content/keys.ts";
-import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, leftAt, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
@@ -70,9 +69,39 @@ describe("a room's hardest blows", () => {
     expect(turns(spotFight("a2-trench"), 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
     expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
-  it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    const swings = [["a2-gravy", 1, 6], ["a2-larder", 1, 6], ["a2-trench", 2, 5], ["a2-gap", 2, 5], ["a2-air", 1, 5], ["a2-seal", 1, 6], ["a2-debt", 1, 5], ["a2-fees", 1, 5], ["a2-rubble", 3, 2]] as const;
-    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit * STEPS_IN[2].hard));
+});
+
+// What the page foretells is what happens, for Act 2's rule on Hard (docs/yard/only-skating/hard-round-2.md, 25 December 2026).
+describe("On Hard, as soon as one is left", () => {
+  const ROOMS = spotKeys().filter((k) => rowOf(k)!.beside === true);
+  const comeNext = (s: GameState): number => viewOf(s).next.reduce((n, x) => n + x.n, 0);
+  const oneLow = (s: GameState): GameState => edit(game, lineFor(unhurt(s), 6), (es) => void (es.enc.enemies[0]!.hp = 5));
+  /** An end of her turn: how many stand and are still to come after it, and what hit her first once they came in. */
+  const ends = (s: GameState, end: string) => {
+    const { state, events } = endTurn(game, s, end), told = flat(events as unknown as LogEntry[]), at = told.findIndex((e) => e.e === "waveIn");
+    const hit = told.slice(at).find((e) => e.e === "hit" && e.target.unit === "player");
+    return { up: standing(state).length, toCome: toCome(state), hit: at < 0 || hit?.e !== "hit" ? null : hit.amount, state };
+  };
+  it.each(ROOMS)("the next lot steps in beside him, and hits for what NEXT and the button said (%s)", (key) => {
+    const low = oneLow(spotFight(key)), said = viewOf(low), lots = toCome(low), next = comeNext(low), land = said.lands[0]!;
+    expect(said.nextAtOne).toBe(true);
+    expect(land.beside).toContain(`you for ${said.nextSwing}.`);
+    const fells = ends(low, land.payload);
+    expect(fells).toMatchObject({ up: 1 + next, toCome: lots - 1, hit: said.nextSwing });
+    // With two or more of them up nobody comes, whether she rides or lands and fells none.
+    const both = lineFor(unhurt(spotFight(key)), 6);
+    for (const end of ["ride", viewOf(both).lands[0]!.payload]) expect(ends(both, end), end).toMatchObject({ up: standing(both).length, toCome: lots });
+    expect(ends(lineFor(fells.state, 6), "ride").toCome).toBe(lots - 1);
+    // Nobody steps in beside those who have just come into a room she cleared; beside the last of them, a turn later, the next one does.
+    const clears = ends(lineFor(unhurt(spotFight(key)), 900), land.payload), lone = edit(game, lineFor(clears.state, 6), (es) => void es.enc.enemies.splice(1)), rides = viewOf(lone);
+    expect(clears).toMatchObject({ up: next, toCome: lots - 1, hit: said.nextSwing });
+    expect(rides.ride.beside).toContain(`you for ${rides.nextSwing}.`);
+    expect(ends(lone, "ride")).toMatchObject({ up: 1 + comeNext(lone), toCome: lots - 2, hit: rides.nextSwing });
+  });
+  it.each(ROOMS)("and on Regular he stands alone (%s)", (key) => {
+    const low = oneLow(spotFight(key, { difficulty: "regular" })), land = viewOf(low).lands[0]!;
+    expect([viewOf(low).nextAtOne, land.beside]).toEqual([false, undefined]);
+    expect(ends(low, land.payload)).toMatchObject({ up: 1, toCome: toCome(low) });
   });
 });
 
@@ -503,7 +532,8 @@ describe("The Bought", () => {
     expect(trickNow(after)!.state).toBe("done");
   });
   it("sends one last who goes down to nothing but his own trick", () => {
-    let s = endTurn(game, lineFor(S, 500), `land:${first(S)}`).state;
+    let s = S;
+    while (toCome(s) > 0) s = endTurn(game, lineFor(unhurt(s), 500), `land:${first(s)}`).state;
     expect(standing(s)).toHaveLength(1);
     const him = first(s);
     s = unhurt(s);

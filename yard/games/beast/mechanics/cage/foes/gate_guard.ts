@@ -16,8 +16,9 @@ export const gateGuard: Foe = {
   at: {
     barsPut: (x, { n, later }) => (later === true || x.s.inCage.length === 0 ? n : 0),
   },
-  // Said once a card, by the front one alone.
+  // Said once a card, by the front one alone: he has knocked them all down before the next one sees them.
   done: (x, { unbuilt }) => {
-    if (unbuilt !== undefined && x.nth === 0) x.sign("noBars", { bars: unbuilt }, unbuilt);
+    const n = unbuilt?.[x.uid] ?? 0;
+    if (n > 0) x.sign("noBars", { bars: n }, n);
   },
 };

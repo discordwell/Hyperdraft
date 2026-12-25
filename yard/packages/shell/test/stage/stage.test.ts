@@ -3,7 +3,7 @@
 // Ruling 5.4: a blow reaches the one it hits. Ruling 5.16: a figure idles, reacts when it is struck and moves as it strikes.
 
 import { expect, it } from "vitest";
-import type { FigureId, Log, MotionSetting } from "../../src/game.ts";
+import type { FigureId, Log, MotionSetting, Speed } from "../../src/game.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
@@ -57,19 +57,33 @@ it.each<MotionSetting>(["full", "lively", "reduced"])("a fight moves nobody by a
   }
 });
 
-it("a blow lands in the one it hits on the frame its number shows, from every place in the row", () => {
+// Regression (the first game, 2026-12-03): at Fast the moves went by another time than the numbers.
+it.each<Speed>(["normal", "fast"])("a blow lands in the one it hits on the frame its number shows, from every place in the row, at %s", (speed) => {
   const row = [760, 900, 1040, 1180, 1320].map((x, i): Cast => ({ id: `e${i}`, x, art: i % 2 === 0 ? "duelist" : "blob", weight: i === 2 ? "heavy" : "medium" }));
   const front = (who: FigureId): number => (who === "hero" ? 85 : 100), up = 210;
   for (const { id } of row) {
     const m = mount(row, { env: { front, endUp: () => up } });
+    m.replayer.setSpeed(speed);
     m.play(act(id, "hero"));
-    m.settle();
-    const { t } = m.cues.find(isHit)!, a = m.look(id, t)!, v = m.look("hero", t)!;
+    while (!m.cues.some(isHit)) m.run(4, 4);
+    const [a, v] = [m.look(id, m.now())!, m.look("hero", m.now())!];
     const into = v.x + front("hero") * v.sx - (a.x - front(id) * a.sx + Math.sin(a.skew) * up * a.sy);
     expect(into, `${id}: how far its blow's end is in him`).toBeGreaterThan(0);
     expect(into, id).toBeLessThan(front("hero"));
     expect([a.pose, v.pose], id).toEqual(["attack", "hit"]);
   }
+});
+
+// Regression (a stranger's film, 2026-12-23): the third of three went through the two who stood before him.
+it("one who strikes past another goes before him on the way there and behind him on the way home, and one with nobody before him goes straight", () => {
+  const ways = (who: FigureId): readonly (readonly number[])[] => {
+    const m = mount([{ id: "e1", x: 900 }, { id: "e2", x: 1300 }]), d = m.driver.director, seen: number[][] = [];
+    m.play(act(who, "hero"));
+    for (; m.replayer.busy(); m.run(16)) seen.push(["e1", "e2"].map((id) => d.lane(d.rigs.get(id)!, m.now())));
+    return [0, 1].map((i) => [...new Set(seen.map((s) => s[i]!).filter((lane) => lane !== 0))]);
+  };
+  expect(ways("e2")).toEqual([[], [1, -1]]);
+  expect(ways("e1")).toEqual([[-1], []]);
 });
 
 it("everybody idles, each in his own time, and nobody with motion off or on a frozen page", () => {

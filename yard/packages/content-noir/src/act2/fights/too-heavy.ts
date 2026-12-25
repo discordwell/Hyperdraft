@@ -4,7 +4,6 @@
 import type { CardDef, Count, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, also, attack, cycle, face, says, step, symbols, together, until } from "../../dsl.ts";
-import { CAPTAIN_TOOMEY } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 
 const HEAVY = caseId("too_heavy");
@@ -20,8 +19,6 @@ const CRATE = 4;
 const AFT = 3;
 /** Cards you may throw with one go of Over the Side. */
 const ARMFUL = 2;
-/** Light enough that she owes you one for it. */
-const LIGHT = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const weight: Count = { count: "mech", id: "case", of: "weight" };
@@ -56,10 +53,7 @@ export const tooHeavy: Fight = {
     optional: null, rival: null, onClose: [], followUps: [],
     // You throw it across, or it goes down: nobody gets there by beating two men on a crate.
     shut: true,
-    pays: [
-      { when: [{ cond: "compare", of: weight, atLeast: LIGHT + 1 }], says: "Across", mark: { pic: "boat", atLeast: LIGHT + 1 }, gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }] },
-      { when: [], says: `Across, the boat at ${LIGHT} or less`, mark: { pic: "boat", atMost: LIGHT }, gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }], owes: CAPTAIN_TOOMEY },
-    ],
+    pays: [{ when: [], says: "Across", gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }] }],
   },
   enemies: [sitter],
   people: [{ id: TOOMEY, name: "Captain Toomey" }],

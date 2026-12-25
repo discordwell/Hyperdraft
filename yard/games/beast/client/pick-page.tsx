@@ -16,7 +16,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { COUNT_SAYS } from "./cage.tsx";
 import { LIST, ListFace } from "./list.tsx";
 import { SaidTab } from "./phone/views.tsx";
-import { Card } from "./pictured.tsx";
+import { Card, Together } from "./pictured.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cageOf, faceOf, forThisFight, likeOf } from "./table.tsx";
@@ -44,20 +44,22 @@ export function PickPage(props: { readonly model: Model; readonly list: ListView
   const leave = list.unplayed === true ? LEAVE.back : LEAVE.done, leaves = legal("doneChoosing");
   return (
     <div data-region="pick-page" style={OVER}>
-      <TakeOut
-        cards={cards}
-        words={{ ask: list.title, gone: list.cost === undefined ? "It goes to your hand." : `It costs ${list.n} Hype, and goes to your hand.`, take: "Take it" }}
-        signs={{ ask: <Heading title={list.title} hype={list.cost === undefined ? null : (cageOf(o)?.hype ?? 0)} />, gone: () => null }}
-        price={list.cost === undefined ? null : <InHype n={list.n} size={18} />}
-        zone="choice"
-        top={props.top}
-        // A press beside it is a way out only while nothing was taken: after that it would give up what he can still take.
-        onBack={() => leaves !== null && list.unplayed === true && send({ kind: "act", key: leaves })}
-        {...(leaves === null ? {} : { back: { key: leaves, ...leave } })}
-        holds
-        list={{ sizes: LIST, tabLeast: 200, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
-        draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} fight={forThisFight(o, face.uid)?.tag ?? null} />)}
-      />
+      <Together cards={cards.map((c) => c.face)}>
+        <TakeOut
+          cards={cards}
+          words={{ ask: list.title, gone: list.cost === undefined ? "It goes to your hand." : `It costs ${list.n} Hype, and goes to your hand.`, take: "Take it" }}
+          signs={{ ask: <Heading title={list.title} hype={list.cost === undefined ? null : (cageOf(o)?.hype ?? 0)} />, gone: () => null }}
+          price={list.cost === undefined ? null : <InHype n={list.n} size={18} />}
+          zone="choice"
+          top={props.top}
+          // A press beside it is a way out only while nothing was taken: after that it would give up what he can still take.
+          onBack={() => leaves !== null && list.unplayed === true && send({ kind: "act", key: leaves })}
+          {...(leaves === null ? {} : { back: { key: leaves, ...leave } })}
+          holds
+          list={{ sizes: LIST, tabLeast: 200, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+          draw={({ face }, at) => (at.large ? <Card face={face} among={[face]} w={at.w} h={at.h} zone={at.zone} tips read /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} fight={forThisFight(o, face.uid)?.tag ?? null} />)}
+        />
+      </Together>
     </div>
   );
 }

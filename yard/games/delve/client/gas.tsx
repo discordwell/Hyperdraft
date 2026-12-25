@@ -20,10 +20,10 @@ import { type CourseBox, cellAt, foesDid, pageObs } from "./table.tsx";
 export type GasOn = {
   /** The toad, by its uid. */
   readonly foe: number;
-  /** The blocks it lies over now, those the row as laid burns clean, and the one it spreads over after this Work, where it does not lie already. */
+  /** The blocks it lies over now, those the row as laid burns clean, and those it spreads over after this Work, where it does not lie already. */
   readonly lies: readonly number[];
   readonly burns: readonly number[];
-  readonly next: number | null;
+  readonly next: readonly number[];
   /** What the blast hits her for: as the row stands, or `sure`, as it will this turn. 0 with no gas. */
   readonly n: number;
   readonly sure: "card" | "itself" | null;
@@ -48,15 +48,15 @@ export function gasOn(m: Pick<Model, "obs" | "shown" | "view">): GasOn | null {
   const before = goes === undefined ? will : will.slice(0, will.indexOf(goes));
   const said = (goes ?? before.findLast((s) => s.kind === "burns") ?? done.findLast((s) => s.n !== undefined)), looms = all.find((s) => s.kind === "looms");
   const burns = before.flatMap((s) => (s.kind === "burns" ? onBlock(s) : []));
-  const lies = gasNow(f, did), spreads = will.find((s) => s.kind === "spreads");
-  const gone = goes === undefined && lies.length === 0, next = spreads === undefined ? undefined : onBlock(spreads)[0];
+  const lies = gasNow(f, did);
+  const gone = goes === undefined && lies.length === 0;
   const now = m.view?.inner.encounter, he = now?.enemies.find((e) => (e.uid as unknown as number) === f.uid);
   return {
     foe: f.uid,
     felled: now != null && (he?.hp ?? 0) <= 0,
     lies,
     burns,
-    next: next === undefined || (lies.includes(next) && !burns.includes(next)) ? null : next,
+    next: will.flatMap((s) => (s.kind === "spreads" ? onBlock(s) : [])).filter((b) => !lies.includes(b) || burns.includes(b)),
     n: gone ? 0 : (said?.n ?? f.n ?? 0),
     sure: goes === undefined ? null : goes.kind === "sparks" ? "card" : "itself",
     by: goes !== undefined && "card" in goes.on ? goes.on.card : null,
@@ -127,7 +127,7 @@ export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the 
     <>
       <style>{GAS_CSS}</style>
       <div data-gas-lifts={gas.felled ? "" : undefined} style={gas.felled ? LIFTS : undefined}>{gas.lies.map((b) => tile(b, false, (x) => gas.lies.includes(x)))}</div>
-      {gas.next !== null && !gas.felled && tile(gas.next, true, () => false)}
+      {!gas.felled && gas.next.map((b) => tile(b, true, (x) => gas.next.includes(x)))}
       {/* The card that sets it off, aglow all round. */}
       {lit !== null && <span data-gas="lit" data-over={lit.at} aria-hidden="true" style={{ ...place(cellAt(course, lit.at, lit.width)), borderRadius: 6, pointerEvents: "none", boxShadow: `0 0 0 ${phone ? 2 : 4}px ${INK.flame}, 0 0 ${phone ? 9 : 22}px ${phone ? 5 : 11}px ${INK.amber}` }} />}
       <div key={gas.went.length} style={{ opacity: 0, animation: "delve-gas-burns var(--t-slow) ease-in" }}>{gas.went.map((b) => <Cloud key={b} {...boxOf(b, (x) => gas.went.includes(x))} from={b} cell={cell} thin={false} name="went" />)}</div>

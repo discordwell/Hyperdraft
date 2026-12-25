@@ -59,12 +59,15 @@ it.each<MotionSetting>(["full", "reduced"])("whoever falls lies clear of the oth
 
 // Regressions (filmed, 2026-12-23 and 24): the felled hung over the front edge of what they stood on, or lay up the front of it.
 it("whoever falls lies on what he stood on", () => {
-  for (const [y, floor] of [[570, 560], [660, 650]] as const) {
-    const m = mount([{ id: "e1", art: "blob", x: 1100, y }], { env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]), lain: (who) => (who === "hero" ? null : [-60, 60]) } }), d = m.driver.director;
+  for (const [x, y, floor] of [[1100, 570, 560], [1220, 570, 560], [1100, 660, 650]] as const) {
+    const m = mount([{ id: "e1", art: "blob", x, y }], { env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]), lain: (who) => (who === "hero" ? null : [-60, 60]) } }), d = m.driver.director;
     d.ground = { floor: 650, raised: [{ from: 950, to: 1250, top: 560 }] };
     m.play([act(strike(["e1"], { past: true }), { e: "fell", who: "e1", amount: 12 }), { e: "count", ms: 100 }]);
     m.settle();
-    expect(d.liesOn(d.rigs.get("e1")!, m.now() + 1500), `one who stood at ${y}`).toMatchObject({ down: 1, y: floor });
+    expect(d.liesOn(d.rigs.get("e1")!, m.now() + 1500), `one who stood at ${x}, ${y}`).toMatchObject({ down: 1, y: floor });
+    if (floor === 650) continue;
+    const lies = m.look("e1", m.now() + 1500)!.x;
+    expect([lies - 60 >= 950, lies + 60 <= 1250], `whole on it, at ${Math.round(lies)}`).toEqual([true, true]);
   }
 });
 

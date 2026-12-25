@@ -24,7 +24,7 @@ import { phoneNightLayout, phoneRewardLayout } from "../phone/pages.tsx";
 import { phoneRoom } from "../frame/room.ts";
 import { OPENING, PARTNERS } from "../../content/seeds.ts";
 import { pairReads } from "../pair.tsx";
-import { readsAt } from "../skin.tsx";
+import { readsAt } from "../reads.ts";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { Printed } from "../reckon.ts";
 import { shared, titleOn } from "../reckon.ts";
