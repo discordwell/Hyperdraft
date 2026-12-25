@@ -68,11 +68,16 @@ export function wordsIn(w: PageWords, text: string, told: readonly string[] = []
   return { lines, ids };
 }
 
-/** Each key in a module's view that holds something now, and each foe's id there. */
-function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<string>; readonly foes: ReadonlySet<string> } {
-  const parts = new Set<string>(), foes = new Set<string>();
+type Rule = { readonly name: string; readonly says: string };
+const areRules = (x: unknown): x is readonly Rule[] => Array.isArray(x) && x.every((t: Partial<Rule> | null) => typeof t?.name === "string" && typeof t.says === "string");
+
+/** Each key in a module's view that holds something now, and each foe's id there: with its rules as they will stand on it, where the view has them beside its `next` (Moult's `loy`), else null. */
+function heldIn(game: Game, v: EncounterView): { readonly parts: ReadonlySet<string>; readonly foes: ReadonlyMap<string, readonly Rule[] | null> } {
+  const parts = new Set<string>(), foes = new Map<string, readonly Rule[] | null>();
+  const isFoe = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(game.content.enemies, x);
   const read = (x: unknown): boolean => {
-    if (typeof x === "string" && Object.hasOwn(game.content.enemies, x)) foes.add(x);
+    if (isFoe(x) && !foes.has(x)) foes.set(x, null);
+    if (typeof x === "object" && x !== null && "next" in x && isFoe(x.next) && "rules" in x && areRules(x.rules)) foes.set(x.next, x.rules);
     if (typeof x !== "object" || x === null) return x !== null && x !== undefined && x !== false && x !== 0 && x !== "";
     if (Array.isArray(x)) return x.map(read).length > 0;
     for (const [key, y] of Object.entries(x)) if (read(y)) parts.add(key);
@@ -121,6 +126,9 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
     if (screen.enemies.some((e) => e.enemy === d.id)) return [];
     const own = ownName(game, d.name), signs = screen.enemies.flatMap((e) => e.traits ?? []);
     if (!signs.some((t) => t.name.includes(own) || t.says.includes(own))) return [];
+    const line = (head: string, traits: readonly Rule[]) => (traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, ${head}: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }]);
+    const stands = foes.get(d.id) ?? null;
+    if (stands !== null) return line("still to come, as it would stand there next turn", stands.filter((t) => !signs.some((x) => x.says === t.says)));
     // Not one that stands on the screen, nor one that the game words anew as the fight stands: the kind's own words have
     // Loy's blow as 7, 5 times where his sign has 10, 9 times, and only the first of his hits sure where on Hard three are.
     const says = (t: { readonly says: string; readonly hardSays?: string }): string => (hard ? t.hardSays : undefined) ?? t.says;
@@ -128,8 +136,7 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
       const now = (e.traits ?? []).find((x) => x.id === t.id), kind = (game.content.enemies[e.enemy]?.traits ?? []).find((x) => x.id === t.id);
       return now !== undefined && (now.says === says(t) || kind === undefined || now.says !== says(kind));
     });
-    const traits = (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) }));
-    return traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, still to come: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }];
+    return line("still to come", (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) })));
   });
   const news = [...rules, ...next, ...ownBook(w, game, state)].filter((x) => !told.includes(x.id));
   return { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };

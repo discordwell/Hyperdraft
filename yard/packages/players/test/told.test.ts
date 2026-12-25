@@ -44,14 +44,16 @@ const foesOf = (state: GameState) => ((v) => (v.view === "encounter" ? v.enemies
 describe("the last fight of Moult", () => {
   it("tells the rules of the shell Loy gets into next while he wears the one before it, once, and none that is not so now", () => {
     const state = opens(moult, "a3_loy", 3), first = sessionScreen(moult, state, 0, NOTHING_SHOWN, { page });
-    const loy = foesOf(state)[0]!, view = observe(moult, state).screen as unknown as { mech: { moult: { beasts: { loy: { next: string } } } } };
+    const loy = foesOf(state)[0]!, view = observe(moult, state).screen as unknown as { mech: { moult: { beasts: { loy: { next: string; rules?: readonly { says: string }[] } } } } };
     const next = moult.content.enemies[view.mech.moult.beasts.loy.next as keyof typeof moult.content.enemies]!;
-    const line = first.text.split("\n").find((l) => l.startsWith(`  ${next.name}, still to come: `))!;
+    const line = first.text.split("\n").find((l) => l.startsWith(`  ${next.name}, still to come`))!;
     const said = (id: string): string => next.traits!.find((t) => t.id === id)!.says.replace(/\.$/, "");
     expect(line).toContain(said("strikesFirst"));
     // How many of his hits are sure to land hangs on Hard, and his sign has it right.
     expect(loy.traits!.some((t) => t.id === "knows")).toBe(true);
     expect(line).not.toContain(said("knows"));
+    // Where the fight's view has those rules as they will stand on him, with its own numbers, they are the ones told.
+    for (const { says } of view.mech.moult.beasts.loy.rules ?? []) if (!loy.traits!.some((t) => t.says === says)) expect(line).toContain(says.replace(/\.$/, ""));
     expect(sessionScreen(moult, state, 0, first.shown, { page }).text).not.toContain(line);
   });
 
