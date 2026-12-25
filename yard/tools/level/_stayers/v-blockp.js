@@ -1,0 +1,1 @@
+await load("block"); await shot("block-p1"); await load("blockshort"); await page.evaluate(() => __yard.stage([12, 13])); await sl(900); await shot("block-p2"); await act("endTurn:12,13"); await shot("block-p3");

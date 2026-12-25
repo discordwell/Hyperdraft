@@ -1,0 +1,124 @@
+strong:0 the_pot deal=0 nodes=150 beam=8 more=3
+strong:1 the_pot deal=0 nodes=150 beam=8 more=3
+strong:8 the_pot deal=0 nodes=150 beam=8 more=3
+strong:12 the_pot deal=0 nodes=150 beam=8 more=3
+strong:13 the_pot deal=0 nodes=150 beam=8 more=3
+strong:0 the_back_room_at_dunphys deal=0 nodes=150 beam=8 more=3
+strong:1 the_back_room_at_dunphys deal=0 nodes=150 beam=8 more=3
+strong:8 the_back_room_at_dunphys deal=0 nodes=150 beam=8 more=3
+strong:12 the_back_room_at_dunphys deal=0 nodes=150 beam=8 more=3
+strong:13 the_back_room_at_dunphys deal=0 nodes=150 beam=8 more=3
+strong:4 the_funhouse deal=0 nodes=150 beam=8 more=3
+strong:11 the_funhouse deal=0 nodes=150 beam=8 more=3
+strong:15 the_funhouse deal=0 nodes=150 beam=8 more=3
+strong:7 the_funhouse deal=0 nodes=150 beam=8 more=3
+a23:174 the_funhouse deal=0 nodes=150 beam=8 more=3
+a23:60 the_funhouse deal=0 nodes=150 beam=8 more=3
+a23:308 the_funhouse deal=0 nodes=150 beam=8 more=3
+strong:4 around_the_block deal=0 nodes=150 beam=8 more=3
+strong:11 around_the_block deal=0 nodes=150 beam=8 more=3
+strong:15 around_the_block deal=0 nodes=150 beam=8 more=3
+strong:7 around_the_block deal=0 nodes=150 beam=8 more=3
+a23:174 around_the_block deal=0 nodes=150 beam=8 more=3
+a23:60 around_the_block deal=0 nodes=150 beam=8 more=3
+a23:189 around_the_block deal=0 nodes=150 beam=8 more=3
+strong:4 five_chairs deal=0 nodes=150 beam=8 more=3
+strong:11 five_chairs deal=0 nodes=150 beam=8 more=3
+strong:15 five_chairs deal=0 nodes=150 beam=8 more=3
+strong:7 five_chairs deal=0 nodes=150 beam=8 more=3
+a23:174 five_chairs deal=0 nodes=150 beam=8 more=3
+a23:60 five_chairs deal=0 nodes=150 beam=8 more=3
+a23:8 five_chairs deal=0 nodes=150 beam=8 more=3
+strong:0 the_pot deal=0 regular nodes=150 beam=8 more=3
+strong:1 the_pot deal=0 regular nodes=150 beam=8 more=3
+strong:8 the_pot deal=0 regular nodes=150 beam=8 more=3
+strong:12 the_pot deal=0 regular nodes=150 beam=8 more=3
+strong:13 the_pot deal=0 regular nodes=150 beam=8 more=3
+strong:0 the_back_room_at_dunphys deal=0 regular nodes=150 beam=8 more=3
+strong:1 the_back_room_at_dunphys deal=0 regular nodes=150 beam=8 more=3
+strong:8 the_back_room_at_dunphys deal=0 regular nodes=150 beam=8 more=3
+strong:12 the_back_room_at_dunphys deal=0 regular nodes=150 beam=8 more=3
+strong:13 the_back_room_at_dunphys deal=0 regular nodes=150 beam=8 more=3
+strong:4 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+strong:11 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+strong:15 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+strong:7 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+a23:174 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+a23:60 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+a23:308 the_funhouse deal=0 regular nodes=150 beam=8 more=3
+strong:4 around_the_block deal=0 regular nodes=150 beam=8 more=3
+strong:11 around_the_block deal=0 regular nodes=150 beam=8 more=3
+strong:15 around_the_block deal=0 regular nodes=150 beam=8 more=3
+strong:7 around_the_block deal=0 regular nodes=150 beam=8 more=3
+a23:174 around_the_block deal=0 regular nodes=150 beam=8 more=3
+a23:60 around_the_block deal=0 regular nodes=150 beam=8 more=3
+a23:189 around_the_block deal=0 regular nodes=150 beam=8 more=3
+strong:4 five_chairs deal=0 regular nodes=150 beam=8 more=3
+strong:11 five_chairs deal=0 regular nodes=150 beam=8 more=3
+strong:15 five_chairs deal=0 regular nodes=150 beam=8 more=3
+strong:7 five_chairs deal=0 regular nodes=150 beam=8 more=3
+a23:174 five_chairs deal=0 regular nodes=150 beam=8 more=3
+a23:60 five_chairs deal=0 regular nodes=150 beam=8 more=3
+a23:8 five_chairs deal=0 regular nodes=150 beam=8 more=3
+strong:0 the_pot deal=1 nodes=150 beam=8 more=3
+strong:1 the_pot deal=1 nodes=150 beam=8 more=3
+strong:8 the_pot deal=1 nodes=150 beam=8 more=3
+strong:12 the_pot deal=1 nodes=150 beam=8 more=3
+strong:13 the_pot deal=1 nodes=150 beam=8 more=3
+strong:0 the_back_room_at_dunphys deal=1 nodes=150 beam=8 more=3
+strong:1 the_back_room_at_dunphys deal=1 nodes=150 beam=8 more=3
+strong:8 the_back_room_at_dunphys deal=1 nodes=150 beam=8 more=3
+strong:12 the_back_room_at_dunphys deal=1 nodes=150 beam=8 more=3
+strong:13 the_back_room_at_dunphys deal=1 nodes=150 beam=8 more=3
+strong:4 the_funhouse deal=1 nodes=150 beam=8 more=3
+strong:11 the_funhouse deal=1 nodes=150 beam=8 more=3
+strong:15 the_funhouse deal=1 nodes=150 beam=8 more=3
+strong:7 the_funhouse deal=1 nodes=150 beam=8 more=3
+a23:174 the_funhouse deal=1 nodes=150 beam=8 more=3
+a23:60 the_funhouse deal=1 nodes=150 beam=8 more=3
+a23:308 the_funhouse deal=1 nodes=150 beam=8 more=3
+strong:4 around_the_block deal=1 nodes=150 beam=8 more=3
+strong:11 around_the_block deal=1 nodes=150 beam=8 more=3
+strong:15 around_the_block deal=1 nodes=150 beam=8 more=3
+strong:7 around_the_block deal=1 nodes=150 beam=8 more=3
+a23:174 around_the_block deal=1 nodes=150 beam=8 more=3
+a23:60 around_the_block deal=1 nodes=150 beam=8 more=3
+a23:189 around_the_block deal=1 nodes=150 beam=8 more=3
+strong:4 five_chairs deal=1 nodes=150 beam=8 more=3
+strong:11 five_chairs deal=1 nodes=150 beam=8 more=3
+strong:15 five_chairs deal=1 nodes=150 beam=8 more=3
+strong:7 five_chairs deal=1 nodes=150 beam=8 more=3
+a23:174 five_chairs deal=1 nodes=150 beam=8 more=3
+a23:60 five_chairs deal=1 nodes=150 beam=8 more=3
+a23:8 five_chairs deal=1 nodes=150 beam=8 more=3
+strong:0 the_pot deal=1 regular nodes=150 beam=8 more=3
+strong:1 the_pot deal=1 regular nodes=150 beam=8 more=3
+strong:8 the_pot deal=1 regular nodes=150 beam=8 more=3
+strong:12 the_pot deal=1 regular nodes=150 beam=8 more=3
+strong:13 the_pot deal=1 regular nodes=150 beam=8 more=3
+strong:0 the_back_room_at_dunphys deal=1 regular nodes=150 beam=8 more=3
+strong:1 the_back_room_at_dunphys deal=1 regular nodes=150 beam=8 more=3
+strong:8 the_back_room_at_dunphys deal=1 regular nodes=150 beam=8 more=3
+strong:12 the_back_room_at_dunphys deal=1 regular nodes=150 beam=8 more=3
+strong:13 the_back_room_at_dunphys deal=1 regular nodes=150 beam=8 more=3
+strong:4 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+strong:11 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+strong:15 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+strong:7 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+a23:174 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+a23:60 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+a23:308 the_funhouse deal=1 regular nodes=150 beam=8 more=3
+strong:4 around_the_block deal=1 regular nodes=150 beam=8 more=3
+strong:11 around_the_block deal=1 regular nodes=150 beam=8 more=3
+strong:15 around_the_block deal=1 regular nodes=150 beam=8 more=3
+strong:7 around_the_block deal=1 regular nodes=150 beam=8 more=3
+a23:174 around_the_block deal=1 regular nodes=150 beam=8 more=3
+a23:60 around_the_block deal=1 regular nodes=150 beam=8 more=3
+a23:189 around_the_block deal=1 regular nodes=150 beam=8 more=3
+strong:4 five_chairs deal=1 regular nodes=150 beam=8 more=3
+strong:11 five_chairs deal=1 regular nodes=150 beam=8 more=3
+strong:15 five_chairs deal=1 regular nodes=150 beam=8 more=3
+strong:7 five_chairs deal=1 regular nodes=150 beam=8 more=3
+a23:174 five_chairs deal=1 regular nodes=150 beam=8 more=3
+a23:60 five_chairs deal=1 regular nodes=150 beam=8 more=3
+a23:8 five_chairs deal=1 regular nodes=150 beam=8 more=3

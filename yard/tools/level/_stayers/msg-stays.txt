@@ -1,0 +1,1 @@
+Harrow: a list of whatever gives the player something he keeps for a turn more in the same case, each with the reason why it may stay (tools/level/stays.ts). What has no reason yet stands first. It advises, and stops nothing
