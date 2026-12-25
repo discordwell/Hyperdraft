@@ -31,6 +31,8 @@ function throwsTwo(s: GameState): GameState {
 const rooms: readonly Room[] = [
   // It grew by $10 a turn. He Blocks whatever they do to him.
   { case: "the_pot" },
+  // Every hand he won paid $8 more, up to the third. He keeps too little to win one.
+  { case: "the_back_room_at_dunphys" },
   // The last card laid was made better: he waited for his best.
   { case: "nobody_touches_him", as: (s) => { (enc(s) as { job?: unknown }).job = { id: LESSON, since: s.run.day }; } },
   // The fire took a poor card out of the deck for nothing, one a turn. He keeps his hand, so that it burns a card and no book.

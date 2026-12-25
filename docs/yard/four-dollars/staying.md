@@ -41,6 +41,8 @@ Chosen on 2026-12-25 out of ten proposals. Nobody's word is waited for: each is 
 
 ### The Back Room at Dunphy's
 
+**Built** 2026-12-25. Held open on 8 boards of Act 1: it can be closed a turn sooner and pays $12 to $20, and no turn more brought anything. By the old rule those boards went out $6 poorer than they came. The sign has what he holds against the number, 4/7, and a tick once it is enough.
+
 **Now.** "As your turn ends, add up what the cards left in your hand cost. Reach his number and you win $8. Miss it and you pay $4." Three pots clean him out.
 
 **Then.** "End a turn with cards left in your hand that cost his number or more, and you clean him out. His number drops by 1 every turn." Under the pointer: "It starts at 7 and stops at 3." One hand is enough. The case pays what any ordinary case of Act 1 pays, $12 to $20 and a card, however it is closed. A miss costs nothing.

@@ -313,7 +313,7 @@ const RULES: Readonly<Record<string, string>> = {
   wagon_cop: "He can be bought. Pay him, and he doesn't swing this turn.",
   skeets_marsh: "You need him to talk. He does that only when he is nearly beaten and none of his friends can hear it.",
   visitor: "He stands still when you play more cards in a turn than there are visitors.",
-  silk_dunphy: "He never hits you. He plays cards with you for money, with what is left in your hand.",
+  silk_dunphy: "He never hits you. He plays cards with you, with what is left in your hand.",
   nickels: "He wants the pot back: every blow of his that hurts you knocks $10 out of it.",
   the_butcher: "He wants the pot back: every blow of his that hurts you knocks $10 out of it.",
   deaf_lou: "He is in the car with you. Grab the wheel, and it hits everybody inside.",
