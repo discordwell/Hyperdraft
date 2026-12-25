@@ -39,7 +39,7 @@ export type FightTold = {
   readonly took: number;
   readonly result: "won" | "lost" | "away" | null;
   readonly turns: readonly TurnTold[];
-  /** What its end itself gave and took beside health: the money of a case that pays as it closes. Absent: nothing. */
+  /** What it gave and took beside health, from its first turn to its end: a toll paid in it, the money of a case that pays as it closes. Absent: nothing. */
   readonly got?: Got;
 };
 

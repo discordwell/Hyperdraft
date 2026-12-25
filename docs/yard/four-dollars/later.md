@@ -38,3 +38,5 @@ player stumbles over it. One line each, the most-met first.
 - Air, below the trunk: the energy sign takes the next turn's 3 off as things stand, and doesn't yet count that the cards laid now fill
   the trunk's step and take you down there.
 - Air's pin on the map has room for one keepsake of the strongroom's two; the lead's card shows both.
+- Judge Birdsall's first turns are the plain game with three free cards beside it, and somebody who began all eight tellers' runs would
+  begin his last (25 December): a reason to call somebody in on turn 1, or a price for waiting. Big Sal's pinch comes late, at the shop.

@@ -165,10 +165,20 @@ it("the slip with what he found keeps off what he keeps and the buttons at the t
   const strip = { x: 10, y: 6, w: 1700, h: 78 };
   const buttons = { left: 1506, top: 0, bottom: 62, width: 196 }, kept = { left: 1290, top: 6, bottom: 60, width: 206 };
   expect(keptFrom(strip, [buttons, kept])).toBe(1282);
-  expect(besideBand(1306, keptFrom(strip, [buttons, kept]), 1, 1).down).toBe(true);
+  expect(besideBand(1306, keptFrom(strip, [buttons, kept]), [100], 1).down).toBe(true);
   // A short file leaves it its place, and a strip lower than the buttons ends at the screen's edge.
-  expect(besideBand(640, keptFrom(strip, [buttons, kept]), 1, 1)).toEqual({ down: false, w: 230 });
+  expect(besideBand(640, keptFrom(strip, [buttons, kept]), [100], 1).down).toBe(false);
   expect(keptFrom({ ...strip, y: 70 }, [buttons, kept])).toBe(1710);
+});
+
+// Regression (a phone, 2026-12-25): of two slips at once the longer lost its first row and its last.
+it("two slips with what he found are each as wide as their words need, or hang under the file", () => {
+  const needs = [140, 290];
+  const at = besideBand(0, 460, needs, 1);
+  expect(at.down).toBe(false);
+  expect(at.w.every((w, i) => w >= needs[i]!)).toBe(true);
+  expect(at.w[0]! + at.w[1]!).toBeLessThanOrEqual(460);
+  expect(besideBand(0, 400, needs, 1).down).toBe(true);
 });
 
 // Regression (a reader with a phone, 2026-12-24): a held man's panel stood 124 to 218 px wide in the clear column, its WIKI

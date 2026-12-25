@@ -9,6 +9,7 @@ import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sound } from "../audio/door.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { lettersIn } from "../shared/layout/encounter.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { useTextFactor, useTextPx } from "../shared/theme/text.ts";
 import { STAMP } from "../shared/timeline/durations.ts";
@@ -44,6 +45,8 @@ export function strip(m: EncounterModel): Rect {
 
 /** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
 const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
+/** How much of the band's height it has beside it; how wide a letter of his hand is, in parts of its size, and how tall a row (theme/found.ts). */
+const TALL = 0.84, HAND = { wide: 0.47, spare: 0.5, row: 1.12 } as const;
 /** How far down the band's shadow falls on what hangs under it. */
 const SHADE = 6;
 /** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
@@ -53,10 +56,18 @@ const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 export const keptFrom = (strip: Rect, kept: readonly Pick<DOMRect, "left" | "top" | "bottom" | "width">[]): number =>
   Math.min(strip.x + strip.w, ...kept.filter((r) => r.width > 0 && r.top < strip.y + strip.h && r.bottom > strip.y).map((r) => r.left - 8));
 
-/** Whether the slips have the room they need beside the band, up to `right`, or hang under it, and how wide each is there. */
-export function besideBand(from: number, right: number, n: number, u: number): { readonly down: boolean; readonly w: number } {
-  const w = Math.min(SLIP.wide * u, (right - from) / n);
-  return { down: w < SLIP.least * u, w };
+/** How wide a slip has to be beside a band so tall for all its words to be on it. */
+export const wordsNeed = (words: string, tall: number, size: number, u: number): number =>
+  (lettersIn(words, Math.max(1, Math.floor((TALL * tall) / (HAND.row * size)))) + HAND.spare) * HAND.wide * size + (SLIP.under + 2 * SLIP.pad) * u;
+
+/**
+ * Whether the slips have the room they need beside the band, up to `right`, or hang under it, and how wide each is there.
+ * Regression (a phone, 2026-12-25): two at once shared the room alike, and the longer lost its first row and its last.
+ */
+export function besideBand(from: number, right: number, needs: readonly number[], u: number): { readonly down: boolean; readonly w: readonly number[] } {
+  const least = needs.map((n) => Math.max(n, SLIP.least * u));
+  const spare = (right - from - least.reduce((a, b) => a + b, 0)) / needs.length;
+  return { down: spare < 0, w: least.map((w) => w + Math.max(0, Math.min(spare, SLIP.wide * u - w))) };
 }
 
 /**
@@ -114,21 +125,22 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const leaving = stamping !== null && stamping < GONE && before !== undefined;
   const slips = leaving ? before : last;
   const from = edge.x - SLIP.under * u;
-  const { down: tight, w: beside } = besideBand(from, edge.right, slips.length, u * larger);
+  const size = Math.max(his(SLIP.letters) * u, props.phone ? his(PHONE.text) : 0);
+  const { down: tight, w: beside } = besideBand(from, edge.right, slips.map((s) => wordsNeed(s.text, edge.h, size, u)), u * larger);
   const down = edge.ruled || tight;
-  const paper = down ? { top: 0, height: "100%", padding: `${edge.head}px ${SLIP.pad * u}px 0`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
+  const paper = down ? { top: 0, height: "100%", padding: `${edge.head}px ${SLIP.pad * u}px 0`, whiteSpace: "nowrap" as const } : { top: `${50 * (1 - TALL)}%`, height: `${100 * TALL}%`, padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
     <>
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: SLIP.line * larger * u, height: SLIP.tall * larger * u + edge.head }
-          : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
+          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: Math.max(SLIP.line * larger * u, wordsNeed(slip.text, 0, size, u)), height: SLIP.tall * larger * u + edge.head }
+          : { left: from + beside.slice(0, i).reduce((a, b) => a + b, 0), top: room.y, width: beside[i]!, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
           <div key={slip.key} style={{ position: "absolute", ...box, transition: props.reduced ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
             {shown > 0 && (
-              <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(his(SLIP.letters) * u, props.phone ? his(PHONE.text) : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
+              <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: size, transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
                 {slip.text}
               </div>
             )}
