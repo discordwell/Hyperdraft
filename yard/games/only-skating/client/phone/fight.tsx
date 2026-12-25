@@ -74,7 +74,7 @@ import { pileShuts, shutsNext, stampNext } from "../shut-out.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { litTricks, costWith, endThen, landsWith, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "../would.ts";
+import { litTricks, coinOf, endThen, landsWith, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "../would.ts";
 import { BESIDE_HIM, Body, FigureAnchor, againOf, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped, withIdle } from "../fight.tsx";
 import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
@@ -438,10 +438,10 @@ export function PhoneFight(props: Props) {
     });
   };
   const shut = shutsNext(mech?.line, pointed);
-  /** What a card of hers shows, in the hand and carried alike: its cost and its numbers as they are now, and with one of them looked at what the others would cost once that is played. */
+  /** What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now. */
   const shows = (h: (typeof held.hand)[number]) => {
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), full = costWith(would, h.uid);
-    return { stamp, full, drawn: withIdle(stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
+    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
+    return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const card = phoneCard(box);
@@ -617,12 +617,12 @@ export function PhoneFight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
-            const { stamp, full, drawn } = shows(h), playable = choice === null ? h.playable : chosen !== null;
+            const { stamp, drawn } = shows(h), playable = choice === null ? h.playable : chosen !== null;
             return (
               <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...darkened(stamp)} {...cannot(playable)} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
                   <HandControl card={h} note={handNote(h, mech, stamp)} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
-                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={playable} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} />
+                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={playable} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : drawn.cost === h.cost ? costSays(drawn, plays) : null} />
                     <Leap phone kinds={leaps.get(h.uid) ?? []} w={p.w} inSight={p.inSight} top={0} cut={pinnedOf(drawn.pinned ?? "").symbols} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
                   </HandControl>

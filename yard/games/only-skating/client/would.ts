@@ -87,7 +87,7 @@ export type Numbers = {
   readonly energy: N;
   readonly block: N;
   readonly draw: N;
-  /** What each card of the hand costs, by uid. */
+  /** What each card of the hand costs whichever of the turn it is, by uid (`fullCost`). */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; /** Whether each kind has its star, and which leads. */ readonly stars: Readonly<Record<Kind, Maybe<boolean>>>; readonly lead: Maybe<Kind | null>; readonly grip: N; readonly hand: Maybe<{ readonly has: N; readonly asks: N }>; /** The tricks played this turn. */ readonly tricks: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
@@ -130,7 +130,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     energy: o.screen.energy,
     block: o.screen.block,
     draw: o.screen.unseenCount,
-    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
+    costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, hand: v.hand, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])), tag: litTag(trick.sign) }, nets: trick.net?.next ?? null },
@@ -538,10 +538,20 @@ export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | 
 /** Whether the card changes no number of the page, not even her energy; that it leaves the hand is no number. */
 export const doesNothing = (w: Would): boolean => JSON.stringify({ ...w.now, costs: null }) === JSON.stringify({ ...w.then, costs: null });
 
-/** What another card of the hand would cost with this one played, where that is not what it costs now (Impossible, a grind cheaper with a grind on the line); null where it stays. */
-export function costWith(w: Would | null, uid: number): number | null {
-  const [now, then] = [w?.now.costs[uid], w?.then.costs[uid]];
-  return typeof then === "number" && then !== now ? then : null;
+type Costs = { readonly uid: number; readonly cost: number | null };
+/** What a card of her hand costs whichever of the turn it is: what is off the first one alone is off none of them here. It hangs at the wheel (fight.tsx `OnceOff`). */
+export const fullCost = (h: Costs, line: Pick<LineView, "once"> | null | undefined): number | null => line?.once.full[String(h.uid)] ?? h.cost;
+
+/**
+ * The number on the coin of a card in her hand. The one that is up says what its play takes now. The others say what they cost
+ * whichever of the turn they are, and with one looked at what they would then (Impossible with one more on the line).
+ * Regression (two cold readers, 2026-12-25): under Up the Sleeve three cards that cost 1 each said 0, and were read as free all
+ * three. A coin that said 1 on the first of them, played for nothing, was wondered at the day before: so the one that is up says 0.
+ */
+export function coinOf(h: Costs, line: Pick<LineView, "once"> | null | undefined, w: Would | null, up: boolean): number | null {
+  if (up) return h.cost;
+  const then = w?.then.costs[h.uid];
+  return typeof then === "number" ? then : fullCost(h, line);
 }
 
 /** What this end would come to once the card is played, whether it is there now or not; null where there is none then, or nothing of it can be known. */
