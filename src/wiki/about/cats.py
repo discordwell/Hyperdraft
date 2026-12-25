@@ -1,4 +1,4 @@
-"""What people ask about the cats and the heads of the house while they play. `tests/wiki/about/test_about_cats.py` plays it."""
+"""What people ask about the cats and the heads of the house while they play. `tests/table/test_cats_promises.py` holds what beats each cat."""
 from __future__ import annotations
 
 from src.cards.cats.house import CATS

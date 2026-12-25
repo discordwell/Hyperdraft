@@ -68,8 +68,6 @@ export interface Table<B extends Board = Board> {
   lookingBack: boolean;
   ask: string | null;
   moves: Move[];
-  /** What the last refused move was refused for; cleared by the next one made. */
-  refused: string | null;
   over: Page<B>['over'];
   /** `over`, for as long as the table is to show it: not while an earlier step is on the screen, nor with the last page put aside. Then all
    * that fell off the table for it lies there again. */
@@ -118,7 +116,6 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const [announced, setAnnounced] = useState(-1);
   const [beaten, setBeaten] = useState({ step: -1, beat: -1 }); // how far the beats of the announced step have been shown
   const [back, setBack] = useState<number | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
   const [gone, setGone] = useState<TableError | null>(null);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -288,9 +285,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
           take(answer);
           // Sent twice, it was made the first time; or the match moved on without it, as after a deploy that changed the cards.
           const made = !!answer.over || answer.steps.some((s) => s.n > at && s.by === 'you');
-          const why = answer.refused ?? (answer.late && !made ? NOT_MADE : answer.loses ? LOSES : null);
-          setRefused(why === LOSES ? null : why);
-          return why;
+          return answer.refused ?? (answer.late && !made ? NOT_MADE : answer.loses ? LOSES : null);
         } catch (e) {
           failed(e);
           if (!lost(e)) return NOT_MADE;
@@ -382,7 +377,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking, answers, open,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves,
-    refused, over: caughtUp ? page?.over ?? null : null, ended: caughtUp && back === null ? page?.over ?? null : null,
+    over: caughtUp ? page?.over ?? null : null, ended: caughtUp && back === null ? page?.over ?? null : null,
     act: (move) => line([idOf(move)]),
     line,
     look: (move) => {
@@ -415,5 +410,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [game, at, page, moves, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, refused, gone, offline, id, send, line, undo, keep]);
+  }), [game, at, page, moves, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, gone, offline, id, send, line, undo, keep]);
 }

@@ -1,7 +1,7 @@
 """The Yu-Gi-Oh! cards the table plays, for ``src/engine/yugioh_core.py``: each card once, with what it does beside
 the words that say so. The words follow the game's own; a card's moments (``answers``) are drawn as signs.
 
-``tests/test_yugioh_core_cards.py`` plays every one of them and checks the board against its text.
+``tests/table/test_yugioh_cards.py`` plays every one that a deck holds and checks the board against its text.
 """
 from __future__ import annotations
 

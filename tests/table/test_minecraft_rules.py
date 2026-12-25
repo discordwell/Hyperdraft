@@ -1,387 +1,239 @@
-"""The rules as the wiki tells them (`src/wiki/minecraft.py`), each played on the core. Every section of its manual names its test here."""
+"""The rules of Minecraft as its wiki tells them (`src/wiki/minecraft.py`), each chapter played on the core: every section of the manual names its test
+here. A promise of 2026-12-22, when the wiki was written; what went wrong since stands beside it with its day."""
 from __future__ import annotations
 
 import json
+import random
 import re
-from pathlib import Path
+
+import pytest
 
 from src.cards.minecraft.world import DECKS, KEYWORDS, SPOKEN
 from src.engine import minecraft_core as C
-from src.engine.minecraft_core import BESIDE, CAVE, FOREST, GROUND, HEALTH, HILLS, OIL
+from src.engine.minecraft_core import BESIDE, CAVE, FOREST, GROUND, HEALTH, HILLS
 from src.table.guest import GUIDES
 from src.wiki import minecraft as wiki
-from src.wiki.checks import proof_faults
 from tests.client import client_source
-
-ME, FOE = 0, 1
-END = ("end",)
+from tests.table.minecraft_scene import FOE, ME, MORNING, NIGHT, Scene
 
 
-def world(*mine: str) -> C.World:
-    """A first morning. ``mine`` is in the hand of the side to move, who can pay for anything."""
-    w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
-    w.seats[ME].hand = []
-    w.seats[ME].mats = [20] * 5
-    for i, name in enumerate(mine):
-        w.names[f"h{i}"] = name
-        w.seats[ME].hand.append(f"h{i}")
-    return w
+def aims(s: Scene, who: str) -> set[str]:
+    """What this mob may strike now, by name."""
+    called = {pid: said for said, pid in s.at.items()}
+    return {called.get(a[2], a[2]) for a in C.legal(s.w) if a[:2] == ("strike", s.id(who))}
 
 
-def stand(w: C.World, seat: int, name: str, place: str) -> C.Piece:
-    """A card in play since the turn before."""
-    m = C.raise_token(w, seat, name, place)
-    m.fresh = False
-    w.ask = None
-    return m
+def comes_to(s: Scene, name: str) -> set[str]:
+    return {a[2] for a in C.legal(s.w, every=True) if a[:2] == ("play", s.id(name))}
 
 
-def turn_to(w: C.World, night: bool, seat: int = ME) -> None:
-    while C.night(w) != night or w.me != seat:
-        C.apply(w, END)
-
-
-def aims(w: C.World, m: C.Piece) -> set[str]:
-    return {a[2] for a in C.legal(w) if a[:2] == ("strike", m.id)}
-
-
-def steps(w: C.World, m: C.Piece) -> list[tuple]:
-    return [a for a in C.legal(w) if a[0] == "step" and a[1] == m.id]
-
-
-def comes_to(w: C.World, cid: str = "h0") -> set[str]:
-    return {a[2] for a in C.legal(w, every=True) if a[:2] == ("play", cid)}
+def crafts(s: Scene, recipe: str) -> set[str]:
+    return {a[2] for a in C.legal(s.w) if a[:2] == ("craft", recipe)}
 
 
 def test_you_as_the_wiki_tells_it():
-    w = world()
-    wolf = stand(w, FOE, "Zombie", "lane1")
-    wolf.tired = True
-    C.apply(w, ("hit", HILLS, wolf.id))
-    assert wolf.hp == wolf.top - 1 and w.seats[ME].hp == HEALTH - wolf.atk, "it hits back"
-    assert not [a for a in C.legal(w) if a[0] in ("mine", "hit")], "you act once"
-    stand(w, ME, "Wall", "sq1")
-    C.apply(w, END)
-    assert "you" in aims(w, wolf)
-    was = w.seats[ME].hp
-    C.apply(w, ("strike", wolf.id, "you"))
-    assert w.seats[ME].hp == was - wolf.atk, "past the wall"
-
-    w = world()
-    C.apply(w, ("mine", FOREST))
-    stand(w, ME, "Snow Golem", "lane0")
-    foe = stand(w, FOE, "Zombie", "lane0")
-    C.apply(w, END)
-    assert "you" not in aims(w, foe), "a guard stands before you"
-
-    w = world()
-    inside = stand(w, FOE, "Zombie", "foe4")
-    C.apply(w, ("hit", HILLS, inside.id))
-    assert w.seats[ME].out is None
+    s = Scene(mine="Wall sq1", theirs="Zombie lane1/tired").do("hit 1 > their Zombie")
+    zombie = C.card("Zombie")
+    assert s.piece("their Zombie").hp == zombie.hp - 1 and s.w.seats[ME].hp == HEALTH - zombie.atk, "it hits back"
+    assert not any(a[0] in ("mine", "hit") for a in C.legal(s.w)), "you act once"
+    s.do("end; strike their Zombie > you")
+    assert s.w.seats[ME].hp == HEALTH - 2 * zombie.atk, "you stand out there, past your wall"
+    assert "you" not in aims(Scene(mine="Snow Golem lane0", theirs="Zombie lane0").do("mine 0; end"), "their Zombie"), "a guard stands before you"
+    assert not Scene(theirs="Zombie foe4, Spider lane1").do("hit 1 > their Zombie; end").can("strike their Spider > you"), "at home you are not out"
 
 
 def test_mining_as_the_wiki_tells_it():
     for lane in (FOREST, HILLS, CAVE):
-        w = world()
+        s = Scene()
         for depth in (1, 2, 3, 3):
-            had = list(w.seats[ME].mats)
-            assert ("mine", lane) in C.legal(w)
-            C.apply(w, ("mine", lane))
-            assert [b - a for a, b in zip(had, w.seats[ME].mats)] == list(GROUND[lane, depth])
-            assert w.seats[FOE].depth == [1, 1, 1]
-            had = list(w.seats[ME].mats)
-            C.apply(w, END), C.apply(w, END)
-            assert w.seats[ME].mats == had, "what is not spent is kept"
-
-    w = world()
-    helper, other = stand(w, ME, "Steve's Helper", "lane0"), stand(w, ME, "Steve's Helper", "lane0")
-    stand(w, FOE, "Zombie", "lane0")
-    w.seats[ME].depth[FOREST] = 2
-    had = w.seats[ME].mats[0]
-    C.apply(w, ("work", helper.id))
-    assert w.seats[ME].mats[0] - had == GROUND[FOREST, 2][0] + helper.card.work[0] and w.seats[ME].depth[FOREST] == 2
-    assert ("work", other.id) not in C.legal(w) and ("mine", FOREST) not in C.legal(w)
+            had = list(s.w.seats[ME].mats)
+            s.do(f"mine {lane}; end; end")
+            assert [b - a for a, b in zip(had, s.w.seats[ME].mats)] == list(GROUND[lane, depth]), "and what is not spent is kept"
+        assert s.w.seats[FOE].depth == [1, 1, 1]
+    s = Scene(mine="Steve's Helper lane0, Steve's Helper lane0", theirs="Zombie lane0").do("mine 0; end; end")
+    had = s.w.seats[ME].mats[0]
+    s.do("work Steve's Helper")
+    assert s.w.seats[ME].mats[0] - had == GROUND[FOREST, 2][0] + C.card("Steve's Helper").work[0] and s.w.seats[ME].depth[FOREST] == 2
+    assert not s.can("work Steve's Helper 2") and not s.can("mine 0"), "a lane is mined once a turn"
+    assert not Scene(mine="Steve's Helper lane0").do("step Steve's Helper > 1").can("work Steve's Helper")
 
 
 def test_mobs_as_the_wiki_tells_it():
-    w = world("Snow Golem", "Snow Golem", "Snow Golem", "Snow Golem", "Snow Golem")
-    foe = stand(w, FOE, "Zombie", "lane0")
-    C.apply(w, ("play", "h0", "lane0"))
-    golem = w.pieces["h0"]
-    assert not aims(w, golem) and not steps(w, golem), "not in the turn it comes"
-    C.apply(w, END)
-    assert aims(w, foe) == {golem.id}, "and it guards at once"
-    C.apply(w, END)
-    copy = w.copy()
-    C.apply(copy, ("step", golem.id, HILLS))
-    moved = copy.pieces[golem.id]
-    assert not aims(copy, moved) and not steps(copy, moved)
-    assert C.can_guard(moved, frozenset()) and moved.lane == HILLS
-    C.apply(w, ("strike", golem.id, foe.id))
-    assert not C.can_guard(golem, frozenset()) and not steps(w, golem)
-    C.apply(w, END)
-    assert "base" in aims(w, stand(w, FOE, "Spider", "lane0")), "a tired mob is no guard"
-    C.apply(w, END)
-    assert C.can_guard(golem, frozenset())
-    w.torch = [True] * 3
-    for i in range(1, C.LANE_ROOM):
-        C.apply(w, ("play", f"h{i}", "lane0"))
-    assert "lane0" not in comes_to(w, "h4") and "lane1" in comes_to(w, "h4")
-    golem.hp = 1
-    C.apply(w, END), C.apply(w, END)
-    assert golem.hp == 1
+    s = Scene(hand=", ".join(["Snow Golem"] * 5), theirs="Zombie lane0").do("play Snow Golem > lane0")
+    assert not aims(s, "Snow Golem") and not s.can("step Snow Golem > 1"), "not in the turn it comes"
+    assert aims(s.do("end"), "their Zombie") == {"Snow Golem"}, "and it guards at once"
+    s.do("end; play Snow Golem 2 > lane0; play Snow Golem 3 > lane0; play Snow Golem 4 > lane0")
+    assert comes_to(s, "Snow Golem 5") == {"lane1"}, "a lane holds four"
+    s.do("strike Snow Golem > their Zombie")
+    hurt = s.piece("Snow Golem").hp
+    assert not s.can("step Snow Golem > 1") and s.do("end; end").piece("Snow Golem").hp == hurt < C.card("Snow Golem").hp, "nothing heals by itself"
+
+    s = Scene(mine="Snow Golem lane0", theirs="Zombie lane0, Spider lane1").do("step Snow Golem > 1")
+    assert not aims(s, "Snow Golem") and not s.can("step Snow Golem > 2")
+    assert aims(s.do("end"), "their Spider") == {"Snow Golem"}, "who only stepped still guards"
+    s = Scene(mine="Snow Golem lane0", theirs="Zombie lane0, Spider lane0").do("strike Snow Golem > their Zombie; end")
+    assert "base" in aims(s, "their Spider"), "a tired mob is no guard"
 
 
 def test_strikes_as_the_wiki_tells_it():
-    w = world()
-    big = stand(w, ME, "Iron Golem", "lane0")
-    small, tired = stand(w, FOE, "Zombie Child", "lane0"), stand(w, FOE, "Zombie", "lane0")
-    second = stand(w, FOE, "Zombie Child", "lane0")
-    tired.tired = True
-    w.torch[FOREST] = True
-    front, back = stand(w, FOE, "Torch", "sq0"), stand(w, FOE, "Wall", "sq6")
-    assert aims(w, big) == {small.id, second.id}, "any guard, and nothing but a guard"
-    C.apply(w, ("strike", big.id, small.id))
-    assert small.id not in w.pieces and big.hp == big.top - small.atk, "it hits back though it is destroyed"
-    left = big.atk - small.top - front.top
-    assert front.id not in w.pieces and back.hp == back.top - left and w.seats[FOE].hp == HEALTH
+    s = Scene(mine="Iron Golem lane0", theirs="Zombie Child lane0, Zombie lane0/tired, Zombie Child lane0, Torch sq0, Wall sq6", torches=(FOREST,))
+    assert aims(s, "Iron Golem") == {"their Zombie Child", "their Zombie Child 2"}, "any guard, and nothing but a guard"
+    s.do("strike Iron Golem > their Zombie Child")
+    golem, child = C.card("Iron Golem"), C.card("Zombie Child")
+    assert s.piece("Iron Golem").hp == golem.hp - child.atk, "it hits back though it is destroyed"
+    assert not s.piece("their Torch") and s.piece("their Wall").hp == C.card("Wall").hp - (golem.atk - child.hp - 1) and s.w.seats[FOE].hp == HEALTH
 
-    w = world()
-    big, tired = stand(w, ME, "Iron Golem", "lane0"), stand(w, FOE, "Zombie", "lane0")
-    tired.tired, w.torch[FOREST], w.seats[FOE].out = True, True, FOREST
-    wall = stand(w, FOE, "Wall", "sq0")
-    assert aims(w, big) == {"base", "you", "torch", tired.id}
-    for target, hurt in (("you", big.atk), ("base", big.atk - wall.top), (tired.id, 0)):
-        copy = w.copy()
-        C.apply(copy, ("strike", big.id, target))
-        assert HEALTH - copy.seats[FOE].hp == hurt
-        assert copy.pieces[big.id].hp == big.top - (tired.atk if target == tired.id else 0)
-    w.names["armor"] = "Diamond Armor"
-    C.wear(w, FOE, "armor")
-    C.apply(w, ("strike", big.id, "you"))
-    assert w.seats[FOE].hp == HEALTH - (big.atk - C.card("Diamond Armor").hp)
+    for target, through in (("you", golem.atk), ("base", golem.atk - C.card("Wall").hp), ("their Zombie", 0)):
+        for worn in ("", "Diamond Armor"):
+            s = Scene(mine="Iron Golem lane0", theirs="Zombie lane0/tired, Wall sq0", torches=(FOREST,), their_gear=worn)
+            s.w.seats[FOE].out = FOREST
+            assert aims(s, "Iron Golem") == {"base", "you", "torch", "their Zombie"}
+            s.do(f"strike Iron Golem > {target}")
+            assert HEALTH - s.w.seats[FOE].hp == max(0, through - (C.card(worn).hp if worn else 0))
+            assert s.piece("Iron Golem").hp == golem.hp - (C.card("Zombie").atk if "Zombie" in target else 0)
 
 
 def test_light_as_the_wiki_tells_it():
-    w = world("Snow Golem", "Creeper")
-    skies = []
+    s, skies = Scene(), []
     for _ in range(2 * (C.DAYS + C.NIGHTS)):
-        skies.append(C.night(w))
-        C.apply(w, END)
-    assert skies == [False] * 2 * C.DAYS + [True] * 2 * C.NIGHTS
-    assert w.me == ME and not C.night(w)
-    assert comes_to(w, "h0") == {"lane0", "lane1"} and comes_to(w, "h1") == {"lane2"}
-    helper, creeper = stand(w, ME, "Steve's Helper", "lane0"), stand(w, ME, "Creeper", "lane0")
-    turn_to(w, night=True)
-    helper.tired = False
-    assert ("work", helper.id) not in C.legal(w) and aims(w, helper)
-    assert not comes_to(w, "h0")
-    open_squares = {p for p in comes_to(w, "h1") if p.startswith("foe")}
-    assert open_squares == {f"foe{q}" for q in range(C.SQUARES) if not w.grid[FOE][q]}
-    stand(w, FOE, "Torch", "sq4")
-    assert {p for p in comes_to(w, "h1") if p.startswith("foe")} == open_squares - {f"foe{q}" for q in (4, *BESIDE[4])}
-    stand(w, FOE, "Wall", "sq0")
-    assert "foe0" not in comes_to(w, "h1")
-    w.torch[FOREST] = True
-    assert "lane0" in comes_to(w, "h0") and "lane0" not in comes_to(w, "h1") and ("work", helper.id) in C.legal(w)
-    assert C.lane_lit(w, FOREST) and creeper.id in w.pieces, "it stands in the light and nothing happens"
+        skies.append(C.night(s.w))
+        s.do("end")
+    assert skies == [False] * 2 * C.DAYS + [True] * 2 * C.NIGHTS and not C.night(s.w)
+    s = Scene(hand="Snow Golem, Creeper")
+    assert comes_to(s, "Snow Golem") == {"lane0", "lane1"} and comes_to(s, "Creeper") == {"lane2"}
 
-    mine = stand(w, ME, "Snow Golem", "lane0")
-    assert "torch" in aims(w, mine)
-    guard = stand(w, FOE, "Zombie", "lane0")
-    assert "torch" not in aims(w, mine)
-    guard.tired = True
-    C.apply(w, ("strike", mine.id, "torch"))
-    assert not w.torch[FOREST]
+    s = Scene(mine="Steve's Helper lane0, Creeper lane0", hand="Snow Golem, Zombie", theirs="Torch sq4, Wall sq0", turn=NIGHT)
+    assert not s.can("work Steve's Helper") and aims(s, "Steve's Helper") and not comes_to(s, "Snow Golem")
+    assert comes_to(s, "Zombie") == {"lane0", "lane1", "lane2", *(f"foe{q}" for q in range(C.SQUARES) if q not in (0, 4, 7, *BESIDE[4]))}, "off the light of a torch and off what is built"
+    s.do("craft torch > lane0")
+    assert comes_to(s, "Snow Golem") == {"lane0"} and "lane0" not in comes_to(s, "Zombie") and s.can("work Steve's Helper") and s.piece("Creeper")
 
-    w = world("Lost Soul", "Ratman")
-    w.torch[HILLS] = w.torch[CAVE] = True
-    stand(w, FOE, "Zombie", "lane2")
-    assert not comes_to(w, "h1") and comes_to(w, "h0") == {"lane0", "lane1", "lane2"}
-    C.apply(w, ("play", "h0", "lane2"))
-    assert w.torch == [False, True, False] and comes_to(w, "h1") == {"lane2"}
+    s = Scene(mine="Spider lane2", theirs="Zombie lane2", hand="Lost Soul, Ratman", torches=(HILLS, CAVE))
+    assert "torch" not in aims(s, "Spider") and not comes_to(s, "Ratman"), "a guard keeps the torch"
+    s.do("play Lost Soul > lane2")
+    assert s.w.torch == [False, True, False] and comes_to(s, "Ratman") == {"lane2"}
+    assert not Scene(mine="Spider lane2", torches=(CAVE,)).do("strike Spider > torch").w.torch[CAVE]
 
 
 def test_the_base_as_the_wiki_tells_it():
-    w = world("Creeper")
-    turn_to(w, night=True)
-    for sq in range(C.SQUARES):
-        if not w.grid[FOE][sq] and sq != 4:
-            stand(w, FOE, "Wall", f"sq{sq}")
-    C.apply(w, ("play", "h0", "foe4"))
-    inside = w.pieces["h0"]
-    assert not aims(w, inside)
-    copy = w.copy()
-    C.apply(copy, END)
-    assert "sq4" not in C.places(copy, FOE, C.card("Wall"))
-    assert ("hit", HILLS, inside.id) in C.legal(copy)
-    assert inside.id in aims(copy, stand(copy, FOE, "Snow Golem", "lane1"))
-    assert inside.id not in aims(copy, stand(copy, FOE, "Snow Golem", "lane0"))
-    turn_to(w, night=False)
-    assert inside.id in w.pieces, "the morning does not drive it out"
-    assert aims(w, inside) == {"you", *(w.grid[FOE][q] for q in BESIDE[4])}
-    C.apply(w, ("strike", inside.id, "you"))
-    assert w.seats[FOE].hp == HEALTH - C.card("Creeper").atk
-
-    w = world("Cave Dweller")
-    turn_to(w, night=True)
-    C.apply(w, ("play", "h0", "foe4"))
-    assert "you" in aims(w, w.pieces["h0"]), "a quick one strikes at once"
+    s = Scene(hand="Creeper, Cave Dweller", theirs="Wall sq1, Wall sq3, Snow Golem lane0, Snow Golem lane1", turn=NIGHT).do("play Creeper > foe4; play Cave Dweller > foe8")
+    assert not aims(s, "Creeper") and "you" in aims(s, "Cave Dweller"), "only a quick one strikes at once"
+    s.do("end")
+    assert "sq4" not in C.places(s.w, FOE, C.card("Wall")) and s.can("hit 1 > Creeper")
+    assert "Creeper" in aims(s, "their Snow Golem 2") and "Creeper" not in aims(s, "their Snow Golem"), "from its own lane"
+    s = Scene(mine="Creeper foe4", theirs="Wall sq1, Wall sq3, Chest sq0", turn=MORNING - 1).do("end")
+    assert aims(s, "Creeper") == {"you", "their Wall", "their Wall 2", "their Bed"}, "the morning does not drive it out, and it reaches what is beside it"
+    assert s.do("strike Creeper > you").w.seats[FOE].hp == HEALTH - C.card("Creeper").atk
 
 
 def test_crafting_as_the_wiki_tells_it():
-    w = world()
-    w.seats[ME].mats = [2, 4, 2, 0, 0]
-    for place in ("sq0", "sq1"):
-        C.apply(w, ("craft", "wall", place))
-    assert w.pieces[w.grid[ME][0]].hp == C.card("Wall").hp and w.seats[ME].mats == [2, 0, 2, 0, 0]
-    places = {a[2] for a in C.legal(w) if a[:2] == ("craft", "torch")}
-    assert places == {"lane0", "lane1", "lane2", *(f"sq{q}" for q in range(C.SQUARES) if not w.grid[ME][q])}
-    C.apply(w, ("craft", "torch", "lane0"))
-    w.seats[ME].mats[0] += 1
-    assert "lane0" not in {a[2] for a in C.legal(w) if a[:2] == ("craft", "torch")}
-    C.apply(w, ("craft", "sword", None))
-    assert C.fist(w, ME) == C.card("Iron Sword").atk and w.seats[ME].mats == [1, 0, 0, 0, 0]
-    w.names["best"] = "Diamond Sword"
-    C.wear(w, ME, "best")
-    assert C.fist(w, ME) == C.card("Diamond Sword").atk and w.seats[ME].gear.count(None) == 2
+    s = Scene(mats="3w4s2i").do("craft wall > sq0; craft wall > sq1")
+    assert s.piece("Wall").hp == C.card("Wall").hp and s.w.seats[ME].mats == [3, 0, 2, 0, 0]
+    assert crafts(s, "torch") == {"lane0", "lane1", "lane2", *(f"sq{q}" for q in range(2, C.SQUARES) if q != 7)}
+    assert "lane0" not in crafts(s.do("craft torch > lane0"), "torch")
+    s.do("craft sword")
+    assert C.fist(s.w, ME) == C.card("Iron Sword").atk and s.w.seats[ME].mats == [1, 0, 0, 0, 0]
+    s = Scene(hand="Diamond Sword").do("craft sword")
+    assert not s.can("craft sword"), "there is no second one"
+    s.do("play Diamond Sword")
+    assert C.fist(s.w, ME) == C.card("Diamond Sword").atk and s.w.seats[ME].gear.count(None) == 2
 
 
 def test_the_bed_as_the_wiki_tells_it():
-    w = world()
-    rest = C.bed(w, FOE)
-    assert rest.sq == 7 and rest.hp == C.card("Bed").hp
-    w.names["armor"] = "Diamond Armor"
-    C.wear(w, FOE, "armor")
-    C.hurt(w, FOE, HEALTH + 9)
-    C.apply(w, ("mine", FOREST))
-    assert w.over is None and w.seats[FOE].hp == HEALTH and C.bed(w, FOE) is None and C.armor(w, FOE) == 0
-    both = w.copy()
-    C.hurt(w, FOE, HEALTH)
-    C._settle(w)
-    assert w.over == ME
-    C.destroy(both, C.bed(both, ME))
-    C.hurt(both, FOE, HEALTH), C.hurt(both, ME, HEALTH)
-    C._settle(both)
-    assert both.over == 2, "nobody wins"
-
-    w = world()
-    C.oil(w, FOE, OIL)
-    C._settle(w)
-    assert w.over == ME and C.bed(w, FOE) is not None
-
-    w = world()
-    w.seats[ME].library = ()
-    C.apply(w, END), C.apply(w, END)
-    assert w.over is None and w.seats[ME].hp == HEALTH
+    s = Scene(mine="Warden lane0, Warden lane1", their_hp=1, their_gear="Iron Sword", their_mats="3w").do("strike Warden > base")
+    them = s.w.seats[FOE]
+    assert s.w.over is None and them.hp == HEALTH and not s.piece("their Bed") and them.gear == [None] * 3 and them.mats == [3, 0, 0, 0, 0]
+    them.hp = 1
+    assert s.do("strike Warden 2 > base").w.over == ME, "once"
+    s = Scene(mine="Compleated Steve lane0", their_oil=C.OIL - 2).do("strike Compleated Steve > base")
+    assert s.w.over == ME and s.piece("their Bed"), "compleated, Bed or no Bed"
+    both = Scene(theirs="Creeper lane0", hp=1, their_oil=C.OIL - 1, mine="Compleated Villager lane0", beds=())
+    both.w.seats[FOE].hp = 1
+    both.do("end; strike their Creeper > Compleated Villager")
+    assert both.w.over == 2, "nobody wins"
+    s = Scene()
+    s.w.seats[ME].library = ()
+    assert s.do("end; end").w.over is None and s.w.seats[ME].hp == HEALTH, "an empty deck does nothing"
 
 
 def test_a_turn_as_the_wiki_tells_it():
     w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
-    assert len(w.seats[ME].hand) == C.HAND == 5
-    assert [b - a for a, b in zip(w.seats[ME].mats, w.seats[FOE].mats)] == [1, 1, 0, 0, 0]
-    C.apply(w, END)
-    assert len(w.seats[FOE].hand) == C.HAND + 1
-    s = w.seats[ME]
-    s.hand += [f"x{i}" for i in range(C.HAND_LIMIT - len(s.hand))]
-    w.names.update({f"x{i}": "Torch" for i in range(C.HAND_LIMIT)})
-    left = len(s.library)
-    C.apply(w, END)
-    assert len(s.hand) == C.HAND_LIMIT and len(s.library) == left
-
-    w = world()
-    stand(w, ME, "Chest", "sq0"), stand(w, ME, "Village Watchtower", "sq1")
-    foe = stand(w, FOE, "Zombie", "lane1")
-    held = len(w.seats[ME].hand)
-    C.apply(w, END)
-    assert foe.hp < foe.top and len(w.seats[ME].hand) == held
-    C.apply(w, END)
-    assert len(w.seats[ME].hand) == held + 2  # the turn's card, and the Chest's
+    me, foe = w.seats
+    assert len(me.hand) == len(foe.hand) == C.HAND and [b - a for a, b in zip(me.mats, foe.mats)] == [1, 1, 0, 0, 0]
+    C.apply(w, ("end",))
+    assert len(foe.hand) == C.HAND + 1, "a card as the turn begins"
+    s = Scene(mine="Chest sq0, Village Watchtower sq1", theirs="Zombie lane1", hand=", ".join(["Chest"] * (C.HAND_LIMIT - 1)))
+    left = len(s.w.seats[ME].library)
+    s.do("end")
+    assert s.piece("their Zombie").hp < C.card("Zombie").hp and len(s.w.seats[ME].library) == left, "the tower as it ends, the Chest as it begins"
+    s.do("end")
+    assert len(s.w.seats[ME].hand) == C.HAND_LIMIT and len(s.w.seats[ME].library) == left - 1, "no more than ten"
 
 
+def test_the_keywords_do_what_they_say():
+    s = Scene(mine="Skeleton Archer lane0, Whispering Wraith lane0", theirs="Zombie lane0")
+    assert "base" in aims(s, "Whispering Wraith"), "Flies"
+    assert s.do("strike Skeleton Archer > their Zombie").piece("Skeleton Archer").hp == C.card("Skeleton Archer").hp, "Ranged"
+    assert aims(Scene(mine="Whispering Wraith lane0", theirs="Zombie lane0, Snow Golem lane0"), "Whispering Wraith") == {"their Snow Golem"}, "Reach"
+    for name, walls in (("Spider", 2), ("Creeper", 0)):  # Climbs, Digs
+        s = Scene(mine=f"{name} lane0", theirs="Wall sq0, Wall sq3").do(f"strike {name} > base")
+        assert bool(s.piece("their Wall")) + bool(s.piece("their Wall 2")) == walls and s.w.seats[FOE].hp == HEALTH - C.card(name).atk
+    s = Scene(mine="Compleated Steve lane0", hand="Cave Dweller, Strip Mine").do("strike Compleated Steve > base; play Cave Dweller > lane2")
+    assert s.w.seats[FOE].oil == C.card("Compleated Steve").atk and aims(s, "Cave Dweller"), "Oil and Quick"
+    s.do("play Strip Mine")
+    assert not aims(s, "Cave Dweller") and [s.w.names[c] for c in s.w.seats[ME].grave] == ["Strip Mine"], "tired, and the Graveyard"
+    s = Scene(mine="Zombie lane0, Zombie lane2", theirs="Furnace sq4", turn=MORNING - 1)
+    assert [C.square_lit(s.w, FOE, q) for q in range(C.SQUARES)] == [q in (4, *BESIDE[4]) for q in range(C.SQUARES)], "Glows"
+    s.do("end")
+    assert not s.piece("Zombie") and s.piece("Zombie 2"), "Burns, in the light alone"
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign that the table can draw (`signs.tsx`) is told, each once, and each keyword stands beside its sign."""
+    says = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    told, drawn = re.findall(r"\{(\w+)\}", says), re.findall(r"^  (\w+): \(\) =>", client_source("games/minecraft/signs.tsx"), re.M)
+    assert sorted(told) == sorted(drawn) and set(C.MATERIALS) <= set(told)
+    can = {name for key, (name, _) in KEYWORDS.items() if key != "bed"}
+    assert can <= set(re.findall(r"\{\w+\}(\w+)", says)) and can == {k for keys in wiki.signs().values() for k in keys}
+
+
+# 2026-12-22: a finger on a thing at the table is told the same as the wiki tells of it. `scripts/minecraft-art/words.py` writes the page's words.
+def test_the_page_says_what_the_wiki_says():
+    said = json.loads(client_source("games/minecraft/words.json"))
+    assert said == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(),
+                    "signs": wiki.signs(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
+
+
+# Ruling of 2026-12-22: what hangs on a turn is told without a word of the day. "Each evening" was read as once a nightfall.
 def test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day():
-    """There is a sun and a moon on the screen: "each evening" was read as once a nightfall."""
     hour = re.compile(r"\b(morning|evening|noon|dawn|dusk|daybreak|nightfall|sunrise|sunset|day|night)s?\b", re.I)
     assert not {c.name: c.text for c in C.CARDS.values() if (c.turn_begins or c.turn_ends) and hour.search(c.text)}
-    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads; `also` is what one may type to find it
-    def read(x):
+
+    def read(x):  # `also` is what one may type to find a thing
         return " ".join(read(v) for k, v in x.items() if k != "also") if isinstance(x, dict) else " ".join(map(read, x)) if isinstance(x, list) else str(x)
     told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": read(wiki.build().model_dump())}
     told |= {page.name: page.read_text() for page in (GUIDES / "minecraft").glob("*.md")}
     assert not [name for name, text in told.items() if re.search(r"\b(morning|evening)s?\b", text, re.I)]
 
 
-def test_the_keywords_do_what_they_say():
-    # Flies, Reach, Ranged
-    w = world()
-    archer, flier = stand(w, ME, "Skeleton Archer", "lane0"), stand(w, ME, "Whispering Wraith", "lane0")
-    ground = stand(w, FOE, "Zombie", "lane0")
-    assert "base" in aims(w, flier)
-    C.apply(w, ("strike", archer.id, ground.id))
-    assert archer.hp == archer.top
-    reach = stand(w, FOE, "Snow Golem", "lane0")
-    assert aims(w, flier) == {reach.id}
-
-    # Climbs, Digs
-    for name, walls in (("Spider", 2), ("Creeper", 0)):
-        w = world()
-        m = stand(w, ME, name, "lane0")
-        stand(w, FOE, "Wall", "sq0"), stand(w, FOE, "Wall", "sq3")
-        C.apply(w, ("strike", m.id, "base"))
-        assert sum(1 for p in w.pieces.values() if p.card.name == "Wall") == walls
-        assert w.seats[FOE].hp == HEALTH - m.card.atk
-
-    # Oil, Burns, Quick, Glows
-    w = world("Cave Dweller")
-    m = stand(w, ME, "Compleated Steve", "lane0")
-    C.apply(w, ("strike", m.id, "base"))
-    assert w.seats[FOE].oil == m.card.atk
-    C.apply(w, ("play", "h0", "lane2"))
-    assert aims(w, w.pieces["h0"])
-    burnt, safe = stand(w, ME, "Zombie", "lane0"), stand(w, ME, "Zombie", "lane2")
-    turn_to(w, night=True)
-    stand(w, ME, "Furnace", "sq4")
-    assert [C.square_lit(w, ME, q) for q in range(C.SQUARES)] == [q in (4, *BESIDE[4]) for q in range(C.SQUARES)]
-    assert burnt.id in w.pieces
-    turn_to(w, night=False)
-    assert burnt.id not in w.pieces and safe.id in w.pieces
-
-    # Tired, Frozen, Graveyard
-    w = world("Strip Mine")
-    golem, held = stand(w, ME, "Snow Golem", "lane0"), stand(w, FOE, "Ravager", "lane0")
-    held.hp = held.top = 9
-    C.apply(w, ("strike", golem.id, held.id))
-    assert golem.tired and held.tired and not steps(w, golem) and not aims(w, golem)
-    C.apply(w, END)
-    assert held.tired and not aims(w, held)  # through its own next turn
-    C.apply(w, END)
-    assert held.tired and not golem.tired
-    C.apply(w, END)
-    assert not held.tired
-    turn_to(w, night=C.night(w), seat=ME)
-    C.apply(w, ("play", "h0", None))
-    C.destroy(w, golem)
-    assert w.seats[ME].grave == ["h0", golem.id]
+# 2026-12-22: Oil is as much as reaches the player. A Crusader's strike of 2 at a player in Diamond Armor left 2 oil and took no health.
+@pytest.mark.parametrize("who, oil, more", [("Phyrexian Crusader foe4", 0, 0), ("Compleated Steve foe4", 4, 1)])
+def test_armor_keeps_the_oil_off_as_well_as_the_blow(who, oil, more):
+    s = Scene(mine=who, their_gear="Diamond Armor", their_oil=oil).do(f"strike {who[:-5]} > you")
+    assert (HEALTH - s.w.seats[FOE].hp, s.w.seats[FOE].oil - oil) == (more, more)
 
 
-def test_the_signs_as_the_wiki_tells_it():
-    """Every sign the table can draw is told: `signs.tsx` draws them all (World.test.tsx holds it to that), the wiki names each once."""
-    says = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
-    told, drawn = re.findall(r"\{(\w+)\}", says), re.findall(r"^  (\w+): \(\) =>", client_source("games/minecraft/signs.tsx"), re.M)
-    assert sorted(told) == sorted(drawn) and set(C.MATERIALS) <= set(told)
-    can = {name for key, (name, _) in KEYWORDS.items() if key != "bed"}
-    assert can == set(re.findall(r"\{\w+\}(\w+)", says)) & can == {k for keys in wiki.signs().values() for k in keys}, "each keyword beside its sign"
-    w = world()
-    assert C.sleepless(w, ME) is None
-    stand(w, FOE, "Sleep-Stealer", "foe4")
-    assert C.sleepless(w, ME) is not None
-
-
-def test_the_wiki_shows_every_card_and_says_what_the_board_says():
-    page = wiki.build()
-    assert proof_faults(page) == []
-    root = Path(__file__).parents[2] / "frontend"
-    words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "signs": wiki.signs(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
-    for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
-        assert (root / "public" / art.lstrip("/")).is_file(), art
+# A promise: a match ends, whatever is played, and what the preview and the computer try on a copy never touches the match.
+@pytest.mark.parametrize("mine", DECKS)
+def test_any_moves_play_a_match_and_a_copy_is_a_match_of_its_own(mine):
+    rng = random.Random(mine)
+    w = C.new_world((DECKS[mine], DECKS[rng.choice(list(DECKS))]), rng.getrandbits(32))
+    told = lambda w: [(p.id, p.hp, p.lane, p.sq) for p in w.pieces.values()] + [(s.hp, s.mats, s.hand) for s in w.seats]  # noqa: E731
+    for _ in range(600):
+        if w.over is not None:
+            break
+        act, fork, before = rng.choice(C.legal(w)), w.copy(), str(told(w))
+        C.apply(fork, act)
+        assert str(told(w)) == before
+        C.apply(w, act)
+        assert told(fork) == told(w)

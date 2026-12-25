@@ -4,7 +4,7 @@ import type { Who } from '../types';
 import homes from './homes.json';
 
 interface HomeOf { head: string; couch: string[]; back: string[]; shelf: string[]; sun: string[]; bowl: string[] }
-/** By the name of the deck; a test holds it against the lists of the server (tests/cards/cats). */
+/** By the name of the deck; a test holds it against the lists of the server (tests/table/test_cats_rules.py). */
 export const HOMES: Readonly<Record<string, HomeOf>> = homes;
 
 export interface Lies extends Seat { k: string; head: boolean; at: keyof HomeOf }

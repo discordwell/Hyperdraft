@@ -1,4 +1,4 @@
-"""What people ask about the cards of Clankers while they play. `tests/wiki/about/test_about_clankers.py` plays it.
+"""What people ask about the cards of Clankers while they play. `tests/table/test_clankers_cards.py` plays the cards.
 
 The first half is made for every card of the decks out of its data; `RULES` and `ADVICE` are written."""
 from __future__ import annotations

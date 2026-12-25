@@ -11,7 +11,7 @@ from pathlib import Path
 
 from src.engine import minecraft_core as C
 from src.table.games.minecraft import GAME
-from tests.table.test_minecraft_play import SEATS, played_through
+from tests.table.minecraft_scene import SEATS, played_through
 
 OUT = Path(__file__).resolve().parents[2] / "frontend/src/table/recorded/minecraft.json"
 

@@ -48,14 +48,14 @@ def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn
     return g
 
 
-def seated(g: C.Game) -> Match:
-    """That position as a match, with a person in seat 0."""
+def seated(g: C.Game, seed: int = 1) -> Match:
+    """That position as a match, with a person in seat 0. ``seed``: how what is hidden is dealt anew for a look at a move."""
 
     class Laid(Pokemon):
         def deal(self, setup: Setup) -> Dealt:
             return Dealt(g, SEATS, {})
 
-    return Match("laid", Setup("pokemon", ("Miraidon", "Dragapult"), 0, "regular", 1), Laid())
+    return Match("laid", Setup("pokemon", ("Miraidon", "Dragapult"), 0, "regular", seed), Laid())
 
 
 def name(g: C.Game, cid: str) -> str:
