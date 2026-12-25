@@ -1,0 +1,290 @@
+[
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: its front flap has flown up, and the doormat snaps to the left and rolls itself in like a tongue round whatever stood on it, the lid jumping, the crooked button knocked down flat.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/phish-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/phish-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: the wet cardboard is dented deep on its left side, the lid has slipped, the string has come undone, and one sees that there is nothing in it but the dark.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/phish-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/phish-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: the whole root swings the broken house post to the left like a club held in a fist, the two vines whipping ahead of it.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/creep-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/creep-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: one of its thick feet is torn out of the ground, wet earth breaks off it to the right, a long pale split goes through the wood, the vines fly back.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/creep-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/creep-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: the rolled tip shoots out level to the left and unrolls to its whole length, both leaves laid back.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/shoot-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/shoot-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it is snapped in the middle, the upper half hangs over to the right, one leaf comes off.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/shoot-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/shoot-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it leans far to the left and snatches with one long hand, fingers just closing, while the other hand holds the lid of the dustbin open behind it, ready to throw in what it has taken.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/garbage-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/garbage-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it has fallen backwards to the right into its own bin, legs and tail in the air, the lid on its head, one hand holding on to the rim.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/garbage-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/garbage-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: the huge white claw stands wide open and shoots out to the left, just about to close, the hind legs pushing.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/deadlock-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/deadlock-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it is tipped up on its right side, four legs in the air, the big claw thrown back over the shell.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/deadlock-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/deadlock-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it throws itself to the left, and out of its mouth leaps the smaller toad, out of the smaller one's mouth the next, and out of that one the tiny last one, all four in one row, one after another, forefeet stretched out, each still with its hind feet in the mouth of the one before.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/recursion-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/recursion-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: its mouth is clapped shut by the blow, cheeks bulging, the two hind feet of the smaller toad hang out between its lips, and it slides back to the right.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/recursion-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/recursion-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it has rolled over to the left at its full length and comes down flat with the lamp cage first, the lead foot high in the air at the right.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/rollback-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/rollback-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it leans far over to the right, nearly lying, a new dent in its belly, but the lead foot stands where it stood and is already pulling it up again.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/rollback-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/rollback-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it stands on one leg and thrusts its four tines level to the left with its whole length behind them.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/fork-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/fork-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: its neck is bent over to the right, one tine crooked, both legs off the ground, and the crack in the handle has run up to the tines.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/fork-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/fork-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: the lowest tread flies up at the left like the end of a rake somebody has stepped on, the whole flight rears up behind it, water thrown off the boards.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/stairs-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/stairs-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: one tread in the middle is broken through, its two halves hang down, splinters fly to the right, the side boards buckle.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/stairs-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/stairs-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it charges to the left with its front wheels lifted off the rails, both rod arms slamming the next piece of track down ahead of it, the key in its side turned on by half a turn.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/loop-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/loop-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it is knocked off its rails and lies tilted to the right, wheels in the air, the piece of track fallen out of its rod arms, the key stopped.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/loop-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/loop-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: he crows to the left with his whole body: neck stretched out level, bill wide open, wings spread, and the two black tail feathers have jumped round and stand the other way.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/zone-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/zone-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: he is thrown back to the right, one wing over his head, wet white feathers fly, the piece of tin roof tips under his one foot.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nTall picture, 2 by 3. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/zone-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/zone-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it has reared up on its right feet and tips to the left, the round lid has sprung open and out of the hole shoots a hard stream of white snowballs with one of the small firs in it, while a white storm fills the glass.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/globe-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/globe-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it has been pushed back to the right on scraping feet, one white star of cracks in the left side of the glass that has not broken it, inside all the flakes whirled up.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/globe-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/globe-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it lets go of everything at once: hard straight white strokes of rain slant down to the left, and in them fall the cane chair, the umbrella, the sandal, the bicycle and the keyboard, with one jagged flash of pure white lightning above them.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference but the white of the lightning.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/cloud-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/cloud-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: a big hole is torn right through its middle with ragged edges, shreds of it fly to the right, one column of water has broken off, the cane chair slips out.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/cloud-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/cloud-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: the whole front falls forward to the left, roof edge first, its two hind posts off the ground, and the three cables fly out ahead of it like whips.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/lights-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/lights-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it is pushed upright and back to the right, one post broken, slats fall out of a window, and one of the three cables has snapped in the middle, both ends hanging.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/lights-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/lights-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: she has raised herself high on her front legs, jaws open to the left, the mantle of leaves lifted like a curtain, and from under it a thick black road of hundreds of small ants pours out to the left.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/queen-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/queen-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: she is rolled over to the right, short legs in the air, the mantle torn open, round pieces of leaf fly off.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/queen-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/queen-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: it reaches far to the left on its hind legs, jaws wide open, the piece of leaf laid back flat over its body.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/ant-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/ant-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it is swept off its feet to the right, legs drawn in, the piece of leaf torn away from it and in the air.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/ant-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/ant-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: it has jumped its track and lies on its side to the right, the coupling hook at its left torn open, wheels in the air, the plastic branch fallen out.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/carriage-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/carriage-rest.webp"
+  ]
+ },
+ {
+  "prompt": "Two crabs, both the very same as the one in the reference picture, every part the same. They stand facing each other, the one at the left turned to the right, the one at the right turned to the left, and each has its huge bone-white claw shut fast on the huge white claw of the other, in the middle of the picture. Both are braced with all legs and pull; neither can let go first. They have stood like this for a long time.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. The two stand alone, whole, with some room round them, on a perfectly plain flat pure magenta ground (#ff00ff) that touches their outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/deadlock-both.png",
+  "key": false,
+  "refs": [
+   "../foes/deadlock-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, but this is the last one: its mouth is shut in one long flat line, it has nothing in it, and it sits there, small and plain and lighter green, looking to the left.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/recursion-last.png",
+  "key": false,
+  "refs": [
+   "../foes/recursion-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, after the glass has been broken: of the ball only a low jagged rim is left on the base, the pale blue is gone, everything that was so clean lies open: the small white house leans, one wall fallen out, wet grey lumps of false snow hang over the edge, the lid dangles from its hinge. It still stands and tries to look as before.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/globe-broken.png",
+  "key": false,
+  "refs": [
+   "../foes/globe-rest.webp"
+  ]
+ }
+]

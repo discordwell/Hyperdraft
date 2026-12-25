@@ -12,7 +12,7 @@ import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
-import { glyphs, wordGlyph } from "./glyphs.tsx";
+import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
 import type { Body, Placed } from "./stand.ts";
 import { standing } from "./stand.ts";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
@@ -28,17 +28,24 @@ export type Layout = {
   /** Where the hand's band starts. */
   readonly bandTop: number;
   readonly hand: Rect;
+  /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
+  readonly cards: HandLay;
   /** Everywhere a card may be let go over the table: from the bar down to the hand's band, the plates among it. */
   readonly ground: Rect;
   readonly figures: readonly Placed[];
+  /** The row of the limit: its middle, its top and how high it is. At the top of the room: over the hand the card one looks at stood on the very lights it would put out. On a phone it is in the bar. */
+  readonly limit: { readonly x: number; readonly y: number; readonly h: number };
+  /** The open sack: its left side, its foot and its width. */
+  readonly sack: { readonly x: number; readonly foot: number; readonly w: number };
+  /** Where a present that is taken up is held. */
+  readonly held: Point;
+  /** How wide the column of UNDO and END TURN is, and how high a pile's button. */
+  readonly end: number;
+  readonly pile: number;
+  /** How large the signs over a foe's head are, and its name. */
+  readonly signs: number;
+  readonly name: number;
 };
-
-/** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
-export const HAND_X = 118;
-export const END_COLUMN = 226;
-
-/** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
-export const HAND_LAY: HandLay = { h: 194, w: 158, whole: 140 };
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
@@ -49,40 +56,46 @@ const MARKS: readonly MarkRule[] = [
   ...(game.statuses ?? []).map((s) => ({ find: new RegExp(`(\\d+) ${s.name}\\b`), glyph: s.id })),
 ];
 
-const PLATE_W = 216;
-
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
-/** How high the row of the limit is, at the top of the room: over the hand the card one looks at stood on the very lights it would put out. */
-export const LIMIT_H = 54;
+/** The sizes of the fight on a desk and on a phone on its side, where the limit is in the bar and all is closer. */
+const DESK = { bar: BAR_H, cards: { h: 194, w: 158, whole: 140 }, foot: 12, left: 118, right: 226, plate: 70, plateW: 216, name: 20, top: 120, limit: 54, him: 340, hero: 0.235, least: 330, sack: 184, signs: 1.6, pile: 50, reach: 150 } as const;
+const PHONE = { bar: 48, cards: { h: 122, w: 104, whole: 140 }, foot: 6, left: 92, right: 148, plate: 32, plateW: 150, name: 16, top: 36, limit: 40, him: 150, hero: 0.23, least: 170, sack: 112, signs: 1, pile: 46, reach: 74 } as const;
 
 /**
- * The fight's layout for a box and the enemies standing now, left to right. The room is the whole page under the bar, and goes on under the hand.
- * The limit hangs at the top; from the floor line down: the plates and the hand. `framed`: the window and the bar's height of a game with a frame
- * (dress.tsx).
+ * The fight's layout for a box and the enemies standing now, left to right. The limit hangs at the top; from the floor line down: the plates and the
+ * hand. `framed`: the window and the bar's height of a game with a frame (dress.tsx).
  */
 export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
-  const { w: W, h: H } = box.size;
-  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
+  const { w: W, h: H } = box.size, phone = box.form === "phone", D = phone ? PHONE : DESK;
+  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? D.bar };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const hand: Rect = { x: win.x + HAND_X, y: win.y + win.h - HAND_LAY.h - 12, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h };
+  const hand: Rect = { x: win.x + D.left, y: win.y + win.h - D.cards.h - D.foot, w: w - D.left - D.right, h: D.cards.h };
   const bandTop = hand.y - 8;
-  const plateY = bandTop - 74, plateH = 70;
-  const floor = plateY - 24;
-  const room = floor - win.y - LIMIT_H - 66;
-  const heroX = win.x + Math.max(330, w * 0.235), heroH = Math.min(340, room);
-  const hero: Placed = { id: HERO, art: "hero", feet: { x: heroX, y: floor }, height: heroH, width: heroH * 0.64, left: heroX - heroH * 0.32, plate: { x: Math.round(heroX - PLATE_W / 2), y: plateY, w: PLATE_W, h: plateH }, intent: { x: heroX, y: floor - heroH - 12 } };
+  const plateY = bandTop - D.plate - 4;
+  const floor = plateY - D.name - 4;
+  const room = floor - win.y - D.top;
+  const heroX = win.x + Math.max(D.least, w * D.hero), heroH = Math.min(D.him, room);
+  const hero: Placed = { id: HERO, art: "hero", feet: { x: heroX, y: floor }, height: heroH, width: heroH * 0.64, left: heroX - heroH * 0.32, plate: { x: Math.round(heroX - D.plateW / 2), y: plateY, w: D.plateW, h: D.plate }, intent: { x: heroX, y: floor - heroH - 12 } };
   return {
     bar,
     window: win,
     stage: win,
     bandTop,
     hand,
+    cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    // Whoever is alone leaves the desk behind him in sight (theatre.tsx).
-    figures: [hero, ...standing(enemies, { from: heroX + 150, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + LIMIT_H + 66, plateY, plateH })],
+    // Whoever is alone leaves the desk behind him in sight (room.tsx).
+    figures: [hero, ...standing(enemies, { from: heroX + D.reach, to: win.x + w - (enemies.length > 2 ? 16 : 0.14 * w), floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
+    sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
+    held: phone ? { x: heroX + 34, y: win.y + 6 } : { x: heroX + 50, y: win.y + 80 },
+    end: D.right - (phone ? 18 : 40),
+    pile: D.pile,
+    signs: D.signs,
+    name: D.name,
   };
 }
 
@@ -157,6 +170,10 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
     return n === undefined || n === 0 ? [] : [{ glyph: c.id in glyphs ? c.id : "act", n, title: c.name, tip: c.says }];
   });
 
+/** What a foe carries that changes from turn to turn (a tap, a door, a cord), as marks for its plate; what never changes stands in its words. */
+const markChips = (e: EnemyView): StatusChip[] => (e.traits ?? []).flatMap((t) => { const m = markOf(t); return m === null ? [] : [{ glyph: m.glyph, n: m.n ?? 1, title: t.name, tip: t.says, ...(m.n === null ? { shown: "none" as const } : {}) }]; });
+const alwaysOf = (e: EnemyView): string => (e.traits ?? []).filter((t) => markOf(t) === null).map((t) => ` ${t.name}: ${t.says}`).join("");
+
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -222,7 +239,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 
 /**

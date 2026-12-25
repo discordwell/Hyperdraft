@@ -14,6 +14,9 @@ export const SACK = 4;
 /** What the last one in the sack says when one tries to open it: it is for the last house. The rule only knows that it is there. */
 export const NAMED = "Not this one. It has a name on it.";
 
+/** The act of the last house: the one after all the others. */
+export const LAST_ACT = 2;
+
 /** The three turns between two resets, and what the page calls them. */
 export type Turn = "full" | "middle" | "dry";
 export const TURNS: readonly Turn[] = ["full", "middle", "dry"];
@@ -23,6 +26,16 @@ export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn
 export type Kept = { readonly lost?: number; readonly blows?: number; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
+/** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
+export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
+/**
+ * What Krampus has with him. The list: the cards he has read out, those struck off it for good, and how many since the last reset. The
+ * basket: what is in it, the last thing on top, and how many fell out this turn. The chain: its links.
+ */
+export type Last =
+  | { readonly way: "list"; readonly names: readonly CardUid[]; readonly struck: readonly CardUid[]; readonly paid: number }
+  | { readonly way: "basket"; readonly things: readonly InBasket[]; readonly out: number }
+  | { readonly way: "chain"; readonly links: number };
 /** What hangs at the other end of a drawer's cord. */
 export type Cord = "nothing" | "next" | "you" | "limit";
 
@@ -45,6 +58,9 @@ export type Fight = {
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
   readonly cords?: Readonly<Record<string, Cord>>;
+  /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
+  readonly last?: Last;
+  readonly back?: readonly string[];
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that

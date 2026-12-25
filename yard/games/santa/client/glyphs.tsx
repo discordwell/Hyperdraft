@@ -9,6 +9,8 @@ import { game } from "../content/index.ts";
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+const SHUT = line("M6 21V3h12v18M3 21h18M14.500 12v1.500");
+
 const DRAWN: GlyphSet = {
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
@@ -39,11 +41,38 @@ const DRAWN: GlyphSet = {
   waits: { svg: line("M8 7a2.5 2.5 0 1 0 .01 0M5 20v-5a3 3 0 0 1 6 0v5M16 7a2.5 2.5 0 1 0 .01 0M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
   cold: { svg: line("M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2"), title: "Cold" },
   warm: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Warm" },
+  // What the foes of this game do and carry (content/ways.ts), by its word there.
+  eats: { svg: line("M4 3h16v18H4ZM12 3v18M4 11h16") + fill("M12 11h8v10h-8Z"), title: "Uses up your limit" },
+  owes: { svg: line("M4 3h16v18H4ZM12 3v18M4 11h16M1 22L23 2"), title: "A smaller reset" },
+  letters: { svg: line("M3 5h18v14H3ZM3 6l9 7 9-7"), title: "Letters" },
+  around: { svg: line("M12 9v6M9 12h6M4 6L1 12l3 6M20 6l3 6-3 6"), title: "Everybody beside it" },
+  warms: { svg: fill("M12 2C13 7 19 9 19 15A7 7 0 0 1 5 15C5 12 7 10 8 9C9 11 10 12 10.5 12C11.500 9 10.500 6 12 2Z"), title: "Warms" },
+  gone: { svg: line("M5 19L19 5M12 5h7v7"), title: "Is gone" },
+  rises: { svg: line("M4 21h16M12 17V4M6 10l6-6 6 6"), title: "Gets up" },
+  tap: { svg: line("M3 9h11a4 4 0 0 1 4 4v2M9 9V4M5 4h8") + fill("M18 17c2 2.500 2 5 0 5s-2-2.500 0-5Z"), title: "The tap" },
+  time: { svg: line("M5 3h14M5 21h14M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9s10 3 10 9"), title: "Its time" },
+  wants: { svg: line("M3 12h18c0 5-3 8-9 8s-9-3-9-8ZM8 8V4M12 8V3M16 8V4"), title: "Wants" },
+  door1: { svg: SHUT, title: "Door" }, door2: { svg: SHUT, title: "Door" }, door3: { svg: SHUT, title: "Door" },
+  door0: { svg: line("M3 21h18M6 21V3h12v18") + fill("M6 3l8 3v15H6Z"), title: "Open door" },
+  squares: { svg: line("M3 3h18v18H3ZM9 3v18M15 3v18M3 9h18M3 15h18"), title: "Squares" },
+  marked: { svg: line("M3 3h18v18H3ZM7 12l4 4 7-8"), title: "All marked" },
+  open: { svg: line("M4 3h16v18H4ZM12 3v18M12 3L6 6v18M12 3l6 3v18"), title: "Open" },
+  cord: { svg: line("M4 4c10 0 2 8 9 8s3 8 7 8"), title: "A cord with nothing on it" },
+  cordnext: { svg: line("M3 5h8v6H3ZM13 14h8v6h-8ZM7 11v6h6"), title: "It falls on another drawer" },
+  cordyou: { svg: line("M12 2v11M7 9l5 5 5-5") + fill("M12 16a3 3 0 1 0 .01 0Z"), title: "It falls on you" },
+  bannerback: { svg: line("M3 4h18M4 4v14c3-2 5 2 8 0s5 2 8 0V4"), title: "The banner is coming back" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 
 /** The glyphs, each status's under the name the game gives it. */
 export const glyphs: GlyphSet = { ...DRAWN, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
 
+/** The glyph of a mark a foe carries, by the trait's id. */
+const MARK: Readonly<Record<string, string>> = { tap: "tap", up: "rises", time: "time", post: "letters", wants: "wants", squares: "squares", marked: "marked", open: "open", cord_nothing: "cord", cord_next: "cordnext", cord_you: "cordyou", cord_limit: "eats", banner_back: "bannerback" };
+/** The doors stand in a row: the one that is open, then the next three. A door is drawn with the least cost of what goes through it. */
+const DOOR: Readonly<Record<string, number>> = { Small: 1, Middling: 2, Large: 3 };
+export const markOf = (t: { readonly id: string; readonly name: string; readonly n?: number }): { readonly glyph: string; readonly n: number | null } | null =>
+  /^door\d$/.test(t.id) ? { glyph: t.id, n: DOOR[t.name.split(" ")[0]!] ?? 0 } : t.id in MARK ? { glyph: MARK[t.id]!, n: t.n ?? null } : null;
+
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
-export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : module in glyphs ? module : "act");
+export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : word.startsWith("warms") ? "warms" : module in glyphs ? module : "act");

@@ -3,6 +3,7 @@
 
 import type { ActionDef, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
+import { LAST_ACT } from "./night.ts";
 import { limit } from "./words.ts";
 
 const strikes = (amount: Extract<Op, { op: "attack" }>["amount"], times = 1): Op => ({ op: "attack", amount, times });
@@ -13,11 +14,12 @@ const each = (base: number, per: number, of: string) => ({ base, per, of: { coun
 const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
 const trait = (id: string, name: string, says: string): TraitDef => ({ id, name, says });
 
+const ACTS = [1, LAST_ACT] as const;
 type Role = "regular" | "elite" | "boss";
 /** A foe that goes through its moves in order, then round again. */
 const foe = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], ...moves: readonly [ActionDef, ...ActionDef[]]): EnemyDef => {
   const [first, ...rest] = moves;
-  return { id: enemyId(id), name, acts: [1], role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
+  return { id: enemyId(id), name, acts: ACTS, role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
 };
 /** One that goes by his clock: its three moves are for the full, the middle and the dry turn, wherever those fall. `more`: moves its own rule puts in their place. */
 const byTheClock = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], full: ActionDef, middle: ActionDef, dry: ActionDef, ...more: readonly ActionDef[]): EnemyDef => {
@@ -54,4 +56,10 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(24))),
   byTheClock("captcha", "Captcha", "boss", 190, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(9)), move("again", "Please try again", "reach", { op: "attack", amount: 6, times: each(0, 1, "square you missed") })),
   byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(14, 4, "reset so far"))), move("shut", "Shut", null)),
+
+  // The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that.
+  byTheClock("krampus_list", "Krampus", "boss", 210, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(0, 4, "name on his list")), limit("reads", 2))),
+  byTheClock("krampus_basket", "Krampus", "boss", 200, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(8, 2, "thing in the basket")))),
+  foe("basket", "The Basket", "regular", 40, [], move("glow", "Glows", null)),
+  byTheClock("krampus_chain", "Krampus", "boss", 220, [], move("coil", "Coils it round", null, limit("links", 1)), move("hook", "Hooks it on", null, limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(6, 4, "link in the chain")))),
 ];

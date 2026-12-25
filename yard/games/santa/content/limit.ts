@@ -9,7 +9,8 @@ import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts"
 import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS } from "./events.ts";
 import { livesAt } from "./houses.ts";
-import { beforeReset, blow, clicks, dropLetters, fell, foes, letters, turnStarts, words } from "./ways.ts";
+import * as krampus from "./krampus.ts";
+import { beforeReset, blow, clicks, dealt, dropLetters, fell, foes, letters, turnEnds, turnStarts, words } from "./ways.ts";
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
 import { WORTH } from "./relics.ts";
 import * as things from "./things.ts";
@@ -18,13 +19,14 @@ import * as things from "./things.ts";
 export { limit } from "./words.ts";
 export { ahead, type TurnAhead } from "./ahead.ts";
 export { livesAt, livesHere } from "./houses.ts";
+export { clockAhead, tonight } from "./krampus.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 const cardOf = (es: EncSim, uid: CardUid): string => es.run.deck[uid]?.card ?? "";
 
 /** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt. */
 function whole(es: EncSim, by: "clock" | "present"): void {
-  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, LIMIT) - owed : LIMIT), saved = things.savedFrom(es, by);
+  const { owed, resets } = now(es), most = Math.max(0, by === "clock" ? things.givesAtFirst(es, krampus.clockGives(es)) - owed : LIMIT), saved = things.savedFrom(es, by);
   set(es, { again: [], ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The limit resets." : "A reset is opened."));
   // The clock knows nothing of what is left: it is gone, and there is a new one; but not with Sonnet in front.
@@ -58,6 +60,9 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   full: (_, s) => (turnNow(s) === "full" ? 1 : 0),
   middle: (_, s) => (turnNow(s) === "middle" ? 1 : 0),
   dry: (_, s) => (turnNow(s) === "dry" ? 1 : 0),
+  "name on his list": krampus.countOf,
+  "thing in the basket": krampus.countOf,
+  "link in the chain": krampus.countOf,
   "square you missed": (_, s) => (s.squares === undefined ? 0 : s.squares.of - s.squares.marked),
 };
 
@@ -81,13 +86,15 @@ export const own: Mechanic<Fight, Night> = {
   hooks: {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
-    afterDraw: (es, s) => { if (s.more > 0) set(es, { more: 0 }); },
+    afterDraw: (es, s) => { if (s.more > 0) set(es, { more: 0 }); dealt(es); },
+    turnEnd: turnEnds,
     foesDone: beforeReset,
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); if (after === 0 && before > 0) things.emptied(es); },
   },
   canPlay: (es, _, __, face) => (es.enc.player.energy > 0 && face.effect.some((o) => o.op === "mech" && o.id === "limit" && o.ev === "onlyEmpty") ? "Only once your limit is used up." : null),
-  costLess: (es, s, card, face) => (s.again.includes(cardOf(es, card)) ? (typeof face.cost === "number" ? face.cost : 0) : things.less(es, face)),
-  playing: (es, s, card, cost, effect) => things.plays(es, card, cost, effect, s.again.includes(cardOf(es, card))),
+  costs: (es, _, card, face) => krampus.costs(es, card, face.cost),
+  costLess: (es, s, card, face) => { const cost = krampus.costs(es, card, face.cost); return s.again.includes(cardOf(es, card)) ? cost : things.less(es, face, cost); },
+  playing: (es, s, card, cost, effect) => { krampus.paid(es, card); return things.plays(es, card, cost, effect, s.again.includes(cardOf(es, card))); },
   hitBonus: (es, _, __, by) => things.harder(es, by),
   afterHit: (es, _, hit) => things.hurt(es, hit.lost ?? 0),
   keepsUp: things.keepsUp,
@@ -105,14 +112,16 @@ export const own: Mechanic<Fight, Night> = {
   acts: {
     menu: things.hold.menu,
     // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.
-    play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(s.sack > 0 ? ["open"] : []), ...clicks.menu(es)] },
-    problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : payload === "open" ? (s.sack > 0 ? null : "The sack is empty.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
-    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? "Open a present: the limit is whole, and a new hand",
-    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : said.startsWith("hold:") || clicks.of(said) !== undefined ? said : null; },
+    play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(s.sack > 0 ? ["open"] : []), ...krampus.light.menu(es), ...clicks.menu(es)] },
+    problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : payload.startsWith("light:") ? krampus.light.problem(es, payload) : payload === "open" ? (s.sack > 0 ? null : "The sack is empty.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
+    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : payload.startsWith("light:") ? krampus.light.name(payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? "Open a present: the limit is whole, and a new hand",
+    read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : /^(hold|light):/.test(said) || clicks.of(said) !== undefined ? said : null; },
     apply: (es, s, payload) => {
       if (payload.startsWith("hold:")) return things.hold.apply(es, payload);
-      if (payload !== "open") return clicks.of(payload)!.apply(es, payload);
-      set(es, { sack: s.sack - 1, opened: s.opened + 1 });
+      if (payload.startsWith("light:")) krampus.light.apply(es, payload);
+      else if (payload === "open") set(es, { sack: s.sack - 1, opened: s.opened + 1 });
+      else return clicks.of(payload)!.apply(es, payload);
+      krampus.opened(es);
       dropLetters(es);
       whole(es, "present");
       if (!things.keepsHand(es)) for (const c of [...es.enc.piles.hand]) toDiscard(es, c.uid);

@@ -43,14 +43,14 @@ ${roofs(8, wx - 20, ww * 0.14, wy + wh * 0.82, wh * 0.17, 2)}${roofs(6, wx - 50,
 /** Everything behind the figures. `rect`: the stage; `feet`: the row they stand on; `apron`: where the room ends and the black under the hand begins. */
 export function RoomBehind(props: { readonly backdrop: string; readonly rect: Rect; readonly feet: number; readonly apron: number; readonly night: Night; readonly u: number }) {
   const { rect, feet, apron, night } = props, w = rect.w, painted = PICTURES[`room.${ROOM[props.backdrop.replace("bg/", "")] ?? "living"}`];
-  const drawn = useMemo(() => (painted === undefined ? drawnRoom(w, apron, Math.round(feet - 46)) : ""), [painted, w, apron, feet]);
+  const drawn = useMemo(() => (painted === undefined ? drawnRoom(w / props.u, apron / props.u, Math.round(feet / props.u - 46)) : ""), [painted, w, apron, feet, props.u]);
   // As wide as the stage, or as much wider as fills it from its foot row down to the apron and up to the top.
   const high = painted === undefined ? 0 : Math.max((w * painted.h) / painted.w, (apron - feet) / (1 - STANDS), feet / STANDS), wide = painted === undefined ? 0 : (high * painted.w) / painted.h;
   const who = night.sleeper === null ? undefined : PICTURES[`asleep.${night.sleeper}`];
   const s = sleeperAt(rect.w, feet, props.u);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: apron, overflow: "hidden", background: INK.night }}>
-      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * STANDS, width: wide, height: high, maxWidth: "none" }} /> : <div dangerouslySetInnerHTML={{ __html: drawn }} />}
+      {painted !== undefined ? <img src={painted.url} alt="" style={{ position: "absolute", left: (w - wide) / 2, top: feet - high * STANDS, width: wide, height: high, maxWidth: "none" }} /> : <div style={{ width: w / props.u, height: apron / props.u, transform: `scale(${props.u})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />}
       <Sky night={night.night} u={props.u} />
       {who !== undefined && <img src={who.url} alt="" style={{ position: "absolute", right: 0, bottom: apron - feet + 14, height: s.h, maxWidth: s.w, objectFit: "contain", objectPosition: "right bottom" }} />}
     </div>

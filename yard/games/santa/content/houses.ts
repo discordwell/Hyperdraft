@@ -11,7 +11,8 @@ const HOUSE: ReadonlySet<string> = new Set(["fight", "hard", LAST_STOP]);
 /** The houses of this act, by stop, each with the developer who fell asleep there: from the act's first step on, and the same to its end. */
 export function livesHere(run: RunState): ReadonlyMap<string, Developer> {
   const map = run.map, home = new Map<string, Developer>();
-  if (map === undefined) return home;
+  // In the last house nobody is asleep who could be given one: what stands there is Krampus.
+  if (map === undefined || !map.stops.some((s) => s.kind === "fight")) return home;
   const before = nightOf(run)?.before ?? [];
   const people = shuffled(run.seed, `santa/houses/${run.act}` as never, DEVELOPERS.filter((d) => !before.includes(d.id)));
   const all = map.stops.filter((s) => HOUSE.has(s.kind)), used = new Set<string>();
