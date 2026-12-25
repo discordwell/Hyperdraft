@@ -17,12 +17,12 @@ import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, paysOnly, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
+import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
@@ -112,7 +112,7 @@ export function toThird(fx: readonly Clause[], tricks: number): { readonly has: 
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks. The same card again counts for its
  * `share` (`stale.ts`), and at none of it is no trick either.
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true, waited = false): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
   const { d, tier } = at;
@@ -134,7 +134,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}), ...(waited ? { waited } : {}) });
   laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
@@ -193,7 +193,7 @@ const PONY = "pony";
 const PLACE = "place";
 /** The play is counted, and a card she has played in this line before does less (`stale.ts`). A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
-  const effect = waited(s, card, wornOps(once, playCounts(es, s, card)), paysOnly(es, card) !== null);
+  const effect = waited(s, card, wornOps(once, playCounts(es, s, card)));
   const { twin, pony } = againNow(es, s, cost);
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
   const place = spotMinds(es, s) ? [again(PLACE)] : [];
@@ -214,7 +214,7 @@ export const lineCardOp: {
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
 } = {
   apply: (es, s, ev, n, at) => {
-    if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
+    if (ev === "trick" || ev === WAITED) return join(es, s, at.card, n, shareNow(es, s, at.card), true, ev === WAITED);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);

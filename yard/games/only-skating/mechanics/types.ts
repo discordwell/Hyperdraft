@@ -411,6 +411,8 @@ export type LineCard = {
   kept?: true;
   /** Which trick of its turn it was, where the place counts them (`SpotRow.counts`). */
   readonly nth?: number;
+  /** It lies there for a turn the card waited (`company.ts` `waited`): what lasts past the fight comes from the card's own place in the line, and not from this one. */
+  readonly waited?: true;
   /** The foe who has it in a frame, by uid: it scores only in a landing on that foe, while he stands (`landing.ts` `counted`). */
   framed?: number;
 };
