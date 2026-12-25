@@ -10,6 +10,7 @@ import { questionAsked } from "../../../packages/shell/src/wiki/questions.ts";
 import { shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { UNDEALT } from "../content/undealt.ts";
 import { game as played } from "./helpers/as-it-was.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
@@ -71,7 +72,7 @@ describe("the wiki's own words", () => {
     const acts = game.content.acts;
     const last = acts.reduce((a, b) => (b.act > a.act ? b : a));
     const firstAct = (e: EnemyDef): number => (e.acts.length === 0 ? 0 : Math.min(...e.acts));
-    const late = Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).filter((e) => firstAct(e) === last.act);
+    const late = Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).filter((e, _, all) => firstAct(e) === last.act && !all.some((x) => x.name === e.name && firstAct(x) < last.act && !UNDEALT.includes(x.id)));
     const cases = Object.values(game.content.cases).filter((c) => c.act === last.act);
     const hidden = [last.name.replace(/^The /, ""), ...late.map((e) => e.name), ...cases.map((c) => c.name)];
     expect(hidden.length).toBeGreaterThan(20);

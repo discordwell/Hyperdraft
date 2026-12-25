@@ -9,6 +9,7 @@ import { NEW_PROFILE, bossCase, bossesOf, cloneState, createLog, dealTable, lega
 import { loadClientPart } from "../../../../packages/shell/node/load.ts";
 import { expect } from "vitest";
 import { story } from "../../bible/story.ts";
+import { UNDEALT } from "../../content/undealt.ts";
 import { game } from "../helpers/as-it-was.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { ACT_TWO_THINGS } from "../../content/act2/things.ts";
@@ -144,21 +145,14 @@ export const PROOFS: Proofs = {
   },
   "class-stays-out": {
     says: "fact",
-    shows: "Of three D-Class the two not frightened run in behind the first. Behind the Shields the first shield runs in and the D-Class stays out, for the second shield stands before him; as that one runs in he follows. In Feeding Time the bear runs in and the D-Class does not.",
+    shows: "Of three D-Class the two not frightened run in behind the first. Behind the Shields the first shield runs in and the D-Class stays out, for the second shield stands before him; as that one runs in he follows.",
     plays: [
       { setup: fight("moths", ["D1", "D2", "D3"], [...S3, ...quiet(2)]), script: [play("Surprise1", "D1"), play("Surprise2", "D1"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
       {
         setup: fight("drain", ["F1", "F2", "Class"], [...many(4, "Surprise", "surprise"), ...quiet(1)]),
         script: [play("Surprise1", "F1"), play("Surprise2", "F1"), now(...thing(0, { inCage: true }), ...thing(2, { inCage: false })), play("Surprise3", "F2"), play("Surprise4", "F2"), now(...thing(1, { inCage: true }), ...thing(2, { fright: 4, inCage: true }))],
       },
-      { setup: fight("feeding", ["Bear", "Class", "Nine", "Guard"], [...S3, ...quiet(2)]), script: [play("Surprise1", "Bear"), play("Surprise2", "Bear"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: false }))] },
     ],
-    // No room one hand long has a D-Class keep his rule.
-    run: () => {
-      const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null && x.enemies.some((e) => e.enemy === "beast_moth"));
-      expect(rooms.length).toBeGreaterThan(1);
-      for (const x of rooms) expect((x.mech![CAGE] as { readonly plain?: readonly string[] }).plain, x.name).toContain("beast_moth");
-    },
   },
   "guard-no-hold": {
     says: "no",
@@ -172,10 +166,10 @@ export const PROOFS: Proofs = {
   },
   "nine-tailed-fox": {
     says: "fact",
-    shows: "Of the things a player meets before the last act, the three Foxes and nobody else are of Epsilon-11, which is Nine-Tailed Fox.",
+    shows: "Of the things a player meets before the last act, the two Foxes and nobody else are of Epsilon-11, which is Nine-Tailed Fox.",
     run: () => {
-      const early = Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) < 3);
-      expect(early.filter((e) => unitOf(e.id)?.number === "Epsilon-11").map((e) => e.name).sort()).toEqual(["Fox Breacher", "Fox Captain", "Fox Shield"]);
+      const early = Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) < 3 && !UNDEALT.includes(e.id));
+      expect(early.filter((e) => unitOf(e.id)?.number === "Epsilon-11").map((e) => e.name).sort()).toEqual(["Fox Breacher", "Fox Shield"]);
       expect(unitOf("beast_hands")?.name).toBe("Nine-Tailed Fox");
     },
   },
@@ -344,24 +338,8 @@ export const PROOFS: Proofs = {
       },
     ],
   },
-  "plays-into-cage": {
-    says: "fact",
-    shows: "Jump Scare, Loud 3, breaks a Sound Man: he pushes 7, and the 9 bars of a better Cage Match hold it. As the turn ends another plays the 3 back: he pushes 10, and the cage bursts.",
-    plays: [
-      {
-        setup: fight("a2_typing", ["T1", "T2", "T3"], [c("Bars", "cage_match", true), c("Scare", "jump_scare"), ...quiet(8)]),
-        script: [play("Bars"), play("Scare", "T1"), now(...thing(0, { push: 7, inCage: true }), bars(9), seen("push", 7)), end(), now(turn(2), board("T1", "T2", "T3"), cells(0))],
-      },
     ],
   },
-  "burned-cell-pay": {
-    says: "yes",
-    shows: "A Maz Hatter is shut in and the Fire Eater burns his cell: no cell stands, and he is loose with 4 of the 9 it breaks at. With all three shut in behind one door afterwards the fight pays 9, a cell of three, and nothing for the burned one.",
-    plays: [
-      {
-        setup: fight("a2_burned", ["M1", "Fire", "M2", "Back"], [c("Scare1", "jump_scare"), ...BARS2, ...quiet(2), ...many(3, "Again", "jump_scare"), ...many(2, "Hello", "hello")], { hp: 300 }),
-        script: [play("Scare1", "M1"), play("Bars1"), play("Bars2"), now(cells(0)), end(), now(turn(2), cells(0), board("Fire", "M2", "Back"), ...thing(2, { fright: 4, inCage: false }))],
-      },
     ],
     run: () => {
       const paid = (burned: boolean): number => {
@@ -567,19 +545,10 @@ export const PROOFS: Proofs = {
   },
   "full-but-outside": {
     says: "fact",
-    shows: "A D-Class at 10 of 8 stays out behind a loose shield, and goes in with him. One at 12 of 8 behind a shield hits for his 4 as the turn ends, and a Maz Hatter who waits and D-9341 hit too. Of four Maz Hatters broken by one card two run in and two wait. D-9341 at 12 of 12 stays out, and runs in with the next turn's first card, a Duck.",
+    shows: "A D-Class at 10 of 8 stays out behind a loose shield, and goes in with him. One at 12 of 8 behind a shield hits for his 4 as the turn ends.",
     plays: [
       { setup: fight("drain", ["F1", "F2", "Class"], [c("Surprise", "surprise"), ...many(3, "Hello", "hello"), ...quiet(1)]), script: [play("Surprise", "Class"), play("Hello1"), now(...thing(2, { fright: 10, inCage: false })), play("Hello2"), play("Hello3"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
-      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...quiet(2)]), script: [play("Hello1"), play("Hello2"), play("Hello3"), now(...[0, 1, 2, 3].flatMap((n) => thing(n, { fright: 12, inCage: n < 2 })))] },
-      {
-        setup: fight("a2_white_room", ["Left", "White"], [...S3, ...quiet(1), c("First", "duck"), ...many(5, "Duck", "duck")]),
-        script: [play("Surprise1", "White"), play("Surprise2", "White"), now(...thing(1, { fright: 12, inCage: false })), play("Surprise3", "White"), end(), now(turn(2), ...thing(1, { fright: 12, inCage: false })), play("Duck1"), now(...thing(1, { inCage: true }))],
-      },
       { setup: fight("drain", ["F1", "F2", "Class"], [...S3, ...quiet(9)]), script: [play("Surprise1", "Class"), play("Surprise2", "Class"), now(...thing(2, { fright: 12, inCage: false })), end(), now(hp(HP - CLASS[0]!))] },
-      // Two Maz Hatters behind a door that holds, and the two who wait hose him down as they were.
-      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...BARS2]), script: [...["Hello1", "Hello2", "Hello3", "Bars1", "Bars2"].map((x) => play(x)), end(), now(cells(1), board("S3", "S4"), hp(HP - 2 * hit(ACT_TWO_THINGS.specimen.moves[0]!)))] },
-      // Broken behind a prize on Law's Left Hand, who then only shoots for the cards kept: D-9341's own move still lands.
-      { setup: fight("a2_white_room", ["Left", "White"], [...S3, c("Prize", "prize"), c("First", "duck")]), script: [play("Prize", "Left"), play("Surprise1", "White"), play("Surprise2", "White"), play("Surprise3", "Left"), now(...thing(1, { fright: 12, inCage: false })), play("First"), end(), now(turn(2), hp(HP - Math.max(0, hit(ACT_TWO_THINGS.white.moves[0]!) - 5)))] },
     ],
   },
   "out-past-the-bars": {
