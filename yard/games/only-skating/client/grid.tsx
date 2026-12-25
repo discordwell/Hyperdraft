@@ -16,7 +16,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, andList, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -42,6 +42,7 @@ import { wayOf } from "../content/keys.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
 import { leftAt, readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { shareOf } from "../mechanics/line/effects.ts";
+import { numberWord } from "../mechanics/line/say.ts";
 import type { ActMark, ActMarks, CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
@@ -50,6 +51,7 @@ import { Deed, Plaster, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
+import { partyOf } from "./foe-signs.ts";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -192,6 +194,17 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
 /**
+ * Everybody in a room, by their names: "A Provost's Man and a Sister of the Stair". Regression (somebody new to it,
+ * 2026-12-25): where the one who stands on the map for a fight was of another party than the fight's, its words told of that
+ * party alone: over a Provost's Man, "The Sisters of the Stair".
+ */
+function inRoom(names: readonly string[]): string {
+  return capitalize(andList([...new Set(names)].map((name) => {
+    const n = names.filter((x) => x === name).length;
+    return /^the /i.test(name) ? name : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+  })));
+}
+/**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
  * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
@@ -201,6 +214,8 @@ const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Blo
 function whoFights(p: PartyId, s: Pick<Stop, "name" | "case">, cooks: boolean, told: string): string {
   const kase = p === "undercity" ? caseAt(s) : undefined, first = kase === undefined ? null : leadOf(kase.enemies);
   if (first !== null) return game.content.enemies[first as keyof typeof game.content.enemies]!.name;
+  const room = caseAt(s)?.enemies ?? [], lead = leadOf(room), from = lead === null ? null : partyOf(lead);
+  if (from !== null && from !== p) return inRoom(room.map((e) => nameOfFoe(String(e.enemy))));
   if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
   return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 }
@@ -209,6 +224,9 @@ const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").r
 
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
+
+/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens Nibs says that it was his. */
+const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the crater he took from Nibs" };
 
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
 const IN_TITLE = 40;
@@ -230,7 +248,7 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
   const named = s.name ?? null, whose = party === null ? null : whoFights(party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
   const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
-  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.`;
+  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.`;
   // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
@@ -883,6 +901,9 @@ function useAlabaster(kase: string, name: string, act: number): string | null {
   return reachedNow().act >= act ? way : "u:alabaster";
 }
 
+/** Why she is on her way to him at all, before how he fights: somebody new (2026-12-25) read only the rule of his act and could not say who he was. */
+const WHY_HIM = "He takes the best places to skate and keeps them in his dome.";
+
 /** Before his dome, from the run's first step: Lord Alabaster. The way he fights this time is said where he is pointed at, and is on his stop in his own act: a stranger (2026-12-24) could make nothing of a sign of it from the first day. */
 function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly hard: boolean }) {
   const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
@@ -891,7 +912,7 @@ function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
 }
 function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
+  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")}` }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
   if (who === null) return null;
   const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall;
   return (
@@ -1036,8 +1057,10 @@ function ZineStop(props: {
     ...(props.finger === "up" && (open || ahead) ? { transform: `scale(${LIFTED})`, filter: `drop-shadow(0 6px 6px rgba(${MAP.shade}, .6))` } : {}),
   };
   const rim = props.here ? (props.fell ? "hard" : "her") : props.lit ? "open" : s.been === "taken" ? "been" : props.hard || end ? "hard" : "plain";
-  // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
-  const attrs: Record<string, string> = { ...props.shade, ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(off ? { "data-off": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
+  // A stop's words stand on none of the stops she chooses between, and on as little of those ahead as they can; what is behind
+  // her they may cover. Regression (played by thumb, 2026-12-25): the rope's own words kept off every faded stop round it,
+  // and opened 300 px away, over the undercity.
+  const attrs: Record<string, string> = { ...props.shade, ...(props.lit || props.here ? { "data-tip-clear": "" } : s.been === undefined ? { [TIP_SPARE]: "stops" } : {}), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(off ? { "data-off": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
   // A finger needs more than a small ring: all the room up to the next stop is this one's.
   const more = props.finger === null ? 0 : Math.max(0, (Math.min(props.press, PHONE.tap) - size) / 2);
   const face = (
@@ -1066,10 +1089,15 @@ function ZineStop(props: {
     );
   return (
     <div {...attrs} {...tip} role="img" aria-label={s.been === undefined || props.here ? props.word : words.title} style={look}>
+      {/* The posts of his rope stand past the ring, and one goes for them (by thumb, 2026-12-25): they answered nothing. */}
+      {!props.here && (s.been === "taken" || more > 0) && <span data-press-room="" style={s.been === "taken" ? { position: "absolute", inset: -Math.max(more + 3, size * POSTS) } : { position: "absolute", inset: -more - 3, borderRadius: "50%" }} />}
       {face}
     </div>
   );
 }
+
+/** How far the posts of his rope stand past the ring they are on, in its size. */
+const POSTS = 0.35;
 
 /** How far under a stop's middle the feet of whoever stands there are, and a place's tag, in its size. */
 const FEET = BASE.feet, TAG_IN = 0.52;

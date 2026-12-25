@@ -77,4 +77,4 @@ export const COMES_DOWN: Readonly<Record<Kind, { readonly x: number; readonly la
 export const HAULS_MS = 1100, SWINGS_ON = 900;
 export const HAUL = { hooks: 260, lifts: 420, takes: 580, apart: 45 } as const;
 /** The cart of sand that hangs over her at the Deep End (skin/spots/deep.ts), ms at Normal: from its tipping until it hangs level again, and when in it the sand is on her, as the health it costs goes. */
-export const SAND_CART = { ms: 1900, strikes: 665 } as const;
+export const SAND_CART = { ms: 2300, strikes: 665 } as const;

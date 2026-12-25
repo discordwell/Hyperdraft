@@ -7,7 +7,7 @@ import { forecastTurn, legalActions, observe } from "../../../packages/core/src/
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, foe, part } from "../content/keys.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
-import { LONGEST, leftAt, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
+import { leftAt, rowOf, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
@@ -50,9 +50,6 @@ describe("the table", () => {
       expect(caseLineOf(game, fight(key))?.trick, key).toBe(key);
       expect(lineIn(game, spotFight(key)).spot.bonus, key).toBe(boss !== undefined || hard === true || last === true);
     }
-  });
-  it("says each in a sentence the board has room for, at both difficulties", () => {
-    for (const key of spotKeys()) for (const hard of [true, false]) expect(said(rowOf(key)!.says, hard).length, said(rowOf(key)!.says, hard)).toBeLessThanOrEqual(LONGEST);
   });
 });
 

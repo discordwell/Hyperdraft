@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import type { ArtTable } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import type { Beaten, SeamPicture } from "./shape.tsx";
 
@@ -25,11 +26,16 @@ export function fallPicture(art: Pictures, enemy: string): FallPicture | null {
   return all.find((p) => art.picture(p.key) !== null) ?? null;
 }
 
+const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)}`;
 /** That a boss is down, as the page says it: "The Town Clock is down". */
-export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`;
+export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${named(boss)} ${boss.both === true ? "are" : "is"} down`;
+/** Who is painted as he falls, and stands yet: somebody new (2026-12-25) read that the Giant was down, and there it stood with its eyes lit. */
+const FALLING: ReadonlySet<string> = new Set(["giant"]);
 
-/** The page of his fall. */
-export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${isDown(boss)}.` }] });
+/** The act after which she alone is left. */
+const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
+/** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. */
+export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.${act === BEFORE_VELVET ? ` One boss is left: ${game.content.enemies["velvet" as keyof typeof game.content.enemies]!.name}.` : ""}` }] });
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 

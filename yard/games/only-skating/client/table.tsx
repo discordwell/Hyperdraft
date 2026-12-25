@@ -259,6 +259,12 @@ export function drawnOver(art: string): number | null {
   const own = KEEPS[figureId(art) ?? ""], painted = SPANS[figureId(art) ?? ""];
   return aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
 }
+/** How many of its heights one is with whoever stands on it (bodies.ts `ABOARD`), or nothing where nobody does. */
+export function tallWith(enemy: string): { readonly tall?: number } {
+  const art = look.figureArt(enemy), tall = aboardOf(art) === null ? null : topOf(art);
+  return tall === null ? {} : { tall };
+}
+
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   // One of the Two Brothers with his end of the plank all the way up.
@@ -620,6 +626,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
         ...(f.asks === true ? { asks: true as const } : {}),
         ...(bareHead(f.enemy) ? { holds: true as const } : {}),
+        ...tallWith(f.enemy),
       };
     }),
     line,
@@ -767,19 +774,22 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
-  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box) : 0;
-  const l = layoutAt(box, foes, place, kept);
+  const laid = laidIn(enc), { foes, here } = laid, l = layoutLaid(box, laid);
   return foes === here ? l : { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
 /** Who a fight's layout is made of, on a box of either form: its place and everyone who has a place in it, `here` those of them who are still in the fight. */
-export function laidIn(enc: EncounterView): { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly here: readonly LaidFoe[] } {
-  const place = placeIn(enc), here = foesLaid(enc);
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return { place, foes: here, here };
+export function laidIn(enc: EncounterView): LaidIn & { readonly here: readonly LaidFoe[] } {
+  const place = placeIn(enc), here = foesLaid(enc), more = calls(enc);
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return { place, foes: here, more, here };
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
-  return { place, foes: [...came, ...here.filter((e) => e.uid > came.length)], here };
+  return { place, foes: [...came, ...here.filter((e) => e.uid > came.length)], more, here };
 }
-export const layoutAt: LayoutOf = (box, ...at) => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, ...at);
+/** What a fight's layout is made of. `more`: others come in later, so the room that shows who is next is kept free all through. */
+export type LaidIn = { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly more: boolean };
+/** The layout made of it. The run's last page is laid by the same (stood.ts), or whoever stands there is another size than he was a picture ago. */
+export const layoutLaid = (box: DesignBox, { place, foes, more }: LaidIn): FightLayout => layoutAt(box, foes, place, more ? nextKept(box) : 0);
+const layoutAt: LayoutOf = (box, ...at) => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, ...at);
 
 /** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
 function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {
@@ -817,7 +827,7 @@ export const TRAVELS = { after: 120, under: 4 } as const;
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
-/** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, and so much of the light on him (`StageFigure.value`). */
+/** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, or as far as the page has room for him, and so much of the light on him (`StageFigure.value`). */
 export const ON_HIS_WAY = { back: 0.2, value: 0.45 } as const;
 /**
  * Whether he has just stepped in, at the moment the replay has come to: from when he comes in until her next turn begins.
@@ -829,6 +839,16 @@ export function onHisWay(e: Pick<EnemyView, "uid">, m: { readonly obs: Observati
   const at = (enc: EncounterView | null) => enc?.enemies.find((x) => x.uid === e.uid), his = at(page);
   if (page !== null && turn <= page.turn && his !== undefined) return his.justIn;
   return newest !== null && turn > 0 && turn < newest.turn ? his === undefined : at(newest)?.justIn === true;
+}
+/** The layout with every foe where the stage has him: one on his way in stands back from his place, but never past the picture's edge. */
+export function asTheyStand(l: FightLayout, m: Parameters<typeof onHisWay>[1]): FightLayout {
+  const all = laidFoes(m)?.enemies ?? [], edge = l.stage.x + l.stage.w;
+  return { ...l, foes: l.foes.map((f) => {
+    const e = all.find((x) => (x.uid as number) === f.uid);
+    if (e === undefined || !onHisWay(e, m)) return f;
+    const furthest = edge - coversOf({ enemy: e.enemy as string }).right * f.height;
+    return { ...f, feet: { x: Math.max(f.feet.x, Math.min(f.feet.x + ON_HIS_WAY.back * f.height, furthest)), y: f.feet.y } };
+  }) };
 }
 /** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
 export function groundOf(l: FightLayout, place: FightPlace): Ground {
@@ -848,7 +868,7 @@ export const sceneOf: SceneOf = (m, box) => {
   const enc = laidFoes(m);
   if (o === null || enc === null) return null;
   const waits = inTheDark(m, enc), foes = [...standing(enc, m.view), ...waits];
-  const l = layoutFor(box, enc);
+  const l = layoutFor(box, enc), there = asTheyStand(l, m);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   // What lies on her bar would end the fight, and LAND says so (land.tsx).
   const ending = o.turn?.ends.some((e) => e.wins) === true;
@@ -866,11 +886,11 @@ export const sceneOf: SceneOf = (m, box) => {
     figures: [
       hero,
       ...foes.map((e): StageFigure => {
-        const f = placeOf(l, e.uid as number);
+        const f = placeOf(there, e.uid as number);
         const figure = look.figureArt(drawnAs(e)), coming = onHisWay(e, m);
         const held = heldNow(e, m.view), ready = held ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(coming ? { x: f.feet.x + ON_HIS_WAY.back * f.height, y: f.feet.y } : f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
     ],
     acting: null,
