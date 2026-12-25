@@ -388,7 +388,6 @@ class Ahead {
   /** What is still to be worked out: every play of the hand, and then what each would leave the others to do. */
   private queue: ({ readonly key: string; readonly work: Generator<undefined, Played | null>; readonly after?: undefined } | { readonly key: string; readonly after: Generator<undefined, Brings | null> })[] = [];
   private readonly heard = new Set<() => void>();
-  private busy = false;
 
   readonly subscribe = (f: () => void): (() => void) => {
     this.heard.add(f);
@@ -406,7 +405,7 @@ class Ahead {
     if (state === null || o.screen.view !== "encounter") return;
     const plays = o.legal.filter((l: LegalAction) => l.action.t === "play").map((l) => l.key as string);
     this.queue = [...plays.map((key) => ({ key, work: playing(state, key) })), ...plays.map((key) => ({ key, after: bringsAfter(state, key) }))];
-    this.go();
+    this.go(o);
   }
 
   /** The numbers with this play made; undefined while they are not worked out, and then it goes before the rest. */
@@ -422,11 +421,10 @@ class Ahead {
     this.queue.sort((a, b) => Number(b.key === key) - Number(a.key === key));
   }
 
-  private go(): void {
-    if (this.busy) return;
-    this.busy = true;
+  /** Goes on with this fight until all is known or another is begun, each with a go of its own: one that never comes back holds up no other. */
+  private go(o: SkateObs): void {
     later((left) => {
-      this.busy = false;
+      if (this.of !== o) return;
       do {
         const at = this.queue[0];
         if (at === undefined) return;
@@ -442,7 +440,7 @@ class Ahead {
         this.queue.shift();
         for (const f of this.heard) f();
       } while (left() > ROOM);
-      this.go();
+      this.go(o);
     });
   }
 }

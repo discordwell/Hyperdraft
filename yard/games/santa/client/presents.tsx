@@ -8,6 +8,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { HAND, LIMIT } from "../content/limit.ts";
+import { NAMED, presentsIn } from "../content/signs.ts";
 import { say } from "./audio.ts";
 import type { Told } from "./engine.tsx";
 import { LimitStrip } from "./light.tsx";
@@ -34,8 +35,7 @@ const STAND = [[18, 30], [122, 26], [44, 8], [96, 4], [70, -4]] as const;
 /** The sack, open on the floor, `w` wide: its mouth behind the parcels and its front over them, with their number on it. */
 export function Sack(props: { readonly n: number; readonly open: ActionKey | null; readonly up: boolean; readonly w: number; readonly onTake: () => void }) {
   const { n, w } = props, u = w / 200, shown = Math.min(n - (props.up ? 1 : 0), STAND.length), can = props.open !== null;
-  const tip = useTip({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : "Open one: your limit is whole at once, and you get a new hand. Then there is one less to give away." }, { page: "t:present" });
-  const name = useTip({ title: "Not this one", line: "It has a name on it." }, { page: "t:present" });
+  const tip = useTip(presentsIn(n), { page: "t:present" }), name = useTip(NAMED, { page: "t:present" });
   return (
     <div data-region="sack" style={{ position: "relative", width: w, height: 176 * u }}>
       <svg width={w} height={176 * u} viewBox="0 0 200 176" aria-hidden="true" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92Z" fill={c("ink")} stroke={c("ink")} strokeWidth="6" /></svg>
@@ -51,7 +51,7 @@ export function Sack(props: { readonly n: number; readonly open: ActionKey | nul
         <span className="display" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 80 * u, fontSize: 52 * u, lineHeight: 1, color: c("snow"), textAlign: "center", WebkitTextStroke: `${8 * u}px ${c("ink")}`, paintOrder: "stroke" }}>{n}</span>
       </button>
       {/* Beside the press, not on it: a finger that wants a present has the whole sack. A parcel with a tag among the others was counted with them (a reader, 12-25). */}
-      <span {...name} data-control="named-present" role="img" aria-label="Not this one. It has a name on it." style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>
+      <span {...name} data-control="named-present" role="img" aria-label={`${NAMED.title}. ${NAMED.line}`} style={{ position: "absolute", left: 186 * u, top: 78 * u, cursor: "help" }}>
         <svg width={50 * u} height={62 * u} viewBox="0 0 50 62" aria-hidden="true" stroke={c("ink")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", overflow: "visible" }}><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("ink")} strokeWidth="7" /><path d="M-16 12C-6 -2 14 2 21 21" fill="none" stroke={c("red")} /><path d="M21 14L36 24L32 60L4 57L8 23Z" fill={c("ice")} /><circle cx="21" cy="23" r="2.600" fill={c("ink")} stroke="none" /><path d="M11.500 35L30 37M10.500 44L25 45.500" /></svg>
       </span>
     </div>

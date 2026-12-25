@@ -5,7 +5,7 @@
 // since the memory kept that enemy, and its figure, under the uid while the hit points matched.
 
 import { describe, expect, it } from "vitest";
-import { legalActions, newRun, seed, step } from "@yard/core";
+import { enemyUid, newRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { oneBlowLeft, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Store } from "../../src/shared/app/store.ts";
@@ -23,31 +23,29 @@ describe("the store's memory of the enemies", () => {
       const o = s.getSnapshot().obs!;
       return o.screen.view === "encounter" ? { case: o.screen.case.id, standing: o.screen.enemies, known: s.getSnapshot().knownEnemies } : null;
     };
-    // The run's first fight, one blow from won, its last man marked, so his memory is told from anybody's.
+    // The run's first fight, with two of a kind left who fall at a blow each: the second wears another coat than the first.
     const state = oneBlowLeft(newRun(noir, { seed: seed(1), difficulty: "regular" }));
     if (state.screen.screen !== "encounter") throw new Error("no first fight");
-    state.screen.enc.enemies[0]!.maxHp = 77;
-    const blow = legalActions(noir, state).find((l) => {
-      const r = step(noir, structuredClone(state), l.action);
-      return r.ok && r.state.screen.screen !== "encounter";
-    });
-    if (blow === undefined) throw new Error("no blow in the first hand wins it");
+    const [one] = state.screen.enc.enemies;
+    state.screen.enc.enemies.push({ ...structuredClone(one!), uid: enemyUid(one!.uid + 1) });
     store.load(saveSession(noir, state));
     clock.advance(1000);
     const first = remembered(store)!;
-    expect(first.known.get(first.standing[0]!.uid)).toMatchObject({ maxHp: 77 });
-    press(blow.key);
-    // Its rewards, and the first lead that is a fight, all by the store's own presses.
+    expect([...first.known.values()].map((k) => k.coat)).toEqual([0, 1]);
+    // Both blows, the rewards, and the first lead that is a fight, all by the store's own presses.
     for (let n = 0; n < 60; n++) {
       const now = remembered(store);
       if (now !== null && now.case !== first.case) break;
       const legal = store.getSnapshot().obs!.legal;
-      press((legal.find((l) => l.action.t === "follow") ?? legal[0]!).key);
+      press((legal.find((l) => l.action.t === "follow" || (l.action.t === "play" && l.action.target !== null)) ?? legal[0]!).key);
     }
     const next = remembered(store)!;
     expect(next.case).not.toBe(first.case);
-    expect(next.standing.map((e) => e.uid)).toContain(first.standing[0]!.uid);
+    expect(next.standing.map((e) => e.uid)).toContain(first.standing[1]!.uid);
     for (const e of next.standing) expect(next.known.get(e.uid), `enemy ${e.uid}`).toMatchObject({ enemy: e.enemy, cast: e.cast, maxHp: e.maxHp });
-    expect([...next.known.values()].map((k) => k.maxHp)).not.toContain(77);
+    // As a page opened on this fight has them, which never saw the one before: whom each is drawn as, and his coat.
+    const fresh = testStore().store;
+    fresh.load(saveSession(noir, structuredClone(store.currentSession()!["state"])));
+    expect([...next.known]).toEqual([...remembered(fresh)!.known]);
   });
 });

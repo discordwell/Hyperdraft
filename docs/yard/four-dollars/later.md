@@ -89,3 +89,5 @@ The rest, one line each:
   Paired, lose their last words under the PAIRED tab until the card stands up. A least size of 122 px would take the words off every card of such a hand.
 - On a page without WebGL the strips over and under the hand raise no card: the plain picture there is no canvas (`Hand.tsx`).
 - The fight's log says "Kid Donnelly: Mugger arrives (HP 40)", as if he had brought him.
+- No test asks that the page puts a press to the rule of B26 before it takes it (`App.tsx` asks `shared/ui/aim.ts`; the rule itself is held by
+  `client/shared/aim`). It would want a small browser spec: the opening's pictures clicked on at one place, and nothing answered on the page after.

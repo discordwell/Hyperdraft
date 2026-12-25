@@ -306,7 +306,7 @@ describe("a card of the second half", () => {
       const seen = JSON.stringify(observe(game, s).screen);
       for (const card of deck) {
         const deals = foe(s) - foe(play(s, card));
-        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: ${deals} damage` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
+        expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Use all that is left of your limit: 6 damage for each 1. Now ${deals}.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
   });

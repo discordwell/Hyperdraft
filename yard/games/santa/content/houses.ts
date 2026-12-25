@@ -4,9 +4,10 @@ import type { MapState, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, aheadOf, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { LAST_ACT, nightOf } from "./night.ts";
+import type { Place } from "./stops.ts";
 
-/** The kinds of stop somebody sleeps behind: a fight, a hard one, the act's last. */
-const HOUSE: ReadonlySet<string> = new Set(["fight", "hard", LAST_STOP]);
+/** The kinds of stop somebody sleeps behind, and what the map says stands there: a fight, a hard one, the act's last. */
+export const HOUSE: ReadonlyMap<string, Place> = new Map([["fight", "house"], ["hard", "hard"], [LAST_STOP, "boss"]]);
 
 type Stop = MapState["stops"][number];
 

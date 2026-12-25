@@ -6,6 +6,7 @@ import type { FigureId, Intent } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { wholeThen } from "../content/signs.ts";
 import { LimitStrip } from "./light.tsx";
 
 /** One turn after this one: what the foe does in it, and the engine's words for it. */
@@ -25,8 +26,8 @@ function Then({ at, u }: { readonly at: Later; readonly u: number }) {
 }
 
 function Whole({ when, u }: { readonly when: string; readonly u: number }) {
-  const tip = useTip({ title: "Then your limit is whole", line: `The clock makes it whole ${when}, whatever is left of it.` }, { page: "t:reset" });
-  return <span {...tip} role="img" aria-label="Then your limit is whole" style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
+  const is = wholeThen(when), tip = useTip(is, { page: "t:reset" });
+  return <span {...tip} role="img" aria-label={is.title} style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
 }
 
 export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: string | null; readonly u: number; readonly style: CSSProperties }) {
