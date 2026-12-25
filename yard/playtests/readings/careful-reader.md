@@ -1,27 +1,27 @@
-# A careful reader's first run on Hard, game by game (25 December 2026, 13:23 UTC)
+# A careful reader's first run on Hard, game by game (25 December 2026, 13:33 UTC)
 
 - **It won 28 of 34, and eight games every time.** A language model that had never seen the game played one whole run at a time from what the page tells, in text, without any tool, and thought as long as it liked.
-- **Two games beat it, Last Train and Moult, none of three each, and neither is settled.** In Last Train the runs ended at The Auditor in Act 2, at the Vultures in Act 3 and at The Devil in the Moon; in Moult all three at Loy, the last fight. Our text had left out what the page tells of Loy, of the Devil and of the Vultures, so three more runs of each are played with it told.
+- **It came to 56 of 96 last fights of an act with more than nine tenths of its health.** Most often in Put It Down, HOLD FAST, Harrow and Delve!, least often in Everybody Back In and Last Train.
+- **Two games beat it, Last Train and Moult, none of three each, and neither is settled.** In Last Train the runs ended at The Auditor in Act 2, at the Vultures in Act 3 and at The Devil in the Moon; in Moult all three at Loy, the last fight. Our text had left out what the page tells of Loy, of the Devil and of the Vultures, so three more runs of each are played with it told. The live build of Last Train is harder than the one these three played.
 - **Three games ask little of it once Act 1 is over.** Harrow takes about 1 health a fight in Acts 2 and 3, Pelagic about 3, Delve! about 4. Last Train takes 19 and 30.
 - **Four games come near without winning.** The least a won run had left was 5 of 70 in Everybody Back In, 8 of 70 in Only Skating, 12 of 74 in Mothlight and 6 of 16 rungs in Put It Down. In Only Skating our text did not say what the Receiver's prices take, which the page does.
-- **It thinks longest in the last fight:** 16 of the 24 runs that were asked name a turn of it, ten of them the first or the second.
-- **What it calls dull are fights that are over at once:** 17 of the 24 lasted at most three turns. The other seven went on for four to seven turns with little to decide.
-- **With the look ahead and the weighing it wins the same and keeps more health.** All ten runs with them were won, like the ten without from the same starts. A fight of Everybody Back In cost 3.4 health in place of 6.6, and one of HOLD FAST 2.6 blood in place of 3.7, all of it saved in Act 2.
+- **It thinks longest in the last fight, and calls dull what is over at once.** 16 of the 24 runs that were asked name a turn of the last fight, ten of them the first or the second. Of the fights they call dull 17 lasted at most three turns; the other seven went on for four to seven turns with little to decide.
+- **With the look ahead and the weighing it wins the same and keeps more health.** All ten runs with them were won, like the ten without from the same starts. A fight of Everybody Back In cost 3.4 health in place of 6.6, and one of HOLD FAST 2.6 blood in place of 3.7. They came to 26 of 30 last fights of an act with more than nine tenths of their health, the ten without to 16 of 30.
 
-| Game | Won | Health lost a fight, act 1 | Act 2 | Act 3 | Last act | Least health in each run | What ended a lost run |
-|---|---|---|---|---|---|---|---|
-| Mothlight | 3 of 3 | 10.0 | 8.4 | 14.1 | – | 12 of 74, 12 of 76, 40 of 78 | – |
-| Harrow | 3 of 3 | 2.6 | 0.8 | 1.3 | – | 63 of 74, 59 of 68, 47 of 84 | – |
-| Pelagic | 3 of 3 | 3.4 | 3.4 | 1.9 | – | 35 of 80, 50 of 80, 70 of 88 | – |
-| Delve! | 3 of 3 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
-| Only Skating | 3 of 3 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
-| Put It Down | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
-| Moult | 0 of 3 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
-| Last Train | 0 of 3 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
-| HOLD FAST | 5 of 5 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
-| Everybody Back In | 5 of 5 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
-| HOLD FAST, with the tools | 5 of 5 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
-| Everybody Back In, with the tools | 5 of 5 | 3.1 | 4.4 | 2.6 | – | 39 of 70, 31 of 70, 49 of 70, 44 of 70, 50 of 70 | – |
+| Game | Won | Came to an act's last fight with more than nine tenths of its health | Health lost a fight, act 1 | Act 2 | Act 3 | Last act | Least health in each run | What ended a lost run |
+|---|---|---|---|---|---|---|---|---|
+| Mothlight | 3 of 3 | 6 of 9 | 10.0 | 8.4 | 14.1 | – | 12 of 74, 12 of 76, 40 of 78 | – |
+| Harrow | 3 of 3 | 7 of 9 | 2.6 | 0.8 | 1.3 | – | 63 of 74, 59 of 68, 47 of 84 | – |
+| Pelagic | 3 of 3 | 6 of 9 | 3.4 | 3.4 | 1.9 | – | 35 of 80, 50 of 80, 70 of 88 | – |
+| Delve! | 3 of 3 | 7 of 9 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
+| Only Skating | 3 of 3 | 5 of 12 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
+| Put It Down | 3 of 3 | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
+| Moult | 0 of 3 | 4 of 9 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
+| Last Train | 0 of 3 | 2 of 6 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
+| HOLD FAST | 5 of 5 | 12 of 15 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
+| Everybody Back In | 5 of 5 | 4 of 15 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
+| HOLD FAST, with the tools | 5 of 5 | 15 of 15 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
+| Everybody Back In, with the tools | 5 of 5 | 11 of 15 | 3.1 | 4.4 | 2.6 | – | 39 of 70, 31 of 70, 49 of 70, 44 of 70, 50 of 70 | – |
 
 | Game | Ended | Cost most health | Least health | Thought longest about | Called the dullest |
 |---|---|---|---|---|---|
@@ -70,4 +70,4 @@
 | Everybody Back In, with the tools | won | The Machine Room 20 (act 3), One to One 15 (act 2), The Grey Man 5 (act 1) | 44 of 70: The Machine Room, turn 3 | The Machine Room, turn 3, 44 health and 40 coming: nine to thirteen cards so that every fourth is a strong one | not asked |
 | Everybody Back In, with the tools | won | Bear Hugs 16 (act 1), First One Out 4 (act 3), Is Now a Good Time? 2 (act 1) | 50 of 70: Quiet, Please, turn 4 | Bear Hugs, turn 2 at 68 health: shut two in for 8 health, or take 16 now for a sure finish | not asked |
 
-How: one start for each run, the builds that were live on 25 December 2026, the reader a language model that got the page's words, the rules of play and what ten such games teach, and nothing of ours. "Health lost a fight" is over all fights of the act. In HOLD FAST health is blood, in Put It Down rungs, and its 13 floors are one act. Four runs worked out some turns with a small program of their own, against what a reader at the page would do: the first of Only Skating and of Last Train, the second of Everybody Back In, and the third of it with the tools. Runs were not asked for the dullest fight in the two games that began first; there "Thought longest about" is the decision they called the hardest.
+How: one start for each run, the builds that were live on 25 December 2026, the reader a language model that got the page's words, the rules of play and what ten such games teach, and nothing of ours. "Health lost a fight" is over all fights of the act. At an act's last fight the health is what the run walked in with, so a rest just before it counts in. In HOLD FAST health is blood, in Put It Down rungs, and its 13 floors are one act. Four runs worked out some turns with a small program of their own, against what a reader at the page would do: the first of Only Skating and of Last Train, the second of Everybody Back In, and the third of it with the tools. Runs were not asked for the dullest fight in the two games that began first; there "Thought longest about" is the decision they called the hardest.
