@@ -286,7 +286,7 @@ export function Reindeer(props: { readonly who: Puller; readonly walks?: boolean
 const TEAM = [[98, 0], [144, -9], [188, 0], [234, -9]] as const;
 export const sleighLong = (n: number): number => 92 + (TEAM[Math.min(n, TEAM.length) - 1]?.[0] ?? 0);
 /** The sleigh with him in it and all that pull: about 190 long with one of them, its runner's middle at (0, 0). */
-export function Sleigh(props: { readonly team: readonly Puller[]; /** Nothing reads it any more; the map (roofs.tsx), which is being made anew, still gives it. */ readonly lamp?: number }) {
+export function Sleigh(props: { readonly team: readonly Puller[] }) {
   const team = props.team.slice(0, TEAM.length).map((who, i) => ({ who, at: TEAM[i]!, s: PULLS[who].s }));
   return (
     <g>
