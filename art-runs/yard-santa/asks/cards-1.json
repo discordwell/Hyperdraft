@@ -1,0 +1,381 @@
+[
+ {
+  "prompt": "The flat of his big hand smacks the side of a grey steel fuse box on a wall, and its little door, which hung open, jumps shut.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from straight in front, very near. The moment: the contact, the box sits askew, knocked to the right, dust and a flake of paint leap off it. Light: hard moonlight from the left, a black shadow of the box on the wall. Size: hand on the left and box on the right touch in the middle and fill the field. The large tone: grey. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: a slap in anger, a letter box, a safe.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/fix.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A heavy plank door with a thick black iron bar already across it, and his hand on the handle, trying it once more.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from the inside of the room, straight at the door, the arm coming down from the upper left, near. The moment: the handle is down as far as it goes and the door does not give. Light: the blue of the night through the crack all round the door, the bar solid black. Size: the door fills the field from edge to edge, the bar runs across it at a slant. The large tone: blue. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: somebody going out, a prison.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/check.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He has lifted a huge plain two-door wardrobe by its left end and tips it over to the right, his knees bent, his arms straight up under it.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from the floor, looking up, middle. The moment: the wardrobe stands on one foot, just past the point where it falls by itself. Light: a square of moonlight on the wall behind, the underside of the wardrobe solid black. Size: the wardrobe is a slanting black slab over two thirds of the field, he is under its left end. The large tone: pale blue. The only red is his work suit; the only yellow is the small disc of the lamp on his forehead.\n\nNot to be taken for: a coffin, a cupboard of many drawers, a fight.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/refactor.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A small old wind-up clock with two bells and a hammer on top and two short legs, and two fingers turning the key at its side; its white face has two black hands and nothing else.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, with at most the edge of a white fleece cuff. No red sleeve and nothing else of him is seen.\n\nSeen from the height of the table top, a little from the left, very near. The moment: the last half turn of the key, the hammer still at rest between the bells. Light: a hard white patch from the window falls on the clock face alone. Size: the clock fills the height of the field, the fingers come in at its left. The large tone: black. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a pocket watch, a bomb, a creature with a face.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/alarm.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A heavy crate wrapped in fir green cloth and roped shut shoots down a steep snowy roof like a sledge, a deep straight track behind it, the edge of the roof close before it.\n\nNo person is in it.\n\nSeen from the ridge, looking down the slope, near. The moment: its front corner is already over the edge, snow flies up on both sides. Light: moonlight, the roof one white plane, the street below solid black. Size: the crate is as large as a third of the field, its track runs into the upper left corner. The large tone: white. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a present with a button, a sleigh with somebody in it.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/ship.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A plain wooden chair wedged at a slant under the handle of a door that something leans on from the other side.\n\nNo person is in it.\n\nSeen from the side, at the height of the seat, near. The moment: the door bulges inward, the chair legs bite into the floor boards and hold. Light: snow light through the crack of the door in one hard white strip, the rest dark. Size: the pale chair makes one big slanting stroke from corner to corner. The large tone: blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a chair somebody has knocked over.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/workaround.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "One of his boots steps from one stair to the next but one, over a broken tread with a black hole in it; an old snowy print of the same boot is already on the far side of the gap.\n\nThe boot is that of the man in the second reference picture: black, heavy, laced, with a thick ribbed sole. Nothing of him above the knee is seen.\n\nSeen from straight above, near. The moment: the boot is in the air exactly over the hole. Light: cold light from the top, each tread one pale stripe with a black edge. Size: five treads fill the field as stripes, the boot is as long as a third of it. The large tone: grey. The only red is his trouser leg; nothing in it is yellow.\n\nNot to be taken for: falling down, a ladder.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/seen.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "His thick forefinger presses a big round steel bell push beside a door, its middle worn bright by pressing.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from the side, almost along the wall, very near. The moment: pressed in to the stop, the tip of the finger bent flat. Light: one hard white patch on the steel, the shadow of the finger on the green wood. Size: the finger comes in from the left as thick as a third of the height, the bell push fills the middle. The large tone: fir green. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: a red button, a keyhole, a light switch.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/refresh.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "One small one runs off to the right along the foot of a wall with a lamp on his forehead, leaning into it, toward a dark crack under a door; beside him a skirting board as high as a wall and the leg of a chair like a tree.\n\nThe small ones are the man of the second reference picture once more, only one hand high: the same clay, white beard, red work suit with white bands, black boots, lamp on the forehead. Old and earnest; bare clay curls, no cap, no pointed ears.\n\nSeen from the floor, at his own height, near. The moment: full stride, both feet off the boards. Light: the cone of his small lamp goes ahead of him and just reaches the crack. Size: he is half as high as the field, the cone takes the right half. The large tone: blue. The only red is his small work suit; the only yellow is the lamp and its cone.\n\nNot to be taken for: a child, a toy, a mouse.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/delegate.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He and one small one of himself bend over the same blank white sheet on the floor, the big head on the left, the small one on the right with a pencil as long as himself.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat. The small one is the same man, one hand high.\n\nSeen from straight above, on two heads of clay curls, near. The moment: the small one points at one spot. Light: two cones of light cross on the sheet, all else solid black. Size: the sheet fills the middle half, a head at each side. The large tone: black. The only red is his shoulders; the only yellow is the two lamps and a pale edge on the sheet.\n\nNot to be taken for: a map, a treasure hunt, writing on the sheet.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/review.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The glowing tip of a soldering iron touches a long black crack in a thick grey water pipe.\n\nNo person is in it.\n\nSeen from the side, very near. The moment: the touch: a flat white star of light at the point, short white and blue sparks, the first part of the crack already closed. Light: the white star is the only light and throws hard shadows along the pipe. Size: the pipe runs across the whole width, the iron comes down on its middle from the upper left. The large tone: blue. The only red is the hot tip of the iron; nothing in it is yellow.\n\nNot to be taken for: a pen, a syringe, a candle, a gun.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/hotfix.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A row of four small deep windows in a thick snowed-in stone wall, seen running away to the left: the three far ones are shut with heavy green shutters, the nearest one is just closing.\n\nNo person is in it.\n\nSeen from outside, along the wall, near. The moment: the last shutter is almost shut. Light: from the three shut windows only thin bright seams, out of the last one bar of light on the snow. Size: the nearest window fills the right half, the others follow it in a row. The large tone: white. Nothing in it is red; the only yellow is the seams of the shutters and the bar of light.\n\nNot to be taken for: a prison, a street of houses.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/lights.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "Inside the open case of a grandfather clock hangs a long steel rod with a heavy blade like an axe, and his hand holds the blade back at the far left of its swing with two fingers.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen straight into the clock, at the height of the blade, very near. The moment: held; it would swing to the right the instant he lets go. Light: moonlight from the left on the blade, the case behind it solid black. Size: the slanting rod and blade fill the height, the hand holds on from the left. The large tone: black. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: an axe being thrown, a guillotine.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/reschedule.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He turns with the full grey sack on both outstretched arms and swings it round to the right; the square corners of several boxes press through the cloth.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from the side, at the height of his hips, middle. The moment: the sack at its farthest, he leans far back against its weight, his face sorry about it. Light: snow light, a flat pale wall behind, the sack with one hard dark side. Size: the sack alone fills the right half and is larger than he is. The large tone: pale blue. The only red is his work suit; the only yellow is the lamp on his forehead.\n\nNot to be taken for: a hammer thrower, a burglar, a sack of money.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/heavy.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Three grown people stand shoulder to shoulder at a wide lit window and look out, black shapes only: a broad one, a tall one with a knot of hair, a small one with one hand raised flat on the glass.\n\nNobody else is in it.\n\nSeen from outside in the snow, straight at the window, near. The moment: they have just stepped up to it, close together, so that nothing gets past them. Light: the whole window is one flat square of light and the three stand solid black in it. Size: the window reaches almost to the edges, the three fill two thirds of its width. The large tone: yellow. Nothing in it is red; the only yellow is the window.\n\nNot to be taken for: burglars, prisoners, a family at a party.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/favour.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A big steel hammer head comes down on a thick nail that already stands half in a beam of pale wood; round the nail are the dents of the blows before.\n\nNo person is in it.\n\nSeen from the side, at the height of the nail, very near. The moment: the instant before the contact. Light: cold light from the upper left, the shadow of the hammer already on the nail. Size: the hammer head fills the upper left half, the nail stands in the middle. The large tone: blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a gavel, a cross, a workshop with many tools.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/followup.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A thick cellar hatch of planks with snow on it falls shut on something of which only six long thin jointed legs still stick out under its edge.\n\nNo person is in it.\n\nSeen from the floor of the yard, at the height of the edge, near. The moment: nearly shut, the legs all stretched out at once. Light: snow light on the lid, under it solid black. Size: the hatch lies across the whole field as one heavy slant, the legs come out toward us at the right. The large tone: black. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a coffin, a mouth.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/ticket.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "He leans with his shoulder and both flat hands against the inside of a green door and pushes it to; snow bursts in all round its edge.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from behind him, a little from the left, near. The moment: the door jumps forward and what leans on it out there is thrown off. Light: white snow flies in flat hard shapes, the door dark. Size: his back and arms fill the left half, the door the right one. The large tone: fir green. The only red is his work suit; the only yellow is the lamp on his forehead.\n\nNot to be taken for: a man who is locked in, a fighter.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/pushback.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "An old snow blower on two wheels works all alone in a dark yard, nobody at its handles, and throws a huge white arc of snow across the whole width to the right.\n\nNo person is in it.\n\nSeen from the side, near the ground, middle. The moment: full throw, the front of the arc is just coming down. Light: moonlight on the snow of the arc, the sky and the yard solid black. Size: the arc is the picture, from the machine at the lower left to the right edge. The large tone: black. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a car, a cannon, a tractor with a driver.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/running.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "Three equal snowballs fly to the right one behind the other in one line, and a fourth lies ready in his open hand.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from the side, against the empty night sky, near. The moment: the first is almost out of the field, the hand has just been drawn back. Light: moonlight, each ball white with one hard blue shadow. Size: the four balls stand in one row through the whole width, each as high as a third of the field. The large tone: blue. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: juggling, eggs, planets.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/commit.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "His bowed forehead and closed eyes, clay curls and the round lamp on its strap, and out of the lamp one hard narrow beam straight to the right.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from the side, at the height of the lamp, very near. The moment: he holds his breath and the beam has just drawn together to a line. Light: the beam cuts the black in two, one side of the face lit, the other solid black. Size: the head fills the left half, the beam goes to the right edge. The large tone: black. The only red is a narrow edge of his collar seam; the only yellow is the lamp and its beam.\n\nNot to be taken for: a train, a miner, a man asleep, a laser gun.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/think.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A wall of thick clear ice closes a corridor from floor to ceiling, and against its far side presses one huge dark shaggy paw with five blunt claws.\n\nNo person is in it.\n\nSeen from the near side, straight at the ice, near. The moment: the paw has just hit it; one white star of a crack, no hole. Light: cold light in the ice itself, flat planes of pale blue with hard white edges. Size: the ice fills the whole field, the paw a good third of it at the right of the middle. The large tone: pale blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a window with a cat, an aquarium, a hand waving.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/freeze.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "He lays a loose floorboard back over a long black gap in the floor; down in the gap lies something wrapped in white cloth and tied up.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from above, steeply down, near. The moment: the board is half down, the bundle still to be seen. Light: the white bundle is the only bright thing in the black slot. Size: the slot runs across the whole width, the bundle fills its middle. The large tone: blue. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: a grave, a present with a button.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/stash.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A trail of wet black footprints with long toes runs through a round patch of lamp light and ends at the hem of a heavy curtain, under which two grey clawed feet look out.\n\nNo person is in it.\n\nSeen from above at a slant, as one follows a trail, middle. The moment: the edge of the light has just reached the feet. Light: one hard round disc of light on a black floor, everything outside it gone. Size: the disc fills the height, the prints cross it from the lower left to the feet at the upper right. The large tone: yellow. Nothing in it is red; the only yellow is the round patch of light, pale.\n\nNot to be taken for: bare human feet, a stage with an actor.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/blame.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "His broad hand lies flat and heavy on a lump under a white sheet; at the edge of the sheet the brush of an old broomstick sticks out and a little melt water runs from it.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from above, near. The moment: pressed down; the folds run out from the hand in a star and nothing moves any more. Light: soft snow light made hard: white cloth, sharp blue folds. Size: the sheet fills the field, the hand a third of it in the middle. The large tone: white. The only red is his sleeve; nothing in it is yellow.\n\nNot to be taken for: a person in bed, a face under the cloth.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/quit.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He sits with his back to us before a deep open drawer and throws three things over his left shoulder in one high arc: a boot, a ball of string, a bent spanner; in his right hand he holds up one iron key and looks at it.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from behind him, at the height of his shoulders, near. The moment: all three in the air at once. Light: his lamp shines on the key, the three things are black shapes against the wall. Size: his back fills the middle, the arc the left half. The large tone: fir green. The only red is his work suit; the only yellow is the lamp and the edge of the key.\n\nNot to be taken for: juggling, a burglar, a tantrum.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/triage.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A short stub of pencil in his thick fingers scores one deep straight white line into a dark table top.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, with at most the edge of a white fleece cuff. No red sleeve and nothing else of him is seen.\n\nSeen from the side, at the height of the table, very near. The moment: in the middle of the stroke, small splinters curl up before the point. Light: his lamp is out: a thin blue edge of moonlight on the fingers, only the fresh scratch is white. Size: the fist fills the upper right, the white line comes in from the left edge as wide as the pencil. The large tone: black. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: writing, a letter, a knife, a match.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/byhand.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He stands as a small dark shape at the top of a steep cellar stair and tips a barrow of coal down it; big black lumps tumble toward us.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from the foot of the stair, looking up, middle. The moment: the barrow stands on its nose, the first lumps are almost at our face. Light: the doorway behind him is one pale square, the coal solid black against it. Size: the lumps fill the lower two thirds, some as large as a head. The large tone: pale blue. The only red is his work suit, dark; the only yellow is the disc of his lamp, very small, about to go out.\n\nNot to be taken for: rocks from a mountain, an attack on a person below.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/useit.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A heavy green curtain hangs from its rings all round a desk and closes it off; below the hem one sees only the legs of a chair and of the desk and two feet in thick socks, crossed.\n\nNo person is in it.\n\nSeen from the front, at the height of the knees, near. The moment: the curtain has just fallen to and the last fold still swings. Light: a quiet dark room, one white stripe of moonlight across the folds. Size: the curtain fills the field from edge to edge, the feet stand in the middle of the lower quarter. The large tone: fir green. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a theatre, a hospital, somebody who hides to frighten.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/dnd.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "One long steel pipe with four mends of white tape side by side: one strip, then a few turns, then a thick roll, then a huge knot of tape as big as a head.\n\nNo person is in it.\n\nSeen from the front, near. The moment: the last strip is just being pulled tight, its loose end stands out stiffly to the right. Light: hard light from the left, every roll of tape with one blue shadow side. Size: the pipe crosses the whole width, the mends grow from left to right to two thirds of the height. The large tone: blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: an arm in bandages, bones, a snowman.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/samefix.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "He lifts a big old iron key out of a block of white wax, and its whole shape stays behind in the wax, deep and exact.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, with at most the edge of a white fleece cuff. No red sleeve and nothing else of him is seen.\n\nSeen from above at a slant, very near. The moment: the key hangs close over its own print. Light: light from the left, the print solid black in the white block, as black as the key. Size: the block fills the field, key and print lie beside each other as two like shapes. The large tone: white. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: cheese, butter, soap, a lock.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/memoize.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Six small ones of himself stand in a half circle on the floor boards and look up at us, each with his lamp on.\n\nThe small ones are the man of the second reference picture once more, only one hand high: the same clay, white beard, red work suit with white bands, black boots, lamp on the forehead. Old and earnest; bare clay curls, no cap, no pointed ears.\n\nSeen from above, from where a tall man looks down at his feet, near. The moment: they have all just come to a stop, one still has a foot in the air. Light: one round pool of light with all of them in it, their six shadows run outward like the strokes of a fan. Size: the half circle fills the width, each a third of the field high. The large tone: blue. The only red is their small work suits; the only yellow is the lamps and the pool of light.\n\nNot to be taken for: children, toys, garden gnomes, a choir.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/standup.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Four pairs of small black boots with short red trouser legs come down on snowy boards in the same instant; one sees them only up to the knee.\n\nThe small ones are the man of the second reference picture once more, only one hand high: the same clay, white beard, red work suit with white bands, black boots, lamp on the forehead. Old and earnest; bare clay curls, no cap, no pointed ears.\n\nSeen from the floor, straight in front, very near. The moment: the contact, all eight soles touch at once and the snow jumps up in one line. Light: flat snow light, the snow stands up in hard white teeth. Size: the four pairs side by side fill the whole width and two thirds of the height. The large tone: white. The only red is the trouser legs; nothing in it is yellow.\n\nNot to be taken for: soldiers marching, a dance, children.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/sync.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Two narrow windows side by side in a stone wall, seen from outside, the left one dark, the right one lit; out of the dark one his long arm reaches across the wall into the lit one and brings out a burning light bulb.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, a thick white fleece cuff, a red sleeve with one white reflective band. Nothing else of him is seen.\n\nSeen from outside, straight at the wall, near. The moment: the bulb is just over the sill of the lit window. Light: the lit window is a flat square of light, the bulb a smaller one, the wall between them dark. Size: the arm is one bold bar across the middle from window to window. The large tone: blue. The only red is his sleeve; the only yellow is the right window and the bulb.\n\nNot to be taken for: a burglar with jewels, two people, a pear.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/borrow.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "A tower of stacked chairs, boxes, a table and a trunk, piled up to the ceiling in a dark room, leans over to the right as if it would come down any moment.\n\nNo person is in it.\n\nSeen from the floor, looking up along it, middle. The moment: it leans at the last point where it still holds, one box at the top has begun to slide. Light: moonlight on the wall behind it, the tower itself nearly solid black with white edges. Size: the tower takes the whole height and leans from the lower left to the upper right corner. The large tone: pale blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a bonfire, a shop, a cupboard with drawers.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/build.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A grown person's fist in the cuff of a thick green jumper holds seven taut white threads that fan out to the right, and a blank white paper tag hangs on every thread.\n\nThe hand is an ordinary grown person's, not of clay.\n\nSeen from the side, very near. The moment: all threads tight, none has slipped. Light: the threads and tags hard white on solid black. Size: the fist is at the left, the fan of threads opens over the rest of the field to the edge. The large tone: black. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: reins, puppet strings, balloons, a spider's web, price tags with writing.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/context.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "A red paper firework rocket as tall as a man shoots up through a hole it has just made in a roof, broken tiles and laths in the air all round it.\n\nNo person is in it.\n\nSeen from the attic floor, looking steeply up, near. The moment: the rocket is halfway through the hole. Light: white and pale blue fire from its tail, through the hole deep blue night with hard white sparks. Size: the rocket stands at a slant from the lower left to the middle, the hole fills the upper half. The large tone: blue. The only red is the rocket; nothing in it is yellow.\n\nNot to be taken for: a space ship, a missile of an army, a lipstick.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/launch.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "His bare clay forearm and fist held upright at a slant, the sleeve pushed back out of sight, and in it a branching net of cracks filled with gold that glows.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, with at most the edge of a white fleece cuff. No red sleeve and nothing else of him is seen.\n\nSeen from the side, at the height of the elbow, very near. The moment: a new crack has just run from the wrist up to the elbow. Light: no lamp, no window: the cracks are the only light and edge the fingers a little. Size: the arm fills the field from the lower left to the upper right corner. The large tone: black. Nothing in it is red; the only yellow is the cracks in the clay.\n\nNot to be taken for: lightning, lava, blood, a wound, a raised fist of a rally.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/paygo.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "Four pairs of work boots on the bench of a green tiled stove: three pairs white with frost and hung with icicles, one pair black, soft and dry in a small puddle.\n\nNo person is in it.\n\nSeen from the front, at the height of the bench, near. The moment: the last icicle has just fallen off the thawed pair. Light: flat cold light, the frosty pairs nearly white, the one pair solid black. Size: the row of boots fills the width and half the height, the thawed pair right of the middle. The large tone: fir green. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a shoe shop, Christmas stockings, steam.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/warm.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "Three small ones of himself run apart in three directions from one spot, each with a blank folded white sheet on his back that is larger than he is.\n\nThe small ones are the man of the second reference picture once more, only one hand high: the same clay, white beard, red work suit with white bands, black boots, lamp on the forehead. Old and earnest; bare clay curls, no cap, no pointed ears.\n\nSeen from high above, straight down, middle. The moment: all three in full stride, already well apart. Light: three small cones of light point three ways, the floor dark. Size: the three white sheets are the largest things, each a quarter of the height, one left, one right, one below. The large tone: blue. The only red is their small work suits; the only yellow is the three lamps and their cones.\n\nNot to be taken for: kites, sails, birds, ants.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/fan.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "He stands as a solid black shape before a huge white clock face, seen from behind the glass in a tower, and turns back his cuffs; both big black hands stand exactly on top of each other, straight up over his head.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from behind him, a little from below, middle. The moment: the two hands have just met. Light: nothing but black and white in the whole picture, no middle tone at all. Size: the clock face goes beyond the edges, he is as high as three quarters of the field. The large tone: white. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a saint with a halo, a target, a fighter, figures or strokes on the clock.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/crunch.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "His two hands set the lid with the big round red push button back on the open white parcel tied with green string and hold it down.\n\nThe hand is that of the man in the second reference picture: broad and old, of brown-red fired clay with fingerprint lines and a few fine gold cracks, with at most the edge of a white fleece cuff. No red sleeve and nothing else of him is seen.\n\nSeen from the front, at the height of the parcel, very near. The moment: a narrow gap is still open all round and it closes. Light: light comes out of the crack under the lid in one hard flat band, the room solid black. Size: the parcel fills two thirds of the width, a hand at each side. The large tone: black. The only red is the button; the only yellow is the band of light under the lid.\n\nNot to be taken for: a pie, a trap, a bomb, unwrapping a gift.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/refund.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "In front four big black lever switches stand on a bench, all pulled down; behind them he goes out of a wide open door into the snow with the sack half on his shoulder and does not look back.\n\nHe is the man of the second reference picture, in every part: broad, heavy, old, of brown-red fired clay with fine gold cracks, clay curls, long white beard, red work suit with white bands, white fleece collar, black boots, round lamp on his forehead. Gentle, never a fighter; no pointed hat.\n\nSeen from inside the dark room, over the levers, middle. The moment: one foot is already outside. Light: the doorway is one white square of falling snow, the levers and the room black before it. Size: the four levers stand along the whole width in front, the doorway with him fills the middle. The large tone: white. The only red is his work suit; nothing in it is yellow.\n\nNot to be taken for: a thief, a prison, gear sticks of a car.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/friday.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp"
+  ]
+ },
+ {
+  "prompt": "The huge black shadow of a shaggy dog falls on a green panelled wall, and the shadow is covered all over with short single chalk strokes.\n\nNo person is in it.\n\nSeen from the front, middle. The moment: one more stroke has just been put on the shoulder and chalk dust still falls from it. Light: one hard light from the left out of the field, the shadow with a sharp edge. Size: the shadow fills the wall from edge to edge. The large tone: fir green. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: a real dog, a constellation, strokes tied in bundles for counting, writing.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone, what counts in the middle, behind it only what the place needs, in few large shapes. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../cards/logging.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp"
+  ]
+ }
+]

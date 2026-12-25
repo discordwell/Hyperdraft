@@ -40,7 +40,6 @@ import { nightOf } from "./people.ts";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
-import { LIFTS } from "./art.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -518,15 +517,14 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   return {
     rect: l.stage,
     backdrop: `bg/${enc.case.id}`,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      const art = e === undefined ? "hero" : `enemy/${e.enemy}`;
-      return { id: f.id, art, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
+      return { id: f.id, art: f.art, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, width: f.width, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(f.lift === undefined ? {} : { lifts: { idle: f.lift, attack: f.lift, hit: f.lift } }) };
     }),
     acting: null,
     bandTop: l.bandTop,

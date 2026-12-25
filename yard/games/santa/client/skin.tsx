@@ -27,6 +27,7 @@ export const INK = {
   redDark: "#7f171d",
   light: "#ffd62e",
   lightDark: "#d9a800",
+  lightPale: "#ffe88c",
 } as const;
 
 const CUT = "Sofia Cut", WORDS = "Sofia Words";
@@ -53,6 +54,7 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 .card-text .kw { border-bottom: 0; }
 [data-region="run-bar"] { background: var(--ink); border: 0; }
 [data-region="run-bar"] button, [data-region="corner"] button { box-shadow: none; }
+[data-intent-of] [data-chip-glyph="hit"], [data-intent-of][data-chip-glyph="hit"] { color: var(--game-red) !important; }
 [data-hp-bar] { border-width: 2px !important; border-radius: 0 !important; }
 @media (prefers-reduced-motion: no-preference) {
   .santa-pane > i { transition: opacity 70ms steps(2) var(--late, 0ms); }
