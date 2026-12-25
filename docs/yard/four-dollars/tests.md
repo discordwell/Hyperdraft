@@ -289,6 +289,19 @@ The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle
 
 The page's half after the cleaning, 25 December, 17:38, on a worker that stood idle, six files at a time: `client/` 139 files, 729 tests, 10,986 lines, 58 seconds, none red. 1,050 lines of helpers stand beside them. Twelve files took five seconds or more. Five of these (`run/corner`, `run/page-keys`, `run/holds-say`, `run/first-of-two`, `run/on-offer`) wait for the same recorded pages, which the first of them makes in about 19 seconds; `shared/controls` presses every control of every page and takes 26.
 
+The whole after the cleaning, 25 December, 19:33, at c3451f3979, on a worker that stood idle, six files at a time, none red:
+
+| | Files | Tests as run | Lines |
+|---|---|---|---|
+| `packages/client/test` | 139 | 739 | 11,122 |
+| `packages/content-noir/test` | 41 | 307 | 4,158 |
+| `games/four-dollars/test` | 5 | 221 | 936 |
+| **All** | **185** | **1,267** | **16,216** |
+
+It took 1.9 minutes. A worker whose cores were half as fast took 2.4, and 3.8 to 4.3 with two files at a time.
+
+Then faults of section 3, rulings and promises were put back one at a time, each as it was, and the suite was run on each. What stayed green had one of two reasons: its test had gone in the cleaning, or the test asked a small function and never the place that uses it. Each has a test again but one, B26: whether the page asks `shared/ui/aim.ts` before a press shows in a browser alone. So a test of a fault goes through the page or the engine as the player met it, or it holds the function and not the fault.
+
 Its browser specs were counted in none of this. They were 53 files with 10,845 lines, and are 16 with 2,098. What went is asked of every page by the page's own round (`loops/page-run.ts`, `loops/resize.ts`), or shown without a browser by the tests above. What stays needs a browser to be seen:
 
 - `gfx/input`: a real finger on a phone held sideways (`phone.touch`, `hold.touch`, `beside.touch`), a scry's card dragged (`scry`), a right click and a list that keeps its place (`peek`), the frame a blow is drawn on (`motion`), a window dragged on a 5K screen (`resize`), the ways to the wiki, a new session's stage, and a page without WebGL (`seams`).
