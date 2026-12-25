@@ -9,9 +9,9 @@ import { enc, fight, FILL, flame, legal, lost, page, play, quiet, withEnergy } f
 /** What comes later than the play, or only of something else, is not of this blow. */
 const LATER = /\b(?:When this burns|Next turn|Each of your next|Whenever|Each time|From then on|When your turn|If (?:that|it) fells|Win holding|However you win|Until your next turn|Fireflies deal|For each kind of mark a card|Every other foe|Every third card|End your turn|When a card burns|After 4 other cards).*$/s;
 /** What the reader below does not weigh: a number that a card burned, eaten or bled first makes another. */
-const ELSE = /it burns|(?:damage|Block) equal to|burn (?:a card|the top).*card burned|burn [^.]* to gain|bleeds? at once|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
+const ELSE = /it burns|(?:damage|Block) equal to|burn a card.*card burned this turn|burn up to [^.]* to gain|bleeds? at once|Eat |Lose all|0 energy counts|once for each(?! card you play first:)|hit again for each/is;
 /** So of these nobody reads a face, and of any other somebody does. The Powers among them neither hit nor block as they are played. */
-const UNREAD = ["Anchor Light", "Blood in the Water", "Breakers", "Echo Chamber", "Fishhook", "Flying Cinders", "Live Ember", "Moth-Eaten", "Moult", "Smoulder", "Sootfall", "Tinderbox", "Urchin Spines"];
+const UNREAD = ["Anchor Light", "Blood in the Water", "Breakers", "Echo Chamber", "Fishhook", "Flying Cinders", "Moth-Eaten", "Moult", "Smoulder", "Tinderbox", "Urchin Spines"];
 type Told = { readonly hits: number[]; readonly either: readonly number[]; readonly all: boolean; readonly block: number };
 function told(text: string, left: number, had: number): Told | null {
   const now = text.replace(LATER, "").replace(/With (\d)(?: or (\d))? energy left, ([^.]*)\./g, (_, a, b, what) => ([a, b].includes(String(left)) ? `${what}.` : ""));
@@ -44,6 +44,8 @@ const SCENES: Readonly<Record<string, Scene>> = {
   "a guard": { room: "1_pier", left: 1, odd: true, foes: two },
   "two unlike": { room: "1_lock", left: 1, odd: true, foes: two },
   "a foe that has met the name": { room: "3_chambers", left: 1, odd: true, lit: 1 },
+  // Sootfall said 51 and did 69: its number left out the cards that lay burned (a reader's whole run, 2026-12-25).
+  "cards that lie burned": { room: "1_pool", left: 4, foes: two, do: (s) => { const { piles } = enc(s); piles.exhausted.push(...piles.unseen.splice(0, 4)); return s; } },
   "Round She Goes": { room: "1_pool", left: 1, foes: two, power: "goesround" },
   "Twin Stars": { room: "1_pool", left: 4, foes: two, power: "twins" },
 };
@@ -84,7 +86,7 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
     if (says === null || (set.odd && before.enemies.length > 1 && !says.all && says.hits.length > 0)) continue;
     // Twin Stars does the whole of it again: a card that counts what its first time made comes to another number.
     const twice = set.power === "twins" ? 2 : 1;
-    if (twice === 2 && /(?::|double) your Block|card burned|set for next turn|Spend all/.test(card.text)) continue;
+    if (twice === 2 && /(?::|double) your Block|burned pile|set for next turn|Spend all/.test(card.text)) continue;
     read++;
     readable.add(face);
     const p = page(first(s)), whole = twice * says.hits.reduce((n, x) => n + x, 0), sorted = (of: readonly number[]) => (says.either.length > 0 ? [...of].sort((a, b) => a - b) : of);
@@ -101,6 +103,28 @@ it.each(Object.entries(SCENES))("a card does what its face says: %s", (name, set
 
 it("and every face has been read there, but for those named", () => {
   expect(FACES.map((f) => f.face).filter((f) => !readable.has(f) && !UNREAD.includes(f.replace("+", "")))).toEqual([]);
+});
+
+// KEEP 1 (2026-12-25): Sea Sparkle+ said "Gain 1 energy" and gave one for each kind of mark, and so did Red Buoy+ with its card (a reader's whole run).
+it("a card gives the energy, the Flame and the cards its face says, at a foe with three kinds of mark", () => {
+  const base = withEnergy(fight([...FILL, ...FILL, ...FILL], { room: "1_steps", foes: one, lit: 1 }), 9), wrong: string[] = [], read: string[] = [];
+  Object.assign(enc(base).enemies[0]!.statuses, { exposed: 1, shaken: 1, bleeding: 3 });
+  for (const { c, tier, face } of FACES) {
+    const s = cloneState(base);
+    Object.assign(s.run.deck[1 as never]!, { card: c.id, tier });
+    const before = page(s), card = before.hand.find((h) => h.uid === 1), key = press(s);
+    if (card === undefined || key === undefined) continue;
+    const now = card.text.replace(LATER, "").replace(/With \d+(?: or (?:\d|more))? (?:energy left|Block), [^.]*\.|, or [^.]* while your lantern is dark/g, "");
+    if (ELSE.test(now) || /Burn (?:a|up|any|your)|[Ff]or each,|Fire(?:fly|flies)|for each time|from your hand|Lose /.test(now)) continue;
+    const n = (words: RegExp) => { const m = words.exec(now); return m === null ? 0 : m[1] === "a" ? 1 : Number(m[1]); };
+    const cards = n(/draw (a|\d+) cards?/i), energy = n(/gain (\d+) energy/i), says = { cards: /draw as many cards/.test(now) ? energy : cards, energy, flame: /gain as much Flame/.test(now) ? cards : n(/gain (\d+) Flame/i) };
+    if (says.cards + says.energy + says.flame === 0) continue;
+    read.push(face);
+    const after = first(s), p = page(after), did = { cards: p.hand.length - before.hand.length + 1, energy: p.energy - before.energy + card.cost!, flame: flame(after) - flame(s) };
+    if (JSON.stringify(did) !== JSON.stringify(says)) wrong.push(`${face}: "${card.text}" It did ${JSON.stringify(did)}, not ${JSON.stringify(says)}.`);
+  }
+  expect(wrong).toEqual([]);
+  expect(read).toEqual(expect.arrayContaining(["Sea Sparkle+", "Red Buoy+"]));
 });
 
 // KEEP 1, 31 (2026-12-25): the list of what is set for next turn, held against the same turn's end with nothing set.
