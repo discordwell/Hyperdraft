@@ -13,7 +13,8 @@ import { allOps } from "../mechanics/course/ops/counts.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Card } from "./helpers/asked-fight.ts";
-import { HP, fight, flat } from "./helpers/asked-fight.ts";
+import { HP, fight } from "./helpers/asked-fight.ts";
+import { flat } from "./helpers/course-fixture.ts";
 
 const CASES: readonly CaseDef[] = Object.values(game.content.cases);
 const nameOf = (enemy: string): string => game.content.enemies[enemy as never]!.name;

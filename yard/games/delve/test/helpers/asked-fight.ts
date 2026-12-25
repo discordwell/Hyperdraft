@@ -14,7 +14,7 @@ import type { CourseView } from "../../mechanics/course/words.ts";
 import type { NoiseView } from "../../mechanics/noise/index.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, CourseState, FoeSign, FoeState, HitFlag, Place } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { noneSleeps } from "./course-fixture.ts";
+import { flat, noneSleeps } from "./course-fixture.ts";
 
 // ---- the foes ----------------------------------------------------------------------------------------------------------
 
@@ -72,7 +72,6 @@ export type Setup = {
 
 export const HP = 70;
 const ACT_OF: Readonly<Record<Place, 1 | 2 | 3>> = { fell: 1, salt: 2, hall: 3 };
-export const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /** A fight under way: a deck small enough to be the whole hand each turn, each card called by its kind ("pick", a second "pick2"). */
 export class Fight {

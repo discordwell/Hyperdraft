@@ -23,7 +23,8 @@ import { waitsView } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { FRAIL, fight, flat } from "./helpers/asked-fight.ts";
+import { FRAIL, fight } from "./helpers/asked-fight.ts";
+import { flat } from "./helpers/course-fixture.ts";
 import { DIGS, atDigs, courseRun, digPage, digStep, eventOf } from "./helpers/dig-site.ts";
 
 const ACTS = [1, 2, 3] as const;
