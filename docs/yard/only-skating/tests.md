@@ -394,6 +394,8 @@ From the night of 24 to 25 December until 07:14, each with a mend of its own. Al
   `c/strip` (the blow of whoever steps in before a smaller part), `c/place-sign` (nobody still to come once the trick is done after which nobody
   comes), `c/truth` (a card that asks twice asks for all of it at once)
 
+- The rules from 08:00 to 11:28, before the cleaning began: what a card costs where a price tag hangs is what it says before the press, past any Block, once a kind and turn (`spots3`; class: `c/truth`). What the last boss asks for getting up on Hard: nothing else goes on until she has answered, what she gives is what the slip says, each only once, and LAND says the least of it (`park-parts`). A room's hardest blows on both settings (`spots`)
+
 What the open work still lands comes on top, a test or two each, and is read again when the cleaning begins.
 
 ## Words of the owner's that stand in no line of the game
