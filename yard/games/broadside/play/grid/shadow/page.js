@@ -267,7 +267,7 @@ function clear(t) {
   const me = t.seen.me, along = me.at && me.facing ? ((a, b) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return [x / d, y / d] })(px(t.scene.flat(me.at)), px(t.scene.flat([me.at[0] + me.facing[0], me.at[1] + me.facing[1]]))) : [1, 0], hers = (x, y) => Math.hypot((x * along[0] + y * along[1]) * 0.6, (y * along[0] - x * along[1]) * 1.6) // a hollow number on her gives way along her, and does not come to stand at her other side
   const numbers = [] // the solid ones give way to nothing but each other: two bays that lie across from one another were both hit, and one number stood on the other
   boxes.forEach((r, i) => {
-    if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? 130 : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
+    if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? 130 : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.next,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
     if (best.x || best.y) moves.push([all[i], best.x, best.y]); const at = { left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y }; stand.push(at); if (solid) numbers.push(at)
   })
   for (const [e, x, y] of moves) { e.style.left = `${x.toFixed(0)}px`; e.style.top = `${y.toFixed(0)}px` }
