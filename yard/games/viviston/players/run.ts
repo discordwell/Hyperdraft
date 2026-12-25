@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import { WORTH } from "../fight/players.ts";
-import { freeRacks, grafted } from "../rules/reckon.ts";
+import { freeRacks, grafted, groupOn } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
-import type { CardInDeck, Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
+import type { CardInDeck, Difficulty, Group, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
 import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
@@ -131,7 +131,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       const { rank, group } = entered.place;
       const [ask] = n.asks;
       fights.push({
-        act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
+        act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: groupOn(book.groups[group] as Group, s.difficulty).foes.length, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
         thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
         deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers, left: n.containers, took, stowed,
       });

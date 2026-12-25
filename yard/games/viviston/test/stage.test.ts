@@ -3329,6 +3329,37 @@ test("in the new look a ship that comes later stands far back as an outline, say
   stage.dispose();
 });
 
+// "A ready blow has to be seen on turn 1 without pointing: the outline carries the same sign and number a ship on the board carries, beside its dots; nothing for ships that are not ready" (asked for so, 2026-12-24).
+test("in the new look the outline of a ship that comes with its blow ready shows that blow with its number, as it then lands; every other outline shows only when it comes", async () => {
+  rests = painted = whole = true;
+  try {
+    for (const [w, h, phone, least] of [[1728, 934, false, 16], [844, 390, true, 14]] as const) {
+      const far = { ...board({ hand: ["palm"], foes: [{ kind: "greaser", hull: 90 }], blood: 70, turn: 1 }), comes: [{ kind: "ram", in: 2, slot: 1, ready: true as const }, { kind: "ram", in: 2, slot: 2 }] }, stage = up(w, h, phone);
+      const its = stage as unknown as { icons: readonly (Spot & { readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, far); frame?.(9400);
+      const next = step(K, far, "end").state, blow = step(K, next, "end").state.foes.find((f) => f.kind === "ram" && f.slot === 1)!.acts[0]!, see = far as unknown as Fight;
+      expect([rules.ready(see, 1)?.n, rules.ready(see, 1)?.blunt, rules.ready(see, 2)]).toEqual([blow.n, true, null]);
+      expect(written.filter((q) => q.s === `${blow.n}`), `${w}: once, on the one that is ready`).toHaveLength(1);
+      const sign = its.icons.find((q) => q.id === "late1")!; expect(sign.says).toMatch(new RegExp(`^Comes in 2 turns\\. .*\\b${blow.n}\\b`)); expect(its.icons.some((q) => q.id === "late2" && q.says !== "")).toBe(false);
+      expect(sign.h, `${w}: large enough to read`).toBeGreaterThanOrEqual(least); stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+});
+
+// The lines of what it strikes with ran down over its other sign and over its hull (found 2026-12-24).
+test("in the new look what is said of a ship that stands before a bay stands apart, however many lines it strikes in", async () => {
+  rests = painted = whole = true; const on: string[] = [];
+  try {
+    for (const hard of [false, true]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const s = board({ hand: ["palm:13", "palm:13"], foes: ["wipeYourFeet"], on: { a0: "f1", a1: "f1" }, lights: 20, hits: 1.69, turn: 2, hard }); s.foes[0]!.rib = 3; Object.assign(s.foes[0]!, { stands: true });
+      const stage = up(w, h, phone), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, s); frame?.(9400);
+      const own = its.icons.filter((q) => q.id === "f1" && q.w > 0); expect(own.length, "there is more than one to say").toBeGreaterThan(1);
+      on.push(...clashes().map((x) => `${w} ${hard}: ${x}`), ...own.flatMap((a, i) => own.slice(0, i).flatMap((b) => { const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 1 && y > 0.25 * Math.min(a.h, b.h) ? [`${w} ${hard}: "${a.says.slice(0, 40)}" and "${b.says.slice(0, 40)}" at ${Math.round(a.x)},${Math.round(a.y)}`] : []; })));
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+  expect(on).toEqual([]);
+});
+
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
   const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
   const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };

@@ -109,11 +109,11 @@ test("containers that found no rack are told of", () => {
 
 test("the last ship is shown once, before its fight, and let go of", () => {
   const last = { ...start, act: start.acts };
-  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss" }], last)).toBe(true);
-  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss" }], start)).toBe(false);
+  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss", difficulty: "hard" }], last)).toBe(true);
+  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss", difficulty: "hard" }], start)).toBe(false);
   expect(meetsLast([{ e: "end", won: true }], last)).toBe(false);
   // The one behind it comes as it falls: no page is between them.
-  expect(meetsLast([{ e: "fightWon", group: "x", rank: "boss", turns: 8 }, { e: "fightBegun", group: "y", rank: "boss" }], last)).toBe(false);
+  expect(meetsLast([{ e: "fightWon", group: "x", rank: "boss", difficulty: "hard", turns: 8 }, { e: "fightBegun", group: "y", rank: "boss", difficulty: "hard" }], last)).toBe(false);
   expect(letGo({ ...fresh, meeting: true })?.meeting).toBe(false);
   expect(update({ ...fresh, meeting: true }, { m: "met" }).meeting).toBe(false);
 });

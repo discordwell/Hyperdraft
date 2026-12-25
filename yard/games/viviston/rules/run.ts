@@ -332,7 +332,7 @@ class Work {
     const meeting = meetingOf(book, s, rank, group);
     s.place.fight = book.door.start({ seed: whole(die(s.dice, "fight"), 1, 2 ** 31), ...meeting });
     for (const b of meeting.begins) s.begins.splice(s.begins.indexOf(b), 1);
-    this.log.push({ e: "fightBegun", group, rank });
+    this.log.push({ e: "fightBegun", group, rank, difficulty: this.s.difficulty });
   }
 
   // -------------------------------------------------------------------------
@@ -441,7 +441,7 @@ class Work {
       return this.end(false, result.wounds);
     }
     s.tally.won[rank]++;
-    this.log.push({ e: "fightWon", group, rank, turns: result.turns });
+    this.log.push({ e: "fightWon", group, rank, difficulty: this.s.difficulty, turns: result.turns });
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);
@@ -449,6 +449,8 @@ class Work {
       if (behind === null) return this.end(true, []);
       // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
       s.place = { at: "fight", rank, group: behind, then: [], fight: null };
+      // On the last page she met the two one after the other: lost at this one, she was shown lost at the first (found 2026-12-25).
+      (s.road ??= []).push({ act: s.act, kind: "boss", group: behind });
       return;
     }
 

@@ -72,7 +72,7 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     const had = acts.find((x) => x.act === act); if (had !== undefined) return had;
     const told: Act = {
       act, ways: [],
-      stops: chart.stops.map(({ id, x, y, kind, group, foes }) => ({ id, x, y, kind, lead: foes[0] === undefined ? null : named(foes[0].id), group: group === null ? null : named(group, "", groupName(group)) })),
+      stops: chart.stops.map(({ id, x, y, kind, group, foes }) => ({ id, x, y, kind, lead: foes[0] === undefined ? null : named(foes[0].id), group: group === null ? null : named(group, "", groupName(group, obs.difficulty)) })),
       lanes: chart.stops.flatMap((s) => s.lanes.filter((l) => s.id < l.to).map((l) => [s.id, l.to, l.days] as const)),
     };
     acts.push(told); return told;
@@ -94,7 +94,7 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
 
   const begins = (obs: Observation): void => {
     const f = fightIn(obs), { page } = obs; if (f === null || !("at" in page) || page.at !== "fight") return;
-    const part = { t: "fight", group: named(page.group, "", groupName(page.group)), rank: page.rank, ships: [], from: f.blood, to: f.blood, turns: [], end: null, containers: obs.containers, lights: obs.lights, got: {} } as Fight["part"];
+    const part = { t: "fight", group: named(page.group, "", groupName(page.group, obs.difficulty)), rank: page.rank, ships: [], from: f.blood, to: f.blood, turns: [], end: null, containers: obs.containers, lights: obs.lights, got: {} } as Fight["part"];
     here(obs).parts.push(part); fight = { part, turns: new Map(), ships: new Map() }; seen(f);
   };
   /** Each kind of ship by the most of it there ever was at a time. */
@@ -116,7 +116,7 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     const { part } = fight;
     part.to = left; part.end = end && !won ? "lost" : "won"; part.containers = part.containers - b.containers; part.lights = part.lights - b.lights;
     close();
-    if (end && !won) { const fought = log.find((e): e is Fought => e.e === "fought"); lost = [b.tally.lostTo === null ? "" : END.lostLine(groupSaid(b.tally.lostTo), fought?.near ?? null), bledOf(fought?.events ?? [])].filter((line) => line !== ""); }
+    if (end && !won) { const fought = log.find((e): e is Fought => e.e === "fought"); lost = [b.tally.lostTo === null ? "" : END.lostLine(groupSaid(b.tally.lostTo, b.difficulty), fought?.near ?? null), bledOf(fought?.events ?? [])].filter((line) => line !== ""); }
   };
   const close = (): void => {
     if (fight === null) return;

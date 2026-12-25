@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Observation } from '../rules/observe.ts';
+import type { Difficulty } from '../rules/types.ts';
 import { Quarters } from '../client/city.tsx';
 import { CITY } from './city/draw.ts';
 import { groupName, groupSaid, nameOf } from '../client/engine.ts';
@@ -77,9 +78,9 @@ function piled(many: number, box: DesignBox): readonly Berth[] {
 }
 
 type Made = Observation['road'][number];
-function Passed({ stop, x, y, size, wait }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number }) {
-  const { kind, group, act } = stop, lead = GROUPS[group ?? '']?.foes[0], tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
-  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}>{/* whoever ended an act is seen as on its chart */ kind === 'boss' && lead !== undefined ? <span style={{ display: 'block', width: 0, margin: `${-0.34 * size}px 0 0 ${-0.7 * size}px` }}><Craft own id={lead} w={size * 2.4} /></span> : <Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group) : undefined} />}</span>;
+function Passed({ stop, x, y, size, wait, difficulty }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number; readonly difficulty: Difficulty }) {
+  const { kind, group, act } = stop, lead = GROUPS[group ?? '']?.foes[0], tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group, difficulty) });
+  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}>{/* whoever ended an act is seen as on its chart */ kind === 'boss' && lead !== undefined ? <span style={{ display: 'block', width: 0, margin: `${-0.34 * size}px 0 0 ${-0.7 * size}px` }}><Craft own id={lead} w={size * 2.4} /></span> : <Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group, difficulty) : undefined} />}</span>;
 }
 /** The way she came, as a way on the chart is, every stop of it; what was left of it to the city; and from its end up to her what says on the chart where she lies. */
 function Road({ obs, box, won }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean }) {
@@ -89,7 +90,7 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
   return (
     <div className="lk-road">
       <svg width={w} height={h} aria-hidden="true">{!won && <path d={line(end, 1)} className="ahead" />}{['case', 'body', 'light'].map((name) => <path key={name} d={line(0, end)} pathLength={1} className={name} />)}<circle cx={x} cy={y} r={phone ? 3.4 : 5.5} /></svg>
-      {stops.map(({ stop, at: t }, i) => { const [px, py] = at(t); return <Passed key={i} stop={stop} x={px} y={py - size * 0.5} size={Math.min(size, (close * 0.94 * 64) / reach(stop.kind, 64)[0])} wait={t / Math.max(0.01, end)} />; })}
+      {stops.map(({ stop, at: t }, i) => { const [px, py] = at(t); return <Passed key={i} stop={stop} x={px} y={py - size * 0.5} size={Math.min(size, (close * 0.94 * 64) / reach(stop.kind, 64)[0])} wait={t / Math.max(0.01, end)} difficulty={obs.difficulty} />; })}
       <p style={{ left: Math.min(Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), /* near the city it ends before the count of its lights */ won ? Infinity : lights[0] * w - (phone ? 66 : 96) - (days.length + 3) * (phone ? 6.1 : 8.4)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {days}</p>
     </div>
   );
@@ -183,7 +184,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box, obs.people.length), lands: won }), [many, obs.racks.all, obs.people.length, box, won]);
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
-  const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
+  const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo, obs.difficulty), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
   const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, set = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall), seats = phone ? roomy(set, tall, signsAt(box, won)) : set;
   return (
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<KeepRun labels={END.keep} className="hf-plain lk-quiet" box={REFUSED} /><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>

@@ -145,7 +145,7 @@ export default defineGame<Shape>({
   turn: turns,
   stood: stoodOf,
   // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
-  runSaid: ({ act, day, tally }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo), foe: null } }),
+  runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),
   // Our observation is our own, so we write a run he keeps down ourselves, and draw it (asked for so, 2026-12-24).
   kept: { own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
   wayBack: WAY_SIZE,

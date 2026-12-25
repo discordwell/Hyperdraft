@@ -1,11 +1,11 @@
 // The Orders' ships: outlines to tell apart, and for each its health, what it does, what can be cut out of it, where it
 // stands and how often.
 
-import type { Rank } from "../../rules/types.ts";
+import type { Difficulty, Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
-import { ACTS, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
-import { actsOf, besideLast, book, calledBy, elsewhere, endOf, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
+import { ACTS, entryAt, groupsWith, holdsBack, onHardOf, onlyWith, rankOf, sameSize } from "../../wiki/pages.ts";
+import { actsOf, besideLast, book, calledBy, elsewhere, endOf, exactOf, hardSheetOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
@@ -32,9 +32,9 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
     <div className="hb-rank" data-rank={rank}>
       <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
-        const sheet = sheetOf(f, act), held = holdsBack(f), others = onlyWith(f);
+        const sheet = sheetOf(f, act), hard = onHardOf(f, act), fires = firesOf(hardSheetOf(f, act) ?? sheet), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
-        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{sheet.rule}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
+        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{fires !== null && <small>{fires}</small>}<span>{sheet.rule}</span>{hard !== null && <span>{hard}</span>}{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
   );
@@ -58,31 +58,39 @@ export function ShipsShelf() {
 const LOCKED = new Set(Object.keys(foes).filter((f) => rankOf(f) === "hard").flatMap((f) => foes[f]?.frees ?? [])).size;
 const STEPS = words.list(SIEGE.map((x) => SHIPS_SAY.step(x.harder, x.lights)));
 
-/** What it is and does: its numbers, its rule, and its turns from the first until they come round again. */
+const BOTH: readonly Difficulty[] = ["hard", "regular"];
+/** What it is and does: its numbers, its rule, and its turns from the first until they come round again. One that is otherwise on Hard has all of that twice. */
 function Does({ id }: { readonly id: string }) {
-  const sheet = sheetOf(id), own = `e:${id}`, turns = holdsBack(id) === "turns";
+  const sheet = sheetOf(id), hard = hardSheetOf(id), own = `e:${id}`, turns = holdsBack(id) === "turns";
   const say = (text: string) => <Say text={text} own={own} inFight />;
-  const all = <>
-    <p className="hb-does">{say(sheet.rule)}</p>
-    {sheet.last && !besideLast(id) && <p><Say text={CITY.say(numbers.relights)} /></p>}
-    {sheet.always.map((a) => <p key={a}>{say(a)}</p>)}
-    {sheet.rounds.map((r, i) => (
+  const size = (it: Sheet) => <dl className="hb-stats">{([["hull", it.hull], ["pull", it.pull], ["wreck", it.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>;
+  /** One size for both stands over all of it. */
+  const one = hard === null || sameSize(sheet, hard);
+  const told = (it: Sheet, on: readonly Difficulty[]) => <>
+    {!one && size(it)}
+    <p className="hb-does">{say(it.rule)}</p>
+    {it.always.map((a) => <p key={a}>{say(a)}</p>)}
+    {it.rounds.map((r, i) => (
       <div key={i} className="hb-round">
         {r.if !== null && <h3>{r.if}</h3>}
         <table className="hb-moves">
-          <thead><tr><th>{SHIPS_SAY.when}</th><th>{SHIPS_SAY.hard}</th><th>{SHIPS_SAY.regular}</th></tr></thead>
-          <tbody>{r.moves.map((m) => <tr key={m.when}><th>{m.when}</th><td>{say(m.words.hard)}</td><td>{say(m.words.regular)}</td></tr>)}</tbody>
+          <thead><tr><th>{SHIPS_SAY.when}</th>{on.map((d) => <th key={d}>{SHIPS_SAY[d]}</th>)}</tr></thead>
+          <tbody>{r.moves.map((m) => <tr key={m.when}><th>{m.when}</th>{on.map((d) => <td key={d}>{say(m.words[d])}</td>)}</tr>)}</tbody>
         </table>
         <p className="hb-picks"><b>{SHIPS_SAY.picks}</b> {say(r.picks)}</p>
       </div>
     ))}
-    {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{/\d+ (?:larger|harder)/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
+  </>;
+  const all = <>
+    {hard === null ? told(sheet, BOTH) : <><h2>{SHIPS_SAY.on.regular}</h2>{told(sheet, ["regular"])}<h2>{SHIPS_SAY.on.hard}</h2>{told(hard, ["hard"])}</>}
+    {sheet.last && !besideLast(id) && <p><Say text={CITY.say(numbers.relights)} /></p>}
+    {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{hard === null && /\d+ (?:larger|harder)/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
     {elsewhere(id).length > 0 && <p>{SHIPS_SAY.elsewhere(elsewhere(id).map((a) => ({ ...a, act: ACTS[a.act - 1] ?? "" })))}</p>}
     <Exactly line={undefined} more={exactOf(id)} own={own} />
   </>;
   return (
     <section>
-      <dl className="hb-stats">{([["hull", sheet.hull], ["pull", sheet.pull], ["wreck", sheet.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>
+      {one && size(sheet)}
       {turns ? <Shut what={SHIPS_SAY.shut.turns}>{all}</Shut> : all}
     </section>
   );

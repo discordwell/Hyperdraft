@@ -11,23 +11,24 @@ import { PARTS } from "../content/cards.ts";
 import { SAVES } from "../content/worths.ts";
 import { bestFurther, HABITS, partWorth, worst } from "../players/captain.ts";
 import { pilot } from "../players/run.ts";
-import type { CardInDeck, Way } from "../rules/types.ts";
+import { groupOn } from "../rules/reckon.ts";
+import type { CardInDeck, Difficulty, Way } from "../rules/types.ts";
 import { ask, board, K, press } from "./board.ts";
 
 const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "sling", "greatArm", "whip", "coatHooks", "hug"];
-const against = (group: string, seed: number): State => {
-  const g = GROUPS[group] as (typeof GROUPS)[string];
+const against = (group: string, seed: number, difficulty: Difficulty = "regular"): State => {
+  const g = groupOn(GROUPS[group] as (typeof GROUPS)[string], difficulty);
   return start(K, {
-    seed, group, act: g.act, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), ...(g.back === undefined ? {} : { back: g.back.map((kind) => ({ kind, blood: 0 })) }), deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
+    hard: difficulty === "hard", seed, group, act: g.act, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), ...(g.back === undefined ? {} : { back: g.back.map((kind) => ({ kind, blood: 0 })) }), deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
     blood: 70, max: 70, containers: 9, lights: 30, city: 0, hits: 1, begins: [], carry: {},
   });
 };
 
 describe("the quick player", () => {
   // 2026-12-22: it ended its turns against The Usual Channels, farmed the pigeon loft for wrecks, and never hauled in Proper Distance's cable.
-  it.each(Object.keys(GROUPS))("fights %s to an end, and does something about it on the first turn", (group) => {
+  it.each(Object.entries(GROUPS).flatMap(([group, { hard }]) => [[group, "regular"] as const, ...(hard === undefined ? [] : [[group, "hard"] as const])]))("fights %s to an end on %s, and does something about it on the first turn", (group, difficulty) => {
     for (const seed of [1, 2]) {
-      const s = against(group, seed);
+      const s = against(group, seed, difficulty);
       expect(player(K, PLAYERS.QUICK, seed)(s)).not.toBe("end");
       expect(playOut(K, s, PLAYERS.QUICK, seed, 40).over).not.toBeNull();
     }
