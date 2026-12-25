@@ -787,8 +787,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "same-twice",
       q: "If I play two of the same This fight card, do both work?",
-      a: `Yes. They add up: with two ${cardName("night_shift")}s you draw ${2 * cardSays("night_shift", "drawMore")} more cards each turn, and with two ${cardName("deluxe_cage")}s your cards put up ${TWO_CAGES === 200 ? "twice as many" : `${TWO_CAGES}% of the`} bars. A second ${cardName("scaffolding")} puts up ${CAGE_POOL.scaffoldBars} bars each time a door shuts.`,
-      also: [`Do two ${cardName("deluxe_cage")}s stack?`, `Does a second ${cardName("scaffolding")} do anything?`, `Do two ${cardName("night_shift")}s draw two more cards?`],
+      a: `Yes. They add up: with two ${cardName("deluxe_cage")}s your cards put up ${TWO_CAGES === 200 ? "twice as many" : `${TWO_CAGES}% of the`} bars. A second ${cardName("scaffolding")} puts up ${CAGE_POOL.scaffoldBars} bars each time a door shuts.`,
+      also: [`Do two ${cardName("deluxe_cage")}s stack?`, `Does a second ${cardName("scaffolding")} do anything?`],
     },
     {
       id: "used-self",
@@ -887,8 +887,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "slam-order",
       q: `What happens first with ${cardName("slam")}, the door or the noise?`,
-      a: `The door. It shuts on everything in the cage, and only then does the card frighten what is still loose, noise and all. ${cardName("packed_house")} goes in the same order.`,
-      also: [`Does the Loud of ${cardName("slam")} push on my bars before it shuts?`, `Does ${cardName("packed_house")} shut the door before its noise?`, `Do I need more bars because ${cardName("slam")} is loud?`],
+      a: `The door. It shuts on everything in the cage, and only then does the card frighten what is still loose, noise and all.`,
+      also: [`Does the Loud of ${cardName("slam")} push on my bars before it shuts?`, `Do I need more bars because ${cardName("slam")} is loud?`],
     },
   ],
   [c("double_take")]: [
@@ -1201,7 +1201,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "guard-dare",
       q: "If Site Security shuts the door on one thing, do I lose my dare on two?",
       a: "Yes. His door is your next door, so it judges the dare. With too few bars the thing walks out, no door has shut, and the dare stays open.",
-      also: ["Does his door count for my dare?", `Can the guard ruin ${cardName("bet_cant")}?`, "What if he shuts it on my dare and my bars are short?"],
+      also: ["Does his door count for my dare?", "What if he shuts it on my dare and my bars are short?"],
     },
   ],
   "e:beast_hands": [
@@ -1266,8 +1266,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "old-bars",
       q: "I had enough bars, why didn't they hold SCP-4975?",
-      a: `Only bars that stood as your turn began hold SCP-4975. Those you put up this turn count from next turn on. The second half of ${cardName("steel_bars")} goes up as a turn starts, so it counts at once.`,
-      also: ["Why don't my new bars count?", `Does ${cardName("steel_bars")} work on SCP-4975?`, "Which bars count for SCP-4975?"],
+      a: `Only bars that stood as your turn began hold SCP-4975. Those you put up this turn count from next turn on.`,
+      also: ["Why don't my new bars count?", "Which bars count for SCP-4975?"],
     },
   ],
   "e:beast_scp_096": [
@@ -1288,8 +1288,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "blind-hushed",
       q: "If something takes my noise away, does SCP-939 still bite?",
-      a: `No. A card whose noise ${trophy("indoor")} or ${cardName("quiet_set")} takes away brings no bite. With ${trophy("earplugs")} your card is still loud outside the cage, so SCP-939 still bites for it.`,
-      also: [`Does 939 hear a card under ${trophy("indoor")}?`, `Does 939 bite for a card that ${cardName("quiet_set")} made quiet?`, `Do ${trophy("earplugs")} work on the blind one?`],
+      a: `No. A card whose noise ${trophy("indoor")} takes away brings no bite. With ${trophy("earplugs")} your card is still loud outside the cage, so SCP-939 still bites for it.`,
+      also: [`Does 939 hear a card under ${trophy("indoor")}?`, `Do ${trophy("earplugs")} work on the blind one?`],
     },
   ],
   "e:beast_grey": [

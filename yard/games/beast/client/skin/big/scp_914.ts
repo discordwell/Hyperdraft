@@ -310,7 +310,7 @@ export const clockworks: Build = kit => {
   it.upright(kit, TURN);
 
   // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its right door is open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
-  const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
+  const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['even', 0], ['fine', 1], ['veryFine', 2]];
   const tick = clock(), shuts = new Spring(), swings = new Spring(-2.1), jolts = new Spring(), swayed = weights.map(() => new Spring());
   let dial: number | null = null, was: number | null = null, ran = 0, cuts = false;
   const thrust = new Thrust();

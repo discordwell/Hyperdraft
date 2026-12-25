@@ -35,7 +35,7 @@
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
 // an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
-// SCP-914 calls by its rule instead, where he aims at it on 1:1, twice a fight at most (the case's `again`).
+// SCP-914 calls by its rule instead, when he aims at it on 1:1, twice in a fight at most (the case's `again`).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars

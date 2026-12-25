@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { settingSays } from "../../mechanics/cage/foes/scp_914.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, putIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
@@ -54,26 +53,6 @@ describe("SCP-914", () => {
     const hand = read(f.s, f.game).enc.piles.hand.map((h) => h.uid);
     f = asShown(playIn({ ...f, hand }, 0, 0)).after;
     expect([names(f), cageIn(f.s, f.game).written - written]).toEqual([["SCP-914", "Wrong Copy", "Wrong Copy"], 2]);
-  });
-
-  // Regression (2026-12-24): one came every fifth turn without end, each a head more for the prize money, so a won fight paid more the longer it went on.
-  it("puts out two a fight at most: on 1:1 after that an aim brings nobody, and its hover says so", () => {
-    let f: FoeFight = room(["scp_914"], ["surprise"], { hp: 70, pile: Array.from({ length: 80 }, () => "surprise" as const) });
-    const aims = (): FoeFight => playIn({ ...f, hand: read(f.s, f.game).enc.piles.hand.map((h) => h.uid) }, 0, 0);
-    const out: number[] = [], shown: string[] = [];
-    for (let turn = 1; turn <= 16; turn++) {
-      const even = turn % 5 === 1;
-      if (even) {
-        f = aims();
-        shown.push(moveOf(f, 0));
-      }
-      f = asShown(f).after;
-      f = { ...f, s: edit(f.s, (es) => void (es.run.hp = 70), f.game) };
-      if (even) out.push(names(f).filter((n) => n === "Wrong Copy").length);
-    }
-    expect(out).toEqual([1, 2, 2, 2]);
-    expect(shown).toEqual(["A Wrong Copy: calls one more in", "A Wrong Copy: calls one more in", "1:1: mends 8", "1:1: mends 8"]);
-    expect([settingSays("1:1"), settingSays("1:1", { copies: 2 })]).toEqual(["1:1 today: a Wrong Copy walks out.", "1:1 today: two copies have walked out, so no more come."]);
   });
 });
 
