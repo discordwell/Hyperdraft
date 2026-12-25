@@ -47,7 +47,9 @@ describe("act one's encounters", () => {
 
   it("use each of the act's own kinds, and list every thing and person for the art plan", () => {
     const used = new Set(ACT_ONE_PIECES.flatMap(all));
-    expect([...THING_KEYS, ...ACT_ONE_THING_KEYS].filter((k) => !used.has(k)).map(foeId)).toEqual(notYetIn(1));
+    // The two measured Hard rooms' own stand in no room of a map (content/keys.ts), and have their pages.
+    const met = new Set(ACT_ONE_PIECES.filter((p) => p.kind !== "probe").flatMap(all));
+    expect([...THING_KEYS, ...ACT_ONE_THING_KEYS].filter((k) => !met.has(k)).map(foeId).sort()).toEqual([...notYetIn(1), foeId("eyes"), foeId("monitor")].sort());
     const listed = new Set(ACT_ONE_CAST.map((c) => c.id));
     expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_ONE.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);

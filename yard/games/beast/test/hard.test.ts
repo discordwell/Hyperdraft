@@ -8,11 +8,11 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ACT_THREE_PIECES, RISEN, foeId } from "../content/act3/index.ts";
 import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
-import { HARD_PUSH, hardBlowOf, hardPushOf, risenBlowOf } from "../content/hard.ts";
+import { COMES_ON, HARD_PUSH, hardBlowOf, hardPushOf, risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
-import { hardBlowIn } from "../mechanics/cage/port.ts";
+import { caseDataOf, sizeIn } from "../mechanics/cage/data.ts";
+import { hardBlowIn, harderOn } from "../mechanics/cage/port.ts";
 import { GATE_WAYS } from "../mechanics/types.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageObserve } from "../mechanics/cage/words.ts";
@@ -26,13 +26,16 @@ const waited = (s: GameState): GameState => {
   if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 };
-/** What the move over each thing hits for, hidden or not, with what Hard adds on its turn (`hardBlowOf`). */
+/** What the move over each thing hits for, hidden or not, with what its size in the room and Hard add on its turn. */
 const hits = (s: GameState): readonly number[] => {
-  const { run, enc } = read(s, game);
-  return enc.enemies.map((e) => {
+  const es = read(s, game);
+  return es.enc.enemies.map((e) => {
     const move = game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!;
-    const more = (times: number): number => (run.difficulty === "hard" ? hardBlowIn(game, game.content.cases[enc.caseId]!, e.enemy, times, enc.turn) : 0);
-    return move.effect.reduce((n, o) => n + (o.op === "attack" ? (Number(o.amount) + more(Number(o.times))) * Number(o.times) : 0), 0);
+    return move.effect.reduce((n, o) => {
+      if (o.op !== "attack") return n;
+      const [amount, times] = [Number(o.amount), Number(o.times)];
+      return n + (amount + harderOn(es, e.enemy, { amount, times, flags: [] })) * times;
+    }, 0);
   });
 };
 
@@ -58,10 +61,15 @@ describe("one more at the door on Hard", () => {
     expect(opens.filter((p) => doors.includes(p))).toEqual([]);
   });
 
-  it.each(doors.map((p) => p.key))("%s: is told from turn one with what it then hits for, and changes nothing on turn one", (key) => {
-    const [regular, hard] = [enter(key, "regular"), enter(key, "hard")];
-    expect(cage(regular).coming).toBeUndefined();
+  it.each(doors.map((p) => p.key))("%s: is told the turn before it comes, with what it then hits for, and changes nothing until then", (key) => {
+    let [regular, hard] = [enter(key, "regular"), enter(key, "hard")];
     expect(hits(hard)).toEqual(hits(regular));
+    // His room is seen as it is first: whoever is at the door is told as the turn before his own starts.
+    for (let turn = 1; turn < COMES_ON - 1; turn++) {
+      expect(cage(hard).coming).toBeUndefined();
+      [regular, hard] = [waited(regular), waited(hard)];
+    }
+    expect(cage(regular).coming).toBeUndefined();
     const { coming } = cage(hard);
     expect(coming).toHaveLength(1);
     const next = waited(hard);
@@ -76,13 +84,18 @@ describe("one more at the door on Hard", () => {
 });
 
 describe("the push on Hard", () => {
-  // SCP-3199 opens on Hard with half of it in its egg (2026-12-24): the two push together what it does whole.
-  const pushes = (key: string, difficulty: Difficulty): readonly number[] => cage(enter(key, difficulty)).things.flatMap((x) => (x.foe?.egg === true ? [] : [x.push * 2 ** (x.foe?.halved ?? 0)]));
+  // SCP-3199 opens on Hard with half of it in its egg (2026-12-24): the two push together what it does whole. And Hard adds nothing to one
+  // that is the same in every act (SCP-173, 2026-12-25).
+  const pushes = (key: string, difficulty: Difficulty, more = 0): readonly number[] => {
+    const s = enter(key, difficulty), { enemies } = read(s, game).enc;
+    const same = (uid: number): boolean => sizeIn(game, pieceCaseId({ key }), enemies.find((e) => e.uid === uid)!.enemy)?.asIs === true;
+    return cage(s).things.flatMap((x) => (x.foe?.egg === true ? [] : [x.push * 2 ** (x.foe?.halved ?? 0)].map((n) => (n === 0 || same(x.uid) ? n : n + more))));
+  };
   it("is harder in each fight of Acts 2 and 3 but the front gate's, on whatever pushes at all", () => {
     for (const p of [...ACT_ONE_PIECES, ...LATER].filter((x) => x.kind !== "probe")) {
       const { act } = game.content.cases[pieceCaseId(p)]!;
       const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : (hardPushOf(p).push ?? HARD_PUSH[act - 1]!);
-      expect(pushes(p.key, "hard"), p.key).toEqual(pushes(p.key, "regular").map((n) => (n === 0 ? 0 : n + more)));
+      expect(pushes(p.key, "hard"), p.key).toEqual(pushes(p.key, "regular", more));
     }
   });
 });
@@ -100,16 +113,16 @@ describe("the blows on Hard", () => {
   const LATE = LATER.filter((p) => p.oneHand === undefined && p.key !== "a2_boss_3199");
   const blowOf = (key: string) => hardBlowOf(ACT_TWO_PIECES.some((p) => p.key === key) ? 2 : 3, LATER.find((p) => p.key === key)!);
 
-  it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits, or whole on one that lands none yet; at the front gate the Doorman's alone", () => {
+  it("are the same on turn one, half the room's more on turn two but for a boss's, and all of it from then on, shared out over a move's hits, or whole on one that lands none yet; at the front gate the Doorman's alone", () => {
     let harder = 0;
     for (const p of LATE) {
-      const { blow = 0 } = blowOf(p.key);
+      const { blow: whole = 0 } = blowOf(p.key), blow = p.kind === "boss" ? whole : Math.floor(whole / 2);
       const [regular, hard] = [enter(p.key, "regular"), enter(p.key, "hard")];
       expect(shown(hard), p.key).toEqual(shown(regular));
       const then = shown(waited(regular));
       const now = shown(waited(hard));
       for (const [i, x] of then.entries()) {
-        if (x.hit === 0 || now[i]!.enemy !== x.enemy || now[i]!.times !== x.times) continue;
+        if (x.hit === 0 || now[i]!.enemy !== x.enemy || now[i]!.times !== x.times || sizeIn(game, pieceCaseId(p), x.enemy)?.asIs === true) continue;
         harder++;
         expect(now[i]!.hit - x.hit, `${p.key} ${x.enemy}`).toBe(Math.ceil(blow / Math.max(1, x.times)));
       }

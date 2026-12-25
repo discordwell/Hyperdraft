@@ -660,10 +660,10 @@ describe("P-dread: the measuring player fires the Dread", () => {
     return out;
   }
 
-  // Two of the Same Thing (Side by Side), of one nerve, the second Creeped Out: the reader and the multiplier go where the stack is. (On a
+  // Two walkers (Over the Fence), of one nerve, the second Creeped Out: the reader and the multiplier go where the stack is. (On a
   // small thing the stack it would double already runs it in, so the leaf rightly prices a fresh big thing over it.)
-  it("Night Terrors on the Same Thing Creeped Out 3, not on its twin with none", () => {
-    expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
+  it("Night Terrors on the one Creeped Out 3, not on the one with none", () => {
+    expect(plays(position("a3_fence", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
   });
 
   it("Pass It On from the moth Creeped Out 6, so the room gains its half", () => {

@@ -130,8 +130,10 @@ export const CARD_CELLS = { face: { w: 105, h: 63 }, small: { w: 64, h: 48 } } a
 
 /** A picture in cells as an SVG document, its cells with sharp edges at any size, or `smooth`. */
 export const cellsPicture = (cells: Cells, size: { readonly w: number; readonly h: number }): string => framed({ w: cells.w, h: cells.h, image: cellsImage(cells) }, size);
-/** The cells of a picture as the SVG image that shows them (`cellsImage`). */
+/** The cells of a picture as the SVG image that shows them (`cellsImage`), or one that was taken in the game. */
 export type Imaged = { readonly w: number; readonly h: number; readonly image: string };
+/** A client's picture of a card as what an SVG shows it by. */
+export const imagedOf = (picture: Cells | Imaged): Imaged => ("image" in picture ? picture : { w: picture.w, h: picture.h, image: cellsImage(picture) });
 export const framed = ({ w, h, image }: Imaged, size: { readonly w: number; readonly h: number }): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}">${image}</svg>`;
 export const cellsImage = ({ w, h, pixels, smooth }: Cells): string =>

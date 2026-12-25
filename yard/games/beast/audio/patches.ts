@@ -1257,8 +1257,8 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   // heard, and a ringing that is one's own.
   "place.gives": fx(900, -15, (s) => {
     s.burst({ at: 0, dur: 0.045, type: "bandpass", freq: 2600, to: 260, q: 0.8, attack: 0.028, peak: 0.5 });
-    s.tone({ type: "sine", freq: 43, to: 34, at: 0.05, dur: 0.55, peak: 1, attack: 0.06 });
-    s.tone({ type: "triangle", freq: 86, to: 66, at: 0.06, dur: 0.24, peak: 0.24, attack: 0.05 });
+    s.tone({ type: "sine", freq: 43, to: 34, at: 0.05, dur: 0.55, peak: 0.55, attack: 0.06 });
+    s.tone({ type: "triangle", freq: 128, to: 96, at: 0.06, dur: 0.42, peak: 0.6, attack: 0.05 });
     for (const [f, peak] of [[5870, 0.09], [5903, 0.09], [7400, 0.04]] as const) s.tone({ type: "sine", freq: f, at: 0.04, dur: 0.8, peak, attack: 0.08 });
   }),
   // The number beside its field's sign shivers, and turns from 1 to 2 (client/last-opens.ts): a dry rattle that runs tight, nothing for a
@@ -1268,8 +1268,9 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "triangle", freq: 196, to: 262, at: 0, dur: 0.33, peak: 0.25, attack: 0.26 });
   }, 1),
   "field.turns": fx(1700, 4, (s) => {
-    s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 1.1, attack: 0.002 });
-    s.tone({ type: "triangle", freq: 196, to: 58, at: 0, dur: 0.6, peak: 0.6, attack: 0.002 });
+    s.tone({ type: "sine", freq: 98, to: 29, at: 0, dur: 1.3, peak: 0.62, attack: 0.002 });
+    s.tone({ type: "triangle", freq: 220, to: 92, at: 0, dur: 0.95, peak: 1.0, attack: 0.002 });
+    s.tone({ type: "triangle", freq: 330, to: 138, at: 0.004, dur: 0.6, peak: 0.45, attack: 0.002 });
     thump(s, 0, 66, 0.5, 1.2);
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 4200, to: 380, q: 0.8, attack: 0.001, peak: 0.75 });
     scrape(s, 0.02, 0.2, 2600, 700, 0.5);
@@ -1288,20 +1289,23 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     claps(s, 0.4, 0.7, 26, 0.35);
   }, 1),
   // Ruth comes in from the side (client/skin/room-acts.ts `RUTH`): a wheel is spun, the hatch lets go and swings, she steps over its
-  // edge onto the plates, seven steps that come nearer, and stops.
-  "ruth.comes": fx(2400, -5, (s) => {
+  // edge onto the plates, six quick steps that come nearer, and stops.
+  "ruth.comes": fx(2700, -5, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 620, to: 980, q: 9, attack: 0.05, peak: 0.24 });
     steel(s, 0.3, 150, 0.7, 0.9);
     s.burst({ at: 0.3, dur: 0.36, type: "highpass", freq: 2400, attack: 0.01, peak: 0.2 });
     s.burst({ at: 0.36, dur: 0.5, type: "bandpass", freq: 210, to: 330, q: 8, attack: 0.1, peak: 0.3 });
-    for (let i = 0; i < 7; i++) s.footfall(0.96 + i * 0.178, 0.34 + i * 0.07, s.vary(1500, 0.12));
+    for (let i = 0; i < 6; i++) s.footfall(0.94 + i * 0.268, 0.36 + i * 0.09, s.vary(1500, 0.12));
   }, 1),
-  // And goes to sit down: five steps, her stool's castors, the stool under her, and a sleeve over the keys to have the dust off them.
-  "ruth.sits": fx(1350, -6, (s) => {
-    for (let i = 0; i < 5; i++) s.footfall(0.14 + i * 0.146, 0.5, s.vary(1500, 0.12));
-    s.burst({ at: 0.92, dur: 0.16, type: "bandpass", freq: 700, to: 1300, q: 5, attack: 0.05, peak: 0.2 });
-    thump(s, 1.07, 140, 0.14, 0.8);
-    s.burst({ at: 1.16, dur: 0.14, type: "bandpass", freq: 2600, q: 0.8, attack: 0.05, peak: 0.12 });
+  // And goes to sit down: five steps that turn away and are duller, the stool turning on its post with a squeak, the seat giving
+  // under her, and a sleeve over the keys to have the dust off them.
+  "ruth.sits": fx(2500, -6, (s) => {
+    for (let i = 0; i < 5; i++) s.footfall(0.2 + i * 0.268, 0.26 - i * 0.03, s.vary(560, 0.1));
+    const squeak = s.osc("sawtooth", 310, 1.62, 0.34);
+    s.chain(squeak, s.filter("bandpass", 620, 6, { to: 940, at: 1.62, until: 1.94 }), s.env(1.62, 0.06, 0.3, 0.3));
+    thump(s, 2.02, 96, 0.22, 1);
+    s.burst({ at: 2.03, dur: 0.3, type: "bandpass", freq: 520, to: 260, q: 1.2, attack: 0.02, peak: 0.42 });
+    s.burst({ at: 2.28, dur: 0.16, type: "bandpass", freq: 1500, q: 0.8, attack: 0.05, peak: 0.1 });
   }, 1),
   // The little window goes exactly into the corner of the sleeping screen: two notes so small that one is not sure.
   "screen.corner": fx(420, -14, (s) => {

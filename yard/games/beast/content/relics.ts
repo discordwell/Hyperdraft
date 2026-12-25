@@ -36,6 +36,8 @@ export type Trophy = { readonly name: string; readonly rarity: RelicRarity; read
  * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape. test/trophy-plain.test.ts keeps the pairs apart.
  */
 const FROM_ACT_2: readonly ActNo[] = [2, 3];
+/** Only what the Deep Cells' boss leaves (2026-12-25): the hawk is met loose in the Offices, and whom a run has met is offered to it no more. */
+const BEFORE_ACT_2: readonly ActNo[] = [1];
 /** Everything Must Go is half of two: with Duct Tape, and with The Prize Wheel, itself met from Act 2 on. */
 const IN_ACT_3: readonly ActNo[] = [3];
 
@@ -105,7 +107,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
   // A3 r2 (judge-bold B19; L21: a relic that takes a limit off the defining mechanic so a player can go all in).
-  feedback_loop: { name: "The Loud Hawk", rarity: "boss", number: "SCP-4384", line: "The thunder comes out of the bird. There's only one.", scp: "beast_a2_hawk" },
+  feedback_loop: { name: "The Loud Hawk", rarity: "boss", number: "SCP-4384", line: "The thunder comes out of the bird. There's only one.", scp: "beast_a2_hawk", acts: BEFORE_ACT_2 },
 };
 
 /**
@@ -291,7 +293,10 @@ const NO_PASSIVES: Passives = { triggers: [], statics: [] };
 export function relicDefOf(k: TrophyKey): RelicDef {
   const mech = (TROPHY_NUMBERS as Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>)[k];
   const { name, rarity, ...own } = TROPHIES[k];
-  return { id: trophyId(k), name, rarity, ...own, passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
+  // 2026-12-25, the owner, BRIEF 5.164: "SCP trophies should be unique". One that is an SCP is offered once a run, taken or left, and met
+  // as the trophy it is not met as the foe, nor the other way round (core `RelicDef.is`): the foe's kind where it is one, else its number.
+  const is = own.scp ?? own.number;
+  return { id: trophyId(k), name, rarity, ...own, ...(is === undefined ? {} : { is }), passives: TROPHY_PASSIVES[k] ?? NO_PASSIVES, ...(mech === undefined ? {} : { mech }) };
 }
 
 /** Every trophy, in types.ts's order (the probe's fifteen first, then the pool's). */

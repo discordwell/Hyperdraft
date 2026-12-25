@@ -99,7 +99,7 @@ const BUILDS = {
   shovel: (p) => { tube(p, wood, -30, 0, 0, 2.2, 2.2, 56); p.ring(black, -34, 0, 0, 6, 1.8); p.ball(steel, 37, 0, 0, 15, 11, 3); p.box(steel, 27, 0, 0, 10, 20, 3); },
 
   // ---- the party
-  popper: (p) => { tube(p, chalk, -13, 0, 0, 1.6, 11, 27); tube(p, gold, 12, 0, 0, 11, 12, 3); for (const x of [-5, 3]) p.ring(gold, x, 0, 0, 1, .4); tube(p, pool, -4, 0, 0, 5.6, 7.4, 4); p.cord(white, .9, [-13, 0, 0], [-20, -4, 0], [-22, -14, 0]); p.ring(white, -22, -17, 0, 3.4, 1); },
+  popper: (p) => { tube(p, chalk, -13, 0, 0, 1.6, 11, 27); tube(p, gold, 12, 0, 0, 11, 12, 3); for (const x of [-5, 3]) p.ring(gold, x, 0, 0, 1, .4); tube(p, pool, -4, 0, 0, 5.6, 7.4, 4); p.cord(white, .9, [-13, 0, 0], [-15.5, -1.5, 0], [-16, -7, 0]); p.ring(white, -16, -9.6, 0, 2.6, .9); },
   cannon: (p) => { tube(p, chalk, -24, 0, 0, 13, 15, 56); tube(p, gold, 30, 0, 0, 16.5, 18, 6); tube(p, gold, -26, 0, 0, 15, 14, 6); tube(p, pool, -6, 0, 0, 14.6, 15.2, 10); tube(p, ink, 35, 0, 0, 14, 14, 1.6); },
   open_box: (p) => { p.box(card, 0, -8, 0, 40, 28, 32); p.box(glow, 0, 6, 0, 34, 3, 26); for (const side of sides) p.box(card, side * 25, 13, 0, 18, 2, 31, side * .7); p.box(chalk, 0, -8, 1, 8, 29, 32); },
   jerrycan: (p) => { p.box(leaf, 0, -4, 0, 28, 34, 15); for (const side of sides) p.box(emerald, 0, -4, 6, 4, 34, 6, side * .62); p.cord(black, 2.2, [-9, 13, 0], [-4, 20, 0], [4, 20, 0], [7, 13, 0]); tube(p, black, 11, 14, 0, 3.6, 2.6, 15, .5); },

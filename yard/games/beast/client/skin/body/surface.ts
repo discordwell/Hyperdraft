@@ -15,7 +15,8 @@ export type Surface = {
   readonly shades: (as: readonly [dark: number, lit: number] | null, chin: () => number) => void;
 };
 
-export function surfaceOf(): Surface {
+/** `room`: the light at the edge of him (lamp.ts `edge`). */
+export function surfaceOf(room: THREE.IUniform<THREE.Color>): Surface {
   const pale = { value: 0 }, dark = { value: new THREE.Vector4(0, 0, 0, 0) }, lit = { value: new THREE.Vector4(0, 0, 0, 0) }, color = new THREE.Color(), took = new WeakSet<THREE.Material>(), all: THREE.Material[] = [];
   let chin = (): number => 0;
   return {
@@ -28,7 +29,7 @@ export function surfaceOf(): Surface {
           took.add(material);
           all.push(material);
           const compiled = material.onBeforeCompile, key = material.customProgramCacheKey();
-          material.onBeforeCompile = (shader, renderer) => { compiled.call(material, shader, renderer); worn(shader as Shader, { hisPale: pale, hisDark: dark, hisLit: lit }); };
+          material.onBeforeCompile = (shader, renderer) => { compiled.call(material, shader, renderer); worn(shader as Shader, { hisPale: pale, hisDark: dark, hisLit: lit, hisRoom: room }); };
           material.customProgramCacheKey = () => `${key} his`;
         }
       }
@@ -50,5 +51,5 @@ function worn(shader: Shader, uniforms: Record<string, THREE.IUniform>): void {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = `varying float vHisHigh;\n${shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n\tvHisHigh = (modelMatrix * vec4(transformed, 1.)).y;")}`;
   shader.fragmentShader = inHisLamp(shader.fragmentShader);
-  shader.fragmentShader = `uniform float hisPale; uniform vec4 hisDark, hisLit; varying float vHisHigh;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1., .98, .9), hisPale);\n\toutgoingLight = mix(outgoingLight, mix(hisDark.rgb, hisLit.rgb, step(hisLit.a, vHisHigh) * smoothstep(.34, .5, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))), hisDark.a);\n\t#include <opaque_fragment>")}`;
+  shader.fragmentShader = `uniform float hisPale; uniform vec3 hisRoom; uniform vec4 hisDark, hisLit; varying float vHisHigh;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight, vec3(1., .98, .9), hisPale);\n\toutgoingLight = mix(outgoingLight, mix(hisDark.rgb, hisLit.rgb, step(hisLit.a, vHisHigh) * smoothstep(.34, .5, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))), hisDark.a);\n\t#include <opaque_fragment>")}`;
 }

@@ -1120,7 +1120,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   }
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
-  if (!o.clears && o.still !== true) out.push(hitsSaid(o, out.length === 0 ? "They" : thenWho(o)));
+  if (!o.clears) out.push(o.still !== true ? hitsSaid(o, out.length === 0 ? "They" : thenWho(o)) : out.length === 0 ? "Nobody makes a move." : "");
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.filter((x) => x !== "").join(" ");

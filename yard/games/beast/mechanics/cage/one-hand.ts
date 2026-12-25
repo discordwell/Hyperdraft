@@ -23,11 +23,11 @@
 // door shuts, by what he keeps for last, and the page shows it whole.
 
 import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, showRelics, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
 import { withPlays } from "./ops/turn.ts";
-import { cagePort, nerveGone } from "./port.ts";
+import { cagePort, nerveGone, harderOn } from "./port.ts";
 import { cagePush, canHold, headsOf, holdPrice, pushOf, short } from "./rules.ts";
 import { cageRelicWorth, moneyWorth } from "./value.ts";
 
@@ -55,6 +55,7 @@ export function openOneHand(es: EncSim, s: CageState): void {
     return of;
   });
   s.oneHand = { woken: [], trophies };
+  showRelics(es.game, es.run, trophies.flat());
   for (const e of es.enc.enemies.slice(0, room.inside ?? 0)) {
     nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);
@@ -74,10 +75,14 @@ const asleep = (s: CageState, uid: number): boolean => leftOut(s, uid) && !s.one
  */
 export const walksOn = (es: EncSim, s: CageState, inside: readonly number[]): boolean | null => (s.oneHand === undefined ? null : inside.length === 0 && cagePort(es, null).things().every((th) => asleep(s, th.uid)));
 
-/** What the move a thing shows hits for, as it is written: nothing for one it has lost. */
+/** What the move a thing shows hits for, at its size in this room: nothing for one it has lost. Regression (2026-12-25): by its kind's own size, the one that hit him was not the hardest of those left out. */
 function blowOf(es: EncSim, e: EnemyState): number {
   const move = e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
-  return (move?.effect ?? []).reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0);
+  return (move?.effect ?? []).reduce((n, op) => {
+    if (op.op !== "attack") return n;
+    const as = { amount: Number(op.amount), times: Number(op.times), flags: op.flags ?? [] };
+    return n + (as.amount + harderOn(es, e.enemy, as)) * as.times;
+  }, 0);
 }
 
 /** The one that hits him as the door shuts: of those awake and left out the hardest, the last in the row among equals. */

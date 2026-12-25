@@ -28,7 +28,7 @@ export type SmallFryProps = {
   readonly u: number;
 };
 
-/** A tag at the cage's bars. */
+/** A tag over the cage, clear of whoever is in it and of their next moves: at its foot it lay on them (2026-12-25). */
 type AtBars = { readonly key: string; readonly faint: boolean; readonly tip: TipWords; readonly attrs: Readonly<Record<string, string>>; readonly words: ReactNode };
 
 export function SmallFry(props: SmallFryProps) {
@@ -49,7 +49,7 @@ export function SmallFry(props: SmallFryProps) {
   return (
     <>
       {bars.map((b, i) => (
-        <Said key={b.key} tip={b.tip} attrs={{ ...b.attrs, ...(b.faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 74 * u, y: cage.y + cage.h - (44 + i * 36) * u, w: 148 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
+        <Said key={b.key} tip={b.tip} attrs={{ ...b.attrs, ...(b.faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w / 2 - 74 * u, y: cage.y - (84 + i * 36) * u, w: 148 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint={b.faint} u={u}>{b.words}</Tag>
         </Said>
       ))}
