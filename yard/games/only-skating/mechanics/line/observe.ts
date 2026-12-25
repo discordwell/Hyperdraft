@@ -23,7 +23,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unp
 import { barCounted, holds, withFirst } from "./bar.ts";
 import { handBrings } from "./brings.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
-import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
+import { holdsFor, mealGoes, stampOf, takesNow, waitedAll } from "./company.ts";
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
@@ -36,7 +36,7 @@ import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, sp
 import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
-import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
+import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
 import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotByPlace, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
@@ -182,6 +182,15 @@ function neverLands(es: EncSim, landing: Landing): Landing {
 const fixesOf = (es: EncSim, s: LineState, run: () => EndCopy): ReturnType<typeof fixWords> =>
   wouldFix(es, s).length === 0 ? null : fixWords(es, run().heard.flatMap((h) => h.fixed ?? []));
 
+/** What the Inspector makes of the line as turn 1 ends, however it ends: "The Inspector turns Ollie into a free 540, and makes 540 free."; nothing where he stamps none. */
+function stampWords(es: EncSim, s: LineState): readonly string[] {
+  const made = stampOf(es, s);
+  if (made === null) return [];
+  const to = cardName(es, made.last), names = made.firsts.map((uid) => cardName(es, uid)), others = names.filter((x) => x !== to), [one, two] = others;
+  const turns = one === undefined ? [] : two === undefined ? [`turns ${one} into a free ${to}`] : [`turns ${one} and ${one === two ? "the other one" : two} into free copies of ${to}`];
+  return [`The Inspector ${[...turns, ...(others.length === names.length ? [] : [`makes ${to} free`])].join(", and ")}.`];
+}
+
 /** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
 export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice {
   const payload = payloadText({ t: "land", foe: aim });
@@ -206,15 +215,13 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const hand = handFor(es, s);
   const fixes = hand === null ? null : fixesOf(es, s, run);
   if (hand !== null) words.push(handWords(hand), ...(fixes === null ? [] : [fixes.says]));
+  const notch = notched(es, s, landing), notches = notch === undefined ? null : { of: notch.uid as number, says: `${cardName(es, notch.uid as CardUid)} has ${lineTuning(es.game).parts.notch} more points for good.` };
+  if (notches !== null) words.push(notches.says);
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
-  const again = stampsFor(es, s, landing.deals);
-  if (again !== null) {
-    const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
-    words.push(`Beats the one before: ${from === to ? `${to} is free` : `${from} turns into a free ${to}`}.`);
-  }
+  if (!goesOn || landing.endsFight) words.push(...stampWords(es, s));
   const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid));
   const cleared = all || landing.endsFight;
   // A place that ends the fight has said so in its own words.
@@ -247,7 +254,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
+  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }) };
 }
 
 /**
@@ -278,6 +285,7 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
   if (goesOn) words.push("Your turn goes on.");
+  if (!goesOn || landing.endsFight) words.push(...stampWords(es, s));
   if (s.bailed) words.push(CAUGHT);
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
 }
@@ -561,6 +569,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (offLine > 0) words.push(`Their hits take ${offLine} ${offLine === 1 ? "point" : "points"} off your line.`);
   const better = (after.learned ?? []).filter((uid) => s.learned?.includes(uid) !== true).map((uid) => ({ uid, n: (after.notches[uid] ?? 0) - (s.notches[uid] ?? 0) }));
   for (const x of better) words.push(`${cardName(es, x.uid)} has ${x.n} more points for good.`);
+  words.push(...stampWords(rides.es, rides.s));
   if (tricks > 0) words.push(`Your tricks spend ${tricks} Grip.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
@@ -591,7 +600,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const line = counted(es, s, null);
   const readBy = kindsReadBy(es.run.relics, Object.values(es.run.deck).map((c) => c.card));
   const parts = timesNow(es, s);
-  const [waits, beats, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
+  const [waits, made, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
   const ride = ridePrice(es, s);
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
@@ -633,9 +642,9 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: gainedOf(s),
-    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : nameOfCard(es.game, m.card as CardId, m.fixed === true ? 1 : 0), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
+    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : nameOfCard(es.game, m.card as CardId, m.fixed === true ? 1 : 0), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
     grows: growing(es, ride.nextBlow, ride.again),
-    beats: beats === null ? null : { last: cardName(es, beats.last), first: { uid: beats.first as number, name: cardName(es, beats.first) } },
+    stamps: es.enc.turn !== 1 || !holds(es, "stamp_of_approval") ? null : { most: lineTuning(es.game).parts.stampCards, last: made === null ? null : cardName(es, made.last), firsts: (made?.firsts ?? []).map((uid) => ({ uid: uid as number, name: cardName(es, uid) })) },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
     once: onceOff(es, s),
   };

@@ -183,7 +183,7 @@ On a turn 1 that wins already, she puts down what else she has first. It takes n
 ## What stays, and why
 
 - **Lunch Money.** One stay in 338 won fights, at the boss of Act 1, for 80 coin. Most of its coin came at The Teeming, Grown, where tricks woke more and more of them. Since 25 December tricks wake nobody there, and those who come are counted.
-- **Debts.** A goal with an end, which she took on herself, gone once it is paid. It asks for a better line, and staying stops the moment it is done.
+- **Debts.** A goal with an end, which she took on herself, gone once it is paid. It asks for a better line, and staying stops the moment it is done. Of 174 won fights that end with a god still owed, the strongest player stays in 19, most for one or two turns, and wins no more runs for it.
 - **The golden hand's 20 coin.** Each one asks for a longer line than the last. Going for it brought 3 to 5 coin a turn, and a turn costs 50.
 - **What a place asks for** (a Fix, a card out, a tip). Once a fight, said as the fight begins, and what the places are for.
 - **Salad Grind.** Once a fight, at most 12 health, now and then for one turn.

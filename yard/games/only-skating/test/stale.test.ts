@@ -251,21 +251,6 @@ describe("a turn that lands itself, or buys back what it pays", () => {
     for (; s.screen.screen === "encounter" && s.run.hp > 0 && primos < 30; primos++) s = again(s, "primo");
     expect(primos).toBe(18);
   });
-  it("has the Stamp of Approval's copy as used as the card it was until the turn is over", () => {
-    const s = again(again(tall(at(["kickflip", "double_flip", "stomp"], [], ["stamp_of_approval"])), "kickflip"), "double_flip");
-    const stomped = play(game, s, uidOf(s, "stomp"), read(game, s).enc.enemies[0]!.uid).state;
-    const made = Math.max(...Object.keys(stomped.run.deck).map(Number)) as CardUid;
-    expect(stomped.run.deck[made]!.card).toBe(cardId("double_flip"));
-    const drawn = (from: GameState): number | undefined => {
-      const held = edit(game, from, (es) => {
-        Object.assign(es.enc.piles, { hand: [{ uid: made, paired: false }], window: [], unseen: [], discard: [] });
-        es.enc.player.energy = 9;
-      });
-      return line(play(game, held, made).state).cards.at(-1)!.share;
-    };
-    expect(drawn(stomped)).toBe(1 / 2);
-    expect(drawn(endTurn(game, stomped).state)).toBeUndefined();
-  });
 });
 
 // Regression, 2026-12-24: the cards a used card drew stayed whole, so any few cards at no cost that draw each other played on

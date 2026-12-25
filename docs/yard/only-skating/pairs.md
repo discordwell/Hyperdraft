@@ -130,9 +130,11 @@ Long Ride Home, counted over fights one after another with the same run (2026-12
 | without the part | 4 | not before turn 5 | |
 | the bar of every win is kept (as it was) | 21 | on turn 1 in one of six | turn 2 or 3 for 4 to 19 health, and 9 to 20 paid on the way |
 | only what this fight put up is kept | 19 | not before turn 5 | turn 4 for 30 to 45 |
-| the bar of a win after turn 1 (as it is) | 12 | not before turn 5 | turn 2 or 3 for 9 to 19, and 40 to 55 health paid on the way; not in five turns for the one who spent the bar on the fight before |
+| the bar of a win after turn 1 (as it was until 25 December) | 12 | not before turn 5 | turn 2 or 3 for 9 to 19, and 40 to 55 health paid on the way; not in five turns for the one who spent the bar on the fight before |
 
 A player who does not know her draws and does not play for the bar lost to that boss in two of four chains without the part and in one of four with it. In Act 2 it is as strong as it was, since hardly a fight there is won on turn 1: the same player came to that act's boss in three chains of three, and without the part fell in the fourth fight in all three.
+
+Since 25 December it is the bar of her first line that could have won, after turn 1. Who wins as soon as she can keeps what the last row counted, to the symbol. Who rides on with a line that wins takes no more along than she had when it first could, so the last column is gone: playing for the bar brings 2.2 symbols fewer than winning at once (staying.md).
 
 ## The strongest two
 

@@ -9,7 +9,7 @@ that stays, so riding on costs it nothing.
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
 decision it makes, what the test players must learn, and the test that holds it. **In the game:** all six. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
-[the order](#the-order-and-how-much-goes-in).
+[the order](#the-order-and-how-much-goes-in). What comes after them is [the second round](hard-round-2.md).
 
 Each rule was laid over the game in a throwaway script, played by hand with strong decks and middling ones, and counted
 in a few dozen fights. What made no turn better is under [Tried and not kept](#tried-and-not-kept).
@@ -506,6 +506,9 @@ with a person's habits under 2, a number goes back and not a rule, one at a time
 from 4,200 to 3,000, then the flood to 12, then the dip to 3, then the net to 3.
 
 ### If that isn't enough
+
+[The second round](hard-round-2.md) comes first, and nothing of this list is in it. First Play at 1 health for every trick was
+counted again on 25 December: people then hold back a landing that would clear the room, every other fight. It is out.
 
 These ask something good, and were left out while middling decks were to pay no more than today. Now they may. They come
 after the six, one by one, from the top. The numbers are counted as in the table above.
