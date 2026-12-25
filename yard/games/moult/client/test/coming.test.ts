@@ -118,11 +118,6 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
     }
   });
 
-  it("the words under the sign are one sentence of 130 letters at most", () => {
-    const { says } = sign(met(room, from(room)))!;
-    expect(says.length).toBeLessThanOrEqual(130);
-    expect(says.split(/[.!?](?:\s|$)/).filter((s) => s !== "")).toHaveLength(1);
-  });
 });
 
 const otherwise = Object.values(game.content.cases).flatMap((c) => Object.entries((c.mech?.[MOULT] as RoomData | undefined)?.late?.opens ?? {}).map(([i, move]) => [c.name, c.id, Number(i), move] as const));

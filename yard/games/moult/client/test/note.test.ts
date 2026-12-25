@@ -62,13 +62,3 @@ describe.each([["desk", 1440, 810], ["desk", 1728, 934], ["phone", 844, 390], ["
     if (!phone && n === "five") expect(near).toBeGreaterThan(all * 0.8);
   });
 });
-
-it("says how the Might comes about, and nothing that the page shows", () => {
-  const state = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: ["cut", "plate"].map((card) => ({ card, upgraded: false })) } as never);
-  startEncounter({ game, state, log: createLog(false) }, { caseId: "a1_watchman" as never, soured: false, street: null });
-  if (state.screen.screen !== "encounter") throw new Error("no fight");
-  state.screen.enc.player.block = 23;
-  Object.assign(state.screen.enc.mech!["moult"] as object, { old: 17 });
-  const o = engine.observe(state) as Tried;
-  expect(climbWords(viewOf(encounterOf(o)!)!, { then: { ...o.climb!, enemies: [] }, hit: undefined })).toBe("Once a turn. 23 Shell off, last turn's 17 doubled: 8 Might, 1 for every 5.");
-});

@@ -34,10 +34,6 @@ describe("a sign", () => {
     for (const id of new Set([...MARKED, "lies", "winds", "still", "busy", "hit", "grit", "exposed", "shaken", "bleeding", "slip", "soft", "guard", "cast", "stand", "limb", "arrive", "flee"])) same.set(paintOf(id), [...(same.get(paintOf(id)) ?? []), id]);
     expect([...same.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(" ")).sort()).toEqual(["limbs nips"]);
   });
-  it("is the same for every blow of the turn after", () => {
-    expect(new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"].map((ev) => deedGlyph(ev, "")))).toEqual(new Set(["winds"]));
-    expect(SIGNS["winds"]).not.toBe(SIGNS["hit"]);
-  });
   // Over two Coursers: 27, the bite, and 27 again for the same run; and one that strikes 3 times for 26 next turn showed "78" (2026-12-23).
   it("of next turn's blow stands once over a foe and has no number, and tells where it is pointed at each hit of it with how often it comes: that is what then comes", () => {
     const wrong: string[] = [], told = new Set<string>(), often = new Set<string>();

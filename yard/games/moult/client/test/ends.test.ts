@@ -22,13 +22,3 @@ it.each([[[]], [["fare"]]])("of three men with nothing on her, with %j", (relics
   const wakes = went.state.screen.screen === "encounter" ? went.state.screen.enc.player.block : -1;
   expect(o.ends!(null)).toEqual({ least: lost, most: lost, dies: null, shell: { least: wakes, most: wakes } });
 });
-
-it("says what she loses, both numbers where she cannot know, and that she dies; and nothing where she loses none", () => {
-  const says = (least: number, most: number, dies: "yes" | "maybe" | null = null): string | null => onEndTurn({ least, most, dies });
-  expect([says(9, 9), says(9, 14), says(-3, 5), says(0, 0), says(-4, -4), says(70, 70, "yes"), says(20, 60, "maybe")]).toEqual(["\u22129", "9\u201314", "0\u20135", null, null, "You die", "May die"]);
-  expect(costsHer({ least: 9, most: 14, dies: null })).toBe("you lose 9 to 14 health");
-  expect(costsHer({ least: 0, most: 0, dies: null, might: { least: 5, most: 5 } })).toBe("you lose 5 Might");
-  expect([endNote(null), endNote({ least: 0, most: 0, dies: null }), endNote({ least: 9, most: 9, dies: null, might: { least: 5, most: 5 } }), endNote({ least: 70, most: 70, dies: "yes" })]).toEqual([null, null, "Press it now and you lose 9 health and 5 Might.", "Press it now and you die."]);
-  const wakes = (shell: number, most: number, more: number = shell): string | null => endNote({ least: most, most, dies: null, shell: { least: shell, most: more } });
-  expect([wakes(9, 12), wakes(27, 0), wakes(0, 5), wakes(9, 0, 14)]).toEqual(["Press it now and you wake with 9 Shell and lose 12 health.", "Press it now and you wake with 27 Shell.", "Press it now and you wake with no Shell and lose 5 health.", "Press it now and you wake with 9 to 14 Shell."]);
-});

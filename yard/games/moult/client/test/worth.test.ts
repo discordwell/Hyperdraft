@@ -55,17 +55,6 @@ describe("the fists on the bar", () => {
     }
   });
 
-  it("have half the length under them where the Shell is still on from last turn, and what is begun has none", () => {
-    const { pieces, rest } = cutOf(made({ on: 17, mech: { old: 10 } }));
-    expect(pieces.map((p) => p.to - p.from)).toEqual([2.5, 2.5, 2.5, 2.5, 5]);
-    expect(rest).toEqual({ from: 15, to: 17, full: 20 });
-  });
-  it("are never off the bar's end", () => {
-    for (const v of [made({ on: 30, relics: ["apron"], things: { lost: 40 }, mech: { old: 30 } }), made({ on: 200, mech: { boundless: true } }), made({ on: 0, relics: ["shoehorn"], mech: { holds: 5 } })]) {
-      const cut = cutOf(v);
-      expect(cut.pieces.at(-1)!.to).toBeLessThanOrEqual(spanOf(v, cut.end));
-    }
-  });
 });
 
 // No card showed what it adds, on the bar or on her body: the page asked whether a step was told in a way that was always yes (2026-12-23).

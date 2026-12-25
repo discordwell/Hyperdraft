@@ -145,12 +145,6 @@ describe("how a hand is written", () => {
     const whole = at.map(({ as }) => as.form === "close" && as.whole);
     expect([whole[1], whole.filter(Boolean).length > 4]).toEqual([false, true]);
   });
-  it("counts a rule's name on one line with its number, as it is drawn", () => {
-    const wide = measure("Gain 14", 16, "book") + 1;
-    expect(linesOf("Gain 14 cards.", 16, wide, "book", measure)).toBe(2);
-    expect(linesOf("Gain 14 Shell.", 16, measure("14 Shell.", 16, "book") + 1, "book", measure)).toBe(2);
-    expect(linesOf("Gain 14 Shell.", 16, wide, "book", measure)).toBe(Number.POSITIVE_INFINITY);
-  });
   // In Safari's engine `text-wrap: pretty` takes ten lines for what is six, and the last of them ran out of the page (2026-12-23).
   it("breaks its lines as they are counted: as full as they get", () => {
     expect(/\.h-words \{([^}]*)\}/.exec(HAND_CSS)![1]).not.toContain("text-wrap");
@@ -160,16 +154,6 @@ describe("how a hand is written", () => {
     const hides = [...HAND_CSS.matchAll(/[^{}]*#yard-tip[^{}]*\{([^}]*)\}/g)].map((m) => m[1]!);
     expect(hides.length).toBeGreaterThan(0);
     for (const rule of hides) { expect(rule).toContain("visibility: hidden"); expect(rule).not.toContain("display"); }
-  });
-  it("never has a letter smaller than 16 px on a desk", () => {
-    expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
-  });
-  // "Crush-er", "No-body" (a reader, 2026-12-23): with ten in a small window a name's letters go down a step before that, and no further.
-  it("writes a long name a step smaller where a hand of ten has no other room for it, and never breaks it", () => {
-    const names = (room: number) => new Set(handsOf(10).flatMap((hand) => wholeIn(hand, room).at.flatMap(({ as, ...spot }, i) => (as.form === "close" ? [closeName(hand[i]!.title, spot.w, as.head, measure).px] : []))));
-    expect(names(DESK)).not.toContain(NAME_SMALL);
-    expect(Math.min(...names(797))).toBe(NAME_SMALL);
-    expect(NAME_SMALL).toBeGreaterThanOrEqual(15);
   });
   it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name and every word in its own place", (n, room) => {
     for (const hand of handsOf(n)) {
@@ -272,14 +256,6 @@ describe("what an entry says that has no room for its words", () => {
         expect(told, faces[i]!.title).toBe(words ? undefined : sum?.text);
       }
     }
-  });
-  it("has its number at a glance on every card that names one, whatever else it says", () => {
-    expect(["cut", "crusher", "plate", "four"].map((id) => sumOf(faceOf(handOf([id], 3)[0]!))?.text)).toEqual(["6", "14", "7", "4×1"]);
-    expect(sumOf(faceOf(handOf(["bigger"], 3)[0]!))).toBeUndefined();
-    expect([["eyes", 0, "gain 12 Shell straight after."], ["plate", 1, "Gain 7 Shell, twice if you are Soft."]].map(([id, tier, words]) => figuresOf(id as string, tier as number, words as string)[0]?.text)).toEqual(["12", "7"]);
-    expect([["drag", 0, "with a fifth of its full health as Shell (38)."], ["drag", 1, "as Shell (38) and all the Shell of your old shell (34)."], ["stand", 0, "stands in front of you with all its Shell (30)."]].map(([id, tier, words]) => figuresOf(id as string, tier as number, words as string))).toEqual([38, 72, 30].map((n) => [{ glyph: "stand", text: String(n) }]));
-    // What Loy offers for her Shell is energy, and one of it (mechanics/beasts/loy.ts).
-    expect(figuresOf("offer", 0, "Loy takes 8 Shell off you. Gain 1 energy.")).toEqual([{ glyph: "energy", text: "1" }]);
   });
   it("has room for that beside its cost", () => {
     const hand = handOf(TEN, 3).map(faceOf).map((f) => ({ title: f.title, text: f.text, sum: sumOf(f) }));

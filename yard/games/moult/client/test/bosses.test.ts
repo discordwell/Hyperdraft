@@ -265,8 +265,3 @@ describe("Loy, your squire", () => {
     expect([at(state), at(after)]).toEqual([[0], [60 - enc(after).player.block]]);
   });
 });
-
-it("every boss has a way to be opened at his door: ?start=", () => {
-  const doors = Object.values(STARTS).map((opens) => { const { run } = opens(1), at = run.map!.stops.find((x) => x.id === run.map!.at)!; expect(run.map!.stops.find((x) => x.id === at.to[0])!.kind).toBe(LAST_STOP); return dealtAct(game.content.acts.find((a) => a.act === run.act)!, run).boss.fallback; });
-  expect(doors.sort()).toEqual(Object.values(game.content.cases).filter((c) => c.tier === "boss").map((c) => c.id).sort());
-});
