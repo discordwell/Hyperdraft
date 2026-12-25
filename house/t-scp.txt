@@ -15,3 +15,16 @@ GREEN scp/Ending.tsx:42 ' === ' -> ' !== ' | t winner = won === null ? 'none' : 
 GREEN scp/sent-ways.ts:91 ' + 1' -> ' + 2' | cells: is.cells.map((cell, i) => (waits(i + 1) ? was.cells[i] : cell)),
 GREEN scp/words.ts:248 '!' -> '' | const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
 GREEN scp/Offers.tsx:46 '!' -> '' | if (!from?.width || !spread.current) return;
+GREEN scp/words.ts:20 ' || ' -> ' && ' | return { burns, money: sure || lies?.some((l) => l.money > 0) ? money : [0, 0] };
+GREEN scp/words.ts:326 ' && ' -> ' || ' | case 'wreck': return { kind: 'wreck', words: 'Wrecked', ...(!!b.card && board.run?.door === b.card && { lasts: 1.3 }), // both its halves fall (`LIE_MS`)
+GREEN scp/words.ts:338 ' && ' -> ' || ' | door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_cr
+GREEN scp/Reveal.tsx:123 ' > ' -> ' >= ' | {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
+GREEN scp/index.tsx:62 ' > ' -> ' >= ' | uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
+GREEN scp/sent-ways.ts:67 ' && ' -> ' || ' | return from === 'water' && step.source !== null && step.kind === 'play' ? Math.max(brings, step.board.foe.table.includes(step.source) ? U
+GREEN scp/Reveal.tsx:140 '!' -> '' | {burns && !mineBurn && (
+GREEN scp/words.ts:331 'null' -> 'undefined' | default: return null;
+GREEN scp/sent-ways.ts:106 ' === ' -> ' !== ' | const leans = (j: number, q: number) => (j === 0 || j === far.length ? (points[Math.min(j + 1, far.length)][q] - points[Math.max(j -
+GREEN scp/Story.tsx:54 ' || ' -> ' && ' | if (!came || !known(card) || (told.winner === 'you' && came.what !== 'lie')) return null; // what w
+GREEN scp/index.tsx:50 ' === ' -> ' !== ' | Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : p.card ? <Face {
+GREEN scp/sent-ways.ts:55 ' > ' -> ' >= ' | !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
+red 16 green 29

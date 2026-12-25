@@ -39,3 +39,8 @@ GREEN drop src/ai/finance/win.py:484 ready.append((card.attack + card.credit, Fa
 GREEN cmp src/engine/finance_core.py:300 turn = 2 * day + 1 + (seat != self.first)
 GREEN cmp src/ai/finance/win.py:142 if ended(f).winner != me:
 GREEN num src/engine/finance_core.py:271 return (self.seats[0].key(), self.seats[1].key(), self.phase, tuple(self.extra), tuple(self.sent),
+GREEN num src/table/games/finance.py:262 lines.append(f"As it stands you end at {then[0]}, they at {then[1]}, and {dead} dies.")
+GREEN cmp src/engine/finance_core.py:380 if n > 0:
+GREEN drop src/engine/finance_core.py:1169 f.tell("lay", id=cid, seat=me)                 # not which one: both sides read this
+GREEN arith src/cards/finance/floor.py:111 f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+finance red 55 green 45

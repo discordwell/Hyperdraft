@@ -1,0 +1,29 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/scp
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+...........................................                              [100%]
+============================= slowest 30 durations =============================
+2.87s call     tests/table/test_cats_bots.py::test_hard_does_not_give_points_away_that_cost_it_nothing
+1.20s call     tests/table/test_cats_promises.py::test_what_is_told_adds_up_to_the_board
+0.75s call     tests/table/test_cats_promises.py::test_what_a_preview_calls_sure_is_so
+0.27s call     tests/table/test_cats_promises.py::test_what_a_place_and_the_basket_say_is_so
+0.14s call     tests/table/test_cats_promises.py::test_a_covered_lead_is_named_to_its_owner_only
+0.13s call     tests/table/test_cats_promises.py::test_what_the_wiki_says_beats_a_cat_does
+0.04s call     tests/table/test_cats_promises.py::test_a_lead_promises_what_their_likely_best_answer_leaves
+0.03s call     tests/table/test_cats_rules.py::test_every_cat_does_what_its_words_say
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[duchess]
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[whiskers]
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[inkblot]
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[earl]
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[pancake]
+0.01s call     tests/table/test_cats_promises.py::test_a_preview_counts_what_the_winner_may_choose[burglar]
+0.01s call     tests/table/test_cats_rules.py::test_the_books_agree_with_the_room
+
+(15 durations < 0.005s hidden.  Use -vv to show these durations.)
+43 passed in 6.70s
+
+real	0m10.614s
+user	0m0.442s
+sys	0m0.113s
+done

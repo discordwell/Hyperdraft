@@ -27,7 +27,8 @@ F = [
  ('onyou','23 M page: a blow at you has no time of its own',[(G+'minecraft/beats.ts',"(by === 'foe' ? { on: 'you' } : {});","(by === 'foe' ? {} : {});")],G+'minecraft/beats.test.ts'),
  ('burn','23 M page: three that burn go one by one',[(G+'minecraft/beats.ts',"put(raw, day.burn[0] === id ? { burn: day.burn } : { told: true });","put(raw, { burn: [id] });")],G+'minecraft/beats.test.ts'),
  ('midturn','24 M: the turn breaks off when its time is up',[(MB,'                grown += beam[n:]  # nothing was tried after these yet\n','                grown = []\n')],t('minecraft','bots')),
- ('drawn','24 Y page: drawn at them after the battle it goes to defence',[(G+'yugioh/index.tsx',"strikes: ({ kind, source }, { you }) => kind === 'attack' || (kind === 'no' && !!source && you.monsters.includes(source)),","strikes: ({ kind }) => kind === 'attack',")],G+'yugioh/drags.test.tsx'),
+ ('drawn','24 Y page: drawn at them after the battle it goes to defence',[(G+'yugioh/Field.tsx',"{(no || open('place:foe')) && <Place","{open('place:foe') && <Place")],G+'yugioh/drags.test.tsx'),
+ ('crowd','24 M page: numbers a little closer than a laptop has room for',[(G+'minecraft/scene/crowd.ts','NUMBERS = 9.2','NUMBERS = 9')],G+'minecraft/scene/places.test.ts'),
  ('own','25 Y: the computer clears away its own cards, and its own Sheep',[(YB,"    if seat not in hit or foe in hit:\n","    if True:\n"),(YB,'return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None','return False')],t('yugioh','bots')),
  ('raiza','25 Y: Raiza puts her own side\'s card back unasked',[(Y,'may=may or all(d.side(o) == seat for o in options))','may=may)')],t('yugioh','cards')),
 ]

@@ -1,0 +1,24 @@
+GREEN drop src/engine/scp_core.py:892 self.tell("end", side=self.seat)
+GREEN cmp src/table/games/scp.py:438 for p, at in enumerate(s.cells) if at.card >= 0]
+GREEN cmp src/table/games/scp.py:178 return SLY if me == GUARDS else reader(s, known)
+GREEN cmp src/engine/scp_core.py:538 if self.acts > 0:
+GREEN drop src/engine/scp_core.py:686 self.tell("use", side=self.seat, card=c, target=target[0] if target else None)
+GREEN num src/engine/scp_core.py:62 strength: int = 0
+GREEN drop src/engine/scp_core.py:621 self.since.clear()
+GREEN not src/table/games/scp.py:587 if a["heat"] != b["heat"] and b["card"] is not None and not _unsure(b["heat"]):
+GREEN cmp src/engine/scp_core.py:545 return 0 if "free runs" in self.once and ("ran", place) not in self.once else 1
+GREEN num src/engine/scp_core.py:545 return 0 if "free runs" in self.once and ("ran", place) not in self.once else 1
+GREEN num src/engine/scp_core.py:649 self.acts -= 1
+GREEN drop src/engine/scp_core.py:911 self.flags.pop(LATE[side], None)
+GREEN cmp src/table/games/scp.py:232 moves = [best] + [move for _value, move in worth if move != best]
+GREEN num src/table/games/scp.py:342 return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
+GREEN drop src/table/games/scp.py:530 said.append(self.run(b["run"]))
+GREEN not src/table/games/scp.py:283 if s.hand[GUARDS] and not s.watch[THIEVES]:
+GREEN cmp src/table/games/scp.py:468 if not isinstance(known, dict) or "name" not in known:
+GREEN cmp src/table/games/scp.py:272 hidden = lambda zone: [s.cards[c].name for c in zone if c >= 0 and s.cards[c].side != me and s.hidden_from(me, c)]  # noqa: E731
+GREEN num src/engine/scp_core.py:837 if c < 0:
+GREEN drop src/table/games/scp.py:533 said.append(f"{self.name(q['card'])} asks {'you' if q['who'] == 'you' else 'them'}" + (
+GREEN cmp src/table/games/scp.py:224 win = winning(world, me, LOOK) if len(moves) > 1 else None
+GREEN drop src/engine/scp_core.py:620 self.shown.clear()
+GREEN num src/engine/scp_core.py:818 self.tell("open", place=place, card=-1)
+scp red 37 green 23

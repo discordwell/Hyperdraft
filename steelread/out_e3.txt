@@ -1,0 +1,73 @@
+bringing up nodes...
+bringing up nodes...
+
+................F...F....F............                                   [100%]
+=================================== FAILURES ===================================
+__ test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop __
+[gw1] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop():
+        s = floor()
+        big, wall = stand(s, 0, "Carbon-Steel Drudge", "Riot Mortar", "Riot Mortar", "Bunker Cradle"), stand(s, 1, "Bastion Frame", "Vault Bracer", "Buzzsaw Arm")
+        hit, chassis, parts = C.power(s, 0, big), wall.body, sum(p.body for p in wall.parts)
+        assert parts < hit < C.body(wall)
+        attack(s, big, block=(wall, big))
+        assert wall.parts == [] and wall.body == chassis - (hit - parts) and s.seats[1].life == C.WORKSHOP
+        assert {"Buzzsaw Arm", "Vault Bracer"} <= set(names(s.yard))
+        big.ready, s.fought, s.active = True, False, 0
+        left = C.power(s, 0, big) - wall.body
+        attack(s, big, block=(wall, big))
+>       assert not C.has(s, wall.id) and s.seats[1].life == C.WORKSHOP - left
+E       AssertionError: assert (not False and 40 == (40 - 4))
+E        +  where False = <function has at 0x7f58fc7ed4e0>(<src.engine.clankers_core.State object at 0x7f58fe71fa00>, 'c85')
+E        +    where <function has at 0x7f58fc7ed4e0> = C.has
+E        +    and   'c85' = <src.engine.clankers_core.Robot object at 0x7f58fc30ed40>.id
+E        +  and   40 = <src.engine.clankers_core.Seat object at 0x7f58fc30ec20>.life
+E        +  and   40 = C.WORKSHOP
+
+tests/table/test_clankers_rules.py:45: AssertionError
+______________________ test_big_hits_and_what_stops_them _______________________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_big_hits_and_what_stops_them():
+        at = At("Bastion Frame: Apex Coilgun")
+        hit = at.power(at.mine[0])
+        assert at.attack(at.mine[0]).lost[1] == 2 * hit
+        crawler = C.card("Linked Crawler").body
+        at = At("Bastion Frame: Apex Coilgun", theirs=("Linked Crawler",))
+>       assert at.attack(at.mine[0], by=at.theirs[0]).lost[1] == 2 * (hit - crawler), "only what gets through is doubled"
+E       AssertionError: only what gets through is doubled
+E       assert 0 == (2 * (7 - 2))
+
+tests/table/test_clankers_cards.py:126: AssertionError
+________ test_what_they_build_weld_or_run_only_brings_that_number_down _________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_what_they_build_weld_or_run_only_brings_that_number_down():
+        """Any card of theirs, in the hand and in the yard (24): the number is the most that is left, and the board says "or less"."""
+        lowers = set()
+        for c in C.catalog().values():
+            for where in ("hand", "yard"):
+                if c.kind == C.CORE or where == "yard" and c.kind not in C.PARTS:
+                    continue
+                s = floor()
+                stand(s, 1, "Smelter Frame", "Forge-Cannon"), stand(s, 0, "Tinkerling")
+                s.yard.append(piece(s, c.name)) if where == "yard" else give(s, 1, c.name)
+                board = told(s)
+                n = board["you"][STRIKE_BACK]
+                C.do(s, ("end",)), nothing(s)
+                s.seats[1].compute = 12
+                least = min((they_attack(done(s, m), 0) for m in C.moves(s) if m[0] not in ("send", "end")), default=n)
+>               assert f"is down to {n} or less." in GAME.tell(board), c.name
+E               AssertionError: Carbon-Steel Drudge
+E               assert 'is down to 40 or less.' in 'Your turn 3, 10 compute left. You have not attacked yet this turn.\nYou (FORGE-Δ): workshop 40 of 40, 5 compute next ... chassis 1/6 < [c82] Forge-Cannon 11/3\nThe yard (either side may weld from it on its own turn, 1 compute each): empty'
+E                +  where 'Your turn 3, 10 compute left. You have not attacked yet this turn.\nYou (FORGE-Δ): workshop 40 of 40, 5 compute next ... chassis 1/6 < [c82] Forge-Cannon 11/3\nThe yard (either side may weld from it on its own turn, 1 compute each): empty' = tell({'turn': 5, 'active': 'you', 'to_move': 'you', 'phase': 'building', ...})
+E                +    where tell = <src.table.games.clankers.Clankers object at 0x73fb177492e0>.tell
+
+tests/table/test_clankers_promises.py:191: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_clankers_rules.py::test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop
+FAILED tests/table/test_clankers_cards.py::test_big_hits_and_what_stops_them
+FAILED tests/table/test_clankers_promises.py::test_what_they_build_weld_or_run_only_brings_that_number_down
+3 failed, 35 passed in 5.56s
+far: three heavy things run on machine 4, yours waits for a place

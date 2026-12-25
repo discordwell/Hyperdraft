@@ -25,3 +25,19 @@ GREEN cats/beats.ts:53 ' && ' -> ' || ' | ?? 'you'], walked = (l: CatBeat, winne
 GREEN cats/Board.tsx:379 ' !== ' -> ' === ' | {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-
 GREEN cats/Signs.tsx:106 ' === ' -> ' !== ' | stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
 GREEN cats/rounds.ts:117 ' !== ' -> ' === ' | side !== first.to_side && first.place === first.to_place && first.does !== 'takes') return `won, and traded the cats ${BOTH[first.place!]}`;
+GREEN cats/Board.tsx:135 ' ?? ' -> ' && ' | trick.current = board.trick ?? trick.current;
+GREEN cats/rounds.ts:116 ' === ' -> ' !== ' | if (key === 'pomf' && cat === best) return 'got a point for each cat there';
+GREEN cats/Board.tsx:411 ' && ' -> ' || ' | struck || phase === 'place'} walks={fight?.home === id} quiet={!struck && (stage === 'meets' || stage === 'bout')} />)}
+GREEN cats/bets.ts:65 ' === ' -> ' !== ' | return way ? (way > 0 === (who === 'you') ? 'good' : 'bad') : undefined;
+GREEN cats/beats.ts:55 ' === ' -> ' !== ' | ast = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before an
+GREEN cats/beats.ts:36 ' === ' -> ' !== ' | = trick && beat.cat ? at.stand[(beat.cat === trick.lead) === (trick.by === 'you') ? 'you' : 'foe'] : { x: (you.x + foe.x) / 2, y: you.y };
+GREEN cats/beats.ts:45 ' === ' -> ' !== ' | if (trick.why === 'bigger') return 'The bigger number wins';
+GREEN cats/Board.tsx:293 ' === ' -> ' !== ' | <Painted key={i} job={{ what: 'curtain', w, h, px, flip: i === 1 }} late={dusk * 0.8} className="cats-curtain" stirs style={{ left: x, top: y, width
+GREEN cats/Board.tsx:158 ' && ' -> ' || ' | (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} patches={patches[s.who]} />)}
+GREEN cats/beats.ts:66 ' && ' -> ' || ' | const sends = !!b.cat && next?.sent_by === b.cat && next.cat !== b.cat;
+GREEN cats/index.tsx:75 ' === ' -> ' !== ' | heads: (zone, { trick }) => (zone === 'gone' ? 'Ran off' : !trick || !/^trick\.(lead|answer)$/.test(zone) ? undefined : (tr
+GREEN cats/Board.tsx:420 ' === ' -> ' !== ' | power'), by: trick.why === 'power', hushed: hushes(other), theirs: who === 'foe',
+GREEN cats/rounds.ts:177 ' && ' -> ' || ' | if (most && most.left <= half) return tell(tells(most, false), most.cat);
+GREEN cats/Signs.tsx:134 ' && ' -> ' || ' | {couch && (
+GREEN cats/Board.tsx:224 ' ?? ' -> ' && ' | rent && !stageOf(board, table)) turnScene(fx.current?.closest('.cats') ?? null, now === 'you'); // asked who comes to meet yours, they stir at its growl (`waitS
+red 3 green 42

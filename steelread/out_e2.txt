@@ -1,0 +1,53 @@
+bringing up nodes...
+bringing up nodes...
+
+.................F.....................................                  [100%]
+=================================== FAILURES ===================================
+______________________ test_guarding_as_the_wiki_tells_it ______________________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_guarding_as_the_wiki_tells_it():
+        def attack(shooter: str = "Hammerhead", dark: bool = False) -> C.Sea:
+            s = sea({shooter: PERISCOPE}, {"Triton": DEEP, "Pressure Hull Veteran": MID, "Black Demon": CRUSH, "Shadow Vector": MID})
+            s.find(s.boats["Triton"])
+            s.boats["f1"].loaded = s.boats["Shadow Vector"].loaded = False
+            s.sides[1].sonar = C.CAP
+            C.do(s, Move("fire", shooter, ("Triton",), dark=dark))
+            return s
+    
+        s = attack()
+        assert {m.source for m in C.moves(s) if m.kind == "guard"} == {"Triton", "Pressure Hull Veteran"}
+        C.do(s, Move("guard", "Triton", ("Hammerhead",)))
+        assert s.boats["Triton"].damage == CARDS["Hammerhead"].power - 2 and s.shot is None
+        s = attack()
+        guard = s.boats["Pressure Hull Veteran"]
+        assert not s.seen(guard)
+        C.do(s, Move("guard", guard.id, ("Hammerhead",)))
+        assert (guard.damage, s.boats["Hammerhead"].damage) == (CARDS["Hammerhead"].power - 1, guard.card.power - 1)
+        assert s.seen(guard) and not guard.loaded and s.shot is None and C.to_move(s) == 0
+        s = attack("Stalker", dark=True)
+        assert {m.kind for m in C.moves(s)} == {"look", "let"}
+        C.do(s, Move("look", targets=("Stalker",)))
+        assert "guard" in {m.kind for m in C.moves(s)}
+        s = sea({"Old Campaigner": MID}, {"Bathyscaphe": MID})
+        s.boats["f0"].loaded = s.boats["f1"].loaded = False
+        for boat in ("Old Campaigner", "Bathyscaphe"):
+            s.find(s.boats[boat])
+        fired = s.copy()
+        had = s.sides[0].torpedoes = fired.sides[0].torpedoes = 0
+        C.do(fired, Move("fire", "Old Campaigner", ("Bathyscaphe",)))
+        assert fired.sides[0].torpedoes == had + 1 and fired.shot is None, "it has no power to fire back with: nobody is asked"
+        s.active, s.boats["Shadow Vector"] = 1, C.Boat("Shadow Vector", CARDS["Shadow Vector"], 1, MID)
+        C.do(s, Move("fire", "Shadow Vector", ("Old Campaigner",)))
+        C.do(s, Move("guard", "Old Campaigner", ("Shadow Vector",)))
+>       assert s.boats["Shadow Vector"].damage == CARDS["Old Campaigner"].power and s.sides[0].torpedoes == had
+E       AssertionError: assert (3 == 3 and 1 == 0)
+E        +  where 3 = <src.engine.depths_core.Boat object at 0x79b5113b1870>.damage
+E        +  and   3 = Card(name='Old Campaigner', kind='boat', torpedoes=3, sonar=0, power=3, hull=4, top=0, floor=3, keys=frozenset(), text....run at 0x79b511e8a340>}, aura=None, worth=1.0, art='card/depths/submarine_fleet/type_vii_veteran.png', n=1, idle=None).power
+E        +  and   1 = <src.engine.depths_core.Side object at 0x79b51206cba0>.torpedoes
+
+tests/table/test_depths_rules.py:176: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_rules.py::test_guarding_as_the_wiki_tells_it
+1 failed, 54 passed in 3.81s
+far: three heavy things run on machine 4, yours waits for a place

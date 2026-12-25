@@ -1,0 +1,35 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/scp
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+......................................                                   [100%]
+============================= slowest 30 durations =============================
+12.20s call     tests/table/test_scp_bots.py::test_hard_does_the_thing_the_turn_is_for
+5.21s call     tests/table/test_scp_bots.py::test_hard_plays_well_enough_with_no_time_and_is_never_long_about_it
+5.09s call     tests/table/test_scp_bots.py::test_hard_does_not_burn_itself_out
+4.77s call     tests/table/test_scp_promises.py::test_what_showed_something_hidden_cannot_be_taken_back
+3.20s call     tests/table/test_scp_bots.py::test_hard_goes_by_what_has_been_shown
+2.98s call     tests/table/test_scp_bots.py::test_hard_guards_what_is_robbed
+1.75s call     tests/table/test_scp_bots.py::test_hard_takes_a_win_that_is_there
+1.62s call     tests/table/test_scp_bots.py::test_thieves_on_regular_come_for_a_warm_curtain_and_do_not_throw_a_full_hand_away
+1.47s call     tests/table/test_scp_bots.py::test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round
+0.52s call     tests/table/test_scp_promises.py::test_nothing_that_is_said_or_offered_hangs_on_what_lies_hidden
+0.40s call     tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[]
+0.33s call     tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[benefactor]
+0.28s call     tests/table/test_scp_promises.py::test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there[safehouse]
+0.09s call     tests/table/test_scp_promises.py::test_the_record_the_page_is_tested_with_is_what_the_rules_say
+0.04s call     tests/table/test_scp_rules.py::test_no_card_is_doubled_or_lost
+0.03s call     tests/table/test_scp_rules.py::test_every_card_does_what_it_prints
+0.02s call     tests/table/test_scp_promises.py::test_what_is_printed_on_a_card_is_on_the_board
+0.02s call     tests/table/test_scp_rules.py::test_the_signs_on_the_cards_say_what_their_words_say
+0.02s call     tests/table/test_scp_promises.py::test_every_card_speaks_to_the_side_that_reads_it
+0.01s call     tests/table/test_scp_rules.py::test_the_board_and_the_wiki_mean_the_same_words
+0.01s call     tests/table/test_scp_bots.py::test_thieves_who_found_the_ocean_get_the_money_first
+
+(9 durations < 0.005s hidden.  Use -vv to show these durations.)
+38 passed in 40.57s
+
+real	0m43.985s
+user	0m0.467s
+sys	0m0.118s
+done

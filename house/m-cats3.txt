@@ -24,3 +24,14 @@ GREEN cmp src/table/games/cats.py:442 if h.phase == E.LEAD:
 GREEN arith src/cards/cats/house.py:481 theirs = f"{{room:{BOWL_HOLDS + room} theirs}}Their bowl holds {BOWL_HOLDS + room}."
 GREEN num src/table/games/cats.py:308 return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
 GREEN cmp src/engine/cat_house.py:325 return each if each > 0 else 0
+GREEN cmp src/table/games/cats.py:602 if "answer" in trick:
+GREEN bool src/table/games/cats.py:594 if isinstance(trick, dict) and "by" in trick:
+GREEN arith src/ai/cat_house/bot.py:112 d = E.score(w, me) - E.score(w, 1 - me)
+GREEN num src/table/games/cats.py:201 cards[f"~{h.cats[cat].key}"] = face(cat, 1 - me)  # what they still have, by name and not by where it is
+GREEN num src/ai/cat_house/bot.py:196 return action(game, max(moves, key=lambda m: found[m][0] if m in found else -1))
+GREEN cmp src/table/games/cats.py:295 if E.score(now, side) - E.score(was, side) < COUNTED:
+GREEN num src/ai/cat_house/bot.py:113 won = 1.0 if d > 0 else 0.0 if d < 0 else 0.5
+GREEN cmp src/ai/cat_house/bets.py:37 return (sorted(h.library[me]) if winner == me else [c for c in E.unknown(h, me) if c not in (best, other)]) or [None]
+GREEN num src/ai/cat_house/bets.py:123 answered[rival] = sorted(best for best, _ in here)[len(here) // 2]
+GREEN num src/table/games/cats.py:202 held = len([c for c in h.hand[1 - me] if not h.seen[me] >> c & 1])
+cats red 64 green 36

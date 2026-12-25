@@ -1,0 +1,34 @@
+cannot delete non-empty directory: tests/finance
+cannot delete non-empty directory: tests/ai/scp
+cannot delete non-empty directory: tests/ai/cats
+cannot delete non-empty directory: tests/cards/cats
+...............................................                          [100%]
+============================= slowest 30 durations =============================
+1.25s call     tests/table/test_finance_bots.py::test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight
+1.00s call     tests/table/test_finance_bots.py::test_hard_does_not_carry_a_debt_round_in_a_circle
+0.73s call     tests/table/test_finance_promises.py::test_every_preview_of_capital_and_bill_is_what_comes
+0.53s call     tests/table/test_finance_bots.py::test_a_turn_of_regular_comes_to_an_end
+0.47s call     tests/table/test_finance_bots.py::test_hard_with_no_time_plays_its_turn_to_the_end
+0.38s call     tests/table/test_finance_rules.py::test_no_card_is_doubled_or_lost
+0.19s call     tests/table/test_finance_promises.py::test_every_number_that_names_a_price_is_what_the_rules_then_take
+0.10s call     tests/table/test_finance_bots.py::test_a_bot_that_owes_takes_the_cheaper_tomorrow
+0.10s call     tests/table/test_finance_bots.py::test_regular_goes_on_with_its_turn_where_its_first_look_ended
+0.10s call     tests/table/test_finance_bots.py::test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first[hard]
+0.03s call     tests/table/test_finance_promises.py::test_a_guest_is_told_lines_that_can_be_played_with_an_attack_lined_up
+0.02s call     tests/table/test_finance_promises.py::test_a_card_that_cannot_be_played_says_what_is_missing
+0.01s call     tests/table/test_finance_bots.py::test_hard_takes_the_win_on_the_table
+0.01s call     tests/table/test_finance_rules.py::test_the_wiki_and_the_page_have_the_same_words
+0.01s call     tests/table/test_finance_promises.py::test_what_a_stroke_over_several_traders_shows_is_what_it_does
+0.01s call     tests/table/test_finance_bots.py::test_hard_sees_the_win_that_comes_with_the_bell
+0.01s call     tests/table/test_finance_rules.py::test_a_match_begun_with_one_cash_goes_on_as_it_began
+0.01s call     tests/table/test_finance_promises.py::test_groundhog_may_leave_tomorrow_alone_and_names_the_rates_the_weather_shows
+0.01s call     tests/table/test_finance_rules.py::test_every_card_does_what_it_prints
+0.01s call     tests/table/test_finance_promises.py::test_a_card_across_the_street_speaks_to_who_reads_it
+
+(10 durations < 0.005s hidden.  Use -vv to show these durations.)
+47 passed in 5.59s
+
+real	0m9.200s
+user	0m0.478s
+sys	0m0.114s
+done

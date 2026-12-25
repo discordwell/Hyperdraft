@@ -1,0 +1,41 @@
+bringing up nodes...
+bringing up nodes...
+
+................F......................................                  [100%]
+=================================== FAILURES ===================================
+______________________ test_guarding_as_the_wiki_tells_it ______________________
+[gw3] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_guarding_as_the_wiki_tells_it():
+        def attack(shooter: str = "Hammerhead", dark: bool = False, sonar: int = C.CAP) -> C.Sea:
+            s = sea({shooter: PERISCOPE}, {"Triton": DEEP, "Pressure Hull Veteran": MID, "Black Demon": CRUSH, "Shadow Vector": MID})
+            s.find(s.boats["Triton"])
+            s.boats["f1"].loaded = s.boats["Shadow Vector"].loaded = False
+            s.sides[1].sonar = sonar
+            C.do(s, Move("fire", shooter, ("Triton",), dark=dark))
+            return s
+    
+        s = attack()
+        assert {m.source for m in C.moves(s) if m.kind == "guard"} == {"Triton", "Pressure Hull Veteran"}
+        C.do(s, Move("guard", "Triton", ("Hammerhead",)))
+        assert s.boats["Triton"].damage == CARDS["Hammerhead"].power - 2 and s.shot is None
+        s = attack()
+        guard = s.boats["Pressure Hull Veteran"]
+        assert not s.seen(guard)
+        C.do(s, Move("guard", guard.id, ("Hammerhead",)))
+        assert (guard.damage, s.boats["Hammerhead"].damage) == (CARDS["Hammerhead"].power - 1, guard.card.power - 1)
+        assert s.seen(guard) and not guard.loaded and s.shot is None and C.to_move(s) == 0
+        s = attack("Stalker", dark=True)
+        assert {m.kind for m in C.moves(s)} == {"look", "let"}
+        C.do(s, Move("look", targets=("Stalker",)))
+        assert "guard" in {m.kind for m in C.moves(s)}
+>       assert attack("Stalker", dark=True, sonar=0).shot is None, "who cannot pay to look is not asked"
+E       AssertionError: who cannot pay to look is not asked
+E       assert Shot(shooter='Stalker', target='Triton', power=3, homing=False, dark=True) is None
+E        +  where Shot(shooter='Stalker', target='Triton', power=3, homing=False, dark=True) = <src.engine.depths_core.Sea object at 0x73e9cbfb3600>.shot
+E        +    where <src.engine.depths_core.Sea object at 0x73e9cbfb3600> = <function test_guarding_as_the_wiki_tells_it.<locals>.attack at 0x73e9cbfb3060>('Stalker', dark=True, sonar=0)
+
+tests/table/test_depths_rules.py:165: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_depths_rules.py::test_guarding_as_the_wiki_tells_it
+1 failed, 54 passed in 5.10s

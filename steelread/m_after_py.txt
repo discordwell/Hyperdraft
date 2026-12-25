@@ -1,0 +1,350 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- ~/venv/bin/python
+cachedir: .pytest_cache
+rootdir: ~/wt/clean-steel-read
+configfile: pytest.ini
+plugins: asyncio-1.5.0, anyio-4.16.0, xdist-3.9.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+created: 5/5 workers
+5 workers [131 items]
+
+scheduling tests via LoadScheduling
+
+tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level1] 
+tests/table/test_clankers_bots.py::test_what_a_guest_is_told_of_a_first_hand 
+tests/table/test_clankers_bots.py::test_a_win_that_no_block_can_stop_is_taken_and_told 
+tests/table/test_clankers_cards.py::test_big_hits_and_what_stops_them 
+tests/table/test_clankers_cards.py::test_a_sprinkler_lasts_so_many_attacks_and_is_gone 
+[gw4] [  0%] PASSED tests/table/test_clankers_cards.py::test_a_sprinkler_lasts_so_many_attacks_and_is_gone 
+[gw1] [  1%] PASSED tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level1] 
+tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[0.001] 
+[gw3] [  2%] PASSED tests/table/test_clankers_cards.py::test_big_hits_and_what_stops_them 
+tests/table/test_clankers_cards.py::test_who_gets_what_comes_off 
+tests/table/test_clankers_promises.py::test_a_card_speaks_to_the_one_who_reads_it 
+[gw3] [  3%] PASSED tests/table/test_clankers_cards.py::test_who_gets_what_comes_off 
+tests/table/test_clankers_cards.py::test_ethos_runs_program_after_program 
+[gw3] [  3%] PASSED tests/table/test_clankers_cards.py::test_ethos_runs_program_after_program 
+[gw4] [  4%] PASSED tests/table/test_clankers_promises.py::test_a_card_speaks_to_the_one_who_reads_it 
+tests/table/test_clankers_promises.py::test_a_card_whose_hit_goes_on_into_the_workshop_says_so 
+tests/table/test_clankers_cards.py::test_programs_on_a_robot_and_what_keeps_them_off 
+[gw3] [  5%] PASSED tests/table/test_clankers_cards.py::test_programs_on_a_robot_and_what_keeps_them_off 
+tests/table/test_clankers_cards.py::test_mirths_crowd 
+[gw4] [  6%] PASSED tests/table/test_clankers_promises.py::test_a_card_whose_hit_goes_on_into_the_workshop_says_so 
+[gw3] [  6%] PASSED tests/table/test_clankers_cards.py::test_mirths_crowd 
+tests/table/test_clankers_promises.py::test_while_you_block_the_number_is_what_the_turn_leaves 
+tests/table/test_clankers_cards.py::test_bulwark_at_home 
+[gw4] [  7%] PASSED tests/table/test_clankers_promises.py::test_while_you_block_the_number_is_what_the_turn_leaves 
+tests/table/test_clankers_promises.py::test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it 
+[gw3] [  8%] PASSED tests/table/test_clankers_cards.py::test_bulwark_at_home 
+tests/table/test_clankers_promises.py::test_what_they_build_weld_or_run_only_brings_that_number_down 
+[gw2] [  9%] PASSED tests/table/test_clankers_bots.py::test_what_a_guest_is_told_of_a_first_hand 
+tests/table/test_clankers_bots.py::test_who_plays_a_line_on_takes_a_win_within_reach 
+[gw2] [  9%] PASSED tests/table/test_clankers_bots.py::test_who_plays_a_line_on_takes_a_win_within_reach 
+tests/table/test_clankers_bots.py::test_a_guest_has_lines_from_an_attack_half_sent 
+[gw2] [ 10%] PASSED tests/table/test_clankers_bots.py::test_a_guest_has_lines_from_an_attack_half_sent 
+tests/table/test_clankers_bots.py::test_what_a_guest_reads_of_a_move 
+[gw2] [ 11%] PASSED tests/table/test_clankers_bots.py::test_what_a_guest_reads_of_a_move 
+tests/table/test_clankers_cards.py::test_forges_prices_and_guns 
+[gw2] [ 12%] PASSED tests/table/test_clankers_cards.py::test_forges_prices_and_guns 
+tests/table/test_clankers_cards.py::test_heavy_assembly_takes_over_a_robots_parts_in_their_order 
+[gw2] [ 12%] PASSED tests/table/test_clankers_cards.py::test_heavy_assembly_takes_over_a_robots_parts_in_their_order 
+tests/table/test_clankers_rules.py::test_what_comes_off_lies_in_the_yard_whole_and_either_side_may_weld_it 
+[gw2] [ 13%] PASSED tests/table/test_clankers_rules.py::test_what_comes_off_lies_in_the_yard_whole_and_either_side_may_weld_it 
+tests/table/test_clankers_rules.py::test_a_robot_blocks_one_attacker_and_only_when_it_is_ready 
+[gw2] [ 14%] PASSED tests/table/test_clankers_rules.py::test_a_robot_blocks_one_attacker_and_only_when_it_is_ready 
+tests/table/test_clankers_rules.py::test_a_turn_as_the_wiki_tells_it 
+[gw2] [ 15%] PASSED tests/table/test_clankers_rules.py::test_a_turn_as_the_wiki_tells_it 
+tests/table/test_clankers_rules.py::test_a_drone_climbs_down_and_stands_guard_after_its_robot_attacked 
+[gw2] [ 16%] PASSED tests/table/test_clankers_rules.py::test_a_drone_climbs_down_and_stands_guard_after_its_robot_attacked 
+tests/table/test_clankers_rules.py::test_a_program_and_a_machine_as_the_wiki_tells_it 
+[gw2] [ 16%] PASSED tests/table/test_clankers_rules.py::test_a_program_and_a_machine_as_the_wiki_tells_it 
+tests/table/test_clankers_rules.py::test_the_clock_ends_a_match_nobody_wins 
+[gw2] [ 17%] PASSED tests/table/test_clankers_rules.py::test_the_clock_ends_a_match_nobody_wins 
+tests/table/test_clankers_rules.py::test_the_signs_as_the_wiki_tells_it 
+[gw2] [ 18%] PASSED tests/table/test_clankers_rules.py::test_the_signs_as_the_wiki_tells_it 
+tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[0] 
+[gw2] [ 19%] PASSED tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[0] 
+tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[1] 
+[gw2] [ 19%] PASSED tests/table/test_clankers_rules.py::test_six_parts_and_no_robot_is_no_end[1] 
+tests/table/test_clankers_rules.py::test_a_broken_robot_leaves_the_attack_it_was_sent_on 
+[gw3] [ 20%] PASSED tests/table/test_clankers_promises.py::test_what_they_build_weld_or_run_only_brings_that_number_down 
+tests/table/test_clankers_promises.py::test_an_attack_says_with_what_each_robot_hits_when_they_meet 
+[gw2] [ 21%] PASSED tests/table/test_clankers_rules.py::test_a_broken_robot_leaves_the_attack_it_was_sent_on 
+tests/table/test_clankers_rules.py::test_any_moves_at_all_keep_the_match_whole 
+[gw3] [ 22%] PASSED tests/table/test_clankers_promises.py::test_an_attack_says_with_what_each_robot_hits_when_they_meet 
+tests/table/test_clankers_promises.py::test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now 
+[gw2] [ 22%] PASSED tests/table/test_clankers_rules.py::test_any_moves_at_all_keep_the_match_whole 
+tests/table/test_clankers_rules.py::test_what_cannot_be_done_says_why 
+[gw2] [ 23%] PASSED tests/table/test_clankers_rules.py::test_what_cannot_be_done_says_why 
+tests/table/test_depths_bots.py::test_a_win_that_is_there_is_taken 
+[gw2] [ 24%] PASSED tests/table/test_depths_bots.py::test_a_win_that_is_there_is_taken 
+tests/table/test_depths_bots.py::test_a_win_is_sure_only_if_no_dark_shape_can_stop_it 
+[gw2] [ 25%] PASSED tests/table/test_depths_bots.py::test_a_win_is_sure_only_if_no_dark_shape_can_stop_it 
+tests/table/test_depths_bots.py::test_the_search_for_a_win_stops_however_many_boats_lie_in_the_dark 
+[gw4] [ 25%] PASSED tests/table/test_clankers_promises.py::test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it 
+tests/table/test_clankers_promises.py::test_no_number_is_told_where_a_robot_they_build_attacks_at_once 
+[gw4] [ 26%] PASSED tests/table/test_clankers_promises.py::test_no_number_is_told_where_a_robot_they_build_attacks_at_once 
+tests/table/test_clankers_promises.py::test_what_a_workshop_loses_for_one_that_is_gone_says_for_which 
+[gw4] [ 27%] PASSED tests/table/test_clankers_promises.py::test_what_a_workshop_loses_for_one_that_is_gone_says_for_which 
+tests/table/test_clankers_promises.py::test_a_program_that_can_be_run_again_says_what_it_costs_and_does 
+[gw4] [ 28%] PASSED tests/table/test_clankers_promises.py::test_a_program_that_can_be_run_again_says_what_it_costs_and_does 
+tests/table/test_clankers_promises.py::test_every_card_that_does_something_has_a_sign_that_the_page_draws 
+[gw4] [ 29%] PASSED tests/table/test_clankers_promises.py::test_every_card_that_does_something_has_a_sign_that_the_page_draws 
+tests/table/test_clankers_rules.py::test_the_wiki_names_a_test_for_every_chapter_and_the_page_says_its_words 
+[gw0] [ 29%] PASSED tests/table/test_clankers_bots.py::test_a_win_that_no_block_can_stop_is_taken_and_told 
+tests/table/test_clankers_bots.py::test_no_turn_ends_dead_to_what_stands_across 
+[gw2] [ 30%] PASSED tests/table/test_depths_bots.py::test_the_search_for_a_win_stops_however_many_boats_lie_in_the_dark 
+tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[wolfpack] 
+[gw4] [ 31%] PASSED tests/table/test_clankers_rules.py::test_the_wiki_names_a_test_for_every_chapter_and_the_page_says_its_words 
+tests/table/test_clankers_rules.py::test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once 
+[gw4] [ 32%] PASSED tests/table/test_clankers_rules.py::test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once 
+tests/table/test_clankers_rules.py::test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop 
+[gw4] [ 32%] PASSED tests/table/test_clankers_rules.py::test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop 
+tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Escort Frigate-4-Hunter-Killer] 
+[gw2] [ 33%] PASSED tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[wolfpack] 
+tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[silent] 
+[gw1] [ 34%] PASSED tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[0.001] 
+tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[9.0] 
+[gw1] [ 35%] PASSED tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[9.0] 
+tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[ethos_at_a_wall] 
+[gw1] [ 35%] PASSED tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[ethos_at_a_wall] 
+tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[mirth_with_a_crowd] 
+[gw1] [ 36%] PASSED tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[mirth_with_a_crowd] 
+tests/table/test_clankers_bots.py::test_a_first_hand_with_two_cards_alike 
+[gw2] [ 37%] PASSED tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[silent] 
+tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[carrier] 
+[gw1] [ 38%] PASSED tests/table/test_clankers_bots.py::test_a_first_hand_with_two_cards_alike 
+tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[1-1.0] 
+[gw1] [ 38%] PASSED tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[1-1.0] 
+tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[2-4.0] 
+[gw3] [ 39%] PASSED tests/table/test_clankers_promises.py::test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now 
+tests/table/test_clankers_promises.py::test_a_card_tells_what_changes_its_price 
+[gw3] [ 40%] PASSED tests/table/test_clankers_promises.py::test_a_card_tells_what_changes_its_price 
+[gw2] [ 41%] PASSED tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[carrier] 
+tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[deep] 
+tests/table/test_clankers_promises.py::test_what_can_be_let_go_on_the_floor_asks_nothing_more 
+[gw4] [ 41%] PASSED tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Escort Frigate-4-Hunter-Killer] 
+tests/table/test_depths_bots.py::test_hard_keeps_its_only_guard_for_the_shot_that_would_sink_its_flagship 
+[gw4] [ 42%] PASSED tests/table/test_depths_bots.py::test_hard_keeps_its_only_guard_for_the_shot_that_would_sink_its_flagship 
+tests/table/test_depths_bots.py::test_hard_does_not_bring_its_flagship_up_for_next_to_nothing 
+[gw2] [ 43%] PASSED tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[deep] 
+tests/table/test_depths_bots.py::test_hard_does_not_leave_its_flagship_to_what_it_can_see 
+[gw3] [ 44%] PASSED tests/table/test_clankers_promises.py::test_what_can_be_let_go_on_the_floor_asks_nothing_more 
+tests/table/test_clankers_promises.py::test_who_did_most_of_the_damage_is_told_with_how_much 
+[gw3] [ 45%] PASSED tests/table/test_clankers_promises.py::test_who_did_most_of_the_damage_is_told_with_how_much 
+tests/table/test_depths_bots.py::test_a_guest_is_told_what_a_shape_may_be 
+[gw3] [ 45%] PASSED tests/table/test_depths_bots.py::test_a_guest_is_told_what_a_shape_may_be 
+tests/table/test_depths_bots.py::test_a_line_goes_on_after_they_let_a_shot_hit_and_stops_when_somebody_guards 
+[gw3] [ 46%] PASSED tests/table/test_depths_bots.py::test_a_line_goes_on_after_they_let_a_shot_hit_and_stops_when_somebody_guards 
+tests/table/test_depths_bots.py::test_a_line_is_judged_after_their_answer 
+[gw1] [ 47%] PASSED tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[2-4.0] 
+tests/table/test_depths_bots.py::test_a_dark_shape_is_never_dealt_as_what_it_cannot_be 
+[gw1] [ 48%] PASSED tests/table/test_depths_bots.py::test_a_dark_shape_is_never_dealt_as_what_it_cannot_be 
+tests/table/test_depths_bots.py::test_a_guest_reads_the_same_whatever_is_hidden 
+[gw3] [ 48%] PASSED tests/table/test_depths_bots.py::test_a_line_is_judged_after_their_answer 
+tests/table/test_depths_bots.py::test_news_the_deals_do_not_agree_on_says_that_it_may_be 
+[gw3] [ 49%] PASSED tests/table/test_depths_bots.py::test_news_the_deals_do_not_agree_on_says_that_it_may_be 
+tests/table/test_depths_cards.py::test_the_dark_and_the_light 
+[gw3] [ 50%] PASSED tests/table/test_depths_cards.py::test_the_dark_and_the_light 
+tests/table/test_depths_cards.py::test_a_boat_loads_again 
+[gw3] [ 51%] PASSED tests/table/test_depths_cards.py::test_a_boat_loads_again 
+tests/table/test_depths_cards.py::test_who_can_guard_and_who_cannot 
+[gw3] [ 51%] PASSED tests/table/test_depths_cards.py::test_who_can_guard_and_who_cannot 
+tests/table/test_depths_cards.py::test_damage_that_no_guard_stops 
+[gw3] [ 52%] PASSED tests/table/test_depths_cards.py::test_damage_that_no_guard_stops 
+tests/table/test_depths_cards.py::test_drones 
+[gw3] [ 53%] PASSED tests/table/test_depths_cards.py::test_drones 
+tests/table/test_depths_cards.py::test_power 
+[gw3] [ 54%] PASSED tests/table/test_depths_cards.py::test_power 
+tests/table/test_depths_cards.py::test_diving 
+[gw3] [ 54%] PASSED tests/table/test_depths_cards.py::test_diving 
+tests/table/test_depths_promises.py::test_nothing_hidden_is_told 
+[gw0] [ 55%] PASSED tests/table/test_clankers_bots.py::test_no_turn_ends_dead_to_what_stands_across 
+tests/table/test_clankers_bots.py::test_a_line_that_won_on_one_floor_may_lose_on_another 
+[gw0] [ 56%] PASSED tests/table/test_clankers_bots.py::test_a_line_that_won_on_one_floor_may_lose_on_another 
+[gw2] [ 57%] PASSED tests/table/test_depths_bots.py::test_hard_does_not_leave_its_flagship_to_what_it_can_see 
+tests/table/test_clankers_bots.py::test_hard_keeps_what_it_can_build_with 
+tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Hunter-Killer-8-] 
+[gw0] [ 58%] PASSED tests/table/test_clankers_bots.py::test_hard_keeps_what_it_can_build_with 
+tests/table/test_clankers_bots.py::test_hard_lays_its_sprinkler_while_small_robots_stand_across 
+[gw3] [ 58%] PASSED tests/table/test_depths_promises.py::test_nothing_hidden_is_told 
+tests/table/test_depths_promises.py::test_the_position_can_be_told_in_words_also_where_a_preview_is_unsure 
+[gw3] [ 59%] PASSED tests/table/test_depths_promises.py::test_the_position_can_be_told_in_words_also_where_a_preview_is_unsure 
+tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[1] 
+[gw3] [ 60%] PASSED tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[1] 
+tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[5] 
+[gw2] [ 61%] PASSED tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Hunter-Killer-8-] 
+tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6] 
+[gw0] [ 61%] PASSED tests/table/test_clankers_bots.py::test_hard_lays_its_sprinkler_while_small_robots_stand_across 
+tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level0] 
+[gw0] [ 62%] PASSED tests/table/test_clankers_bots.py::test_a_robot_the_sprinkler_has_hit_is_still_blocked[level0] 
+tests/table/test_depths_promises.py::test_what_goes_through_a_sinking_guard_is_shown_and_said 
+[gw0] [ 63%] PASSED tests/table/test_depths_promises.py::test_what_goes_through_a_sinking_guard_is_shown_and_said 
+tests/table/test_depths_promises.py::test_every_boat_is_shown_over_each_depth_as_it_will_lie_there 
+[gw3] [ 64%] PASSED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[5] 
+tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[13] 
+[gw0] [ 64%] PASSED tests/table/test_depths_promises.py::test_every_boat_is_shown_over_each_depth_as_it_will_lie_there 
+tests/table/test_depths_promises.py::test_the_sun_says_in_how_many_rounds_the_light_sinks 
+[gw0] [ 65%] PASSED tests/table/test_depths_promises.py::test_the_sun_says_in_how_many_rounds_the_light_sinks 
+tests/table/test_depths_promises.py::test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens 
+[gw0] [ 66%] PASSED tests/table/test_depths_promises.py::test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens 
+tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Magnetic Mine-others2-False-False] 
+[gw0] [ 67%] PASSED tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Magnetic Mine-others2-False-False] 
+tests/table/test_depths_promises.py::test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens 
+[gw3] [ 67%] PASSED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[13] 
+tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Magnetic Mine-others0-True-True] 
+[gw3] [ 68%] PASSED tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Magnetic Mine-others0-True-True] 
+tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Rubber Decoy-others1-False-True] 
+[gw3] [ 69%] PASSED tests/table/test_depths_promises.py::test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded[Rubber Decoy-others1-False-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Pressure Hull Veteran-0-False-True] 
+[gw3] [ 70%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Pressure Hull Veteran-0-False-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Stalker-0-False-True] 
+[gw3] [ 70%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Stalker-0-False-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Pressure Probe-Wolf Cub-1-False-True] 
+[gw3] [ 71%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Pressure Probe-Wolf Cub-1-False-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[the Flagship-Pressure Probe-0-False-True] 
+[gw3] [ 72%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[the Flagship-Pressure Probe-0-False-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-None-5-True-False] 
+[gw3] [ 73%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-None-5-True-False] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-None-2-True-True] 
+[gw3] [ 74%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-None-2-True-True] 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-Pressure Probe-5-True-True] 
+[gw3] [ 74%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Hammerhead-Pressure Probe-5-True-True] 
+tests/table/test_depths_promises.py::test_what_cannot_be_done_says_why 
+[gw3] [ 75%] PASSED tests/table/test_depths_promises.py::test_what_cannot_be_done_says_why 
+tests/table/test_depths_promises.py::test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_ends 
+[gw3] [ 76%] PASSED tests/table/test_depths_promises.py::test_a_boat_that_must_wait_is_told_from_one_that_can_fire_until_the_turn_ends 
+tests/table/test_depths_promises.py::test_a_cold_layer_says_where_it_lies 
+[gw3] [ 77%] PASSED tests/table/test_depths_promises.py::test_a_cold_layer_says_where_it_lies 
+tests/table/test_depths_promises.py::test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over[False] 
+[gw3] [ 77%] PASSED tests/table/test_depths_promises.py::test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over[False] 
+tests/table/test_depths_promises.py::test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over[True] 
+[gw3] [ 78%] PASSED tests/table/test_depths_promises.py::test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over[True] 
+tests/table/test_depths_promises.py::test_every_blow_is_told_with_the_boat_it_comes_out_of 
+[gw3] [ 79%] PASSED tests/table/test_depths_promises.py::test_every_blow_is_told_with_the_boat_it_comes_out_of 
+tests/table/test_depths_promises.py::test_an_order_to_dive_is_told_as_one 
+[gw3] [ 80%] PASSED tests/table/test_depths_promises.py::test_an_order_to_dive_is_told_as_one 
+tests/table/test_depths_promises.py::test_a_card_speaks_to_the_one_who_reads_it 
+[gw3] [ 80%] PASSED tests/table/test_depths_promises.py::test_a_card_speaks_to_the_one_who_reads_it 
+tests/table/test_depths_rules.py::test_the_wiki_is_whole_and_says_what_the_board_says 
+[gw0] [ 81%] PASSED tests/table/test_depths_promises.py::test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens 
+tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Pressure Probe-0-False-False] 
+[gw0] [ 82%] PASSED tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Pressure Probe-0-False-False] 
+tests/table/test_depths_rules.py::test_the_light_as_the_wiki_tells_it 
+[gw0] [ 83%] PASSED tests/table/test_depths_rules.py::test_the_light_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_a_turn_as_the_wiki_tells_it 
+[gw0] [ 83%] PASSED tests/table/test_depths_rules.py::test_a_turn_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_boats_and_orders_as_the_wiki_tells_it 
+[gw0] [ 84%] PASSED tests/table/test_depths_rules.py::test_boats_and_orders_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_rising_and_diving_as_the_wiki_tells_it 
+[gw0] [ 85%] PASSED tests/table/test_depths_rules.py::test_rising_and_diving_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_firing_as_the_wiki_tells_it 
+[gw0] [ 86%] PASSED tests/table/test_depths_rules.py::test_firing_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_guarding_as_the_wiki_tells_it 
+[gw0] [ 87%] PASSED tests/table/test_depths_rules.py::test_guarding_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_winning_as_the_wiki_tells_it 
+[gw0] [ 87%] PASSED tests/table/test_depths_rules.py::test_winning_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_the_start_as_the_wiki_tells_it 
+[gw0] [ 88%] PASSED tests/table/test_depths_rules.py::test_the_start_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_the_signs_as_the_wiki_tells_it 
+[gw0] [ 89%] PASSED tests/table/test_depths_rules.py::test_the_signs_as_the_wiki_tells_it 
+tests/table/test_depths_rules.py::test_the_words_on_boats_as_the_wiki_tells_it 
+[gw0] [ 90%] PASSED tests/table/test_depths_rules.py::test_the_words_on_boats_as_the_wiki_tells_it 
+[gw4] [ 90%] PASSED tests/table/test_depths_bots.py::test_hard_does_not_bring_its_flagship_up_for_next_to_nothing 
+tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks0] 
+[gw4] [ 91%] PASSED tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks0] 
+tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks1] 
+[gw4] [ 92%] PASSED tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks1] 
+[gw3] [ 93%] PASSED tests/table/test_depths_rules.py::test_the_wiki_is_whole_and_says_what_the_board_says 
+tests/table/test_depths_rules.py::test_dark_and_seen_as_the_wiki_tells_it 
+[gw3] [ 93%] PASSED tests/table/test_depths_rules.py::test_dark_and_seen_as_the_wiki_tells_it 
+[gw2] [ 94%] PASSED tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6] 
+tests/table/test_depths_promises.py::test_undo_says_what_was_shown 
+[gw2] [ 95%] PASSED tests/table/test_depths_promises.py::test_undo_says_what_was_shown 
+tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4] 
+[gw2] [ 96%] PASSED tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4] 
+[gw1] [ 96%] PASSED tests/table/test_depths_bots.py::test_a_guest_reads_the_same_whatever_is_hidden 
+tests/table/test_depths_cards.py::test_every_card_can_be_played_and_does_something 
+[gw1] [ 97%] PASSED tests/table/test_depths_cards.py::test_every_card_can_be_played_and_does_something 
+tests/table/test_depths_cards.py::test_what_the_wiki_says_sinks_a_boat_sinks_it 
+[gw1] [ 98%] PASSED tests/table/test_depths_cards.py::test_what_the_wiki_says_sinks_a_boat_sinks_it 
+tests/table/test_depths_cards.py::test_a_flagship_sinks_once_whatever_still_stands_in_line 
+[gw1] [ 99%] PASSED tests/table/test_depths_cards.py::test_a_flagship_sinks_once_whatever_still_stands_in_line 
+tests/table/test_depths_cards.py::test_what_finds_and_what_only_shows 
+[gw1] [100%] PASSED tests/table/test_depths_cards.py::test_what_finds_and_what_only_shows 
+
+============================== slowest durations ===============================
+8.37s call     tests/table/test_depths_bots.py::test_a_guest_reads_the_same_whatever_is_hidden
+7.04s call     tests/table/test_depths_bots.py::test_hard_does_not_bring_its_flagship_up_for_next_to_nothing
+4.40s call     tests/table/test_clankers_promises.py::test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now
+4.40s call     tests/table/test_clankers_bots.py::test_no_turn_ends_dead_to_what_stands_across
+4.09s call     tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[0.001]
+3.42s call     tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Hunter-Killer-8-]
+3.25s call     tests/table/test_clankers_bots.py::test_hard_lays_its_sprinkler_while_small_robots_stand_across
+2.71s call     tests/table/test_clankers_bots.py::test_a_win_that_no_block_can_stop_is_taken_and_told
+2.30s call     tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[6]
+2.20s call     tests/table/test_clankers_promises.py::test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it
+2.03s call     tests/table/test_depths_promises.py::test_a_move_can_be_taken_back_exactly_when_it_shows_nothing[1]
+1.87s call     tests/table/test_depths_bots.py::test_hard_does_not_leave_its_flagship_to_what_it_can_see
+1.73s call     tests/table/test_depths_bots.py::test_the_search_for_a_win_stops_however_many_boats_lie_in_the_dark
+1.50s call     tests/table/test_clankers_rules.py::test_the_wiki_names_a_test_for_every_chapter_and_the_page_says_its_words
+1.47s call     tests/table/test_depths_promises.py::test_nothing_hidden_is_told
+1.39s call     tests/table/test_clankers_rules.py::test_any_moves_at_all_keep_the_match_whole
+1.24s call     tests/table/test_depths_bots.py::test_hard_guards_its_flagship_when_the_rest_of_the_turn_may_sink_it[Escort Frigate-4-Hunter-Killer]
+1.12s call     tests/table/test_depths_bots.py::test_a_line_is_judged_after_their_answer
+1.01s call     tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[2-4.0]
+0.93s call     tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[5]
+0.73s call     tests/table/test_depths_rules.py::test_the_wiki_is_whole_and_says_what_the_board_says
+0.67s call     tests/table/test_clankers_bots.py::test_hard_keeps_what_it_can_build_with
+0.60s call     tests/table/test_clankers_promises.py::test_what_can_be_let_go_on_the_floor_asks_nothing_more
+0.58s call     tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[4]
+0.47s call     tests/table/test_depths_promises.py::test_every_number_before_a_move_is_what_the_move_then_does[13]
+0.43s call     tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[deep]
+0.42s call     tests/table/test_depths_promises.py::test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens
+0.42s call     tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[carrier]
+0.39s call     tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[silent]
+0.32s call     tests/table/test_clankers_promises.py::test_what_they_build_weld_or_run_only_brings_that_number_down
+0.27s call     tests/table/test_clankers_bots.py::test_what_a_guest_is_told_of_a_first_hand
+0.24s call     tests/table/test_depths_bots.py::test_no_turn_does_more_than_the_bot_thinks_possible[wolfpack]
+0.24s call     tests/table/test_depths_promises.py::test_every_boat_is_shown_over_each_depth_as_it_will_lie_there
+0.20s call     tests/table/test_depths_bots.py::test_a_win_that_is_there_is_taken
+0.14s call     tests/table/test_clankers_bots.py::test_a_first_hand_with_two_cards_alike
+0.10s call     tests/table/test_depths_promises.py::test_the_position_can_be_told_in_words_also_where_a_preview_is_unsure
+0.09s call     tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[mirth_with_a_crowd]
+0.08s call     tests/table/test_depths_bots.py::test_a_shot_for_one_is_answered_at_once[1-1.0]
+0.08s call     tests/table/test_depths_promises.py::test_the_sun_says_in_how_many_rounds_the_light_sinks
+0.07s call     tests/table/test_clankers_bots.py::test_with_no_time_at_all_hard_still_plays_its_turn[ethos_at_a_wall]
+0.05s call     tests/table/test_depths_bots.py::test_a_guest_is_told_what_a_shape_may_be
+0.05s call     tests/table/test_clankers_promises.py::test_no_number_is_told_where_a_robot_they_build_attacks_at_once
+0.03s call     tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks0]
+0.02s call     tests/table/test_clankers_bots.py::test_no_stripped_robot_goes_alone_at_a_wall[9.0]
+0.02s call     tests/table/test_depths_bots.py::test_hard_does_not_give_its_turn_away_when_its_time_is_up[decks1]
+0.02s call     tests/table/test_depths_bots.py::test_hard_keeps_its_only_guard_for_the_shot_that_would_sink_its_flagship
+0.02s call     tests/table/test_depths_rules.py::test_the_signs_as_the_wiki_tells_it
+0.01s call     tests/table/test_clankers_bots.py::test_who_plays_a_line_on_takes_a_win_within_reach
+0.01s call     tests/table/test_depths_promises.py::test_undo_says_what_was_shown
+0.01s call     tests/table/test_depths_cards.py::test_what_the_wiki_says_sinks_a_boat_sinks_it
+0.01s call     tests/table/test_depths_bots.py::test_a_line_goes_on_after_they_let_a_shot_hit_and_stops_when_somebody_guards
+0.01s call     tests/table/test_clankers_promises.py::test_a_program_that_can_be_run_again_says_what_it_costs_and_does
+0.01s call     tests/table/test_clankers_promises.py::test_a_card_speaks_to_the_one_who_reads_it
+0.01s call     tests/table/test_depths_cards.py::test_every_card_can_be_played_and_does_something
+0.01s call     tests/table/test_clankers_bots.py::test_a_guest_has_lines_from_an_attack_half_sent
+0.01s call     tests/table/test_depths_bots.py::test_a_win_is_sure_only_if_no_dark_shape_can_stop_it
+0.01s call     tests/table/test_clankers_promises.py::test_an_attack_says_with_what_each_robot_hits_when_they_meet
+0.01s call     tests/table/test_clankers_cards.py::test_who_gets_what_comes_off
+0.01s call     tests/table/test_clankers_bots.py::test_what_a_guest_reads_of_a_move
+0.01s setup    tests/table/test_clankers_bots.py::test_who_plays_a_line_on_takes_a_win_within_reach
+0.01s call     tests/table/test_clankers_promises.py::test_a_card_tells_what_changes_its_price
+0.01s call     tests/table/test_clankers_promises.py::test_a_card_whose_hit_goes_on_into_the_workshop_says_so
+0.01s call     tests/table/test_depths_promises.py::test_a_shot_that_nobody_would_answer_runs_on[Bathyscaphe-Pressure Probe-0-False-False]
+0.01s call     tests/table/test_clankers_promises.py::test_every_card_that_does_something_has_a_sign_that_the_page_draws
+0.01s call     tests/table/test_clankers_cards.py::test_bulwark_at_home
+0.01s call     tests/table/test_clankers_rules.py::test_the_signs_as_the_wiki_tells_it
+0.01s call     tests/table/test_clankers_cards.py::test_ethos_runs_program_after_program
+
+(326 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 131 passed in 16.23s =============================
+
+real	0m16.653s
+user	0m47.006s
+sys	0m1.180s

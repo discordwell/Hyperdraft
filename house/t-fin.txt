@@ -9,3 +9,20 @@ GREEN finance/Trader.tsx:158 '!' -> '' | if (!moves) return;
 GREEN finance/layout.ts:103 ' < ' -> ' <= ' | st = (lay: Layout, box: Box, y: number): number => (lay.phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * lay.u ? lay.half.you.x - box.x : 0);
 GREEN finance/Street.tsx:180 ' > ' -> ' >= ' | {orders.length > 0 && <div className="fi-orders">{orders.map((c) => <Kept key={c.id} {...c} order />)}</
 GREEN finance/beat.ts:164 ' && ' -> ' || ' | (seat === 'you' ? OWN : THEIRS), set: { ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };
+GREEN finance/index.tsx:69 ' ?? ' -> ' && ' | ', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
+GREEN finance/beat.ts:54 '.filter(' -> '.slice(0).filter((_, i) => i > 0).filter(' | ...summed(all.filter((r) => tolls(r) && !due(r)), (r) => `${r.seat} ${r.by}`, (a, b) => ({ ...a, n: n0(
+GREEN finance/beat.ts:225 'null' -> 'undefined' | (!home || !ids || all.slice(0, at).some((r) => idle(r, raw))) return null;
+GREEN finance/beat.ts:176 ' && ' -> ' || ' | const ids = together((r, i) => r.what === 'hurt' && r.by === raw.by && !ofClash(i));
+GREEN finance/beat.ts:148 ' && ' -> ' || ' | const cut = (r: Raw) => r.what === 'grow' && n0(r.attack) < 0 && n0((board.cards[r.id!] as Card | undefined)?.credit) > 0 && n0((st
+GREEN finance/Trader.tsx:147 '!' -> '' | ?.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe', moves = !still() && typeof air.current?.animate === 'function';
+GREEN finance/Till.tsx:25 'null' -> 'undefined' | const poured = useRef<Move | null>(null), tapped = useRef(false);
+GREEN finance/index.tsx:64 ' === ' -> ' !== ' | annot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
+GREEN finance/beat.ts:168 ' && ' -> ' || ' | lasts: 0.9, set: { [`${id}.gear`]: worn, ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== step.source) }) } };
+GREEN finance/beat.ts:157 'null' -> 'undefined' | (!its || typeof its.draw !== 'string' || its.kind !== 'order') return null;
+GREEN finance/index.tsx:102 'null' -> 'undefined' | m, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back
+GREEN finance/Street.tsx:109 ' ?? ' -> ' && ' | const paid = /^(bill|capital)$/.test(table.beat?.kind ?? ''), off = Math.max((phone ? 16 : 34) * u, before.tall - tall), lean = who === 'you' ?
+GREEN finance/Till.tsx:71 '.every(' -> '.some(' | if (!ways || tapped.current || !ways.every((m) => m.source === source && (m.kind === 'borrow' || m.kind === 'repay'))) return;
+GREEN finance/beat.ts:249 'null' -> 'undefined' | l.slice(at + 1).some((r) => DOES.test(r.what ?? '')) : stays)) return null;
+GREEN finance/beat.ts:98 'null' -> 'undefined' | && /^(grow|now|debt|come|cash|lends)$/.test(raw.what ?? '')))) return null; // it is over: nothing after the last blow, and nothing small before it
+GREEN finance/beat.ts:158 '.some(' -> '.every(' | t stands = (t: unknown): t is string => typeof t === 'string' && SIDES.some((s) => board[s].floor.includes(t) || board[s].fixtures.includes(t) || board[s].face_
+red 18 green 27

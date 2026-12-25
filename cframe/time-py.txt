@@ -1,0 +1,58 @@
+1.79 3.61 5.90
+........................................................................ [ 16%]
+........................................................................ [ 33%]
+........................................................................ [ 50%]
+........................................................................ [ 67%]
+........................................................................ [ 84%]
+..................................................................       [100%]
+============================= slowest 45 durations =============================
+7.57s call     tests/server/test_a_visitor_holds_up_nobody.py::test_the_server_starts_without_reading_a_card_and_several_may_be_the_first_to_open_a_game
+5.42s call     tests/wiki/test_what_a_wiki_answers.py::test_who_asks_finds_the_answer_on_top
+4.99s call     tests/table/test_lessons.py::test_whoever_follows_a_lesson_comes_to_its_end_and_wins_the_match[scp]
+4.49s call     tests/table/test_what_a_match_promises.py::test_every_game_plays_the_same_match_again_in_another_process
+3.34s call     tests/table/test_lessons.py::test_whoever_follows_a_lesson_comes_to_its_end_and_wins_the_match[mtg]
+2.92s call     tests/table/test_what_a_match_promises.py::test_every_move_offered_can_be_made_and_says_what_it_is[mtg]
+2.85s call     tests/server/test_a_visitor_holds_up_nobody.py::test_a_page_is_answered_while_two_bots_think_and_only_a_few_such_games_run
+2.61s call     tests/table/test_lessons.py::test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else[mtg]
+2.48s call     tests/wiki/test_what_a_wiki_answers.py::test_every_chapter_of_every_games_rules_is_played_by_a_test
+2.05s call     tests/table/test_a_visiting_ai.py::test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[scp]
+1.89s call     tests/server/test_doors_that_stay_shut.py::test_whatever_a_page_sends_is_answered_with_a_page_or_a_refusal_in_words
+1.87s call     tests/table/test_what_a_match_promises.py::test_a_move_is_what_was_foretold_and_can_be_taken_back[mtg]
+1.81s call     tests/server/test_a_visitor_holds_up_nobody.py::test_quiet_matches_on_the_table_leave_memory_and_open_again_from_the_disk
+1.76s call     tests/table/test_a_visiting_ai.py::test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart
+1.58s call     tests/table/test_a_visiting_ai.py::test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[yugioh]
+1.57s call     tests/table/test_what_a_match_promises.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[mtg]
+1.10s call     tests/table/test_nobody_is_kept_waiting.py::test_the_lines_that_visitors_try_hold_up_nobody
+1.04s call     tests/table/test_a_visiting_ai.py::test_each_side_reads_the_same_match_and_nothing_it_cannot_see[mtg]
+1.01s call     tests/table/test_nobody_is_kept_waiting.py::test_a_game_slow_to_play_out_never_keeps_an_ai_waiting_past_its_call
+0.98s call     tests/server/test_matches_outlive.py::test_what_the_page_was_told_is_there_after_a_restart[mtg]
+0.92s call     tests/table/test_nobody_is_kept_waiting.py::test_a_press_is_said_to_lose_the_match_only_where_it_surely_does_and_another_would_not
+0.91s call     tests/table/test_a_visiting_ai.py::test_a_line_looked_at_is_the_line_played[mtg]
+0.86s call     tests/table/test_what_a_match_promises.py::test_what_lies_on_the_board_is_the_same_in_every_deal_of_what_is_hidden[mtg]
+0.72s call     tests/server/test_a_visitor_holds_up_nobody.py::test_a_bot_game_ends_after_its_longest_time_and_after_its_most_turns[match]
+0.70s call     tests/table/test_a_match_outlives_an_update.py::test_a_restart_gives_every_step_again_the_taken_back_ones_too[mtg]
+0.66s call     tests/table/test_a_match_outlives_an_update.py::test_a_match_without_its_position_goes_on_only_where_its_cards_lie_as_they_lay[mtg]
+0.66s call     tests/table/test_lessons.py::test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else[hearthstone]
+0.61s call     tests/table/test_a_match_outlives_an_update.py::test_a_field_the_rules_have_gained_begins_as_in_a_new_match[mtg]
+0.60s call     tests/table/test_what_a_match_promises.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[cats]
+0.54s call     tests/server/test_matches_outlive.py::test_what_the_page_was_told_is_there_after_a_restart[pokemon]
+0.53s call     tests/table/test_what_a_match_promises.py::test_a_card_whose_code_trips_is_skipped_and_the_match_goes_on[kindling]
+0.51s call     tests/table/test_a_visiting_ai.py::test_a_guest_is_not_asked_again_only_to_end_its_turn
+0.51s call     tests/table/test_what_a_match_promises.py::test_the_computer_plays_the_same_whatever_lies_hidden[mtg]
+0.51s teardown tests/server/test_a_visitor_holds_up_nobody.py::test_quiet_matches_on_the_table_leave_memory_and_open_again_from_the_disk
+0.49s call     tests/table/test_a_match_outlives_an_update.py::test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[mtg]
+0.47s call     tests/table/test_a_visiting_ai.py::test_a_line_that_begins_with_a_refused_move_is_told_why
+0.46s call     tests/table/test_a_visiting_ai.py::test_each_side_reads_the_same_match_and_nothing_it_cannot_see[kindling]
+0.45s call     tests/table/test_a_visiting_ai.py::test_a_line_a_guest_asks_about_is_always_told_beside_ours[cats]
+0.45s call     tests/table/test_lessons.py::test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else[cats]
+0.45s call     tests/table/test_lessons.py::test_a_tutorial_says_only_what_is_so_also_to_who_does_something_else[scp]
+0.44s call     tests/server/test_matches_outlive.py::test_what_the_page_was_told_is_there_after_a_restart[hearthstone]
+0.44s call     tests/table/test_what_a_match_promises.py::test_what_lies_on_the_board_is_the_same_in_every_deal_of_what_is_hidden[kindling]
+0.43s call     tests/table/test_a_visiting_ai.py::test_each_side_reads_the_same_match_and_nothing_it_cannot_see[cats]
+0.41s setup    tests/server/test_doors_that_stay_shut.py::test_an_id_does_not_name_its_card[kindling]
+0.39s call     tests/table/test_what_a_match_promises.py::test_a_move_is_what_was_foretold_and_can_be_taken_back[kindling]
+426 passed in 104.44s (0:01:44)
+
+real	1m44.965s
+user	1m39.786s
+sys	0m4.420s
