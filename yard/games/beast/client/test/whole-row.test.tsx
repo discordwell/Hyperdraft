@@ -200,8 +200,8 @@ describe("the way the Doorman strikes him", () => {
         const { him, nearest } = striking(m, who, box, pose, 2), name = `${key}, ${size}`;
         expect(nearest(0, 0.2), `${name}: drawn back`).toBeGreaterThan(nearest(0, 0) + 0.02 * him.height);
         for (const k of [1, 2]) {
-          expect(nearest(k, 0), `${name}: blow ${k}`).toBeLessThan(him.feet.x + 0.2 * him.height);
-          expect(nearest(k, 0), `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
+          expect(nearest(k, 0), `${name}: blow ${k}`).toBeLessThan(him.feet.x - ON_HIM.from * him.height);
+          expect(nearest(k, 0), `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - ON_HIM.to * him.height);
         }
         expect(nearest(1, 0.5), `${name}: between the two`).toBeGreaterThan(nearest(1, 0) + 0.12 * him.height);
       }

@@ -304,11 +304,12 @@ const commands = commandsAt(false), commandsAll = commandsAt(true);
 /**
  * The Doorman strikes him with his door (2026-12-24): he pulls it to and leans away behind it, walks it over, and throws it
  * open at him; from one blow to the next he pulls it to again. His legs and the door are doorman.ts's. Regression (filmed,
- * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung.
+ * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung; and (2026-12-25) the door
+ * opened beside the Beast's new body, against the end of his arm.
  */
 export const SLAMS = "slams";
 /** How far short of his middle the one with the door stands, and what is under his livery, in its own heights; how many steps each way; and when the blow leaves, of the 500 to it. */
-const DOOR = 0.64, TIDE = 0.76, STEPS = 2, SWUNG = 425;
+const DOOR = 0.5, TIDE = 0.76, STEPS = 2, SWUNG = 425;
 /** Quicker and quicker to the blow. */
 const strikes = (t: number, from: number): number => (max(0, t - from) / (500 - from)) ** 2;
 /** Lower with its feet apart. */
