@@ -1,7 +1,6 @@
 // Harrow's hints, in the one form every wiki reads (packages/wiki/src/hints.ts): how to play, ways to win, what beginners get
 // wrong, what helps against each foe, what goes well with a card. Each line is true of the rules in the pack as they are now,
-// on Regular and on Hard; whoever changes a fight reads its lines again. A step is named in “ ”, as its case names it
-// (test/hints.test.ts looks each one up). The ways and the pairs are those the counts in docs/yard/four-dollars/acts.md and
+// on Regular and on Hard; whoever changes a fight reads its lines again. A step is named in “ ”, as its case names it. The ways and the pairs are those the counts in docs/yard/four-dollars/acts.md and
 // pairs.md bear out.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";

@@ -38,7 +38,6 @@ export const seen = (s: GameState) => {
   if (o.view !== "encounter") throw new Error(`on ${o.view}`);
   return o;
 };
-export const waves = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.waves.map((w) => w.due) : []);
 /** What a relic of theirs says on the run's bar. */
 export const says = (s: GameState, relic: string): string | undefined => observe(noir, s).run.relics.find((r) => r.relic === relic)?.text;
 

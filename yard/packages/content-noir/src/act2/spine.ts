@@ -181,7 +181,7 @@ export const unionHallTheLastRally: CaseDef = {
 // ---------------------------------------------------------------------------
 // The boss (day 12): Mayor Hale at Sluice Gate Nine
 
-export const CLOSE_IT = stepKey("close_it");
+const CLOSE_IT = stepKey("close_it");
 export const GET_THE_MEN_OUT = stepKey("get_the_men_out");
 const openTheGate = action("open_the_gate", "Open the Gate", [advance(1), apply("grit", 1, self)]);
 

@@ -55,7 +55,7 @@ const shellCorner: Place = { plate: "bg/case/shell_game_act1", mirror: true, way
 /** What the crowd has lost to him as you walk up, and how much of it is gone each turn after. */
 const TAKE = 36, LESS = 6;
 
-export const shellGame: CaseDef = {
+const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
   place: shellCorner,
   opening: null,
@@ -302,7 +302,7 @@ const A_CUP = 3;
  * bindle, which is the reverse shot onto the lean-tos. Whoever you have hit fights on, and harder, and each cup angers the new man
  * until nobody is left standing by him: pour for all three, or for none.
  */
-export const jungleCoffee: CaseDef = {
+const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
   place: morningJungle,
   opening: null,
