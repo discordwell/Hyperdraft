@@ -177,6 +177,13 @@ describe("a follower on a full floor", () => {
     expect(viewIn(free, firstOf(free)).places).toEqual([]);
   });
 
+  // Regression (a run played in a browser, 2026-12-25): the rules offer one of two ghosts that are alike, and with the other one first in the row no card for the floor could be taken up at all.
+  it("can be taken up and takes any of her places where two of hers are alike", () => {
+    const s = stateOf(new Water({ hunt: "a1-tiger", floor: ["ghost", "ghost", "grouper", "moray", "sea-cucumber", "goatfish"], hand: ["rockfish"] })), uid = firstOf(s);
+    expect(handAt(s, null).cards[0]!.ways.length).toBeGreaterThan(0);
+    for (const { id } of fallIn(s).followers) expect(put(s, uid, DROP.follower(id), "drag"), `${id}`).toMatchObject({ t: "play", key: `play:${uid}>in=f${id}` });
+  });
+
   it("that names somebody too is told the two, in any order; one that may come young is made small first; a guest goes aboard", () => {
     const swallows = FULL("black-swallower"), uid = firstOf(swallows), [kin, hers] = [viewIn(swallows, uid).aims.foes[0]!, viewIn(swallows, uid).places[0]!], both = `play:${uid}:e${kin}>in=f${hers}`;
     for (const by of ["drag", "up"] as const) for (const drops of [[DROP.foe(kin), DROP.follower(hers)], [DROP.follower(hers), DROP.foe(kin)]]) expect(played(swallows, uid, drops, by)).toEqual({ key: both, shown: both });
