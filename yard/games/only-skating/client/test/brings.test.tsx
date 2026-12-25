@@ -216,10 +216,12 @@ describe("on a slim card", () => {
   });
   // Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that stood here lay on the cards that Blindside takes.
   it("goes beside the wheel where what the card takes stands over that", () => {
-    const at = pieceLies({ ...on, others: [over] });
+    const at = pieceLies({ ...on, others: [over] })!;
     expect(at.top).toBeGreaterThanOrEqual(over.bottom);
     expect(at.left).toBeGreaterThanOrEqual(wheel.right);
     expect(at.top + at.px).toBeLessThanOrEqual(on.foot);
+    // Too wide for that place, it is nowhere: its number alone goes there.
+    expect(pieceLies({ ...on, w: 3, others: [over] })).toBeNull();
   });
 });
 

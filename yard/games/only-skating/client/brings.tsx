@@ -4,7 +4,7 @@
 // the fourth spin, by which the multiplier leaps, is the largest thing in the hand; any other four are for a ride. While she
 // looks at a card, the others say what they would bring after that one. What is told: would.ts `useBrings`.
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import type { Bring } from "./brought.ts";
 import { GOD_TRICK_WORDS } from "./line.tsx";
@@ -21,15 +21,16 @@ const ALONE = 44;
 /** Narrower than this, over a number with four signs on it nothing of the wheel would be seen: they hang under it, beside the wheel. */
 const SLIM = 60;
 
+type Lies = { readonly left: number; readonly top: number; readonly px: number };
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
  * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs, and
  * what a card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
- * goes under that, beside the wheel. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
+ * goes under that, beside the wheel; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
-export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): { readonly left: number; readonly top: number; readonly px: number } {
+export function pieceLies(on: { readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly w: number; readonly h: number; readonly px: number; readonly least: number; readonly wheel: Box | null; readonly others: readonly Box[] }): Lies | null {
   const { left, right, top, foot, w, h, wheel, others } = on, holds = (wide: number, high: number): number => Math.min(on.px, wide / w, high / h);
   const over = (px: number): readonly Box[] => [...(wheel === null ? [] : [wheel]), ...others].filter((o) => o.right > right - w * px && o.left < right && o.bottom > top && o.top < top + h * px);
   const most = holds(right - left, foot - top);
@@ -40,9 +41,7 @@ export function pieceLies(on: { readonly left: number; readonly right: number; r
   const marks = hit.filter((o) => o !== wheel);
   if (marks.length === 0) return { left: right - w * px, top, px };
   const under = Math.max(...marks.map((o) => o.bottom)), small = holds(right - Math.max(left, wheel?.right ?? left), foot - under);
-  // No room there either: it is read where it is, and nothing else is as large.
-  if (small * h < 8) return { left: right - w * most, top, px: most };
-  return { left: right - w * small, top: foot - h * small, px: small };
+  return small * h < 8 ? null : { left: right - w * small, top: foot - h * small, px: small };
 }
 
 const OUTLINE = "0 2px 3px rgba(9,11,16,.7), 0 0 0 1.5px var(--game-ink)";
@@ -55,10 +54,14 @@ const words = (b: Bring): string =>
 export function Brings(props: { readonly bring: Bring | undefined; readonly w: number; readonly inSight?: number | undefined; readonly top: number; readonly cut: readonly Kind[]; readonly phone?: boolean }) {
   const b = props.bring ?? { piece: null, four: [] }, adds = b.piece?.adds ?? 0, says = pieceSays(adds);
   const at = SIZE[props.phone === true ? "phone" : "desk"], right = Math.min(props.w, props.inSight ?? props.w) - at.in;
-  const hangs = right < SLIM && adds !== 0 && b.four.length === 1, box = pieceBox(adds, hangs ? [] : b.four);
-  const px = Math.min((adds === 0 ? ALONE : piecePx(adds)) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
-  // Under the cut, where its edge comes down furthest over it.
-  const top = props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in;
+  // On a slim card that takes something too there is room for the number alone, beside the wheel.
+  const [bare, setBare] = useState(false), lay = (bare: boolean) => {
+    const four = bare ? [] : b.four, hangs = right < SLIM && adds !== 0 && four.length === 1, box = pieceBox(adds, hangs ? [] : four, bare);
+    const px = Math.min((adds === 0 ? ALONE : piecePx(adds)) * at.k, (right - at.in) / Math.max(box.w, 0.1)), wide = box.w * px;
+    // Under the cut, where its edge comes down furthest over it.
+    return { four, hangs, box, px, left: right - wide, top: props.top + Math.max(...[0, 0.25, 0.5, 0.75, 1].map((s) => cutAt(props.cut, (right - wide * s) / props.w))) * props.w + at.in };
+  };
+  const { four, hangs, px, left, top } = lay(bare);
   const tip = useCardPart({ title: adds === 0 ? "Four of a kind" : says, line: words(b) });
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -70,19 +73,23 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
       return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
     };
     const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && getComputedStyle(x).visibility !== "hidden").map(boxOf);
-    const lies = pieceLies({ left: at.in, right, top, foot: boxOf(picture).bottom - 2, w: box.w, h: box.h, px, least: at.least, wheel: seen(".card-cost")[0] ?? null, others: seen("[data-takes], [data-card-signs]") });
-    Object.assign(el.style, { fontSize: `${lies.px}px`, left: `${lies.left}px`, top: `${lies.top}px` });
+    const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs]");
+    const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false);
+    if (adds !== 0 && bare !== (whole === null)) return setBare(whole === null);
+    const is = whole ?? lies(true) ?? { left, top, px };
+    Object.assign(el.style, { fontSize: `${is.px}px`, left: `${is.left}px`, top: `${is.top}px` });
   });
   if (adds === 0 && b.four.length === 0) return null;
   return (
     <PieceMark
       piece={(el) => (tip.ref(el), void (mark.current = el))}
       adds={adds}
-      four={b.four}
+      four={four}
+      bare={bare}
       px={`${px}px`}
       anew={b.anew === true}
       attrs={{ ...tip, ref: undefined, role: "img", "aria-label": `${adds === 0 ? "" : `${says}. `}${words(b)}`, "data-brings": adds, ...(b.four.length > 0 ? { "data-leap": b.four.join(" ") } : {}), ...(b.anew === true ? { "data-anew": "" } : {}) }}
-      style={{ position: "absolute", left: right - wide, top, zIndex: 2, boxShadow: OUTLINE }}
+      style={{ position: "absolute", left, top, zIndex: 2, boxShadow: OUTLINE }}
       hangs={hangs ? { boxShadow: OUTLINE } : undefined}
     />
   );
