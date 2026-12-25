@@ -45,7 +45,11 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
-9. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+9. *A price for what she plays, in five plain rooms of Act 3, on Hard.* A strong deck clears those a turn at a time, so nothing
+   that stands there ever gets to ask it anything. One kind of trick costs nothing there, and the first trick of any other
+   kind 3 health, each turn (`PRICE`). The tag is on the map, so she chooses the room as well as the cards
+   ([hard-round-3.md](hard-round-3.md#1-the-price-tag)).
+10. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
    Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
    ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
