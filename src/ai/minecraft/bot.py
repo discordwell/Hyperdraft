@@ -656,10 +656,10 @@ class Bot:
         until, wide, took = clock() + seconds, 1, 0.0
         spent = lambda: float(clock() >= until)  # noqa: E731
         found: list[list[tuple]] = []
-        while not found or wide <= WIDEST and clock() + 3 * took < until:
+        while not found or clock() + 3 * took < until:
             began = clock()
             level = Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, wins=self.level.wins, dies=self.level.dies)
-            wider = ranked(world, SEATS.index(self.seat), level, self.rng, spent)
+            wider = ranked(world, SEATS.index(self.seat), level, self.rng)
             if not found or spent() < 1.0:
                 found = wider
             took, wide = clock() - began, wide * 2
