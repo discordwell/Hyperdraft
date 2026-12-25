@@ -151,8 +151,8 @@ function notThere(built: ReturnType<typeof cast>, key: string): ReturnType<typeo
   };
 }
 const LIMBS = ["enemy/beast_a3_spider", SMUDGE] as const;
-/** What light there is there: its eye's, from over them all, and the embers' from below; nothing of the room's lamps. */
-const THERE = { sky: [0x5a1512, 0xff2a14, 1.5], key: [0xff6a54, 2.6, [0.6, 6, 2.4]], rim: [0xff2412, 4.2, [0, 1.2, -3]] } as const;
+/** What light there is there: hardly any, cold, from nowhere; and its eye's, red, from up there on whoever it looks at. */
+const THERE = { sky: [0x9aa4b4, 0x2a0a08, 0.75], key: [0xff3a26, 2.7, [3.4, 3, 2.2]], rim: [0xd8dde6, 2.1, [-0.5, 5, -2]] } as const;
 /** The stage's lamps as they are in the room, by the stage. */
 const ROOMS_LAMPS = new WeakMap<Object3D, { readonly lamps: readonly { readonly light: Light; readonly color: number; readonly ground: number; readonly much: number; readonly from: readonly number[] }[]; there: boolean }>();
 function litThere(on: Object3D): void {

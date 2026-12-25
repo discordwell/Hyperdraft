@@ -20,8 +20,11 @@ export const OPENS = {
 /** With nothing moving, a sign is there and stands long enough to be found. */
 export const OPENS_STILL = 700;
 
+/** How much larger than another sign the field's stands, all fight: its number rules the fight (2026-12-25, as asked). */
+export const FIELD_LARGER = 1.45;
+
 /** How much nearer it comes to each. */
-const NEARER = { field: 3.1, beast: 2.3 } as const;
+const NEARER = { field: 2.6, beast: 2.3 } as const;
 
 /**
  * Where the two signs stand, `u` the size of a chip (1 on a desk): the field's over the gap, or where it was, for the whole fight, and
@@ -31,8 +34,8 @@ export function lastSignsAt(l: Pick<FightLayout, "gapAt" | "stands" | "window" |
   const him = l.stands.get(HERO)?.intent;
   if (l.gapAt === undefined || him === undefined) return null;
   const top = u === 1 ? l.window.y + HEAD : l.stage.y;
-  const over = (at: Point, w: number): Rect => ({ x: at.x - (w * u) / 2, y: Math.max(top, at.y - 30 * u), w: w * u, h: 30 * u });
-  return { field: over(l.gapAt, 96), beast: over(him, 44) };
+  const over = (at: Point, w: number, h: number): Rect => ({ x: at.x - (w * u) / 2, y: Math.max(top, at.y - h * u), w: w * u, h: h * u });
+  return { field: over(l.gapAt, 96 * FIELD_LARGER, 30 * FIELD_LARGER), beast: over(him, 44, 30) };
 }
 
 /** The part of the stage the camera goes to, in the stage's own px. */

@@ -19,7 +19,7 @@ const EDGE = -1.12;
 
 const vertexShader = /* glsl */ `varying vec2 at; uniform float away; void main() { vec4 p = modelMatrix * vec4(position, 1.0); at = p.xy * 5.0 / away; gl_Position = projectionMatrix * viewMatrix * p; }`;
 const fragmentShader = /* glsl */ `
-  uniform sampler2D map; uniform vec2 eye, middle; uniform float spans, gain, slip, beat, hides, burn, ground, there;
+  uniform sampler2D map; uniform vec2 eye, middle; uniform float spans, gain, slip, beat, hides, burn, ground, there, drained;
   varying vec2 at;
   float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
@@ -34,6 +34,13 @@ const fragmentShader = /* glsl */ `
     vec3 c = texture2D(map, uv).rgb;
     float far = length(p - middle);
     c *= gain * mix(1.0, smoothstep(.7, 3.2, far), hides);
+    // Its colours go, and its light: bone and black, and red only where it looks from.
+    float grey = dot(c, vec3(.42, .46, .12));
+    c = mix(c, grey * vec3(1.0, .97, .95), drained * smoothstep(.15, 1.5, far));
+    c *= mix(1.0, .10 + .90 * exp(-pow(far / 4.6, 2.0)), drained);
+    c = mix(c, c * c * 2.1 + c * .25, drained);
+    // As it is painted it looks straight down; here it looks at him.
+    c *= 1.0 - .86 * drained * exp(-pow((p.x - middle.x) / .8, 2.0)) * smoothstep(-.1, -.5, at.y - middle.y);
     // Its light at the end of all the five sides: never quite still.
     c += vec3(1.0, .10, .05) * burn * (.9 * exp(-far * far * 90.0) + .22 * exp(-far * far * 5.0));
     gl_FragColor = vec4(c, there);
@@ -56,15 +63,15 @@ function painting(name: string, into: { value: THREE.Texture }): void {
 
 /** A plane `away` from the eye of the stage's place, that shows a painting with its eye where `whole` is. */
 function plate(k: number, away: number, w: number, h: number) {
-  const { file, eye, floor } = PAINTED[k]!, uniforms = { ground: { value: floor }, there: { value: 1 }, map: { value: WHITE as THREE.Texture }, eye: { value: new THREE.Vector2(...eye) }, middle: { value: new THREE.Vector2() }, spans: { value: 16 }, gain: { value: 1 }, slip: { value: 0 }, beat: { value: 0 }, hides: { value: 0 }, burn: { value: 0 }, away: { value: away } };
+  const { file, eye, floor } = PAINTED[k]!, uniforms = { ground: { value: floor }, there: { value: 1 }, drained: { value: 0 }, map: { value: WHITE as THREE.Texture }, eye: { value: new THREE.Vector2(...eye) }, middle: { value: new THREE.Vector2() }, spans: { value: 16 }, gain: { value: 1 }, slip: { value: 0 }, beat: { value: 0 }, hides: { value: 0 }, burn: { value: 0 }, away: { value: away } };
   painting(file, uniforms.map);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false }));
   mesh.position.z = 5 - away;
   mesh.frustumCulled = false;
-  return { mesh, set({ x, y, r }: Whole, o: { readonly gain: number; readonly slip?: number; readonly beat?: number; readonly hides?: number; readonly burn?: number; readonly there?: number }): void {
+  return { mesh, set({ x, y, r }: Whole, o: { readonly gain: number; readonly slip?: number; readonly beat?: number; readonly hides?: number; readonly burn?: number; readonly there?: number; readonly drained?: number }): void {
     uniforms.middle.value.set(x, y);
     uniforms.spans.value = r / PAINTED[k]!.r;
-    uniforms.gain.value = o.gain; uniforms.slip.value = o.slip ?? 0; uniforms.beat.value = o.beat ?? 0; uniforms.hides.value = o.hides ?? 0; uniforms.burn.value = o.burn ?? 0; uniforms.there.value = o.there ?? 1;
+    uniforms.gain.value = o.gain; uniforms.slip.value = o.slip ?? 0; uniforms.beat.value = o.beat ?? 0; uniforms.hides.value = o.hides ?? 0; uniforms.burn.value = o.burn ?? 0; uniforms.there.value = o.there ?? 1; uniforms.drained.value = o.drained ?? 0;
   } };
 }
 
@@ -76,9 +83,11 @@ function look() {
     void main() {
       vec2 way = to.xy - from; float far = length(way); vec2 d = way / far, p = at - from;
       float along = dot(p, d) / far, aside = abs(dot(p, vec2(-d.y, d.x)));
-      float wide = mix(.05, to.z * .52, clamp(along, 0.0, 1.6));
-      float ray = smoothstep(wide, wide * .35, aside) * smoothstep(0.0, .05, along) * (1.0 - smoothstep(1.0, 1.5, along)) * mix(1.0, .34, clamp(along, 0.0, 1.0));
-      gl_FragColor = vec4(vec3(1.0, .09, .06) * ray * much, 1.0);
+      float wide = mix(.03, to.z * .46, clamp(along, 0.0, 1.6));
+      float ray = smoothstep(wide, wide * .2, aside) * smoothstep(0.0, .03, along) * (1.0 - smoothstep(1.05, 1.7, along)) * mix(.75, .42, clamp(along, 0.0, 1.0));
+      // It lies round him, and on the floor at his feet.
+      vec2 q = at - to.xy; float pool = .22 * exp(-dot(q, q) / (to.z * to.z * .36)), foot = .5 * exp(-pow(q.x / (to.z * .62), 2.0) - pow((q.y + to.z * .74) / (to.z * .09), 2.0));
+      gl_FragColor = vec4(vec3(1.0, .07, .045) * (ray + pool + foot) * much, 1.0);
     }` }));
   mesh.position.z = 5 - 9.9;
   mesh.frustumCulled = false;
@@ -105,7 +114,7 @@ export function ownPlace() {
       drawn = true;
       if (!on) { three.forEach((p, k) => p.set(NEARER[k]!, { gain: 0, there: 0 })); ray.uniforms.much.value = 0; return false; }
       const whole = NEARER[near]!, comes = 1 + 0.05 * Math.min(1, ms / 500), torn = Math.max(0, 1 - ms / 60);
-      three[near]!.set({ ...whole, r: whole.r * comes }, { gain: 1.15, there: level, slip: level < 1 ? 0 : torn, beat: nth * 13 + Math.floor(ms / 33), burn: 1.2 * level });
+      three[near]!.set({ ...whole, r: whole.r * comes }, { gain: 1.5, drained: 1, there: level, slip: level < 1 ? 0 : torn, beat: nth * 13 + Math.floor(ms / 33), burn: 1.2 * level });
       ray.uniforms.from.value.set(whole.x, whole.y);
       ray.uniforms.to.value.set(him.x, him.y, him.h);
       ray.uniforms.much.value = 0.85 * level;

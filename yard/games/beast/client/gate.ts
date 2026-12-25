@@ -133,11 +133,11 @@ function handCaught(n: number): GameState {
   cage.bars = 99;
   return state;
 }
-/** SCP-3125's second fight so far on that four of its limbs stand in the room, his health full: to look at them. */
-function amongItsLimbs(n: number): GameState {
+/** SCP-3125's second fight so far on that `many` of its limbs stand in the room, his health full: to look at them. */
+function amongItsLimbs(n: number, many: number): GameState {
   let state = beforeGate(n, GATE_DECKS[0]!, "again");
   const g = gameOf(state);
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < many; k++) {
     // Nothing gets through to him on the way there.
     if (state.screen.screen === "encounter") state.screen.enc.player.block = 999;
     const r = step(g, state, legalActions(g, state).find((l) => l.action.t === "endTurn")!.action, { events: false });
@@ -151,7 +151,8 @@ const afterTheDoorman = (n: number): GameState => asked(through(beforeGate(n, GA
 export const GATE_STARTS: Readonly<Record<string, (n: number) => GameState>> = {
   ...Object.fromEntries(STARTS.map((s) => [s.name, (n: number) => beforeGate(n, s.deck, s.at)])),
   "last-caught": handCaught,
-  "last-limbs": amongItsLimbs,
+  "last-limbs": (n: number) => amongItsLimbs(n, 5),
+  "last-three": (n: number) => amongItsLimbs(n, 3),
   onward: afterTheDoorman,
   "after-the-doorman": afterTheDoorman,
 };

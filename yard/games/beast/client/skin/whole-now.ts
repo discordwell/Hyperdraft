@@ -5,8 +5,6 @@
 // “It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs.
 // So you're fighting parts of a giant spider the whole time.” (2026-12-25)
 
-/** How far round each of its five corners is, from straight up and to the right. */
-export const FIFTH = (2 * Math.PI) / 5;
 /** Its eye in the stage's own measure (five high, the stage's middle 0), and how far from it its arms begin. */
 export type Whole = { readonly x: number; readonly y: number; readonly r: number };
 /** High in the dark behind the gap, where no lamp shows it. */
@@ -27,9 +25,13 @@ let room: Room3125 = { seen: false, him: { x: -4.6, y: 0.4, h: 2.6 } };
 export const roomIs = (now: Room3125): void => { room = now; };
 export const roomNow = (): Room3125 => room;
 
-const cornerOf = ({ x, y, r }: Whole, k: number): readonly [x: number, y: number] => [x + Math.sin(k * FIFTH) * r, y + Math.cos(k * FIFTH) * r];
-/** The corner each limb hangs from, in the order they come, from the left of the room to its right, so that no arm crosses another. */
-const CORNER = [3, 4, 0, 1, 2] as const;
-export const hangsFrom = (who: number): readonly [x: number, y: number] => cornerOf(there.level > 0.5 ? NEARER[there.near]! : BEHIND_THE_GAP, CORNER[who % CORNER.length]!);
+/** Where each limb hangs from, in the order they come, from the left of the room to its right, so that no arm crosses another: round the middle of it, and where it is so near that its lower corners are under the floor, from its upper edge. */
+const FROM: Readonly<Record<"gap" | 0 | 1 | 2, readonly (readonly [x: number, y: number])[]>> = {
+  gap: [[-0.7, 0.5], [-0.95, 1.6], [0, 2.4], [0.95, 1.6], [0.7, 0.5]],
+  0: [[-0.72, 0.2], [-1.1, 1.5], [0, 2.32], [1.1, 1.5], [0.72, 0.2]],
+  1: [[-2.55, 1.7], [-1.35, 2.7], [0, 3.6], [1.35, 2.7], [2.55, 1.7]],
+  2: [[-3.4, 1.9], [-1.7, 3.2], [0, 4.4], [1.7, 3.2], [3.4, 1.9]],
+};
+export const hangsFrom = (who: number): readonly [x: number, y: number] => FROM[there.level > 0.5 ? there.near : "gap"][who % 5]!;
 /** Where the arm of the first fight's hand goes out of the picture: past its top, through the open ceiling. */
 export const OUT_OF_SIGHT: readonly [x: number, y: number] = [0.15, 3.9];

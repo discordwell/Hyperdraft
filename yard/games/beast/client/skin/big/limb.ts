@@ -272,6 +272,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     skin.beat.value = Math.floor(time * 14) % 97;
     // In its own place one sees where it comes from.
     skin.hides.value = 1 - thereNow().level;
+    skin.drains.value = thereNow().level;
     kit.body.rotation.set(0, 0, 0);
   });
   return { skin, frame: f };

@@ -1376,9 +1376,11 @@ function pack(within: readonly Block<BeastEvent>[], at: At): readonly { readonly
   });
 }
 
+/** When the hand in that sound is on him, in ms. */
+const LIMB_LANDS = 360;
 /**
  * They come for him together (2026-12-24, asked for so: "a bit easy because they all politely waited their turn /
- * they should all attack at once"): all that are loose crouch and jump in the first one's act, and land on him one close
+ * they should all attack at once"): all that are loose are drawn back and thrown out in the first one's act, and land on him one close
  * behind the other (skin/foe-acts.ts `POUNCES`). The last named strikes first (stage/beats.ts `Strikes`), so they are named
  * from the right.
  */
@@ -1391,7 +1393,8 @@ function pounces(uid: number, loose: ReturnType<typeof pack>, at: At): readonly 
       // `there`: its leap is its whole way, and no step out is waited for. The turn goes on once the last of them has let go.
       { beat: "attack", who: thingFigure(x.uid), at: [HERO], hits: x.hits, swing: "blow", weight: weightOf(thingFigure(x.uid), at), raises: POUNCE.flies, there: true, ...(x === loose.at(-1) ? {} : { overlaps: true as const }) },
     ]),
-    ...loose.slice(0, TOGETHER.heard).map((x, k): Beat => ({ beat: "sound", ...setsOut(comesAs(x.uid, at), blowForce(x.amount)), instead: true, ...(k === 0 ? {} : { gain: -TOGETHER.softer, after: k * POUNCE.apart }) })),
+    // Each is heard to come down on him as it does (audio/patches.ts "limb.strikes").
+    ...loose.slice(0, TOGETHER.heard).map((_x, k): Beat => ({ beat: "sound", sound: "limb.strikes", lands: LIMB_LANDS - k * POUNCE.next, rate: 1 - 0.05 * k, instead: true, ...(k === 0 ? {} : { gain: -TOGETHER.softer }) })),
   ];
 }
 

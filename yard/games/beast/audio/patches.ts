@@ -1247,14 +1247,14 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "sine", freq: s.vary(380, 0.03), to: 1300, at: 0, dur: 0.42, attack: 0.004, peak: 0.4 });
     s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 300, to: 1900, q: 1.4, attack: 0.05, peak: 0.4 });
   }, 2),
-  // The room gives way (client/gives-way.tsx): all there was to hear is sucked out of it in a twentieth of a second. What is left is
-  // what one hears with nothing there: the blood, one beat of something enormous, and a ringing that is one's own.
-  "place.gives": fx(900, -3, (s) => {
-    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 3200, to: 240, q: 0.8, attack: 0.001, peak: 0.55 });
-    s.tone({ type: "sine", freq: 41, to: 33, at: 0.03, dur: 0.6, peak: 1, attack: 0.03 });
-    s.tone({ type: "triangle", freq: 82, to: 62, at: 0.05, dur: 0.3, peak: 0.4, attack: 0.02 });
-    for (const [f, peak] of [[5870, 0.05], [5903, 0.05], [7400, 0.02]] as const) s.tone({ type: "sine", freq: f, at: 0.02, dur: 0.8, peak, attack: 0.05 });
-    for (const [i, f] of [138.6, 146.8, 155.6, 164.8, 174.6].entries()) s.tone({ type: "sine", freq: f * 2, to: f * 1.94, at: 0.03 + i * 0.004, dur: 0.42, peak: 0.075, attack: 0.05 });
+  // The room gives way (client/gives-way.tsx): all there was to hear is sucked out of it in a twentieth of a second (the beds sink
+  // under it), and what is left is what one hears with nothing there: one slow beat of something enormous, felt more than
+  // heard, and a ringing that is one's own.
+  "place.gives": fx(900, -15, (s) => {
+    s.burst({ at: 0, dur: 0.045, type: "bandpass", freq: 2600, to: 260, q: 0.8, attack: 0.028, peak: 0.5 });
+    s.tone({ type: "sine", freq: 43, to: 34, at: 0.05, dur: 0.55, peak: 1, attack: 0.06 });
+    s.tone({ type: "triangle", freq: 86, to: 66, at: 0.06, dur: 0.24, peak: 0.24, attack: 0.05 });
+    for (const [f, peak] of [[5870, 0.09], [5903, 0.09], [7400, 0.04]] as const) s.tone({ type: "sine", freq: f, at: 0.04, dur: 0.8, peak, attack: 0.08 });
   }),
   // The number beside its field's sign shivers, and turns from 1 to 2 (client/last-opens.ts): a dry rattle that runs tight, nothing for a
   // moment, and then a blow one has in the stomach, with something that tears across it and two hard counts: one, two.

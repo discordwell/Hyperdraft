@@ -11,7 +11,7 @@ import type { IntentChip } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
 import { runInStep, useMoves } from "./door.tsx";
-import { OPENS, type Opens, lastSignsAt, opensAt } from "./last-opens.ts";
+import { FIELD_LARGER, OPENS, type Opens, lastSignsAt, opensAt } from "./last-opens.ts";
 import type { CageTurn, CageView, PlayPreview } from "./shape.tsx";
 import { ease, swell } from "./skin/foe-pose.ts";
 import { fieldChips } from "./table.tsx";
@@ -29,7 +29,7 @@ export function LastSigns(props: { readonly cage: CageView | null; readonly turn
     <>
       {field !== null && (
         <div data-sign="field" role="group" aria-label="In the room" style={on(at.field)}>
-          {fieldChips(field, props.preview).map((c, k) => <IntentChipView key={k} chip={c} u={u} />)}
+          {fieldChips(field, props.preview).map((c, k) => <IntentChipView key={k} chip={c} u={u * FIELD_LARGER} />)}
         </div>
       )}
       <div data-sign="beast-mode" style={on(at.beast)}>
@@ -82,11 +82,11 @@ export function LastOpens(props: { readonly which: Opens; readonly l: Parameters
         })}
       </svg>
       <div style={{ position: "absolute", left: field.x, top: field.y, transform: `translate(-50%, -50%) translate(${(shiver * 2.2 * Math.sin(t / 9) * near).toFixed(1)}px, ${(shiver * 1.4 * Math.sin(t / 7) * near).toFixed(1)}px) scale(${(1 + 0.42 * struck).toFixed(3)})`, filter: struck > 0.05 ? `drop-shadow(0 0 ${(18 * struck).toFixed(0)}px #ff4a3c)` : undefined }}>
-        <IntentChipView chip={takes(turned ? 2 : 1)} u={chip} />
+        <IntentChipView chip={takes(turned ? 2 : 1)} u={chip * FIELD_LARGER} />
         {/* The 1 goes in strips, each its own way. */}
         {turned && turns < 260 && Array.from({ length: STRIPS }, (_, k) => (
           <div key={k} style={{ position: "absolute", inset: 0, clipPath: `inset(${(100 * k) / STRIPS}% 0 ${100 - (100 * (k + 1)) / STRIPS}% 0)`, transform: `translateX(${((k % 2 ? 1 : -1) * (6 + 5 * k) * near * ease(turns, 0, 200)).toFixed(1)}px)`, opacity: 1 - ease(turns, 80, 260) }}>
-            <IntentChipView chip={takes(1)} u={chip} />
+            <IntentChipView chip={takes(1)} u={chip * FIELD_LARGER} />
           </div>
         ))}
       </div>
