@@ -22,3 +22,4 @@ player stumbles over it. One line each, the most-met first.
 - In a phone's full hand the price or the star lies over her on about eleven cards; the counter 3/5 lies over its tile's picture.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
 - A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.
+- Hat on the Ground pays a flat 60 (`staying.md`): if that is dull, 10 more for each foe felled on turn 1.
