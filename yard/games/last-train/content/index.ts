@@ -45,10 +45,11 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight; a station heals (section 11). Between acts the heal is full on Regular and near-full
-  // on Hard (the story's seams).
+  // Health carries from fight to fight; a station heals (section 11). Between acts the heal is full on Regular (the story's
+  // seams). On Hard it is six tenths of what was lost: at nine every run began its next act all but whole, so what the fights
+  // of Acts 1 and 2 cost it never counted (2026-12-25).
   healAfterCase: { regular: 6, hard: 3 },
-  bossHealMissing: { regular: 10000, hard: 9000 },
+  bossHealMissing: { regular: 10000, hard: 6000 },
   // Section 11: a station heals a third, or takes one card a tier.
   restHeal: 3333,
   // The middle of what each tier pays. A plain fight's is what a rider brings a train at its cap in place of a carriage (LN286).

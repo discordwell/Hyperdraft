@@ -32,7 +32,7 @@ const ALL: readonly Kept[] = [
   theirs("rafael", "Visitor's Chair", 4, "4 minutes back after every fight.", run("healAfterCase", { delta: 4 })),
   theirs("nomvula", "Boots by the Chair", 6, "You begin every dry turn with 8 Block.", on("dry", block(8))),
   theirs("minjun", "Red Thread", 3, "The card you chose is in your first hand in every fight."),
-  theirs("sione", "Humming Box", 6, "On every middle turn 2 of your limit come back.", on("middle", [{ op: "gainEnergy", n: 2 }])),
+  theirs("sione", "Humming Box", 6, "On every middle turn 2 of your limit come back.", on("middle", [limit("back", 2)])),
   theirs("leila", "Eye Drops", 3, "You choose from 4 cards instead of 3.", run("offerSize", { delta: 1 })),
   theirs("emeka", "Nine Clocks", 6, "Every full turn begins with 9 damage to every foe.", on("full", everybody(9))),
   theirs("jorge", "Packed Suitcase", 5, "In your next 3 fights the first 8 cards of the first turn cost 0. The fight after that begins with 5 of your limit.", none, { fights: 4 }),
@@ -57,7 +57,7 @@ const ALL: readonly Kept[] = [
   kept("common", "socks", "Spare Socks", 4, "Each time the clock resets your limit you gain 6 Block.", when(block(6), "reset")),
   kept("common", "jar", "Swear Jar", 2, "8 more cookies after every fight.", { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "reward", grant: { grant: "gold", amount: 8 } }] }], statics: [] }),
   kept("common", "wedge", "Door Wedge", 3, "Up to 5 of your Block stays as a turn ends."),
-  kept("common", "walkie", "Walkie-Talkie", 4, "At each reset you send somebody: next turn 10 damage to the weakest foe.", when([{ op: "delay", effect: [limit("home", 1), limit("weakest", 10)], fixed: "now" }], "reset", "opened")),
+  kept("common", "walkie", "Walkie-Talkie", 4, "At each reset you send a subagent: next turn 10 damage to the weakest foe.", when([{ op: "delay", effect: [limit("home", 1), limit("weakest", 10)], fixed: "now" }], "reset", "opened")),
   kept("common", "blanket", "Grey Blanket", 4, "Each time you leave a present at a desk, 8 minutes of the night come back."),
   kept("common", "string", "Cookie on a String", 2, "At each vending machine the first thing you buy costs half.", run("fenceFirst", { delta: 50 })),
   kept("uncommon", "cracker", "Party Cracker", 4, "Each time a present is opened, 14 damage to every foe.", when(everybody(14), "opened")),
@@ -71,7 +71,7 @@ const ALL: readonly Kept[] = [
   kept("rare", "candle", "Candle End", 7, "The first card you play on each dry turn costs 0."),
   kept("rare", "bell", "Sleigh Bell", 6, "Each reset gives 3 more of your limit. Every foe hits you for 2 more."),
   kept("rare", "timer", "Wind-Up Timer", 7, "In each fight the first reset by the clock comes a turn early, after two turns."),
-  kept("rare", "plant", "Plant Nobody Waters", 6, "On every dry turn 1 of your limit comes back, and you gain 5 Block.", on("dry", [{ op: "gainEnergy", n: 1 }, ...block(5)])),
+  kept("rare", "plant", "Plant Nobody Waters", 6, "On every dry turn 1 of your limit comes back, and you gain 5 Block.", on("dry", [limit("back", 1), ...block(5)])),
 ];
 
 /** The four that pull the sleigh. */
