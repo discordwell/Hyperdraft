@@ -5,7 +5,7 @@
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
-import { endingLine, heldText, twiceSaid } from "./text.ts";
+import { endingLine, heldText, moveSaid, twiceSaid } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -153,7 +153,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
         enemies.set(e.uid, called?.(e.uid) ?? foeName(e, both, w));
         if (e.several === true) for (const said of [enemies.get(e.uid)!, e.cast ?? e.name]) several.add(said);
         // The later screen's intent wins: it is the one a card just changed.
-        intents.set(e.uid, e.intent === null ? null : e.intent.text);
+        intents.set(e.uid, e.intent === null ? null : moveSaid(e.intent.text));
       }
       for (const s of obs.screen.beats.flatMap((b) => b.steps)) {
         steps.set(s.key, s.name);
@@ -446,7 +446,10 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
  * A picture of a cutscene as the log says it, one line a picture: its key, then its lines; under the game's
  * `pictureKeys: "unsaid"` its lines alone, and nothing for a picture with none (Words.pictureKeys).
  */
-function pictureLine(lines: string[], p: EndingPanel, w: Words): void {
+/** The mark of a rule that comes to something the player finds out only by doing it (core engine/public-sample.ts), for the forecast and for `try` (ahead.ts), and no line of a log. */
+export const foundOutLater = (e: GameEvent): boolean => e.e === "mech" && e.ev === "foundOut" && e.told === undefined;
+
+function pictureLine(lines: string[], p: EndingPanel, w: Pick<Words, "pictureKeys">): void {
   const said = p.lines.map(endingLine).join("");
   if (w.pictureKeys !== "unsaid") lines.push(`[${p.panel}]${said}`);
   else if (said !== "") lines.push(said.trimStart());
@@ -810,6 +813,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const meaning = n.flagMeaning(e.flag);
         // A flag the game names is said by its name, never its id (T5 r3, LN32 (3): "Flag set: *delve_warmth*").
         const name = n.flagName(e.flag);
+        if (name === null && meaning !== null && opts.asListed === true) {
+          lines.push(`Noted: ${meaning.replace(/\.$/, "")}.`);
+          break;
+        }
         lines.push(name !== null ? `${name}${meaning === null ? "." : `: ${meaning}`}` : `Flag set: *${e.flag}*${meaning === null ? "." : `: ${meaning}`}`);
         break;
       }
@@ -847,15 +854,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actEnded":
         // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
         lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "ending":
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
@@ -879,7 +886,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           // Regression (a test player of Mothlight's, 2026-12-25): "Droplet 3 arrives. Droplet 3 intends Drip 10." read as a
           // blow of this turn, and one that has just come in makes none.
           const justIn = after.screen.view === "encounter" && after.screen.enemies.some((x) => x.uid === e.actor && x.justIn);
-          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and intends ${now} for the next` : `intends ${now}`}.`);
+          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and for the next intends ${now}` : `intends ${now}`}.`);
           else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
           else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
         }
@@ -911,7 +918,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(listed(e.told), e.about!.card!) : (e.told === undefined ? undefined : listed(e.told)) ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
+        if (e.told !== "" && !foundOutLater(e)) lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(listed(e.told), e.about!.card!) : (e.told === undefined ? undefined : listed(e.told)) ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

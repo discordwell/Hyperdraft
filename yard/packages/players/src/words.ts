@@ -104,7 +104,7 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
     const own = ownName(game, d.name), signs = screen.enemies.flatMap((e) => e.traits ?? []);
     if (!signs.some((t) => t.name.includes(own) || t.says.includes(own))) return [];
     // Not one that stands on the screen, nor one that the game words anew as the fight stands: the kind's own words have
-    // Loy's blow as 7, 5 times where 10 come 9 times, and only the first of his hits sure where on Hard three are.
+    // Loy's blow as 7, 5 times where his sign has 10, 9 times, and only the first of his hits sure where on Hard three are.
     const says = (t: { readonly says: string; readonly hardSays?: string }): string => (hard ? t.hardSays : undefined) ?? t.says;
     const known = (t: { readonly id: string; readonly says: string; readonly hardSays?: string }): boolean => screen.enemies.some((e) => {
       const now = (e.traits ?? []).find((x) => x.id === t.id), kind = (game.content.enemies[e.enemy]?.traits ?? []).find((x) => x.id === t.id);

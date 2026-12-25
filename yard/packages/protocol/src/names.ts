@@ -153,7 +153,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "upgrade":
       return `${w.upgrade?.act ?? "upgrade"} ${look.card(a.card)}`;
     case "copyCard":
-      return `make a second ${look.card(a.card)}`;
+      return `make a second copy of ${look.card(a.card)}`;
     case "letGo":
       return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
     case "leavePiece": {
@@ -554,8 +554,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   if (exact !== undefined) return { ok: true, legal: exact.legal };
   const setting = obs === undefined ? null : settingTyped(s, obs);
   if (setting !== null) return setting;
-  // A stop of the map typed by its place alone, as the map prints it: "2b", "go 2b", "go to 2b".
-  const place = /^(?:go(?: to)? )?(\d+[a-z])$/i.exec(s.replace(/\s+/g, " "));
+  // A stop of the map typed by its place, as the map prints it: "2b", "go 2b", "go to 2b", "go to 2b (Shop)".
+  const place = /^(?:go(?: to)? )?(\d+[a-z])(?: \([^()]*\))?$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {
     const hit = named.find((n) => n.legal.action.t === "travel" && n.legal.action.stop === place[1]!.toLowerCase());
     if (hit !== undefined) return { ok: true, legal: hit.legal };
@@ -600,6 +600,13 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     return unpriced === want || unpriced.replace(/ #\d+$/, "") === want;
   });
   if (bare !== undefined) return { ok: true, legal: bare.legal };
+  // One listed with what it comes to after a ":" is named by what stands before it, and without its number where no other
+  // is alike. Regression (test players of Only Skating and Moult, 2026-12-25): "Land on Wright" and "moult" were unknown
+  // commands beside "Land on Wright: 9 × 2.25 = 20. Fells Wright." and "moult: 7 Shell for 1 Might".
+  const head = (n: NamedAction): string => canon(n.name.replace(/: .*$/, ""));
+  const begun = /^end( turn)?$/.test(want) ? [] : named.filter((n) => n.name.includes(": ") && (head(n) === want || head(n).replace(/ #?\d+$/, "") === want));
+  if (begun.length === 1) return { ok: true, legal: begun[0]!.legal };
+  if (begun.length > 1) return { ok: false, error: `"${s}" names more than one: ${begun.map((n) => n.name).join("; ")}` };
   // A play or an act of a fight in its module's words, listed or not: `step` checks it and says why it refuses.
   const own = obs === undefined || game === undefined ? null : typedPlay(s, obs, game);
   if (own !== null && "refused" in own) return { ok: false, error: `"${s}" cannot be done now: ${own.refused}` };

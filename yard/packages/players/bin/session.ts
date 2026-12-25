@@ -61,6 +61,7 @@ import {
   replay,
   replayKeys,
   sessionScreen,
+  nextOf,
   splitCommands,
   noStoryYet,
   pageWords,
@@ -317,12 +318,15 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
   const known = meta.knows === "page" ? (await shownBy(p, meta, lines, state)).known() : [game], door = coreDoor(known[0]!, meta.game, known);
   const keysOf = (typed: string): string[] => {
     let at = door.might(state, 0);
-    return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
-      const obs = observe(game, at), parsed = parseCommand(c, actionNames(obs), obs, game);
-      if (!parsed.ok) throw new UsageError(`"${c}" in "${typed}": ${parsed.error}`);
+    const cut = splitCommands(typed), keys: string[] = [];
+    for (let i = 0; i < cut.length; ) {
+      const obs = observe(game, at), named = actionNames(obs), { command, took } = nextOf(cut, i, named), parsed = parseCommand(command, named, obs, game);
+      if (!parsed.ok) throw new UsageError(`"${command}" in "${typed}": ${parsed.error}`);
       at = door.play(at, parsed.legal.key);
-      return parsed.legal.key;
-    });
+      keys.push(parsed.legal.key);
+      i += took;
+    }
+    return keys;
   };
   const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
