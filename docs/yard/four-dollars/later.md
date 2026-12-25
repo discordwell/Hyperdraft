@@ -18,3 +18,7 @@ player stumbles over it. One line each, the most-met first.
 - Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
   one keep the hand as well.
 - On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
+- A page loaded again in the middle of a card's question forgets what he had taken out: after Throw the Book's cards he strikes with
+  his fist.
+- At a turn's start a keepsake that strikes several men at once is one blow of his, and the others reel with it: something that
+  goes from him to each of them.
