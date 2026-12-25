@@ -1573,6 +1573,14 @@ export type MapRules = {
    */
   readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];
   /**
+   * Who comes again on one road of an act (the Beast, 2026-12-25: a player met the same three in the first three rooms of an act, and one run in three was
+   * mostly people). A stop dealt as the player enters, or from beside it, holds where its pool still has such a room: none of `few` where they
+   * would then be more than `share` of all the road has met; no foe that stood in `rooms` rooms of the road, or in as many as `own` says for it; and none of
+   * its last `gap` rooms. Where no room keeps all three, the last gives way first. The fights still ahead that every way goes through count as met. Absent:
+   * a foe comes as often as the pool deals it.
+   */
+  readonly again?: { readonly rooms: number; readonly own?: Readonly<Record<EnemyId, number>>; readonly gap: number; readonly few: readonly EnemyId[]; readonly share: Bps };
+  /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
    * it stand, and `mapFaults` names a map that does not. Absent: kinds stand by weight alone.

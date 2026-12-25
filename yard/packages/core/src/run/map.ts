@@ -17,7 +17,7 @@
 //   least once (a map is never one line, nor a choice between two of the same); and the game's spacing holds.
 
 import type { Action } from "../actions.ts";
-import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
+import type { CaseId, EnemyId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -857,6 +857,26 @@ function earlyOnes(run: RunState, rules: MapRules, map: MapState, s: MapStop): r
   return e.least - met > left || rollBelow(run.seed, rngKeys.mapCases(map.act, `early/${s.id}`), 0, 10000) < e.bps ? order.filter((c) => e.rooms.includes(c)) : [];
 }
 
+/** Everybody who comes onto the board of a case at this run's difficulty: as it opens, in its waves, and at its door on Hard. */
+const allIn = (game: Game, run: RunState, c: CaseId): readonly EnemyId[] => {
+  const def = game.content.cases[c];
+  return def === undefined ? [] : [...def.enemies, ...[...def.waves, ...(run.difficulty === "hard" ? (def.hardWaves ?? []) : [])].flatMap((w) => w.enemies)].map((e) => e.enemy);
+};
+
+/** How far a case is from what the road should hold next (content `MapRules.again`), over `met`, the road's cases in order, and `ahead`, those every way still goes through: 0 where it keeps all of it. */
+function comesAgain(game: Game, run: RunState, rules: MapRules, met: readonly CaseId[], ahead: readonly CaseId[]): (c: CaseId) => number {
+  const { again } = rules;
+  if (again === undefined) return () => 0;
+  const rooms = [...met, ...ahead].map((c) => allIn(game, run, c)), last = new Set(met.slice(-again.gap).flatMap((c) => allIn(game, run, c)));
+  const few = new Set(again.few), many = rooms.flat(), part = many.filter((e) => few.has(e)).length;
+  return (c) => {
+    const here = allIn(game, run, c), kinds = [...new Set(here)], some = here.filter((e) => few.has(e)).length;
+    const over = some > 0 && (part + some) * 10000 > again.share * (many.length + here.length);
+    const often = kinds.some((e) => rooms.filter((r) => r.includes(e)).length >= (again.own?.[e] ?? again.rooms));
+    return (over ? 4 : 0) + (often ? 2 : 0) + (kinds.some((e) => last.has(e)) ? 1 : 0);
+  };
+}
+
 /**
  * A fight's case dealt as the player enters its stop (content `StopKindDef.dealt`): its kind's pool in the map's own
  * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
@@ -868,13 +888,16 @@ function earlyOnes(run: RunState, rules: MapRules, map: MapState, s: MapStop): r
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
   if (rules === null) return null;
-  const pool = ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]));
-  const first = earlyOnes(run, rules, map, s).filter((c) => pool.includes(c)), order = first.length === 0 ? pool : [...first, ...pool.filter((c) => !first.includes(c))];
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const bound = (id: StopId): CaseId[] => {
     const c = byId.get(id)?.case;
     return c === undefined || c === null ? [] : [c];
   };
+  const been = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
+  const through = map.stops.filter((x) => x.row > s.row && rowOf(map, x.row).length === 1).flatMap((x) => bound(x.id));
+  const far = comesAgain(game, run, rules, been, through), nearest = (cases: readonly CaseId[]): readonly CaseId[] => (rules.again === undefined ? cases : [...cases].sort((a, b) => far(a) - far(b)));
+  const pool = nearest(ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)])));
+  const first = nearest(earlyOnes(run, rules, map, s).filter((c) => pool.includes(c))), order = first.length === 0 ? pool : [...first, ...pool.filter((c) => !first.includes(c))];
   // Met on the road: dealt as entered this act, or bound on a stop taken (only-skating T4 fixer, 2026-12-13: its
   // follow-ups' kind deals the plain pieces its fights hold, and dealt one a road had already fought).
   const dealt = dealtSoFar(rules, map);
@@ -896,7 +919,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   const may = (c: CaseId) => stands(c) && !openedLast(rules, run, c, s.row);
   // With `apart`: not the foes just fought, nor those of the next on a road from it; and, while one is left, none on the page
   // beside this stop, which she has walked past by now.
-  const road = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
+  const road = been;
   const fought = road.slice(-1);
   const beside = rowOf(map, s.row).flatMap((x) => (x.id === s.id ? [] : bound(x.id)));
   const next = (id: StopId): CaseId[] => (bound(id).length > 0 ? bound(id) : (byId.get(id)?.to ?? []).flatMap(next));
