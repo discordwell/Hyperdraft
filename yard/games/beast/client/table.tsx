@@ -65,6 +65,7 @@ import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import type { InDeck } from "./in-deck.ts";
+import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -1402,6 +1403,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
+    if (ruthIsThere(pageObs(m))) {
+      const { feet, height } = ruthStand(hero);
+      figures.unshift({ id: RUTH_FIGURE, art: stanced(RUTH_ART, "behind"), faces: "left", feet: local(feet), height, weight: "small", kind: "bystander", dark: false });
+    }
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
     const dark = new Map(outOfTheDark(m));

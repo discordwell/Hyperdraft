@@ -649,6 +649,8 @@ export const STANCES = {
   // ---- The computer in SCP-3125's room before Ruth sits down at it (table.tsx `DESK`): it sleeps (computer.ts). And she, while the two of them talk (ruth.ts).
   empty: ofItsBody,
   talks: ofItsBody,
+  // And in his other rooms, on her feet behind him (ruth-there.ts).
+  behind: ofItsBody,
 
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,

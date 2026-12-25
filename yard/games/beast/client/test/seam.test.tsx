@@ -297,6 +297,12 @@ describe("the scene after the Doorman", () => {
     expect(atTheScene({ obs: after, shown: fight })).toBe(false);
     expect(atTheScene({ obs: after, shown: after })).toBe(true);
   });
+
+  // Regression (played, 2026-12-25): it stood on the page he left once he had chosen, and held what he had chosen behind it for good.
+  it("goes as he chooses a way, though the page that is shown is still the one he left", () => {
+    const after = { screen: { view: "board" }, run: { onward: "the-last-room" } } as never;
+    for (const view of ["encounter", "over"]) expect(atTheScene({ obs: { screen: { view }, run: {} } as never, shown: after }), view).toBe(false);
+  });
 });
 
 describe("the chapter while a seam plays", () => {

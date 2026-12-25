@@ -385,7 +385,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           ))}
           {f.from !== undefined && (
             <p>
-              <a className="wk-k" href={f.from.page} target="_blank" rel="noreferrer" data-from="">
+              <a className="wk-k" href={f.from.page} target="_blank" rel="noreferrer">
                 {f.from.says}
               </a>
             </p>

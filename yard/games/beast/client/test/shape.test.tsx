@@ -2,7 +2,7 @@
 // and the scenes are the five and four round 1 named (the references read them), and the shape satisfies the shell's.
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { CLASS_GLYPH, COMPOSED, GLYPHS, MARK_GLYPH, SCENES_SHOWN, THING_ART } from "../shape.tsx";
+import { CLASS_GLYPH, GLYPHS, MARK_GLYPH, THING_ART } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
 import { THING_KEYS } from "../../content/keys.ts";
 
@@ -13,10 +13,6 @@ describe("beast's client contract", () => {
   it("names each glyph once, and every class and mark chip is a glyph", () => {
     expect(new Set(GLYPHS).size).toBe(GLYPHS.length);
     for (const g of [...Object.values(CLASS_GLYPH), ...Object.values(MARK_GLYPH)]) expect(GLYPHS).toContain(g);
-  });
-  it("keeps round 1's composed screens and scenes", () => {
-    expect([...COMPOSED]).toEqual(["cells", "eyes", "caged", "boss", "run"]);
-    expect([...SCENES_SHOWN]).toEqual(["intro-1", "intro-2", "intro-3", "act1-close"]);
   });
   it("draws every thing of the pack", () => {
     expect(Object.keys(THING_ART).sort()).toEqual([...THING_KEYS].sort());

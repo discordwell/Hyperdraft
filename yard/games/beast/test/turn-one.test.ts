@@ -156,7 +156,8 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 describe.each(["regular", "hard"] as const)("what hits on turn one in Act 3's other rooms on %s", (difficulty) => {
   it.each([
     ["a3_watchtower", [[0, 8], [5, null]]],
-    ["a3_storm_drains", [[7, null], [0, 7], [0, 7]]],
+    // The third is up a turn after the second, and its hover alone says so yet.
+    ["a3_storm_drains", [[7, null], [0, 7], [0, null]]],
     ["a3_floodlights", [[6, null], [0, 6], [0, 6]]],
     ["a3_pole", [[8, null], [0, 12]]],
     ["a3_gatehouse", [[8, null], [0, 10], [0, 8]]],

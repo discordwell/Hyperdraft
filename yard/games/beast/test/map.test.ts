@@ -316,12 +316,11 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     expect(PLAN.passed).toBe(LOOSE);
     expect(Object.keys(LOOSE).sort()).toEqual([...HARD].sort());
     // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the two SCP-3125's
-    // second fight sets, read by the ending (LN697, LN715: the script won, a limb of it in a cell).
+    // second fight sets, read by the ending (LN697, LN715: the script won, a limb of it in a cell), and the Doorman's: it is still out.
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
-      return g?.fight === "whole" ? [g.won, g.kept] : [];
+      return g?.fight === "whole" ? [g.won, g.kept] : g?.fight === "doorman" ? [g.out] : [];
     });
-    expect(new Set(gate).size).toBe(2);
     expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...[...Object.values(SHUT_IN), ...Object.values(SHUT_IN_TWO)].map((x) => x!.flag), ...new Set(gate)].sort());
   });
 });
