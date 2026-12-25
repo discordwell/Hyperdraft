@@ -244,6 +244,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
 
   const carry = reckon(es, s, foe as EnemyUid | null, deals, falls);
   const toCome = lotsLeft(es), door = carry.spare === undefined || toCome === 0 ? null : keepsOut(es, s, carry.spare), shuts = Math.min(toCome, door?.shuts ?? 0), endsFight = carry.clears && toCome === shuts;
+  const from = told && s.cards.length > 0 ? timesOf(partsWith(es, s, barsOf(s)[0]!, 0)) : 1;
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -251,6 +252,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     times,
     parts,
     tally: told ? tallyOf(es, s, parts, line) : [],
+    ...(from === 1 ? {} : { from }),
     seven20,
     items,
     fells: carry.fells,

@@ -105,7 +105,7 @@ const starsOf = (has: readonly Kind[]): Readonly<Record<Kind, boolean>> => Objec
 /** The kinds that have their star for certain. */
 export const starsIn = (line: Pick<Numbers["line"], "stars">): readonly Kind[] => KINDS.filter((k) => line.stars[k] === true);
 
-/** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (leap.tsx). */
+/** A fight's numbers with a card played, and the kinds that card brings to their four or has lead a ride: what it lands itself in the middle of her turn too (brings.tsx). */
 export type Played = Numbers & { readonly leaps: readonly Kind[] };
 /** The kinds a step landed an Ultimate of. */
 const landedIn = (log: readonly LogEntry[]): readonly Kind[] => log.flatMap((x) => ("block" in x ? landedIn(x.children) : x.e === "mech" && x.by === LINE && x.ev === LINE_EV.ultimate ? [KINDS[x.n]!] : []));

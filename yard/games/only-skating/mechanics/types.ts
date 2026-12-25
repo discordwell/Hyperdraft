@@ -654,6 +654,8 @@ export type Landing = {
   /** What `times` is made of, beside the 1 it starts at. */
   readonly parts: readonly TimesPart[];
   readonly tally: readonly TallyStep[];
+  /** What the multiplier stood at before the first of its cards, where that is more than 1: what lay on the bar already. */
+  readonly from?: number;
   readonly seven20: boolean;
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */

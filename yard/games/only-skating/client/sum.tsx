@@ -18,12 +18,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
+import { growsBy } from "./brought.ts";
 import { CardPicture } from "./card-plus.tsx";
 import { Splash } from "./cost.tsx";
 import type { thingGlyph } from "./place-marks.ts";
 import { HourFlies } from "./hour.tsx";
 import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, madeOf, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { reachedAt, wouldCome } from "./num.tsx";
+import { PieceMark, TimesPlate, piecePx, timesPx } from "./piece.tsx";
 import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
@@ -322,7 +324,7 @@ export function LandingCount(props: Counted) {
   const hour = p.steps.find((s) => s.hour !== undefined), far = hour === undefined ? 0 : (t - hour.at) / HOUR.flies + 1;
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone === 0 ? undefined : on === null ? `translateX(${Math.round(60 * gone * u)}px)` : `translateY(${Math.round(-30 * gone * u)}px)` }}>
-      {i === null ? <Whole p={p} t={t} u={u} room={props.until - props.at.x} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} room={props.until - props.at.x} name={nameOf(props.obs, p.steps[i]!)} />}
+      {i === null ? <Whole p={p} t={t} u={u} room={props.until - props.at.x} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
       {hour !== undefined && props.dial != null && far > 0 && far < 1 && <HourFlies says={`${hour.hour}`} from={{ x: props.dial.x - props.at.x, y: props.dial.y - props.at.y }} to={{ x: 90 * u, y: 40 * u }} far={far} size={84 * u} ink="var(--game-spin)" />}
     </div>
   );
@@ -380,38 +382,42 @@ const MULTIPLIED: CSSProperties = { color: "var(--game-spin)" }, AFTER: CSSPrope
 /** A sum with one number in it is that number: an ollie on its own is "+6", with nothing to work out. */
 const oneNumber = (s: SumSoFar): boolean => s.times === 1 && (s.points === 0 || s.plain === 0);
 
-/** "12 × 2.75 + 6": the sum so far. `pop` scales the numbers that just changed. */
-function Sum(props: { readonly s: SumSoFar; readonly px: number; readonly pop?: number }) {
+/** How large the multiplier is beside the points, as a share of them: from ×8 on it is the larger of the two. */
+const beside = (times: number): number => timesPx(times) / 49;
+
+/** "12 × 2.75 + 6": the sum so far. `pop` scales the numbers that just changed, `hit` the multiplier by itself. */
+function Sum(props: { readonly s: SumSoFar; readonly px: number; readonly pop?: number; readonly hit?: number }) {
   const { s, px } = props;
   return (
-    <div className="display" style={{ display: "flex", alignItems: "baseline", gap: px * 0.22, fontSize: px, lineHeight: 1, transform: `scale(${props.pop ?? 1})`, transformOrigin: "0 60%" }}>
+    <div className="display" style={{ display: "flex", alignItems: "center", gap: px * 0.18, fontSize: px, lineHeight: 1, transform: `scale(${props.pop ?? 1})`, transformOrigin: "0 60%" }}>
       {(s.points > 0 || s.plain === 0) && <span style={MULTIPLIED}>{figure(s.points)}</span>}
-      {s.times !== 1 && s.points > 0 && <span style={{ ...MULTIPLIED, marginLeft: px * -0.1 }}>×{figure(s.times)}</span>}
+      {s.times !== 1 && s.points > 0 && <TimesPlate says={`×${figure(s.times)}`} px={`${beside(s.times)}em`} style={{ transform: `scale(${props.hit ?? 1})`, transformOrigin: "0 50%" }} />}
       {s.plain > 0 && <span style={AFTER}>+{figure(s.plain)}</span>}
     </div>
   );
 }
 
-/** The count at one trick: its name and what it puts in, the sum so far, and what the multiplier is made of so far. */
-function Climb(props: { readonly p: Playback; readonly i: number; readonly t: number; readonly u: number; /** How wide what the multiplier is made of may be. */ readonly room: number; readonly name: string }) {
+/** How hard the multiplier strikes with a piece that large: twice its size for the fourth spin. */
+const strikes = (adds: number): number => 1.12 + Math.min(1, 0.36 * Math.max(0, adds));
+
+/** The count at one trick: its name, what it puts in and what it brings to the multiplier, over the sum so far. */
+function Climb(props: { readonly p: Playback; readonly i: number; readonly t: number; readonly u: number; readonly name: string }) {
   const { p, i, u } = props;
   const s = p.steps[i]!;
-  const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: 1, plain: 0 };
-  const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain;
+  const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: p.landing.from ?? 1, plain: 0 };
+  const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain, brings = growsBy(from.times, s.times);
   return (
     <>
       {/* All of it over the sum, as over the whole one: under it lie the ring and the number of the place's own thing. */}
-      <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", flexDirection: "column", gap: 8 * u, fontSize: 20 * u, lineHeight: 1 }}>
-        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", width: "max-content", maxWidth: props.room }} />}
-        <div style={{ display: "flex", gap: 10 * u, alignItems: "baseline" }}>
-          <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
-          {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
-          {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
-        </div>
+      <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "flex-end", fontSize: 20 * u, lineHeight: 1.1 }}>
+        <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
+        {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
+        {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
+        {brings !== 0 && <PieceMark adds={brings} px={`${piecePx(brings) * u}px`} />}
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
         {/* Up the steps of a place it is one number, the same again with each and larger with each. */}
-        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / madeOf(props.p.landing)) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
+        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / madeOf(props.p.landing)) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} hit={slam(props.t - s.at, strikes(brings))} />
       </div>
     </>
   );

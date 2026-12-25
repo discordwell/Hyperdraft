@@ -33,10 +33,12 @@ export const pieceBox = (adds: number, four: readonly Kind[]): { readonly w: num
 
 const GROUND: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "0.12em", color: "var(--game-ink)", lineHeight: 1, whiteSpace: "nowrap", textShadow: "none", letterSpacing: 0, boxShadow: "0 0.09em 0 rgba(9,11,16,.75), inset 0 0 0 0.05em rgba(255,255,255,.28)" };
 
-/** The whole multiplier. */
-export function TimesPlate(props: { readonly says: ReactNode; readonly px: number; readonly plate?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
+const sized = (px: number | string): string => (typeof px === "number" ? u(px) : px);
+
+/** The whole multiplier. `px` as a piece's. */
+export function TimesPlate(props: { readonly says: ReactNode; readonly px: number | string; readonly plate?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
   return (
-    <span ref={props.plate} className="display" {...props.attrs} style={{ ...GROUND, height: `${HIGH}em`, padding: `0 ${ENDS / 2}em`, background: "var(--game-spin)", fontSize: u(props.px), ...props.style }}>
+    <span ref={props.plate} className="display" {...props.attrs} style={{ ...GROUND, height: `${HIGH}em`, padding: `0 ${ENDS / 2}em`, background: "var(--game-spin)", fontSize: sized(props.px), ...props.style }}>
       {props.says}
     </span>
   );
@@ -46,7 +48,7 @@ export function TimesPlate(props: { readonly says: ReactNode; readonly px: numbe
 export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
   const { adds, four = [] } = props, box = pieceBox(adds, four);
   return (
-    <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: typeof props.px === "number" ? u(props.px) : props.px, ...props.style }}>
+    <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: sized(props.px), ...props.style }}>
       {four.map((k) => (
         <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>
           {[0, 1, 2, 3].map((i) => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${FOUR.sign}em`, height: `${FOUR.sign}em` }} />)}
