@@ -138,6 +138,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 ## Round the page
 - An icon stands inside the circle a launcher cuts (2026-12-20); a game's own picture is its icon, and the letter stands where there is none; a link shows name, line and picture: home-screen
 - The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
+- The page does not wait for the graphics card to give a figure's picture back (after the owner's Mac stood still at the press on HARD, 2026-12-25): stage/read-back
 
 ## Only a browser shows it
 - A press still down as the page changes does nothing to the page that comes (2026-12-23): stands-still, drag, touch-page
