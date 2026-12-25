@@ -33,6 +33,11 @@ export async function still(page: Page, timeout = 30_000): Promise<void> {
   await page.waitForFunction(() => ((y) => y.idle() && y.pressable?.() !== false)((window as unknown as Win).__yard), null, { timeout });
 }
 
+/** Waits until a press at `p` is not the second of two quick ones, made where the last took a step (page.ts `pressable`): a machine may be there at once. */
+export async function free(page: Page, p: { readonly x: number; readonly y: number }): Promise<void> {
+  await page.waitForFunction((p) => (window as unknown as Win).__yard?.pressable?.(p) !== false, { x: p.x, y: p.y }, { timeout: 3000 }).catch(() => undefined);
+}
+
 /** A control of the title the script draws, never of the one that stands before it (src/app/early.ts). */
 const onTitle = (control: string): string => `[data-control="${control}"]:not([data-early] *)`;
 /** The title's way to begin of this name (src/app/starts.ts), where it has one. */
@@ -240,6 +245,7 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   if (by.kind === "touch") await lain(page, s, nth);
   const p = await seenPoint(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
+  await free(page, p);
   await before?.({ x: p.x, y: p.y });
   const reads = by.kind === "touch" && (await control.getAttribute(ACTS)) === "false";
   if (by.kind === "touch") {
