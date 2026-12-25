@@ -14,6 +14,7 @@ import type { GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
 import { BEHIND, UNDER, jobOf, type Job } from "./skin/still.ts";
 import { cached } from "./skin/voxels.ts";
+import type { When } from "./skin/asked.ts";
 import { askStill, onStill, stillComes, stillKey, stillOf, stillSize } from "./skin/stills.ts";
 
 /**
@@ -62,7 +63,7 @@ export const frameCell = (px: number, phone: boolean): number => Math.max(1, Mat
 export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */
-function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, ahead?: string): Pictured {
+function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, when: When = "now", ahead?: string): Pictured {
   const px = usePixels(), low = at !== null && at.h < LEAST;
   const size = at === null || low ? null : stillSize(at.w * px, at.h * px);
   const key = size === null || card === undefined ? null : stillKey(card, size);
@@ -71,8 +72,8 @@ function useStill(card: string | undefined, at: { readonly w: number; readonly h
   const came = useRef<{ readonly card: string | undefined; readonly late: boolean } | null>(null);
   if (came.current?.card !== card) came.current = { card, late: now === "coming" };
   useEffect(() => {
-    if (key !== null) askStill(key);
-  }, [key]);
+    if (key !== null) askStill(key, when);
+  }, [key, when]);
   useEffect(() => {
     if (size !== null && ahead !== undefined) for (const id of ahead.split(" ")) askStill(stillKey(id, size), "later");
   }, [size, ahead]);
@@ -93,9 +94,12 @@ export function useStillsAhead(cards: readonly string[], w: number, h: number): 
   }, [all, w, h, px]);
 }
 
-/** `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. */
-export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string }) {
-  const { ahead, ...card } = props, at = useRef<HTMLSpanElement>(null);
+/** A card's face set before its page comes (the shell's FacesAhead.tsx), where nobody sees it: its picture waits behind the page's own. */
+export const CardAhead = (props: ComponentProps<typeof ShellCard>): ReactNode => <Card {...props} when="next" />;
+
+/** `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. `when`: how soon its own picture is wanted. */
+export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string; readonly when?: When }) {
+  const { ahead, when, ...card } = props, at = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState<{ readonly w: number; readonly h: number } | null>(null);
   // The window is as tall as the card's words leave it (the shell's `fitText`), so its picture is made for what it is.
   useLayoutEffect(() => {
@@ -107,7 +111,7 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
     seen.observe(pic);
     return () => seen.disconnect();
   }, []);
-  const { art, attrs } = useStill(card.face.id, size, ahead);
+  const { art, attrs } = useStill(card.face.id, size, when, ahead);
   return (
     <span ref={at} {...attrs} style={{ display: "contents", ...("data-still" in attrs && card.face.glyph !== null ? { "--still-sign": signOf(card.face.glyph) } : {}) } as CSSProperties}>
       <ShellCard {...card} face={{ ...card.face, art }} />
