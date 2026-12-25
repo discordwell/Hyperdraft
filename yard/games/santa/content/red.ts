@@ -34,8 +34,8 @@ const VOTES = 3, DARK = 26;
  * What these foes go by. `dues`: after how many cards each robot is there this turn. `copy`: what your last card did, for the printer;
  * `busy`: it is still on last turn's. `ajar`: the cabinet whose door opens, and the turn it does. `down`: turns until the shutter is, 0 once it
  * is; `pushed`: how often. `skips`: the next turn deals nothing. `points`: the card under the sleeve. `calls`: how many the pager has fetched.
- * `floor`: the lift's. `loans`: since it last collected; `lent`: the turn of the last. `waits`: damage in the lane. `masts`: the five, as they
- * stood; `dark`: those put out until the reset.
+ * `floor`: the lift's. `loans`: since it last collected; `lent`: the turn of the last. `waits`: damage in the lane. `masts`: the five, in the order
+ * their lamps go out by themselves; `dark`: those put out until the reset.
  */
 export type Red = {
   readonly dues?: Readonly<Record<string, number>>;
@@ -142,9 +142,8 @@ export function through(es: EncSim, { foe, amount }: FoeHit): number {
 
 // ---- the five masts ----
 
-const masts = (es: EncSim): readonly EnemyUid[] => red(es).masts ?? here(es, "consensus").map((e) => e.uid);
 /** The one whose lamp is out by itself on a turn: another each time, until all have been. */
-const outOn = (es: EncSim, turn: number): EnemyUid | undefined => { const all = masts(es); return shuffled(es.run.seed, key(es, "out", 0), all)[(turn - 1) % all.length]; };
+const outOn = (es: EncSim, turn: number): EnemyUid | undefined => { const { masts = [] } = red(es); return masts[(turn - 1) % masts.length]; };
 const lit = (es: EncSim, turn: number, dark: readonly EnemyUid[]): readonly EnemyState[] => { const out = outOn(es, turn); return here(es, "consensus").filter((e) => e.uid !== out && !dark.includes(e.uid)); };
 /** What one of them shows for a turn: the first whose lamp is on strikes for all, if there are enough of them. */
 function vote(es: EncSim, foe: EnemyState, turn: number, dark: readonly EnemyUid[], strikes: string): string {
@@ -153,7 +152,12 @@ function vote(es: EncSim, foe: EnemyState, turn: number, dark: readonly EnemyUid
 }
 const countVotes = (es: EncSim): void => { for (const e of here(es, "consensus")) showMove(es, e.uid, actionId(vote(es, e, es.enc.turn, red(es).dark ?? [], byClock(es, e, turnNow(now(es)))))); };
 const consensus: Way = {
-  turn: (es, fresh) => { if (es.enc.turn === 1) put(es, { masts: masts(es) }); if (fresh) put(es, { dark: [] }); },
+  turn: (es, fresh) => {
+    if (fresh) put(es, { dark: [] });
+    if (es.enc.turn > 1) return;
+    put(es, { masts: shuffled(es.run.seed, key(es, "masts", 1), here(es, "consensus").map((e) => e.uid)) });
+    countVotes(es);
+  },
   hit: (es, foe, { lost = 0 }) => { if (lost < DARK || (red(es).dark ?? []).includes(foe.uid)) return; put(es, { dark: [...(red(es).dark ?? []), foe.uid] }); countVotes(es); },
   // Two are no majority, whatever they think.
   beaten: (es) => { const left = here(es, "consensus"); if (left.length < VOTES) defeatEnemies(es, left.map((e) => e.uid), "fled"); else countVotes(es); },
