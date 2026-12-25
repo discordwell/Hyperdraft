@@ -1,4 +1,4 @@
-# Moult on Hard and on Regular (live 2b7412300), read by 14:30 UTC on 25 December 2026
+# Moult on Hard and on Regular (live 2b7412300), read by 14:24 UTC on 25 December 2026
 
 - **Regular is nearly where it should be.** Somebody who knows such games and has never seen this one won 25 of 98 runs its lead played and 2 of 20 of ours. The aim is about 30 of 100, and 25 to 45 will do.
 - **Hard is a little too hard for a first run:** none of 98 by its lead's count on e03479985, where about 4 of 100 is the aim. 25 ended in Act 1, 40 in Act 2 and 33 in Act 3, where Loy ended all ten who got that far.
