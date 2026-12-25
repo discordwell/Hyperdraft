@@ -4,6 +4,7 @@ import type { Wiki } from "../made.ts";
 import type { LitPage } from "../state.ts";
 export type Row = {
     readonly to: string;
+    readonly way?: string;
     readonly things: readonly LitThing[];
     readonly n?: number;
     readonly tier?: number;

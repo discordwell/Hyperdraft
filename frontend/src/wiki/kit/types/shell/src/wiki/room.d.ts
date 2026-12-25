@@ -39,6 +39,7 @@ export declare const ROOM: {
         };
     };
 };
+export declare const railOf: (as: WikiForm) => number;
 export declare const holeOf: (box: Size, form: WikiForm) => number;
 export declare const holeWide: (box: Size, form: WikiForm) => number;
 export declare function stoodBack(how: "table" | "rail", box: Size, form: WikiForm): {
