@@ -13,3 +13,5 @@ player stumbles over it. One line each, the most-met first.
 - The Water Tower's third turn swings between 37 and 53; on a phone six people stand there, one plate over another.
 - The dashed box in The Dance is not explained.
 - The stoker has no body of his own.
+- Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
+  one keep the hand as well.
