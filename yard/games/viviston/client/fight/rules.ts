@@ -403,8 +403,8 @@ export const rules: Rules = {
   pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true && foe.memo?.["blood"] === undefined ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   glass(f, foe) {
-    const s = state(f), its = kindIn(door.known, s, foe.kind, foe.memo?.["blood"])?.n as Record<string, number> | undefined, fall = its?.["fall"] ?? 0; if (fall === 0 || !lastOfRow(foe.hull)) return null;
-    const n = glassOn({ s }, { weak: s.foes.find((x) => x.id === foe.id)?.weak ?? 0 }, fall); return { icon: "edge", n, dots: 1, says: fill("When this pane breaks, the glass of its row falls on {glass:word} bays side by side next turn: {each} each, caught or not.", { glass: its?.["glass"] ?? 0, each: n }) };
+    const s = state(f), fall = (kindIn(door.known, s, foe.kind, foe.memo?.["blood"])?.n as Record<string, number> | undefined)?.["fall"] ?? 0; if (fall === 0 || !lastOfRow(foe.hull)) return null;
+    const n = glassOn({ s }, { weak: s.foes.find((x) => x.id === foe.id)?.weak ?? 0 }, fall); return { icon: "edge", n, dots: 1, says: `When this pane breaks, the glass of its row falls on every bay next turn: ${n} each, caught or not.` };
   },
   means(f, foe, icon, a) {
     const own = (): string => lineIn(f, foe).split(/(?<=[.!?])\s+/)[0] ?? "";

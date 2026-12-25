@@ -17,8 +17,8 @@ vi.mock("../look/art.ts", () => ({ picture: () => Promise.resolve({ naturalWidth
 
 const group = book.groups["appeal"]!;
 /** The fight against it, for whom these ships cost so much. Her hands are strong enough for anything, and hold nothing yet. */
-const meet = (cost: Record<string, number>, story: RunState["story"] = []): State => {
-  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), city: 0, blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {} } as unknown as Parameters<typeof start>[1]);
+const meet = (cost: Record<string, number>, story: RunState["story"] = [], hard: { readonly hard?: true } = {}): State => {
+  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), city: 0, blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {}, ...hard } as unknown as Parameters<typeof start>[1]);
   return { ...s, max: 999 };
 };
 const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });
@@ -60,6 +60,14 @@ it("on Hard a ship broken while Appeal is loose comes back once and no more, one
   };
   expect(met(true)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: each });
   expect(met(false)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: [...each, ...each].sort() });
+});
+
+// Whoever met it for the first time never took hold of it, and saw no reason to (asked for so, 2026-12-25).
+it("on Hard its ships have no more hull than their kind, and what it adds to their blows is off them while it is caught, and on them again once it is let go", () => {
+  const s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }, [], { hard: true }), blow = (x: State): number => Math.max(...named(x, "picket").acts.map((a) => a.n ?? 0));
+  const looks = (x: State): State => { const f = new Fight(K, structuredClone(x)); f.look(); return f.s; }, held = looks(holds(s, "f1"));
+  expect(named(s, "picket").hull).toBe(fullHull(KINDS["picket"]!, 1));
+  expect([blow(s) - blow(held), blow(looks({ ...held, arms: s.arms }))]).toEqual([KINDS["appeal"]!.n["harder"], blow(s)]);
 });
 
 // Under a Flaying Edge it broke with the first of the three, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).

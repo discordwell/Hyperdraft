@@ -51,7 +51,7 @@ const HELPS: Readonly<Record<string, string>> = {
   properDistance: "Haul the tether in with as many hands as you can, for each hauls one length, however weak. Break or catch the small ships as they come.",
   cable: "Each hand hauls in one length, however weak it is. So use tired ones.",
   porter: "Go at it as soon as it comes. Two or three hands catch it.",
-  glasshouse: "One planter thrown back breaks no pane alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for three wounds.",
+  glasshouse: "One planter thrown back breaks no pane alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for five wounds.",
   orchard: "Keep a hand or two free for its fruit every turn, also while you hold it. One that isn't ripe is worth a hand, too: it burns you no more.",
   monitor: "Don't put all your hands on it first, for others hit harder. But don't leave it to the end: it puts out lights even while it's caught.",
   oyster: "Take hold of it as it opens, and keep a hand on it: then it stays open and can be hurt. Don't leave it for last.",
@@ -66,7 +66,7 @@ const HELPS: Readonly<Record<string, string>> = {
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
   everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and let the lights burn it down.",
   station: "Put a hand on one while it's shut, and it stays shut. You needn't break any.",
-  appeal: "Put your hands on the ones it sends and break them, for each gives you blood back. You needn't hold it, but only while it's caught can they be caught.",
+  appeal: "Put your hands on the ones it sends and break them, for each gives you blood back. You needn't hold it, but only while it's caught can they be caught, and on Hard they hit less hard then.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
 };
 
