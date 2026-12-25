@@ -1,0 +1,17 @@
+import sys; sys.path.insert(0,'/tmp/cleanold'); from plant import plant
+R=['tests/test_magic_rules.py']; M=['tests/test_magic_mana.py']; C='src/engine/combat.py'
+plant('deathtouch needs one',C,"return min(lethal, 1) if has_ability(attacker, 'deathtouch', self.state) else lethal","return lethal",R)
+plant('trample past blocker',C,"spare = power - sum(amounts)","spare = 0",R)
+plant('marked damage',C,"get_toughness(blocker, self.state) - blocker.state.damage","get_toughness(blocker, self.state)",R)
+plant('menace',C,"if count == 1 and has_ability","if count == 9 and has_ability",R)
+plant('blocks two',C,"if decl.blocker_id in blocking:","if False:",R)
+plant('counter takes the trigger','src/engine/game.py','if getattr(item, "card_id", None) == spell_id:','if getattr(item, "card_id", None) != spell_id:',R)
+plant('left as it was','src/engine/abilities.py',"for ident in [i.id for i in state.interceptors.values() if i.laid_on == obj.id]:","for ident in []:",R)
+plant('left as printed','src/engine/abilities.py',"obj.name, obj.characteristics = obj.card_def.name, copy.deepcopy(obj.card_def.characteristics)","pass",R)
+plant('class level stays','src/engine/abilities.py','"unlocked_doors", "class_level"','"unlocked_doors"',R)
+plant('library acts','src/engine/queries.py',"return bool(source and source.zone == ZoneType.BATTLEFIELD)","return bool(source)",R)
+plant('indestructible destroyed','src/engine/pipeline/core.py',"if self._indestructible_survives(event):","if False:",R)
+plant('lifelink planeswalker','src/engine/pipeline/handlers/damage.py',"        return _lifelink(source, amount, state)","        return []",R)
+plant('sick',"src/engine/mana.py","def summoning_sick(obj, state: GameState) -> bool:\n","def summoning_sick(obj, state: GameState) -> bool:\n    return False\n",R)
+plant('kindest off',"src/engine/mana.py","plan = functools.partial(self._kindest_payment, of=of) if kindest else self._plan_payment","plan = self._plan_payment",M)
+plant('fights off',"src/engine/mana.py","return kept(self.state, (\"fights\", obj.id, player_id), self._work_out_fights, obj, player_id)","return 0",M)

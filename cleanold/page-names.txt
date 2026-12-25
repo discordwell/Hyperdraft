@@ -1,0 +1,725 @@
+== anew.test.ts 45
+loads the page again when a part of it is gone because the site was put up anew
+waits for the server and then loads the page again, when a part did not come because it was away
+does not load the same build again and again: a part that is broken is broken
+== atRest.test.tsx 33
+points at nothing of a new page until the mouse is moved, and then at what lies there
+points at what is pressed without a move, and never keeps a finger waiting
+== components/actions/ChoiceModal.spree.test.tsx 53
+ChoiceModal with a Spree mode prompt
+lists each mode by its label and submits the ids of the modes picked
+== components/actions/ChoiceModal.test.tsx 174
+ChoiceModal overlay mode
+renders the cancel pill but NOT the modal panel when interaction_mode is overlay
+cancel button invokes onCancel and does NOT submit
+falls back to the modal panel rendering when interaction_mode is absent
+falls back to the modal panel when interaction_mode is explicitly 
+ChoiceModal option labels
+prints a dict option
+prints the name of a card the board holds for a bare card id
+keeps a label over a name and a name over a text
+== components/brand/GameViewLayout.test.tsx 188
+GameViewLayout header strip
+renders the HYPERDRAFT mark, mode code, ← Lab button, and the body
+builds the MATCH / TURN / PHASE breadcrumb from the props
+renders the opponent vs player chip when names are provided
+shows the ⌥P · pipeline hint by default
+hides the ⌥P · pipeline hint when pipelineOpen is true
+hides the exit button when showExit is false
+GameViewLayout exits during a live match
+asks on ← Lab, and Stay keeps the match without calling onConcede
+Leave calls onConcede once and stays on the match
+without onConcede, Leave goes to the Draft page
+asks on the HYPERDRAFT mark too, and Leave goes to the front door
+Escape closes the question and stays
+a click outside the question closes it and stays
+with live={false}, ← Lab leaves at once and calls nothing
+LeaveMatchDialog, the question a view\
+says 
+== components/draft/ActionLog.test.tsx 264
+ActionLog
+shows every existing entry of both seats at once on the first render, newest last
+replays three bot entries in three steps of 400 ms, calling onStep for each
+Skip reveals the rest at once and calls onStep for none of them
+shows the viewer\
+shows a line of neither seat with the step before it, not a step of its own
+replays only the new entry when the server\
+shows the first entries it receives as history when mounted with none, then replays what follows
+shows the same 6 lines and steps none when mounted with the 12 entries
+shows at most ${LOG_LINES_AT_REST} lines, while a replay runs and after 20 entries are revealed
+draws the icon, the text and the amount, with the card ids on the line
+draws no icon for an unknown key, and takes a board\
+covers every icon key the server writes
+counts each line as a log line, apart from the screen\
+closes and opens on Log
+ActionLog on any board
+draws every colour at 4.5:1 or more against its own ground
+white', '#ffffff'], ['black', '#000000']])('reads on a %s board: each line, Log and Skip on the log\
+,
+== components/draft/EndScreen.test.tsx 108
+EndScreen
+names the winner from the viewer\
+says the cause in words and shows the final numbers as label and value
+keeps its own words few: heading, cause, labels and two buttons
+covers the page above the header strip and a pinned card panel
+starts focus on Rematch, and Tab stays on the two buttons
+goes Back to Draft on Escape and on its button
+shows Rematch pending while the callback runs
+shows an error line when the rematch fails, and lets the player try again
+offers only Back to Draft when the state has no match_config
+== components/draft/Inspector.test.tsx 208
+placePanel
+opens below and right of the anchor when there is room
+flips left at the right edge and up at the bottom edge
+moves off a primary button where it would open
+keeps above a full-width row of primary buttons at the bottom
+shifts to the free side when buttons sit around the anchor
+finds a free place whenever a grid search finds one (200 seeded layouts)
+Inspector
+has no flavor in the DOM at rest, and opens on right-click with the full card
+is left out of the word count while open
+closes on Escape, and the flavor leaves the DOM
+closes on a click outside and stays open on a click inside
+opens on a touch held 500 ms that does not move, and keeps that touch from clicking the card
+does not open on a moved touch or a short tap
+opens clear of the primary buttons on the page
+== components/draft/IntroScreens.test.tsx 187
+introParts
+splits plain runs from marked terms, with an optional shown form
+IntroScreens
+shows screen 1, then screen 2 on Next, and screen 1 again on Back
+closes on Close and on Escape
+renders every marked term as a glossary link with its sentence on hover
+draws the cards with the game\
+checkIntro
+passes the fixture content
+passes a screen of 60 words and fails one of 61
+fails a glossary term the content lists that a screen does not mark
+fails a marked term that has no glossary entry to link
+fails anything but two screens
+allows exactly two screens in the type
+useFirstMatchIntro
+opens before this browser\
+reads a flag an earlier page session stored
+shows once per page session when storage throws on getItem and on setItem
+== components/draft/KeywordTip.test.tsx 137
+glossarySlug
+
+links to the game\
+KeywordTip
+holds nothing but the term at rest
+links the term to its glossary entry in a new tab
+shows the term and its sentence on hover, and removes them on leave
+shows on keyboard focus and hides on blur
+names an icon with a number
+KeywordTip inside a control
+in ${name}, adds no link and no tab stop, and names itself on hover
+drops the link when the face around it becomes a control, and links again when it stops being one
+is a link again beside a control, not in it
+== components/draft/RefusalNote.test.tsx 163
+RefusalNote
+renders nothing without a reason
+shows a refused submit\
+is dismissed by the board
+never lets a refusal without a reason read as a success
+shows a failed request\
+ignores the answer of a submit that a later one replaced
+DisabledReason
+has no tooltip in the DOM at rest
+shows the reason on hover, from the wrapper, and removes it on leave
+takes keyboard focus for the disabled control and shows the reason
+does nothing for an enabled control
+DisabledReason shows one tooltip
+a disabled button holding a KeywordTip shows only the reason, on a hover of the wrapper and of the term
+draws the control\
+leaves the term its own tooltip while the control has no reason, and shows no text of its own
+== components/draft/TurnBanner.test.tsx 36
+TurnBanner
+says 
+names the other seat on its turn, in three words
+shows the pending decision in place of the turn, on either seat\
+is never empty while the match is live, even with an empty prompt
+renders nothing once the game is over
+== components/draft/useConcede.test.tsx 101
+useConcede
+gives the words every conceded end says
+is conceded once the server answers, and pending until then
+sends nothing for a second call, while the first runs or after it was taken
+keeps a failure\
+starts over on a new match id: a rematch opens on a live match
+clears a failure on a new match id
+sends nothing without a match
+== components/game/CatsBoard.test.tsx 102
+CatsBoard
+renders an empty placeholder when gameState.cats is missing
+draws the board read-only: the seat to move by name, the hand, and nothing that acts
+shows no end screen once the game is over, but the final totals in place
+== components/game/GameBoard.overlay.test.tsx 163
+GameBoard overlay-mode targeting
+clicking a legal target card submits the choice and does NOT trigger onCardClick
+clicking a non-target card falls through to onCardClick
+clicking a legal target player submits the choice
+without an overlay choice, card clicks behave normally
+== components/game/MCGameBoard.test.tsx 753
+MCGameBoard card art
+renders an <img> using the backend image_url when supplied
+derives the canonical /api/card-art/minecraft path when image_url is absent
+falls back to a voxel glyph when the <img> errors past every candidate
+MCGameBoard grid placement
+places a grid card on the first click on an empty cell after Play
+places a grid card dropped on an empty cell
+leaves no zone lit after a mob is played from the card dialog
+MCGameBoard targets
+lights Putrefy
+lights the front card and the avatar for a 
+cannot play a card with no legal target
+backs out of the target pick on Escape, sending nothing
+starts the target pick for a targeted card dropped on a column, and sends no column for any card
+leaves no card lit when a card is played after a targeted one
+MCGameBoard Worker list
+offers no tapped Worker
+never sends a Worker that tapped after it was picked
+turns the Worker buttons off once the only Worker has tapped
+tells two Workers with one name apart
+MCGameBoard biome buttons
+disables Explore on a level-3 biome, with the reason on hover
+MCGameBoard numbers
+shows a seat
+shows the opponent
+shows both deck counts and the opponent
+shows what a mob hits for, not its printed power
+shows the engine
+MCGameBoard attacks
+sends every picked attacker in one declaration, in pick order
+removes a picked mob when its button is clicked
+clears the picks when the turn passes
+MCGameBoard block prompt
+offers no mob when the server lists none
+offers exactly the server
+reads a blocker by its ATK, the number it deals back
+== components/game/PKMChoiceModal.test.tsx 163
+PKMChoiceModal
+draws a card the board holds as its face and any other option as a labelled row
+keeps Confirm off until exactly two are picked, then submits both
+answers none with a button that is not 
+PKMGameBoard and the choice modal
+asks the opening Active before any Pokémon is in play
+asks the promotion while the viewer\
+draws Super Rod\
+== components/game/PKMEndOverlay.test.tsx 152
+PKMEndOverlay
+names the cause when $name
+says only who won when the final state shows no cause
+says Game over with no winner
+a deck-out with Pokémon still in play is a deck-out, a board wipe on an empty deck is no Pokémon
+has Rematch and Back to Draft, and Escape leaves
+keeps focus on its own buttons
+== components/game/PKMGameBoard.test.tsx 207
+the banner
+the attacks
+enables an offered attack with its damage after Weakness and sends it
+disables a refused attack and shows the engine\
+asks which Energy Ember discards when it is offered once per Energy, and sends the second target group
+the hand
+lights only the Pokémon a Stage 1 can evolve
+shows a refused submit\
+shows a Trainer as its name and kind, its rules text only on hover
+the faces
+show HP left, not printed HP, and Energy pips on the Bench
+open the Inspector on right-click with the attacks and current HP, and Escape closes it
+the choices
+draws a Nest Ball
+the discard view
+holds every card of the pile, a knocked-out Pokémon
+== components/game/PriorityPrompt.test.tsx 205
+PriorityPrompt
+does not render when player does not have priority
+does not render when stack is empty (default onlyWhenStackActive=true)
+renders when player has priority and a spell is on the stack
+renders when triggers are queued (stack still empty)
+clicking Pass invokes onPass handler
+shows Respond button when actionable responses exist
+== components/game/SCPBoard.test.tsx 28
+names the cause in words and draws no control
+== components/game/TriggerQueuePanel.test.tsx 87
+TriggerQueuePanel
+returns null when no triggers are queued
+renders one row per pending trigger
+marks own vs opponent triggers with controller labels
+renders even when description is missing
+== components/game/YGOCardDetailPanel.test.tsx 43
+YGOCardDetailPanel
+closes a pinned panel on Escape
+caps its height to the window above the hand and lets a hovered panel pass clicks
+== components/lab/PipelineView.test.tsx 118
+PipelineView
+renders all four stage columns
+renders one event line per supplied event
+shows the empty-state placeholder when a stage has no events
+fires onSelect with the event id when an event line is clicked
+marks related events via data-related when a sibling is selected
+== components/lab/RulesSheet.test.tsx 161
+RulesSheet
+mounts closed by default
+opens when the user hits 
+renders MTG content with at least one markdown section heading
+honors an explicit engineId override (Hearthstone)
+ignores 
+\n
+RulesSheet by game
+has a sheet or a wiki for every game
+shows the %s sheet on 
+shows the game the deckbuilder route names on 
+/deckbuilder', '/deckbuilder/not-a-game'])('shows Magic on 
+shows how Cats is played, which has no sheet, out of its wiki and without leaving the page
+== components/lab/Timeline.test.tsx 156
+Timeline
+renders compact mode without the T0/endLabel tick labels
+renders full mode with the match ID, T-of-T header, and T0/end tick labels
+falls back to 
+honors a custom endLabel override (e.g. 
+exposes ARIA progressbar semantics when read-only
+switches to slider role + becomes keyboard-focusable when onScrub is set
+fires onScrub with the correct turn computed from click x
+does NOT fire onScrub when the bar is read-only
+responds to arrow / Home / End keys when interactive
+clamps malformed inputs (negative current, zero total) instead of crashing
+== components/pokemon-gatherer/Lab.test.tsx 203
+LabSetRack
+mounts the set-rack with the Sets eyebrow + chip filters
+LabFilterBar
+mounts the filter bar with the Sort label and a 
+exposes the energy-type swatch row + supertype chips once a set is selected
+LabCardGrid
+renders the empty-state when no set is selected
+renders cells when a set is selected and cards exist
+passes the footer slot through into the panel
+LabPaginationFooter
+renders nothing when no set is selected
+renders the count line + load-more button when cards exist and more remain
+renders 
+== data/rulesSheets/minecraft.test.tsx 50
+Minecraft rules sheet
+covers the avatar, biomes, cells, Workers, Beds, oil counters and how a game ends
+states MC-6
+names nothing the engine does not have
+== draft/index.test.ts 13
+the old match route’s decks
+starts on decks it offers
+== games/cats.test.tsx 386
+the banner says whose move it is and what to do
+says nothing once the game is over
+the last trick stays on screen, as 
+a Sleek trick the bot won: its card, the rule, the values, the winner, the pile and the points
+a Countered Mood names the Mood as what set the rule
+a Sneaky trick shows the hidden values it compared
+a forced claim says why, with its pile and points
+a tie names what settled it
+the claim
+marks each offered pile 
+sends the pile clicked, and shows a refusal at the piles
+each pile
+an own Snack in hand shows where a win with it is forced, and for how much
+a card face
+draws a Value of 10 whole, in an element that does not shrink or wrap
+draws every Value at a contrast of 4.5:1 or more against the face
+holds no rules text and no flavor at rest; hover shows the rules, a right-click the flavor
+plays a hand card on a click at the person\
+plays a hand card on a click at its picture or its Value
+the end
+names the winner and the cause, offers Rematch and Back to Draft, and leaves nothing behind it live
+equal totals go to more Attention, then a draw
+,
+== games/depths.test.tsx 1192
+DepthsGameBoard band headers
+give each band
+DepthsGameBoard depth-ladder art slot
+renders <img> with backend-populated src for an own vessel on the ladder
+renders <img> for opponent ghosted (undetected) vessel on the ladder
+renders <img> on MineTile (band-edge mine row)
+renders <img> on the hand tile (Phase A baseline)
+DepthsGameBoard volley
+stages each attack with its firing band and fires the whole volley once
+DepthsGameBoard defence prompts
+prices each detection from the context and sends the chosen attackers
+sends no detection from Detect none
+offers each detected attacker only its own interceptors
+DepthsGameBoard discards
+opens the choice for your discard and posts the cards you pick
+DepthsGameBoard offers
+asks your pay-or-decline choice with its two options and posts the one you click
+DepthsGameBoard numbers
+reads both seats
+DepthsGameBoard costs
+shows a hand card its real cost and, short of it, the shortfall
+reads either-pool and X parts
+DepthsGameBoard plays each card type
+casts an Action with no target at once
+aims a targeted Action at the opponent
+leaves the target mode on Escape and on Cancel
+attaches a Crew to the Vessel clicked, never the Flagship
+lets only Vessels and Mines go to a band
+takes a click on a tile as the tile, not as its band
+DepthsGameBoard abilities
+offers the selected Vessel
+disables a used ability and one you cannot pay, with the reason
+aims an ability that needs a target at every Vessel
+DepthsGameBoard Doctrines and attachments
+lists the Doctrines in play, yours with their abilities, and nothing with none
+draws no Doctrine panel when none is in play
+shows each attachment under its host, a Weapon
+DepthsGameBoard inspect
+opens the inspector on a right-click on an opponent
+opens the inspector on a right-click on a Doctrine and on an attachment
+DepthsGameBoard banner
+says whose turn it is and what to do, in the game\
+asks the pending decision: a detection, an interception
+asks for a target only while the selected Vessel can fire
+DepthsGameBoard log
+== games/finance.test.tsx 626
+The attack
+toggles each of your Traders into and out of the attack the server holds
+keeps a second click before the answer in the same attack
+marks the declared Traders on the attacker\
+offers only a Trader the server says can attack, and shows another\
+names the primary button by what it does: Attack, Skip combat, End turn
+The block prompt
+opens from mode_state, asks 
+sends no blocks on No blocks
+reads the prompt only from mode_state
+A hand card costs what the server says
+is playable when a reduction makes it affordable
+shows the server\
+says it cannot play in a view the server prices nothing for
+The response window
+asks 
+An ability control
+sends ability_index 0 and the Trader clicked next
+sends the opponent for 
+sends an ability with no target at once
+A Trader reads one set of numbers
+on its tile and in the Inspector: its remaining Defense, marked
+in the block panel, for an attacker and for a blocker
+in the hand and the play box: its printed numbers
+The Inspector
+opens on a right-click of a bot\
+names the type once
+A card face
+lays the art under the name and numbers
+shows each keyword as an icon whose tooltip gives its rule, and Leverage counts what it carries
+A Derivative attached to a Trader
+shows on its host as a badge named on hover, whose right-click opens its own card
+counts copies of one Derivative on one badge
+The first screen
+puts the banner and its button, both floors and your hand before the log, with no side rail
+The log
+shows at most its last lines at rest, and a staged Dark Pool Order unnamed
+replays the bot\
+Finance board where the browser blocks storage
+renders, and its setting changes in memory, with ${name}
+== hooks/useCardInspector.test.ts 120
+useCardInspectorStore
+starts empty
+open() sets the card and action list
+open() with no actions defaults to empty list
+close() clears card + actions
+open() replaces a prior card without leaking stale actions
+actions carry through disabled + disabledReason metadata
+action variants survive the round-trip
+onClick handlers are invoked exactly once per call
+onClick returning false is preserved for the modal to read
+== hooks/useCardZone.test.ts 264
+useCardZone
+onClick reads activeIntent BEFORE clearing the store
+onDrop also reads activeIntent before clearAll
+onClick is a no-op when no card is primed
+onClick ignores clicks from a different engine
+choice-driven path: onClick appends to pendingTargets and does NOT call onPlay
+choice-driven path: drag drop also toggles pendingTargets
+multi-target second pick: primeCard arms second-target zones
+routes retreat intent (PKM field-card flow)
+onClick ignores clicks on zones not in the validZoneIds set
+== hooks/useGame.test.ts 79
+auto-pass
+ends 
+rests in 
+sends one pass a prompt, however often the state is pushed before the answer
+== hooks/useMinecraftGame.test.ts 196
+useMinecraftGame
+lets the active player act while the game is live
+lets nobody act once the game is over
+reads mode_state, with empty maps for the keys a state lacks
+cannot play a card the list offers disabled
+sends a play with its target and no column
+keeps a refused move
+shows a failed request the same way and does not reject
+sends every attacker in one declaration, in the order given
+== hooks/usePokemonGame.test.ts 108
+usePokemonGame
+clears the store when the match id is not the stored state\
+keeps the state of the match it belongs to
+makes it nobody\
+sends an offered request as it is and resolves to the engine\
+== pages/AdminTraining.test.tsx 52
+AdminTraining storage
+renders and takes the secret when getItem and setItem throw
+renders and takes the secret when reading localStorage itself throws
+fills the field with the saved secret and saves a typed one
+== pages/Deckbuilder.test.tsx 106
+Deckbuilder (lab posture)
+renders the lab masthead with the Deckbuilder heading + lobby link
+renders the caption rail with HD-DECKBUILDER mark
+still mounts the per-engine card grid section alongside the deck rail
+exposes the engine selector with MTG as the default
+renders the AI Assist + Hybrid Build footer
+== pages/GameView.test.tsx 435
+the header
+leaves a finished game without asking 
+asks 
+lets a full hand shrink beside the sidebar instead of pushing it out
+attacks and blocks on the board
+sends exactly the two attackers clicked, each at the opponent
+a click on a second click of an attacker takes it back out
+aims the attacker at an opposing planeswalker clicked after it
+
+sends a block as the blocker, then the attacker it blocks
+a refused declaration shows its reason next to Confirm and keeps the choice and the picks
+opens no choice modal for an attack or a block choice
+a hand card with a warp cast
+offers the normal cast and the warp cast, and sends the warp one picked
+a click casts the warp one when it is the only cast offered, and the card is playable
+a cast-time target
+on the stack is picked from the modal
+on the battlefield is still picked on the board
+the concede
+asks 
+Leave concedes this match for this person, once
+ends on 
+Stay sends nothing and keeps the match
+shows a refused concede\
+== pages/MCGameView.test.tsx 279
+MCGameView end screen
+names the winner, the cause and both HP when the game is over
+says the loss came from oil counters when the loser still had HP and cards
+says the loss came from an empty deck when the loser had no card to draw
+shows no end screen while the match is live
+goes back to the Draft on Back to Draft and on Escape
+keeps Tab on its two buttons
+starts a new Minecraft match on Rematch and opens it
+MCGameView Rematch
+posts the state
+MCGameView Menu
+asks before leaving a live match
+== pages/PKMGameView.test.tsx 341
+PKMGameView
+shows the turn the server sends in the header
+draws one box with one Confirm for a pending choice, and the reply closes it
+ends on the real cause with a way out, and nothing says it is anyone\
+makes the board behind the end box inert and hidden
+has no sidebar, no Info tab and no toast: the log is on the board
+Escape leaves the end box for the Draft page
+Back to Draft leaves for the Draft page
+Rematch opens a new Pokémon match in place
+a second match in the same tab shows its own board, not the last one
+PKMGameView concede
+asks 
+Leave concedes this match for this person, once
+ends on 
+Stay sends nothing and keeps the match
+shows a refused concede\
+after a game that ended without a concede, ← Lab leaves at once without the question
+a Rematch from the end box replays the request this match was made from
+== pages/PokemonGatherer.test.tsx 132
+PokemonGatherer (lab posture)
+renders the lab masthead with the HYPERDRAFT mark and italic Gatherer slash
+mounts the card-grid container inside lab chrome
+exposes a visible masthead 
+== pages/PublicMatch.test.tsx 121
+shortCode()
+passes through real HD-XXXX codes verbatim
+projects UUID-style ids into a stable HD-XXXX head
+handles short / falsy inputs without throwing
+PublicMatch page
+renders the short code in the masthead
+surfaces the 
+renders the no-login public-match footer rail
+copies window.location.href to clipboard on click and flashes 
+== pages/ReplayView.test.tsx 218
+ReplayView — per-engine board dispatch
+renders the Minecraft board for a Minecraft replay frame
+renders the Hearthstone board for an HS replay frame
+renders the MTG GameBoard for an MTG replay frame (regression)
+renders the SCP board for an SCP replay frame
+renders the Cats board for a Cats replay frame
+falls back to the MTG GameBoard + warns for genuinely unmapped modes
+== pages/Replays.test.tsx 39
+Replays (lab posture)
+exposes a visible 
+== pages/RulesDiff.test.tsx 62
+RulesDiff
+renders the default MTG vs Hearthstone diff on TURN_START
+swaps interceptor content when the event picker changes
+== pages/SpectatorView.test.tsx 196
+SpectatorView dispatch
+renders the MTG GameBoard for game_mode=mtg (regression)
+renders the MCGameBoard for game_mode=minecraft, NOT GameBoard
+renders the HSGameBoard for game_mode=hearthstone, NOT GameBoard
+renders the SCPBoard for game_mode=scp, NOT GameBoard
+renders the CatsBoard for game_mode=cats, NOT GameBoard
+== pages/WatchLive.test.tsx 167
+WatchLive (lab posture)
+renders the 
+renders the HD-ART-06 table headers
+renders the empty-state line when no matches are running
+renders the featured-panel empty state with no spectator demo
+renders real BotGameStatus rows with engine + brain/difficulty + deck blurb
+navigates to /spectate/<id> when a real list row is clicked
+exposes a visible masthead 
+== shelf/Shelf.test.tsx 346
+the shelf
+has the roguelikes first, then the card games under the link to them
+has the best large, whatever the site lists first, and the rest small after them, a new one last
+stands with every card game that has a board when nothing on the server answers
+says under its picture what is new in a game, until it is opened, and again when something newer comes
+leaves the workshop\
+shows the picture a roguelike\
+tells somebody who comes for the first time nothing of what is new, and which game to press
+says what is new in a player\
+fills whole rows whatever the number of roguelikes
+offers the run when the visitor comes Back to the shelf as they left it, and waits for no other game\
+asks for the pictures of the first screen, and for the others as they come near
+opens the card games at their top from the link
+a card game on the shelf
+deals its even first match at once and opens it, and waits for no list of games
+is on Hard for somebody who has played another here, and as last time in one they know
+begins a draft with its packs, and goes on at its table between two matches
+lets go a match that opens after the visitor has gone elsewhere
+opens the game pressed last when the first is slow
+says so when no answer ever comes
+says so when the match does not open, and can be pressed again
+counts a match that was lost while nobody looked, and shows it on the box
+counts a draft whose last match was the end of the visit
+goes on with the match that was left, and forgets one the server no longer has
+which card games have a box
+has a place for every game with a board
+/
+leaves out one that is still being built
+begins the row on the front page with Kindling and Pokémon, and lets one push it along; the card games alone stand all at once
+== stores/cardZoneStore.test.ts 254
+cardZoneStore
+starts empty
+primeCard records cardId + engine + valid zones + accent
+primeCard clears any in-progress drag
+unprime clears everything
+startDrag records dragCardId + clears primedCardId
+primeCard accepts an optional intent and stores it
+startDrag accepts an optional intent
+activeIntent defaults to null when omitted
+clearAll wipes activeIntent
+endDrag clears drag state but preserves engine/valid (so post-drop UI can still query)
+setHoveredZone updates the active hover target
+clearAll wipes everything regardless of source
+selectors
+selectActiveCardId returns the dragCardId when dragging
+selectActiveCardId falls back to primedCardId
+selectIsZoneValid reflects validZoneIds membership
+selectIsZoneHovered matches the currently hovered zone
+primeFromChoice (Arc A)
+lights up option zones with engine accent + intent=target
+clears any card-driven prime when a choice arrives
+togglePendingTarget appends new picks
+togglePendingTarget toggles off when re-clicked
+togglePendingTarget swaps when at max=1 (FIFO replacement)
+togglePendingTarget evicts oldest when at max>1
+togglePendingTarget is a no-op when no choice active
+clearChoice wipes choice state and lit zones but leaves other primes alone
+== stores/dropChoiceStore.test.ts 114
+dropChoiceStore
+starts empty
+open() records card + options + position
+open() without position defaults to centered (null)
+close() wipes everything
+open() replaces a prior popup without leaking stale options
+option onClick handlers fire when invoked
+disabled options round-trip the disabled flag + reason
+== stores/gameStore.test.ts 163
+gameStore saved connection
+saves the connection and clears it where storage works
+starts and leaves a match when setItem and removeItem throw
+starts and leaves a match when reading window.localStorage throws
+gameStore auto-pass with lands untapped
+passes in 
+does not pass while a land button is on the list, as the base server sent it
+gameStore auto-pass while a choice is open
+does not pass while the person
+gameStore states that arrive out of order
+keeps the later state when an earlier one of the match arrives after it
+takes another match\
+== test/corpus/pokemon.test.tsx 193
+the Pokémon corpus
+holds states to draw
+the word gate, on every state
+right-click
+opens the Inspector with a hand card
+\n
+the frames
+a disabled attack shows the engine
+a promotion: the banner asks for the new Active and the Bench is drawn as faces
+a Nest Ball
+the bot
+== test/storage.test.ts 24
+localStorage in a client test
+stores and reads a value through localStorage and window.localStorage
+starts each test empty
+== test/wordsAtRest.test.ts 193
+the token rule
+counts tokens that contain a letter and nothing else
+joins adjacent text nodes, as React writes {name}\
+splits tokens at element boundaries
+the play notes\
+${id}: ${expected}
+fails the two 9-word faces and passes the rest
+what is not visible
+does not count text inside ${what}
+does not count a hidden part of a card face
+the budgets
+are the plan\
+passes a face of 8 words and fails one of 9
+passes a screen of 100 words and fails one of 101
+fails 41 words outside card faces
+holds each log line to 8 words and keeps the log out of the screen\
+counts a face inside a log line as a face (the nearest holder wins)
+flavor at rest
+passes when the flavor is nowhere in the DOM
+fails flavor in a title attribute
+fails flavor in visible text, in hidden text and split across elements
+fails flavor inside a template
+ignores an empty flavor
+== utils/cardArt.test.ts 158
+cardNameToFilename
+lowercases and snake_cases plain names
+strips apostrophes (Captain
+strips apostrophes and commas in business names
+replaces hyphens with underscores (Anti-Sub Drone)
+collapses repeated separators (Pump-and-Dump)
+handles names with X-7 style codes (Black Demon X-7)
+preserves non-ASCII characters lowercased (Admiral Dönitz)
+strips punctuation marks that appear in card titles
+getDepthsArtPaths
+returns submarine_fleet first, then abyssal_expanse
+uses the cardNameToFilename slug in each candidate URL
+minecraftCardNameToFilename
+lower-snake_cases a multi-word title
+strips apostrophes and commas, collapses runs
+strips colons, parens, dots, bangs
+treats hyphens like spaces
+getMinecraftArtPaths
+returns the canonical /api/card-art/minecraft path for a known card
+prefers a backend-supplied image_url when provided
+keeps a divergent backend URL ahead of the derived fallback
+returns at least the derived path for any non-empty name
+getFinanceArtPaths
+builds /api/card-art/finance/fina/<slug>.png as the primary path with no domain hint
+prefers the FINM folder when domain=
+prefers the FINA folder when domain=
+ignores unknown domain values and falls back to default ordering

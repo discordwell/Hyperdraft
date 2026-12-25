@@ -1,0 +1,105 @@
+far: three heavy things run on machine 1, yours waits for a place
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+................................................x....................... [ 34%]
+........................................................................ [ 41%]
+...................................................................F.... [ 48%]
+........................................................................ [ 54%]
+........................................................................ [ 61%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 82%]
+........................................................................ [ 89%]
+........................................................................ [ 96%]
+..........................................                               [100%]
+=================================== FAILURES ===================================
+_________ test_the_wiki_shows_every_card_and_says_what_the_board_says __________
+
+    def test_the_wiki_shows_every_card_and_says_what_the_board_says():
+        page = wiki.build()
+        assert proof_faults(page) == []
+        root = Path(__file__).parents[2] / "frontend"
+        words = json.loads(client_source("games/minecraft/words.json"))
+        assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "signs": wiki.signs(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
+        for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
+>           assert (root / "public" / art.lstrip("/")).is_file(), art
+E           AssertionError: /minecraft/bed.webp
+E           assert False
+E            +  where False = is_file()
+E            +    where is_file = ((PosixPath('~/wt/clean-stone/frontend') / 'public') / 'minecraft/bed.webp').is_file
+E            +      where 'minecraft/bed.webp' = <built-in method lstrip of str object at 0x70e8003c1270>('/')
+E            +        where <built-in method lstrip of str object at 0x70e8003c1270> = '/minecraft/bed.webp'.lstrip
+
+tests/table/test_minecraft_rules.py:387: AssertionError
+============================= slowest 80 durations =============================
+17.75s call     tests/table/test_yugioh_guest.py::test_a_guest_reads_the_same_whatever_is_hidden[2-decks1]
+16.15s call     tests/table/test_yugioh_guest.py::test_a_guest_reads_the_same_whatever_is_hidden[3-decks2]
+15.83s call     tests/table/test_yugioh_guest.py::test_a_guest_reads_the_same_whatever_is_hidden[1-decks0]
+10.35s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_does_not_end_its_turn_where_what_lies_open_fells_it
+10.09s call     tests/table/test_minecraft_play.py::test_hard_lives_when_it_can[one health left, a guard in every lane and an enderman inside]
+9.48s call     tests/ai/yugioh/test_replay.py::test_a_legacy_game_replays_under_two_hash_seeds
+6.91s call     tests/table/test_minecraft_play.py::test_a_bot_opens_a_guarded_lane_with_its_lost_soul[hard]
+5.02s call     tests/table/test_minecraft_play.py::test_hard_does_not_end_its_turn_dead_to_what_lies_open
+4.45s call     tests/table/test_yugioh_guest.py::test_doing_one_thing_and_no_more_is_among_the_lines
+4.32s call     tests/test_yugioh_core_rules.py::test_hard_does_not_end_its_turn_dead_to_what_lies_open
+3.53s call     tests/test_yugioh_core_rules.py::test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king[hand1]
+3.42s call     tests/table/test_minecraft_play.py::test_whatever_stands_against_you_is_struck_or_says_truly_why_not
+2.83s call     tests/test_yugioh_core_rules.py::test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king[hand0]
+2.70s call     tests/table/test_minecraft_play.py::test_a_bot_copies_only_what_is_better[Iron Golem-Iron Golem-hard]
+2.69s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_keeps_a_card_that_destroys_for_something_worth_it[0]
+2.22s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_keeps_a_card_that_destroys_for_something_worth_it[1]
+2.16s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_keeps_a_card_that_destroys_for_something_worth_it[2]
+2.16s call     tests/test_yugioh_core_rules.py::test_hard_lays_down_what_only_loses_life_standing
+1.86s call     tests/table/test_minecraft_play.py::test_a_bot_copies_only_what_is_better[Lost Soul-Skinwalker-hard]
+1.82s call     tests/table/test_minecraft_play.py::test_a_guest_is_told_that_a_skinwalker_may_stay
+1.63s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_still_spends_it_where_it_is_worth_it[1]
+1.62s call     tests/test_yugioh_core_rules.py::test_hard_turns_nothing_up_only_to_be_struck
+1.61s call     tests/wiki/about/test_about_minecraft.py::test_what_a_turn_brings
+1.49s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_still_spends_it_where_it_is_worth_it[0]
+1.42s call     tests/table/test_yugioh_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+1.31s setup    tests/ai/yugioh/test_fork.py::test_closures_point_only_into_the_fork
+1.27s call     tests/ai/minecraft/test_puzzles.py::test_expected_action_applies_on_the_real_game[minecraft-spider-climbs-to-the-bed]
+1.20s call     tests/table/test_minecraft_play.py::test_whoever_changes_a_players_health_is_named
+1.12s call     tests/ai/yugioh/test_fork.py::test_the_costs_of_apply_and_of_a_legal_list_are_recorded
+1.11s call     tests/test_yugioh_core_rules.py::test_hard_turns_nothing_up_to_be_struck_by_whoever_comes_next
+1.08s call     tests/ai/minecraft/test_puzzles.py::test_avoided_actions_are_real[minecraft-keep-blockers-home]
+0.98s call     tests/ai/minecraft/test_puzzles.py::test_one_declaration_kills_the_bed_and_the_avatar_but_a_face_hit_alone_respawns
+0.97s call     tests/table/test_minecraft_play.py::test_hard_lives_when_it_can[a creeper inside and two blazes in the forest]
+0.91s call     tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+0.90s call     tests/test_yugioh_core_rules.py::test_hard_keeps_a_monster_between_itself_and_the_blow_even_when_it_is_losing
+0.89s call     tests/ai/minecraft/test_puzzles.py::test_builds[minecraft-second-bed-in-another-column]
+0.78s call     tests/test_yugioh_core_rules.py::test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner
+0.78s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_plays_its_turn_to_the_end_when_its_time_is_gone[raider-31]
+0.73s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_plays_its_turn_to_the_end_when_its_time_is_gone[raider-42]
+0.73s call     tests/ai/minecraft/test_thinking_ends.py::test_hard_plays_its_turn_to_the_end_when_its_time_is_gone[builder-28]
+0.62s call     tests/ai/yugioh/test_replay.py::test_a_random_legal_game_replays_under_two_hash_seeds
+0.60s call     tests/ai/yugioh/test_puzzles.py::test_deterministic[yugioh-ring-of-destruction-as-the-finisher]
+0.58s call     tests/ai/minecraft/test_puzzles.py::test_deterministic[minecraft-no-sweeper-into-own-board]
+0.52s call     tests/test_yugioh_core_rules.py::test_a_sheep_that_was_stood_up_lies_down_before_a_king
+0.46s call     tests/test_yugioh_core_rules.py::test_the_computer_never_clears_away_only_its_own_cards[more1-Waboku-mind0]
+0.46s call     tests/ai/minecraft/test_puzzles.py::test_without_a_bed_their_board_kills_us_next_turn
+0.46s call     tests/table/test_yugioh_guest.py::test_no_line_leaves_them_a_win_that_lies_open
+0.44s call     tests/ai/minecraft/test_thinking_ends.py::test_help_for_a_guest_ends_with_its_time_when_a_card_to_come_would_win[5]
+0.42s call     tests/ai/minecraft/test_puzzles.py::test_expected_action_applies_on_the_real_game[minecraft-bed-and-face-in-one-declaration]
+0.41s call     tests/table/test_yugioh_guest.py::test_a_line_leaves_out_what_the_table_answers_by_itself[scene0-call-1]
+0.41s call     tests/table/test_yugioh_guest.py::test_a_line_leaves_out_what_the_table_answers_by_itself[scene1-summon-2]
+0.36s call     tests/ai/minecraft/test_puzzles.py::test_avoided_actions_are_real[minecraft-no-sweeper-into-own-board]
+0.35s call     tests/ai/minecraft/test_puzzles.py::test_avoided_actions_are_real[minecraft-stop-drawing-near-deck-out]
+0.35s call     tests/ai/yugioh/test_fork.py::test_a_fork_taken_at_a_battle_and_at_a_discard_decision_plays_on
+0.32s call     tests/ai/minecraft/test_puzzles.py::test_avoided_actions_are_real[minecraft-no-chump-while-bed-stands]
+0.29s call     tests/table/test_yugioh_guest.py::test_a_card_that_only_draws_is_played_before_anything_else
+0.28s call     tests/test_yugioh_core_rules.py::test_what_a_side_sees_is_the_same_whatever_the_hidden_cards_are[decks2]
+0.27s call     tests/ai/minecraft/test_puzzles.py::test_check_6_fails_without_what_the_expected_action_needs[minecraft-mine-before-exploring-again-avatar-spent]
+0.26s call     tests/ai/minecraft/test_puzzles.py::test_builds[minecraft-keep-blockers-home]
+0.26s call     tests/table/test_yugioh_guest.py::test_a_guest_is_told_both_answers
+0.26s call     tests/ai/minecraft/test_puzzles.py::test_builds[minecraft-play-a-card-on-turn-two]
+0.25s call     tests/ai/minecraft/test_puzzles.py::test_builds[minecraft-no-sweeper-into-own-board]
+0.25s call     tests/ai/minecraft/test_puzzles.py::test_expected_action_applies_on_the_real_game[minecraft-second-bed-in-another-column]
+0.24s call     tests/test_yugioh_core_rules.py::test_the_search_for_a_win_stops_when_its_moves_or_the_seconds_are_used_up
+
+(16 durations < 0.2s hidden.)
+=========================== short test summary info ============================
+FAILED tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+1 failed, 1048 passed, 1 xfailed in 179.42s (0:02:59)

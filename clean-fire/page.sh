@@ -1,0 +1,1 @@
+$LEAD/bin/far bash -c "cd frontend && npx tsc --noEmit -p . 2>&1 | grep -i promises; npx vitest run $* --maxWorkers=${W:-3} --minWorkers=1" > /tmp/clean-fire/page1.txt 2>&1; grep -v "^ *at \|^$" /tmp/clean-fire/page1.txt | grep -n "×\|FAIL\|Error\|Tests\|Duration\|error TS" | cut -c1-260 | head -${L:-60}

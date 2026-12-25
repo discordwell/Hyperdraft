@@ -1,0 +1,19 @@
+
+ RUN  v2.1.9 ~/wt/clean-fire/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/games/hearthstone/promises.test.tsx > one click of a mouse uses the power, which was shown before, and the second of two quick ones asks for nothing
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/hearthstone/promises.test.tsx (10 tests) 2267ms
+   ✓ one click of a mouse uses the power, which was shown before, and the second of two quick ones asks for nothing 418ms
+   ✓ what the next turn could take stands at both heroes, and at none once the match is over 1428ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  02:24:14
+   Duration  6.93s (transform 2.73s, setup 190ms, collect 3.26s, tests 2.27s, environment 213ms, prepare 191ms)
+

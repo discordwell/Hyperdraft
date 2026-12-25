@@ -1,0 +1,120 @@
+            step = match.steps[-1]
+            assert [b["kind"] for b in step.beats][:3] == kinds
+            if kinds[0] == "lands":
+                assert str(fox) in step.beats[0]["set"]["you.minions"] and str(fox) not in step.board["you"]["minions"]
+            for path, value in ((p, v) for b in step.beats for p, v in b["set"].items()):
+                part, _, key = path.partition(".")
+                board[part] = {**board[part], key: value} if key else value
+>           assert (board["you"], board["foe"]) == (step.board["you"], step.board["foe"])
+E           AssertionError: assert ({'seat': 'p1...': '35', ...}) == ({'seat': 'p1...': '35', ...})
+E             
+E             At index 0 diff: {'seat': 'p1', 'class': 'Mage', 'hero': '2', 'power': '3', 'power_used': False, 'life': 30, 'armor': 0, 'threat': 2, 'threat_by_power': 2, 'threat_from_their_hearth': 0, 'threat_from_their_hearth_by': None, 'damage_this_turn': 0, 'mana': 7, 'mana_next_turn': 1, 'stones': 0, 'stones_max': 9, 'hearth': [], 'back': [], 'face_down': [], 'tended': False, 'burns_left': 1, 'dim_now': 0, 'dim_next': 0, 'melted': 0, 'taken_back': 0, 'spell_damage': 0, 'weapon': None, 'hand': [], 'hand_size': 0, 'deck': 24, 'next_empty_draw': 1, 'next_turn_draw_takes': 0, 'next_t...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/table/test_hearthstone_promises.py:155: AssertionError
+_______________ test_a_burn_more_is_spent_first_however_it_came ________________
+
+    def test_a_burn_more_is_spent_first_however_it_came():
+        """After the Rogue's power a burn took the turn's one act, and nothing could come back (23rd); a Hearth Keeper called out of the hearth
+        gave none in that turn (22nd)."""
+        for last in ("burn", "take"):
+            game, me, _ = table("Rogue", "Mage")
+            s = game.core.sides[me]
+            s.mana = 9
+            cards, (back, *stones) = hold(game, me, "old_river", "ember_mountain", "anvil_brute"), lay(game, me, "sleight", "red_cut", "roof_runner")
+            make(game, f"power:{s.power_id}:{back}")
+            make(game, f"burn:{cards.pop()}")
+            make(game, f"{last}:{(cards if last == 'burn' else stones).pop()}")
+            assert refused(game, f"take:{stones[0]}") and refused(game, f"burn:{cards[0]}"), "no third"
+        game, me, foe = table("Warlock", "Mage")
+        game.core.sides[me].mana = 9
+        first, second, lord = hold(game, me, "coal_thrower", "old_river", "demon_gate")
+        make(game, f"burn:{first}:{game.core.sides[foe].hero_id}")
+        [keeper] = lay(game, me, "hearth_keeper")
+        assert refused(game, f"burn:{second}")
+        make(game, f"play:{lord}")
+        make(game, f"pick:{keeper}")
+>       make(game, f"burn:{second}")
+
+tests/table/test_hearthstone_promises.py:392: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+game = Hearth(core=<src.engine.hearthstone_core.Game object at 0x78a9b1704a40>, plays=(Counter({'Lord Under the Fire': 1}), Counter()), burns=(Counter({'Coal Thrower': 1}), Counter()), answers=())
+id = 'burn:67'
+
+    def make(game: Hearth, id: str) -> None:
+>       done = HAND.apply(game, legal(game)[id])
+                                ^^^^^^^^^^^^^^^
+E       KeyError: 'burn:67'
+
+tests/table/nine_fires.py:51: KeyError
+__________________ test_a_card_speaks_to_the_one_who_reads_it __________________
+
+    def test_a_card_speaks_to_the_one_who_reads_it():
+        """Their Old Fox said "Your other Beasts have +1 Attack" and meant theirs; Echo did not say that burning it deals 1 (23rd)."""
+        for d in CARDS.values():
+            says = printed(d, across=True)
+            assert (says["ember"] is not None, says["trap"] is not None) == (d.ember is not None, d.is_trap), d.name
+            assert says["glow"] is not None or (d.glow is None and d.glow_aura is None), d.name
+        game, me, foe = table("Warlock", "Hunter")
+        stand(game, me, "banner_bearer"), stand(game, foe, "pack_leader"), lay(game, foe, "stone_breaker")
+        said = lambda seat: {c["name"]: c.get("across", c["text"]) for c in seen(game, seat)["cards"].values()}
+        mine, theirs = said(me), said(foe)
+        assert mine["Old Fox"] == "Beast. Their other Beasts have +1 Attack." and theirs["Old Fox"] == CARDS["pack_leader"].text
+        assert mine["Stone Breaker"] == "When played: They melt a stone in your hearth." and mine["Banner Bearer"] == CARDS["banner_bearer"].text
+>       assert {t["name"]: t["across"] for t in seen(game)["foe"]["traps_unseen"]}["Jaws"].startswith("When you play a minion, they")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'Jaws'
+
+tests/table/test_hearthstone_promises.py:557: KeyError
+______________________ test_what_cannot_be_done_says_why _______________________
+
+    def test_what_cannot_be_done_says_why():
+        """A feeding that cannot be and a front that cannot leave were refused without a word (22nd)."""
+        st = scene("clockwright", "acornguard", hand=["temper", "nightstone"], bench=["stormchaser"], lights=["ember"] * 4)
+        st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
+        st.sides[0].front.asleep, st.sides[0].fed = True, 1
+        off = {a.id: a.disabled_reason for a in offered(KindlingGame(st)) if a.disabled_reason}
+        assert BOOK.cards["clockwright"].name in off["step:x0:y00"] and off["feed:g"] == off["feed:h0"]
+>       assert [a.disabled_reason for a in offered(KindlingGame(st)) if a.source == "h1" and a.kind == "play"] == ["Only to be fed"]
+E       AssertionError: assert ['Only to be ...ed this turn'] == ['Only to be fed']
+E         
+E         At index 0 diff: 'Only to be fed, and you have fed this turn' != 'Only to be fed'
+E         Use -v to get more diff
+
+tests/table/test_kindling_promises.py:65: AssertionError
+============================= slowest 25 durations =============================
+4.13s call     tests/table/test_hearthstone_bots.py::test_no_turn_ends_open_to_a_win_in_plain_sight
+3.59s call     tests/table/test_kindling_bots.py::test_hard_gives_nothing_away
+2.37s call     tests/table/test_kindling_promises.py::test_the_numbers_on_a_creature_are_what_happens
+2.00s call     tests/table/test_kindling_promises.py::test_a_question_with_one_answer_is_not_asked
+1.57s call     tests/table/test_hearthstone_promises.py::test_every_move_of_every_deck_can_be_made_and_is_told_apart
+1.15s call     tests/table/test_kindling_promises.py::test_every_move_offered_can_be_made_and_every_card_gets_played
+0.72s call     tests/table/test_kindling_promises.py::test_a_seat_is_shown_nothing_hidden
+0.51s call     tests/table/test_hearthstone_bots.py::test_a_bot_takes_what_lies_open[regular]
+0.40s call     tests/table/test_kindling_bots.py::test_with_next_to_no_time_hard_is_no_worse_than_regular
+0.36s call     tests/table/test_hearthstone_promises.py::test_nothing_that_stands_there_deals_more_than_the_sword_says
+0.35s call     tests/table/test_kindling_promises.py::test_the_recorded_moves_are_what_the_rules_say
+0.18s call     tests/table/test_kindling_promises.py::test_whoever_a_blow_hurts_can_be_struck_at[windup]
+0.16s call     tests/table/test_hearthstone_bots.py::test_hard_takes_the_win_on_the_table
+0.16s call     tests/table/test_hearthstone_promises.py::test_what_a_number_is_made_of_sums_to_it
+0.15s call     tests/table/test_hearthstone_promises.py::test_the_sword_says_what_they_can_deal
+0.12s call     tests/table/test_kindling_bots.py::test_the_opponent_plays_the_win_it_holds[a_turn_of_five-effort3]
+0.12s call     tests/table/test_kindling_promises.py::test_whoever_a_blow_hurts_can_be_struck_at[acornguard]
+0.10s call     tests/table/test_hearthstone_bots.py::test_a_bot_takes_what_lies_open[hard]
+0.08s call     tests/table/test_hearthstone_bots.py::test_a_bot_burns_for_the_mana_and_spares_its_own[Priest-last_rites-hard]
+0.08s call     tests/table/test_hearthstone_bots.py::test_the_lines_for_a_guest_do_not_hang_on_the_hidden
+0.07s call     tests/table/test_hearthstone_bots.py::test_a_bot_burns_for_the_mana_and_spares_its_own[Warrior-hammer_ring-hard]
+0.05s call     tests/table/test_hearthstone_promises.py::test_a_preview_before_a_hidden_trap_hangs_on_nothing_hidden
+0.02s call     tests/table/test_hearthstone_promises.py::test_what_a_stone_wears_is_what_choosing_it_does[soul_theft]
+0.02s call     tests/table/test_hearthstone_promises.py::test_what_a_stone_wears_is_what_choosing_it_does[anvil_brute]
+0.02s call     tests/table/test_kindling_words.py::test_whom_a_card_names_is_whom_the_rules_take
+=========================== short test summary info ============================
+FAILED tests/table/test_hearthstone_promises.py::test_nothing_of_their_hidden_cards_is_shown
+FAILED tests/table/test_hearthstone_promises.py::test_what_a_hidden_trap_may_be[powder_keg]
+FAILED tests/table/test_hearthstone_promises.py::test_the_beats_of_a_step_add_up_to_its_board
+FAILED tests/table/test_hearthstone_promises.py::test_a_burn_more_is_spent_first_however_it_came
+FAILED tests/table/test_hearthstone_promises.py::test_a_card_speaks_to_the_one_who_reads_it
+FAILED tests/table/test_kindling_promises.py::test_what_cannot_be_done_says_why
+6 failed, 127 passed in 20.06s
