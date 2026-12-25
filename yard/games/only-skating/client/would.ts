@@ -16,10 +16,12 @@ import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
 import { billNumbers } from "./bill.ts";
+import type { ThingLands } from "./land.tsx";
+import { landsOn } from "./land.tsx";
 import { leavesAt, outOf, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
-import type { LineView, SpotFigure, SpotSign, TimesPart } from "../mechanics/types.ts";
+import type { LineView, SpotFigure, SpotSign, SpotTrickView, TimesPart } from "../mechanics/types.ts";
 import { barCounted } from "../mechanics/line/bar.ts";
 import { foursOf, timesNow } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
@@ -319,22 +321,42 @@ export function* bringsAfter(state: GameState, key: string): Generator<undefined
   return all;
 }
 
-/** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
-export type Ridden = Numbers["line"];
-/**
- * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
- * before it is gone. Null where she cannot ride, does not live through it, or something in it is hidden from her.
- */
-export function ridden(o: SkateObs): Ridden | null {
+/** The page as riding on leaves it, once for a page. Null where she cannot ride, does not live through it, or something in it is hidden from her. */
+function rode(o: SkateObs): SkateObs | null {
+  if (!RODE.has(o)) RODE.set(o, rideOf(o));
+  return RODE.get(o)!;
+}
+const RODE = new WeakMap<SkateObs, SkateObs | null>();
+function rideOf(o: SkateObs): SkateObs | null {
   const state = stateOf(o), key = o.turn?.sticker ?? null;
   if (state === null || key === null || o.turn?.ends.find((e) => e.key === key)?.after == null) return null;
   const g = gameForRun(game, state.run), copy = cloneState(state), ride = legalAction(g, copy, key);
   if (ride === null) return null;
   redrawPiles(copy, SCREEN_SEED);
   const r = step(g, copy, ride.action, { events: false });
-  if (!r.ok) return null;
-  return numbersOf(engine.observe(r.state))?.line ?? null;
+  return r.ok ? engine.observe(r.state) : null;
 }
+
+/** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
+export type Ridden = Numbers["line"];
+/**
+ * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
+ * before it is gone. Null as `rode` is.
+ */
+export function ridden(o: SkateObs): Ridden | null {
+  const next = rode(o);
+  return next === null ? null : (numbersOf(next)?.line ?? null);
+}
+
+/** The place's thing and her line: what it takes, what the line comes to, and the landing on it, where that is one. */
+export type ThingStands = { readonly wants: number; readonly comes: number; readonly lands: ThingLands | null; readonly chalked: SpotTrickView["chalked"] };
+export function thingStands(o: SkateObs | null): ThingStands | null {
+  const line = o === null ? undefined : mechOf(o)?.line, end = o?.turn?.ends.find((e) => e.kind === "thing");
+  if (line === undefined || line.wants === null || line.spot.trick === null) return null;
+  return { wants: line.wants, comes: line.comes?.deals ?? 0, lands: end === undefined ? null : landsOn(end), chalked: line.spot.trick.chalked };
+}
+/** How that is next turn, for as long as the ride is pointed at: to land today or to ride is the one against the other. */
+export const thingNext = (o: SkateObs): ThingStands | null => thingStands(rode(o));
 
 /** The same at once. */
 export function played(state: GameState, key: string): Played | null {

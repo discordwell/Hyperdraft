@@ -20,7 +20,7 @@ import { UNSURE } from "../../num.tsx";
 import type { End, FightMech, SkateObs } from "../../shape.tsx";
 import { mechOf } from "../../shape.tsx";
 import { intentOf } from "../../table.tsx";
-import { numbersOf, played, ridden } from "../../would.ts";
+import { numbersOf, played, ridden, thingNext, thingStands } from "../../would.ts";
 import { lineIn } from "../../../test/helpers/fight.ts";
 import { named, saysOf } from "./hand.ts";
 
@@ -476,6 +476,9 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
   // The line as it is shown while the ride is pointed at.
   const left = ridden(o), comes = numbersOf(engine.observe(d.to))?.line ?? null;
   if (left !== null && comes !== null) for (const x of told(left, comes)) out(`ride/line${x.at}`, `shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
+  // And the place's thing against it.
+  const thing = thingNext(o);
+  if (thing !== null) for (const x of told(thing, thingStands(engine.observe(d.to)))) out(`ride/thing${x.at}`, `shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
 }
 
 /** Every number of `then` that is told, and is not what it comes to. */
