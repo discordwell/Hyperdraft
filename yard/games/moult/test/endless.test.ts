@@ -93,8 +93,9 @@ it("Shell for a hit, and a hit for Shell, go round once", () => {
 // 23: Might went into Shell with Cover Up, and with the moult the Shell into Might, each turn two fifths more than the last, while the one foe
 // left broke the cast it was shut in: 138 Might and 198 Shell in eight turns.
 it("a moult, the last foe shut in and Cover Up make no more Might each turn than the turn before", () => {
-  for (const room of ["a2_men", "a2_beetles", "a2_chinches", "a3_seam"]) {
-    let s = fight(room, "cover+ shutin plate cut cut", { hard: true, hp: 9000, shell: 15, relics: ["thumb"], draws: "cut cut plate plate cut cut plate plate" }), lost = 0;
+  // On Regular, where nobody comes in to help the one that is left.
+  for (const room of ["a2_men", "a2_beetles", "a2_chinches"]) {
+    let s = fight(room, "cover+ shutin plate cut cut", { hp: 9000, shell: 15, relics: ["thumb"], draws: "cut cut plate plate cut cut plate plate" }), lost = 0;
     enc(s).enemies.splice(1);
     enc(s).enemies[0]!.hp = 99_999;
     const had = [0];
