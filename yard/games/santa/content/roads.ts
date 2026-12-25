@@ -5,7 +5,7 @@
 import type { Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, aheadOf, bossCase, choosingAt, economyValue, openStops, restHealOf, rewardText, wordsOf } from "../../../packages/core/src/index.ts";
 import { HOUSE, livesHere } from "./houses.ts";
-import { tonight } from "./krampus.ts";
+import { brought } from "./krampus.ts";
 import { LAST_ACT, SACK, nightOf, passedBy } from "./night.ts";
 import { said, type Sign } from "./signs.ts";
 import { FIGHT, OFFICE, krampusTold, officeSays, sackBetween, sackTold, stopTold } from "./stops.ts";
@@ -40,7 +40,7 @@ export function roads(game: Game, run: RunState): readonly string[] {
     // One person may sleep in several houses that no road joins.
     ...together(houses.filter(({ s }) => can.has(s.id)).map(({ s, sign }) => [s.id, said(sign)])).map(([words, at]) => `${at.join(" ")} ${words}`),
     ...together(houses.filter(({ s }) => been(s)).map(({ s, sign }) => [`${s.id} ${sign.title}`, sign.line])).map(([words, at]) => `${at.join(", ")}: ${words}`),
-    ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: tonight(game, run), left: passedBy(night).length, gave: night.gave.length }) })]),
+    ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: brought(game, run), left: passedBy(night).length, gave: night.gave.length }) })]),
     said(night.fills === true ? sackBetween(night.sack, SACK) : sackTold(night.sack)),
   ];
 }

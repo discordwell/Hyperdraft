@@ -24,14 +24,31 @@ export type LastSeen = {
   readonly hits: number;
   /** Who has given it back, by id, whether somebody has this turn, and what the next three clock resets give, and a present. */
   readonly back: readonly string[]; readonly called: boolean; readonly gives: readonly [number, number, number]; readonly full: number;
+  /** On Hard he has a bar of health for each thing: `of` in all. */
+  readonly bars?: { readonly of: number; readonly put?: { readonly way: LastSeen["has"][number]; readonly turn: number } };
 };
+
+/**
+ * The bar he stands in, of the health the engine counts as one: what is left in it and what it holds, the health it ends at, and how many full ones come after it
+ * (the Mac for the owner, 2026-12-25: only the one he stands in is shown as a number, the other as a second bar behind it).
+ */
+export function barOf(hp: number, maxHp: number, of = 1): { readonly hp: number; readonly max: number; readonly floor: number; readonly behind: number } {
+  const ends = (k: number): number => Math.ceil((maxHp * k) / of);
+  let behind = 0;
+  while (behind + 1 < of && ends(behind + 1) < hp) behind++;
+  return { hp: hp - ends(behind), max: ends(behind + 1) - ends(behind), floor: ends(behind), behind };
+}
+/** What becomes of the thing he has as its bar runs out. */
+export const DROPS: Readonly<Record<LastSeen["has"][number], string>> = { list: "Tears up the list", basket: "Drops the basket", chain: "Drops the chain" };
+/** What stands on him for the rest of the turn it happened in. */
+export const DROPPED: typeof DROPS = { list: "Tore up the list. No move this turn", basket: "Dropped the basket. No move this turn", chain: "Dropped the chain. No move this turn" };
 
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
   const s = fightOf(state), clock = clockAhead(game, state);
   if (s?.last === undefined || clock === null) return null;
-  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives: clock.gives, full: fullOf(state.run) };
+  return { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), back: s.back ?? [], called: state.screen.screen === "encounter" && s.called === state.screen.enc.turn, gives: clock.gives, full: fullOf(state.run), ...(s.bars === undefined ? {} : { bars: s.bars }) };
 }
 
 /** How many more things can be got out of the basket this turn. */

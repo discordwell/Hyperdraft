@@ -55,6 +55,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
+const TWO_BARS = "On Hard he has two bars of health. When the first is empty, he drops what he has and takes up another of his three things.";
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -115,9 +116,9 @@ const FOES: Readonly<Record<string, Told>> = {
   car: { sign: "line", looks: "car lane queue brake lights" },
   consensus: { sign: "vote", rule: "When 3 of the 5 are dead, you have won.", looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: "The tokens the clock keeps back go into his basket. Hit the basket, and you get them back.", looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${TWO_BARS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "basket glowing" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;

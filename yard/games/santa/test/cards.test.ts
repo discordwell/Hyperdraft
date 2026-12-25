@@ -161,13 +161,12 @@ describe("a foe", () => {
 });
 
 describe("an artifact", () => {
-  // Regression (a reader of the text, 25 December 2026): the Packed Suitcase kept its first words for good, and a developer's present said "After {next}".
-  it("says for how many fights it is still good, and so does whoever gives it", () => {
+  // Regression (a reader of the text, 25 December 2026): the Packed Suitcase kept its first words for good.
+  it("says for how many fights it is still good", () => {
     for (const r of RELICS.filter((x) => (x.fights ?? 1) > 1)) {
       const s = into("cellar", undefined, [r.id]), said = Array.from({ length: r.fights! }, (_, worn) => observe(game, { ...s, run: { ...s.run, worn: { [r.id]: worn } } } as GameState).run.relics.find((x) => x.relic === r.id)!.text);
       expect(new Set(said).size, r.name).toBe(r.fights);
     }
-    for (const d of DEVELOPERS) expect(d.gets, d.name).not.toMatch(/[{}]/);
   });
 
   const cost = (s: GameState, card: string): number => left(s) - left(play(s, card));
@@ -393,3 +392,6 @@ it("no thing has the name of the wiki's own list of them", () => {
   const { cards, relics, enemies } = game.content;
   expect([cards, relics, enemies].flatMap((things) => Object.keys(things)).filter((id) => id === "index")).toEqual([]);
 });
+
+// Regression (the harness, 25 December 2026): a note on a desk read "After each of {next}".
+it("a note on a desk has every blank filled in", () => expect(DEVELOPERS.map((d) => d.gets).filter((t) => /[{}|]/.test(t))).toEqual([]));
