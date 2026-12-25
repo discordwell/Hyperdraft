@@ -13,8 +13,8 @@ import { wanted } from './wanted.ts';
 /** From where it comes: so far beside its place and so far over her back, in halves of its palm; and how long the board has to be there, ms. */
 const FROM = { x: 1.2, y: 9 }, WAITS = 4000, PACE = 1.5;
 const NONE: readonly string[] = [];
-/** The last of her racks: nothing stands on it. A boss has its own way to come. */
-const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && !meets(see) && opening() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
+/** The last of her racks: nothing stands on it. A boss has its own way to come, and where a hand begins with something in it, that is what is seen. */
+const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && see.arms.every((a) => a.on === null) && !meets(see) && opening() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
 
 /** `gone`: which of her containers is on its way, and is not to be seen on her. `busy`: until the hand is home. `light`: it is seen, and begins. */
 export function useSetDown(see: Fight | null, containers: number, phone: boolean, light: boolean): { readonly gone: readonly string[]; readonly busy: boolean } {

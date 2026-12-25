@@ -329,9 +329,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "After the containers, one after another. All that fly are gone and pay nothing. When the last ship breaks, the rest stay in your bays.",
   },
   neverLetGo: {
-    as: "On a ship, a wound or a hand it tires like any. It keeps a container, a wreck, a plate or another hand, not a ship, a missile or a wound. What it keeps does not pay. In the next fight this hand is there on the first turn beside the ones that are drawn, with its full grip. What it kept has its own number again. A hand it holds comes with it, empty, and takes a place.",
-    own: "Every hand down the chain, and the container or wreck at its end.",
-    metal: "The same wreck pays, then does not, then pays again. Another wreck starts anew.",
+    as: "On a ship, a wound or a hand it tires like any. It is there on the first turn, beside the hands that are drawn, and can throw what it holds at once. That is the last container of your fullest bay, and one of those you have.",
+    own: "Of a bay with several, the last one. Each of them is still paid by itself when the fight ends. Thrown, all of them are gone.",
+    metal: "The largest is the ship whose wreck has the highest number, and of two that are equal the one with the most hull. Until you have won a fight, it holds a container. Made better both ways, the containers in it are paid, and the wreck is not.",
   },
   lap: {
     as: "You take hold of somebody by their picture. All they do in a fight then happens twice, as long as this hand is on them. Somebody whose words are about the run and not about a fight cannot be held.",

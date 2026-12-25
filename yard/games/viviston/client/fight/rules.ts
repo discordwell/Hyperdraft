@@ -314,7 +314,7 @@ export const rules: Rules = {
     }
     return it;
   },
-  pays(f, id) { const s = state(f), it = door.result({ ...s, things: s.things.filter((x) => x.id === id) }); return it.containers + it.wrecks.length; },
+  pays(f, id) { const s = state(f), it = door.result({ ...s, things: s.things.filter((x) => x.id === id) }); return /* containers of hers that are tied to a wreck are told as those */ s.things.some((x) => x.id === id && x.kind === "wreck") ? it.wrecks.length : it.containers; },
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => partName(a as unknown as Arm),

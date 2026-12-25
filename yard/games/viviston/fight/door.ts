@@ -43,6 +43,8 @@ function pays(s: State, x: Thing): number {
   if (typeof said === "number") return said;
   return x.home !== null || isHeld(s, x.id) ? 1 : 0;
 }
+/** Containers of hers that were made one with a wreck: they pay, whatever that does. */
+const tied = (s: State, x: Thing): number => (x.home !== null || isHeld(s, x.id) ? Number(x.memo["crates"] ?? 0) : 0);
 const many = <T>(x: T, times: number): T[] => Array.from({ length: times }, () => x);
 
 export function resultOf(k: Known, s: State): FightResult {
@@ -52,6 +54,7 @@ export function resultOf(k: Known, s: State): FightResult {
     const times = pays(s, x);
     const by = x.memo["whose"];
     if (x.kind === "wreck" && x.of !== null && typeof by === "string" && (x.home !== null || isHeld(s, x.id))) kept.push({ foe: x.of, by, ...where(x.id) });
+    containers += tied(s, x);
     if (times <= 0) continue;
     if (x.kind === "crate") containers += times * Math.max(1, x.bag.filter((b) => b === "crate").length);
     if (x.kind !== "wreck" || x.of === null) continue;
@@ -70,7 +73,7 @@ export function door(book: FightBook): Door {
     known: k,
     start: (o) => start(k, {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), ...(o.back === undefined ? {} : { back: o.back }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
-      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), begins: o.begins, carry: o.carry,
+      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), begins: o.begins, carry: o.carry,
     }),
     // All of them, each container of hers too: the page can do nothing else, and one that can't be pulled out says nothing (reported on 2026-12-23: only three of nine came).
     legal: (s) => keys(k, s, true).map((key) => act(s, key)),
@@ -98,7 +101,7 @@ export function door(book: FightBook): Door {
         caught: (id) => { const x = f.foe(id); return x !== undefined && f.caught(x); },
         weakest: () => f.weakest()?.id ?? null,
         front: (rib) => f.front(rib)?.id ?? null,
-        keeps: () => s.things.filter((x) => (x.kind === "crate" || (/* no dock lies between this ship and the next one */ x.kind === "wreck" && s.follows === undefined)) && pays(s, x) > 0).map((x) => x.id),
+        keeps: () => s.things.filter((x) => tied(s, x) > 0 || ((x.kind === "crate" || (/* no dock lies between this ship and the next one */ x.kind === "wreck" && s.follows === undefined)) && pays(s, x) > 0)).map((x) => x.id),
         seats: (id) => seats(k, s, id).map(({ rib, gains, loose, drags }) => ({ rib, gives: gains.map((g) => ({ arm: g.arm, says: fill(g.text, g.n), ends: g.ends })), loose, drags })),
         bays: (id) => { const a = f.hand(id); return a ? f.baysOf(a) : []; },
         tell: (id) => tell(k, s, id),

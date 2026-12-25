@@ -28,8 +28,8 @@ import { GROUPS } from "../content/groups.ts";
 import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { beats, gathered, lasts } from "../client/fight/play.ts";
-import { door as makeDoor } from "../fight/door.ts";
-import { Fight as Engine, RULES, step } from "../fight/engine.ts";
+import { door as makeDoor, resultOf } from "../fight/door.ts";
+import { Fight as Engine, RULES, start as begin, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ROPES } from "../client/fight/chains.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
@@ -2828,6 +2828,15 @@ test("the hand of a Breaker's Saw is seen in the wreck before there are two halv
     expect([[...said], n().reduce((p, q) => p + q, 0)], `${where}: its number, and what the halves have together`).toEqual([[whole], whole]);
     for (const id of halves()) { const p = it.p(id), hand = view().arms.find((a) => a.on === id); expect(Math.min(hand === undefined ? Infinity : far(it.p(hand.id), p), ...Array.from({ length: 20 }, (_, n) => far(it.at(n), p))), `${where}: ${id} lies nowhere`).toBeLessThan(170); }
     it.stage.dispose();
+  }
+});
+
+// What the page foretells is what happens: she had seven containers, five of them tied to a wreck in one hand, and the bar said two (2026-12-25).
+test("the bar says as many containers as she is paid, also of those that are tied together in a hand", async () => {
+  for (const way of ["own", "both"] as const) {
+    const s = begin(K, { seed: 1, group: "", act: 1, rank: "fight", foes: ["picket"], deck: ["neverLetGo", "palm", "palm", "palm", "palm"].map((id, i) => ({ uid: `u${i}`, id, way: i === 0 ? way : null })), people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers: 7, lights: 40, city: 0, hits: 1, begins: [], beaten: ["picket"], carry: {} }), stage = up();
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 1; i < 20; i++) frame?.(1000 + 16 * i);
+    expect(bar?.now.containers, way).toBe(resultOf(K, s).containers); stage.dispose();
   }
 });
 

@@ -60,7 +60,7 @@ test("nor does the wiki, on the page of any of them or of a word of the fight", 
 });
 // A way that begins with "Instead, while ..." had stood under the words it was to replace, and the card said two rules for one.
 test("a way that says something instead stands in the place of the part's own words, not under them", () => {
-  for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b/);
+  for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b(?! of)/);
 });
 test("each other hand on what the Shared Tendon holds is worth two, besides the four for each that takes no place", () => {
   expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+4 grip for each other hand that holds without taking a place, like a Slender Hand. It still slips when its own grip runs out. +2 grip for each other hand on what this one holds, too.");
