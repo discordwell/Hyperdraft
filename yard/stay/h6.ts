@@ -1,0 +1,12 @@
+import { hand } from "./hand.ts";
+const S = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless", "pebble"];
+const a1 = (extra: string[] = [], more: any = {}) => ({ name: "h", act: 1, hp: 62, maxHp: 70, coin: 90, cards: [...S, ...extra], ...more });
+const run = (s: any) => { const l = s.run.mech["line"]; return JSON.stringify({ bar: l?.bar, held: l?.company?.waits, over: l?.over, cards: Object.keys(s.run.deck).length }); };
+console.log("== Finders Keepers: the dearest card left in hand as the fight ends goes with her");
+let s = hand(a1(["five_forty", "photo_incentive"], { parts: ["finders_keepers"] }), "a1-pilgrims", [["=five_forty,brace,nose_grab", "brace", "nose_grab", "[land]"], ["=five_forty,brace,nose_grab", "brace", "nose_grab", "[land]"], ["=five_forty,brace,nose_grab", "brace", "nose_grab", "[land]"], ["=five_forty,brace,nose_grab", "brace", "nose_grab", "[land]"], ["=five_forty,brace,nose_grab", "brace", "nose_grab", "[land]"], ["=five_forty,brace,five_o,boneless", "boneless", "five_o", "[land]"]], { solo: true, hp: 14 });
+console.log(run(s));
+console.log("== Long Ride Home: win at once with two tricks, or ride twice first");
+s = hand(a1(["rail_ride"], { parts: ["long_ride_home"] }), "a1-pilgrims", [["=brace,brace,ollie", "brace", "ollie", "[land]"], ["=ollie_180,ollie_flip,five_o", "ollie_180", "ollie_flip", "five_o", "[land]"]], { solo: true, hp: 14 }); console.log(run(s));
+s = hand(a1(["rail_ride"], { parts: ["long_ride_home"] }), "a1-pilgrims", [["=ollie_flip,ollie_180,five_o", "ollie_180", "ollie_flip", "five_o", "[ride]"], ["=nose_grab,brace,rail_ride", "brace", "nose_grab", "rail_ride", "[ride]"], ["=ollie_flip,boneless,five_o", "ollie_flip", "boneless", "five_o", "[ride]"], ["=ollie_180,nose_grab,five_o", "nose_grab", "ollie_180", "five_o", "[land]"]], { solo: true, hp: 14, energy: 4 }); console.log(run(s));
+console.log("== Notched Deck: which trick is last as he falls");
+s = hand(a1([], { parts: ["notched_deck"] }), "a1-pilgrims", [["=five_o,ollie,ollie_flip", "five_o", "ollie_flip", "ollie", "[land]"]], { solo: true, hp: 8 }); console.log(JSON.stringify(s.run.mech.line.notches));
