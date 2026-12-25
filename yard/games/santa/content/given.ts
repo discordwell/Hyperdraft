@@ -5,10 +5,14 @@ import { cardId } from "../../../packages/core/src/index.ts";
 import { limit } from "./words.ts";
 
 export const LETTER = cardId("letter");
-const given = (id: string, name: string, base: CardFace, upgraded = base): ActionCardDef => ({ type: "skill", id: cardId(id), name, rarity: "special", archetype: "neutral", symbols: [], base, upgraded });
+/** What the phishing mail slips in: it looks good, and says what it costs. */
+export const PARCEL = cardId("parcel");
+const given = (id: string, name: string, base: CardFace, upgraded = base, type: ActionCardDef["type"] = "skill"): ActionCardDef => ({ type, id: cardId(id), name, rarity: "special", archetype: "neutral", symbols: [], base, upgraded });
 const skip = (...more: CardFace["effect"]): CardFace => ({ cost: 0, keywords: ["exhaust"], effect: [limit("later", 0), { op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }, ...more] });
+const both = (f: CardFace): [CardFace, CardFace] => [f, f];
 export const GIVEN: readonly CardDef[] = [
   given("letter", "Your Sleigh's Warranty", { cost: 1, keywords: ["exhaust"], effect: [] }),
+  given("parcel", "You Have Won", ...both({ cost: 0, keywords: ["exhaust"], effect: [{ op: "damage", amount: 24, times: 1, target: { sel: "chosen" } }, limit("minutes", 6)] }), "attack"),
   given("notest", "Take Out the Test", skip(), skip({ op: "draw", n: 1 })),
 ];
 
