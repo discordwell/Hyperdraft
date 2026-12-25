@@ -20,7 +20,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
-import { Splash, splashIn } from "./cost.tsx";
+import { Price, Splash, splashIn } from "./cost.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
@@ -171,7 +171,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp. */ readonly takes?: number; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** The health it costs her that is on the stamp, and whether that is all she has. */ readonly takes?: number; readonly fatal?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true; /** Its kind counts for nothing where she stands: its picture is out. */ readonly out?: true; /** What else is so of it, with a picture of its own. */ readonly also?: Pick<Stamp, "glyph" | "says">; /** It is so from her next turn on, if a landing lets in who stands next (shut-out.tsx); `will`: such a landing is pointed at. */ readonly next?: "may" | "will" };
 
 /** What is not so yet has loose edges, what is has whole ones, and what the landing pointed at makes so has them in their red. */
 export const notYet = (next: "may" | "will" | undefined): CSSProperties => ({ background: "var(--ink)", color: "var(--paper)", border: next === "may" ? "2px dashed var(--paper)" : `2px solid ${next === "will" ? COSTS.theirs : "var(--hot)"}` });
@@ -217,7 +217,9 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
   return (
     <span ref={box} data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
       {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
-      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
+      {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash>
+        : stamp.glyph === "health" ? <Price comes={{ n: Number((stamp.says ?? "").replace(/^\u2212/, "")), fatal: stamp.fatal === true }} h={h} attrs={{ "data-stamp": "" }} />
+        : <Board {...stamp} size={size} />}
       {also !== undefined && <Board {...also} size={size} under />}
     </span>
   );

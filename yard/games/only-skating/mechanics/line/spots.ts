@@ -18,9 +18,10 @@ import { arrives, comesToMuch } from "./arrives.ts";
 import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import { numberWord } from "./say.ts";
+import { owesFor, paysFor, priceTag } from "./priced.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { ActMark, ActMarks, CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, CaseLine, Kind, Landing, LineCard, LineState, Priced, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNet, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
@@ -332,7 +333,10 @@ export const spotNumbers = (es: EncSim, s: LineState): boolean => openAt(es, s)?
 export function spotJoined(es: EncSim, s: LineState, hers: boolean): void {
   const at = openAt(es, s);
   at?.row.joined?.(at, hers);
+  if (hers) paysFor(es, s, here(es, s)?.row ?? null);
 }
+/** What a trick with these symbols would pay of the room's prices, laid now, or null. */
+export const spotOwes = (es: EncSim, s: LineState, put: BarRead): Priced | null => owesFor(es, s, here(es, s)?.row ?? null, put);
 
 /** The net the place holds over one kind of her tricks, or null. */
 export function spotNet(es: EncSim, s: LineState): SpotNet | null {
@@ -543,20 +547,30 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     ...(open && row.net !== undefined ? { net: row.net(at) } : {}),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
-    sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },
+    sign: priced(row, isHard(es), at, open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") }),
   };
 }
+
+/** A sign with the room's price tag on it, where it has one. */
+function priced(row: SpotRow, hard: boolean, at: SpotAt | null, sign: SpotFigure): SpotFigure {
+  const tag = priceTag(row, hard, at);
+  return tag === undefined ? sign : { ...sign, priced: tag };
+}
+/** Sentences one after another; a row can leave one out. */
+const together = (...says: readonly string[]): string => says.filter((x) => x !== "").join(" ");
 
 /** A place's small sign as its fight opens: on the map's stop and in the wiki. */
 export function spotSign(key: string, hard: boolean): { readonly thing: string; readonly figure: SpotFigure; readonly pays: readonly SpotPay[] } | null {
   const row = rowOf(key);
-  return row === null ? null : { thing: row.thing, figure: row.sign(hard, null), pays: row.pays };
+  return row === null ? null : { thing: row.thing, figure: priced(row, hard, null, row.sign(hard, null)), pays: row.pays };
 }
 
 /** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
 export function spotSays(key: string, hard: boolean): { readonly says: string; readonly ahead: string; readonly rule: string; readonly pays: string } | null {
   const row = rowOf(key);
-  return row === null ? null : { says: said(row.says, hard), ahead: said(row.ahead ?? row.says, hard), rule: said(row.rule, hard), pays: payWords(row.pays, row.either) };
+  if (row === null) return null;
+  const { rule = "", says = "" } = priceTag(row, hard, null) ?? {};
+  return { says: together(said(row.says, hard), rule), ahead: together(said(row.ahead ?? row.says, hard), rule), rule: together(said(row.rule, hard), rule, says), pays: payWords(row.pays, row.either) };
 }
 
 /** What the trick has paid the run, and how much of its pay the turns so far are worth, in coin: the test player's. */

@@ -39,7 +39,7 @@ import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNo
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
 import { comesToMuch, takesBlock } from "./arrives.ts";
-import { arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
+import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
@@ -647,7 +647,8 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const feeds = (s.plays ?? 0) === 0 && holds(es, "can_of_worms");
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
-  const readBy = kindsReadBy(es.run.relics, Object.values(es.run.deck).map((c) => c.card));
+  const reads = kindsReadBy(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), reader = Object.values(es.run.deck).find((c) => c.card === READS_KINDS.card);
+  const readBy = { part: reads.part, card: reader === undefined ? null : nameOfCard(es.game, reader.card, reader.tier) };
   const parts = timesNow(es, s);
   const [waits, made, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
   const ride = ridePrice(es, s);
@@ -661,7 +662,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     grip: s.grip,
     closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
-    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || readBy.part || readBy.card, readBy, trick: spotView(es, s) },
+    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || reads.part || reads.card, readBy, trick: spotView(es, s) },
     energyOver: energyOver(es, s),
     marks: { grabbedBy: s.grabbedBy, ...(s.grabbedBy === null ? {} : { heldTo: heldTo(es, s) }), roped: s.roped, ...(s.ropedOff === undefined ? {} : { ropedOff: s.ropedOff }), whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled, lifted: [...s.lifted] },
     tearGrip: lineTuning(es.game).tearLoose.grip,
@@ -728,8 +729,10 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (trick !== null) {
     const row = rowOf(trick.key);
     const pays = row === null || row.pays.length === 0 ? "" : ` Pays: ${payWords(row.pays, row.either)}.`;
-    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`);
+    if (trick.state === "open" && trick.says !== "") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`);
     else if (trick.state === "done") out.push("  The spot's trick is done.");
+    const tag = trick.sign.priced;
+    if (tag !== undefined) out.push(`  ${tag.rule} ${tag.says}${tag.due ? "" : " You have paid for every kind this turn."}`);
   } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);
   if (v.marks.grabbedBy !== null) out.push(`  Grabbed: you land only on ${[...(v.marks.heldTo?.him === false ? [] : ["the grabber"]), ...(v.marks.heldTo?.thing === undefined ? [] : [v.marks.heldTo.thing])].join(" or ")}. Riding on tears you loose, at a price.`);

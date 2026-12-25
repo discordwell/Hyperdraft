@@ -37,16 +37,18 @@ const STROKES: readonly (readonly [keyof typeof TRACK, number, number, number, n
 const WHEEL = 7.5, AXLE = 13, PIECES = 14;
 const WET = 0x8c7447, PLASTER = 0xb9c2c0, BAND = 0x3f7a8c;
 
+/** How far across the stage its wall begins to go down, and where it is down. */
+export const BROW = .27, TOE = .442;
 /** The near end of a pool: the deck of it, the coping she rides, and the wall going over from straight down to flat. */
 export function brink(k: Kit): void {
   const { x, y, deck, r } = k, top = y(k.hero.y), walk = y(k.floor);
-  const brow = .27, toe = .442, wide = x(toe)-x(brow), curve: XY[] = Array.from({ length: 10 }, (_, i): XY => { const a = i/9*Math.PI/2; return [x(toe)-wide*Math.cos(a), top-30-(top-30-walk-2)*Math.sin(a)]; }).map(([a, b], i): XY => [i === 0 ? x(brow) : a, b]);
-  plate(deck, PLASTER, [[x(-.06), walk], [x(-.06), top-26], [x(brow), top-26], ...curve.slice(1).map(([a, b]): XY => [a, b]), [x(toe), walk]], -26, 18, 0);
+  const wide = x(TOE)-x(BROW), curve: XY[] = Array.from({ length: 10 }, (_, i): XY => { const a = i/9*Math.PI/2; return [x(TOE)-wide*Math.cos(a), top-30-(top-30-walk-2)*Math.sin(a)]; }).map(([a, b], i): XY => [i === 0 ? x(BROW) : a, b]);
+  plate(deck, PLASTER, [[x(-.06), walk], [x(-.06), top-26], [x(BROW), top-26], ...curve.slice(1).map(([a, b]): XY => [a, b]), [x(TOE), walk]], -26, 18, 0);
   for (let i = 0; i<9; i++) { const [a, b] = [curve[i]!, curve[i+1]!]; box(deck, plain(i<2 ? 0x3b6b7b : [0x5f6b6c, 0x727f7f, 0x869392, 0x98a4a1, 0xa8b2ad, 0xb4bcb5, 0xbcc2b9][i-2]!), (a[0]+b[0])/2, (a[1]+b[1])/2-4, -34, Math.hypot(b[0]-a[0], b[1]-a[1])+1.5, 8, 70, 0, Math.atan2(b[1]-a[1], b[0]-a[0])); }
-  const m = (x(-.06)+x(brow))/2, w = x(brow)-x(-.06);
-  box(deck, plain(0xc3c6bb), m, top-6, -26, w, 12, 58); rod(deck, P.edge, [x(-.06), top-9, 6], [x(brow)+3, top-9, 6], 9, 9); box(deck, BAND, m, top-37, -6, w, 30, 6);
+  const m = (x(-.06)+x(BROW))/2, w = x(BROW)-x(-.06);
+  box(deck, plain(0xc3c6bb), m, top-6, -26, w, 12, 58); rod(deck, P.edge, [x(-.06), top-9, 6], [x(BROW)+3, top-9, 6], 9, 9); box(deck, BAND, m, top-37, -6, w, 30, 6);
   for (let i = 0; i<21; i++) { const c = x(-.055)+i*32; box(deck, i%4 === 1 ? P.dusk : i%5 === 2 ? PLASTER : BAND, c, top-37, -2, 28, 26, 4); box(deck, P.shadow, c+16, top-8, 14, 1.6, 15, 2); }
-  egg(deck, P.edge, x(brow)+4, top-10, 4, 12, 11, 12); for (let i = 0; i<16; i++) box(deck, P.shadow, x(-.04)+r()*w*.95, top-60-r()*70, -7, 12+r()*46, 1.8+r()*2, 2, 0, (r()-.5)*.5);
+  egg(deck, P.edge, x(BROW)+4, top-10, 4, 12, 11, 12); for (let i = 0; i<16; i++) box(deck, P.shadow, x(-.04)+r()*w*.95, top-60-r()*70, -7, 12+r()*46, 1.8+r()*2, 2, 0, (r()-.5)*.5);
 }
 
 const set: SpotSet = {

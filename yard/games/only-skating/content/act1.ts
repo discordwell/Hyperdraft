@@ -357,6 +357,8 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   const f = FIGHTS[key];
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
+  const free = rowOf(key)?.priced;
+  if (free !== undefined && free !== kinds[0]) throw new Error(`content: ${key} is a ${f.spot}, made for ${kinds[0]}, and its price tag lets ${free} go for nothing`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
   const even = f.tier === "normal" && !HOLDS_HER.has(key) ? null : evenOf(f.act);
   return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(even === null ? {} : { even }) };

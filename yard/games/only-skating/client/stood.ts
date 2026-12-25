@@ -70,7 +70,7 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...(at.tall === undefined ? {} : { tall: at.tall }), ...cameTo(at, her, enemy, seen) };
   const beside = him !== null && him.feet.x - her.feet.x > him.height * APART;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
-  const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);
+  const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : roomTo(him));
   // He may stand lower than she, on the floor before what she rode on.
   const low = Math.max(her.feet.y, him?.feet.y ?? 0), top = Math.min(her.feet.y - her.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
   const { x, wide, tall, most } = STANDS[beside ? "beside" : ending], k = Math.max(1, Math.min(most[box.form ?? "desk"], (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
@@ -79,6 +79,8 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   return { l, place, her, him, beside, last: seen, part: { x: Math.min(W - w, Math.max(0, (from + to) / 2 - x * w)), y: Math.max(0, low - foot / k), w, h } };
 }
 
+/** How far across the fight he takes room, with what is left free beside him. */
+export const roomTo = (him: NonNullable<Laid["him"]>): number => him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height;
 const reachOf = (enemy: string): ReturnType<typeof spanOf> => spanOf(look.figureArt(enemy));
 
 /**

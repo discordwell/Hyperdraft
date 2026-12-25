@@ -490,7 +490,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // What riding on under the pot costs her is heard from the dip itself, on the copy that prices the ride.
     hears: (_, heard) => {
       const dip = heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === DIPPED && h.at === "end");
-      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, mark: costs(dip.n) };
+      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, where: "in his pot", mark: costs(dip.n) };
     },
     attack: (at, uid, as) => (uid === cookOf(at) && noPots(at) && showing(at.es, uid) === CLEAVER ? { ...as, times: 2 } : null),
     acted: ({ es, now }, uid) => {

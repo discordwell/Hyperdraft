@@ -30,7 +30,7 @@ import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { LINE_EV } from "../../mechanics/types.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../chalked.ts";
-import { favourLine, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { favourLine, linesOf, saidOn, signEnd, signFoot, wholeRule } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -170,7 +170,7 @@ describe("the words under a kind a place favours", () => {
     let named = 0, pays = 0;
     for (const key of Object.keys(FIGHTS)) {
       const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
-      expect(hers.readBy).toEqual({ part: true, card: false });
+      expect(hers.readBy).toEqual({ part: true, card: null });
       for (const k of hers.kinds) {
         const line = favourLine(hers, k);
         expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
@@ -218,7 +218,7 @@ describe("a place's rule", () => {
   it("is broken in two lines of about one length", () => {
     expect(linesOf("Land 1, 2 or 3 tricks: the bell with that number hits the one below for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: the bell with", "that number hits the one below for 18."]);
     for (const key of spotKeys()) {
-      const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says;
+      const says = wholeRule(mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!);
       const [a, b] = linesOf(says, 2).map((x) => x.length) as [number, number];
       expect(Math.abs(a - b), key).toBeLessThanOrEqual(12);
       expect(linesOf(says, 3).join(" ")).toBe(says);

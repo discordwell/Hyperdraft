@@ -118,7 +118,7 @@ export type End = {
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
   /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, how much of it is done (`SpotDid.n`), what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
-  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly n?: number; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
+  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly n?: number; readonly then?: string; readonly where?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
   /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */

@@ -633,21 +633,22 @@ export const PROOFS: Proofs = {
   },
   "tricks-kept": {
     says: "fact",
-    shows: "tricks left in her hand are there again next turn and the plain card isn't; on turn 1 they cost nothing, on turn 2 the answer's number each past any Block, on Hard and on Regular; the landing that wins costs nothing",
+    shows: "on Regular tricks left in her hand are there again next turn and the plain card isn't; on turn 1 they cost nothing, on turn 2 the answer's number each past any Block; the landing that wins costs nothing; on Hard they go, and cost nothing",
     run: (a) => {
-      const [from, hard, regular] = /from turn (\d+) on each of them costs you (\d+) health on Hard and (\d+) on Regular/.exec(a)!.slice(1).map(Number) as [number, number, number];
-      for (const [isHard, each] of [[true, hard], [false, regular]] as const) {
-        const held = (s: GameState): GameState => edit(game, plantHand(game, s, ["kickflip", "tail_grab", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.intent = null)));
-        const first = held(room("a3-first-brooms", { hard: isHard, block: 80 })), kept = read(game, first).enc.piles.hand.map((h) => h.uid as number);
-        const second = rides(first);
-        expect([hp(second), kept.map((uid) => pileOf(second, uid))]).toEqual([hp(first), ["hand", "hand", "discard"]]);
-        expect(read(game, second).enc.turn).toBe(from);
-        const now = edit(game, held(second), (es) => void (es.enc.player.block = 80));
-        expect(hp(now) - hp(rides(now))).toBe(2 * each);
-        const last = edit(game, now, (es) => es.enc.waves.forEach((w) => (w.came = 1)));
-        const won = lands(lined(edit(game, last, (es) => void es.enc.enemies.splice(1)), HUGE));
-        expect([on(won), won.run.hp]).toEqual([false, hp(last)]);
-      }
+      const [from, each] = /from turn (\d+) on each of them costs you (\d+) health/.exec(a)!.slice(1).map(Number) as [number, number];
+      const held = (s: GameState): GameState => edit(game, plantHand(game, s, ["kickflip", "tail_grab", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.intent = null)));
+      const uids = (s: GameState): number[] => read(game, s).enc.piles.hand.map((h) => h.uid as number), again = (s: GameState): GameState => edit(game, held(s), (es) => void (es.enc.player.block = 80));
+      const first = held(room("a3-first-brooms", { block: 80 })), kept = uids(first), second = rides(first);
+      expect([hp(second), kept.map((uid) => pileOf(second, uid))]).toEqual([hp(first), ["hand", "hand", "discard"]]);
+      expect(read(game, second).enc.turn).toBe(from);
+      const now = again(second);
+      expect(hp(now) - hp(rides(now))).toBe(2 * each);
+      const last = edit(game, now, (es) => es.enc.waves.forEach((w) => (w.came = 1)));
+      const won = lands(lined(edit(game, last, (es) => void es.enc.enemies.splice(1)), HUGE));
+      expect([on(won), won.run.hp]).toEqual([false, hp(last)]);
+      const hard = held(room("a3-first-brooms", { hard: true, block: 80 })), then = rides(hard), late = again(then);
+      expect(uids(hard).map((uid) => pileOf(then, uid))).toEqual(["discard", "discard", "discard"]);
+      expect(hp(rides(late))).toBe(hp(late));
     },
   },
   // ---- the dark gods --------------------------------------------------------------------------------------------------------

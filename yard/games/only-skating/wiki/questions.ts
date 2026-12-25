@@ -33,10 +33,11 @@ import { POOL } from "../mechanics/line/cards.ts";
 import { crowdAdds } from "../mechanics/line/crowd.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
+import { PRICE } from "../mechanics/line/priced.ts";
 import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
 import { gateOf } from "../mechanics/line/spot-verbs.ts";
 import { heldAt } from "../mechanics/line/spots2.ts";
-import { KEPT_FROM, keptAt } from "../mechanics/line/spots3.ts";
+import { KEPT_AT, KEPT_FROM } from "../mechanics/line/spots3.ts";
 import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -1481,7 +1482,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tricks-kept",
       q: `At ${place("a3-first-brooms")}, why do I lose health as my turn ends?`,
-      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${keptAt(true)} health on Hard and ${keptAt(false)} on Regular. Block doesn't stop it. The landing that wins the fight costs nothing.`,
+      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${KEPT_AT} health. Block doesn't stop it. The landing that wins the fight costs nothing. On Hard a price tag hangs there instead.`,
       also: ["Why did my cards stay in my hand?", "I had Block and still lost health", "Do I keep the tricks I don't play?", "How do I stop paying for the cards in my hand?", "Why is my hand so full?"],
     },
   ],
@@ -1567,6 +1568,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Which kind of trick does a spot favour?",
       a: `One or two of spins, grinds, hand tricks and flips. They stand at the end of its sign, at the top left, where they count for more. ${PARTS.locals_only.name} makes your plain cards tricks of the first, so an ${card("ollie")} shows its symbol.`,
       also: ["What does “this spot's kind” mean?", "What is this spot's kind?", "Which kind is this spot?", "Which kind does this spot want?", "What kind is the spot?", `Why is my ${card("ollie")} a grind now?`, `What does ${PARTS.locals_only.name} do?`],
+    },
+    {
+      id: "price-tag",
+      q: "What is a price tag?",
+      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. The first trick you play of any other kind costs you ${PRICE} health, each turn. A second one of that kind costs nothing, and Block doesn't stop it.`,
+      also: ["Why did my trick cost me health?", "Why do I lose health when I play a trick?", "What does the tag on the map mean?", "How do I not pay a price tag?", "Which kind of trick costs nothing here?", "Does Block stop a price tag?"],
     },
   ],
   "t:act": [
