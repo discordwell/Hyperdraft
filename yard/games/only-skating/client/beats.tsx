@@ -51,7 +51,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
-import { COMES_DOWN, FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { DIPS, TIPS } from "./tips.ts";
 import type { Lit } from "./boss-comes.ts";
 import { COMES_LIT, STRIKES_LIT, litBy } from "./boss-comes.ts";
@@ -434,12 +434,12 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     sand1: { sounds: [{ sound: "mark.sanded", rate: 0.8 }, { sound: "case.floor", rate: 0.6, after: 520 }], ms: 900 },
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
-  // A piece jerks off its catch and rides over her on the crane; and comes down on her, then on the bottom of the pool (skin/spots/hung.ts).
+  // A piece jerks off its catch and rides over her on the crane; and comes down on her, on the coping and on the bottom of the pool (skin/spots/hung.ts).
   "a3-collection": {
     ...Object.fromEntries(KINDS.flatMap((k, i) => [
       [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
       // All of them within his one blow, however many they are.
-      [`fall-${k}`, (_: number, all: number) => ({ sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.72 + i * 0.03, gain: -3, after: COMES_DOWN[k].lands }, ...(COMES_DOWN[k].over ? [{ sound: "case.floor", rate: 0.6, gain: -5, after: COMES_DOWN[k].flat } as const] : [])], ms: BLOW_COMES / all })],
+      [`fall-${k}`, (_: number, all: number) => ({ sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "foe.block", rate: 0.62, gain: -7, after: FALL.down }, { sound: "case.floor", rate: 0.72 + i * 0.03, gain: -3, after: FALL.lands }], ms: BLOW_COMES / all })],
     ] as const)),
     // The chains come for what stands in the pool, take hold, and up it goes.
     [HAULS]: { sounds: [{ sound: "foe.block", rate: 0.62, gain: -5, after: 250 }, { sound: "foe.breech", rate: 0.62, after: 330 }, { sound: "foe.block", rate: 0.5, gain: -7, after: HAULS_MS - 60 }], ms: HAULS_MS },
@@ -457,9 +457,9 @@ const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => i
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
-/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). */
-const TIPS_IT = { raises: 110 } as const;
-const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", raises: TIPS_IT.raises }]);
+/** Lord Alabaster's rod tips the cart that hangs over her at the Deep End: it is up at it for `raises`, and that goes over with it (skin/spots/deep.ts). He holds it so, for as long as `holds`, while the sand runs, until all that was in it is on her (`actBeats`). */
+const TIPS_IT = { raises: 110, holds: 1600 } as const;
+const tipsIt = (who: FigureId, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "sweep", weight: weightOf(who, at), with: "carts", ...TIPS_IT }]);
 /** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
 const CALLS = 620;
 function calledIn(at: At): readonly Beat[] {
@@ -913,7 +913,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   // A piece of the park he lets go over her is a thing of the place: all he does is to let it go.
   const shown = actOf(uid, at)?.shown, lets = fallsOn(at) > 0, sends = shown === undefined || lets ? undefined : sentBy(shown);
   const more = sends === "load" && (at.view.encounter?.turn === 1 || endsIn(evs, at)) ? LETS_GO.shown : null;
-  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(lets || falls(sends) ? { flies: more?.falls ?? LETS_GO.falls } : {}), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises + (more?.raises ?? 0) }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
+  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(sends === "spill" ? { there: true as const } : {}), ...(lets || falls(sends) ? { flies: more?.falls ?? LETS_GO.falls } : {}), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises + (more?.raises ?? 0) }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
 }
 
 /**

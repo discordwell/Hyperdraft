@@ -7,7 +7,7 @@
 // Regular what Hard has. After a win on Hard Wheels lays out her boards. The map's sign has the whole road (road.tsx).
 // What the run counted for it is in counted.ts.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -26,6 +26,7 @@ import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/De
 import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
+import { look } from "./art.tsx";
 import type { Best, Left } from "./counted.ts";
 import { heldWords } from "./counted.ts";
 import { useNextRun } from "./first.ts";
@@ -35,12 +36,13 @@ import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { pictureStands } from "./over.tsx";
-import { usePaceVars } from "./pace.ts";
+import { PACE, usePaceVars } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, pageObs } from "./shape.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
-import { endingAs, laidEnd } from "./stood.ts";
+import { COMES_NEARER, endingAs, laidEnd } from "./stood.ts";
+import { spanOf } from "./table.tsx";
 import { NextUp, nextRoom } from "./next-up.tsx";
 import { whole } from "./sum.tsx";
 import { TakeBack, undoRoom } from "./take-back.tsx";
@@ -68,6 +70,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   usePaceVars();
   // UNDO stands on the kerb of a run just lost, and nowhere on this page else.
   useOwnUndo();
+  const words = useRef<HTMLDivElement>(null), store = useStore();
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
   if (pictureStands(m)) {
@@ -80,8 +83,8 @@ export function EndingPage(props: ViewProps<Shape>) {
   }
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <Ground at={at} as={as} box={box} now={m.ends != null} />
-      <Words as={at.beside ? "beside" : as} box={box}>
+      <Ground at={at} as={as} box={box} now={m.ends != null} words={words} />
+      <Words as={at.beside ? "beside" : as} box={box} at={words} waits={m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined}>
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
@@ -99,47 +102,63 @@ function Place(props: { readonly at: Laid; readonly box: DesignBox }) {
 }
 
 /** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. */
-function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox; /** The page has come out of the fight just now. */ readonly now: boolean }) {
+function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox; /** The page has come out of the fight just now. */ readonly now: boolean; readonly words: RefObject<HTMLDivElement | null> }) {
   const { at, as, box } = props, from = WORDS[as].from * 100;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <Place at={at} box={box} />
-      {as === "lost" ? <Dark at={at} box={box} now={props.now} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
+      {as === "lost" ? <Dark at={at} box={box} now={props.now} words={props.words} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
     </div>
   );
 }
 
-/** The dark of the fight's last picture (last.tsx), with its light on both of them. Where the page has come out of the fight just now it goes along with the picture as the stage draws that nearer, once, and with him where he is still on his way to her. Regression (filmed, 2026-12-25): it went by the browser's time and the picture by the page's, and where those two parted the light lay beside them. */
-function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
+/** The words wait no longer than this for whoever walks before them, ms. */
+const WAITS = 2 * COMES_NEARER;
+/**
+ * The dark of the fight's last picture (last.tsx), with its light on both of them. Where the page has come out of the
+ * fight just now it goes along with the picture as the stage draws that nearer, once, and with him where he is still on
+ * his way to her; and the words come once he is out from under them. Regressions (filmed, 2026-12-25): it went by the
+ * browser's time and the picture by the page's, and where those two parted the light lay beside them; and on a phone,
+ * where he has furthest to go, his light was cut off by a straight edge and he walked with YOU LOST across his body.
+ */
+function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean; readonly words: RefObject<HTMLDivElement | null> }) {
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore();
-  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
-  const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
-  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him), ...(him.tall === undefined ? {} : { tall: him.tall }) }, dawns = comes && last.him === null && his !== null;
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), [now] = useState(props.now), comes = now && last !== null && store.stageApi?.drawn !== undefined;
+  const dawns = comes && last.him === null && him !== null;
+  const wordsCome = (): void => void (props.words.current !== null && (props.words.current.style.opacity = "1"));
   // The part of the fight's picture that filled the page before, and how far from there to this page's the stage has drawn it.
-  const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(0), follows = useRef((_far: number): void => {});
-  // Half a page more on every side, and beyond that it is as dark as it gets.
+  const nearer = last === null ? 1 : last.her.height / at.height, was = last === null ? part : { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer }, came = useRef(comes ? 0 : 1), follows = useRef((_far: number): void => {});
   useLayoutEffect(() => {
-    // How far he is off his place on this page, px of it.
-    let off = Number.NaN;
+    // Where both of them were in the picture that was painted last.
+    let drawn = "";
     const goes = (far: number): void => {
       came.current = far;
-      const go = (a: number, b: number): number => a + (b - a) * far, near = w / go(was.w, part.w);
-      for (const el of [canvas.current, alone.current]) if (el !== null) el.style.transform = `translate(${(part.x - go(was.x, part.x)) * near}px, ${(part.y - go(was.y, part.y)) * near}px) scale(${near / k})`;
+      const go = (a: number, b: number): number => a + (b - a) * far, x = go(was.x, part.x), y = go(was.y, part.y), k = w / go(was.w, part.w);
+      const on = ({ feet, height }: Laid["her"], off = 0) => ({ feet: { x: (feet.x + off - x) * k, y: (feet.y - y) * k }, height: height * k });
+      const her = on(at), his = him === null ? null : { ...on(him, comes ? (store.stageApi?.drawnAt?.(FIG.foe(him.uid))?.strays ?? 0) : 0), ...(him.tall === undefined ? {} : { tall: him.tall }) };
+      if (his === null || his.feet.x + spanOf(look.figureArt(him!.enemy)).right * his.height <= w * WORDS.lost.from) wordsCome();
       // As the one dark goes the other comes, and both together are as dark as either.
       if (canvas.current !== null && alone.current !== null) (alone.current.style.opacity = String(1 - far)), (canvas.current.style.opacity = String(far / (1 - DARKENS.to * (1 - far))));
-      const now = comes && his !== null ? (store.stageApi?.drawnAt?.(his.who)?.strays ?? 0) * k : 0;
-      if (Math.abs(now - off) < 0.5) return;
-      off = now;
-      paintDark(canvas.current, lightOf({ her, him: his && { ...his, feet: { x: his.feet.x + off, y: his.feet.y } } }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+      const now = [her, his].map((f) => (f === null ? "" : `${Math.round(f.feet.x * 2)} ${Math.round(f.feet.y * 2)} ${Math.round(f.height * 2)}`)).join();
+      if (now === drawn) return;
+      drawn = now;
+      paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY));
+      paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY));
     };
     follows.current = goes;
-    goes(comes ? came.current : 1);
-    paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+    goes(came.current);
   });
   // The stage draws while the page is written anew as well, before what stands on it: it is followed from the first picture to the last, and not from one writing to the next.
   const { stageApi } = store;
   useLayoutEffect(() => (comes ? stageApi?.drawn?.((far) => follows.current(far)) : undefined), [comes, stageApi]);
-  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px` };
+  const { clock } = store;
+  useEffect(() => {
+    let waits = true;
+    const from = clock.now();
+    clock.loop(() => (waits &&= clock.now() - from < WAITS) || (wordsCome(), false));
+    return () => void (waits = false);
+  }, [clock]);
+  const lies: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%" };
   return (
     <>
       <canvas ref={canvas} data-region="last-light" style={lies} />
@@ -151,12 +170,12 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
 
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
-function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly children: ReactNode }) {
-  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals", box = useRef<HTMLDivElement>(null);
-  useLargest(box);
+function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly at: RefObject<HTMLDivElement | null>; /** Until whoever walks before them is past them (`Dark`). */ readonly waits: boolean; readonly children: ReactNode }) {
+  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals", [waits] = useState(props.waits);
+  useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div ref={box} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
       {props.children}
     </div>
   );
