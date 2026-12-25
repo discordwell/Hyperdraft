@@ -770,7 +770,7 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: press", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "end", "press", "shut", "burst", null]);
   });
 
-  it("a fight starts with an empty cage, every thing it writes counted, and The Biscuit Tin's Hype", () => {
+  it("a fight starts with an empty cage, every thing it writes counted, and The Tickle Monster's Hype", () => {
     expect(cageIn(fightOf("wave")).written).toBe(3);
     expect(cageIn(fightOf("caller")).written).toBe(3);
     expect(cageIn(fightOf("moths")).hype).toBe(0);

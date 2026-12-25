@@ -37,6 +37,7 @@ import { endLine } from "../cage.tsx";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { lightsOf } from "../../mechanics/cage/lights.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
@@ -153,7 +154,7 @@ const encOf = (s: GameState) => {
 
 /** A fight of the pack's room `key`, its first hand made of `hand`. */
 function fightOf(key: string, hand: readonly KindKey[]): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4));
+  const s = cloneState(encounterState(asItWas(game), { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];

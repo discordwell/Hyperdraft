@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import type { Action, ExampleSetup, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHIES } from "../../content/relics.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";

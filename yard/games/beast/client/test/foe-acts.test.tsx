@@ -28,7 +28,7 @@ import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
+import { UNFOLDS } from "../skin/room-acts.ts";
 import { castKind, makeCast, type Figure } from "../skin/cast.ts";
 import { GIVES } from "../skin/prize-box.ts";
 import { inFight, type CagedScene } from "../skin/theatre.tsx";
@@ -320,7 +320,9 @@ describe("how a thing stands while its rule holds it so", () => {
 
     it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on the beat its Fright lands", (_, f) => {
       const m = modelOf(f), all = f.asleep.map((yes) => (yes ? "sleeps" : null));
-      expect([stance(f, m), ready(f, m)]).toEqual([all, all.map(() => null)]);
+      // One with a body of its own sits in the open cage as it does behind bars.
+      const penned = stance(f, m).map((so) => (so === "penned" ? null : so));
+      expect([penned, ready(f, m)]).toEqual([all, all.map(() => null)]);
       // The last in the row, too much for one card: it is awake, and the noise wakes none of the rest.
       const last = f.things.at(-1)!;
       const plays = observe(game, f.s).legal.flatMap((l) => {
@@ -335,7 +337,7 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(slept(ready(f, after)).slice(0, -1).every((so) => so === null)).toBe(true);
       // The step played on the page: until its Fright lands the thing sleeps, though the step's own end is known.
       const replaying = { ...after, shown: m.obs, view: m.view };
-      expect(stance(f, replaying)).toEqual(all);
+      expect(stance(f, replaying).map((so) => (so === "penned" ? null : so))).toEqual(all);
       const enc = m.view!.encounter!, left = after.view!.encounter!.enemies.at(-1)!.hp;
       const lands = { ...replaying, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === all.length - 1 ? { ...e, hp: left } : e)) } } };
       const asleep = (x: typeof m): readonly boolean[] => stance(f, x).map((so) => so === "sleeps");
@@ -349,7 +351,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["tapper", "copy", "white", "fence_walker", "security"];
+      const EYELESS = ["hut", "tapper", "copy", "white", "fence_walker", "security", "ink", "hider", "robot", "squid"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
@@ -389,7 +391,7 @@ describe("how a thing stands while its rule holds it so", () => {
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // SCP-1471 never moves: its two hands alone do (skin/big/scp_1471.ts). SCP-3199's egg, its hands on the cage's rim and its hat are what its own figure makes of them (skin/scp_3199.ts), SCP-939 hears and lies in its own limbs (skin/scp_939.ts),
     // and SCP-2006's arms, lids and knees are its own (skin/big/scp_2006.ts). The men and the dogs stand on their own bones (skin/drill.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "even", "fine", "veryFine", "rough", "coarse"];
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "peers", "tiny", "hears", "curls", "boos", "gathers", "seen_it", "huddles", "braced", "braced_2", "braced_3", "penned", "popped", "holds", "snaps", "order", "listens", "puddle", "lowers", "rears_up", "knits", "coiled", "ajar", "gapes", "even", "fine", "veryFine", "rough", "coarse"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx), and one built asleep sleeps (sits-there.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && so !== "sleeps" && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
@@ -443,29 +445,6 @@ describe("how a thing stands while its rule holds it so", () => {
     // But for how each trembles.
     expect(far(wound, lives(built, 3 + 1 / 60, 5))).toBeLessThan(0.03);
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
-  });
-
-  it("opens the door of SCP-3125's room over the time it has, from the moment it is let", () => {
-    const wide = (f: ReturnType<typeof makeCast>, time: number): number => {
-      f.animate(time, 0, 0);
-      let most = 0;
-      f.root.traverse((x) => void (most = Math.max(most, Math.abs(x.rotation.y) % 3.1)));
-      return most;
-    };
-    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS]] as const) {
-      const f = makeCast(stanced(key, so));
-      const shut = [0.016, 1, 5].map((t) => of(f, t));
-      expect(f.becomes!(key)).toBe(true);
-      const s = ms / 1000;
-      const [first, begins, half, out, later] = [5.016, 5.032 + 0.1 * s, 5.032 + 0.5 * s, 5.1 + s, 5.1 + 2 * s].map((t) => of(f, t));
-      const far = (x: number | undefined): number => (x! - shut[2]!) / (later! - shut[2]!);
-      // Shut from the first frame it is drawn on, but for its breath.
-      for (const x of [shut[0], shut[1], first]) expect(Math.abs(far(x)), key).toBeLessThan(0.05);
-      expect(far(begins), key).toBeLessThan(0.2);
-      expect(far(half), key).toBeGreaterThan(0.3);
-      expect(far(half), key).toBeLessThan(0.7);
-      expect(far(out), key).toBeGreaterThan(0.9);
-    }
   });
 
   // 2026-12-23, asked for so: the room is seen empty, then it comes out of its core there, one finger after another.
@@ -629,7 +608,7 @@ describe("the rules as they are played", () => {
   });
 
   // 2026-12-24, as asked: "a bit easy because they all politely waited their turn / they should all attack at once".
-  it("have every loose spider leap at him in the same moment, and land on him one close behind the other", () => {
+  it("have every loose limb leap at him in the same moment, and land on him one close behind the other", () => {
     const f = foeFight([{ key: "spider", in: true }, "spider", "spider", "spider"], ["duck"], { bars: 60, hp: 200 }), [, ...loose] = f.things.map(thingFigure);
     const laid = cuesOf(f, "endTurn:press"), leaps = laid.filter((c) => c.beats.some((b) => b.beat === "pose" && b.pose === POUNCES));
     expect(leaps, "one moment for all of them").toHaveLength(1);
@@ -657,7 +636,7 @@ describe("the rules as they are played", () => {
     expect(still.filter((c) => c.beats.some((b) => b.beat === "attack"))).toHaveLength(5);
   });
 
-  it("have a spider that is alone leap at him by itself", () => {
+  it("have a limb that is alone leap at him by itself", () => {
     const f = foeFight(["spider"], ["duck"], { hp: 60 }), it = thingFigure(f.things[0]!);
     const does = cuesOf(f, "endTurn:press").flatMap((c) => c.beats.flatMap((b): readonly string[] => (b.beat === "pose" && b.who === it ? [b.pose] : b.beat === "attack" ? ["attack"] : b.beat === "hit" ? [`hit ${b.amount}`] : [])));
     expect(does).toEqual([POUNCES, "attack", "hit 25"]);

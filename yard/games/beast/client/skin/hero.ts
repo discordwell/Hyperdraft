@@ -13,10 +13,12 @@ import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts'
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 import { mouthOf } from './saying.ts';
-import { STEPS_FAR } from '../room-door.ts';
 import { SIGNS, marks, type Built, type Drawn } from './body/pose.ts';
 import type { Heeds, Man } from './body/man.ts';
 import { since, type Place as Spotted } from './body/aims.ts';
+
+/** How far each step takes him as he walks, in his own heights. */
+const STEPS_FAR = .285;
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -521,10 +523,6 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       const run = left.x - door < .06 ? 0 : (left.x - behind) / (left.x - door), legs = over(.01, .08, run) * (1 - over(.9, 1, run));
       if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - behind) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
       s = blend(s, mirrored(walking(walks * door / STEPS_FAR * PI)), there * over(.4, .46, t) * (1 - over(.88, .96, t)));
-    } else if (motion.off !== undefined) {
-      const far = motion.off(t);
-      spot.x = -far;
-      s = blend(s, mirrored(walking(far / STEPS_FAR * PI)), over(0, .3, far));
     } else if (moving > 0 && !(leaps && goes)) {
       let run = running(u * steps * PI, creeps && goes);
       if (way < 0) run = mirrored(run);
@@ -543,8 +541,6 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     stand(s, spot);
     const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
-    // No grin at that door, nor as he goes from it.
-    if (motion.off !== undefined) shuts(1);
     if (motion.lens === true) head.quaternion.copy(suit.getWorldQuaternion(straight).invert()).multiply(back.setFromEuler(euler.set(s.nod, 0, s.tilt)));
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);

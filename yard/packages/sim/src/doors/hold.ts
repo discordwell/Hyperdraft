@@ -47,6 +47,8 @@ export type Rules = {
   readonly engine: { know(pack: Pack): Known; copy(s: Fight): Fight; readonly Fight: new (k: Known, s: Fight, mute?: boolean) => Playing };
   readonly words: { tell(k: Known, s: Fight, id: string): Told; actText(k: Known, s: Fight, key: Key): string; nameOf(k: Known, s: Fight, id: string): string };
   health(s: Fight): { readonly you: number; readonly foes: number };
+  /** games/viviston/fight/players.ts. */
+  readonly players: { quick(k: Known, s: Fight, d: () => number): readonly Key[]; roller(seed: number): () => number; value(k: Known, s: Fight): number };
 };
 
 // ---------------------------------------------------------------------------
@@ -165,7 +167,7 @@ function alike(s: Fight): string {
   return JSON.stringify([rest, deck.map(lies), gone.map(lies), some(did), some(didLast), some(letBy)]);
 }
 
-export function holdDoor({ known, engine, words, health }: Rules): FightDoor<Fight> {
+export function holdDoor({ known, engine, words, health, players }: Rules): FightDoor<Fight> {
   const { Fight: Playing, copy } = engine, guessed = engine.know(mayDo(known.book));
   const on = (s: Fight): Known => (s.deal === undefined ? known : guessed);
   const name = (s: Fight, id: string): string => words.nameOf(known, s, id);
@@ -185,6 +187,14 @@ export function holdDoor({ known, engine, words, health }: Rules): FightDoor<Fig
       f.press(key);
       return f.s;
     },
+    quick(s, n) {
+      const keys = players.quick(on(s), s, players.roller(n));
+      let at = s;
+      for (const key of keys) at = this.play(at, key);
+      // The dice have moved where a card was drawn or one was thrown.
+      return at.dice === s.dice && at.over === null ? [...keys, "end"] : keys;
+    },
+    worth: (s) => players.value(on(s), s),
     ends: (key) => key === "end",
     over: (s) => s.over,
     health(s) {
@@ -253,6 +263,6 @@ function* fightsOf(run: Runs, pilot: (s: Run) => string, seed: number): Iterable
 
 export async function openDoor(): Promise<Doorway<Fight>> {
   const at = (file: string): Promise<any> => import(new URL(`../../../../games/viviston/${file}`, import.meta.url).href);
-  const [{ book, run }, engine, words, { pilot }] = await Promise.all([at("content/index.ts"), at("fight/engine.ts"), at("fight/words.ts"), at("players/run.ts")]);
-  return { door: holdDoor({ known: book.door.known, engine, words, health: book.door.health }), fights: (seed) => fightsOf(run, pilot(undefined, "QUICK", seed), seed) };
+  const [{ book, run }, engine, words, { pilot }, players] = await Promise.all([at("content/index.ts"), at("fight/engine.ts"), at("fight/words.ts"), at("players/run.ts"), at("fight/players.ts")]);
+  return { door: holdDoor({ known: book.door.known, engine, words, health: book.door.health, players }), fights: (seed) => fightsOf(run, pilot(undefined, "QUICK", seed), seed) };
 }

@@ -1,4 +1,5 @@
-// What once ended a player's run with an error, or stood it still in the middle of a decision. Each is played again.
+// What once ended a player's run with an error, stood it still in the middle of a decision, or lost it for nothing. Each is
+// played again.
 
 import { expect, it } from "vitest";
 import type { CaseDef, Game, GameState, MapStop, Mechanic, MechanicId, Observation } from "@yard/core";
@@ -135,4 +136,17 @@ it("what a stop offers by the seed is offered in every sample, and the days afte
   const p = { ...LOOKAHEAD_DEFAULTS, samples: 8, horizon: 0, boss: false };
   expect(optionValues(game, publicModel(game, s), taken, rolloutBot(game, BOT_DEFAULTS, p), p).map((v) => v.values.length)).toEqual([8, 8]);
   expect(new Set(Array.from({ length: 8 }, (_, k) => publicModel(game, s).sample(k).run.seed)).size).toBeGreaterThan(4);
+});
+
+// 25 December 2026, the Beast's last fight: a death seen a turn off was priced by how far it fell short and one now at a
+// death's bare price, so a player that saw no way through the next turn ended this one with a hand that would have lived.
+it("a fight that looks lost next turn is not given up now: the hand that lives through this turn is played", () => {
+  const game = smithyGame();
+  const [t2, ahead] = [{ probes: true, distinct: true, maxSteps: 5000 }, { lines: 6, samples: 4, steps: 600 }];
+  for (const hp of [6, 9, 12]) {
+    const s = smithyTurn(game, [GUARD, GUARD, SWING], { at: BIG, rest: [SWING, SWING, SWING, SWING, SWING], seed: 3, hp });
+    if (s.screen.screen === "encounter") for (const e of s.screen.enc.enemies) e.hp = e.maxHp = 400;
+    const lives = (spec: BotSpec): boolean => played(game, s, spec, 1).at(-1)!.screen.screen === "encounter";
+    expect([hp, lives({ bot: "t2", t2 }), lives({ bot: "t2", t2: { ...t2, ahead } })]).toEqual([hp, true, true]);
+  }
 });

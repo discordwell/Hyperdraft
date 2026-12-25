@@ -62,6 +62,15 @@ export type FightDoor<S> = {
    * sixty places, and a dozen of them have a reason. Absent: `legal` is short enough.
    */
   likely?(s: S): readonly Key[];
+  /**
+   * The next keys of the game's own quick player, up to the turn's end or to the first that shows something new (a card drawn): what a
+   * line is played on with. It goes by the page and by `n`, its dice, and by no number counted in whole runs.
+   */
+  quick?(s: S, n: number): readonly Key[];
+  /** The few whole turns that the game's own search thinks best, best first: each up to its end or to the first key that shows something new. */
+  turns?(s: S, n: number, few: number): readonly (readonly Key[])[];
+  /** How good this position is by that player's reckoning, in points of health; best asked where a turn has just ended. */
+  worth?(s: S): number;
   /** The position after it. `s` stays as it was. A turn's end plays the foes' turn and gives the next one's hand. */
   play(s: S, key: Key): S;
   /** Whether this key ends the turn. */
