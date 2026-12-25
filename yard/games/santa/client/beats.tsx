@@ -74,6 +74,8 @@ const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) 
 const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
 /** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room. */
 const BUILT_IN = /^(firewall|captcha|legacy|spam)/;
+/** Those whose picture of a blow is what they do besides: he throws snow on the fire, the letters fly. */
+const DOES = /^(daemon|spam)$/;
 /** From this much on a blow is one that was built up to: the stage stops and shakes for it, wholly at so much more. */
 const GREAT = { from: 14, more: 16 } as const;
 /** So many lights that come on at once are given time to be seen, one after the other (light.tsx), ms at Normal. */
@@ -154,7 +156,7 @@ export const cues: CueTable<Shape> = {
       const who = actorOf(cue.block, cue.within, at);
       if (who === null) return [];
       const blow = attackOf(who, struck(b).filter((w) => w === HERO), at);
-      return [{ beat: "turn", who }, ...(blow === null ? [] : [blow])];
+      return [{ beat: "turn", who }, ...(blow !== null ? [blow] : DOES.test(foeAt(who, at)) ? [{ beat: "pose", who, pose: "attack", as: "play", quick: true } as const] : [])];
     }
     return [];
   },
