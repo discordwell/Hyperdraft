@@ -77,7 +77,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----
   watching: { svg: line("M2 12s4-6.6 10-6.6S22 12 22 12s-4 6.6-10 6.6S2 12 2 12Z") + dot(12, 12, 3.2), title: "Watching" },
   liked: {
-    svg: inked("M3.5 10.6h4.2v9.6H3.5Z", PALETTE.hoodie, 1.4) + inked("M8.6 5.6a2 2 0 0 1 4 0v5H8.6Z", PALETTE.fur, 1.4) + solid("M9.2 6.6V5.6a1.4 1.4 0 0 1 2.8 0v1Z", PALETTE.pad) + inked("M7.7 10.6h9.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H7.7Z", PALETTE.fur, 1.4),
+    svg: inked("M3.5 10.6h4.2v9.6H3.5Z", PALETTE.hoodie, 1.4) + inked("M8.6 5.6a2 2 0 0 1 4 0v5H8.6Z", PALETTE.cream, 1.4) + solid("M9.2 6.6V5.6a1.4 1.4 0 0 1 2.8 0v1Z", PALETTE.pink) + inked("M7.7 10.6h9.6a2.2 2.2 0 0 1 2.2 2.2v5.2a2.2 2.2 0 0 1-2.2 2.2H7.7Z", PALETTE.cream, 1.4),
     title: "Likes",
   },
   subscribed: { svg: line("M12 3.2a6 6 0 0 0-6 6v4.4L4 17.2h16l-2-3.6V9.2a6 6 0 0 0-6-6Z") + dot(12, 19.6, 1.8), title: "Subscribed" },
@@ -105,7 +105,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A power down: a card stood up for the rest of the fight, pinned.
   power: { svg: inked("M6 5h12v15.5H6Z", PALETTE.paper) + dot(12, 5, 2.2, PALETTE.steel) + line("M9 10.4h6M9 13.6h6M9 16.8h4", 1.4, PALETTE.ink), title: "Power" },
   // Hold the door: the door shut, his palm flat on it.
-  hold: { svg: inked("M3 3h11v18H3Z", PALETTE.door) + dot(11.4, 12.4, 1.1, PALETTE.steel) + inked("M14 9.6V6.8a1.2 1.2 0 0 1 2.4 0v2.4V5.6a1.2 1.2 0 0 1 2.4 0v3.6V6.6a1.2 1.2 0 0 1 2.4 0v7.6c0 3.4-2 5.8-5 5.8H14Z", PALETTE.furLight, 1.2), title: "Hold the door" },
+  hold: { svg: inked("M3 3h11v18H3Z", PALETTE.door) + dot(11.4, 12.4, 1.1, PALETTE.steel) + inked("M14 9.6V6.8a1.2 1.2 0 0 1 2.4 0v2.4V5.6a1.2 1.2 0 0 1 2.4 0v3.6V6.6a1.2 1.2 0 0 1 2.4 0v7.6c0 3.4-2 5.8-5 5.8H14Z", PALETTE.cream, 1.2), title: "Hold the door" },
   shut: { svg: inked(DOOR, PALETTE.door) + dot(16, 13, 1.3, PALETTE.steel) + chalk("M8 11l2.4 2.6L15 7.6", 1.6), title: "Shut" },
   runEnds: { svg: inked("M12 2.6c-5 0-8.6 3.4-8.6 8 0 2.8 1.3 4.9 3.4 6.2v4.4h10.4v-4.4c2.1-1.3 3.4-3.4 3.4-6.2 0-4.6-3.6-8-8.6-8Z", PALETTE.paper) + dot(8.7, 11, 2.2, PALETTE.ink) + dot(15.3, 11, 2.2, PALETTE.ink) + line("M10.2 17.6v3.2M13.8 17.6v3.2", 1.6, PALETTE.ink), title: "The run ends" },
   burst: { svg: line("M3 3.5h7v17H3Z") + inked("M10 3.5l6.6-2v21l-6.6-2Z", PALETTE.door, 1.4) + line("M19 6l3-2M19.6 12H23M19 18l3 2", 2), title: "Burst" },

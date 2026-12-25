@@ -62,10 +62,7 @@ export const PALETTE = {
   steelDark: "#7E8E8A",
   lilac: "#C8B4E2",
   lilacDark: "#9680BE",
-  /** His fur, light and dark, the pads of his paws and his hoodie, on the page's small signs. */
-  fur: "#D98C48",
-  furLight: "#F0B872",
-  pad: "#5E382B",
+  /** His hoodie. His fur itself is in no ink of the page: a caramel is an orange, and no ink here is one (test/look.test.tsx), so his thumb and his palm on the small signs are cream. */
   hoodie: "#159F9C",
   /** The purple of before he was furry: a deck's cover, a hair colour, what is velvet. */
   plum: "#7A4A80",
