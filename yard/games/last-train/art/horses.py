@@ -1,5 +1,5 @@
-"""Cut the painted horses into a body and four legs that can gallop (client/rail/horse.ts bends them), and the pale rim
-that lies under each piece. Every line is where the painter put it: a piece at rest covers its own pixels exactly. Where
+"""Cut a painted horse into a body and four legs that can gallop (client/rail/horse.ts bends them), and the pale rim that
+lies under each piece. Every line is where the painter put it: a piece at rest covers its own pixels exactly. Where
 a leg hid the body, or the body a leg, the paint about it is carried on and its outline drawn in."""
 from pathlib import Path
 import json
@@ -60,12 +60,6 @@ class Cutter:
         o[..., 3] *= mask
         return o
 
-    def paint_about(self, where, sigma):
-        """The paint of `where` (a mask) carried smoothly to every pixel."""
-        w = where * self.im[..., 3]
-        den = gaussian_filter(w, sigma) + 1e-7
-        return np.stack([gaussian_filter(self.im[..., c] * w, sigma) / den for c in range(3)], -1)
-
 
 def over(dst, rgb, a):
     a = np.clip(a, 0, 1)[..., None]
@@ -94,120 +88,52 @@ def hidden_end(c, leg, poly, rgb, lines, width):
 
 
 def devil():
-    """The Devil's horse, cut by the outline of the painting without its fires (`devil_rider`, one px up and left of the
-    boss's own) and coloured by the boss's (`devil`)."""
-    c = Cutter('devil_rider', flat((38, 24, 41)))
-    fires = painting('devil')[1:c.h+1, 1:]
-    own = np.zeros((c.h, fires.shape[1], 4))
-    own[:, :c.w] = c.im
-    c.w = own.shape[1]
-    c.im = own.copy()
-    solid = own[..., 3] > .98
-    # The two are one drawing in two lights: each colour goes over by the light between them.
-    pts = np.concatenate([own[solid][:, :3], np.ones((solid.sum(), 1))], 1)
-    light = np.linalg.lstsq(pts, fires[solid][:, :3], rcond=None)[0]
-    lit = lambda rgb: np.clip(np.array(rgb) @ light[:3] + light[3], 0, 1)
-    c.im[..., :3] = np.where(solid[..., None], fires[..., :3], lit(own[..., :3]))
-    c.ink = lit(c.ink)
-    top = curve([(500, 642), (520, 627), (540, 611), (560, 600), (580, 590), (600, 582), (619, 576)])
-    cap = curve([(619, 576), (640, 581), (650, 605), (651, 622), (646, 645), (632, 662)])
-    between = [(480, 645), (440, 650), (410, 670), (380, 710), (340, 752), (305, 788), (272, 812), (244, 832)]
-    near_fore = c.inside(top + cap + [(600, 672), (560, 690), (520, 700), (480, 715), (440, 745), (380, 810), (345, 862), (240, 866)] + between[::-1])
-    far_fore = c.inside([(200, 820), (200, 560), (400, 570), (521, 574)] + curve([(521, 576), (530, 592), (545, 607)]) + [(540, 611), (520, 627), (500, 642)] + between)
-    near_hind = c.inside(curve([(935, 591), (960, 590), (980, 596), (995, 604), (1010, 615), (1022, 627), (1032, 640), (1045, 651), (1060, 660), (1080, 666), (1100, 668), (1130, 669)])
-                         + [(1160, 672), (1190, 671), (1215, 680), (1245, 705), (1280, 735), (1320, 770), (1370, 781), (1503, 781), (1503, 690), (1270, 585), (1200, 600), (1168, 582), (1163, 520), (1122, 470), (1080, 440), (1000, 425), (955, 440), (975, 540), (960, 575)])
-    far_hind = c.inside(curve([(912, 623), (940, 614), (960, 609), (990, 608), (1005, 612)])
-                        + curve([(1010, 616), (1022, 628), (1032, 641), (1045, 652), (1060, 661), (1080, 667), (1100, 669), (1130, 671)])
-                        + [(1160, 673), (1190, 672), (1215, 681), (1245, 706), (1280, 736), (1320, 771), (1370, 782), (1420, 800), (1420, 866), (1200, 866), (960, 730), (905, 640)])
+    """The Devil's horse. Its near thigh goes up under the tails of his coat, which are drawn once more over it."""
+    c = Cutter('devil', flat((37, 20, 40)))
+    fur = flat((57, 52, 70))
+    top = curve([(455, 805), (475, 790), (495, 774), (515, 763), (534, 753), (554, 745), (573, 739)])
+    cap = curve([(573, 739), (594, 744), (604, 768), (605, 785), (600, 808), (586, 824)])
+    between = [(436, 808), (396, 813), (366, 833), (337, 872), (297, 914), (263, 950), (230, 974), (203, 993)]
+    near_fore = c.inside(top + cap + [(554, 834), (515, 852), (475, 862), (436, 877), (396, 907), (337, 971), (302, 1023), (199, 1029)] + between[::-1])
+    far_fore = c.inside([(159, 982), (158, 724), (356, 734), (476, 738)] + curve([(476, 740), (485, 755), (500, 770)]) + [(495, 774), (475, 790), (455, 805)] + between)
+    coat = c.inside(curve([(890, 588), (900, 594), (920, 606), (940, 619), (960, 631), (980, 643), (1000, 652), (1020, 660), (1040, 666), (1060, 670), (1073, 671.5), (1097, 672.5)]) + [(1115, 672), (1115, 600), (890, 560)])
+    near_hind = (1 - coat) * c.inside(
+        curve([(886, 754), (910, 753), (930, 758), (945, 766), (960, 777), (972, 789), (982, 802), (995, 813), (1009, 822), (1029, 828), (1049, 829), (1079, 830)])
+        + [(1108, 833), (1138, 832), (1163, 841), (1192, 866), (1227, 895), (1267, 930), (1316, 941), (1448, 940), (1448, 850), (1217, 747), (1148, 762), (1116, 744), (1111, 672), (1070, 634), (1029, 604), (950, 589), (905, 604), (925, 703), (910, 738)])
+    far_hind = c.inside(curve([(863, 785), (891, 776), (910, 771), (940, 770), (955, 774)])
+                        + curve([(960, 778), (972, 790), (982, 803), (995, 814), (1009, 823), (1029, 829), (1049, 830), (1079, 832)])
+                        + [(1108, 834), (1138, 833), (1163, 842), (1192, 867), (1227, 896), (1267, 931), (1316, 942), (1366, 959), (1366, 1025), (1148, 1025), (911, 891), (856, 802)])
 
     # The body: the legs off, and its own line closed where they were.
     body = c.im.copy()
     body[..., 3] *= 1 - np.maximum(far_fore, far_hind)
-    chest = curve([(521, 576), (530, 592), (545, 607), (570, 632), (600, 650), (634, 662)])
-    in_chest = c.inside(chest + [(660, 664), (660, 570), (600, 560), (540, 560)])
+    chest = curve([(476, 740), (485, 755), (500, 770), (525, 795), (554, 813), (588, 824)])
+    in_chest = c.inside(chest + [(614, 826), (614, 733), (554, 724), (495, 724)])
     body[..., 3] *= 1 - near_fore * (1 - in_chest)
-    bare = near_fore * in_chest * c.inside([(500, 560), (606, 560), (622, 600), (634, 670), (500, 670)])
-    body = over(body, lit(flat((52, 45, 64))), gaussian_filter(bare, 4) * 1.6 - .3)
+    bare = near_fore * in_chest * c.inside([(455, 724), (560, 724), (576, 763), (588, 832), (455, 833)])
+    body = over(body, fur, gaussian_filter(bare, 4) * 1.6 - .3)
     body = over(body, c.ink, c.line(chest, 5))
-    rump = curve([(916, 623), (955, 634), (1005, 648), (1060, 653), (1105, 640), (1136, 610), (1148, 575), (1150, 545)])
-    in_rump = c.inside(rump + [(1165, 540), (1165, 400), (930, 400), (900, 600)])
+    rump = curve([(867, 785), (905, 796), (955, 810), (1009, 815), (1054, 802), (1084, 772), (1096, 737), (1098, 708)])
+    in_rump = c.inside(rump + [(1113, 703), (1113, 564), (880, 565), (851, 763)])
     body[..., 3] *= 1 - near_hind * (1 - in_rump)
-    body = over(body, lit(flat((49, 41, 60))), in_rump * c.inside([(912, 623), (940, 612), (960, 607), (990, 600), (1010, 612), (1040, 645), (1075, 664), (1110, 664), (1110, 700), (900, 700)]))
+    body = over(body, fur, in_rump * c.inside([(863, 785), (891, 774), (910, 769), (940, 762), (960, 774), (990, 807), (1024, 826), (1059, 825), (1059, 861), (851, 862)]))
     body = over(body, c.ink, c.line(rump, 5))
     # The thread left of a line that two legs shared.
     shared = maximum_filter(np.maximum.reduce([far_fore, far_hind, near_fore, near_hind]), 7) > 0
     y, x = np.mgrid[0:c.h, 0:c.w]
-    body[..., 3] *= 1 - shared * (((x < 521) & (y > 575)) | ((x > 900) & (y > 656)))
+    body[..., 3] *= 1 - shared * (((x < 475) & (y > 740)) | ((x > 850) & (y > 819)))
 
     c.pieces = {
         'body': body,
-        'farFore': hidden_end(c, c.cut(far_fore), curve([(515, 580), (560, 560), (606, 580), (606, 630), (570, 660), (530, 655), (497, 641)], True), lit(flat((50, 42, 62))),
-                              [curve([(519, 578), (560, 563), (590, 565)]), curve([(498, 641), (530, 655), (565, 660), (590, 650)])], 5),
-        'farHind': hidden_end(c, c.cut(far_hind), curve([(920, 625), (950, 590), (1000, 565), (1060, 575), (1090, 620), (1108, 672), (1060, 690), (1000, 680)], True), lit(flat((53, 47, 66))),
-                              [curve([(1104, 670), (1085, 640), (1070, 600)])], 5),
+        'farFore': hidden_end(c, c.cut(far_fore), curve([(470, 744), (515, 724), (560, 743), (560, 793), (525, 823), (485, 818), (452, 804)], True), fur,
+                              [curve([(474, 742), (515, 727), (544, 729)]), curve([(453, 804), (485, 818), (520, 823), (544, 813)])], 5),
+        'farHind': hidden_end(c, c.cut(far_hind), curve([(871, 787), (900, 753), (950, 728), (1009, 738), (1039, 782), (1057, 833), (1009, 851), (950, 842)], True), fur,
+                              [curve([(1053, 831), (1034, 802), (1019, 762)])], 5),
         'nearFore': c.cut(near_fore),
         'nearHind': c.cut(near_hind),
-    }
-    for name, heel, poly in (('hindFire', (1430, 742), [(1424, 716), (1440, 660), (1470, 636), (1600, 622), (1675, 684), (1560, 768), (1470, 771), (1420, 771)]),
-                             ('foreFire', (322, 834), [(330, 812), (352, 786), (386, 768), (436, 752), (430, 790), (500, 796), (440, 850), (340, 870), (300, 862), (312, 846)])):
-        fire = fires.copy()
-        a = c.inside(poly) * (1 - np.clip(own[..., 3] * 1.4, 0, 1))
-        # Its heart goes on under the hoof.
-        gold = flat((236, 190, 40))
-        fire[..., 3] *= a
-        y, x = np.mgrid[0:c.h, 0:c.w]
-        under = np.clip((24 - np.hypot(x - heel[0], y - heel[1])) / 6, 0, 1)
-        c.pieces[name] = behind(fire, over(np.zeros_like(fire), gold, under))
-    return c
-
-
-def outrider():
-    c = Cutter('outrider', flat((69, 48, 98)))
-    far_fore = c.inside([(466, 626), (473, 627), (480, 633), (494, 643), (503, 649), (490, 662), (494, 672), (524, 672), (517, 714), (480, 750), (462, 778), (398, 756), (398, 742), (440, 712), (464, 685)])
-    near_fore = c.inside([(579, 577), (584, 581), (598, 592), (614, 606), (655, 650), (662, 654), (676, 690), (692, 729), (628, 764), (620, 716), (610, 669), (600, 659), (581, 641)])
-    far_hind = c.inside([(717, 654.5), (773, 653), (784, 698), (766, 742), (760, 780), (692, 780), (716, 728), (731, 687)])
-    near_hind = c.inside([(797, 556), (839, 573), (856, 582), (920, 622), (940, 662), (962, 693), (918, 740), (900, 702), (878, 655), (815, 624), (777, 606)])
-    belt = [(523, 592), (529, 586), (579, 586), (585, 593), (585, 611), (581, 616), (582, 663), (498, 668), (495, 664), (537, 629), (534, 615), (525, 610)]
-    cloth = [(572, 560), (577, 470), (722, 470), (699, 607), (613, 607), (598, 593), (584, 582)]
-    thigh = [(512, 522), (540, 480), (652, 480), (650, 494), (577, 540), (580, 588), (530, 588)]
-    front = np.maximum.reduce([c.inside(belt), c.inside(cloth), c.inside(thigh)])
-
-    # Body paint: no ink, no legs, nothing worn. It is carried on under the two near legs.
-    dark = c.im[..., :3].mean(-1) < .55
-    fur = (~maximum_filter(dark, 5)) * (1 - maximum_filter(np.maximum.reduce([far_fore, near_fore, far_hind, near_hind, front]), 5))
-    y, x = np.mgrid[0:c.h, 0:c.w]
-    fur = fur * ((x > 480) & (x < 838) & (y > 515))
-    paint = c.paint_about(fur, 16)
-    body = c.im.copy()
-    body[..., 3] *= 1 - np.maximum(far_fore, far_hind)
-    belly = [(560, 660), (600, 658), (655, 654)]
-    in_belly = c.inside([(570, 570)] + belly + [(664, 560)])
-    body[..., 3] *= 1 - near_fore * (1 - in_belly)
-    body = over(body, paint, gaussian_filter(maximum_filter(near_fore * in_belly, 9), 2) * 1.3 * in_belly * (1 - front))
-    y_, x_ = np.mgrid[0:c.h, 0:c.w]
-    body[..., 3] *= 1 - ((y_ > 663) & (x_ > 586))
-    body = over(body, c.ink, c.line(belly, 5) * (1 - front) * (x > 583))
-    rump = [(841, 556), (840, 580), (834, 598), (815, 622), (794, 650)]
-    in_rump = c.inside(rump + [(740, 650), (740, 540), (800, 540)])
-    body[..., 3] *= 1 - near_hind * (1 - in_rump)
-    body = over(body, paint, gaussian_filter(maximum_filter(near_hind, 15), 4) * 1.4 * in_rump * (y > 552))
-    body = over(body, c.ink, c.line(rump, 5))
-
-    fur_top = paint_of(c, (482, 640))
-    c.pieces = {
-        'body': body,
-        'front': c.cut(front),
-        'farFore': hidden_end(c, c.cut(far_fore), [(471, 632), (476, 560), (530, 560), (521, 670), (500, 672), (485, 660)], fur_top, [[(471.5, 632), (476, 560)], [(519, 668), (530, 560)]], 5),
-        'farHind': hidden_end(c, c.cut(far_hind), [(722, 658), (716, 590), (772, 590), (768, 658)], paint_of(c, (745, 662)), [[(721, 657), (714, 590)], [(769, 656), (766, 590)]], 5),
-        'nearFore': hidden_end(c, c.cut(near_fore), [(580, 644), (556, 610), (560, 570), (586, 574), (612, 606)], paint_of(c, (590, 625)), [[(582, 642), (556, 612)]], 5),
-        'nearHind': c.cut(near_hind),
+        'coat': c.cut(coat),
     }
     return c
-
-
-def paint_of(c, at):
-    x, y = at
-    return c.im[y-2:y+3, x-2:x+3, :3].mean((0, 1))
 
 
 def rim(piece):
@@ -223,15 +149,14 @@ def rim(piece):
 def save():
     width = 2048
     items = []
-    for name, c in (('devil', devil()), ('outrider', outrider())):
+    for name, c in (('devil', devil()),):
         for part, piece in c.pieces.items():
             pad = np.pad(piece, ((12, 12), (12, 12), (0, 0)))
             for kind, im, k in (('paint', (np.clip(pad, 0, 1) * 255 + .5).astype('uint8'), 1), ('rim', rim(pad), 2)):
                 ys, xs = np.where(im[..., 3] > 1)
                 x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
                 # Where it lies in the drawing, and how many px of the drawing one of its own is.
-                at = 11 if name == 'devil' else 12
-                items.append((name, part, kind, Image.fromarray(im[y0:y1, x0:x1]), [int(x0 * k - at), int(y0 * k - at), k]))
+                items.append((name, part, kind, Image.fromarray(im[y0:y1, x0:x1]), [int(x0 * k - 12), int(y0 * k - 12), k]))
     items.sort(key=lambda i: -i[3].height)
     sheet = Image.new('RGBA', (width, 4096))
     cuts = {}
@@ -243,7 +168,9 @@ def save():
         cuts.setdefault(name, {}).setdefault(part, {})[kind] = [x + 2, y + 2, im.width, im.height] + lies
         x += im.width + 4
         row = max(row, im.height)
-    sheet.crop((0, 0, width, y + row + 4)).save(ART / 'gear/horses.webp', quality=92, method=6, exact=False)
+    to = ART / 'gear/horses.webp'
+    to.unlink(missing_ok=True)  # never written over: another checkout may share it by a link
+    sheet.crop((0, 0, width, y + row + 4)).save(to, quality=92, method=6, exact=False)
     code = '// Generated by art/horses.py: each piece of a painted horse in the sheet (x, y, width, height), where it lies in the\n'
     code += '// drawing, and how many px of the drawing one of its own is; its paint and its pale rim.\n'
     code += 'type Cut = readonly [number, number, number, number, number, number, number];\n'

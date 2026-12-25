@@ -57,7 +57,7 @@ export const INK_OF = {
   car_menu_hard: { w: 1300, h: 694, top: 0, bottom: 695.7, feetX: 650 },
   car_menu_small: { w: 1300, h: 694, top: 0, bottom: 695.7, feetX: 650 },
   car_caboose: { w: 776, h: 415, top: 3, bottom: 412.3, feetX: 387.8 },
-  "enemy/devil": { w: 1714, h: 887, top: 6.7, bottom: 863.7, feetX: 778 },
+  "enemy/devil": { w: 1469, h: 1030, top: 166.4, bottom: 1021.4, feetX: 747.1 },
 } as const;
 
 /** The picture each is lettered on, as the stage names it (shape.tsx `ART`). */
@@ -130,9 +130,9 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
       caboose: { x: next + 4 * k, y: rail - 263 * k, w: 494 * k, h: 264.2 * k },
     } satisfies Readonly<Record<string, Rect>>,
     boards,
-    night: { moon, rider: desk ? devil(moon.x - at(385), moon.y - at(260), at(860)) : devil(moon.x - at(140), moon.y - at(104), at(316)) } satisfies Night,
+    night: { moon, rider: desk ? devil(moon.x - at(364), moon.y - at(346), at(745)) : devil(moon.x - at(132), moon.y - at(136), at(274)) } satisfies Night,
     /** Where he rides while HARD is pointed at: his hooves a little up the bank from the rail, so that the train is before him. */
-    devil: desk ? devil(W - at(728), rail - at(566), at(1080)) : devil(W - at(358), rail - at(211), at(400)),
+    devil: desk ? devil(W - at(701), rail - at(674), at(936)) : devil(W - at(348), rail - at(251), at(347)),
     logo: { x: at(desk ? 44 : 12), y: at(desk ? 36 : 8), w: logoW, h: logoW / LOGO_ASPECT.title },
     line: { x: at(desk ? 206 : 78), y: at(desk ? 212 : 82), px: at(desk ? 27 : 14.5) },
     /** What it remembers of his runs, under the line. */
