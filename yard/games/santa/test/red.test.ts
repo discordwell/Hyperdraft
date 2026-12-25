@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Action } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { fightOf } from "../content/limit.ts";
-import { END, after, enc, game, hand, into, left, play } from "./fight.ts";
+import { END, OPEN, after, enc, game, hand, into, left, play } from "./fight.ts";
 
 const press = (payload: string): Action => ({ t: "mech", id: "limit", payload }) as Action;
 const checks = Array.from({ length: 10 }, () => "check");
@@ -45,6 +45,18 @@ describe("the last house", () => {
     expect(names(s)).toBe(2);
     expect(names(after(s, END))).toBe(4);
     expect(names(after(play(s, "holiday"), END))).toBe(names(play(s, "holiday")));
+  });
+
+  // Regression (the owner, 25 December 2026): only a blow made the basket whole again. Faults and artifacts finished it off, and what went on going in could not be knocked out any more.
+  it("the basket mends whatever it loses, so a blow of 6 still knocks the top thing out", () => {
+    let s = into("krampus_basket", ["fix", "fix", "fix", "fix", "fix"], ["stapler", "emeka", "cracker"]);
+    const basket = (x: ReturnType<typeof into>) => enc(x).enemies.find((e) => e.enemy === "basket"), things = (x: ReturnType<typeof into>): number => { const last = fightOf(x)!.last!; return last.way === "basket" ? last.things.length : -1; };
+    s = structuredClone(s);
+    (basket(s)!.statuses as Record<string, number>)["bleeding"] = 12;
+    s = after(s, OPEN, ...Array.from({ length: 12 }, () => END));
+    expect(basket(s)?.hp).toBe(basket(s)?.maxHp);
+    const blow = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === basket(s)!.uid)!;
+    expect(things(after(s, blow.action))).toBe(things(s) - 1);
   });
 
   it("one a turn gives a present back", () => {

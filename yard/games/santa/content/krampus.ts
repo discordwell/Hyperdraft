@@ -3,7 +3,7 @@
 // get at what the clock keeps back: the list, the basket, the chain. His moves and his health are in foes.ts.
 
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { actionDef, actionId, bossCase, changeEnergy, enemyDef, enemyId, faceOf, healEnemy, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { actionDef, actionId, bossCase, changeEnergy, enemyDef, enemyId, faceOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { LIMIT, WINDOW, fightOf, nightOf, now, set, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
@@ -174,8 +174,8 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
   basket: {
     follows: true,
     reach: (es) => { const basket = lastIs(es, "basket"); return basket !== null && basket.things.length > 0 && basket.out < MOST; },
-    takes: (_, foe, amount) => Math.min(amount, foe.hp - 1),
-    hit: (es, foe, _, lost) => { healEnemy(es, foe.uid, lost); if (lost >= GOOD) knockOut(es); },
+    takes: (_, foe, amount) => Math.min(amount, foe.hp - 1), mends: true,
+    hit: (es, _, __, lost) => { if (lost >= GOOD) knockOut(es); },
     traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset holds back goes in here, ${PIECE} to a piece. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.${alsoHits(es, "basket")}`, n }, { id: "knocks", name: "Things you can still knock out this turn", says: `${MOST} in a turn at most, each with a blow for ${GOOD} or more.`, n: MOST - (basket?.out ?? 0) }]; },
   },
 };
