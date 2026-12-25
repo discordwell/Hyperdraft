@@ -38,9 +38,11 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** The reset that is there now: whole in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
+/** The links he still adds before the next reset. */
+const toCome = (resets: number, left: number): number => links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0);
 /** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
 function nextThree(run: Pick<RunState, "relics">, { resets, left, last, also, owed }: Fight): readonly [number, number, number] {
-  const more = last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).reduce<number>((a, b) => a + b, 0) : 0;
+  const more = last?.way === "chain" ? toCome(resets, left) : 0;
   const own = fullOf(run) - LIMIT;
   return [Math.max(0, Math.max(0, gives(resets, last, also) - more) + own - owed), gives(resets + 1) + own, gives(resets + 2) + own];
 }
@@ -137,10 +139,10 @@ const him = (more: Way = {}): Way => ({
   },
   hit: (es) => { const chain = lastIs(es, "chain"); if (chain !== null && chain.links > 0) put(es, { ...chain, links: chain.links - 1 }); },
   traits: (es) => {
-    const list = lastIs(es, "list"), chain = lastIs(es, "chain");
+    const list = lastIs(es, "list"), chain = lastIs(es, "chain"), more = now(es).last?.way === "chain" ? toCome(now(es).resets, now(es).left) : 0;
     return [clock(es),
       ...(list === null ? [] : [{ id: "names", name: "Names on the list", says: "A card he has read out uses twice as much. Play it all the same and it is struck off for good, and the next reset gives 2 more.", n: list.names.length }]),
-      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: "Each takes 1 off your next reset. Every blow that hits him breaks one, however small, and a present breaks them all.", n: chain.links }])];
+      ...(chain === null ? [] : [{ id: "links", name: "Links in the chain", says: `Each takes 1 off your next reset${more > 0 ? `, and he adds ${more} more before it` : ""}. Every blow that hits him breaks one, however small, and a present breaks them all.`, n: chain.links }])];
   },
 });
 const each = (es: EncSim, f: (foe: EnemyState) => void): void => { for (const e of es.enc.enemies) if (WAY[e.enemy] !== undefined) f(e); };
@@ -164,7 +166,7 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
     reach: (es) => { const basket = lastIs(es, "basket"); return basket !== null && basket.things.length > 0 && basket.out < MOST; },
     takes: (_, foe, amount) => Math.min(amount, foe.hp - 1),
     hit: (es, foe, _, lost) => { healEnemy(es, foe.uid, lost); if (lost >= GOOD) knockOut(es); },
-    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.`, n }]; },
+    traits: (es) => { const basket = lastIs(es, "basket"), n = basket?.things.length ?? 0; return [{ id: "things", name: "In the basket", says: `What a reset by the clock holds back lies in here. Each blow for ${GOOD} or more knocks one thing out, ${MOST} in a turn at most. A piece of your limit is yours again at once, a card comes back into your hand, and a light goes home and leaves you 1 of your limit.`, n }]; },
   },
 };
 
