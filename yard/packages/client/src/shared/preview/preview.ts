@@ -7,7 +7,7 @@
 // Ending the turn is core's own plan (session.ts `plan`, core's endTurnPlan),
 // not a preview cut here.
 
-import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepKey, StepResult } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepKey, StepResult } from "@yard/core";
 import { clearedBy, createLog, defeatEnemy, encSim, moveTold, observe, publicSample, seed, settle, step, supposeHidden, waysHidden } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
@@ -32,8 +32,6 @@ export type Preview = {
    * a fill after its kill included. It names only what a player may know: types, counts and the way the case closed.
    */
   readonly cleared: IfClearedView | null;
-  /** The card the case makes better for good as the step closes it (a kind of lead's: core run/off-duty.ts `betteredByClose`), or null. */
-  readonly betters: CardUid | null;
 };
 
 /** The reveal an event is, or null (SPEC §6.4's list). */
@@ -82,12 +80,6 @@ function cut(entries: readonly LogEntry[], out: CutState, within: readonly Event
   return kept;
 }
 
-/** The card made better by a close among these events, its last pay: what upgrades one in the fight itself is no case's doing. */
-export function betteredIn(events: readonly LogEntry[]): CardUid | null {
-  for (const { e, within } of eventsOf(events as readonly EventBlock[])) if (e.e === "cardUpgraded" && within.includes("encounterEnd")) return e.card;
-  return null;
-}
-
 /**
  * A blow that waits while symbols come off the case (The Murder Weapon) as it is thrown with what is in the fist now: before
  * it is played it shows what it does with none.
@@ -125,7 +117,7 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
     if (!r.ok) return null;
     const out: CutState = { cut: null, within: null };
     const events = cut(r.events, out, []) as EventBlock[];
-    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
+    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)) };
   };
   let said = run(0);
   // Regression (2026-12-24): with Smoked Glasses on, Mutual Friend+ said what a blow nobody had seen would leave each of them.
@@ -167,8 +159,7 @@ export function pinsOwe(game: Game, state: GameState, action: Extract<Action, { 
 function inBoth(a: Preview, b: Preview): Preview {
   const out: CutState = { cut: a.cut, within: a.cutWithin };
   const events = alike(a.events, b.events, out, []) as EventBlock[];
-  const same = <K extends "cleared" | "betters">(k: K): Preview[K] | null => (JSON.stringify(a[k]) === JSON.stringify(b[k]) ? a[k] : null);
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: same("cleared"), betters: same("betters") };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: JSON.stringify(a.cleared) === JSON.stringify(b.cleared) ? a.cleared : null };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

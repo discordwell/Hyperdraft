@@ -789,8 +789,6 @@ export type JobDef = {
   readonly days?: number;
   /** Once an act: this man, by act, stands in the act's boss fight from the start. */
   readonly sends?: readonly EnemyId[];
-  /** The card that closes the case is made better for good. */
-  readonly closer?: true;
 };
 
 /** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */

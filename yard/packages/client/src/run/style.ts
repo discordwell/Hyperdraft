@@ -184,6 +184,13 @@ ${WORDS_CSS}
 /* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
 .lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
 @container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Where they don't pay alike they stand one over the other, each its name and what it pays. */
+.lead-go[data-split="pays"] { flex-direction: column; }
+.lead-go[data-split="pays"] button { flex: none; justify-content: space-between; padding-inline: 8px; font-size: ${asText(17)}; }
+.lead-go[data-split="pays"] .lead-route { white-space: nowrap; }
+.lead-go[data-split="pays"] .pay-gets { flex-wrap: nowrap; gap: 4px; }
+/* The button's own words tell all it pays: its marks have none of theirs. */
+.lead-go[data-split="pays"] .fact { color: inherit; --cut: var(--ink); pointer-events: none; }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -216,11 +223,6 @@ ${WORDS_CSS}
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
-/* The card it was closed with, made better: as large as the slip is wide, and the stamp falls on it once the slip has come. */
-.receipt-better { --face-k: 1.6; position: relative; align-self: center; margin-top: 12px; }
-.receipt-better .plus-stamp { right: -8px; bottom: -10px; width: 60px; height: 60px; animation: plus-falls calc(120ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(420ms * var(--pace)) backwards; }
-[data-form="phone"] .receipt-better { --face-k: 0.92; margin-top: 4px; }
-[data-form="phone"] .receipt-better .plus-stamp { width: 40px; height: 40px; }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
@@ -615,6 +617,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
+[data-form="phone"] .lead-go[data-split="pays"] button { flex-direction: column; justify-content: center; gap: 1px; padding-block: 2px; }
 [data-form="phone"] :is(.pay-says, .pay-more) { font-size: ${asText(12)}; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }

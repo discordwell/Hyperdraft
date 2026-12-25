@@ -184,7 +184,7 @@ export const hints: Hints = {
     perley_hoyt: "You can't hit him. Spend a lips card on him when he lifts his nightstick, and that blow doesn't come.",
     roxy_dick: "Draw nothing extra. He can't see you until your draw pile is down to the number over his head.",
     roxy_torpedo: "Beat the one whose number comes up next. Until he sees you he does nothing.",
-    pier_diver: "Beating him pays nothing. Go down by spending cards, which costs no energy, and keep your 10 energy for Block and for the men in your way.",
+    pier_diver: "Beating him pays nothing. Go down by spending cards, which costs no energy, and keep your 10 energy for Block and for the men in your way. Choose the strongroom only if you fill a big step fast: below the trunk you have two turns, or three.",
     family_doctor: "Don't hit him. One hit on any of them gets all five on their feet for that turn.",
     voorhees_cousin_1: "Leave him in his chair and be done before turn 5. From then on they are all on their feet.",
     mrs_voorhees: "Leave her sitting. Put everything on “The glass” and “The alibi” while nobody swings.",

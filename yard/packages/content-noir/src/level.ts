@@ -163,7 +163,7 @@ const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps
 /** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
 export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** Whether somebody has a last blow here as it closes; an ordinary case has, a hard one has not. */ readonly lastBlows?: boolean; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
   // Dear enough as they stand; a wake, whose mourners are no foes once it is held; and a dinner that ends on one man's shot.
-  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
+  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, air_to_the_strongroom: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08, lastBlows: false },
   // A line that lasts one turn. The number is in the line that is read before the first card.

@@ -399,7 +399,6 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const { enc, log } = es;
   const face = faceNow(es, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
-  enc.closer = uid;
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });

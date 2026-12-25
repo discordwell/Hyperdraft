@@ -66,8 +66,8 @@ const kinds: readonly JobDef[] = [
     pays: always(way("Today", 10, { card: true })),
   },
   {
-    id: LESSON, name: "A Lesson", says: "The card you close it with is upgraded: the last one you play or spend.", closer: true,
-    pays: always(way("For your time", { min: 8, max: 12 })),
+    id: LESSON, name: "A Lesson", says: "",
+    pays: always(way("For your time", { min: 8, max: 12 }, { gives: [{ grant: "deck", does: "upgrade", n: 1 }] })),
   },
   { id: GRUDGE, name: "Hard Case", says: "" },
 ];

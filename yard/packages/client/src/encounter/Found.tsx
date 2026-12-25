@@ -85,7 +85,9 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const full = el.offsetHeight * fit + (rule === null || ruled ? 0 : rule.offsetHeight);
     // On a phone the rule's sign hangs under the file by itself: the slip starts right of it there.
     const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
-    const hangs = sign === null ? 0 : sign.getBoundingClientRect().right;
+    // And right of the list of what the case pays, where that hangs under the band too.
+    const list = [...el.querySelectorAll<HTMLElement>("[data-region=pays]")].filter((e) => e.offsetLeft < el.offsetWidth - 1);
+    const hangs = Math.max(0, ...[...(sign === null ? [] : [sign]), ...list].map((e) => e.getBoundingClientRect().right));
     const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
     // Under the band itself lie its shadow and the tags of what its steps do, on the slip's blank head. Regression (a first player on a
     // phone, 2026-12-24): "Envelopes from Crown Hill" was read through a tag, and the wine's year had its upper edge under the file.
