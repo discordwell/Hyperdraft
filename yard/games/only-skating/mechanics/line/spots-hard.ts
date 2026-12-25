@@ -4,21 +4,22 @@
 // plays: what stands on her bar, how many a landing fells at once, how many tricks a turn has. A turn of twenty is allowed; it
 // is paid for. A line of a few tricks hardly meets it.
 //
-// What makes each harder is its one number: `FIST`, `HEAD`, `NOISE`.
+// What makes each harder is its one number: `NET`, `FIST`, `HEAD`, `NOISE`.
 
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
 import { capitalize, enemyByUid, enemyDef, enemyMaxHp, pushEffect } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { Bar, Kind, Landing, SpotMark, SpotTag } from "../types.ts";
+import type { Bar, Kind, Landing, SpotMark, SpotNet, SpotTag } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
 import { cantPay, cuts, mostKind, takesBlock } from "./arrives.ts";
+import { mostOn } from "./bar.ts";
 import { deckTricks } from "./crowd.ts";
 import { paysFor } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, costs, empties, figure, isHard, kindOf, leavesDown, lotsLeft, moved, noTrick, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
+import { PLACE, bad, costs, empties, figure, isHard, kindOf, leavesDown, lotsLeft, moved, netTakes, noTrick, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -87,6 +88,25 @@ function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
 }
 const forEach = (what: string): string => `The landing that clears a room costs you ${what} for each one it fells.`;
 
+/** What a trick of the kind the Huntsman's net hangs over costs her, past her Block. */
+export const NET = { hard: 4, regular: 2 } as const;
+const netCosts = (hard: boolean): number => (hard ? NET.hard : NET.regular);
+/** He stands, or has got back up: once he is down for good his net is gone with him, whoever else is left. */
+const hunts = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "huntsman")[0] ?? null;
+/**
+ * His net: `now.n` is the kind it hangs over this turn, from 1, and 0 for nothing; `now.on` the kind of each trick of this
+ * turn, in the order she did them. It goes to the one there is most of, and of two level to the one she did last.
+ */
+const netOver = ({ now }: Pick<SpotAt, "now">): Kind | null => KINDS[now.n - 1] ?? null;
+function netNext(at: SpotAt): Kind | null {
+  const done = at.now.on, many = (k: number): number => done.filter((x) => x === k).length;
+  const most = Math.max(...KINDS.map((_, k) => many(k))), k = hunts(at) === null ? undefined : done.findLast((x) => many(x) === most);
+  return k === undefined ? null : KINDS[k]!;
+}
+const hisNet = (at: SpotAt): SpotNet => ({ over: netOver(at), next: netNext(at), costs: netCosts(isHard(at.es)) });
+/** The thing of the place that is seen to go over her tricks (with him, as he casts it) and to catch one (alone). */
+export const CASTS = "net";
+
 /** The tricks of a turn that wake one of those in the pit, and how many of them the beam holds. */
 const LOUD = 6;
 const ON_THE_BEAM = 5;
@@ -152,6 +172,48 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       return { yet: banned(at, felled).length === 0 ? [] : [half], whole: half, says: `As long as one of his signs stands he gets back up with ${half} health.` };
     },
     at: (at) => banned(at).length / KINDS.length,
+  },
+  // He nets the kind of trick she does most, so a deck with one good line needs a second one for the turn after.
+  "a2-hunt": {
+    says: (h) => `His net goes over the kind you do most. Next turn each one costs ${netCosts(h)} health.`,
+    rule: (h) => `As your turn ends his net goes over one kind of trick: the one you did most in that turn, and with two kinds level the one of them you did last. In your next turn each trick with a symbol of that kind costs you ${netCosts(h)} health as you play it, and Block doesn't stop it. Plain cards don't count. After a turn without a trick his net hangs over nothing. It goes on until he is down for good.`,
+    more: "You pay as you play the trick, and Block doesn't stop it. With two kinds level he nets the one you did last.",
+    now: (at) => {
+      const over = netOver(at);
+      if (hunts(at) === null) return { says: "He is down for good, and his net is gone.", rule: "Your tricks cost you nothing here any more." };
+      if (at.es.enc.turn === 1) return null;
+      return { says: over === null ? "His net hangs over nothing. He nets the kind you do most this turn." : `His net hangs over ${KIND_WORD[over].many}. Each one costs you ${netCosts(isHard(at.es))} health this turn.` };
+    },
+    name: "His net",
+    thing: "net",
+    sign: (h, at) => {
+      const over = at === null ? null : netOver(at), next = at === null ? null : netNext(at);
+      return figure(null, [costs(netCosts(h)), ...(next === null ? [] : [{ does: "nets", kind: next } as const])], { ...(over === null ? {} : { kind: over }), rests: at !== null && over === null && at.es.enc.turn > 1 });
+    },
+    pays: [],
+    place: true,
+    hard: true,
+    net: hisNet,
+    joined: (at, hers) => {
+      const { es, s, now } = at, trick = s.cards.at(-1);
+      if (!hers || trick === undefined) return;
+      now.on = [...now.on, KINDS.indexOf(mostOn(trick.put))];
+      const n = netTakes(hisNet(at), trick.put);
+      if (n === 0) return;
+      moved(es, n, 1, () => `His net catches it: you lose ${n} health.`, undefined, CASTS);
+      placeCostsHer({ es, s }, n);
+    },
+    // He casts though he lost his turn: the place does it, and no move of his.
+    turnEnds: (at) => {
+      const { es, now } = at, next = netNext(at), him = hunts(at);
+      now.n = next === null ? 0 : KINDS.indexOf(next) + 1;
+      now.on = [];
+      if (next !== null && him !== null) moved(es, KINDS.indexOf(next), 1, () => `His net goes over your ${KIND_WORD[next].many}.`, him, CASTS);
+    },
+    gone: (at) => {
+      if (hunts(at) === null) at.now.n = 0;
+    },
+    at: ({ now }) => (now.n === 0 ? 0 : 1),
   },
   // The pit took the road, and is awake to anybody who makes a noise on what is left of it.
   "a2-road": {

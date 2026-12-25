@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -114,12 +114,10 @@ const slipW = (box: Props["box"]): number => Math.min(GODS_SLIP.desk.w, (box.siz
  * offered, so that a rest could not be taken and the press on the tail turned their gift down instead.
  */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
-  const { walk } = offerParts(props.offer), covered = usePageCovered();
-  return walk === null || covered ? null : (
-    <Tail>
-      <WalkOn k={walk} />
-    </Tail>
-  );
+  const { walk } = offerParts(props.offer), covered = usePageCovered(), door = lastDoor(useSnap().model as Props["model"]);
+  if (walk === null || covered) return null;
+  // Where the way into the last fight is open that is the page's way on, and this a strip over it.
+  return door === null ? <Tail><WalkOn k={walk} /></Tail> : <OverTail><WalkOn k={walk} strip /></OverTail>;
 }
 
 /** Every legal action a page draws no other control for, each with its plain word, on the tail over the kerb's right end: a page's way on. */
@@ -213,7 +211,7 @@ function RestStop(props: Props) {
         </div>
       </RestPlace>
       <KerbBar {...props} />
-      <DropIn door={lastDoor(m)} offered={band !== undefined} />
+      <DropIn box={props.box} o={o} door={lastDoor(m)} room={band === undefined ? undefined : w - tailW(props.box) - (OFFER_EDGE + slipW(props.box)) * unitOf(props.box)} />
       <OfferAtFoot {...props} o={o} />
     </>
   );

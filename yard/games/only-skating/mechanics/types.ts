@@ -183,7 +183,6 @@ export type CardLine = {
  * - `rope` (the Attendants): no grinds on her next turn;
  * - `grab` (the Greedyguts): no riding while that foe stands, and she lands on him;
  * - `whistle` (the Provosts): no riding on her next turn;
- * - `net` (the Huntsman): a riding line of `n` points or more loses 1 Grip;
  * - `fee` (the Licensed): `n` coin for every turn her line rides (core `gainGold`);
  * - `sand` (Lord Alabaster): `n` off her next landing;
  * - `eat` (the Teeming): the spot's bonus is eaten for the fight; a move its intent shows, never a turn count (LN651);
@@ -196,8 +195,8 @@ export type CardLine = {
  * - `collect` (the Receiver, and its arm out of Velvet; the Attendants' framer): the Block she has left goes on that foe, who wears it;
  * - `lift` (the Licensed, the Mummers' critic): `n` of the cards her next turn would draw, never the last of them.
  */
-export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "heckle" | "frame" | "aim" | "collect" | "lift";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "heckle", "frame", "aim", "collect", "lift"];
+export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "heckle" | "frame" | "aim" | "collect" | "lift";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "fee", "sand", "eat", "seize", "penance", "mark", "heckle", "frame", "aim", "collect", "lift"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -305,6 +304,9 @@ export type SpotDid = { readonly n: number; readonly says: string; readonly name
  */
 export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n: number; on: number[]; won: number };
 
+/** A net a place holds over one kind of trick (the Huntsman's): the kind it hangs over this turn, the one it goes to as the turn ends as she has played it so far, and the health each trick with a symbol of the first costs her as she plays it. */
+export type SpotNet = { readonly over: Kind | null; readonly next: Kind | null; readonly costs: number };
+
 /** Those who step in together, by name with how many, and whose picture stands for them (`foe`, a foe's own id). */
 export type Lot = readonly { readonly name: string; readonly n: number; readonly foe: string }[];
 
@@ -329,6 +331,8 @@ export type SpotTrickView = {
   readonly still: boolean;
   /** What it would pay her now; nothing where it is `still`. */
   readonly pays: readonly SpotPay[];
+  /** The net it holds over one kind of her tricks, where it has one. */
+  readonly net?: SpotNet;
   /** The rule's numbers that stand chalked on the place, null for one that is off it. */
   readonly chalked: readonly (number | null)[];
   /** Those the thing on the stage is at now, by uid: one of it for each of them. */
@@ -341,9 +345,9 @@ export type SpotTrickView = {
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
  * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers, or has it till he falls; a trick
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
- * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end; and its own number is another next turn.
+ * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end; its own number is another next turn; and a net goes over that kind next.
  */
-export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "lighter" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate" | "grows";
+export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "lighter" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate" | "grows" | "nets";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true; /** In a fight it stands on no sign and is said under the pointer alone: it shows on whoever it is done to, or it isn't so yet. */ readonly wordsOnly?: true };
 /**
@@ -670,6 +674,8 @@ export type Landing = {
   readonly heldLands: number;
   /** On a thing that holds so much of its own (a pot): what is in each one this tips, one after another. `deals` is all of it. */
   readonly pours?: readonly number[];
+  /** What is over once the last of those has gone over, and the one of them it goes on into. */
+  readonly rest?: { readonly foe: number; readonly n: number };
   /** On a thing: what the line came to, before the thing made of it what each of them gets (`deals`). */
   readonly comes?: number;
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
@@ -939,7 +945,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
  * often all of it happens (`goes`), and why (`again`).
  */
-export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true };
+export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true; /** Under the net of the place: the health it costs her as it is played, all its times together, and the kind that net hangs over. */ readonly netted?: { readonly kind: Kind; readonly costs: number } };
 
 /** A sentence of a card's words that would not happen, were it played now, what it would have done, and why; "" where nothing is to be said of that. */
 export type Idle = { readonly says: string; readonly acts: readonly string[]; readonly why: string };
