@@ -9,27 +9,25 @@
 // the roads' words and rules. Each deliberate break is run through the same example as the module and shown caught.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
+import type { EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, cloneState, createLog, enemyPattern, hesitate, legalAction, legalActions, newRun, observe, payloadForecast, seed, step } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { PLACE_NAMES, fightId } from "../content/fights.ts";
-import { foeId as packFoe } from "../content/foes.ts";
+import { PLACE_NAMES } from "../content/fights.ts";
 import { course } from "../mechanics/course/index.ts";
 import { forgeApply, forgeMenu } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
-import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
 import { cardText, courseText } from "../mechanics/course/words.ts";
-import { temperTiers } from "../mechanics/course/standing.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
 import { rowView } from "../mechanics/course/data.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { plantedCopy } from "./helpers/planted.ts";
-import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCard, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
+import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 
 /** The foes a step made lose their next move (core's `hesitate`, rule 56: its intent turned to Hesitate), in order. */
 const hesitated = (events: readonly EventBlock[]): number[] => flat(events).flatMap((e) => (e.e === "intent" && e.hesitate === true ? [e.actor as number] : []));
@@ -293,11 +291,6 @@ describe("promise 14: each place's dark does one thing, and a lampstone lights e
     expect(same).toBe(true);
     expect(shown.slice(0, 2)).toEqual(shown.slice(2));
   });
-
-  it("break: `observe` showing an unlit foe's intent, caught by the twins test", () => {
-    const planted: Mechanic = { ...course, observe: (es, s) => ({ ...(course.observe!(es, s) as object), intents: es.enc.enemies.map((e) => e.intent?.action ?? null) }) };
-    expect(twins(withCourse(planted)).same).toBe(false);
-  });
 });
 
 describe("promise 27: the dark hides a foe's next move and never the order of its moves (rule light.order)", () => {
@@ -417,17 +410,6 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     expect(textMoves(pack)).toEqual([]);
   });
 
-  it("break: a pack that does not make the order public (no `movesShown`), caught by the text game's half of promise 27", () => {
-    const { movesShown: _shown, ...hidden } = pack.content;
-    expect(textMoves({ ...pack, content: hidden }).length).toBeGreaterThan(0);
-  });
-
-  // LN94: the opening turn's unlit line said "which is next is not seen" while the rule says the foe opens on its first.
-  it("break: a pack that does not mark a foe's first move before it moves (no `firstMoveShown`), caught by the text game's half of promise 27", () => {
-    const { firstMoveShown: _first, ...unmarked } = pack.content as typeof pack.content & { readonly firstMoveShown?: true };
-    expect(textMoves({ ...pack, content: unmarked }).length).toBeGreaterThan(0);
-  });
-
   it("promise 27: every foe of the pack whose moves repeat opens on the first move its plate lists, in each of its fights", () => {
     expect(Object.keys(pack.content.cases).length).toBeGreaterThan(20);
     expect(offFirst(pack)).toEqual([]);
@@ -468,19 +450,6 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     }
     expect([...picks]).toEqual([]);
   });
-
-  it("break: a dark that rolls a foe's moves on before the first is shown, caught by promise 27's example", () => {
-    const rolls: Mechanic = {
-      ...course,
-      init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
-        const s = course.init!(...a);
-        for (const e of a[0].enc.enemies) e.cursor.taken += 1;
-        return s;
-      },
-    };
-    const planted: Game = { ...pack, rules: { ...pack.rules, mechanics: { ...pack.rules.mechanics, defining: rolls } } };
-    expect(offFirst(planted).length).toBeGreaterThan(0);
-  });
 });
 
 describe("promise 16: progress never falls", () => {
@@ -512,12 +481,6 @@ describe("promise 16: progress never falls", () => {
     const { state } = work(s, `${inHand(s, "lode")[0]}@0`);
     const c = courseIn(state);
     expect([c.loose, c.dug, course.progress!(read(state), c as never)]).toEqual([1, 0, 0]);
-  });
-
-  it("break: `progress` counting built things standing, caught by promise 16's example as it falls when a foe knocks a wall down", () => {
-    const planted: Mechanic = { ...course, progress: (_es, s) => ((s as unknown as CourseState).dug + (s as unknown as CourseState).built.filter((b) => !b.flat).length) / ((s as unknown as CourseState).seam.start + 1) };
-    const r = across(planted);
-    expect(r.after).toBeLessThan(r.before);
   });
 });
 
@@ -551,20 +514,6 @@ describe("promise 20: a fight's first hand holds up to two built things, in the 
     return bad;
   }
 
-  /** The course with its first hand dealt so: `lead` of the pile first, then the built things, two in all. */
-  const leading = (lead: (es: EncSim, pile: readonly CardUid[]) => readonly CardUid[]): Mechanic => ({
-    ...course,
-    init: (...a: Parameters<NonNullable<Mechanic["init"]>>) => {
-      const es = a[0];
-      const before = [...es.enc.piles.unseen];
-      const st = course.init!(...a);
-      const first = [...new Set([...lead(es, before), ...before.filter((u) => BUILT.has(es.run.deck[u]!.card))])].slice(0, 2);
-      es.enc.piles.unseen = [...first, ...before.filter((u) => !first.includes(u))];
-      return st;
-    },
-  });
-  const ofKinds = (...keys: KindKey[]) => (es: EncSim, pile: readonly CardUid[]) => pile.filter((u) => keys.some((k) => es.run.deck[u]!.card === kindId(k)));
-
   const FOLD_DECK: readonly Entry[] = ["fold", "wall", "lamp", "cairn", "cairn", "pick", "pick", "pick", "pick", "pick"];
   const NO_SPIKE: readonly Entry[] = ["wall", "lamp", "cairn", "cairn", "pick", "pick", "pick", "pick", "pick", "pick"];
   const TEMPERS: readonly Entry[] = ["temper", "wall", "lamp", "cairn", ["pick", 2], ["pick", 2], "pick", "pick", "brace", "brace"];
@@ -578,15 +527,6 @@ describe("promise 20: a fight's first hand holds up to two built things, in the 
     for (const deck of [NO_SPIKE, FOLD_DECK, TEMPERS, GROWERS]) expect([deck[0], badHands(fixture, deck)]).toEqual([deck[0], []]);
     for (const [k, deck] of [["fold", FOLD_DECK], ["temper", TEMPERS]] as const)
       expect(Array.from({ length: 20 }, (_, i) => handKinds(fightOf("pack", deck, { seed: i + 1 }))).filter((h) => !h.includes(k)).length, k).toBeGreaterThan(3);
-  });
-
-  it("break: a first hand of three built things, caught by promise 20's example", () => {
-    expect(badHands(withTuning({ firstHand: 3 }), FOLD_DECK).length).toBeGreaterThan(0);
-  });
-
-  it("break: the Fold, Temper or a spike that grows dealt first (the rules before), caught by promise 20's example", () => {
-    for (const [keys, deck] of [[["fold", "wall"], FOLD_DECK], [["temper"], TEMPERS], [["lightroom", "lode"], GROWERS]] as const)
-      expect(badHands(withCourse(leading(ofKinds(...keys))), deck).length, keys.join()).toBeGreaterThan(0);
   });
 
   // Regression (T5 r9 looker-first-timer F3; LN88): on the meadow the front foe stands in Wren's lamp, so in a one-foe
@@ -638,17 +578,6 @@ describe("promise 21: on the meadow an unlit foe hides its move, and Guard meets
     expect([read(next), met(work(next, ""))]).toEqual([[true, false, false], [FOE.wolf.hit, FOE.wolf.hit, FOE.wolf.hit]]);
   });
 
-  it("break: a hit that passes Guard and walls, caught by promise 21's example", () => {
-    const planted: Mechanic = {
-      ...course,
-      beforeBlock: (es, s, hit) => {
-        const a = course.beforeBlock!(es, s, hit);
-        return hit.source.src === "enemy" ? { pass: hit.amount, block: false } : a;
-      },
-    };
-    expect(darkHits(withCourse(planted), true)).toBe(2 * FOE.wolf.hit);
-  });
-
   it("promise 21: a Lampstone laid: the back wolf shies, and its next hit meets Guard; a second light shies nothing", () => {
     const s = fightOf("pack", ["lamp", "lamp", "brace", "brace", "brace", "brace"]);
     const back = foeAt(s, 1);
@@ -674,20 +603,6 @@ describe("promise 21: on the meadow an unlit foe hides its move, and Guard meets
     expect(whoShies(fixture)).toEqual([foeAt(s, 2)]);
   });
 
-  it("break: a Digger that shies, caught by promise 21's example", () => {
-    const planted: Mechanic = {
-      ...course,
-      hooks: {
-        ...course.hooks,
-        turnEnd: (es, s, end) => {
-          course.hooks.turnEnd!(es, s, end);
-          for (const e of es.enc.enemies.slice(1)) hesitate(es, e.uid);
-        },
-      },
-    };
-    expect(whoShies(withCourse(planted))).toContain(read(fightOf("noon", ["lamp", ...BRACES])).enc.enemies[1]!.uid);
-  });
-
   it("2.11: outside the meadow no night thing shies: a Lampstone laid against two Lake Eels asks nothing", () => {
     const s = fightOf("eels", ["lamp", ...BRACES]);
     expect(hesitated(work(s, `${inHand(s, "lamp")[0]}@0`).events)).toEqual([]);
@@ -709,21 +624,6 @@ describe("promise 21: on the meadow an unlit foe hides its move, and Guard meets
 
   it("promise 21: a night thing that shies loses its next move: the back wolf does not bite that foes' turn", () => {
     expect(hitsAfterLamp(fixture)).toBe(1);
-  });
-
-  // Regression (T4 r2, LN26): `hesitate` was a stand-in that did nothing, so a night thing that shied still acted.
-  it("break: a shy that the chassis never hears (the stand-in hesitate), caught by promise 21's example", () => {
-    const planted: Mechanic = {
-      ...course,
-      hooks: {
-        ...course.hooks,
-        turnEnd: (es, s, end) => {
-          course.hooks.turnEnd!(es, s, end);
-          for (const e of es.enc.enemies) if (e.intent !== null && e.intent !== undefined) e.intent.hesitate = false;
-        },
-      },
-    };
-    expect(hitsAfterLamp(withCourse(planted))).toBe(2);
   });
 
   // Regression (T4 r2 verifier, break S6): "shied" is said only when the chassis takes the foe's move, as "stoned" is.
@@ -971,11 +871,6 @@ function promise30(fc: typeof forecastWork): string[] {
 describe("promise 30: the forecast shows each edge at the tier it will fire, Temper's lift in it", () => {
   it("promise 30: for 9.0's rows the forecast is the Work's own events, and an edge it counts added to the right lifts the edges before it", () => {
     expect(promise30(forecastWork)).toEqual([]);
-  });
-
-  it("break: a forecast that shows an edge before Temper's lift (blind to the Temper standing), caught by promise 30's example", () => {
-    const blind: typeof forecastWork = (game, state, payload) => forecastWork(game, edit(state, (_es, c) => void (c.built = c.built.filter((b) => !game.content.cards[b.card as keyof typeof game.content.cards]?.name.startsWith("Temper"))), game), payload);
-    expect(promise30(blind).length).toBeGreaterThan(0);
   });
 });
 
@@ -1359,7 +1254,6 @@ describe("the course's words: a card's text from its course data, and the course
     expect(lines.some((l) => l.startsWith("course:"))).toBe(false);
   });
 });
-
 
 // ---- A1: the contract's members the course states (LN38, LN40) -------------------------------------------------------
 

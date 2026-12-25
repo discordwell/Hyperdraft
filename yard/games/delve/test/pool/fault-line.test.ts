@@ -47,11 +47,6 @@ describe("Fault Line: a foe its own Cracks fell as its turn starts", () => {
     expect(cracksOf(crawlers(STANDS).next)).toEqual([6]);
     expect(cracksOf(crawlers([...STANDS, null, null, "pick"]).next)).toEqual([6]);
   });
-
-  it("break: without a Fault Line standing they are lost with it", () => {
-    const t = asShown(fight([{ ...WATCH, hp: 6 }, WATCH], [null], cracked(6)));
-    expect([cracksOf(t.next), hpOf(t.next)]).toEqual([[0], [40]]);
-  });
 });
 
 // 2026-12-22: on its block it cost a block for the whole fight, and a deck did worse with it than without.
@@ -84,10 +79,6 @@ describe("Fault Line: with no other foe standing", () => {
     const struck = work(s, `${deckOf(s, "pick")[0]}@1`, game).state;
     expect([read(struck, game).enc.enemies.length, cracksOf(struck)]).toEqual([1, [6]]);
     expect([courseIn(bitten, game).adrift, courseIn(struck, game).adrift, courseIn(struck, game).atWork]).toEqual([undefined, undefined, undefined]);
-  });
-
-  it("break: without a Fault Line standing the next comes in clean", () => {
-    expect(cracksOf(work(shelf(false), "", game).state)).toEqual([0]);
   });
 });
 

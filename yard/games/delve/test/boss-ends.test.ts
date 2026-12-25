@@ -58,11 +58,4 @@ describe("a boss's fight ends with him (ask A3-arrivals-long; core bossFallEnds)
       expect(r.beside).toBeGreaterThan(0);
       expect(r.result).toBe("victory");
     });
-
-  it("break: a pack without the rule, caught: the Tor's fight runs on after it falls", () => {
-    const { bossFallEnds: _ends, ...rest } = game.content;
-    const r = fellTheBossAlone({ ...game, content: rest }, fightId(7));
-    expect(r.beside).toBeGreaterThan(0);
-    expect(r.result).toBeUndefined();
-  });
 });

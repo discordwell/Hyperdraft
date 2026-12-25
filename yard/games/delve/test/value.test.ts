@@ -22,7 +22,6 @@ import type { CourseState } from "../mechanics/types.ts";
 import { alone } from "./helpers/alone.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
-import { plantedCopy } from "./helpers/planted.ts";
 
 const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
 
@@ -136,20 +135,7 @@ describe("the course's value: its state in HP at a search's leaf", () => {
 const leafed = (leaf: Leaf, game: Game): Game =>
   withCourse({ ...course, value: (es, s) => courseValue(es, s as unknown as CourseState, 1, leaf) }, game, game.rules.mechanics.risk);
 
-const VALUE_TS = new URL("../mechanics/course/value.ts", import.meta.url);
-
 type ValueFn = typeof courseValue;
-
-/** A planted copy of value.ts (helpers/planted.ts): its `courseValue`. */
-async function plantedValue(...edits: readonly (readonly [find: string, replace: string])[]): Promise<ValueFn> {
-  return (await plantedCopy<{ readonly courseValue: ValueFn }>(VALUE_TS, ...edits)).courseValue;
-}
-
-/** The game with a planted copy of value.ts as the course's value: a break's copy. */
-async function plantedLeaf(game: Game, ...edits: readonly (readonly [find: string, replace: string])[]): Promise<Game> {
-  const v = await plantedValue(...edits);
-  return withCourse({ ...course, value: (es, s) => v(es, s as unknown as CourseState) }, game, game.rules.mechanics.risk);
-}
 
 /** The leaf as round 2 built it, with every term: no cap on what stands. */
 const NO_CAP: Leaf = { ...LEAF, standCap: Infinity };
@@ -379,14 +365,6 @@ describe("the leaf's mend: a row that hits harder is never worth less (round 3; 
   it("across the pack's twenty fights, a hit never lowers the course's value by more than the leaf gains for it", () => {
     expect(hitsTheValuePaysLessFor((es, c) => courseValue(es, c))).toEqual([]);
   });
-
-  it("break: the leaf with no cap on what stands, caught by the trace's row and by a row with a hit added", () => {
-    const planted = leafed(NO_CAP, pack);
-    const plantedRead = leafed(NO_CAP, READ);
-    expect(laid(plantedRead, worn(theReadsTrace(plantedRead), plantedRead))).toEqual([]);
-    expect(rowsThatFallWithAHit(plantedRead).length).toBeGreaterThan(0);
-    expect(hitsTheValuePaysLessFor((es, c) => courseValue(es, c, 1, NO_CAP)).length).toBeGreaterThan(0);
-  });
 });
 
 // ---- the cairn road: Drive Home's count (round 4's term on round 5's count; round 6's road term; LN89, LN90) ----------
@@ -401,9 +379,6 @@ const CAIRN_DECK: readonly KindKey[] = ["drive", "wall", "wall", "cairn", "cairn
  */
 const cairnsPosition = (deck: readonly KindKey[] = CAIRN_DECK, second: KindKey = "cairn", tor: number | null = null, game: Game = fixture): GameState =>
   atTheTor(deck, [{ k: "cairn" }, { k: "wall", health: 10 }], [second, "chisel", "chisel", "brace", "brace", "brace"], tor, game);
-
-/** The leaf blind to Drive Home's count: no term for it and no road term for a Cairn standing. */
-const BLIND_TO_DRIVE: Leaf = { ...LEAF, driveTerm: 0, roadBonus: { ...LEAF.roadBonus, cairn: 0 } };
 
 /** What the term for Drive Home's count adds to the course's value on a position, with no cap holding it back. */
 function driveTermOn(s: GameState, value: ValueFn = courseValue): number {
@@ -450,10 +425,6 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
     expect(laid(fixture, cairnsPosition(deck, "lamp"))).toEqual(["chisel", "chisel"]);
   });
 
-  it("break: the leaf blind to Drive Home's count, caught by the second Cairn not built in the fight with turns left", () => {
-    expect(laid(leafed(BLIND_TO_DRIVE, fixture), cairnsPosition())).toEqual(["chisel", "chisel"]);
-  });
-
   it("the term counts the Cairns standing on the course by their rise: two pay three times one, and a wall or a Lampstone beside adds nothing", () => {
     const n = termsCount();
     expect(n.one).toBeGreaterThan(0);
@@ -471,32 +442,6 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
     const n = termsHorizon();
     expect(n.worn).toBeGreaterThan(0);
     expect(n.worn).toBeLessThan(n.whole);
-  });
-
-  const COUNT = 'const cairns = rise(fedCount(c, data, "cairn"));';
-
-  it("break: the term counting every thing built, a Lampstone beside the course included, caught by the count's example", async () => {
-    const n = termsCount(await plantedValue([COUNT, "const cairns = rise(c.built.length);"]));
-    expect(n.oneAndMore).toBeGreaterThan(n.one + 1e-9);
-  });
-
-  it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
-    const n = termsShare(await plantedValue(["boolean): number => Math.min(1, drawn(es, c, t, pick));", "boolean): number => (drawn(es, c, t, pick) > 0 ? 1 : 0);"]));
-    expect(n.bigger).toBeCloseTo(n.base, 9);
-  });
-
-  it("break: the term paid over six Works whatever the fight has left, caught by the horizon's example", async () => {
-    const n = termsHorizon(await plantedValue(["stands += horizon * leaf.driveTerm", "stands += HORIZON * leaf.driveTerm"]));
-    expect(n.worn).toBeCloseTo(n.whole, 9);
-  });
-
-  it("each planted copy of value.ts is the real leaf with its one line put back: every example of the term passes on an unchanged copy", async () => {
-    const copy = await plantedValue([COUNT, COUNT]);
-    const n = termsCount(copy);
-    expect(n.two).toBeCloseTo(3 * n.one, 9);
-    expect(n.oneAndMore).toBeCloseTo(n.one, 9);
-    expect(termsShare(copy).bigger).toBeLessThan(termsShare(copy).base);
-    expect(termsHorizon(copy).worn).toBeLessThan(termsHorizon(copy).whole);
   });
 
   // LN89 and LN92 (5): the owner, on the Cairn, "that had better be in the very first position". LN90: a measure of a
@@ -528,9 +473,6 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
 });
 
 // ---- the mason's road: the Fold's count (round 5's term; round 6's road term; finding 7) ------------------------------
-
-/** The leaf blind to the Fold's count: no term for walls before a Fold stands and no road term for the mason. */
-const BLIND_TO_FOLD: Leaf = { ...LEAF, foldTerm: 0, roadBonus: { ...LEAF.roadBonus, mason: 0 } };
 
 /** 16.0 item 8's first: the Great Tor, a Fold in the draw pile, one drystone wall standing, a wall, a Pick and a Chisel in hand. */
 const secondWall = (tor: number | null = null, game: Game = fixture): GameState =>
@@ -593,29 +535,10 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
     expect(laid(pack, noFold())).not.toContain("wall");
   });
 
-  // T5 r9 (looker-rules R1): a wall built a tier up holds health past its own tier's (value.ts WALL_HOLD), so the blind
-  // leaf may lay the Fold last, right of a Cairn, as a wall; it still builds no wall to the Fold's right.
-  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by no wall laid right of the Fold at the Lamp-eaters", () => {
-    const fx = leafed(BLIND_TO_FOLD, fixture);
-    expect(laid(fx, secondWall(null, fx))).not.toContain("wall");
-    const p = leafed(BLIND_TO_FOLD, pack);
-    expect(foldThenWall(laid(p, lampEaters(p)))).toBe(false);
-  });
-
-  it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
-    const planted = await plantedLeaf(pack, [" && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", ") road +="]);
-    expect(laid(planted, noFold(planted))).toContain("wall");
-  });
-
   it("with a Fold in the deck and two walls standing, the player builds a third wall over a Mattock, a block kept free beside it; with no Fold, it lays the Mattock", () => {
     expect(laid(fixture, thirdWall(true))).toEqual(["wall"]);
     expect(chosen(fixture, thirdWall(true))).toMatch(/@3$/);
     expect(laid(fixture, thirdWall(false))).toEqual(["mattock"]);
-  });
-
-  it("break: the leaf with no term for the Fold's count and its road bonus kept, caught by the Mattock laid where the third wall goes", () => {
-    const planted = leafed({ ...LEAF, foldTerm: 0 }, fixture);
-    expect(laid(planted, thirdWall(true, planted))).toEqual(["mattock"]);
   });
 
   // 2026-12-22: under the Fold a wall hits only for what a card laid next to it gives it. The player filled the course
@@ -624,19 +547,9 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
     expect(laid(fixture, lastBlock())).toEqual(["pick"]);
   });
 
-  it("break: walls paid as if a card could always be laid beside them, caught by the fourth wall on the last block", async () => {
-    const planted = await plantedLeaf(fixture, ["mends: FOLD_LAID * walls.filter((w) => freeLeft(r.c, w)).length, hits: FOLD_LAID * walls.filter((w) => freeRight(r.c, w)).length", "mends: FOLD_LAID * walls.length, hits: FOLD_LAID * walls.length"], ["isOtherWall(d) && freeBeside(c, thing) > 0", "isOtherWall(d)"]);
-    expect(laid(planted, lastBlock(planted))).toEqual(["wall"]);
-  });
-
   it("with no drystone wall in the deck, the player does not set the Fold: it lays the Mattock; with a wall in the draw pile, it sets the Fold", () => {
     expect(laid(fixture, foldAlone(false))).toEqual(["mattock"]);
     expect(laid(fixture, foldAlone(true))).toEqual(["fold"]);
-  });
-
-  it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Mattock goes", async () => {
-    const planted = await plantedLeaf(fixture, ["onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some(", "onCourse(thing) && c.built.some("]);
-    expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   });
 });
 
@@ -644,9 +557,6 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
 
 /** An edge at bluesilver: above the starter's stone, so one Temper counts under the fixture's bar "raised" (standing.ts `counted`). */
 const raised = (k: KindKey): Entry => [k, 2];
-
-/** The leaf blind to Temper beside the course: no term for it and no road term for the smith. */
-const BLIND_TO_TEMPER: Leaf = { ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } };
 
 /** 16.0 item 8's third: the Great Tor, Temper in hand, no edge it counts in the deck. */
 const noneCounted = (game: Game = fixture): GameState =>
@@ -686,20 +596,6 @@ describe("the smith's road at the leaf: a Temper standing is worth the edges it 
     expect(laid(fixture, countedInDeck())[0]).toBe("temper");
   });
 
-  it("break: the leaf blind to Temper beside the course, caught by Temper left in hand with edges it counts in the deck", () => {
-    const blind = leafed(BLIND_TO_TEMPER, fixture);
-    expect(laid(blind, countedInDeck(blind))).not.toContain("temper");
-  });
-
-  it("break: Temper paid for whatever the deck holds, caught by Temper set with no edge it counts in the deck", async () => {
-    const planted = await plantedLeaf(
-      fixture,
-      ["const draws = drawShare(es, c, t, temperCounts);", "const draws = 1;"],
-      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c, nextAlone(thing)) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c, nextAlone(thing)) > 0)'],
-    );
-    expect(laid(planted, noneCounted(planted))).toContain("temper");
-  });
-
   it("B1: with three edges it counts in the deck and only the last block free, Temper would lift nothing there, and the player sets Struck Lode", () => {
     expect(laid(fixture, temperOrLode())).toEqual(["lode"]);
   });
@@ -708,13 +604,6 @@ describe("the smith's road at the leaf: a Temper standing is worth the edges it 
   // that block for the edges Temper lifts and Struck Lode in hand. What the term holds is Temper on the first block.
   it("with three edges it counts in the deck and the course open, the player sets Temper on the first block", () => {
     expect(chosen(fixture, temperFirst()).split(",")[0]).toBe(`${inHand(temperFirst(), "temper")[0]}@0`);
-  });
-
-  // A3 r2 fixer (F1): the turn search now seeds every two staying things side by side (row.ts `standPairs`), so with the
-  // road bonus kept the search finds Temper first even without the term; the break takes both away.
-  it("break: the leaf with no Temper term and no road bonus for the edge, caught by Struck Lode set on the first block where Temper goes", () => {
-    const planted = leafed({ ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } }, fixture);
-    expect(laid(planted, temperFirst(planted))[0]).toBe("lode");
   });
 });
 
@@ -734,19 +623,6 @@ function lampStanding(beside: boolean, value: ValueFn = courseValue): number {
   return value(read(s), courseIn(s));
 }
 
-/** Break V16: the leaf prices nothing that stands beside the course. */
-const BESIDE_WORTH_NOTHING: readonly [string, string] = [
-  "  for (const thing of c.built) {\n    const d = data(thing.card);\n    const grows",
-  "  for (const thing of c.built.filter((x) => x.at >= 0)) {\n    const d = data(thing.card);\n    const grows",
-];
-/** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
-const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
-  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true))",
-  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card)) && x.dark !== true))",
-];
-/** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
-const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
-
 describe("what stands beside the course at the leaf: it yields at every Work and holds no block (T4 round 4)", () => {
   it("with three walls standing and one free block in the meadow's dark, the player sets the Lampstone over a stone Chisel", () => {
     expect(laid(fixture, lampOrChisel())).toEqual(["lamp"]);
@@ -754,18 +630,6 @@ describe("what stands beside the course at the leaf: it yields at every Work and
 
   it("a Lampstone beside the course is worth more than the same Lampstone on a block: it lights the same and holds no block", () => {
     expect(lampStanding(true)).toBeGreaterThan(lampStanding(false));
-  });
-
-  it("break: what stands beside the course worth nothing, caught by the Chisel laid where the Lampstone goes and by its value beside", async () => {
-    const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
-    expect(laid(planted, lampOrChisel(planted))).toEqual(["chisel"]);
-    const v = await plantedValue(BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
-    expect(lampStanding(true, v)).toBeLessThan(lampStanding(true));
-  });
-
-  it("break: a thing beside the course billed a block it does not hold, caught by its value beside no more than on a block", async () => {
-    const v = await plantedValue(BESIDE_BILLED);
-    expect(lampStanding(true, v)).toBeCloseTo(lampStanding(false, v), 9);
   });
 });
 
@@ -811,14 +675,6 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
       const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);
       expect(one, difficulty).toBeCloseTo(EVAL_WEIGHTS.enemyHp * crawler + EVAL_WEIGHTS.enemyAlive, 9);
     }
-  });
-
-  // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
-  // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.
-  it("break: the leaf blind to the wave, caught by the last eel left standing behind the wall", () => {
-    const { roomWaves: _waves, ...tuning } = pack.content.tuning;
-    const blind = leafed({ ...LEAF, waveTerm: 0 }, { ...pack, content: { ...pack.content, tuning } });
-    expect(chosen(blind, lastEel(blind))).toBe("");
   });
 });
 

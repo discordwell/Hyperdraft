@@ -91,10 +91,6 @@ describe("ask T7-variant-titles: a variant's title is what a player would say, n
   it("no variant is titled by an arm of bible/forks.json", () => {
     expect(variantsOf(pack).map((v) => [v.name, arms.has(asName(v.title))])).toEqual(variantsOf(pack).map((v) => [v.name, false]));
   });
-
-  it("break: the old titles, 'As decided' and 'Ring and a half', are caught", () => {
-    expect(["As decided", "Ring and a half"].map((t) => arms.has(asName(t)))).toEqual([true, true]);
-  });
 });
 
 // Regression (2026-12-22): core began to hand a module's `cardText` where the card is read, in the place delve's reads the

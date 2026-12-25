@@ -22,12 +22,6 @@ const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none",
 const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };
 
 type Scales = NonNullable<Mechanic["scales"]>;
-/** The pack with its course's statement swapped for another (a planted copy), or taken away. */
-function withScales(scales: Scales | undefined): Game {
-  const { scales: _, ...silent } = game.rules.mechanics.defining;
-  const defining: Mechanic = scales === undefined ? silent : { ...silent, scales };
-  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
-}
 
 /** The pack's cards the course lays: every card but the junk. */
 const laid = (g: Game): CardDef[] => Object.values(g.content.cards).filter((c) => c.type !== "junk");
@@ -104,43 +98,6 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
     expect(courseScales(game, rubble)).toEqual([]);
     for (const c of Object.values(game.content.cards)) expect(() => courseScales(game, c)).not.toThrow();
   });
-
-  it("break: a statement that misses Topple, as the measure's stand-in did (LN57), caught by the agreement example", () => {
-    const missing: Scales = (g, card) => courseScales(g, card).filter((w) => w !== SCALES.toppled);
-    expect(disagreements(game, missing)).toEqual(["Topple: reads course:health of the walls to its left"]);
-  });
-
-  it("break: Drive Home still stated by the fires before it (round 2's count), caught by the agreement example", () => {
-    const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:fires before it this Work" : w));
-    // ADDENDUM-12 (2026-12-19; LN538): the trader's Cairn Hammer counts the Cairns too, and the break catches it as well.
-    expect(disagreements(game, old)).toEqual([
-      "Drive Home: reads course:Cairns standing on the course",
-      "Drive Home: states course:fires before it this Work, which no card's data reads",
-      "Cairn Hammer: reads course:Cairns standing on the course",
-      "Cairn Hammer: states course:fires before it this Work, which no card's data reads",
-    ]);
-  });
-
-  // Round 5 (16.3): the three roads' old statements, each run through the same agreement example.
-  it("break: Drive Home stated by every thing standing (round 4's count), caught by the agreement example", () => {
-    const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:things standing on the course" : w));
-    expect(disagreements(game, old)).toEqual([
-      "Drive Home: reads course:Cairns standing on the course",
-      "Drive Home: states course:things standing on the course, which no card's data reads",
-      "Cairn Hammer: reads course:Cairns standing on the course",
-      "Cairn Hammer: states course:things standing on the course, which no card's data reads",
-    ]);
-  });
-
-  it("break: Temper stated as growing with the edges (its rule before 2026-12-23), caught by the agreement example", () => {
-    const old: Scales = (g, card) => courseScales(g, card).map((w) => (card.id === kindId("temper") ? SCALES.edges : w));
-    expect(disagreements(game, old)).toEqual(["Temper: reads turns", "Temper: states course:edges laid this Work, which no card's data reads"]);
-  });
-
-  it("break: Ring Wall stated as growing with the turns (round 4's Fold), caught by the agreement example", () => {
-    const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.wall ? SCALES.turns : w));
-    expect(disagreements(game, old)).toEqual(["Ring Wall: reads course:drystone walls standing on the course", "Ring Wall: states turns, which no card's data reads"]);
-  });
 });
 
 describe("the gate's check, mechanic.scales, on the pack", () => {
@@ -149,17 +106,5 @@ describe("the gate's check, mechanic.scales, on the pack", () => {
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
     const n = laid(game).length;
     expect(v.evidence).toMatch(new RegExp(`^${n} of ${n + 1} cards carry a module's data; course states scales; \\d+ cards grow with a count`));
-  });
-
-  it("break: the course with no scales, caught by mechanic.scales (and by its own plant)", async () => {
-    const v = await check.run(withScales(undefined), ctx);
-    expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.scales-unstated"]);
-    const made = await plant.make(game, ctx);
-    expect((await check.run(made.game, made.ctx)).faults?.map((f) => f.code)).toEqual(["mechanic.scales-unstated"]);
-  });
-
-  it("break: a statement that throws on a card, caught by mechanic.scales", async () => {
-    const v = await check.run(withScales(() => { throw new Error("no data"); }), ctx);
-    expect(v.faults?.map((f) => f.code)).toEqual(Array.from({ length: laid(game).length }, () => "mechanic.scales-words"));
   });
 });

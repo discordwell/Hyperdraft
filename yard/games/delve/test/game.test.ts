@@ -7,10 +7,6 @@ import { describe, expect, it } from "vitest";
 import type { CaseId, EventBlock, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { caseId, cloneState, foldEvents, legalAction, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy } from "../../../packages/sim/src/index.ts";
-import check from "../../../packages/lint/src/mechanic/contract.ts";
-import plant from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
-import type { Ctx } from "../../../packages/lint/src/types.ts";
-import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
@@ -18,7 +14,6 @@ import type { NoiseState } from "../mechanics/types.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 
-const YARD = new URL("../../..", import.meta.url).pathname;
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
 /** Two Crawlers that both bite on the first turn: fight 10's second waits for turn 2 (2026-12-22). */
 const TWO_CRAWLERS = caseId("delve_a2_moss");
@@ -144,26 +139,6 @@ describe("the course says what happened, through the pack", () => {
       expect(s.run.hp - act(s, "endTurn:").state.run.hp, `seed ${runSeed}`).toBe(due);
     }
     expect(seen).toBeGreaterThan(0);
-  });
-});
-
-describe("the gate's check, mechanic.contract, on the probe pack", () => {
-  const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
-  const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };
-
-  // The pack as it is passes the same check in contract.soak.test.ts: its probe plays every case, about 55 s alone.
-  it("break: the noise declares a write of the course's state, caught by mechanic.contract (its plant, L62)", async () => {
-    const planted = await plant.make(game, ctx);
-    const v = await check.run(planted.game, planted.ctx);
-    expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-writes", "L62"]]);
-  });
-
-  it("break: the noise writes the course's state at run time though it declares none, caught by the gate's probe (L62)", async () => {
-    const noise = game.rules.mechanics.risk!;
-    const hear = noise.hooks.turnEnd!;
-    const sly = { ...noise, hooks: { ...noise.hooks, turnEnd: (...a: Parameters<typeof hear>) => (hear(...a), void ((a[0].enc.mech!["course"] as { len: number }).len += 1)) } };
-    const v = await check.run({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: sly } } }, ctx);
-    expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 });
 

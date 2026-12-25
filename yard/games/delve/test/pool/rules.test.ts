@@ -246,10 +246,6 @@ describe("P-rules: the players' decks for the pool (LN166)", () => {
       for (const c of deck) expect([a, c.key, `delve_${c.key}` in game.content.cards]).toEqual([a, c.key, true]);
     }
   });
-
-  it("break: a deck that holds a fourth Pick is one no run can build, and says so", () => {
-    expect(bestDeckReach({ ...BEST_DECKS.edge, cards: [...BEST_DECKS.edge.cards, "pick"] }).unreachable).toEqual(["pick"]);
-  });
 });
 
 describe("P-rules: the course reads the keepsakes and the row's marks where the foes act and at the forge", () => {

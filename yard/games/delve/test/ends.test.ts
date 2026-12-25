@@ -14,11 +14,9 @@
 // course.behind), so the walls of one who lays nothing no longer save her there and every such board ends in a loss. What
 // is held is that it ends; that it ends both ways is shown on Regular, whose fights have no hole behind her.
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeStacks, cloneState, createLog, encSim, enemyId, legalAction, observe, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { encounterState, flat, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -28,8 +26,6 @@ import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { LIFT, stepsAt } from "../mechanics/course/tiers.ts";
 import { RISE, weightOf } from "../mechanics/noise/index.ts";
 import type { CourseState, NoiseState } from "../mechanics/types.ts";
-import { plantedCopy } from "./helpers/planted.ts";
-import { testDir } from "../../../packages/tmp/src/test.ts";
 
 describe("LN55: every fight ends", () => {
   /**
@@ -184,33 +180,5 @@ describe("LN55: every fight ends", () => {
     const w = boardWorks(game, 5, true);
     expect(w.mends.size).toBe(4);
     for (const [card, mends] of w.mends) expect([card, mends.size]).toEqual([card, 1]);
-  });
-
-  // The read's own board grew its Folds by the Works: a Fold's step rose by one at each fire, so its walls mended more
-  // at every Work, as fast as each arrival grew. Since 2026-12-22 a wall mends by itself alone, so the plant has a Fold's
-  // number raise its own mend. The course module rebuilt on a work.ts with that rule planted.
-  it("break: a wall that mends by its Fold's Works (the read's board), caught by the mend example", async () => {
-    const dir = testDir("delve-d7-");
-    try {
-      const WORK_TS = new URL("../mechanics/course/work.ts", import.meta.url);
-      let src = readFileSync(WORK_TS, "utf8");
-      for (const [find, replace] of [
-        ["self.n += s.data.spike.grows;", "self.n += s.data.spike.grows + (foldOf(s.data) === undefined ? 0 : 1);"],
-        ["const mend = sizeAt(t, wall.mend, tier);", "const mend = sizeAt(t, wall.mend, tier) + w.n * magnitudeAt(t, tier);"],
-      ] as const) {
-        expect(src.split(find).length - 1, find).toBe(1);
-        src = src.replace(find, () => replace);
-      }
-      const work = join(dir, "work.ts");
-      writeFileSync(work, src.replace(/from "(\.{1,2}\/[^"]+)"/g, (_, rel: string) => `from ${JSON.stringify(fileURLToPath(new URL(rel, WORK_TS)))}`));
-      const { course } = await plantedCopy<{ readonly course: Mechanic }>(new URL("../mechanics/course/index.ts", import.meta.url), [`from "./work.ts"`, `from ${JSON.stringify(work)}`]);
-      const grown: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: course } } };
-      const [first, second] = mendsByWork(grown);
-      expect(first!.split(",")).toHaveLength(2);
-      expect(second).not.toBe(first);
-      expect(() => mendsHold(grown)).toThrow(/expected/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });

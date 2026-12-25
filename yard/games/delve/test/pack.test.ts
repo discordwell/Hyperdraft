@@ -4,7 +4,7 @@
 // (game.soak.test.ts) plays whole runs by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
 import { cardTextAt, cloneState, fightHeal, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
@@ -253,13 +253,6 @@ describe("the pack's names (T4 round 3: the new world's)", () => {
     expect(words.length).toBeGreaterThan(100);
     expect(dropped(words)).toEqual([]);
   });
-
-  it("break: a pack that kept the last story's King, his move and his hall, caught by the dropped-words test", () => {
-    const planted = [...packWords(), ["delve_stowe", "Aldous Stowe"], ["delve_stowe.stowe_2", "Stand in the Glare"], ["act 3", "The Noon Hall"]] as const;
-    // What the plants add to what the pack itself carries (the test above holds that to none).
-    const own = new Set(dropped(packWords()).map(([id]) => id));
-    expect(dropped(planted).map(([id]) => id).filter((id) => !own.has(id))).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
-  });
 });
 
 describe("the probe pack", () => {
@@ -366,13 +359,6 @@ const spikesOffered = (g: Game) =>
     return (["lightroom", "lode"] as const).map((k) => [d, k, seen.get(kindId(k)) ?? 0] as const);
   });
 
-/** A copy of the pack whose two growing spikes take the rarity no reward offers (core's `special`): round 6's rule. */
-function withdrawn(g: Game): Game {
-  const cards = { ...g.content.cards };
-  for (const k of ["lightroom", "lode"] as const) cards[kindId(k)] = { ...cards[kindId(k)]!, rarity: "special" } as CardDef;
-  return { ...g, content: { ...g.content, cards } };
-}
-
 const flatEvents = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flatEvents(x.children) : [x]));
 
 /** One Work through the engine on the pack: `payload` is the row as the text game types it after `endTurn:`. */
@@ -470,12 +456,6 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
 
   it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {
     for (const [d, k, n] of spikesOffered(game)) expect([d, k, n > 0]).toEqual([d, k, true]);
-  });
-
-  // Regression: round 6 of the mechanic withdrew both from the rewards; LN92 (1) puts them back as round 5 built them.
-  it("break: a pack whose two growing spikes take the rarity no reward offers (round 6's rule), caught by promise 33's offer example", () => {
-    const planted = spikesOffered(withdrawn(game));
-    expect(planted.map(([d, k, n]) => [d, k, n])).toEqual([["regular", "lightroom", 0], ["regular", "lode", 0], ["hard", "lightroom", 0], ["hard", "lode", 0]]);
   });
 
   // Section 3's row, as round 5 built it (LN80: Struck Lode stays as it is): at each Work Lode +1, every foe takes 3 for

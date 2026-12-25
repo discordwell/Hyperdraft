@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, LegalAction, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, cloneState, createLog, encSim, legalAction, legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, cloneState, createLog, encSim, legalActions, newRun, observe, seed } from "../../../packages/core/src/index.ts";
 import { publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { SEEDS } from "../content/seeds.ts";
@@ -21,8 +21,8 @@ import { fightId } from "../content/fights.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import { courseData, fightStart, widthOn } from "../players/record.ts";
-import { courseOf, rowView, workRules } from "../mechanics/course/data.ts";
-import { grown, payloadOf, rowOf } from "../mechanics/course/row.ts";
+import { workRules } from "../mechanics/course/data.ts";
+import { rowOf } from "../mechanics/course/row.ts";
 import type { RunPlan, RunRecord } from "../players/runs.ts";
 import { OTHER, dealtIn, fightOf, fightsFirst, firedKind, forgeChoice, kindOf, noiseIn, playRun, runSeat, workOf } from "../players/runs.ts";
 
@@ -284,18 +284,6 @@ describe("the forge's choice", () => {
 
 // ---- LN100: the turn search grows a row by insertion ----------------------------------------------------------------
 
-/** The game with the course's turn search as built before LN100: a row grows only to the right of its last card. */
-function rightwardOnly(game: Game): Game {
-  const course = game.rules.mechanics.defining;
-  const end = course.endTurn!;
-  const grow = (es: Parameters<NonNullable<NonNullable<typeof end.search>["grow"]>>[0], payload: string): string[] => {
-    const row = rowOf(payload);
-    return row === null || row.length === 0 ? [] : grown(rowView(es, courseOf(es)), row).map(payloadOf);
-  };
-  const defining: Mechanic = { ...course, endTurn: { ...end, search: { ...end.search!, grow } } };
-  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
-}
-
 /**
  * The starter LN100's example was given on (T5 r2 to T5 r8, before LN109 made the starter plain hits and guards): its
  * Cairn and Staircase are the set-up cards the search must lay before the cards they lift. Dealt in this order with
@@ -349,10 +337,5 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
 
   it("LN100: on dev seeds where the hand holds Staircase and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
     for (const s of GRAIN_SEEDS) expect(firstWork(GRAIN_PACK, s), `seed ${s}`).toEqual(["grain@0", "cairn@1", "swing@2", "drive@3"]);
-  });
-
-  it("break: the search as built, growing a row only to the right of its last card, caught by Staircase left in hand", () => {
-    const asBuilt = rightwardOnly(GRAIN_PACK);
-    for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
   });
 });

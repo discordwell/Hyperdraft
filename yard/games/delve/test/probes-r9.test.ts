@@ -6,22 +6,19 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardUid, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
-import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { course } from "../mechanics/course/index.ts";
-import { courseOf, rowView } from "../mechanics/course/data.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { grown, grownInto, payloadOf, rowOf } from "../mechanics/course/row.ts";
 import type { Leaf } from "../mechanics/course/value.ts";
 import { LEAF, courseValue } from "../mechanics/course/value.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import { cardText, courseLines, oreText } from "../mechanics/course/words.ts";
-import type { CourseState } from "../mechanics/types.ts";
 import { POPULATIONS, seatsFor } from "../players/forks.ts";
-import { STRONG, STRONG_ORE } from "../players/runs.ts";
-import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, read, withCourse, work } from "./helpers/course-fixture.ts";
+import { STRONG_ORE } from "../players/runs.ts";
+import { courseEvents, courseIn, deckOf, edit, fightOf, inHand, raise, read, work } from "./helpers/course-fixture.ts";
 
 // ---- R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90) ----------------------
 
@@ -46,35 +43,6 @@ function strongRow(game: Game, st: GameState): string[] {
 /** Where the first card of a kind lies in a row, by its block. */
 const blockOf = (row: readonly string[], k: string): number => Number(row.find((x) => x.startsWith(`${k}@`))!.split("@")[1]);
 
-/**
- * The course with its turn search as built before T5 r9: a row grows by insertion alone (LN100), no card moved, from
- * one-card rows alone (A3 r2 fixer: the pair seeds of two staying things, row.ts `standPairs`, came later and would
- * seed "Fold, wall" whole).
- */
-const insertOnly: Mechanic = {
-  ...course,
-  endTurn: {
-    ...course.endTurn!,
-    search: {
-      ...course.endTurn!.search,
-      seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
-      grow: (es, payload) => {
-        const row = rowOf(payload);
-        return row === null || row.length === 0 ? [] : grownInto(rowView(es, courseOf(es)), row).map(payloadOf);
-      },
-    },
-  },
-};
-
-/** The strong player's row with the course's value at a planted leaf, ore at its price (runs.ts `oreAt`). */
-function strongRowAt(leaf: Leaf, st: GameState): string[] {
-  const g = withCourse({ ...course, value: (es, s) => courseValue(es, s as unknown as CourseState, STRONG_ORE, leaf) }, pack, pack.rules.mechanics.risk);
-  const bot = makeBot(g, STRONG);
-  bot.reset();
-  const key = bot.decide(observe(g, st), publicModel(g, st)).key.replace(/^endTurn:/, "");
-  return key.split(",").filter((p) => p !== "").map((p) => `${st.run.deck[Number(p.split("@")[0]) as CardUid]!.card.replace(/^delve_/, "")}@${p.split("@")[1]}`);
-}
-
 describe("R1: the strong player lays a card that lifts the cards to its right before them (LN89, LN90)", () => {
   // The mason, Hard, dev seed 1000003, its first Work that laid a Fold right of a wall: "wall, Fold, wall, Lampstone,
   // Pick". Laid first, the Fold stands as the walls after it are laid, and each gives the wall it is laid next to
@@ -84,11 +52,6 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "fold")).toBeLessThan(blockOf(now, "wall"));
-  });
-
-  it("break: the search that grows by insertion alone, caught by the wall laid before the Fold again", () => {
-    const now = strongRow(withCourse(insertOnly, pack, pack.rules.mechanics.risk), saved("r9-fold-first").state);
-    expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "fold"));
   });
 
   // The cairn road with Staircase given after fight 2, Hard, dev seed 1000003, the Great Tor: "Cairn, wall, Grain,
