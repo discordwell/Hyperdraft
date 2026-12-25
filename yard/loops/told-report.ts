@@ -178,7 +178,7 @@ function pageLines(r: StateRead, same: ReadonlyMap<string, string>): readonly Un
 }
 
 /** The parts a line of the text is made of: a foe's line has its health, its rules and what it means to do. */
-const partsOf = (line: string): readonly string[] => line.replace(/^\d+\. /, "").replace(/#\d+/g, "").replace(/^([^:]{1,40}): |(?<=\d \p{Ll}+): (?=\p{Lu})/gu, "$1; ").split(/;\s|\s\|\s|\s\(|\)[,;.]?\s?|(?<=[.!?])\s|,\s/).map((s) => s.replace(/^\[?cannot play: |\]$|^\p{Ll}+: (?=\p{Lu})/gu, "").trim()).filter((s) => tokensOf(s).length > 0);
+const partsOf = (line: string): readonly string[] => line.replace(/^\d+\. /, "").replace(/#\d+/g, "").replace(/^([^:]{1,40}): |(?<=\d \p{Ll}+): (?=\p{Lu})/gu, "$1; ").split(/;\s|\s\|\s|\s\(|\)[,;.]?\s?|(?<=[.!?])\s|,\s/).map((s) => s.replace(/^\d+ [\p{Ll} ]{3,14}: (?=\p{Lu})/u, "").replace(/^\[?cannot play: |\]$|^\p{Ll}+: (?=\p{Lu})/gu, "").trim()).filter((s) => tokensOf(s).length > 0);
 
 /** Where in the sources a sentence of the page stands, by its words three at a time; a number and what a template puts in are one. */
 class Sources {

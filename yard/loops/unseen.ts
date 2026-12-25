@@ -12,7 +12,7 @@
 // Into DIR: a table `seen-GAME.md`, one row for each kind of act, those a person overlooks first, and a picture of each.
 // It judges by what is drawn and not by what it means: look at the picture before you call an act unseen.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../packages/client/gfx/browser.ts";
@@ -57,9 +57,12 @@ const round = (b: Here["box"], more: number, least = 0): { x: number; y: number;
   return { x, y, width: Math.max(4, Math.min(w, SIZE.width - x)), height: Math.max(4, Math.min(h, SIZE.height - y)) };
 };
 
+/** A piece of the page as it is drawn. A page whose 3D the processor draws may take a minute for it on a full machine. */
+const photo = (page: Page, clip: ReturnType<typeof round>, path?: string): Promise<Buffer> => page.screenshot({ clip, timeout: 120_000, ...(path === undefined ? {} : { path }) });
+
 /** What of the page goes when the control does: how much of its box, and how far that stands out from what is under it (0 to 255). */
 async function drawnFor(page: Page, key: string, box: Here["box"]): Promise<{ share: number; contrast: number }> {
-  const clip = round(box, MARGIN), shot = async (): Promise<Picture> => decodePng(await page.screenshot({ clip }));
+  const clip = round(box, MARGIN), shot = async (): Promise<Picture> => decodePng(await photo(page, clip));
   const a = await shot(), b = await shot();
   await unseen(page, (u, k: string) => u.hide(k, true), key);
   const without = await shot();
@@ -114,7 +117,7 @@ function levelOf(s: Spot, drawn: Met["drawn"]): number {
 for (const id of games) {
   const m = readManifest(id), t0 = performance.now();
   const say = (s: string): void => console.error(`unseen: ${id}: ${s} (${Math.round((performance.now() - t0) / 1000)} s)`);
-  const { dist, build, pack, app, e, stands } = await atHand(m, 50, say);
+  const { dist, build, kept, pack, app, e, stands } = await atHand(m, 50, say);
   const acts: (readonly Act[])[] = stands.map((s) => {
     const core = coreIn(e, s.state);
     const legal = core !== null ? actionNames(observe(pack, core)).map((n) => ({ key: `${n.legal.key}`, name: n.name })) : (e.legal(e.observe(s.state)) as readonly { readonly key: string; readonly name?: string }[]).map((l) => ({ key: l.key, name: l.name ?? l.key }));
@@ -136,7 +139,10 @@ for (const id of games) {
   }
   say(`${states.size} kinds of act in ${stands.length} states, ${chosen.length} of them opened`);
 
-  const met: Met[] = [];
+  // What was looked at of this build is kept, and a run that was cut off goes on from there.
+  const file = join(kept, `seen-${build}-${v.times}.json`);
+  const had = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { readonly states: number[]; readonly met: Met[] }) : { states: [], met: [] };
+  const met = had.met;
   const server = await serve(0, dist);
   const browser = await launch();
   try {
@@ -144,6 +150,8 @@ for (const id of games) {
     const looker = async (): Promise<void> => {
       for (let n = next++; n < chosen.length; n = next++) {
         const i = chosen[n]!;
+        if (had.states.includes(i)) continue;
+        const here: Met[] = [];
         const page = await openPage(browser, server.url, { held: false, flat: v.flat, made: (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage), void p.addInitScript(unseenPage)) });
         await openOn(page, stands[i]!.state);
         const by = new Map<string, number>();
@@ -156,6 +164,8 @@ for (const id of games) {
           if (lies.at === "as ever") continue;
           // Where a card goes is no secret before it is taken up: it is judged from then on.
           const held = lies.at === "here" && lies.drop;
+          // The places of one card are alike, and one picking up in a state is enough.
+          if (held && nth > 0) continue;
           if (held) await takeUp(page, act.key, true);
           const spot = held ? await find() : lies;
           const plain = spot.at === "here" && !spot.words.some((x) => /[\p{L}\d]/u.test(x));
@@ -163,14 +173,16 @@ for (const id of games) {
           let picture: string | null = null;
           if (spot.at === "here") {
             picture = `${id}-${kind.replace(/#/g, "n").replace(/\*/g, "x").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}-${i}-${nth}.png`;
-            await page.screenshot({ path: join(out, picture), clip: round(spot.box, 70, 300) });
+            await photo(page, round(spot.box, 70, 300), join(out, picture));
           }
           if (held) await takeUp(page, act.key, false);
-          met.push({ kind, act, state: i, page: stands[i]!.name, spot, drawn, says: spot.at === "here" && !held && spot.meets !== null ? await saidOf(page, spot.meets) : null, picture, level: levelOf(spot, drawn) });
+          here.push({ kind, act, state: i, page: stands[i]!.name, spot, drawn, says: spot.at === "here" && !held && spot.meets !== null ? await saidOf(page, spot.meets) : null, picture, level: levelOf(spot, drawn) });
         }
         await page.context().close();
         say(`${n + 1} of ${chosen.length}: ${stands[i]!.name}`);
-        writeFileSync(join(out, `seen-${id}.json`), JSON.stringify(met));
+        met.push(...here);
+        had.states.push(i);
+        writeFileSync(file, JSON.stringify(had));
       }
     };
     await Promise.all([looker(), looker()]);

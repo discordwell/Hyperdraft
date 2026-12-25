@@ -33,14 +33,14 @@ const ALL: Pairs = {
     { says: /\bscry\b|^each by its name and number$|^front first$|^separated by commas$|^"Jab "$/, by: null, why: "how the interface is answered" },
     { says: /^it needs a target$|^finish the \w+ first$|does nothing now: /, by: null, why: "why an act is not open, and a move that will not be: the page shows neither press nor move" },
     { says: /^[A-Z]\w+ ends by itself after the last one$|^"go back and choose again"/, by: null, why: "how the interface goes on" },
-    { says: /^(?:The run is (?:won|lost)\.|sold|or pay to remove one|or make 1 card better\.?)$/, by: null, why: "a word of the text for what the page draws" },
+    { says: /^(?:The run is (?:won|lost)\.|sold|or pay to remove one|(?:or )?make 1 card better\.?)$/, by: null, why: "a word of the text for what the page draws" },
     { says: /\bsession (?:forecast|try)\b|^To lay several cards|^counted from 1|^Ahead$/, by: null, why: "how the interface is asked" },
     { says: /^day \d+$/, by: null, why: "a day is a stop, and the map shows where one is" },
     { says: /^[A-Z][\w' -]*? \d+[a-z]$|^\d+[a-z]$/, by: null, why: "a place of the map by its number" },
     { says: /^(?:enemy )?intents? (?:is |are )?hidden$|^and what the hidden intents bring$/, by: null, why: "the page says over the foe that its next move is hidden" },
     { says: /^[A-Z][\w' ]+: Get [^:]+\.$/, by: null, why: "the thing one gets, by its name and its picture at the answer" },
     { says: /^[A-Z]\w+ 0$/, by: null, why: "a count that stands at 0 is not drawn" },
-    { says: /^Clear the room and the fight is won\.$|^beat the \d+ standing to win the fight\.$/, by: null, why: "the page shows who stands, and that is all there is to win" },
+    { says: /^Clear the room and the fight is won\.$|^beat (?:the )?.+ to win the fight\.$/i, by: null, why: "the page shows who stands, and that is all there is to win" },
   ],
 };
 
@@ -68,7 +68,22 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^You lose (\d+) health, and the door shuts on /, by: /hold the door \(take (\d+)\)/, why: "the line of the turn's end" },
       { says: /^(?:Holding the door|Shutting the door|Ending the turn) takes (\d+) health$/, by: /\(take (\d+)\)|you lose (\d+) health|you take (\d+)\./, why: "the same" },
     ],
-    text: [],
+    text: [
+      { says: /^from the middle of the Offices to their end\.$/, by: null, why: "the story, told as it happens" },
+      { says: /^for a small reward\.$/, by: null, why: "a bonus has what it pays on its sign" },
+      { says: /^The act's plan: every room and every way|^seen from the start\.$/, by: null, why: "the map is drawn" },
+      { says: /^Its own rule makes its hits grow\.$/, by: null, why: "its note says how much harder it hits and what adds to it" },
+      { says: /^and hitting nobody unless a card of yours frightens them: /, by: null, why: "the sign Asleep, on each of them" },
+      { says: /^Clear the room and .+ come in\.$/, by: null, why: "the sign \"Next: SCP-9192\" at the way in" },
+      { says: /^SCP-2317 goes back behind his door$/, by: null, why: "SCP-2317's own note says it" },
+      { says: /^While the thing that has it is on the board$/, by: null, why: "the note says \"until he is shut in\"" },
+      { says: /^a choice of .+ or .+\.$/, by: null, why: "\"One of these two\", with what each does" },
+      { says: /^as far as you can see$|^those that come back among them\.$/, by: null, why: "a word of the text round a number the page draws" },
+      { says: /^Remove a card$/, by: null, why: "\"Take a card out: 15 prize money\"" },
+      { says: /^a calm and a noise\.$/, by: null, why: "each card that has to stay says why, in the deck that opens to take one out" },
+      { says: /^A door stands open in his coat for each card|^He reaches through one more each turn/, by: null, why: "\"Each door in his coat he reaches through adds 4 more than the one before\"" },
+      { says: /^The furnace falls shut$/, by: null, why: "\"The door shuts on the last of them, and the fight is won\"" },
+    ],
   },
   delve: {
     page: [
@@ -109,8 +124,17 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^\d+ free$|^health \d+$|^\d+ [A-Z].*$/, by: null, why: "a block and what stands on it: the page draws the row" },
       { says: /^\d+[a-c]$/, by: null, why: "a place of the map" },
       { says: /^\| /, by: null, why: "a list's own line" },
-      { says: /^(?:but|and|picks at random from|then|this turn)?\s?[\w' -]+(?:: \d+ damage\b(?!.*\b0 times).*|\s\d+(?:x\d+)?| instead)$/, by: null, why: "a move that is to come: the page draws them all, a sign and a number each" },
+      { says: /^(?:but|and|picks at random from|then|this turn)?\s?[\w' -]+(?:: \d+ damage\b(?!.*\b0 times).*|\s(?:\d+(?:x\d+)?|\?)| instead)$/, by: null, why: "a move that is to come: the page draws them all, a sign and a number each" },
       { says: /numbers grow with its level|^but .+ do not\.$|^.+'s do not\.$/, by: null, why: "seen on the card's own page: its number is the same at every level" },
+      { says: /^so they are no longer Ravenous\.$/, by: null, why: "a foe's page: in the caves it is Ravenous \"while unlit\"" },
+      { says: /^He waits at the bottom behind his men$/, by: null, why: "the map says of the King how he waits" },
+      { says: /^it takes \d+ from you and \d+ from it\.$/, by: null, why: "\"Goes off by itself: 18 at you and 54 at it\"" },
+      { says: /^so the next is \d+ less\.$/, by: null, why: "\"each ore dug takes 3 off his Break\", and the number over him has it off" },
+      { says: /^[A-Z][\w' ]+\+*\s+on \d"\.$/, by: null, why: "how the interface is answered" },
+      { says: /^: a look for a mark$|^and \d in \d a den: \d+ health$|^and what lives in it wakes$|^and (?:\d+ sleepers? opens? an eye|one wakes)$/, by: null, why: "each block that can be dug says so in its own note" },
+      { says: /^What you get is as well made as the card you give\.$/, by: null, why: "\"It comes at your card's level\"" },
+      { says: /^sold only here$/, by: null, why: "\"Only at a stall\"" },
+      { says: /^unknown$/, by: null, why: "a word of the text" },
       { says: /^\d+ of it blown up$|^until the rest are down\.$|^activated \d+ times$/, by: null, why: "a count the page draws" },
     ],
   },
@@ -185,6 +209,38 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^\[?\w+ \d+[a-c]$/, by: null, why: "a place of the map" },
     ],
   },
+  pelagic: {
+    page: [
+      { says: /^Shows the working: /, by: null, why: "how the page is asked for its sums" },
+      { says: /^Its own rule$/, by: /^ *In this hunt: /, why: "the text's name for it" },
+      { says: /^Hand limit$/, by: /^You keep \d+ cards as your turn ends/, why: "the text's line of the hand" },
+      { says: /^You may end the turn holding (\d+) cards/, by: /^You keep (\d+) cards as your turn ends/, why: "the same" },
+      { says: /^Cards you have not drawn yet\.$/, by: null, why: "what a draw pile is" },
+      { says: /^The cards you have laid this fight: /, by: /\bon your floor: \d+/, why: "the line of the piles" },
+      { says: /^This turn leaves (\d+)\.$/, by: /(?:: |, and )(\d+) (?:left of|are left)\b/, why: "what trying to end the turn says" },
+      { says: /^Its Sting takes (\d+), and this turn leaves \d+\.$/, by: /takes (\d+) from its Sting/, why: "the same" },
+      { says: /^This turn costs you (\d+) health\.$/, by: /\byou lose (\d+) health/, why: "the same" },
+      { says: /^It goes through .*\b([1-9]\d*) reaches you\.$/, by: /reaches you for (\d+)/, why: "the same" },
+      { says: /^(?<card>.+?) costs (?<n>\d+)$/, by: /^ *(?:\d+\. )?(?<card>[^#(]+?)\+* (?:\(\w+\) )?(?:#\d+ )?\((?<n>\d+) mana/, why: "the card's own line" },
+      { says: /^Fight: (\d+) catch and a card\.?$|^It pays (\d+) catch, and you take one of three cards/, by: /^Ahead: .*\bFight, (\d+) catch and a card/, why: "the line of what lies ahead" },
+      { says: /^Hard fight: (\d+) catch, |^It pays (\d+) catch and a keepsake/, by: /^Ahead: .*\bHard fight, (\d+) catch/, why: "the same" },
+      { says: /^Rest: heal (\d+)\b|^Sleep in the den and get (\d+) health back/, by: /\bRest, heal (\d+)\b/, why: "the same" },
+      { says: /^It is young: it has its full body and words once it has eaten (\d+) more food\.$/, by: /\(young, needs (\d+) more food/, why: "the follower's own line" },
+      { says: /^Young \d+: You can cast it for 1 mana/, by: /^ *Young N: /, why: "the word Young" },
+      { says: /^Stung \d+: It takes/, by: /^ *Stung N: /, why: "the word Stung" },
+      { says: /^(?:Put .+ back(?:: \d+)?|Back to rest or practise: nothing is improved\.|Look at each, then press one to practise it\.)$/, by: null, why: "how a choice on the page is made and taken back" },
+      { says: /^You are an octopus fighting your way down/, by: null, why: "the title's own words" },
+    ],
+    text: [
+      { says: /^(?:true now|as you sent them\.|whichever you name|the inks listed below are not all|You can set these as often as you like|uncommon)$/, by: null, why: "how the interface is asked, or a word of its lists" },
+      { says: /^(?:Put|Leave) .+ (?:in the deck|at home)$|^Put .+\?$/, by: null, why: "how the interface sends a creature or leaves it at home" },
+      { says: /^If you end the turn as the first|strikes? in that order$|^(?:then|guarded by) .+ \d+\.$|^nothing will reach you\.$/i, by: null, why: "the orders stand on the page as they were given, and what reaches her is counted at the end of the turn" },
+      { says: /^(?:\d+\/\d+ and )?[A-Z][\w' ]+\+* \d+$|^.+ of your hand\.$/, by: null, why: "a creature by its number" },
+      { says: /^stings \d+$/, by: null, why: "\"Stung N\" on what is stung" },
+      { says: /^The hunter swallows .+\.$|^will block .+: to save the hunter\.$|^but blocks none of those told to strike\.$/, by: null, why: "the page says it at the creature: \"The hunter swallows it\", \"It throws itself before Wreckfish\"" },
+      { says: /^\d+ stops? (?:is|are) unknown until reached$/, by: null, why: "the map draws them" },
+    ],
+  },
   mothlight: {
     page: [
       { says: /^.+ \(burn .+\)$/, by: /\(burn a card\)/, why: "one line for each card there; the text has one line and the cards' numbers" },
@@ -195,6 +251,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^It buys your lantern's light\.$/, by: null, why: "an offer of the shop's own" },
       { says: /^and the card counts what went\.$/, by: null, why: "the card says \"for each\"" },
       { says: /^Choose a lantern for the crossing\.$/, by: null, why: "the heading over three lanterns" },
+      { says: /: Your lantern goes out$/, by: null, why: "the answer's own note" },
     ],
   },
   moult: {
@@ -220,6 +277,12 @@ const GAMES: Readonly<Record<string, Pairs>> = {
     ],
     text: [
       { says: /^\d+ will smell it$/, by: null, why: "the page names them" },
+      { says: /^she broke(?:: .+)?$/, by: null, why: "the bosses behind her, crossed out on the map" },
+      { says: /^(?:un)?common$|^rare$/, by: null, why: "how rare a thing is stands in its frame" },
+      { says: /^ask any time on your turn$|^owed one by: .+$/, by: null, why: "a jar in its place on the shelf, and what it says" },
+      { says: /^spend gold on cards$/, by: null, why: "what a shop is, in the map's words" },
+      { says: /^done this visit$/, by: null, why: "a sold thing is gone from the page" },
+      { says: /^Clear the room and .+ (?:gets up again|comes in)\b/, by: null, why: "the foe's own note says that it gets up, or climbs out" },
       { says: /^on the nail\b.*|.*\bhangs on the nail\b.*/, by: null, why: "the Shell that hangs on the nail is a picture on the page" },
     ],
   },
@@ -235,7 +298,7 @@ export function toldSo(sentence: string, other: string, pairs: readonly Known[])
     if (k.by === null) return true;
     // Those of a name have to be the same in both, and the rest one after the other.
     const named = said.groups;
-    if (named !== undefined) return [...other.matchAll(new RegExp(k.by.source, `${k.by.flags.replace(/[gm]/g, "")}gm`))].some((m) => Object.entries(named).every(([n, v]) => v === undefined || m.groups?.[n] === undefined || m.groups[n] === v));
+    if (named !== undefined) return [...other.matchAll(new RegExp(k.by.source, `${k.by.flags.replace(/[gm]/g, "")}gm`))].some((m) => Object.entries(named).every(([n, v]) => v === undefined || m.groups?.[n] === undefined || m.groups[n]!.toLowerCase() === v.toLowerCase()));
     const numbers = said.slice(1);
     return [...other.matchAll(new RegExp(k.by.source, `${k.by.flags.replace(/[gm]/g, "")}gm`))].some((m) => numbers.every((n, i) => m[i + 1] === undefined || m[i + 1] === n));
   });

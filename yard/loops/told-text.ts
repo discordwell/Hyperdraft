@@ -115,13 +115,15 @@ export function triedLines(said: string, hero: number, foes: readonly { readonly
   const lines = said.split("\n").slice(1).map((l) => l.trim()).filter((l) => l !== "");
   const sum = (ls: readonly string[], of: RegExp): number => ls.reduce((n, l) => n + Number(of.exec(l)?.slice(1).find((x) => x !== undefined) ?? 0), 0);
   // "hits you for 17." is all of it where nothing stopped a part: the lines that say what was stopped say what you take.
-  const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)|\bhits you for (\d+)(?=[ .](?!.*\byou take\b))/i);
+  const lost = sum(lines, /\byou (?:take|lose) (?:the )?(\d+)|\b(?:hits|reaches) you for (\d+)(?=[ .](?!.*\byou take\b))/i);
   const own = lost === 0 ? `you lose no health, and ${hero} are left` : lost >= hero || /\bthe run is over\b/i.test(said) ? "nothing is left of you, 0 are left: the run is lost" : `you lose ${lost} health, and ${hero - lost} are left`;
   return [
     ...lines,
     own,
-    ...foes.flatMap((f) => {
-      const n = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
+    ...foes.flatMap((f, i) => {
+      // Pelagic's lines name the one that is struck after the strike, and its boss by what he is.
+      const struck = new RegExp(`\\b(?:strikes|bites) (?:${f.name.replace(/[^\w ]/g, ".")}${i === 0 ? "|the hunter" : ""}) for (\\d+)${i === 0 ? "|\\bthe hunter takes (\\d+)" : ""}`, "i");
+      const n = sum(lines, struck) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bit takes (?:the )?(\d+)/) + sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\bloses (\d+) (?:health|to )/);
       const into = sum(lines.filter((l) => l.startsWith(`${f.name} `)), /\b(\d+) into /);
       // A thing that is frightened and not hurt: the page counts up to where it breaks, and past it.
       const its = lines.filter((l) => l.startsWith(`${f.name} `));

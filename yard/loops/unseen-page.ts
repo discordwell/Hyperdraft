@@ -126,7 +126,7 @@ export function unseenPage(): void {
       let solid = 1;
       for (let e: Element | null = el; e !== null; e = e.parentElement) solid *= Number(getComputedStyle(e).opacity);
       // A name on a sign under it, or a sum over it, is its own as much as words in it.
-      const near = w.__touch.said().filter((s) => s.what === "words" && s.at.x > r.left - 16 && s.at.x < r.right + 16 && s.at.y > r.top - 40 && s.at.y < r.bottom + 40).map((s) => s.text);
+      const near = w.__touch.said().filter((s) => (s.what === "words" || (t.drop && s.what !== "place" && s.what !== "card")) && s.at.x > r.left - 16 && s.at.x < r.right + 16 && s.at.y > r.top - 40 && s.at.y < r.bottom + 40).map((s) => s.text);
       const figures = [...document.querySelectorAll("[data-figure-of]")].filter((f) => shown(f) && !f.contains(el) && !el.contains(f));
       const meets = [0.5, 0.3, 0.7, 0.12, 0.88].flatMap((fy) => [0.5, 0.3, 0.7, 0.12, 0.88].map((fx) => ({ x: r.left + r.width * fx, y: r.top + r.height * fy }))).find((p) => {
         const h = document.elementFromPoint(p.x, p.y);
