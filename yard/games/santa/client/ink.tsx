@@ -225,57 +225,22 @@ export function House(props: { readonly seed: string; readonly row: Row; readonl
 
 // ---- who walks over them ----------------------------------------------------------------------------------------------------
 
-/** Rough hair from (x0, y0) to (x1, y1), `up` high, its points hanging `deep`. */
-function hair(x0: number, y0: number, x1: number, y1: number, up: number, deep: number, n: number, seed: string): string {
-  let d = `M${x0} ${y0 - up}L${x1} ${y1 - up}L${x1} ${y1}`;
-  for (let i = n - 1; i >= 0; i--) {
-    const at = (t: number): readonly [number, number] => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], [ax, ay] = at((i + 0.5) / n), [bx, by] = at(i / n);
-    d += `L${n1(ax - 1)} ${n1(ay + deep * (0.6 + rnd(seed, i) * 0.7))}L${n1(bx)} ${n1(by)}`;
-  }
-  return `${d}Z`;
-}
-
-/** Krampus, 200 from hoof to brow, looking right: goat's hair, a carved mask, the basket on his back as full of light as `glow` (0 to 1). `basket`: a class for its light, where it grows. */
-export function Krampus(props: { readonly glow: number; readonly basket?: string }) {
-  const g = Math.max(0, Math.min(1, props.glow)), rows = 6, full = -160 + (1 - g) * 96;
+/** His curls, one arc each, from his ear over the crown to the lamp. */
+const CURLS = "M-26 -166A9 9 0 0 1 -35 -179A9 9 0 0 1 -34 -195A10 10 0 0 1 -22 -208A10 10 0 0 1 -5 -217A11 11 0 0 1 14 -216A10 10 0 0 1 29 -206A9 9 0 0 1 33 -192L20 -188L-10 -188L-14 -168Z";
+/** Santa Claude as he sits in the sleigh, looking right, 200 to the crown if he stood: curls and glasses, a red suit for roofs with white bands, a beard of cotton wool that has slipped under his chin, and a lamp on his forehead. */
+export function Santa(props: { readonly lamp: number }) {
   return (
     <g>
-      {g > 0 && <path d="M-122 -196L-104 -176M-66 -214V-190M-18 -204L-30 -184" stroke="var(--glow)" strokeWidth={2 + g * 4} strokeLinecap="round" opacity={g > 0.25 ? 1 : 0} />}
-      <Ink d="M-96 -168L-38 -160L-46 -52L-80 -56Z" fill="var(--wicker)" w={3} />
-      <path className={props.basket} d={`M${-91 + (full + 160) * 0.16} ${full - 4}L${-43 - (full + 160) * 0.07} ${full}L-49 -58L-78 -61Z`} fill="var(--glow)" />
-      {Array.from({ length: rows }, (_, i) => <path key={i} d={`M${n1(-93 + i * 2.6)} ${-150 + i * 17}L${n1(-41 - i * 1.3)} ${-144 + i * 16.6}`} stroke="var(--k)" strokeWidth="9.5" />)}
-      {Array.from({ length: rows }, (_, i) => <path key={i} d={`M${n1(-93 + i * 2.6)} ${-150 + i * 17}L${n1(-41 - i * 1.3)} ${-144 + i * 16.6}`} stroke="var(--wicker)" strokeWidth="6" />)}
-      {Array.from({ length: 4 }, (_, i) => <path key={i} d={`M${-83 + i * 11} ${-160 + i * 1.6}L${-74 + i * 7} -58`} stroke="var(--k)" strokeWidth="2.6" />)}
-      <Ink d="M-99 -174L-36 -166L-37 -156L-97 -163Z" fill="var(--wicker)" w={2.6} />
-      <Ink d="M-24 -40L-28 -1H-44C-44 -8 -40 -10 -36 -11L-38 -40Z" fill="var(--clay)" /><Ink d="M12 -40L17 -14L11 -11L10 0H29L28 -11L31 -40Z" fill="var(--k)" />
-      <Ink d={hair(-46, -44, 42, -44, 30, 26, 9, "k4")} fill="var(--fur-2)" /><Ink d={hair(-44, -70, 40, -70, 30, 26, 8, "k3")} fill="var(--fur)" />
-      <Ink d={hair(-40, -94, 37, -94, 28, 24, 7, "k2")} fill="var(--fur-2)" off={0} /><Ink d={hair(-38, -114, 34, -114, 28, 24, 7, "k1")} fill="var(--fur)" />
-      <path d={hair(8, -96, 34, -100, 36, 20, 3, "ks")} fill="var(--fur-2)" />
-      <Ink d="M4 -184C2 -214 -18 -234 -48 -228C-30 -222 -20 -206 -14 -178Z" fill="var(--horn)" /><Ink d="M20 -186C22 -218 2 -244 -24 -248C-4 -236 2 -210 6 -184Z" fill="var(--horn)" /><Lines d="M-34 -227L-30 -221M-20 -220L-24 -213M-8 -206L-15 -201M-4 -243L-8 -236M9 -228L2 -223M17 -210L7 -206" />
-      <Ink d="M-24 -178C-30 -158 -28 -140 -20 -124L-10 -136L-4 -120L6 -134L14 -122L26 -128C32 -146 32 -166 24 -180C12 -194 -12 -194 -24 -178Z" fill="var(--fur)" />
-      <Ink d="M-6 -180C2 -188 18 -187 25 -178C29 -166 27 -152 20 -142L11 -132L3 -142C-6 -152 -10 -166 -6 -180Z" fill="var(--mask)" /><path d="M14 -184C19 -184 23 -181 25 -178C29 -166 27 -152 20 -142L11 -132Z" fill="var(--mask-2)" />
-      <path d="M-3 -171L8 -166L7 -161L-1 -164ZM25 -171L15 -166L16 -161L24 -165Z" fill="var(--k)" /><Lines d="M9 -164L7 -153L14 -152M4 -146L18 -146" w={2.2} />
-      <Ink d="M14 -132L34 -128L42 -88L31 -78L18 -102Z" fill="var(--fur)" /><Ink d="M31 -82L42 -88L46 -66L40 -72L37 -60L33 -72Z" fill="var(--k)" w={1} off={0} /><Lines d="M20 -122L26 -106M28 -120L34 -100M-30 -128L-26 -114M-10 -110L-8 -96M-26 -88L-22 -76M8 -86L11 -74" w={1.6} />
-    </g>
-  );
-}
-
-/** Santa Claude, 200 high, looking right: clay and spun glass, a red suit for roofs with white bands, a lamp whose cone is as wide as `lamp` (0 to 1). `sits`: only what is seen over a sleigh's side. */
-export function Santa(props: { readonly lamp: number; readonly sits?: boolean; readonly cone?: boolean }) {
-  const sits = props.sits === true;
-  return (
-    <g>
-      {props.cone === true && props.lamp > 0 && <path d={`M34 -179L230 ${n1(-179 - 80 * props.lamp)}V${n1(-179 + 80 * props.lamp)}Z`} fill="var(--glow)" opacity="0.5" />}
       <Ink d="M-26 -152C-66 -170 -104 -136 -102 -84C-100 -50 -58 -40 -34 -60Z" fill="var(--sack)" w={3} /><path d="M-100 -96C-98 -52 -58 -42 -34 -60L-36 -76C-60 -62 -88 -66 -100 -96Z" fill="var(--sack-2)" /><Lines d="M-74 -146C-84 -126 -84 -106 -78 -92M-52 -148C-58 -132 -58 -118 -54 -104" />
-      {!sits && <><Ink d="M-40 -62L-44 -14H-10L-4 -56L6 -14H42L36 -62Z" fill="var(--coat)" w={3} /><path d="M-43 -36L-8 -34L-9 -24L-44 -26ZM8 -34L39 -36L41 -26L9 -24Z" fill="var(--band)" stroke="var(--k)" strokeWidth="1.6" /><Ink d="M-46 -14H-8V0H-54C-54 -7 -50 -10 -46 -10ZM4 -14H42V-10C50 -8 54 -6 54 0H4Z" fill="var(--sack-2)" /></>}
       <Ink d="M-36 -146C-50 -120 -52 -90 -46 -56H42C48 -92 44 -124 32 -146Z" fill="var(--coat)" w={3} /><path d="M20 -146C32 -120 34 -88 26 -56H42C48 -92 44 -124 32 -146Z" fill="var(--coat-2)" />
       <path d="M-49 -98L45 -98L45 -84L-49 -84Z" fill="var(--band)" stroke="var(--k)" strokeWidth="1.8" /><path d="M27 -97L44 -97L44 -85L26 -85Z" fill="var(--sheet-2)" />
       <Ink d="M-34 -140C-50 -130 -52 -104 -40 -84L-14 -72L-6 -86L-24 -100L-18 -126Z" fill="var(--coat)" /><path d="M-46 -112L-24 -108L-24 -98L-44 -98Z" fill="var(--band)" stroke="var(--k)" strokeWidth="1.6" /><Ink d="M-16 -84L-4 -92L2 -78L-10 -68Z" fill="var(--beard)" /><Ink d="M-4 -90C4 -98 16 -92 14 -80C10 -72 2 -74 0 -78Z" fill="var(--clay)" />
-      <Ink d="M-38 -146C-40 -160 -20 -166 0 -164C24 -166 42 -160 38 -146C30 -134 -28 -132 -38 -146Z" fill="var(--beard)" /><Lines d="M-28 -152C-26 -148 -22 -148 -20 -152M-10 -146C-8 -142 -4 -142 -2 -146" w={1.5} />
-      <Ink d="M-22 -180C-22 -204 22 -206 26 -182L30 -168C30 -154 -16 -150 -22 -164Z" fill="var(--clay)" w={2.8} /><path d="M-22 -180C-20 -190 -14 -196 -8 -198C-14 -184 -14 -168 -8 -158C-16 -158 -21 -160 -22 -164Z" fill="var(--clay-2)" />
-      <Ink d="M-6 -164C6 -172 20 -172 30 -166C36 -146 28 -118 12 -100C2 -112 -8 -140 -6 -164Z" fill="var(--beard)" /><Lines d="M4 -156C4 -140 8 -126 12 -114M16 -158C18 -142 17 -130 14 -120M-14 -196L-9 -188L-13 -182" w={1.5} />
-      <path d="M12 -176L22 -178M14 -171L19 -171" stroke="var(--k)" strokeWidth="2.4" strokeLinecap="round" /><Ink d="M22 -174L31 -166L23 -164Z" fill="var(--clay)" w={1.8} off={0.6} />
-      <path d="M-22 -188C-8 -194 12 -194 25 -189L26 -181C12 -186 -8 -186 -22 -180Z" fill="var(--k)" /><circle cx="28" cy="-183" r="8.5" fill="var(--k)" /><circle cx="29" cy="-183" r="5.4" fill={props.lamp > 0 ? "var(--glow)" : "var(--spent)"} />
+      <Ink d="M-38 -144C-40 -158 -20 -162 0 -160C24 -162 40 -156 37 -143C30 -133 -28 -131 -38 -144Z" fill="var(--beard)" />
+      <Ink d="M-19 -186C-20 -202 22 -204 26 -186L28 -166C27 -152 14 -146 4 -148C-10 -150 -20 -158 -19 -170Z" fill="var(--clay)" w={2.8} /><path d="M-19 -180C-14 -168 -10 -158 2 -149C-10 -150 -20 -158 -19 -170Z" fill="var(--clay-2)" />
+      <Ink d={CURLS} fill="var(--curls)" w={2.8} /><Lines d="M-26 -192C-20 -196 -16 -194 -16 -188M-10 -206C-4 -208 0 -204 -1 -198M12 -206C17 -206 20 -202 18 -197" w={1.8} />
+      <Ink d="M-2 -150A7 7 0 0 1 8 -154A8 8 0 0 1 21 -153A7 7 0 0 1 31 -146A7 7 0 0 1 31 -134A8 8 0 0 1 24 -121A8 8 0 0 1 12 -111A8 8 0 0 1 2 -121A8 8 0 0 1 -4 -134A8 8 0 0 1 -2 -150Z" fill="var(--beard)" />
+      <path d="M-10 -176H8" stroke="var(--k)" strokeWidth="2.2" /><circle cx="15" cy="-175" r="7.4" fill="var(--sheet)" fillOpacity="0.55" stroke="var(--k)" strokeWidth="2.6" /><circle cx="17" cy="-175" r="2.1" fill="var(--k)" /><Ink d="M22 -174L32 -166L23 -163Z" fill="var(--clay)" w={1.8} off={0.6} /><Lines d="M11 -157C16 -154 21 -155 24 -158" w={2} />
+      <path d="M-20 -194C-6 -199 12 -199 26 -194L27 -187C12 -192 -6 -192 -21 -186Z" fill="var(--k)" /><circle cx="28" cy="-190" r="8.5" fill="var(--k)" /><circle cx="29" cy="-190" r="5.6" fill={props.lamp > 0 ? "var(--glow)" : "var(--spent)"} />
     </g>
   );
 }
@@ -326,7 +291,7 @@ export function Sleigh(props: { readonly team: readonly Puller[]; readonly lamp:
   return (
     <g>
       {team.map(({ who, at, s }) => <path key={who} d={`M38 -28L${n1(at[0] - 2 - 6 * s)} ${n1(at[1] - 46 * s)}`} stroke="var(--k)" strokeWidth="2.6" fill="none" />)}
-      <g transform="translate(-10 14) scale(.5)"><Santa lamp={props.lamp} sits /></g>
+      <g transform="translate(-10 14) scale(.5)"><Santa lamp={props.lamp} /></g>
       <path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--k)" strokeWidth="6" fill="none" strokeLinecap="round" /><path d="M-46 0H40C52 0 58 -8 54 -16M-30 -12L-32 0M20 -12L22 0" stroke="var(--sheet-2)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <Ink d="M-54 -52C-60 -30 -46 -11 -26 -11H28C41 -11 45 -24 43 -35C30 -26 6 -26 -6 -30C-22 -34 -34 -46 -54 -52Z" fill="var(--fir)" w={2.8} /><path d="M-26 -12H28C38 -12 42 -20 43 -28C28 -18 -2 -18 -14 -22C-28 -26 -38 -30 -50 -30C-46 -18 -38 -12 -26 -12Z" fill="var(--fir-2)" />
       {[...team].sort((a, b) => a.at[1] - b.at[1]).map(({ who, at }) => <g key={who} transform={`translate(${at[0]} ${at[1]})`}><Reindeer who={who} walks /></g>)}

@@ -122,9 +122,9 @@ const FOES: Readonly<Record<string, OwnFoe>> = {
   car: { rule: "One gets through each turn, and all of them on the dry turn.", looks: "car lane queue brake lights" },
   consensus: { rule: "Five masts vote with their lamps. With three on, one blow falls, hardest on the dry turn. Enough damage in a turn puts one out until the reset.", looks: "radio mast red lamp" },
 
-  krampus_list: { rule: "A card he has read out uses twice as much, until you play it all the same.", looks: "krampus horns goat white list" },
-  krampus_basket: { rule: "What the clock keeps back lies in his basket. Hit the basket, and it falls out.", looks: "krampus horns goat white basket" },
-  krampus_chain: { rule: "Each link of his chain takes 1 off your next reset. Every blow on him breaks one.", looks: "krampus horns goat white chain" },
+  krampus_list: { rule: "A card he has read out uses twice as much, until you play it all the same.", looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: "What the clock keeps back lies in his basket. Hit the basket, and it falls out.", looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { rule: "Each link of his chain takes 1 off your next reset. Every blow on him breaks one.", looks: "krampus horns goat legs grey sweater chain" },
   basket: { rule: "Every good blow knocks one thing out of it.", looks: "basket glowing" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;

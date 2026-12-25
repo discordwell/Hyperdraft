@@ -1,6 +1,6 @@
 # SANTA CLAUDE
 
-> **Since 25 December 2026 the night goes another way** (his words are in `own.md`). There are no seasons and no world tour: it is Christmas night and it snows in all three acts. Act 1 is the village, Act 2 the suburbs, Act 3 the big city. A rest is an office with two doors and no time border. An ordinary fight is in a house of one floor, a hard one in a hacker house of two, and nothing stands at the door. What this file says of Brazil, of summer, of glass offices and server halls, of borders and of the sea between the acts was the first plan. The foes, their turns and the cards hold as they stand here.
+> **Since 25 December 2026 the night goes another way** (his words are in `own.md`). There are no seasons and no world tour: it is Christmas night and it snows in all three acts. Act 1 is the village, Act 2 the suburbs, Act 3 the big city. A rest is an office with two doors and no time border. An ordinary fight is in a house of one floor, a hard one in a hacker house of two, and nothing stands at the door. Both have other heads now: Santa Claude has brown curls, glasses and a beard of cotton wool that has slipped under his chin. Krampus wears a grey sweater and no mask, has short tousled hair under his horns, and is a goat from the hips down only. He is quiet, polite and completely sure of himself. What this file says of Brazil, of summer, of glass offices and server halls, of borders and of the sea between the acts was the first plan. The foes, their turns and the cards hold as they stand here.
 
 ## Told to a friend
 

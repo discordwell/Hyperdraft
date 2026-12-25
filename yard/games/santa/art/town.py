@@ -33,6 +33,9 @@ def ground(area):
         out.paste(im.resize((im.width, y1 - y0), Image.LANCZOS, box=(0, a * im.height, im.width, b * im.height)), (0, y0))
     return out
 
+# The glass office of the city has two floors, and two floors say that a fight there is hard.
+LEFT_OUT = {("city", "office")}
+
 def main():
     lines = []
     for area in ("village", "suburb", "city"):
@@ -41,7 +44,7 @@ def main():
         ground(area).save(OUT / area / "ground.webp", quality=86, method=6)
         lines.append(f"  {area}: {{")
         for name, f in facts.items():
-            if f["kind"] == "ground": continue
+            if f["kind"] == "ground" or (area, name) in LEFT_OUT: continue
             for file in (f"{name}.webp", f"{name}.dark.webp"): shutil.copyfile(RUN / area / file, OUT / area / file)
             window = f.get("window") or (pane(Image.open(RUN / area / f"{name}.webp").convert("RGBA")) if f["kind"] == "skylight" else None)
             url = lambda file: f'new URL("./town/{area}/{file}.webp", import.meta.url).href'
