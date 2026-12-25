@@ -377,7 +377,7 @@ function HisNumbers(props: { readonly bailiff: DebtPrice["bailiff"]; readonly go
   );
 }
 
-/** So many signs stand on a desk's strip at their full size. */
+/** So many signs stand in one row on a desk's strip. */
 const STRIP_MOST = 5;
 
 /**
@@ -391,12 +391,14 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
   const asked = order.reduce((n, k) => n + way.needs[k], way.others), counted = asked > DRAWN_MOST;
   const have = deck !== undefined && way.others === 0 && order.length === 1 ? deck[order[0]!] : null;
-  // The longest a feat gets, all four kinds counted, and on a desk's strip more than it has room for at full size: a little
-  // closer, so that its last sign stands on the slip too. Regression (looked at 1728 by 934, 2026-12-24): every offer of Act 2
-  // asked for four of one kind and one of each other, and the strip's edge cut the third kind in two and left the last off.
-  const long = counted ? order.length === KINDS.length : props.strip === true && asked > STRIP_MOST, size = long ? Math.round(px * 0.8) : px;
+  // All four kinds counted are the longest a feat gets: a little closer, so that its last sign stands on the slip too.
+  const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
+  // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
+  // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
+  // third kind in two and left the last off.
+  const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
-    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: "center", columnGap: !counted ? 2 : long ? 4 : 7, rowGap: 2 }}>
+    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: folds ? 6 : 2 }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
@@ -404,9 +406,9 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
               <Glyph name={kindGlyph(k)} size={size} />
             </span>
           ))
-        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={size} />))}
+        : order.flatMap((k, at) => [...(folds && at === 1 ? [<span key="row" data-row="" style={{ flex: "1 0 100%" }} />] : []), ...Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />)])}
       {Array.from({ length: way.others }, (_, i) => (
-        <Glyph key={`other${i}`} name="otherkind" size={size} />
+        <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
       {have !== null && (
         <Named title="Your deck" line={`It has ${have === 0 ? "no" : have} ${KIND_WORD[order[0]!][have === 1 ? "one" : "many"]}.`} attrs={{ "data-have": "" }} style={{ justifyContent: "center", gap: 2, opacity: 0.8, flex: "1 0 100%" }}>

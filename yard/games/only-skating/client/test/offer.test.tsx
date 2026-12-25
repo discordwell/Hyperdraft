@@ -191,16 +191,20 @@ describe("the gods' offer", () => {
   // Regression (looked at 1728 by 934, 2026-12-24): every offer of Act 2 asked for seven signs, and the edge of a desk's strip
   // cut the sixth in two and left the seventh off: a price a kind short.
   it("has room on a desk's strip for every sign a gift asks for, in every act", () => {
-    const { wants, him, land } = GODS_SLIP.desk, LAND = land * 1.9 + 28;
+    // What LAND takes, the room on either side of it, and a little air before the strip's edge.
+    const { wants, him, land } = GODS_SLIP.desk, LAND = land * 1.9 + 42;
     for (const act of [1, 2, 3]) {
       const at = { ...rest, run: { ...rest.run, act, map: { ...rest.run.map!, act } } } as GameState;
       const html = renderState(client, at, [1728, 934]), strips = html.split(`data-price-act="${act}"`).slice(1);
       expect(strips.length, `act ${act}`).toBeGreaterThan(0);
       for (const strip of strips) for (const way of strip.slice(0, strip.indexOf("</button>")).split("data-way=").slice(1)) {
-        const gap = Number(/column-gap:(\d+)px/.exec(way)![1]), signs = [...way.matchAll(/<svg[^>]*data-glyph="[^"]*"[^>]*>/g)].map(([tag]) => Number(/width="([\d.]+)"/.exec(tag)?.[1] ?? /width:([\d.]+)px/.exec(tag)![1]));
-        // Where they are counted a number stands before each.
-        const wide = signs.reduce((n, w) => n + w + gap, -gap) + (gap > 2 ? signs.length * 13 : 0);
-        expect(wide, `act ${act}: ${signs.length} signs`).toBeLessThanOrEqual(wants - him - LAND);
+        const gap = Number(/column-gap:(\d+)px/.exec(way)![1]);
+        for (const row of way.split("data-row=")) {
+          const signs = [...row.matchAll(/<svg[^>]*data-glyph="[^"]*"[^>]*>/g)].map(([tag]) => Number(/width="([\d.]+)"/.exec(tag)?.[1] ?? /width:([\d.]+)px/.exec(tag)![1]));
+          // Where they are counted a number stands before each.
+          const wide = signs.reduce((n, w) => n + w + gap, -gap) + (gap > 2 ? signs.length * 13 : 0);
+          expect(wide, `act ${act}: ${signs.length} signs in a row`).toBeLessThanOrEqual(wants - him - LAND);
+        }
       }
     }
   });
