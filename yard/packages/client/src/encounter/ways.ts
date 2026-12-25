@@ -190,14 +190,11 @@ const PAY = { thing: 16, letter: 6.6, gap: 4, edge: 8, h: 22 } as const;
  */
 export function payRect(m: EncounterModel): Rect | null {
   const { runBar, phone } = m.layout;
-  const pay = m.enc.paying?.now, job = m.enc.job;
-  if (phone !== true || (pay === undefined && job === undefined)) return null;
+  const pay = m.enc.paying?.now;
+  if (phone !== true || pay === undefined) return null;
   const thing = (letters: number): number => PAY.thing + (letters === 0 ? 0 : PAY.gap + letters * PAY.letter) + PAY.gap;
-  const gold = pay?.goldRange === undefined ? String(pay?.gold ?? "") : `${pay.goldRange.min}-${pay.goldRange.max}`;
-  const w =
-    pay === undefined
-      ? job!.name.length * PAY.letter + 2 * PAY.edge
-      : (pay.mark === undefined ? 0 : thing(3)) + (gold === "0" ? 0 : thing(gold.length)) + (pay.relic ? thing(0) : 0) + (pay.card ? thing(pay.picks === undefined ? 0 : 1) : 0) + (pay.owes === undefined ? 0 : thing(0)) + 2 * PAY.edge;
+  const gold = pay.goldRange === undefined ? String(pay.gold) : `${pay.goldRange.min}-${pay.goldRange.max}`;
+  const w = (pay.mark === undefined ? 0 : thing(3)) + (gold === "0" ? 0 : thing(gold.length)) + (pay.relic ? thing(0) : 0) + (pay.card ? thing(pay.picks === undefined ? 0 : 1) : 0) + (pay.owes === undefined ? 0 : thing(0)) + 2 * PAY.edge;
   return { x: runBar.x + runBar.w - 4 - w, y: runBar.y + runBar.h, w, h: PAY.h };
 }
 

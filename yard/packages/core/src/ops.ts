@@ -741,7 +741,7 @@ export type StaticMod =
  * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

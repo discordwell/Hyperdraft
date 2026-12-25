@@ -760,8 +760,8 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   readonly mark?: WayMark };
 
 /**
- * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, a boat at 4 or less
- * the boat and at most 4. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
+ * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
+ * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
  * named in words.
  */
 export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
@@ -789,8 +789,6 @@ export type JobDef = {
   readonly days?: number;
   /** Once an act: this man, by act, stands in the act's boss fight from the start. */
   readonly sends?: readonly EnemyId[];
-  /** The card that closes the case is made better for good. */
-  readonly closer?: true;
 };
 
 /** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */
@@ -1221,6 +1219,8 @@ export type Economy = {
     readonly firstEliteBy: number; // day 10 (rule 132)
     readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
+    /** What a Rest heals on Hard, where that is another share than `restHeal` (run/economy.ts `restOn`). */
+    readonly restHeal?: Bps;
   };
 };
 

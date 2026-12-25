@@ -1,7 +1,7 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardDef, CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
+import type { CardDef, CardSymbol, CaseId, Content, Difficulty, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
 import { HESITATE, caseDef, enemyByUid, enemyDef, foundOutLater, hesitate, nextOf, showEnemyIntent } from "@yard/core";
 import type { Pool } from "../place.ts";
 
@@ -95,10 +95,13 @@ export function keep(es: EncSim, s: Json): void {
   es.enc.mech = { ...es.enc.mech, case: s };
 }
 
-export function roomOf(es: EncSim): CaseRoom {
-  const room = (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
-  return es.run.difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
+/** A case's room as it is on this difficulty, whether or not you are in it. */
+export function roomAt(content: Content, id: CaseId, difficulty: Difficulty): CaseRoom {
+  const room = (caseDef(content, id).mech?.["case"] ?? {}) as CaseRoom;
+  return difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
 }
+
+export const roomOf = (es: EncSim): CaseRoom => roomAt(es.game.content, es.enc.caseId, es.run.difficulty);
 
 export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;

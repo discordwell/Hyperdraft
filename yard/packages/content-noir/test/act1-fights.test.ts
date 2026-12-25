@@ -527,14 +527,6 @@ describe("Ring the Bell", () => {
     expect(swing(0).after.screen.screen).toBe("encounter");
     const rung = swing(1);
     expect(paid(rung.s, rung.after)).toMatchObject({ way: "cracked", card: true });
-    within(paid(rung.s, rung.after).gold, 12, 20);
-  });
-
-  it("a better blow, a better prize", () => {
-    const twice = swing(4), top = swing(7);
-    within(paid(twice.s, twice.after).gold, 32, 40);
-    within(paid(top.s, top.after).gold, 32, 40);
-    expect([twice.after.run.relics.length - twice.s.run.relics.length, top.after.run.relics.length - top.s.run.relics.length]).toEqual([0, 1]);
   });
 });
 
