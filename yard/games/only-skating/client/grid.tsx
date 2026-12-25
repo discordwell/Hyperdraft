@@ -16,7 +16,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, andList, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -42,6 +42,7 @@ import { wayOf } from "../content/keys.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
 import { leftAt, readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { shareOf } from "../mechanics/line/effects.ts";
+import { numberWord } from "../mechanics/line/say.ts";
 import type { ActMark, ActMarks, CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
@@ -50,6 +51,7 @@ import { Deed, Plaster, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
+import { partyOf } from "./foe-signs.ts";
 import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
@@ -192,6 +194,17 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
 /**
+ * Everybody in a room, by their names: "A Provost's Man and a Sister of the Stair". Regression (somebody new to it,
+ * 2026-12-25): where the one who stands on the map for a fight was of another party than the fight's, its words told of that
+ * party alone: over a Provost's Man, "The Sisters of the Stair".
+ */
+function inRoom(names: readonly string[]): string {
+  return capitalize(andList([...new Set(names)].map((name) => {
+    const n = names.filter((x) => x === name).length;
+    return /^the /i.test(name) ? name : n > 1 ? `${numberWord(n)} ${name}s` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+  })));
+}
+/**
  * Who a fight is against, as somebody can know them who has read the story's first pages: a party by its name, the giants
  * with whose they are where they are the Cook's, the Levy by the men one sees, Lord Alabaster's as Attendants alone where
  * the place's own words name him (`told`); and one of the undercity's by his own name, who tells more of himself than the
@@ -201,6 +214,8 @@ const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Blo
 function whoFights(p: PartyId, s: Pick<Stop, "name" | "case">, cooks: boolean, told: string): string {
   const kase = p === "undercity" ? caseAt(s) : undefined, first = kase === undefined ? null : leadOf(kase.enemies);
   if (first !== null) return game.content.enemies[first as keyof typeof game.content.enemies]!.name;
+  const room = caseAt(s)?.enemies ?? [], lead = leadOf(room), from = lead === null ? null : partyOf(lead);
+  if (from !== null && from !== p) return inRoom(room.map((e) => nameOfFoe(String(e.enemy))));
   if (p === "keepers" && told.includes(parties[p].name.replace(/ \S+$/, ""))) return parties[p].name.replace(/^.* /, "");
   return capitalize(p === "conscripts" ? `${parties[p].name}'s troopers` : p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 }
@@ -1036,8 +1051,10 @@ function ZineStop(props: {
     ...(props.finger === "up" && (open || ahead) ? { transform: `scale(${LIFTED})`, filter: `drop-shadow(0 6px 6px rgba(${MAP.shade}, .6))` } : {}),
   };
   const rim = props.here ? (props.fell ? "hard" : "her") : props.lit ? "open" : s.been === "taken" ? "been" : props.hard || end ? "hard" : "plain";
-  // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
-  const attrs: Record<string, string> = { ...props.shade, ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(off ? { "data-off": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
+  // A stop's words stand on none of the stops she chooses between, and on as little of those ahead as they can; what is behind
+  // her they may cover. Regression (played by thumb, 2026-12-25): the rope's own words kept off every faded stop round it,
+  // and opened 300 px away, over the undercity.
+  const attrs: Record<string, string> = { ...props.shade, ...(props.lit || props.here ? { "data-tip-clear": "" } : s.been === undefined ? { [TIP_SPARE]: "stops" } : {}), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(isBelow(s) ? { "data-below": "" } : {}), ...(far ? { "data-far": "" } : {}), ...(off ? { "data-off": "" } : {}), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
   // A finger needs more than a small ring: all the room up to the next stop is this one's.
   const more = props.finger === null ? 0 : Math.max(0, (Math.min(props.press, PHONE.tap) - size) / 2);
   const face = (
@@ -1066,10 +1083,15 @@ function ZineStop(props: {
     );
   return (
     <div {...attrs} {...tip} role="img" aria-label={s.been === undefined || props.here ? props.word : words.title} style={look}>
+      {/* The posts of his rope stand past the ring, and one goes for them (by thumb, 2026-12-25): they answered nothing. */}
+      {!props.here && (s.been === "taken" || more > 0) && <span data-press-room="" style={s.been === "taken" ? { position: "absolute", inset: -Math.max(more + 3, size * POSTS) } : { position: "absolute", inset: -more - 3, borderRadius: "50%" }} />}
       {face}
     </div>
   );
 }
+
+/** How far the posts of his rope stand past the ring they are on, in its size. */
+const POSTS = 0.35;
 
 /** How far under a stop's middle the feet of whoever stands there are, and a place's tag, in its size. */
 const FEET = BASE.feet, TAG_IN = 0.52;

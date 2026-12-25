@@ -66,14 +66,15 @@ ${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
 ${WAYS}:has([data-asking]) ~ [data-row="said"] { visibility: hidden; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
-${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
+/* What she has done, in one row: under CONTINUE a page 934 high has room for no second one. */
+${TITLE} [data-region="past"] { display: flex; align-items: center; gap: 30px; margin-top: 8px; }
+[data-form="desk"] ${WAYS}:has([data-control="continue"]) ~ [data-row="said"] { margin-top: 6px; }
 /* Her last runs, each its foe's head beside its act and its number (last-runs.tsx). */
 ${LAST} { display: flex; align-items: center; gap: 30px; }
 ${LAST} > [data-past-run] { display: inline-flex; align-items: center; gap: 10px; }
 ${LAST} > [data-past-run] > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
 /* The run he kept: its frame stands clear of the mark, which stays where it was, and all of it takes the press, a finger's height on a phone. */
 ${LAST} > button { position: relative; flex: none; min-width: 0; min-height: 0; margin: 0; padding: 0; ${OUTLINE}; background: none; box-shadow: none; }
-${STREAK}:has(+ [data-region="last-runs"] > button) { margin-bottom: 8px !important; }
 ${LAST} > button::before { content: ""; position: absolute; inset: -7px -10px; border: 2px solid var(--game-bone-dim); border-radius: 6px; }
 @media (hover: hover) { ${LAST} > button:hover::before { border-color: var(--game-bone); } }
 ${LAST} > button:focus-visible { outline: none; }
@@ -104,7 +105,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* What she has done stands beside the last row of a phone. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 18px; }
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; gap: 18px; }
 [data-form="phone"] ${LAST} > span { gap: 7px; }
 [data-form="phone"] ${LAST} > button::before { inset: -4px -7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
