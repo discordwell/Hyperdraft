@@ -774,6 +774,8 @@ export class Director {
   private snapped = false;
   /** The painting of the work at Augie's step, and when the symbols on their way there come home (`work`). */
   private works = "idle";
+  /** He has set out for the way out his step is done to, or stands at it. */
+  private atWay = false;
   /** Where he will stand, while he is still outside the picture on his way in; null once he has set out. */
   private awaited: number | null = null;
   private homes: number[] = [];
@@ -998,7 +1000,7 @@ export class Director {
     const wasRest = r.pose.final() === r.rest;
     r.rest = pose;
     const swap = this.swapAt(t);
-    if (moved && !this.reduced && !this.snapped && swap === null && this.out(t) && r.slot.still(t) && r.about?.away !== true) {
+    if (moved && !this.reduced && !this.snapped && swap === null && this.out(t) && r.slot.still(t) && !this.atWay) {
       // At a man, or on his way to one: he goes on with it, and his new spot is the one he comes home to.
       const over = x - r.slot.final();
       r.slot.place(x);
@@ -1720,6 +1722,7 @@ export class Director {
     const at = Math.max(t, a.walk?.t1 ?? t);
     const last = this.homes.at(-1)!;
     if ("out" in to) {
+      this.atWay = true;
       const k = Math.min(1, (this.worked + this.homes.length) / Math.max(1, to.need));
       const off = (to.out.x - a.slot.final()) * k;
       const ms = Math.max(last - at, 160);
@@ -1754,7 +1757,8 @@ export class Director {
 
   /** Whatever he had set out for, there is no more of it now: back to his place, at a walk. */
   private comesBack(a: Rig, t: number): void {
-    if (a.about?.away !== true || this.gone) return;
+    if (!this.atWay || this.gone) return;
+    this.atWay = false;
     const at = Math.max(t, a.walk?.t1 ?? t);
     const ms = walkMs(a.lunge.final(), this.width);
     const steps = Math.max(2, Math.round(ms / STRIDE.ms));
@@ -1899,7 +1903,7 @@ export class Director {
   spendEnd(t: number): void {
     const a = this.rigs.get("augie");
     // On his way out, before his man, or on his way to a blow, he is where that has him.
-    if (a === undefined || a.about?.away === true || (this.before !== null && this.homes.length > 0) || (this.laid !== null && this.laid.t > t)) return;
+    if (a === undefined || this.atWay || this.gone || (this.before !== null && this.homes.length > 0) || (this.laid !== null && this.laid.t > t)) return;
     a.pose.cut(Math.max(t, a.pose.lastAt() + beat.reducedHold), a.rest);
     if (a.approach <= 0) this.home(a, t);
   }
@@ -3388,7 +3392,7 @@ export class Director {
     this.snap();
     this.layThere = [...this.rigs.values()].filter((r) => r.lain !== null);
     this.rigs.clear();
-    this.gone = false;
+    this.gone = this.atWay = false;
     this.placedOnce = false;
     this.rowKnown = false;
   }
@@ -3396,7 +3400,7 @@ export class Director {
   /** He took back a step of this turn: in the scene laid out next, a man that step felled stands again, and nobody lies there who had not come. */
   stepsBack(): void {
     this.cameIn.clear();
-    this.gone = false;
+    this.gone = this.atWay = false;
     this.tookBack = true;
   }
 
@@ -3406,6 +3410,7 @@ export class Director {
    * no cut, mark, punch or pause is under way, and the lamp is back on Augie.
    */
   snap(): void {
+    this.atWay = false;
     this.snapped = true;
     this.homes = [];
     this.heels = [];

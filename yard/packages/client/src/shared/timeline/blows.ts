@@ -50,11 +50,11 @@ type HitEvent = Extract<GameEvent, { readonly e: "hit" }>;
 /** Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. */
 export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Blow> {
   const all: { readonly event: GameEvent; readonly deed: object; readonly by: By; readonly later: boolean }[] = [];
-  // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log. `own`: in an act out of
-  // the row's turn, which says whose it is (EventBlock `actor`).
+  // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log. `own`: in an act a
+  // step's fill has one of them do.
   const flat = (xs: readonly LogEntry[], deed: object, within: readonly BlockKind[], spoke: boolean, own: boolean): void => {
     for (const x of xs) {
-      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed, [...within, x.block], spoke, own || x.actor !== undefined);
+      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed, [...within, x.block], spoke, own || (x.block === "enemyAct" && within.includes("caseStep")));
       else {
         spoke ||= x.e === "triggered";
         all.push({ event: x, deed, by: x.e === "hit" ? strikes(x, within, spoke, own) : null, later: x.e === "hit" && x.attack && within.includes("turnStart") });
