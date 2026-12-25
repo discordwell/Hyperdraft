@@ -99,14 +99,17 @@ function Page(props: Props & { readonly region: string; /** Its part is the whol
   const o = pageObs(props.model);
   const offer = offerStands(o);
   const side = offer ? offerW(props) : 0;
+  // A list that rests at whole pieces leaves nothing of what is over them in sight: that it goes up is said there (2026-12-25, a shop by thumb).
+  const [down, setDown] = useState(false);
   return (
     <>
       {props.behind}
       <div className="col" style={{ position: "absolute", left: 0, top: props.whole === true ? 0 : topOf(props), width: props.box.size.w - side, bottom: kerbH(props.box), gap: 0 }}>
-        <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
+        <div ref={list} data-region={props.region} onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
           {props.children}
         </div>
         <ScrollMore list={list} name={props.region} {...(props.pieces === undefined ? {} : { pieces: props.pieces })} />
+        {props.pieces !== undefined && down && <PageGoesOn side="up" over />}
       </div>
       {props.way}
       {offer && o !== null && <OfferColumn {...props} o={o} w={side} />}
@@ -366,12 +369,13 @@ const POINTS: Readonly<Record<Side, number>> = { down: 0, left: 90, up: 180, rig
 /**
  * An edge of the map's box that the page goes on past: it goes into the dark there, under a chevron. A picture, never
  * pressed: the page is swiped. Regression (played by thumb, 2026-12-24): the box said that it held more below and to the
- * right, by a strip that took 48 of its 330 px, and nothing of what was cut above it.
+ * right, by a strip that took 48 of its 330 px, and nothing of what was cut above it. `over`: in the free row over a list,
+ * with no dark under it, since what stands at the list's top is whole.
  */
-function PageGoesOn(props: { readonly side: Side }) {
-  const { side } = props, flat = side === "up" || side === "down", at = { up: "top", down: "bottom", left: "left", right: "right" }[side];
+function PageGoesOn(props: { readonly side: Side; readonly over?: true }) {
+  const { side, over } = props, flat = side === "up" || side === "down", at = { up: "top", down: "bottom", left: "left", right: "right" }[side];
   return (
-    <div data-goes-on={side} aria-hidden="true" style={{ position: "absolute", ...(flat ? { left: 0, right: 0, height: GOES_ON } : { top: 0, bottom: 0, width: GOES_ON }), [at]: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: `linear-gradient(to ${at}, transparent, var(--ink) 85%)` }}>
+    <div data-goes-on={side} aria-hidden="true" style={{ position: "absolute", ...(flat ? { left: 0, right: 0, height: GOES_ON } : { top: 0, bottom: 0, width: GOES_ON }), [at]: over ? -GOES_ON : 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...(over ? {} : { background: `linear-gradient(to ${at}, transparent, var(--ink) 85%)` }) }}>
       <svg width={26} height={16} viewBox="0 0 26 16" aria-hidden="true" style={{ rotate: `${POINTS[side]}deg`, flex: "none" }}>
         <path d="M3 3l10 9 10-9" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
       </svg>

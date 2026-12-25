@@ -49,6 +49,7 @@ export function shareWord(x: number): string {
     [0.6, "three fifths"],
     [2 / 3, "two thirds"],
     [0.75, "three quarters"],
+    [0.9, "nine tenths"],
   ];
   return said.find(([y]) => near(y))?.[1] ?? `${Math.round(x * 100)}%`;
 }
