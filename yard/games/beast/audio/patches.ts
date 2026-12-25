@@ -1297,12 +1297,15 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0.36, dur: 0.5, type: "bandpass", freq: 210, to: 330, q: 8, attack: 0.1, peak: 0.3 });
     for (let i = 0; i < 6; i++) s.footfall(0.94 + i * 0.268, 0.36 + i * 0.09, s.vary(1500, 0.12));
   }, 1),
-  // And goes to sit down: five steps, her stool's castors, the stool under her, and a sleeve over the keys to have the dust off them.
+  // And goes to sit down: five steps that turn away and are duller, the stool turning on its post with a squeak, the seat giving
+  // under her, and a sleeve over the keys to have the dust off them.
   "ruth.sits": fx(2500, -6, (s) => {
-    for (let i = 0; i < 5; i++) s.footfall(0.2 + i * 0.268, 0.5, s.vary(1500, 0.12));
-    s.burst({ at: 1.78, dur: 0.2, type: "bandpass", freq: 700, to: 1300, q: 5, attack: 0.05, peak: 0.2 });
-    thump(s, 2.14, 140, 0.14, 0.8);
-    s.burst({ at: 2.28, dur: 0.16, type: "bandpass", freq: 2600, q: 0.8, attack: 0.05, peak: 0.12 });
+    for (let i = 0; i < 5; i++) s.footfall(0.2 + i * 0.268, 0.26 - i * 0.03, s.vary(560, 0.1));
+    const squeak = s.osc("sawtooth", 310, 1.62, 0.34);
+    s.chain(squeak, s.filter("bandpass", 620, 6, { to: 940, at: 1.62, until: 1.94 }), s.env(1.62, 0.06, 0.3, 0.3));
+    thump(s, 2.02, 96, 0.22, 1);
+    s.burst({ at: 2.03, dur: 0.3, type: "bandpass", freq: 520, to: 260, q: 1.2, attack: 0.02, peak: 0.42 });
+    s.burst({ at: 2.28, dur: 0.16, type: "bandpass", freq: 1500, q: 0.8, attack: 0.05, peak: 0.1 });
   }, 1),
   // The little window goes exactly into the corner of the sleeping screen: two notes so small that one is not sure.
   "screen.corner": fx(420, -14, (s) => {
