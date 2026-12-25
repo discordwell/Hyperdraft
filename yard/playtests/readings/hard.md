@@ -1,10 +1,10 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 09:32 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 10:00 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Only Skating 70 and 55, Harrow 52 and 40, Hold Fast 59 and 23, Last Train 40 and 30, Delve! 38 and 32, PONDEROUS 48 and 22, Mothlight 38 and 22, Pelagic 35 and 12, Moult 35 and 8. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Only Skating 70 and 55, Harrow 52 and 40, Hold Fast 59 and 23, Last Train 40 and 30, Delve! 38 and 32, PONDEROUS 45 and 22, Mothlight 38 and 22, Pelagic 35 and 12, Moult 35 and 8. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 7 of 40, Pelagic 6 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 13 of 40, Hold Fast 56 of 96, PONDEROUS 16 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
 
@@ -18,16 +18,15 @@ Whole runs on Hard, 25 December 2026, 09:32 UTC. Renewed whenever a game is coun
 | Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | not yet | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `78a214e1c` (beginner), 24 Dec |
 | Delve! | 15 of 40 (0 / 8 / 17) | 13 of 40 (0 / 15 / 12) | 1 of 40 (3 / 34 / 2) | 1 of 40 (13 / 25 / 1) | `9aa85a4b8`, 25 Dec |
 | Hold Fast | 57 of 96 (3 / 3 / 33) | 22 of 96 (2 / 33 / 39) | 6 of 200 (8 / 135 / 51) | 0 of 96 (56 / 40 / 0) | `a99a79c2b` (strongest, by habit, beginner), 25 Dec; `665b74d7d` (first run), 25 Dec |
-| PONDEROUS | 19 of 40 (5 / 6 / 10) | 9 of 40 (5 / 9 / 17) | 26 of 200 (70 / 76 / 28) \* | 3 of 40 (16 / 16 / 5) | `d750b09e9` (strongest, first run, beginner), 25 Dec; `d1f34ca14` (by habit), 24 Dec |
+| PONDEROUS | 18 of 40 (5 / 6 / 11) | 9 of 40 (5 / 9 / 17) | 4 of 40 (12 / 18 / 6) | 3 of 40 (16 / 16 / 5) | `c1dc87daf` (strongest, first run), 25 Dec; `d1f34ca14` (by habit), 24 Dec; `d750b09e9` (beginner), 25 Dec |
 | Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549` (strongest, by habit, beginner), 25 Dec; `0c2510e2e` (first run), 25 Dec |
-| Moult | 14 of 40 (0 / 1 / 25) \* | 3 of 37 (0 / 5 / 29) \* | 0 of 20 (0 / 15 / 5) | 0 of 72 (69 / 3 / 0) | `2492a99ef4` (strongest, by habit), 25 Dec; `4ecf50aa0` (first run), 25 Dec; `0574a5107a` (beginner), 25 Dec |
+| Moult | 14 of 40 (0 / 1 / 25) \* | 3 of 37 (0 / 5 / 29) \* | 0 of 20 (0 / 11 / 9) | 0 of 72 (69 / 3 / 0) | `2492a99ef4` (strongest, by habit), 25 Dec; `caf68ce5d` (first run), 25 Dec; `0574a5107a` (beginner), 25 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3. Twenty runs can be some twenty in a hundred off either way, forty some fifteen, ninety-six some ten.
 
 \*
 - **Mothlight, strongest:** its lead played 96 starts of its own with this player: 29 won.
 - **Mothlight, by habit:** its lead played 96 starts of its own with this player: 18 won.
-- **PONDEROUS, first run:** no ship lost before
 - **Moult, strongest:** its lead played 96 starts of its own on fa0e5946f with this player: 19 won.
 - **Moult, by habit:** its lead played 96 starts of its own on fa0e5946f with this player: 4 won.
 
@@ -41,9 +40,9 @@ Whole runs on Hard, 25 December 2026, 09:32 UTC. Renewed whenever a game is coun
 | Mothlight | 18 of 40 (0 / 6 / 16) | 7 of 40 (0 / 19 / 14) | `6d988b6c3` |
 | Only Skating | 29 of 40 (0 / 0 / 6 / 5) | not yet | `af03501f4` |
 | Delve! | 24 of 40 (2 / 6 / 8) | 1 of 40 (3 / 34 / 2) | `9aa85a4b8` |
-| PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 26 of 200 (70 / 76 / 28) \* | `d750b09e9` |
+| PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 4 of 40 (12 / 18 / 6) | `d750b09e9` |
 | Put It Down | 92 of 200 (floors 9 to 11: 77, floor 13: 31) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | `d6a683698` |
-| Moult | 3 of 20 (3 / 5 / 9) | 0 of 20 (0 / 15 / 5) | `4ecf50aa0` |
+| Moult | 3 of 20 (3 / 4 / 10) | 0 of 20 (0 / 11 / 9) | `caf68ce5d` |
 
 ## Who plays
 

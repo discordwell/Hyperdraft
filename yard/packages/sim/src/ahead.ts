@@ -212,6 +212,17 @@ export const PROGRAM: Partial<Search> = { few: 6, deals: 8, more: 32 };
 /** The same for HOLD FAST, three turns on: there it keeps as much health as one to the fight's end, at a third of its time (2026-12-25). Elsewhere that is not so. */
 export const SHORT: Partial<Search> = { ...PROGRAM, long: 3, by: "worth" };
 
+/** The first `n` of these, those that only do another's deeds in another order after all that do something else: three told lines were one hand played in three orders (Mothlight, 2026-12-25). */
+function varied<T extends { readonly line: Line }>(its: readonly T[], n: number): T[] {
+  const bags = new Set<string>(), again: T[] = [], other = its.filter((x) => {
+    const bag = [...x.line].sort().join("|"), had = bags.has(bag);
+    bags.add(bag);
+    if (had) again.push(x);
+    return !had;
+  });
+  return [...other, ...again].slice(0, n);
+}
+
 /**
  * The best few ways to play this turn that the tool finds by itself, best first: the whole turns the game's own search thinks best, the quick
  * player's own (no key), and every key there is with the quick player going on from it. The best by its reckoning a turn later are looked at
@@ -230,11 +241,11 @@ export function findLines<S>(door: FightDoor<S>, s: S, ask: Partial<Search> = {}
     known.add(id);
     left.push({ line, v, did });
   }
-  let few: Tried[] = left.sort((a, b) => b.v - a.v).slice(0, o.few).map(({ line }) => ({ line, its: [] }));
+  let few: Tried[] = varied(left.sort((a, b) => b.v - a.v), o.few).map(({ line }) => ({ line, its: [] }));
   for (let deals = Math.min(o.first, o.deals); ; deals = Math.min(o.deals, 2 * deals)) {
     few = played(door, s, few, deals, o);
-    if (deals >= o.deals) return told(door, s, few.slice(0, 3), o);
-    few = few.slice(0, Math.max(3, Math.ceil(few.length / 2)));
+    if (deals >= o.deals) return told(door, s, varied(few, 3), o);
+    few = varied(few, Math.max(3, Math.ceil(few.length / 2)));
   }
 }
 

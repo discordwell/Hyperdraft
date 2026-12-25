@@ -13,8 +13,6 @@ const rolled = (n: number): number => {
 };
 
 export class SparksOn {
-  /** Whatever the picture before left on the canvas goes with the first frame. */
-  private clear = false;
   private readonly shot: Shot;
   constructor(shot: Shot) {
     this.shot = shot;
@@ -23,13 +21,14 @@ export class SparksOn {
   draw(canvas: HTMLCanvasElement, size: Size, ms: number, eye: Eye): void {
     const s = this.shot.sparks;
     const now = s === undefined ? [] : s.when.map((w) => ({ w, age: (ms - w) % s.every, round: Math.floor((ms - w) / s.every) })).filter((x) => ms >= x.w && x.age < LIVES);
-    if (now.length === 0 && this.clear) return;
+    // Out of sight and not wiped clean: a canvas cleared once and then left alone may show the frame before that again
+    // (seen in Chromium, 2026-12-25: a burst stood still over every second page to the end of the run).
+    canvas.style.visibility = now.length === 0 ? "hidden" : "visible";
+    if (s === undefined || now.length === 0) return;
     const g = canvas.getContext("2d");
     if (g === null) return;
     if (canvas.width !== size.w || canvas.height !== size.h) Object.assign(canvas, { width: size.w, height: size.h });
     g.clearRect(0, 0, size.w, size.h);
-    this.clear = now.length === 0;
-    if (s === undefined || now.length === 0) return;
     const view = shownBy(eye, size), { runsTo } = this.shot, [across, down, on] = eye.gone;
     // Where a point of the painting stands in the frame from there (film.ts `into`, the other way round).
     const seen = (x: number, y: number) => {
