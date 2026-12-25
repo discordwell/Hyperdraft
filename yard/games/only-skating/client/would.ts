@@ -299,7 +299,7 @@ const inAll = (ways: readonly Bring[]): Bring => ({
  * What each other card of the hand would bring with this one played first. A card that leaves her something to answer says
  * nothing of the rest. Null where nothing is known of it.
  */
-export function* bringsAfter(state: GameState, key: string): Generator<undefined, Brings | null> {
+function* bringsAfter(state: GameState, key: string): Generator<undefined, Brings | null> {
   const g = gameForRun(game, state.run), play = legalAction(g, state, key);
   if (play === null) return null;
   const copy = cloneState(state);
@@ -525,7 +525,7 @@ export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Wou
 }
 
 /** What a card brings with every way it can be played (`ways`, null where she does not live through one), from the fight's numbers `now`. */
-export function bringOf(now: Numbers | null, ways: readonly (Played | null)[]): Bring {
+function bringOf(now: Numbers | null, ways: readonly (Played | null)[]): Bring {
   const lay = now === null ? null : linesIn(now);
   return inAll(ways.map((w) => (w === null ? { four: [], piece: null } : { four: w.leaps, piece: brought(lay, linesIn(w)) })));
 }

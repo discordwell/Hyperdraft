@@ -185,7 +185,7 @@ const leftOn = (s: Stop, reads: Reads): readonly LeftAt[] => {
 const LEFT: Readonly<Record<ActMark, string>> = { home: "health", tip: "relic", licence: thingGlyph(rowOf("a2-seal")!.thing), unseen: thingGlyph(rowOf("a1-poster")!.thing) };
 
 /** The kinds of trick a fight's spot helps (LN616): none at one with a trick of its own, or none at all, unless something of hers reads them. */
-export function spotKindsOf(s: Pick<Stop, "name" | "case">, g: Game = game, reads: Reads = NO_READS): readonly Kind[] {
+function spotKindsOf(s: Pick<Stop, "name" | "case">, g: Game = game, reads: Reads = NO_READS): readonly Kind[] {
   const line = spotLineOf(s, g);
   return line === null || ((line.trick !== undefined || line.bare === true) && !reads.kinds) ? [] : line.kinds;
 }
@@ -242,7 +242,7 @@ const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the
 const IN_TITLE = 40;
 
 /** What a dark figure on the map says of itself. */
-export const UNMET = "You find out who it is when you get there.";
+const UNMET = "You find out who it is when you get there.";
 
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
@@ -786,7 +786,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
 /** A letter's breadth in a sign under the undercity's stops, in design px. */
 const SIGN_LETTER = 8.4;
 /** Who waits at a stop of the undercity, by the case it names: the foes there, the greatest alone where all of them are broader than `room`; or what the stop is. */
-export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolean, room: number): string {
+function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolean, room: number): string {
   const kase = caseAt(s);
   if (kase === undefined) return up ? `${word}, ladder up` : word;
   const name = (id: string): string => (game.content.enemies[id as keyof typeof game.content.enemies]?.name ?? "").replace(/^The /, "");
@@ -863,7 +863,7 @@ function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number; /** Its daylight held back, so that the stops and the white lord before it are seen first. */ readonly dim: string }>> = { 1: { wide: 3.7, up: 1.15, dim: "brightness(.6) saturate(.7)" }, 2: { wide: 6.6, up: 0.4, dim: "brightness(.66) saturate(.8)" } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
-export const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
+const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
 /** What his base and a mark round it go by, that no other stop's do. */
 const AT_END = { wide: BOSS_BASE, foot: BOSS_IN_RINGS.foot } as const;
 /**
@@ -876,7 +876,7 @@ const AT_THE_DOME = { tall: 1.15, broad: 1.43, left: 0.6, up: 0.95 } as const;
  * over him. Regression (the lead, on a phone at 844 by 390, 2026-12-24): the roads' columns are nearer each other there,
  * and in Act 2 he stood behind the shop with nothing of him to be seen but his sign.
  */
-export function beforeHisDome(map: MapFacts, geo: ZineGeometry): number {
+function beforeHisDome(map: MapFacts, geo: ZineGeometry): number {
   const end = geo.at(map.stops.find((s) => s.kind === LAST_STOP)!.id).x;
   return Math.min(end, Math.max(end - geo.stop * AT_THE_DOME.left, takenTo(map, geo) + (geo.stop * AT_THE_DOME.broad) / 2));
 }

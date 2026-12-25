@@ -338,7 +338,7 @@ const READER = game.content.relics[relicId(READS_KINDS.part)]!.name;
  * Regression (2026-12-24, a fresh player): "which something of yours looks for" named nothing. (2026-12-25, by thumb) "The sign
  * is no trick of yours, so it pays no debt" was read three times and not understood: what the sign is not isn't said.
  */
-export function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind): string {
+function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind): string {
   const first = kinds[0] === k, many = KIND_NAME[k].many;
   return [
     ...(bonus ? [GIVES[k]] : []),

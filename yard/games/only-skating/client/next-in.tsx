@@ -73,7 +73,7 @@ export function nextWide(l: NextLine, shown: NextShown, phone: boolean): number 
     + (rest === 0 ? 0 : n.gap + digits(`+${rest}`));
 }
 /** What of them is drawn in `room` px of the page as drawn: each of them, and as many of the lots after them as there is room for. */
-export function nextShown(l: NextLine, room: number, phone: boolean): NextShown {
+function nextShown(l: NextLine, room: number, phone: boolean): NextShown {
   for (const each of [true, false]) for (let lots = l.nextThen.length; lots >= 0; lots--) if (nextWide(l, { each, lots }, phone) <= room) return { each, lots };
   return { each: false, lots: 0 };
 }

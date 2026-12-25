@@ -164,7 +164,7 @@ const kindOfFoe = (enemy: string): string | null => {
  * Velvet 1.14, the Receiver 1.95, the Pay Wagon 1.92). A party the look has not built (a plain stand-in) stands by its
  * glance in the bible: a nun, an officer or a priest a head over her, a huntsman or a seer taller, the Teeming a heap.
  */
-export const SCUFF_SHARE = 0.279;
+const SCUFF_SHARE = 0.279;
 const SCUFF_IN_TROOPERS = 0.78;
 const inScuffs = (troopers: number): number => Math.round((troopers / SCUFF_IN_TROOPERS) * 100) / 100;
 const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
@@ -244,7 +244,7 @@ type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 /**
  * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
- * together, one of them stands on a mark (test/vigil.test.tsx).
+ * together, one of them stands on a mark.
  */
 const SOLDIER: Reach = { left: 0.543, right: 0.3 };
 const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 },
@@ -255,7 +255,7 @@ export function spanOf(art: string): Reach {
   return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
 }
 /** How much higher than itself the picture is of one with somebody on it (bodies.ts `ABOARD`), or null: it reaches as far as it does without him, in fewer of its heights. */
-export function drawnOver(art: string): number | null {
+function drawnOver(art: string): number | null {
   const own = KEEPS[figureId(art) ?? ""], painted = SPANS[figureId(art) ?? ""];
   return aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
 }
@@ -275,7 +275,7 @@ export function crestOf(enemy: string): number {
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
-export const HEAPS = 0.55;
+const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
 export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
   const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
@@ -759,7 +759,7 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 const drawnAs = (e: EnemyView): string => (e.cast === "The Right Brother" ? "brother_right" : (e.enemy as string));
 
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
-export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
+function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   // Whoever stands as his place has him stand (the Prizefighter, one of the Two Brothers by his end of the plank) holds his head by the same share.
   const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => ((up) => (up === null ? headAt(e.enemy as string, stands) : headOn(up)))(upOf(e, enc.enemies));
@@ -828,13 +828,13 @@ const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRA
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
 /** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, or as far as the page has room for him, and so much of the light on him (`StageFigure.value`). */
-export const ON_HIS_WAY = { back: 0.2, value: 0.45 } as const;
+const ON_HIS_WAY = { back: 0.2, value: 0.45 } as const;
 /**
  * Whether he has just stepped in, at the moment the replay has come to: from when he comes in until her next turn begins.
  * The page's own observation knows it of all who stood there as she pressed, and the newest of all others and from that turn on;
  * but where that one is a turn ahead, whoever came in on the way there sat the rest of the turn out.
  */
-export function onHisWay(e: Pick<EnemyView, "uid">, m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): boolean {
+function onHisWay(e: Pick<EnemyView, "uid">, m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): boolean {
   const newest = encounterOf(m.obs), page = encounterOf(m.shown ?? m.obs), turn = m.view?.encounter?.turn ?? 0;
   const at = (enc: EncounterView | null) => enc?.enemies.find((x) => x.uid === e.uid), his = at(page);
   if (page !== null && turn <= page.turn && his !== undefined) return his.justIn;
@@ -992,7 +992,7 @@ function lineOf(def: Parameters<typeof cardLineOf>[1]): ReturnType<typeof cardLi
  * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, so Sign Here, which leaves the
  * deck once played, looked like Brace, which stays.
  */
-export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
+function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
   if (c.type === "junk") return "junk";
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return "guard";
@@ -1285,7 +1285,7 @@ const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_ho
  * that grows by one is said nowhere else: T7 r2 (looker-rules 2, first-timer 2) found the Troopers' Bayonet drop from
  * 7 to 5 as a Trooper fell, and the Cook's cleaver grow, with no word on the page why.
  */
-export function traitWords(e: Pick<EnemyView, "traits">, only?: ReadonlySet<string>): string {
+function traitWords(e: Pick<EnemyView, "traits">, only?: ReadonlySet<string>): string {
   return (e.traits ?? []).filter((t) => only === undefined || only.has(t.id)).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(" ");
 }
 
@@ -1553,7 +1553,7 @@ export function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, 
 }
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
-export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it does nothing this turn." };
+const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it does nothing this turn." };
 
 /** His move in words: the engine's own, or the chips' where riding makes another number of his hit or a part of it comes to nothing. */
 const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p, k) => chipOf(p, i, {}, over, 0, k === 0).tip).join(" "));

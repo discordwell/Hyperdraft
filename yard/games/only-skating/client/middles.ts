@@ -6,7 +6,7 @@
 //
 // A picture that comes says its own as it goes in, a line in `MIDDLES`: `kickflip: 0.46`, a share of the whole picture's
 // width from its left. One with no line has it where the painter is asked for it. Its line in `UNTIL_PAINTED`, which is
-// the middle of the picture it takes the place of, goes out with that picture (test/signs.test.tsx says which).
+// the middle of the picture it takes the place of, goes out with that picture.
 
 /** Where the painter is asked for it: from 19 to 69 hundredths of the width is what the fullest hand once showed. */
 const MIDDLE = 0.44;
@@ -152,7 +152,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   yank: 0.5,
 };
 
-export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
+const UNTIL_PAINTED: Readonly<Record<string, number>> = {
 
   casper: 0.52,
   crowd_surf: 0.5,

@@ -100,7 +100,7 @@ function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readon
  * her, LN622; else Down at Last), then the zine's last page, over the ending page: core's over
  * view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
  */
-export function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
+function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
   if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
   return [...bibleScene(ending), ...bibleScene("a4-page")];
 }
