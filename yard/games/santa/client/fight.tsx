@@ -32,9 +32,13 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
+import { AwayBeside } from "./away.tsx";
 import { CordOn, cordOf, DoorsOn, SquaresOn } from "./carried.tsx";
+import { askOf, platesOf, Plates, ringOf, TakeOne, waysOf } from "./choose.tsx";
 import { Forecast, type Later } from "./forecast.tsx";
+import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
 import { wholeIn } from "./light.tsx";
+import { WHOLE } from "../content/deeds.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
 import { lastIn } from "./last.ts";
@@ -48,10 +52,6 @@ import { BehindItem } from "./grid.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
-
-/** Every way a card of the hand can be played now: on the table, or at a foe. */
-export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
-  legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, at: l.action.target === null ? TABLE : enemyId(l.action.target) }] : []));
 
 /** Where a card played at a foe goes: its figure down to its plate. */
 const foeRect = (f: Placed): Rect => { const x = Math.min(f.plate.x, f.left), y = Math.min(f.intent.y, f.plate.y); return { x, y, w: Math.max(f.plate.x + f.plate.w, f.left + f.width) - x, h: Math.max(f.plate.y + f.plate.h, f.feet.y) - y }; };
@@ -95,15 +95,6 @@ function Pile(props: { readonly n: number | null; readonly spent?: boolean; read
   );
 }
 
-/**
- * What the hand is asked while the engine waits on a pick from it: what to pick and how many are left. DONE takes END
- * TURN's place while the engine lets the player stop.
- */
-function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }): string {
-  const cards = choice.remaining === 1 ? "a card" : `${choice.remaining} cards`;
-  return choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : `Exhaust ${cards}`;
-}
-
 /** A foe where its figure stands: pointing at it says what its plate says. */
 function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
   const tip = useTip({ title: props.name, line: props.line });
@@ -114,6 +105,9 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
 function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonly y: number }) {
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.says}</span>;
 }
+
+/** Where whoever is away stands on a desk, between the piles and the hand, from the page's edge. */
+const BESIDE = { from: 100, w: 142 } as const;
 
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
 const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number) => string }[] = [
@@ -186,7 +180,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const held = presentedHand(m)!;
   const hero = placed(HERO);
   // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
-  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const asked0 = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null, list = asked0?.list, choice = list === undefined ? asked0 : null;
   // The dog takes a card out of the hand: asked for by its button, the hand answers it as it answers any pick.
   const mech = (payload: string): ActionKey | null => m.legal.find((x) => x.action.t === "mech" && x.action.payload === payload)?.key ?? null;
   // So does the one that stays there with Fable in front.
@@ -194,16 +188,18 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const [asked, setAsked] = useState<"feed" | "hold" | "up" | null>(null), asks = asked !== null && choice === null && gives[asked] ? asked : null, rule = (o as Tried).rule;
   useEscape(() => setAsked(null), asks !== null);
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  const partsIn = (uid: number): number => rule?.deeds.parts[uid] ?? 0;
   const cards = held.hand.map((h): HandCard => {
     if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: faceOf(h), ways: [], answer: give, says: asks === "hold" ? null : choiceSays(h.uid, give) }; }
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc) };
+    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
-  const tries = (o as Tried).tries;
+  const tries = (o as Tried).tries, deeds = rule?.deeds, lit = useHandNow((n) => n?.key ?? null);
+  const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, { x: l.window.x + l.window.w / 2, y: hero.feet.y - (phone ? 72 : 160), w: l.window.w - 2 * (phone ? 8 : 40), phone }), waysUp = plates.filter((p) => p.uid === heldUid);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
@@ -218,12 +214,14 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
+  // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there.
+  const away = (o as Tried).away ?? [], gives0 = !phone && away.length > 0 && cards.length > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, row = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Cookies ${o.run.gold}`} tip={{ title: `${o.run.gold} cookies`, line: "The machines on the way take nothing else." }} />}
         right={
           <>
             <Held o={o} />
@@ -234,7 +232,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
-      <PlateAt plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="Santa Claude" rect={hero.plate} phone={phone} />
+      <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
@@ -262,11 +260,13 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         );
       })}
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
-      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
+      <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
+      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
       {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
         <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
       </div>
+      <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
         <div className="col" style={{ position: "absolute", left: phone ? 8 : 16, bottom: phone ? 0 : 6, gap: phone ? 8 : 12 }}>
@@ -278,7 +278,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           <UndoButton />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: phone ? 58 : 68, fontSize: phone ? 22 : 30 }}>
-              DONE
+              {choice?.own?.done.toUpperCase() ?? "DONE"}
             </ActionButton>
           ) : (
             // Words of your own on it that count the card held (what the turn would leave) go in here, by `counts`; `held`: whether they do now.
@@ -286,7 +286,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
               {() => (
                 <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minHeight: phone ? 58 : 68, fontSize: phone ? 22 : 30 }}>
                   {dress?.endTurn === undefined ? (
-                    "END TURN"
+                    deeds?.skip != null || deeds?.shift === "next" ? <span style={{ display: "block", lineHeight: 1.05 }}>END TURN<span style={{ display: "block", fontSize: phone ? 13 : 16, whiteSpace: "nowrap" }}>{deeds.skip === null ? "THEN ONE MORE TURN" : "YOU SIT IT OUT"}</span></span> : "END TURN"
                   ) : (
                     // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
                     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
@@ -304,12 +304,16 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         cards={cards}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
-        row={l.hand}
-        spots={layHand(cards.length, l.hand.w, l.cards)}
+        row={row}
+        spots={layHand(cards.length, row.w, l.cards)}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice)}
-        places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice, cards.filter((c) => c.answer != null).length)}
+        which="Which one?"
+        heldOver={(place) => (place.startsWith("way:") ? null : undefined)}
+        ring={ringOf}
+        places={[...enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) })), ...plates]}
       />
+      {list !== undefined && <TakeOne list={list} words={asked0?.own ?? { pick: "Take", done: "Done" }} legal={m.legal} size={box.size} phone={phone} act={o.run.act} left={left} />}
     </div>
   );
 }

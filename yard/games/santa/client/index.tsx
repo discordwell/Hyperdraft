@@ -12,6 +12,7 @@ import { audio } from "./audio.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { placeOf } from "./choose.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
@@ -90,8 +91,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
   // plays a card); END TURN and every other action clicked.
   gestures: (l, obs) => {
-    const a = l.action;
-    if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
+    const a = l.action, asked = obs.screen.view === "encounter" ? obs.screen.pending : null, listed = asked !== null && asked.choice !== "scryPlace" ? asked.list : undefined;
+    if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="${placeOf(obs.legal, a)}"]` };
+    // A card of a pile is picked in its list, and the button beside it takes it.
+    if (a.t === "chooseCard" && listed !== undefined) return ((of) => pickThen(of, `chooseCard:${of}`))(tileOf(listed.cards.map((x) => x.card), a.card as unknown as number));
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     // A present is taken up first; a card for the dog, or one that is to stay, is asked for by its button.
     const asks = a.t === "mech" ? ({ open: "present", feed: "feed", up: "up", hold: "keep" } as const)[a.payload.split(":")[0]!] : undefined;
