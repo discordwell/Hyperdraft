@@ -16,7 +16,7 @@ import { measure } from "../hand/measure.ts";
 import { raisedTo } from "../hand/raised.ts";
 import client from "../index.tsx";
 import type { Over } from "../overhead.ts";
-import { boxOf, overHeads } from "../overhead.ts";
+import { boxOf, overHeads, skyBeside } from "../overhead.ts";
 import { climbWords } from "../stage/Moult.tsx";
 import { noteAt, skyIn } from "../stage/note.ts";
 import { phoneSpots, skyOf } from "../stage/phone.tsx";
@@ -47,7 +47,7 @@ describe.each([["desk", 1440, 810], ["desk", 1728, 934], ["phone", 844, 390], ["
       const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28, hero = l.figures[0]!;
       const spots: readonly EntrySpot[] = phone ? phoneSpots(CARDS[n].length, l.hand).map((s) => ({ ...s, as: { form: "phone" } })) : layEntries(CARDS[n].map((title) => ({ title, text: TEXT[n] })), { ...l.hand, high: raisedTo(l) }, measure).at;
       const row = enc.enemies.flatMap((e): Over[] => { const f = l.figures.find((x) => x.id === enemyId(e.uid))!, intent = landing(intentOf(e.intent, false, e.traits), e, enc); return intent === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent, other: null }]; });
-      const heads = overHeads(row, { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone), signs = row.map((r) => boxOf(r, heads.get(r.id)!, phone));
+      const heads = overHeads(row, skyBeside(hero, pic, phone), phone), signs = row.map((r) => boxOf(r, heads.get(r.id)!, phone));
       const says = climbWords(v, { then: (o as Tried).climb ?? null, hit: undefined }), order = enc.enemies.some((e) => e.traits?.some((t) => t.id === "order") === true);
       const note = noteAt(says, l, spots, phone ? skyOf(at.box.size, order) : skyIn(l, pic.y + 4), v, signs, measure, phone), where = `${id} turn ${enc.turn} "${says}" ${JSON.stringify(note)}`;
       all += 1;

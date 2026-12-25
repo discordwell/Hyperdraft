@@ -1,4 +1,4 @@
-// marks.js: what stands on the map for each kind of stop: small bright pieces of steel in the two colors of the game, all seen from above as on the board. What waits for her is his, red; where something is to be had is pale. Two tones to a piece, for the sun stands at the upper left, and what is open is lit warm.
+// marks.js: what stands on the map for each kind of stop: small bright pieces of steel in the two colors of the game, all seen from above as on the board. What waits for her is his, iron; where something is to be had is pale. Two tones to a piece, for the sun stands at the upper left, and what is open is lit warm.
 // The colors are classes (road.css), and there they are ../pieces/palette.js. A captain is there himself (chart.js); what is drawn of him here is for the last page. Nothing here is at sea (names.md). A part is its own picture (faces.js), in a porthole.
 import { PLUS } from './named.js'
 const svg = (w, h, inner) => `<svg class="mark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inner}</svg>`

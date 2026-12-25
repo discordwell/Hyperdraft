@@ -79,7 +79,7 @@ export const traderStyle = `
 .trader-price{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font-display);line-height:1;color:${LIT.ink};pointer-events:none}
 .trader-price[data-short]{color:var(--pale);opacity:.82}
 /* Till her cloths are there the price stands on the dark. */
-.trader[data-dark] .trader-price:not([data-tag]){color:var(--pale)}
+.trader[data-dark] .trader-price:not([data-tag]){color:var(--pale);text-shadow:0 0 3px ${night(1)},0 1px 5px ${night(1)}}
 .trader-price[data-tag]{left:auto;right:-5px;padding:0 9px 0 7px;rotate:3deg;border-radius:3px 9px 9px 3px;background:${LIT.heart};border:1.5px solid ${LIT.hem};box-shadow:0 3px 6px ${night(0.5)}}
 .trader-price[data-tag][data-short]{background:${night(1)};border-color:var(--soft);opacity:1}
 .trader-peg{position:absolute;top:-10px;width:14px;height:30px;margin-left:-7px;transform-origin:50% 9px}
@@ -99,6 +99,8 @@ export const traderStyle = `
 .trader-said b>span{font-size:0.84em;color:var(--warm)}
 [data-out] .trader-said b>span{color:color-mix(in srgb,var(--soft),var(--pale) 50%)}
 [data-out] .trader-find{filter:brightness(.62) saturate(.8)}
+/* A card too dear lies in the dark, its words with it: a find's went on shining (a judge of the films, 2026-12-24). */
+[data-out] .trader-said{opacity:.7}
 .trader-said .rule{display:block;text-wrap:balance}
 .trader-rail i{position:absolute;width:30px;height:58px;margin-left:-15px;transform-origin:50% 0}
 .trader .trader-board{position:absolute;display:grid;place-items:center;align-content:center;gap:6px;color:var(--pale);font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.12;text-transform:none;letter-spacing:0;padding:12px 16px;text-align:center;text-wrap:balance;min-height:0}

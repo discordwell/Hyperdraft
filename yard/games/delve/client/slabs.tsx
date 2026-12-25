@@ -220,11 +220,16 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
   );
 }
 
+/** How high the way out's word stands with its plate, at 18 px. */
+export const SKIP_H = 36;
+/** How far that plate stands over the opening's floor: a share of its width, and midway between its floor and its crown where the opening is low. */
+export const skipLift = (r: Rect): number => Math.max(2, Math.min(r.w * 0.18, (r.h - 12 - SKIP_H) / 2));
+
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
 export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
-      <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+      <span {...PRESS} className="display" style={{ marginBottom: skipLift(props.r), paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
         Skip
       </span>
     </ActionButton>

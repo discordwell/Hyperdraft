@@ -1003,7 +1003,7 @@ export const TAKES: Readonly<Record<string, Take>> = {
     scene: s => {
       s.halo([30,20,60], 66, I.lamp);
       s.box(I.slate, [-14,6,3], [26,12,16], "rock", -2);
-      s.her({ yaw: 84, look: 88, nod: -30, lean: -14, fx: 15, bx: 11, hx: 13, hy: 27, ta: 76, gx: -8, gy: 8 }, { lead: { kind: "flask", size: 1.5 } }, { at: [-14,11,0] });
+      s.her({ yaw: 84, look: 88, nod: -30, lean: -14, fx: 15, bx: 11, hx: 13, hy: 27, ta: -130, gx: -8, gy: 8 }, { lead: { kind: "flask", size: 1.5 } }, { at: [-14,11,0] });
     },
   },
   // Straight before it: black slates on their edges, and the wolf that has bitten one.

@@ -383,7 +383,7 @@ export function drawn(s) {
   for (const q of s.him?.ships ?? []) if (q.drawn) { q.drawn--; const now = away(s, q), g = grid(s), to = D.map(([dx, dy]) => ({ ...q, x: q.x + dx, y: q.y + dy })).find((r) => IN(r.x, r.y) && !g[r.y * W + r.x] && away(s, r) < now); if (to) { q.x = to.x; q.y = to.y; say({ t: 'shove', id: `s${q.id}`, at: [q.x, q.y], by: 'grapple' }); them(s, () => restand(s, q)) } }
   for (const f of s.foes.slice()) if (f.drawn && s.foes.includes(f)) {
     f.drawn--; const now = away(s, f), g = grid(s, f.id), [x, y] = [f.x, f.y], to = D.map(([dx, dy]) => ({ ...f, x: x + dx, y: y + dy })).filter((q) => free(g, q.x, q.y, wideOf(f), 10 + s.foes.indexOf(f)) && away(s, q) < now)[0]
-    if (to) { f.x = to.x; f.y = to.y; if (f.to) { f.to.x = f.x; f.to.y = f.y } say({ t: 'shove', id: fid(f), at: midOf(f), by: 'grapple' }); trail(s, f, x, y); trips(s, f) }
+    if (to) { f.x = to.x; f.y = to.y; if (f.to) f.to = { ...f.to, x: f.x, y: f.y } /* anew: a copy of a fight shares it, and a Grapple that was only tried moved the way of a foe nobody had pulled (25 December 2026) */; say({ t: 'shove', id: fid(f), at: midOf(f), by: 'grapple' }); trail(s, f, x, y); trips(s, f) }
   }
 }
 export function torpedoes(s) {

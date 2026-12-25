@@ -287,7 +287,7 @@ const again = (s, id, a) => { const n = ({ events }) => events.filter((e) => e.t
 const worksOf = (a, p) => a.events.flatMap((e, i) => {
   if (e.t !== 'work' || e.id !== sid(p)) return []
   if (e.how === 'shove') return [{ ...e, n: a.events.filter((o) => o.t === 'shove' && o.id === e.to && o.by === e.id).length }]
-  if (e.how === 'board') return [{ ...e, of: CARDS[p.card].boards }]
+  if (e.how === 'board') { const of = CARDS[p.card].boards, on = e.n >= of && a.events.slice(i + 1).find((o) => o.t === 'hit' && o.by === e.id); return [{ ...e, of, ...(on && on.to === e.to && { lands: on.n } /* the bay a Boarding Pod+ takes blows up, and what else could come to that side was added up without it (25 December 2026) */) }] }
   if (e.how !== 'hit' && e.how !== 'clear') return [e]
   const on = a.events.slice(i + 1).find((o) => o.by === e.id && (o.t === 'hit' || o.how === 'guard') || o.t === 'work' && o.id === e.id), lands = on?.t === 'hit' ? (on.to === e.to ? (on.side || on.took !== undefined ? on.n : on.dmg) : 0) : e.how === 'clear' ? e.n /* a torpedo has no hull to lose */ : 0
   return [{ ...e, lands, ...(e.how === 'hit' && on?.by !== e.id && { n: 0 }) }]
@@ -375,24 +375,28 @@ function armorOf(s, a, id) {
   }))
 }
 /** Where a great ship sets out from this turn, and how: Pushers and a Grapple that draws have moved it by then, and a broken Grapple lets it go ahead. */
-function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && (q.by[0] === 's' || q.by === 'grapple')).at(-1); const q = gripped(s) && loose(s, a) ? { ...s, grip: 0, helm: null } : s; return e ? { ...q, x: e.at[0], y: e.at[1] } : q }
-/** The Grapple that holds the ship in this chair is broken this turn, before it goes. */
-const loose = (s, a) => a.events.some((e) => e.t === 'gone' && e.why === 'destroyed' && s.him.ships.some((p) => p.card === 'claw' && sid(p) === e.id))
+function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && (q.by[0] === 's' || q.by === 'grapple')).at(-1); const q = freed(s, a, id) && loose(s, a) ? { ...s, grip: 0, helm: null } : lamed(s, id === 'him' ? a.after.him : a.after) ? { ...s, helm: null } : s; return e ? { ...q, x: e.at[0], y: e.at[1] } : q }
+/** The Grapple that holds the ship in this chair is broken this turn. */
+const loose = (s, a) => a.events.some((e) => e.t === 'gone' && e.why !== 'spent' /* a Boarding Pod takes it too, and "holds her" stood there as she went (25 December 2026) */ && s.him.ships.some((p) => p.card === 'claw' && sid(p) === e.id))
+/** And it goes ahead in the same turn. Not when its own guns broke it: they fire as the great ships set out, and the page said "she goes ahead" and drew the way of a ship that stayed (25 December 2026). */
+const freed = (s, a, id) => gripped(s) && a.events.some((e) => e.t === 'go' && e.id === id)
+/** An arm of his is broken off in this turn, before he goes, and the swing he ordered goes with it (ends/rake.mjs): "swings to starboard" stood there, and he went ahead (25 December 2026). h, then: he before that turn and after it. */
+const lamed = (h, then) => !!h.bound?.arms && !!h.helm && !then.helm && String(h.bound.arms) !== String(then.bound?.arms) && then.face === h.face
 /** What stops an ordered swing in the turn in which it comes, or null. (The lead's words, 2026-12-23: "The ram stops her swing".) */
 function stopped(s, turn, his) {
   let q = unsealed(s); for (let i = 1; i < turn && !over(q); i++) q = ahead(q).after; if (over(q)) return null
-  const { events } = ahead(q), id = his ? 'him' : 'me', whose = his ? 'the' : 'her'; if (events.some((e) => e.t === 'turn' && e.id === id)) return null
+  const { events, after } = ahead(q), id = his ? 'him' : 'me', whose = his ? 'the' : 'her'; if (events.some((e) => e.t === 'turn' && e.id === id)) return null
   if (events.some((e) => e.t === 'ram')) return `the ram stops ${whose} swing`
-  const by = events.find((e) => e.t === 'held' && e.id === id)?.by; return by ? `${by === 'mass' ? 'the dark mass' : his ? 'she' : 'the other ship'} stops ${whose} swing` : null
+  const by = events.find((e) => e.t === 'held' && e.id === id)?.by; return by ? `${by === 'mass' ? 'the dark mass' : his ? 'she' : 'the other ship'} stops ${whose} swing` : his && lamed(q.him, after.him) ? 'the broken arm stops the swing' : null
 }
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {
   const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = her(s), orders = [], to = his ? a.after.him : a.after, then = her({ ...to, x: to.x + a.dx, y: to.y + a.dy })
-  const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !gripped(s) && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
+  const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !gripped(s) && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by, ...(no && { stopped: true }) })
   if (s.slide) orders.push({ text: `she goes ${NUMBER[CARDS.side.go]} spaces to ${beam(s) < 0 ? 'port' : 'starboard'}`, in: 1, slide: beam(s) })
   else if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
-  if (s.grip) { const now = gripped(s), waits = now && s.helm && !(his && s.helm.in >= 2) ? ', the swing waits' : ''; orders.push({ text: loose(s, a) ? now ? `the Grapple breaks: ${his ? 'it' : 'she'} goes ahead${waits}` : 'the Grapple breaks' : `the Grapple holds ${his ? 'it' : 'her'}${waits}`, in: now || loose(s, a) ? 1 : 2 }) }
+  if (s.grip) { const now = gripped(s), waits = now && s.helm && !(his && s.helm.in >= 2) ? ', the swing waits' : ''; orders.push({ text: loose(s, a) ? `the Grapple breaks${freed(s, a, his ? 'him' : 'me') ? `: ${his ? 'it' : 'she'} goes ahead` : ''}${waits}` : `the Grapple holds ${his ? 'it' : 'her'}${waits}`, in: now || loose(s, a) ? 1 : 2 }) }
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
   const aims = (n) => `the guns reach ${CARDS.hold.reach === 8 ? 'eight' : CARDS.hold.reach} spaces and bring ${CARDS.hold.adds} more${n === 2 ? ', and stay loaded' : ''}`; if (s.aim) orders.push({ text: 'each loaded gun stops a torpedo or ship at its side', in: 1 }, { text: `next turn ${aims(s.aim)}`, in: 1 })
@@ -496,8 +500,6 @@ export function worth(from) {
 const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])
 /** The same turn if she had hull enough to come through it: whom she comes down on is true even when she is lost first. */
 export const afloat = (s) => ({ ...s, lights: 99, lightsMax: 199, ...(s.him && { him: { ...s.him } }) })
-/** The same turn if none of her ships were out: do they keep a gun from firing? */
-export const cleared = (s) => ({ ...s, ships: [] })
 /** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card], bays: [the bays that are hit] }], n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
  *  (A fresh player, 2026-12-22: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost.) */
 export function losses(from, far = 3) {
@@ -527,12 +529,14 @@ export function brings(s) {
   const v = see(s), now = v.him.armor, sides = { port: [0, 1, 2], starboard: [3, 4, 5], bow: ['bow'], stern: ['stern'] }, free = s.ships.filter((p) => !p.sent).map((p) => ({ id: sid(p), card: p.card, at: partOf(s.him, p.x, p.y), to: v.ships.find((q) => q.id === sid(p)).him }))
   const fired = !s.fire && canFire(s) ? see(step(s, 'fire').state).him.armor : null, most = (a, b) => b.n - a.n || !!a.ends - !!b.ends
   return Object.fromEntries(Object.entries(sides).map(([side, where]) => {
-    const can = free.filter((p) => !where.includes(p.at)).flatMap(({ id, card, to }) => to.filter((at) => where.includes(at)).map((at) => { const { key, work, ends } = does(s, `send:${id}:him:${at}`); return { id, card, n: work.reduce((n, w) => n + (w.how === 'hit' && w.to === 'him' ? w.lands : 0), 0), key, ends } }).sort(most).slice(0, 1)), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
+    const can = free.filter((p) => !where.includes(p.at)).flatMap(({ id, card, to }) => to.filter((at) => where.includes(at)).map((at) => { const { key, work, ends } = does(s, `send:${id}:him:${at}`); return { id, card, n: work.reduce((n, w) => n + (w.to === 'him' ? w.lands ?? 0 : 0), 0), key, ends } }).sort(most).slice(0, 1)), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
     const all = can.reduce((q, c) => q + c.n, now[side].reached); return [side, { armor: now[side].armor, now: now[side].reached, can, all, through: Math.max(0, all - now[side].armor) }]
   }))
 }
+/** A card in a bay that goes for a blow counts for so much hull: all six of them together are less than one. (It was a half, and two cards lost to one Gunboat stood there as 1 hull more: 25 December 2026.) */
+const LOST = 1 / 16
 /** The turn as it would end from here, she taken to come through it: what each thing that hits her takes of her, by its id, his guns together as `guns`, his bow as `ram`, and what of his is gone. */
-const ended = (s) => { const { events } = step(afloat(s), 'end'), hurt = new Map(), gone = new Set(); for (const e of events) { if (e.t === 'hit' && e.to === 'me' && (e.dmg || e.lost)) { const by = CARDS[e.by]?.gun ? 'guns' : e.by; hurt.set(by, (hurt.get(by) ?? 0) + e.dmg + (e.lost ? 0.5 : 0)) } if (e.t === 'ram' && e.by !== 'me' && e.dmg) hurt.set('ram', (hurt.get('ram') ?? 0) + e.dmg); if (e.t === 'gone' && e.why !== 'left' && !(e.why === 'spent' && s.him?.ships.some((q) => q.card === 'claw' && sid(q) === e.id)) /* a Grapple whose time is up held her to the end of this turn */) gone.add(e.id) } return { hurt, gone } }
+const ended = (s) => { const { events } = step(afloat(s), 'end'), hurt = new Map(), gone = new Set(); for (const e of events) { if (e.t === 'hit' && e.to === 'me' && (e.dmg || e.lost)) { const by = CARDS[e.by]?.gun ? 'guns' : e.by; hurt.set(by, (hurt.get(by) ?? 0) + e.dmg + (e.lost ? LOST : 0)) } if (e.t === 'ram' && e.by !== 'me' && e.dmg) hurt.set('ram', (hurt.get('ram') ?? 0) + e.dmg); if (e.t === 'gone' && e.why !== 'left' && !(e.why === 'spent' && s.him?.ships.some((q) => q.card === 'claw' && sid(q) === e.id)) /* a Grapple whose time is up held her to the end of this turn */) gone.add(e.id) } return { hurt, gone } }
 /** The turn after this one, as it begins: he gives no new order in it, and what he has sealed nobody knows. null: the match is over before. */
 const after = (s) => { const q = ahead(given(s, 0)).after; return over(q) ? null : opened(q) }
 /** What comes of a ship of hers that is sent to a space and is there when the turn is over: { stops, next }. stops: whose blow at her it keeps off, in this turn (in: 1) and in the next: [{ id, in, left, of }], the hull it then takes and took before; of: null for a torpedo that would have come later still. next: whom it can be sent at from there in the turn after, and what that does, in the words of `does`, with `to`, the end of the key; ends: only where it is lost for that, and not where it stays. Kept for the state. (2026-12-24: a ship was sent to a space, looked at and taken back, to see what it would do from there.) */
@@ -568,7 +572,7 @@ export function* stopping(s) {
   const all = [...come].map((id) => ({ id, hurts: Math.floor(now.hurt.get(id) ?? 0), by: [] }))
   for (const { state, ...d } of doings(s)) { yield; const then = ended(state); for (const q of all) {
     const n = then.hurt.get(q.id) ?? 0; if (!(now.hurt.has(q.id) ? n < now.hurt.get(q.id) : then.gone.has(q.id))) continue
-    const way = { ...d, left: Math.floor(n), lost: n % 1 > 0, rank: n + (d.keys.at(-1).endsWith(`:${q.id}`) ? 0 : 0.25) }, i = q.by.findIndex((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay); if (i < 0) q.by.push(way); else if (way.rank < q.by[i].rank) q.by[i] = way
+    const way = { ...d, left: Math.floor(n), lost: n % 1 > 0, rank: n + (d.keys.at(-1).endsWith(`:${q.id}`) ? 0 : LOST / 2) }, i = q.by.findIndex((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay); if (i < 0) q.by.push(way); else if (way.rank < q.by[i].rank) q.by[i] = way
   } }
   for (const q of all) q.by = q.by.sort((a, b) => a.rank - b.rank).map(({ rank, ...r }) => r)
   return all.sort((a, b) => b.hurts - a.hurts)

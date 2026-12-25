@@ -29,8 +29,8 @@ export async function opened({ finger = false, calm = true, painted = false, fas
       await move(by ? to.map((v, i) => v + on(0.5)[i] - by[i]) : to); await hand.drawn() },
     /** Two pictures later: what was pressed has been answered. */
     drawn: () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())))),
-    /** The fight stands, and it is the player's turn. */
-    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }),
+    /** The fight stands, and it is the player's turn; and the picture, which moves over when somebody lies under a button, has done so. */
+    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }).then(() => page.evaluate(() => new Promise((go) => { let was, n = 0; const look = () => { const { scene: sc, seen: V } = window.table, at = String(sc.px(sc.flat(V.me.at))); n = at === was ? n + 1 : 0; was = at; if (n > 3) go(); else requestAnimationFrame(look) }; look() }))),
     /** This fight lies on the board. */
     begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),

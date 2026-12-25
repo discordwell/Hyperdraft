@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Every page once: node grid/board/pages.check.mjs [part of a name], from play/, after `node grid/board/build.mjs grid/shadow`. On a desk and on a phone, with letters as they are and at the largest (the owner, 2026-12-24: letters can be larger, in the fight too), nothing written lies under something else, on other words or outside the page, what can be pressed lies on top, and a list goes along under a finger.
 import { holds } from '../../_bench/page.mjs'
-import { fight, run } from '../../_bench/moments.mjs'
+import { fight, FIGHTS, run } from '../../_bench/moments.mjs'
 import { road } from '../../run/road.mjs'
 import * as rules from '../shadow/rules.mjs'
 
@@ -9,7 +9,7 @@ const R = road(rules), at = (test) => run((s) => s.place === 'stop' && test(s, R
 const hand = (n) => ({ ...rules.start(1, 'match.boarder', 'hard'), hand: ['gun', 'torpedo', 'frigate', 'corvette', 'fighters', 'spread', 'grapple', 'bombers', 'hold', 'destroyer'].slice(0, n).map((id, i) => ({ uid: `9.${i + 1}`, id })) }), over = (s, how) => R.stands(s, { ...structuredClone(s.fight), over: how }, true), buys = (s) => R.step(s, R.legal(s).find((k) => k.key.startsWith('buy:')).key).state, yard = at((s, k) => k === 'yard' && s.act === 1), signal = at((s, k) => k === 'signal')
 /** name: [the state, what is then done in the page]. */
 const PAGES = {
-  'a hand of five': [hand(5)], 'a hand of ten': [hand(10)], 'a full board': [fight('match.salvo', 5).given], 'a short fight': [fight('road.picket', 3).given], 'the signs': [hand(5), 'table.how()'], 'a lesson': [hand(5), 'table.lesson()'], 'the menu': [hand(5), 'table.menu()'],
+  'a hand of five': [hand(5)], 'a hand of ten': [hand(10)], ...Object.fromEntries(FIGHTS.map(([name, lineup, turn]) => [name, [fight(lineup, turn)?.given]]).filter(([, [s]]) => s)), 'the signs': [hand(5), 'table.how()'], 'a lesson': [hand(5), 'table.lesson()'], 'the menu': [hand(5), 'table.menu()'],
   'the berth': [R.start(3, 'hard')], 'the wrecks': [at((s, k) => s.here?.won && k === 'fight')], 'his wreck': [at((s, k) => s.here?.won && k === 'captain' && s.here.one)], 'a signal': [signal], 'a wreck': [at((s, k) => k === 'wreck')], 'Cover': [at((s, k) => k === 'quiet')],
   'the foundry': [yard], 'the foundry, her bays': [buys({ ...yard, steel: 99 }), "table.road.act('lot:0')"], 'the foundry, a list': [yard, "table.road.act('list:strike')"], 'the map': [signal, "table.road.act('side:chart')"], 'the map over a fight': [sails('fight'), 'table.road.maps()'], 'her deck': [sails('captain'), 'table.road.lists()'], 'a match of the run': [sails('captain')], 'a lost run': [over(sails('captain'), 'lost')],
 }
@@ -23,7 +23,7 @@ const reads = () => {
     if (/undefined|NaN|\[object|<\/?\w+[ >]/.test(says)) bad.push(`it says "${says.slice(0, 60)}"`); const size = parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom ?? 1), g = document.createRange(); g.selectNodeContents(n); if (size < 1 || scrolls(e)) continue
     const ink = [...g.getClientRects()].filter((r) => r.width > 1).map((r) => { const y = (r.top + r.bottom) / 2, half = size * (says === '+' ? 0.2 : 0.34); return { left: r.left + 1, right: r.right - 1, top: y - half, bottom: y + half } }); if (!ink.length) continue
     if (ink.some((q) => q.left < -1 || q.right > W + 1 || q.top < -1 || q.bottom > H + 1)) bad.push(`"${says.slice(0, 40)}" (${name(e)}) runs out of the page`)
-    const on = new Set(); for (const q of ink) for (const f of [0.15, 0.5, 0.85]) { const t = document.elementFromPoint(q.left + (q.right - q.left) * f, (q.top + q.bottom) / 2); if (t && !t.contains(e) && !e.contains(t) && !t.matches('canvas, .hit, .tb-hand .card') && upon(t) === upon(e) && (!pale(t) || [...t.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()))) on.add(name(t)) } if (on.size) bad.push(`"${says.slice(0, 40)}" (${name(e)}) is covered by ${[...on].join(', ')}`)
+    const on = new Set(); for (const q of ink) for (const f of [0.15, 0.5, 0.85]) { const t = document.elementFromPoint(q.left + (q.right - q.left) * f, (q.top + q.bottom) / 2); if (t && !t.contains(e) && !e.contains(t) && !t.matches('canvas, .hit, .tb-hand .card') && upon(t) === upon(e) && !pale(t) /* words on words are looked at by their ink, below */) on.add(name(t)) } if (on.size) bad.push(`"${says.slice(0, 40)}" (${name(e)}) is covered by ${[...on].join(', ')}`)
     all.push({ e, says, ink, on: upon(e) }) }
   for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) if (a.on === b.on && !a.e.contains(b.e) && !b.e.contains(a.e) && a.ink.some((p) => b.ink.some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2))) bad.push(`"${a.says.slice(0, 30)}" (${name(a.e)}) lies on "${b.says.slice(0, 30)}" (${name(b.e)})`)
   free.remove(); for (const b of [...document.querySelectorAll('button:enabled')].filter(seen)) { const r = (b.querySelector(':scope>.hit') ?? b).getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (!r.width || scrolls(b)) continue; const t = document.elementFromPoint(x, y); if (!t || !b.contains(t) && !t.contains(b) && upon(t) === upon(b)) bad.push(`"${b.innerText.trim().slice(0, 30)}" (${name(b)}) cannot be pressed${t ? `, under ${name(t)}` : ''}`) }

@@ -8,11 +8,12 @@ import type { ActNo } from "@yard/core";
 import type { BuildingId, CityDistrict } from "@yard/content-noir";
 import { leadHooks, noirCity } from "@yard/content-noir";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { WIDE, isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { HisThings, useHis } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
@@ -153,6 +154,14 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const store = useStore();
   const snap = useSnap();
   const [openLead, setOpenLead] = useState<{ readonly lead: string; readonly x: number; readonly y: number } | null>(null);
+  const more = useTextFactor();
+  /** How far under its doorway the tallest tag reaches. */
+  const [tags, setTags] = useState(0);
+  const hub = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const to = Math.max(0, ...[...(hub.current?.querySelectorAll<HTMLElement>("[data-station] > .tag") ?? [])].map((t) => t.offsetTop + t.offsetHeight - (t.parentElement!.querySelector<HTMLElement>(".door-wrap")?.offsetHeight ?? 0)));
+    if (to !== tags) setTags(to);
+  });
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const act = obs.run.act as ActNo;
@@ -171,7 +180,9 @@ export function District(props: { readonly frame: Frame; readonly district: City
   // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
   // enough that a tag (its words cut to two lines, hub/style.ts) ends over THE MAP (verify r1: a tag's facts ran past
   // the foot of a 390 window).
-  const feet = isPhone(props.frame) ? Math.min(H * noirCity.stations.feet - 40, H - 132) : H * noirCity.stations.feet - 40;
+  // The tallest tag as it is drawn, larger words and all, ends on the page.
+  const phone = isPhone(props.frame);
+  const feet = Math.min(H * noirCity.stations.feet - 40, H - (phone ? 54 : 14) - tags, phone ? H - 132 : H);
   // Each station's doorway and figure fit their slot's spacing with a gap.
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
   const w = Math.min(150 * Math.max(1, W / WIDE.w), (spacing - 18) / STATION_SPAN, H * 0.2);
@@ -179,7 +190,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const quiet = n === 0;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
-    <div data-region="district" data-hub="district" data-district={props.district} data-quiet={quiet ? "true" : undefined} className="hub">
+    <div ref={hub} data-region="district" data-hub="district" data-district={props.district} data-quiet={quiet ? "true" : undefined} className="hub">
       <div className="hub-pic" style={{ inset: 0, filter: quiet ? "brightness(0.6)" : undefined }}>
         <Art assetKey={d.plate} act={act} fit="cover" />
       </div>
@@ -189,7 +200,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
         {d.owner !== null && <span className="owner">{d.owner.toUpperCase()}</span>}
       </div>
       {pins.map((p, i) => (
-        <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160), spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
+        <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160) * more, spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
       ))}
       {buildings.map((b, i) => (
         // A keeper who stands at a lead's doorway here already does not stand at their shop too (hub look, defect 11: Sorkin twice side by side).

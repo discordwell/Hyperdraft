@@ -76,6 +76,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
+  kept: { map: "down" },
   // The map's "Rest" is no place in a sentence: "The rest: before you chose" is what is left over.
   stood: (obs) => {
     const s = stoodAt({ sort: "own", stopGlyphs: mapGlyphs }, obs);

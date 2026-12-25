@@ -14,7 +14,7 @@ import type { AnyEntry, Ask, CardEntry, Entries, HintAt, SectionId, SignEntry, T
 import { SECTION_OF, allEntries, bare, hintsOf, signsOf, wordOfSign } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
-const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show mean means meaning meant sign icon symbol here make makes give gives gain gains".split(" "));
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out any some all just only please tell show mean means meaning meant sign icon symbol here make makes give gives gain gains".split(" "));
 
 /** That something does not happen: told apart from its opposite, and said in many ways. */
 const NOT = new Set("not no nothing never none cant cannot wont dont doesnt didnt isnt arent wasnt couldnt wouldnt shouldnt havent hasnt aint unable".split(" "));
@@ -224,10 +224,10 @@ function meets(t: Typed, words: ReadonlySet<string>): number {
   return 0;
 }
 
-/** That something does not happen tells half as much as what does; and a word nobody here has ever used says next to nothing of which of all this is meant. */
-const TELLS = { not: 0.5, unknown: 0.15 } as const;
+/** That something does not happen tells half as much as what does, and so does which way a thing goes: an arrow up is no arrow down, and "pick up" is a word of every day. A word nobody here has ever used says next to nothing of which of all this is meant. */
+const TELLS = { not: 0.5, up: 0.5, down: 0.5 } as const, UNKNOWN = 0.15;
 /** How telling a word is: one that stands everywhere says little of anything. */
-const tellsOf = (index: Index, w: string): number => Math.log(1 + index.many / (1 + (index.stands.get(stem(w)) ?? 0))) * (w === "not" ? TELLS.not : 1);
+const tellsOf = (index: Index, w: string): number => Math.log(1 + index.many / (1 + (index.stands.get(stem(w)) ?? 0))) * (w === "not" || w === "up" || w === "down" ? TELLS[w] : 1);
 
 function typed(index: Index, word: string): Typed {
   const s = stem(word), same = [index.same.get(word) ?? index.same.get(s), ...(index.called.get(s) ?? [])].filter((x) => x !== undefined);
@@ -235,7 +235,7 @@ function typed(index: Index, word: string): Typed {
     for (const w of index.stands.keys()) if (w.startsWith(word) || (word.length >= 5 && w.length >= 4 && near(word, w))) return true;
     return false;
   };
-  return { word, stem: s, known: index.stands.has(s), same: [...new Set(same.flatMap((x) => [x, stem(x)]))], tells: tellsOf(index, word) * (index.stands.has(s) || same.length > 0 || known() ? 1 : TELLS.unknown) };
+  return { word, stem: s, known: index.stands.has(s), same: [...new Set(same.flatMap((x) => [x, stem(x)]))], tells: tellsOf(index, word) * (index.stands.has(s) || same.length > 0 || known() ? 1 : UNKNOWN) };
 }
 
 /** `sum`: what it is sorted by. `exact`: the line is its name, a way it has been asked for before, word for word, or how it looks, in more than a word. */

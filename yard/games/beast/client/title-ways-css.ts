@@ -4,12 +4,13 @@
 // same reason (cover.tsx).
 
 /**
- * Sizes in design px: the row, which ends left of his feet, how much wider CONTINUE is than each beside it, the room
+ * Sizes in design px: the row, which ends at the window's middle, left of the young man's shoe, and in a narrower window
+ * or with CONTINUE in it goes on as far as its lines need (`least`); how much wider CONTINUE is than each beside it, the room
  * between, the word's line, and the lines under them, whose size keeps what Hard does within HARD's own width in three
  * lines at the most (as asked, 2026-12-24: under TUTORIAL it read as said of that). On CONTINUE's still the disc lies at the
  * lower left, off his eyes and mouth (as asked, 2026-12-24): he fills that one.
  */
-const DESK = { row: 906, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;
+const DESK = { least: 690, saved: 880, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;
 export const PHONE = { wider: 1.25, gap: 10, word: 26, px: 18, says: 12 } as const;
 /** How high over the foot of CONTINUE's button the head of one beside it stands, and `more`. */
 const besideIt = ({ wider, word }: { readonly wider: number; readonly word: number }, more: number): string => `calc(${100 / wider}% + ${word * (1 - 1 / wider) + more}px)`;
@@ -17,10 +18,11 @@ const besideIt = ({ wider, word }: { readonly wider: number; readonly word: numb
 const LIT = "button.beast-way[data-lit]", ASKS = "button.beast-way[data-asking]";
 
 export const WAYS_CSS = `
-.beast-ways { position: relative; display: flex; align-items: flex-end; gap: ${DESK.gap}px; width: min(${DESK.row}px, 100%); }
+.beast-ways { position: relative; display: flex; align-items: flex-end; gap: ${DESK.gap}px; width: min(max(${DESK.least}px, 50%), 100%); }
+.beast-ways:has(> [data-of="continue"]) { width: min(max(${DESK.saved}px, 50%), 100%); }
 .beast-ways > div { position: relative; flex: 1 1 0; min-width: 0; }
 .beast-ways > [data-of="continue"] { flex-grow: ${DESK.wider}; }
-button.beast-way { position: relative; display: block; width: 100%; min-height: 0; padding: 0; text-align: left; text-transform: none; letter-spacing: normal; background: var(--btn); border: 2px solid var(--btn-frame); transition: transform 140ms ease-out, translate 120ms ease-out; }
+button.beast-way { pointer-events: auto; position: relative; display: block; width: 100%; min-height: 0; padding: 0; text-align: left; text-transform: none; letter-spacing: normal; background: var(--btn); border: 2px solid var(--btn-frame); transition: transform 140ms ease-out, translate 120ms ease-out; }
 .beast-way-still { position: relative; display: block; aspect-ratio: 2; overflow: hidden; }
 .beast-way-still > img { filter: brightness(0.66) saturate(0.85); transition: filter 140ms ease-out; }
 .beast-way-disc { position: absolute; inset: 0; display: none; place-items: center; }
@@ -46,7 +48,7 @@ ${LIT} ~ .beast-joke { display: flex; }
 .beast-joke svg { width: 1.2em; height: 1.35em; flex: none; }
 .beast-joke span { transform: rotate(-4deg); }
 .beast-ways:has(${ASKS}) .beast-joke { display: none; }
-[data-form="phone"] .beast-ways { gap: ${PHONE.gap}px; width: 100%; }
+[data-form="phone"] .beast-ways, [data-form="phone"] .beast-ways:has(> [data-of="continue"]) { gap: ${PHONE.gap}px; width: 100%; }
 [data-form="phone"] .beast-ways > [data-of="continue"] { flex-grow: ${PHONE.wider}; }
 [data-form="phone"] .beast-way-word { height: ${PHONE.word}px; padding: 0 8px; font-size: ${PHONE.px}px; }
 [data-form="phone"] .beast-way-asks { bottom: ${PHONE.word}px; min-height: calc(100% - ${PHONE.word}px); padding: 2px 6px; font-size: 12px; line-height: 1.18; }

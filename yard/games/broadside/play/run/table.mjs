@@ -1,4 +1,4 @@
-// The one table of a run: every price, chance, count of stops and gain. The rules, the pages, the sailor who counts and the wiki read it, and no number of a run stands anywhere else (test.mjs).
+// The one table of a run: every price, chance, count of stops and gain. The rules, the pages, the sailor who counts and the wiki read it, and no number of a run stands anywhere else.
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
 /** Sections of her hull, the same in all three acts. */
