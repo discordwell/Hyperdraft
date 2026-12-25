@@ -39,6 +39,8 @@ function dealt(p: RunPlan): Deal {
       if (pool.leaves === "left" && !sold && left.some((h) => !passed.has(h.id))) left = left.filter((h) => !passed.has(h.id));
       if (pool.rests !== undefined && here.filter((h) => !had.has(h.id) && !now.has(h.id)).length >= pool.rests) left = left.filter((h) => !now.has(h.id));
       if (left.length === 0) return null;
+      const last = left.filter((h) => things.get(h.id)!.rarity === pool.leftLast);
+      if (!sold && last.some((h) => !passed.has(h.id))) left = left.filter((h) => !last.includes(h) || !passed.has(h.id));
       const l = d.luck === undefined ? undefined : p.luck![d.luck]!;
       if (d.odds !== undefined) {
         const odds = { ...d.odds }, whole = l === undefined ? 0 : (odds[l.raises] ?? 0) + (odds[l.from!] ?? 0);
@@ -121,10 +123,12 @@ const keeping = plan({
 });
 
 // 2026-12-22: Delve! and The Beast draw what was left last, and a trophy offered in 60 runs of a hundred was told as 53; Only
-// Skating rests a part it has shown for the act, and each stood 2 to 10 points low.
+// Skating rests a part it has shown for the act, and each stood 2 to 10 points low. 2026-12-25: Harrow offers a rare he left
+// only after the others, and the plan told 42 runs of a hundred for one that comes in 49.
 it.each<[string, RunPlan, RunPlan?]>([
   ["rarities, a luck that climbs, weights, acts, leanings and what he has", full, { ...full, luck: { rare: { ...full.luck!["rare"]!, adds: { common: 10 } } } }],
   ["what he left, which is drawn last", relicsBy({ leaves: "left" }), full],
+  ["a rare he left, which comes after the other rares", { ...full, pools: { ...full.pools, cards: { ...full.pools["cards"]!, leftLast: "rare" } } }, full],
   ["what an act has shown, which waits for the next", relicsBy({ rests: 3 }), full],
   ["people who ask again once all have asked, and a foe who stands in an act once", boats],
   ["a place kept for more of what he has", keeping, { ...keeping, stops: keeping.stops.map((s) => ({ ...s, offers: s.offers!.map(({ keeps: _, ...o }) => o) })) }],
