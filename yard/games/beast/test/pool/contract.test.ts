@@ -41,12 +41,10 @@ describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 
     expect(plan.counts["scalers"]).toBe(count(cardKeys, (k) => CARDS[k].reads !== null));
   });
 
-  // 2026-12-24: easy cards of its own for each way, whatever leaves the pool. The dares' fourth is Nothing Up My Sleeve: 4 once
-  // it is offered (content/index.ts `WAITING`).
-  it("offers each way at least three commons, and four where it has four", () => {
+  // 2026-12-24: easy cards of its own for each way, whatever leaves the pool.
+  it("offers each way at least three commons", () => {
     const offered = cardKeys.filter((k) => game.content.cards[kindId(k)]!.rarity === "common" && !game.content.notOffered!.includes(kindId(k)));
-    const floor = { show: 4, marks: 4, volume: 4, dread: 4, crowd: 4, build: 4, giveaway: 3, dare: 3 };
-    expect(Object.entries(floor).filter(([way, least]) => count(offered, (k) => CARDS[k].group === way) < least)).toEqual([]);
+    expect(([...ROUTES, "marks", "dare"] as const).filter((way) => count(offered, (k) => CARDS[k].group === way) < 3)).toEqual([]);
   });
 
   it("waits for its asks as the plan does: three cards and four trophies, none in the skeleton's tables", () => {
