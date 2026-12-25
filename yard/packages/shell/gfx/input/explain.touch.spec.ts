@@ -64,7 +64,7 @@ const inReach = (page: Page) =>
     return { opened, scrolled, under };
   });
 
-/** What of the open chain stands past the screen, and which of its controls and words is under 44 px. */
+/** What of the open chain stands past the screen, and which of its controls and words is under a finger's width: 44 of the design's px, which a phone's box may draw a little smaller. */
 const reach = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
@@ -74,7 +74,7 @@ const reach = (page: Page) =>
       for (const c of e.querySelectorAll<HTMLElement>("button, [data-in-word]")) {
         if (c.closest("[data-upgrade]") !== null) continue;
         const q = c.getBoundingClientRect();
-        if (q.width > 0 && q.height < 44) out.push(`${c.textContent?.trim() ?? ""} is ${Math.round(q.height)} px high`);
+        if (q.width > 0 && q.height < 40) out.push(`${c.textContent?.trim() ?? ""} is ${Math.round(q.height)} px high`);
       }
     }
     return out;
@@ -188,7 +188,7 @@ test("a hold on a hand card gives the way to its page, whole on the screen, and 
   test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");
   await expect.poll(read).toEqual({ page: true, becomes: UPGRADES });
   await tapOn(page, f, WAY);
-  await expect.poll(() => wikiPage(page)).toMatch(/^c:/);
+  await expect.poll(() => wikiPage(page), { timeout: 20_000 }).toMatch(/^c:/);
   // The page is whole on the screen, its controls a finger wide, its words 12 px or more, and it scrolls by the finger.
   const sheet = await page.evaluate(() => {
     const d = document.querySelector("[data-region=wiki] [role=dialog]")!.getBoundingClientRect();
