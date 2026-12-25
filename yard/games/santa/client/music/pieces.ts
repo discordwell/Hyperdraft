@@ -54,7 +54,7 @@ function motor({ bar, round, since }: Where, under?: Has): Told[] {
   const opens = wide && bar < 8, thinks = since >= THINKS && !opens, thin = thinks ? nth(THIN, Math.floor((since - THINKS) / 8)) : null;
   const form: Form = under !== undefined ? "none" : opens ? "goes" : bar < 4 ? nth(OPENS, round) : nth(AFTER, four + round * 3);
   const way = opens ? nth(WIDE, four) : nth(UNDER[turn][form], four + round), chord = CHORDS[under ?? way[in4]!], [, a, b, c] = chord, low = under !== undefined && turn === 3 ? "D2" : chord[0];
-  const has = (v: keyof typeof PLAYS): boolean => lights >= PLAYS[v], out: Told[] = [], loud = (opens ? 1.18 : 1) * (thinks ? 0.84 : 1) * (0.97 + 0.06 * rng());
+  const has = (v: keyof typeof PLAYS): boolean => lights >= PLAYS[v], out: Told[] = [], loud = (opens ? 1.12 : 1) * (thinks ? 0.84 : 1) * (0.97 + 0.06 * rng());
   /** Nobody is where a blow falls: while they are at it the tune and what glitters are silent. */
   const sings = !foes && !thinks, nears = foes && turn === 3;
 
@@ -75,7 +75,7 @@ function motor({ bar, round, since }: Where, under?: Has): Told[] {
   if (nears && since < 6) for (let i = 0; i < 6; i++) out.push(n("bass", i / 2, "D2", Math.min(0.95, 0.4 + since * 0.12 + i * 0.035), 0.4));
   else if (has("bass") && thin !== "canon") {
     out.push(n("bass", 0, low, 0.8 * loud, foes ? 1.4 : 2.2));
-    if (opens) out.push(n("bass", 0, keyOf(low) + 12, 0.6, 2.6));
+    if (opens) out.push(n("bass", 0, keyOf(low) + 12, 0.48, 2.6));
     if (!foes && !thinks && (bar + round) % 2 === 0) out.push(n("bass", 1.5, keyOf(low) + (in4 === 2 ? 12 : 7), 0.5 * loud, 0.7));
     if (!foes && !thinks && in4 === 3) out.push(n("bass", 2.5, keyOf(low) + 7, 0.46 * loud, 0.4));
   }
@@ -338,10 +338,10 @@ const HOME: Score = {
 // ---- where they are played ---------------------------------------------------------------------------------------------
 
 /** Warm rain, and a hall that hums on the note the fight stands on. */
-const OUTSIDE = { 2: rain(-23), 3: hum(0.98, 7) } as const;
+const OUTSIDE = { 2: rain(-23), 3: hum(0.98, 2) } as const;
 const inAll = (p: Score, second: Under = OUTSIDE[2], third: Under = OUTSIDE[3]) => [by(1, p), by(2, p, second), by(3, p, third)] as const;
 /** By act, from the first. */
-export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, rain(-15), both(wind(-19, 170), hum(0.98, 10))), DESKS = inAll(DESK), HUTS = inAll(HUT, rain(-18)), STABLES = inAll(STABLE);
+export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, rain(-15), both(wind(-19, 170), hum(0.98, 3))), DESKS = inAll(DESK), HUTS = inAll(HUT, rain(-18)), STABLES = inAll(STABLE);
 export const ONCE = { title: by(1, TITLE), last: by(1, LAST), machine: by(1, MACHINE), dawn: by(1, DAWN), home: by(1, HOME) } as const;
 
 type LastNote = { readonly sound: `desk.last.${Act}` | `desk.low.${Act}`; readonly rate: number; readonly dip?: number; readonly after?: number };
