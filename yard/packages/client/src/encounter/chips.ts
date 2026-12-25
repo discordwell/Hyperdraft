@@ -164,7 +164,8 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
-      return "It will not live to act. Nothing this turn.";
+      // Beaten, or gone home with a step that sends him: the clappers and the Sleepers were said to die (2026-12-25).
+      return "It's gone before it can act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
     default: {
