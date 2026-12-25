@@ -438,6 +438,29 @@ const drivesAt: FoeAct = {
   },
 };
 
+/**
+ * SCP-1048 goes to him on its own stiff legs (2026-12-25): four steps from the hips, its arms out before it, and as the blow lands they
+ * are shut round his shin, or its needle is down on him; it holds that for a moment and walks home backwards. Its limbs are
+ * big/scp_1048.ts's. Regression (filmed, 2026-12-25): it slid there and back in an arc, in one held pose with its feet in the air, and hugged nobody.
+ */
+export const STRUTS = "struts";
+/** How many steps it takes each way, and how far short of his middle it stands, in its own heights. */
+export const STRUTS_STEPS = 4;
+const SHIN = 0.46;
+const strutsAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
+    const there = to === null ? -2 : min(0, to.across + SHIN), rolls = (steps: number): Pick<FoePose, "steps" | "up"> => ({ steps, up: 0.02 * sin(steps * PI) ** 2 });
+    if (t < 500) {
+      const u = ease(t, 40, 420);
+      return { ...rolls(STRUTS_STEPS * u), across: there * u, tip: -0.05 * swell(t, 0, 60, 140) + 0.05 * strikes(t, 400), attack: strikes(t, 330) };
+    }
+    if (landed < of) return { across: there, tip: 0.05 - 0.07 * swell(next, 0, 0.5, 1), attack: 1 - 0.9 * swell(next, 0, 0.5, 1) };
+    const home = ease(t, 640, 1000);
+    return { ...rolls(STRUTS_STEPS * home), across: there * (1 - home), tip: 0.05 * (1 - ease(t, 600, 720)) + 0.02 * sin((t - 500) / 40) * (1 - ease(t, 600, 680)), attack: 1 - ease(t, 620, 800) };
+  },
+};
+
 /** SCP-939 after a turn that was quiet (2026-12-24): it finds nobody. Its ears are up, its head goes from side to side, and it does nothing else. */
 export const SEARCHES = "searches";
 export const SEARCHES_MS = 1500;
@@ -824,7 +847,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === REGROWS ? regrows : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : name === DRIVES ? drivesAt : name === WEEPS ? weeps : name === COMMANDS ? commands : name === COMMANDS_ALL ? commandsAll : name === PEEKS ? peeks : name === SLAMS ? slamsAt : name === POURS ? poursAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === REGROWS ? regrows : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : name === DRIVES ? drivesAt : name === WEEPS ? weeps : name === COMMANDS ? commands : name === COMMANDS_ALL ? commandsAll : name === PEEKS ? peeks : name === SLAMS ? slamsAt : name === STRUTS ? strutsAt : name === POURS ? poursAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

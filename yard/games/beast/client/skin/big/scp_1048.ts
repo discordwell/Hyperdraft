@@ -5,6 +5,7 @@ import { Clock } from '../fodder/nap.ts';
 import { bar, strewn } from './bits.ts';
 import { type Bead, type Grows, type Root, Shag, type Skin, blend, dice, lit } from './strands.ts';
 import { CLOTH, woven } from './woven.ts';
+import { STRUTS_STEPS } from '../foe-acts.ts';
 
 // SCP-1048 (2026-12-24, after its painting): a teddy bear a hundred years old, its fur worn down to the cloth, patched with what
 // it took from the staff: prison orange, a lab coat, a blue uniform. It stands like a man who blocks a corridor, packed so
@@ -21,17 +22,19 @@ type Rgb = readonly [number, number, number];
 
 // ---- what it is sewn of -------------------------------------------------------------------------------------------------
 
-const TAN = lit(0xa27d50), DUST = lit(0xc7a577), GRIME = lit(0x5e4528), BARE = lit(0x8a6b45), HOLLOW = lit(0x1d140c);
+const TAN = lit(0xa3825b), DUST = lit(0xcdb189), GRIME = lit(0x5e4528), BARE = lit(0x8a6b45), HOLLOW = lit(0x1d140c);
 const ORANGE = lit(0xb4491c), NAVY = lit(0x232c44), LAB = lit(0xc4bba6);
 const spots = (x: number, y: number): number => .5 + .25 * sin(x * 1.3 + 2.1 * sin(y * .7)) + .25 * sin(y * 1.1 + 2.4 * sin(x * .9 + 1));
-/** Old plush at a place: grey with dust above, dark with grime where it is touched and at its feet. */
-const plush: Skin = (s, r) => blend(blend(TAN, BARE, spots(s * 21, r * 17)), GRIME, .28 * spots(s * 9 + 4, r * 11));
-/** What is left of its fur: short, matted this way and that, gone here and there. */
-const worn = (long: number, more: Partial<Grows> = {}): Grows => ({
-  long: (s, r) => long * (spots(s * 19 + 2, r * 13) > .33 ? .55 + .7 * spots(s * 31, r * 23) : .16),
-  tint: (s, r) => blend(blend(TAN, DUST, .75 * spots(s * 27, r * 19 + 5)), GRIME, .22 * spots(s * 13, r * 7)),
-  dense: 4, tuft: 1.5, gathers: .6, comb: .8, wide: .1, ...more,
+/** Old plush at a place: grey with dust above, a little darker where it is touched. No round blots: they would be a leopard's. */
+const plush: Skin = (s, r) => blend(blend(TAN, BARE, .45 + .35 * sin(s * 5 + r * 4)), GRIME, .22 + .10 * sin(s * 11 + r * 7));
+/** What is left of its fur: long, matted into tufts with gaps between them, combed this way and that. `bald`: where it is worn down to the weave, 0 to 1. */
+const worn = (long: number, bald: (s: number, r: number) => number = () => 0, more: Partial<Grows> = {}): Grows => ({
+  long: (s, r) => long * (.62 + .52 * spots(s * 31, r * 23)) * (1 - .93 * clamp(bald(s, r))),
+  tint: (s, r) => blend(blend(TAN, DUST, .25 + .55 * spots(s * 9, r * 6 + 5)), GRIME, .18 * spots(s * 7, r * 5)),
+  dense: 5.4, tuft: 2.3, gathers: .92, comb: .8, wide: .12, ...more,
 });
+/** Worn through at a joint: `at` along the limb, `long` of it, all round. */
+const joints = (at: number, long: number) => (s: number, r: number): number => .95 * bump((s - at + .02 * sin(r * 19)) / long, 1);
 
 const thread = coat(0x9c1f22, -.3, .05, -.6), iron = coat(0xb9bec4, .82, .04), jet = coat(0x08080a, .25, 0, -.9), brass = coat(0xb08a42, .7, .05), straw = coat(0xc9a75c, -.4, .08, -.5), leather = coat(0x1d1511, .12, .01, -.4);
 
@@ -42,7 +45,7 @@ export function stitch(on: Piece, at: Three, across: Three, out: Three, long = 1
 }
 
 /** Its trunk, from between its legs to its neck: it never bends, so what is sewn on it lies still on it. */
-const TRUNK: readonly Bead[] = [[0, 39.6, 0, 7.4, 5.2], [0, 45, 0, 10, 6.8], [0, 53, .1, 10.1, 7.4], [0, 61, .2, 9.2, 7], [0, 69, 0, 9.4, 6.5], [0, 75.6, -.2, 9.2, 5.7], [0, 79.4, -.3, 5.6, 4.5], [0, 83, 0, 4.6, 4.2]];
+const TRUNK: readonly Bead[] = [[0, 39.6, 0, 7.4, 5.2], [0, 45, 0, 10, 6.8], [0, 53, .1, 10.4, 7.6], [0, 61, .2, 9.7, 7.1], [0, 69, 0, 9.5, 6.5], [0, 75.6, -.2, 8.4, 5.9], [0, 80, -.3, 7, 5.3], [0, 84, 0, 5.4, 4.6]];
 /** How far ahead its trunk is at a place seen from before, and which way it faces there. */
 function chest(x: number, y: number): readonly [z: number, faces: Three] {
   let i = 0;
@@ -105,7 +108,7 @@ function headOf(): NonNullable<typeof skulls> {
   shape.computeVertexNormals();
   const n = shape.getAttribute('normal'), p = new THREE.Vector3(), q = new THREE.Vector3();
   for (let j = 0; j <= rows; j++) { const a = j * (round + 1), b = a + round; p.fromBufferAttribute(n, a).add(q.fromBufferAttribute(n, b)).normalize(); n.setXYZ(a, p.x, p.y, p.z); n.setXYZ(b, p.x, p.y, p.z); }
-  const roots = strewn(shape, 3600, 3, (x, y, z, rnd) => (z > 4 && hypot(abs(x) - EYES.x, y - EYES.y) < 1.7 ? 0 : (z > 8 ? .45 : 1) * (.7 + 1.5 * rnd() ** 2)), (x, _y, _z, rnd) => [2 * rnd() - 1 + x * .06, 1.6 * rnd() - .9, 2 * rnd() - 1], (rnd) => blend(blend(TAN, DUST, rnd()), GRIME, .3 * rnd()), .13);
+  const roots = strewn(shape, 5200, 3, (x, y, z, rnd) => (z > 4 && hypot(abs(x) - EYES.x, y - EYES.y) < 1.7 ? 0 : (z > 8 ? .45 : 1) * (.9 + 1.9 * rnd() ** 2)), (x, _y, _z, rnd) => [2 * rnd() - 1 + x * .06, 1.6 * rnd() - .9, 2 * rnd() - 1], (rnd) => blend(blend(TAN, DUST, rnd()), GRIME, .3 * rnd()), .13);
   return (skulls = { shape, roots });
 }
 
@@ -114,17 +117,18 @@ function headOf(): NonNullable<typeof skulls> {
 /** Which way each of its arms points from its shoulder, stiff: the one with the needle first. */
 type Arms = readonly [Three, Three];
 const ARMS = {
-  hang: [[-.09, -1, .06], [.07, -1, .04]],
+  hang: [[-.19, -1, .08], [.17, -1, .06]],
   // Before it waves, and as it does: the needle over its head, and down on him.
   lifts: [[-.42, .86, .3], [.12, -1, .06]], waves: [[-.93, -.3, .34], [.24, -.95, -.1]],
   // Before its hug, and in it.
-  opens: [[-.96, .22, .2], [.96, .2, .24]], hugs: [[-.86, .06, .52], [-.34, .1, .94]],
+  // (2026-12-25: a hand lower and further forward than a scarecrow has them, its paws turned in. On its way its arms are out before it, wide, and then shut round his leg.)
+  opens: [[-.66, -.44, .62], [.66, -.48, .62]], nears: [[-.62, -.02, .78], [.62, -.02, .78]], hugs: [[-.20, .02, .98], [.16, -.10, .98]],
   flung: [[-.72, -.5, .42], [.78, -.42, .4]],
   // Asleep, and with its back to the bars.
   lies: [[-.5, -.84, .3], [.5, -.84, .3]], pushes: [[-.3, .08, .96], [.3, .05, .96]],
 } as const satisfies Readonly<Record<string, Arms>>;
 type Held = keyof typeof ARMS;
-const SHOULDER = { x: 10.6, y: 73.4 } as const, REACH = 34.6, HIP = { x: 5.4, y: 44 } as const;
+const SHOULDER = { x: 10, y: 72.6 } as const, HIP = { x: 5.4, y: 44 } as const;
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
 
 const sews: Build = (kit) => {
@@ -132,23 +136,24 @@ const sews: Build = (kit) => {
   kit.turn(.13);
   const all = joint(body), cloth = woven(), fur = new Shag();
   const line = (from: Three, way: THREE.Vector3, at: readonly (readonly [along: number, thick: number])[]): Bead[] => at.map(([l, r]): Bead => [from[0] + way.x * l, from[1] + way.y * l, from[2] + way.z * l, r, r * .96]);
-  const ARM = [[-1, 3.4], [5, 4.3], [14, 4.2], [24, 3.8], [30, 3.7], [35, 4.3], [39, 3.6]] as const, LEG = [[-2, 5], [6, 5.3], [18, 4.5], [29, 4.1], [38.4, 5.4]] as const;
-  const stood = (k: number): Bead[] => { const [x, y, z] = ARMS.hang[k as 0 | 1]; return line([(k * 2 - 1) * SHOULDER.x, SHOULDER.y, 0], A.set(x, y, z).normalize(), ARM); };
+  const ARM = [[-3, 3.2], [4, 4], [13, 4], [23, 4], [32, 4.6], [39, 5.3], [44.5, 4.2]] as const, WRIST = 5.4, LEG = [[-2, 5], [6, 5.3], [18, 4.5], [29, 4.1], [38.4, 5.4]] as const;
+  const stood = (k: number): Bead[] => { const [x, y, z] = ARMS.hang[k as 0 | 1]; return line([(k * 2 - 1) * SHOULDER.x, SHOULDER.y, 0], A.set(x, y, z).normalize(), ARM); }, STRAW = lit(0xc9a868);
   const legWay = (k: number): THREE.Vector3 => B.set((k * 2 - 1) * (k === 0 ? .14 : .13), -1, .03).normalize();
   const stands = (k: number): Bead[] => line([(k * 2 - 1) * HIP.x, HIP.y, 0], legWay(k), LEG);
   /** Where the stuff is worn through, straw looks out. */
   const holes = (at: readonly (readonly [along: number, round: number, wide: number, high: number])[]) => (s: number, r: number): number => at.reduce((most, [a, b, w, h]) => max(most, smooth(1.15, .8, hypot((s - a) / h, ((r - b + 1.5) % 1 - .5) / w))), 0);
   const armHoles = [holes([[.36, .3, .05, .035]]), holes([[.47, .22, .07, .07], [.7, .1, .05, .03]])], legHoles = [holes([[.62, .24, .1, .04], [.3, .1, .06, .03]]), holes([[.44, .2, .08, .055], [.72, .3, .06, .045]])];
-  const torn = (hole: (s: number, r: number) => number): { readonly skin: Skin; readonly grows: Grows; readonly lumps: (s: number, r: number) => number } => {
-    const hair = worn(1.5);
-    return { skin: (s, r) => blend(plush(s, r), HOLLOW, .92 * hole(s, r)), grows: { ...hair, long: (s, r) => (hole(s, r) > .3 ? 0 : hair.long(s, r)) }, lumps: (s, r) => .5 * (spots(s * 14, r * 9 + 2) - .5) - 1.1 * hole(s, r) + .3 * smooth(.05, .3, hole(s, r)) * smooth(.6, .3, hole(s, r)) };
+  const torn = (hole: (s: number, r: number) => number, bald: (s: number, r: number) => number): { readonly skin: Skin; readonly grows: Grows; readonly lumps: (s: number, r: number) => number } => {
+    // Round a hole its edge is frayed, and out of it looks what it is stuffed with.
+    const hair = worn(2.5, bald);
+    return { skin: (s, r) => blend(plush(s, r), HOLLOW, .92 * hole(s, r)), grows: { ...hair, long: (s, r) => { const h = hole(s, r); return h > .55 ? 2.4 : h > .12 ? 1.7 : hair.long(s, r); }, tint: (s, r) => { const h = hole(s, r); return h > .55 ? STRAW : h > .12 ? blend(BARE, DUST, .4) : hair.tint(s, r); } }, lumps: (s, r) => .5 * (spots(s * 14, r * 9 + 2) - .5) - 1.1 * hole(s, r) + .3 * smooth(.05, .3, hole(s, r)) * smooth(.6, .3, hole(s, r)) };
   };
   const under = (s: number, r: number): number => { const front = sin(r * 2 * PI) > .1 ? 1 : 0; return front * smooth(.14, .24, s) * smooth(.84, .74, s); };
-  const own = worn(1.2), trunk = fur.limb(24, 26, TRUNK, plush, { ...own, long: (s, r) => own.long(s, r) * (1 - .8 * under(s, r)) }, { cloth: CLOTH.plush, lumps: (s, r) => .5 * (spots(s * 11, r * 9) - .5) });
-  const arms = [0, 1].map((k) => { const t = torn(armHoles[k]!); return fur.limb(24, 16, stood(k), t.skin, t.grows, { cloth: CLOTH.plush, lumps: t.lumps }); });
-  const legs = [0, 1].map((k) => { const t = torn(legHoles[k]!); return fur.limb(24, 18, stands(k), t.skin, t.grows, { cloth: CLOTH.plush, lumps: t.lumps }); });
-  const sole: readonly Bead[] = [[0, 0, -3.4, 4.6, 4.4], [0, 0, 0, 5.8, 5], [0, 0, 4, 6.4, 5], [0, 0, 6.6, 5.6, 4.2]], feet = [0, 1].map(() => fur.limb(12, 20, sole, plush, worn(1.6), { cloth: CLOTH.plush, caps: 5 }));
-  const thumb: readonly Bead[] = [[0, 0, 0, 1.7, 1.7], [0, 3, 0, 1.5, 1.5]], thumbs = [0, 1, 2, 3].map(() => fur.limb(6, 9, thumb, plush, worn(.9), { cloth: CLOTH.plush }));
+  const own = worn(2.2), trunk = fur.limb(24, 26, TRUNK, plush, { ...own, long: (s, r) => own.long(s, r) * (1 - .8 * under(s, r)) }, { cloth: CLOTH.plush, lumps: (s, r) => .5 * (spots(s * 11, r * 9) - .5) });
+  const arms = [0, 1].map((k) => { const t = torn(armHoles[k]!, joints(.47, .07)); return fur.limb(24, 16, stood(k), t.skin, t.grows, { cloth: CLOTH.plush, lumps: t.lumps }); });
+  const legs = [0, 1].map((k) => { const t = torn(legHoles[k]!, (s, r) => joints(.46, .08)(s, r) * smooth(-.6, .5, sin(r * 2 * PI))); return fur.limb(24, 18, stands(k), t.skin, t.grows, { cloth: CLOTH.plush, lumps: t.lumps }); });
+  const sole: readonly Bead[] = [[0, 0, -3.4, 4.6, 4.4], [0, 0, 0, 5.8, 5], [0, 0, 4, 6.4, 5], [0, 0, 6.6, 5.6, 4.2]], feet = [0, 1].map(() => fur.limb(12, 20, sole, plush, worn(2.3), { cloth: CLOTH.plush, caps: 5 }));
+  const thumb: readonly Bead[] = [[0, 0, 0, 1.7, 1.7], [0, 3, 0, 1.5, 1.5]], thumbs = [0, 1, 2, 3].map(() => fur.limb(6, 9, thumb, plush, worn(1.3), { cloth: CLOTH.plush }));
   // The red thread out of its needle, down to the floor and along it.
   const RED = lit(0x9c1f22), string = fur.limb(26, 6, [[0, 0, 0, .3, .3], [0, 20, 0, .3, .3]], (s, r) => blend(RED, HOLLOW, .4 * (.5 + .5 * sin(s * 190 + r * 2 * PI))), undefined, { caps: 1 });
 
@@ -163,7 +168,7 @@ const sews: Build = (kit) => {
     const ear = joint(head, side * 8.5, 95.6, -.6), mesh = new THREE.Mesh(g, cloth.material);
     ear.rotation.set(-.08, side * .34, side * -.3);
     ear.add(mesh);
-    return { ear, column: fur.stiff(strewn(g, 620, 9 + side, (x, y, z, rnd) => (z > 0 && hypot(x, y) < 1.9 ? 0 : .8 + 1.4 * rnd()), (x, y, _z, rnd) => [x * .4 + rnd() - .5, y * .3 + rnd() - .4, rnd() - .5], (rnd) => blend(blend(TAN, DUST, rnd()), GRIME, .3 * rnd()), .13)) };
+    return { ear, column: fur.stiff(strewn(g, 900, 9 + side, (x, y, z, rnd) => (z > 0 && hypot(x, y) < 1.9 ? 0 : .8 + 1.4 * rnd()), (x, y, _z, rnd) => [x * .4 + rnd() - .5, y * .3 + rnd() - .4, rnd() - .5], (rnd) => blend(blend(TAN, DUST, rnd()), GRIME, .3 * rnd()), .13)) };
   });
   const lids = joint(head), open = joint(head);
   for (const side of sides) {
@@ -214,7 +219,7 @@ const sews: Build = (kit) => {
   const at = Object.fromEntries(Object.keys(ARMS).map((k) => [k, 0])) as Record<Held, number>, clock = new Clock();
   let which: 'waves' | 'hugs' = 'waves';
   const puffs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => { const bit = joint(all); bit.shape(straw, bar([[0, -1.8, 0], [.3, 0, .1], [0, 1.9, .2]], () => .22, 5, 3, () => [1, .92, .74]), 0, 0, 0); return { bit, a: k * 2.4 }; });
-  let since = -9, was = 0;
+  let since = -9, was = 0, homeward = false;
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage), blow = clamp(attack), flees = abs(mood.flees), down = mood.down, sleeps = kit.stands('sleeps', stage), shoves = kit.stands('shoves', stage), first = kit.wears('braced', stage), second = kit.wears('braced_2', stage);
     if (max(first, second) > .3) which = second > first ? 'hugs' : 'waves';
@@ -225,13 +230,16 @@ const sews: Build = (kit) => {
     takes('flung', max(hit, .8 * flees));
     takes('lies', sleeps);
     takes('pushes', shoves);
-    takes(which, blow);
+    // On its way to him it is turned to him, and each arm of its hug shuts by itself: the one with the needle last.
+    const near = smooth(.05, .5, abs(mood.across)), shuts = [smooth(.45, 1, blow), smooth(0, .6, blow)] as const, hugging = which === 'hugs' ? near : 0;
+    takes(which, blow * (which === 'hugs' && near > 0 ? 0 : 1));
     takes('opens', second); takes('lifts', first);
     takes('hang', 1);
     // Every now and then it turns, all of it at once, looks at somebody, and turns back.
     const lap = (time * .12) % 1, looks = time === 0 ? 0 : (smooth(.3, .345, lap) - smooth(.55, .595, lap)) * .34 - (smooth(.72, .76, lap) - smooth(.9, .94, lap)) * .16, quiet = (1 - blow) * (1 - flees) * (1 - hit) * (1 - sleeps) * (1 - down);
-    const steps = time * 19, waddles = flees * sin(steps), beat = sin(time * 1.5) * quiet;
-    all.rotation.set(-.05 * hit + .06 * at.hugs, looks * quiet + .2 * waddles, .012 * beat + .1 * waddles);
+    const strides = mood.steps, walks = strides === 0 ? 0 : min(1, 5 * strides, 5 * max(0, STRUTS_STEPS - strides)), steps = time * 19, waddles = flees * sin(steps) + walks * sin(strides * PI) * (attack > .5 || homeward ? -1 : 1), beat = sin(time * 1.5) * quiet;
+    if (attack > .5) homeward = true; else if (strides === 0) homeward = false;
+    all.rotation.set(-.05 * hit + .06 * at.hugs + .10 * hugging * shuts[1], looks * quiet * (1 - near) + .2 * waddles - 1.12 * near, .012 * beat + .1 * waddles);
     const sits = sleeps, sunk = sits * 35.5;
     all.position.set(0, -sunk, 0);
     fur.lay(trunk, TRUNK);
@@ -241,14 +249,15 @@ const sews: Build = (kit) => {
       A.set(0, 0, 0);
       for (const h of Object.keys(ARMS) as Held[]) { const [x, y, z] = ARMS[h][k]; A.x += x * at[h]; A.y += y * at[h]; A.z += z * at[h]; }
       const jab = shoves > 0 ? .2 * max(0, sin(time * 7.3)) * shoves : 0;
+      if (hugging > 0) { const n = ARMS.nears[k], h = ARMS.hugs[k], u = shuts[k]; A.lerp(C.set(mix(n[0], h[0], u), mix(n[1], h[1], u), mix(n[2], h[2], u)), hugging); }
       A.x += side * .02 * beat; A.z += .24 * waddles * side + jab;
       A.normalize();
-      const from: Three = [side * SHOULDER.x, SHOULDER.y, 0], arm = line(from, A, ARM);
+      const from: Three = [side * SHOULDER.x, SHOULDER.y, 0], curl = side * (3 + 5 * at.opens + 7 * hugging * (.4 + .6 * shuts[k])), inward = (l: number): number => curl * max(0, l / 44) ** 2;
       // Its front goes round with it, so that its paw is held the same way on it.
       Q.setFromUnitVectors(DOWN, A); C.set(0, 0, 1).applyQuaternion(Q);
-      fur.lay(arms[k]!, arm, [C.x, C.y, C.z]);
       B.crossVectors(A, C);
-      const palm = (along: number, across: number, ahead: number, r: number): Bead => [from[0] + A.x * along + B.x * across + C.x * ahead, from[1] + A.y * along + B.y * across + C.y * ahead, from[2] + A.z * along + B.z * across + C.z * ahead, r, r];
+      fur.lay(arms[k]!, line(from, A, ARM).map(([x, y, z, r, w], i): Bead => { const c = inward(ARM[i]![0]); return [x + B.x * c, y + B.y * c, z + B.z * c, r, w]; }), [C.x, C.y, C.z]);
+      const palm = (at_: number, over: number, ahead: number, r: number): Bead => { const along = at_ + WRIST, across = over + inward(along); return [from[0] + A.x * along + B.x * across + C.x * ahead, from[1] + A.y * along + B.y * across + C.y * ahead, from[2] + A.z * along + B.z * across + C.z * ahead, r, r]; };
       if (k === 0) {
         // Its fist round the needle.
         for (let f = 0; f < 3; f++) fur.lay(thumbs[n++]!, [palm(34 + f * 2.1, 3.4, 1.8, 1.5), palm(34.4 + f * 2.1, 2.4, 4.2, 1.5), palm(34.6 + f * 2.1, -.4, 4.9, 1.3)], [C.x, C.y, C.z]);
@@ -256,7 +265,7 @@ const sews: Build = (kit) => {
         needle.position.set(x, y, z); needle.quaternion.copy(Q);
       } else fur.lay(thumbs[n++]!, [palm(32.4, -3, 1, 1.7), palm(35, -5, 2, 1.6), palm(37.4, -5, 2.4, 1.3)], [C.x, C.y, C.z]);
       // A leg turns at the hip and nowhere else, and its foot with it.
-      const swing = .5 * waddles * side + sits * 1.5, way = legWay(k), c = cos(swing), s = sin(swing), spread = sits * side * .34;
+      const swing = (.5 + .16 * walks) * waddles * side + sits * 1.5, way = legWay(k), c = cos(swing), s = sin(swing), spread = sits * side * .34;
       const y = way.y * c - way.z * s, z = way.y * -s + way.z * c;
       A.set(way.x + spread, y, max(-1, z)).normalize();
       const leg = line([side * HIP.x, HIP.y, 0], A, LEG);
@@ -272,7 +281,8 @@ const sews: Build = (kit) => {
     const floorAt = .4 + sunk, drift = .8 * sin(time * 1.1), falls = (u: number): number => floorAt + max(0, A.y - floorAt) * u, runs = max(6, A.x + 37);
     fur.lay(string, ([[0, 1], [.2, .56], [.36, .27], [.5, .09], [.7, 0], [1, 0]] as const).map(([u, y], i): Bead => [A.x - runs * u + (i > 0 && i < 4 ? drift * u * 2 : 0), falls(y), A.z + 3 * u + .8 * sin(i * 2), .32, .32]));
     // It looks at you from under its brow.
-    head.position.set(0, 79.6 - 79.6 * cos(.1) - .3 * hit, -79.6 * sin(.1)); head.rotation.set(.1, 0, 0);
+    // It is a sixth larger than its trunk has it, and sits on that with no neck.
+    head.rotation.set(.1, 0, 0); head.scale.setScalar(BIG); head.position.copy(A.set(0, -80.4 * BIG, 0).applyEuler(head.rotation)); head.position.y += 79.4 - .3 * hit;
     head.updateMatrix();
     fur.moves(crown, head.matrix);
     for (const { ear, column } of ears) { ear.updateMatrix(); fur.moves(column, M.multiplyMatrices(head.matrix, ear.matrix)); }
@@ -285,5 +295,8 @@ const sews: Build = (kit) => {
   });
 };
 const IDENTITY = new THREE.Matrix4();
+
+/** How much larger its head is than it was shaped. */
+const BIG = 1.16;
 
 export const sewer: Build = sews;
