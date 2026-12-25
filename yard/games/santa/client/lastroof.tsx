@@ -13,13 +13,13 @@ const STANDS = 0.76;
 const useRoof = () => useSyncExternalStore(onRoof, roofNow, roofNow);
 const k = (i: number, seed: number): number => (Math.sin(i * 127.1 + seed * 311.7) * 43758.5453) % 1 * 0.5 + 0.5;
 
-/** One row of houses from `from` to `to`, on `y`, their windows dark. */
-function row(from: number, to: number, y: number, size: number, seed: number, roof: string, shade: string, wall: string, line: number): string {
+/** One row of houses from `from` to `to`, on `y`, their windows dark; `burns`: after how many ms the one at `x` comes on (won.tsx). */
+export function row(from: number, to: number, y: number, size: number, seed: number, roof: string, shade: string, wall: string, line: number, burns?: (x: number) => number): string {
   let out = "", x = from;
   for (let i = 0; x < to; i++) {
     const a = k(i, seed), w = size * (1.05 + a * 0.75), h = size * (0.42 + k(i, seed + 3) * 0.34), up = size * (0.42 + k(i, seed + 7) * 0.3), top = y - up, mid = x + w * (0.36 + a * 0.28), o = size * 0.13;
     out += `<path d="M${x} ${y + 60}V${top}H${x + w}V${y + 60}Z" fill="${wall}" stroke-width="${line * 0.8}"/>${a > 0.45 ? `<path d="M${x + w * 0.68} ${top - h * 0.3}V${top - h * 1.2}h${size * 0.2}V${top - h * 0.1}Z" fill="${wall}" stroke-width="${line * 0.8}"/>` : ""}<path d="M${x - o} ${top}L${mid} ${top - h}L${x + w + o} ${top}Z" fill="${roof}" stroke-width="${line}"/><path d="M${mid} ${top - h}L${x + w + o} ${top}H${mid + w * 0.12}Z" fill="${shade}" stroke-width="0"/>`;
-    for (const p of w > size * 1.4 ? [0.2, 0.6] : [0.36]) out += `<rect x="${x + w * p}" y="${top + up * 0.26}" width="${size * 0.2}" height="${size * 0.26}" fill="${INK.ink}" stroke-width="0"/>`;
+    for (const p of w > size * 1.4 ? [0.2, 0.6] : [0.36]) out += `<rect x="${x + w * p}" y="${top + up * 0.26}" width="${size * 0.2}" height="${size * 0.26}" fill="${INK.ink}" stroke-width="0"/>${burns === undefined ? "" : `<path d="M${x + w * p} ${top + up * 0.26}h${size * 0.2}v${size * 0.26}h${-size * 0.2}Z" fill="${INK.light}" stroke-width="${line * 0.7}" class="burns" style="animation-delay:${burns(x + w * p).toFixed(0)}ms"/>`}`;
     x += w * 0.97;
   }
   return out;
