@@ -125,7 +125,11 @@ export function road(toy) {
   }
   /** A card for the deck. It is in the first hand of the next fight. */
   const gets = (s, id) => { s.deck = [...s.deck, id]; s.taken = [...s.taken, id] }
-  const mend = (s, n) => { s.hull = Math.min(s.of, s.hull + n) }
+  const mend = (s, n, roof = s.of) => { s.hull = Math.min(Math.max(s.hull, roof), s.hull + n) }
+  /** The share of what she lacks that can be mended at a stop of this row: all of it, and on Hard in the last row what the act says (`mends`). */
+  const mends = (s, at = s.at) => (s.hard === 'hard' && at === rowsOf(s) ? ACTS[s.act].mends ?? 1 : 1)
+  /** The hull she can leave the stop with at most, as she comes there. */
+  const roofOf = (s) => s.hull + Math.ceil((s.of - s.hull) * mends(s))
   const jams = (s, n) => { s.deck = [...s.deck, ...Array(n).fill(JAMMED)] }
   /** The part of a captain's that he points at, or null. */
   const held = ({ here, want }) => here?.one?.parts[want.one?.slice(5)] ?? null
@@ -156,14 +160,16 @@ export function road(toy) {
       mend(s, gives.hull ?? 0); s.steel += gives.steel ?? 0; if (gives.card) gets(s, card); if (gives.refit && want.refit) refit(s, want.refit); if (gives.strike && want.strike) strike(s, want.strike)
     },
     wreck(s, { finds, shown }, { keep = {} }) { for (const [i, f] of finds.slice(0, shown).entries()) if (f.steel) s.steel += f.steel; else if (keep[i]) { s.hull -= f.hull ?? 0; if (f.card) gets(s, f.card) } },
-    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, QUIET.strip.hull); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
-    yard(s, { stock, goods = [], rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
-      s.steel -= n * plates; mend(s, n * YARD.plates.hull)
+    quiet(s, here, { does = [] }) { const roof = roofOf(s); for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull, roof); else if (what === 'strip') { mend(s, QUIET.strip.hull, roof); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
+    yard(s, { stock, goods = [], rebuild, plates, strike: price }, { buys = [], builds = [], plates: wanted = 0, strike: out }) {
+      const n = Math.min(wanted, welds(s)); s.steel -= n * plates; mend(s, n * YARD.plates.hull, roofOf(s))
       for (const id of buys) { s.steel -= [...stock, ...goods].find((q) => q.id === id).price; if (!PARTS[id]) gets(s, id) }
       for (const i of [...builds].sort((a, b) => b - a)) { s.steel -= rebuild; gets(s, s.wrecked[i]); s.wrecked = s.wrecked.filter((_, k) => k !== i) }
       if (out) { s.steel -= price; strike(s, out); s.struck++ }
     },
   }
+  /** So many plates she can have welded here. */
+  const welds = (s) => Math.ceil((roofOf(s) - s.hull) / YARD.plates.hull)
   const does = (s) => { const t = { ...s }, { sits } = seats(s); DOES[stopAt(s).kind](t, s.here, s.want); t.sits = sits; t.parts = sits.filter(Boolean); return t }
   /** What she is once she has sailed from here. */
   const then = (s) => { const t = does(s); if (course(s).back) t.hull -= TURNED.hull; return t }
@@ -199,7 +205,7 @@ export function road(toy) {
     }
     if (kind === 'quiet') {
       const done = w.does ?? [], t = does(s) /* what is wrenched off her when she turns comes after the watches, and none of them can mend it */, left = QUIET.watches - watches(done), more = (d) => add(d, { does: [...done, d] })
-      if (left >= QUIET.mend.watches && t.hull < t.of && count(done, 'mend') < QUIET.mend.times) more('mend')
+      if (left >= QUIET.mend.watches && t.hull < roofOf(s) && count(done, 'mend') < QUIET.mend.times) more('mend')
       if (left >= QUIET.strip.watches) for (const id of new Set(t.deck.filter(isShip))) more(`strip:${id}`)
       if (left >= QUIET.clear.watches && t.deck.includes(JAMMED)) more('clear')
       if (left >= QUIET.refit.watches) for (const id of refits(t)) more(`refit:${id}`)
@@ -207,7 +213,7 @@ export function road(toy) {
     }
     if (kind === 'yard') {
       for (const { id } of [...h.stock, ...(h.goods ?? [])]) add(`buy:${id}`, { buys: turned(w.buys ?? [], id) })
-      const n = w.plates ?? 0, most = Math.ceil((s.of - s.hull) / YARD.plates.hull); if (n < most) add('plates:more', { plates: n + 1 }); if (n) add('plates:less', { plates: n - 1 }); for (let k = 0; k <= most; k++) if (k !== n) add(`plates:${k}`, { plates: k }) // so many in one go
+      const n = w.plates ?? 0, most = welds(s); if (n < most) add('plates:more', { plates: n + 1 }); if (n) add('plates:less', { plates: n - 1 }); for (let k = 0; k <= most; k++) if (k !== n) add(`plates:${k}`, { plates: k }) // so many in one go
       for (const i of s.wrecked.keys()) add(`build:${i}`, { builds: turned(w.builds ?? [], i) })
       for (const id of new Set(s.deck)) add(`strike:${id}`, { strike: w.strike === id ? undefined : id })
     }
@@ -309,7 +315,7 @@ export function road(toy) {
   function see(s) {
     const here = s.place === 'stop', stop = stopAt(s)
     return {
-      act: s.act, place: s.place, at: s.at, rows: rowsOf(s), stop, course: here ? course(s) : { next: s.ordered, nexts: [], after: null, afters: [], back: false, set: true }, asks: here ? asks(s) : null, then: here ? then(s) : s, refits: refits(s), ...(here ? { seats: seats(s) } : {}),
+      act: s.act, place: s.place, at: s.at, rows: rowsOf(s), stop, course: here ? course(s) : { next: s.ordered, nexts: [], after: null, afters: [], back: false, set: true }, asks: here ? asks(s) : null, then: here ? then(s) : s, refits: refits(s), ...(here ? { seats: seats(s), roof: roofOf(s) } : {}),
       ...(here && stop.kind === 'signal' ? { choices: choices(s) } : {}), ...(here && stop.kind === 'quiet' ? { watches: { of: QUIET.watches, left: QUIET.watches - watches(s.want.does ?? []) } } : {}), ...(here && stop.kind === 'wreck' ? { further: WRECK.looks[s.here.shown] ?? null } : {}),
     }
   }
@@ -338,7 +344,7 @@ export function road(toy) {
     } catch { return null }
   }
 
-  return { start, meets, legal, step, see, over, stands, replay, migrate, lineup, captain, holds, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
+  return { start, meets, legal, step, see, over, stands, replay, migrate, lineup, captain, holds, isCard, isShip, refitted, plain, stopAt, partOf, lies, mends, rows: rowsOf, PARTS, REFITTED, act }
 }
 
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. A word is the same whatever stop stands behind it. */
