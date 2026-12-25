@@ -61,6 +61,14 @@ function drawn(l: FightLayout, o: SkateObs, enc: Enc, W: number) {
 const meet = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
 describe("a foe's column on a phone", () => {
+  // Regression (2026-12-25): at The Teeming, Grown a landing reaches one end of the beam, and on a phone all of them stood as far from each other.
+  it.each(SIZES)("has clear ground between those at the two ends of a beam at %d by %d", (w, h) => {
+    for (const { enc } of turns("a2-road", 0)) {
+      const at = layoutFor(boxAt(w, h), enc).foes.map((f) => f.feet.x), far = foesLaid(enc).findIndex((f) => f.apart === true), steps = at.slice(1).map((x, i) => x - at[i]!);
+      expect(steps[far - 1], `turn ${enc.turn}: ${at.join(" ")}`).toBeGreaterThan(1.3 * Math.max(...steps.filter((_, i) => i !== far - 1)));
+    }
+  });
+
   it.each(SIZES)("has all that is his, and nothing of another's, in every fight at %d by %d", { timeout: 120_000 }, (w, h) => {
     const box = boxAt(w, h), wrong = new Set<string>();
     let crowds = 0;
