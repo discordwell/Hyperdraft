@@ -1,22 +1,49 @@
-// What stands in the way: each its moves in order, all of it shown beforehand.
+// What stands in the way in the first act: each its moves in order, all of it shown beforehand. What one does beside its moves (a tap that
+// shuts, a head that draws back) is in ways.ts, by the same id. 6 damage or 5 Block is 1 of the limit, and there are 10 in three turns.
 
-import type { ActionDef, EnemyDef, Op } from "../../../packages/core/src/index.ts";
-import { actionId, cardId, enemyId } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../packages/core/src/index.ts";
+import { limit } from "./words.ts";
 
-const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
-const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
-/** A foe that goes through its moves in order, then round again. */
-const foe = (id: string, name: string, role: "regular" | "boss", hp: number, first: ActionDef, ...rest: ActionDef[]): EnemyDef => ({
-  id: enemyId(id), name, acts: [1], role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [],
-  pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] },
-});
-
+const strikes = (amount: Extract<Op, { op: "attack" }>["amount"], times = 1): Op => ({ op: "attack", amount, times });
 const grows = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
 const holds = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
+const each = (base: number, per: number, of: string) => ({ base, per, of: { count: "mech", id: "limit", of } }) as const;
+
+const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
+const trait = (id: string, name: string, says: string): TraitDef => ({ id, name, says });
+
+type Role = "regular" | "elite" | "boss";
+/** A foe that goes through its moves in order, then round again. */
+const foe = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], ...moves: readonly [ActionDef, ...ActionDef[]]): EnemyDef => {
+  const [first, ...rest] = moves;
+  return { id: enemyId(id), name, acts: [1], role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
+};
+/** One that goes by his clock: its three moves are for the full, the middle and the dry turn, wherever those fall. `more`: moves its own rule puts in their place. */
+const byTheClock = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], full: ActionDef, middle: ActionDef, dry: ActionDef, ...more: readonly ActionDef[]): EnemyDef => {
+  const def = foe(id, name, role, hp, traits, full, middle, dry);
+  return { ...def, mech: { limit: { clock: true } }, pattern: { ...def.pattern, actions: [full, middle, dry, ...more] } };
+};
+
+const hang = move("hang", "Hangs", null), fall = move("fall", "Falls", "bottle", strikes(14), limit("gone", 0));
+
 export const FOES: readonly EnemyDef[] = [
-  foe("flaky", "Flaky Test", "regular", 34, move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
-  foe("cron", "Cron Job", "regular", 52, move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(24))),
-  foe("leak", "Memory Leak", "regular", 44, move("drip", "Drips", "water", strikes(4), grows(2))),
-  foe("zombie", "Zombie Process", "regular", 24, move("grab", "Grabs", "hook", strikes(6)), move("moan", "Hangs", null, { op: "applyStatus", status: "shaken", stacks: 1, target: { sel: "player" } })),
-  foe("legacy", "Legacy Code", "boss", 150, move("fall", "Something else falls over", "club", strikes(12)), move("warn", "Warns", null, { op: "addJunk", card: cardId("warning"), to: "discard" }, holds(12)), move("break", "Breaks in production", "club", strikes(26)), move("grow", "One more special case", null, grows(3), holds(8))),
+  // Its two against his three: the blow falls on another turn of his each time.
+  foe("flaky", "Flaky Test", "regular", 42, [], move("pass", "Passes", null, holds(4)), move("fail", "Fails", "bite", strikes(13))),
+  byTheClock("cron", "Cron Job", "regular", 54, [], move("tick", "Tick", null, holds(6)), move("tock", "Tock", null, holds(6)), move("strike", "Strikes the hour", "club", strikes(20), limit("around", 20))),
+  foe("leak", "Memory Leak", "regular", 50, [], move("drip", "Drips", "water", strikes(5), grows(2))),
+  foe("zombie", "Zombie Process", "regular", 28, [trait("again", "Not ended", "Beaten, it lies on the floor. If it still lies there at the reset it gets up again.")], move("grab", "Grabs", "hook", strikes(7))),
+  byTheClock("body", "Zombie Process, lying", "regular", 12, [], move("lies", "Lies there", null), move("twitch", "Twitches", null), move("rise", "Gets up", null, limit("rises", 14))),
+  byTheClock("banner", "Cookie Banner", "regular", 24, [trait("front", "In front of everything", "While it hangs there nothing behind it can be reached. Gone, it is back at the reset, smaller.")], move("hang", "Hangs there", null), move("ripple", "Ripples", null), move("kick", "Kicks underneath", "fist", strikes(2, 3))),
+  byTheClock("goose", "Merge Conflict", "regular", 30, [trait("heads", "Two heads", "The head that lost more health this turn draws back and does nothing. The other does what it shows.")], move("bite", "Bites", "bite", strikes(11)), move("eat", "Takes some", null, limit("eats", 3)), move("hold", "Sits on the clock", null, limit("owes", 3))),
+  { ...foe("icicle", "Timeout", "regular", 9, [trait("under", "Over somebody", "Broken off, it falls on whoever stands under it for 14. Left alone, it falls on you when its time is up.")], hang, fall), pattern: { actions: [hang, fall], opener: [hang.id, hang.id, hang.id], then: { kind: "cycle", order: [fall.id] }, swaps: [] } },
+  byTheClock("spam", "Spam", "regular", 48, [], move("push", "Pushes one through", null, limit("letters", 1)), move("more", "Pushes two through", null, limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(4, 4, "letter in your hand")))),
+
+  byTheClock("heisenbug", "Heisenbug", "elite", 64, [trait("look", "Gone as soon as you look", "The first blow of each turn lands. Then it is behind the picture until your next turn.")], move("near", "Comes nearer", null, holds(4)), move("nearer", "Comes nearer still", null, grows(4)), move("bite", "Bites", "bite", strikes(20))),
+  byTheClock("watchdog", "Watchdog", "elite", 70, [trait("fed", "Wants feeding", "Give it a card out of your hand and it lies down for this turn. After each reset it wants one more. You get them back at the reset, in your discard pile.")], move("growl", "Bites", "bite", strikes(11)), move("snarl", "Bites", "bite", strikes(14)), move("chain", "Bites", "bite", strikes(18))),
+  foe("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits anybody. If it goes out, the house goes cold: your next reset gives 3 less.")], move("stoke", "Shovels", null, limit("stokes", 6))),
+
+  byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(24))),
+  byTheClock("captcha", "Captcha", "boss", 190, [], move("peer", "Looks in", "reach", strikes(7)), move("next", "Looks in at the next one", "reach", strikes(9)), move("again", "Please try again", "reach", strikes(each(0, 6, "square you missed")))),
+  byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(20)), move("shut", "Shut", null)),
 ];
