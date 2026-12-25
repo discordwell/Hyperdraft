@@ -69,7 +69,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { hardNerveOf } from "../hard.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
-import { CARDS } from "../pool/skeleton.ts";
+import { MARKS_KINDS } from "../../mechanics/cage/pool/marks.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { FIELD_BLOCK, FROM_THE_PORTAL, ONE_LIMB } from "../../mechanics/cage/room-words.ts";
 import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
@@ -199,7 +199,7 @@ const STAB_DOWN = move("Put Its Foot Down", "club", 14);
 const ROLL_OVER = move("Arms Everywhere", "reach", 5, 3);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
-const HUNDRED = CARDS.hundred_days.name;
+const HUNDRED = MARKS_KINDS.hundred_days.name;
 
 /**
  * What A Hundred Days does to the gate's bosses and to SCP-3125's room, each said as a trait, which its hover on the

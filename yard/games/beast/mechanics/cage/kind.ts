@@ -46,7 +46,7 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number;
  * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Going Live).
  * `kept`: the Shop never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only the Shop's own
  * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
- * archetype tag and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
+ * archetype tag and `route` and `role` its route's.
  */
 export type Kind = {
   readonly name: string;

@@ -241,7 +241,7 @@ export const ROUTE_ROLES: readonly RouteRole[] = ["maker", "reader", "converter"
 /**
  * A card's group, its archetype tag (A3 r1 synthesis 5): the starter, the plain finds, the marks, the cage's own, the six
  * routes, the dares and the variety card. `scare`, `prize` and `example` are the probe's groups, which the pool's parts
- * retag (content/pool/skeleton.ts names each card's group); the integrator takes them out once no card carries them.
+ * retag; the integrator takes them out once no card carries them.
  */
 export type CardGroup =
   | "starter" | "plain" | "marks" | "cage" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dare" | "variety"
@@ -1362,7 +1362,6 @@ export const BUILT_TROPHY_KEYS: readonly BuiltTrophyKey[] = [
 ];
 /**
  * The pool's new trophies (A3 r1 synthesis 6), less the four that wait on ask A3-run-trophies (bible/plan.ts `WAITING`).
- * Who builds each one's rule and words is content/pool/skeleton.ts's `TROPHIES`.
  */
 export const POOL_TROPHY_KEYS = [
   "boombox", "creepy_doll", "bedtime", "glow_stick", "clicker", "toolbox", "hard_hat", "poker_chip", "gift_bag", "donation_box",

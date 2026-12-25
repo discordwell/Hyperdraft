@@ -739,7 +739,7 @@ function counts(): readonly CountDef[] {
 
 const T = DREAD_TROPHY;
 
-/** The six trophies that act on Creeped Out (content/pool/skeleton.ts builder P-dread): their words from the numbers above, and their worth a fight. */
+/** The six trophies that act on Creeped Out: their words from the numbers above, and their worth a fight. */
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   creepy_doll: {
     text: () => `Each fight starts with ${chillsSaid(T.doll)} on every thing.`,

@@ -1,6 +1,5 @@
 // The Giveaway: cards used up this fight (synthesis 5.9): P-giveaway's cards (A3 r1's contract, 2026-12-17; the run's
-// results/A3/r1/p1/contract.md). Each card is at the shape content/pool/skeleton.ts names (group, route, role, rarity,
-// kind, each face's operations in order), with the synthesis's draft numbers (results/A3/r1/p0/synthesis.md 5.9, as
+// results/A3/r1/p1/contract.md). Each card is written with the synthesis's draft numbers (results/A3/r1/p0/synthesis.md 5.9, as
 // its fixer amended them: Biggest Giveaway Ever's floor, F2). Every number is a draft number, set high to tune down.
 //
 // A give-away is core's `exhaustFromHand` (`giveAway`): up to n cards of the hand used up for the fight. The readers

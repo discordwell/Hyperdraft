@@ -327,7 +327,7 @@ export type Family = {
   /** Its state's worth at a search's leaf, in health (value.ts `cageValue`): its powers down, its stacks still to land. */
   readonly value: (es: EncSim, s: CageState, ctx: RuleCtx) => number;
   readonly at: Points;
-  /** The trophies whose rule it builds (content/pool/skeleton.ts names each one's builder). */
+  /** The trophies whose rule it builds. */
   readonly trophies: Partial<Readonly<Record<TrophyKey, TrophyRule>>>;
   // A3 r1's parts asked for these four (their reports); each is read through the registry (`poolRefusal`, `poolShown`,
   // `poolMarkNames`, `poolMarksOn`, `poolMarkTip`, `poolHypeWorth`), and the readers' calls in index.ts, words.ts, rules.ts and value.ts

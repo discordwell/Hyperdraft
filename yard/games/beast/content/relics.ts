@@ -3,7 +3,7 @@
 //
 // A trophy's words are rendered from the data its rule reads (core `relicText`: `says`, else its module's
 // `Mechanic.relicText`, else its passives'): the cage's family that builds its rule words it (mechanics/cage/ops/family.ts
-// `trophies`; who builds each is content/pool/skeleton.ts `TROPHIES[key].builder`), the probe's thirteen by the cage
+// `trophies`), the probe's thirteen by the cage
 // itself and the dare's by the dare. So `engine.text-from-data` holds every trophy's words to its numbers.
 //
 // Four act through core's own passives and nothing reads them by id: Never-Ending Pizza Box (heal after a fight won), The Eye Pods (draw as
