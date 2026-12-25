@@ -182,11 +182,10 @@ async function scryByFinger(page: Page, shown: readonly number[], want: readonly
   for (let i = 0; i < want.length; i++) {
     const j = kept.indexOf(want[i]!);
     if (j === i) continue;
-    const b = await card(kept[i]!).boundingBox();
     await card(want[i]!).tap();
-    if (b !== null) await page.touchscreen.tap(b.x + b.width * 0.2, b.y + b.height / 2);
-    // A tap is heard a moment after the finger is up: the next place is read off the row as it stands then.
-    await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(0);
+    // The row still slides from the last one moved: he taps where the card comes to stand.
+    const { width, height } = (await card(kept[i]!).boundingBox())!;
+    await card(kept[i]!).tap({ position: { x: width * 0.2, y: height / 2 } });
     kept.splice(j, 1);
     kept.splice(i, 0, want[i]!);
   }
