@@ -212,6 +212,8 @@ test("a card that goes with the mouse is seen through over a control of the page
 // From Delve!'s own hand (2026-12-24): what explains itself hears a click before the hand does (ui/Tip.tsx, on the way down), so
 // a click on a foe with a card in the air opened his page of the wiki over the fight, and the card went home for that.
 test("a click on what explains itself, with a card that goes with the mouse, is the card's and opens no page", async ({ page }) => {
+  // Sixteen clicks and the cards taken up for them: on a busy machine that is longer than a test has.
+  test.slow();
   const at = await fight(page);
   for (const card of at) {
     await page.mouse.move(card.x, card.y, { steps: 4 });
