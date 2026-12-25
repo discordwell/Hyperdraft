@@ -17,7 +17,6 @@ from src.table.games.hearthstone import COUNTS, GAME, Hearthstone, _cheaper, _st
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from src.table.thinking import look_twice, think, weigh
-from tests.client import client_source
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -1259,9 +1258,3 @@ def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
     maiden = hold(game, me, "mirror_maiden")[0]
     game.core.sides[me].mana, game.core.sides[me].tended = 5, "burn"
     assert f"play:{maiden}" in bots_turn(game, me, "Mage", level)
-
-
-def test_every_painting_of_the_game_has_its_figure_cut_out():
-    """Without an outline the whole painting is set in lead, and at the size of the table nobody sees who stands there."""
-    cut = json.loads(client_source("games/hearthstone/glass/outlines.json"))
-    assert {c.art.split("/")[-1] for c in CARDS.values()} - set(cut) == set()

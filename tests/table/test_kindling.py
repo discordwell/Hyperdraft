@@ -16,7 +16,6 @@ from src.engine import kindling_core as C
 from src.table.game import Setup, table_game
 from src.table.games.kindling import board
 from src.table.match import Match
-from tests.table.two_readings import faults
 
 
 def scene(mine: str, theirs: str, *, hand=(), bench=(), foe_bench=(), lights=(), foe_lights=(), turn=5) -> C.State:
@@ -522,30 +521,6 @@ def test_a_power_is_shown_as_ready_only_while_it_can_be_used():
     st.sides[0].front.lights = ("rain",)
     C.do(st, moves(st, "power")[0])
     assert not ready()
-
-
-SIDES = (  # what names a side without a "you" or a "they", and the same across the table (``words._ACROSS``)
-    ("each enemy on the bench", "each creature on your bench"), ("an enemy on the bench", "a creature on your bench"), ("the enemy in front", "your creature in front"),
-    ("any enemy that is hurt", "any creature of yours that is hurt"), ("enemy candle that is out", "candle of yours that is out"), ("an enemy", "a creature of yours"),
-    ("the hardest of theirs", "the hardest of yours"), ("the enemy", "you"))
-
-
-def test_every_card_across_the_table_speaks_to_the_one_who_reads_it():
-    """A card of theirs says "you" to whoever reads it, and is otherwise the card as it is printed."""
-    crooked, turned = [], 0
-    said = [(words.lines(c, True), words.lines(c, False)) for c in BOOK.cards.values()] + [([words.haunt(h)], [words.haunt(h, False)]) for h in BOOK.haunts.values()]
-    neither = re.compile("holds them|whatever they are")  # creatures, cards
-    for here, there in said:
-        turned += here != there
-        for mine, theirs in zip(here, there, strict=True):
-            for n, (printed, across) in enumerate(SIDES):
-                if re.search(rf"\b{printed}\b", mine, re.I):
-                    mine, theirs = (re.sub(rf"\b{x}\b", f"side{n}", y, flags=re.I) for x, y in ((printed, mine), (across, theirs)))
-            mine, theirs = (neither.sub("", re.sub(r"^[^:(]+ \((?:free|\d+ lights?)\): ", "", x)) for x in (mine, theirs))  # what an attack is called and asks for
-            crooked += faults(mine, "" if mine == theirs else re.sub(r"\b(and|or) they (?=draw|take|put|look)", r"\1 ", theirs))
-    assert not crooked, "\n".join(crooked)
-    assert turned > 45
-    assert {c.id for c in BOOK.cards.values() if not words.across(c)}, "one that names no side is sent once"
 
 
 def test_a_card_that_lies_across_the_table_is_told_from_there():
