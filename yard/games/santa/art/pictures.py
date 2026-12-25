@@ -1,8 +1,8 @@
 """Brings the art run's pictures into the client: python3 yard/games/santa/art/pictures.py, from the repository's root.
 
 Figures, cut out (art-runs/yard-santa/cut): trimmed to what is painted and made as large as the page draws them on a sharp screen, all poses of one
-figure at one scale, so that the stage can lay one in the other's place. Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks,
-places): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
+figure at one scale, so that the stage can lay one in the other's place. What a card shows (cards) and the artifacts (things, and the deer in cut).
+Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks, places): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
 what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
 import json, re
@@ -33,11 +33,12 @@ def place(stem):
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
-    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4}
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651}
 # A pose of his that came after the others were cut to one scale: what brings it to theirs, and where he stands in it.
 HIS_LATER = {"him-hit": (0.64, 0.3)}
 
 def key(p):
+    if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
     if p.stem.startswith("dev-"): return f"asleep.{p.stem[4:]}"
     if p.stem.startswith("him-"): return f"santa.{p.stem[4:]}"
     if p.stem == "santa": return "santa.rest"
@@ -72,6 +73,11 @@ def screen(im):
     xs, ys = sorted(p[0] for p in at), sorted(p[1] for p in at); a, b = len(at) // 100, -len(at) // 100
     return [round(v, 3) for v in (xs[a] / w, ys[a] / h, (xs[b] - xs[a]) / w, (ys[b] - ys[a]) / h)]
 
+def small(im):
+    """A thing among others, as large as an offer shows it on a sharp screen."""
+    im.thumbnail((260, 260), Image.LANCZOS)
+    return im
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows, feet, lamps, screens, done = {}, {}, {}, {}, set()
@@ -97,11 +103,20 @@ def main():
         im = Image.open(p).convert("RGBA")
         im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
+        if k.startswith("relic."): rows[k] = small(im); continue
         if k.split(".")[0] in EDGED: im = edged(im)
         s = HIS_LATER[p.stem][0] * HIS_SCALE if p.stem in later else SCALE * SAME.get(k, 1)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
         if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
+    # Cards: as wide as the largest one shows them, on a sharp screen. Things: cut out already.
+    for d, k in (("cards", "card"), ("things", "relic")):
+        for p in sorted(f for e in ("png", "webp") for f in (RUN / d).glob(f"*.{e}")):
+            n = f"{k}.{p.stem}"
+            if n in rows or made(n, p): continue
+            im = Image.open(p)
+            if k == "card": im = im.convert("RGB"); im.thumbnail((480, 480), Image.LANCZOS); rows[n] = im
+            elif im.mode == "RGBA": rows[n] = small(im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox()))
     if (RUN / "cut/krampus.png").exists():
         im = Image.open(RUN / "cut/krampus.png").convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
@@ -109,13 +124,13 @@ def main():
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
     for k, im in rows.items():
-        if k not in done: im.save(OUT / f"{k}.webp", quality=80 if k in places else 84, method=6)
+        if k not in done: im.save(OUT / f"{k}.webp", quality=80 if k in places or k.startswith("card.") else 84, method=6)
     for f in OUT.glob("*.webp"):
         if f.stem not in rows: rows[f.stem] = Image.open(f)
     for k, im in rows.items():
         if k.startswith("santa."): lamps[k] = lamp(im.convert("RGBA"))
         if k.startswith("asleep."): screens[k] = screen(im.convert("RGBA"))
-    lines = [f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" else ""}{f", lamp: {lamps[k]}" if lamps.get(k) else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
+    lines = [f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" and not k.startswith("relic.") else ""}{f", lamp: {lamps[k]}" if lamps.get(k) else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
     (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")
 
