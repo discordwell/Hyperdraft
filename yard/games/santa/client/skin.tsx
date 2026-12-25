@@ -28,10 +28,8 @@ export const INK = {
   light: "#ffd62e",
   lightDark: "#d9a800",
   lightPale: "#ffe88c",
-  // The red of the office at night, and the pale edges of what is cut out of paper (office.tsx, cutouts.ts).
+  // What a green lamp and a red one shine on beside them.
   leaf: "#9fd0ae",
-  redNight: "#260810",
-  redRoom: "#4f121a",
   blush: "#f2968a",
 } as const;
 

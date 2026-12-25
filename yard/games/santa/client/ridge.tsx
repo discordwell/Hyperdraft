@@ -94,7 +94,7 @@ const sentence = (x: ReactNode): ReactNode => (typeof x === "string" ? x.charAt(
 
 /** A line of his list; one that came with a night won says what it does (content/levels.ts). */
 function Won({ of }: { readonly of: (typeof LINES)[number] }) {
-  return <span {...useTip({ title: of.line.slice(3), line: of.says })}>{of.line}</span>;
+  return <span {...useTip({ title: of.line.slice(3), line: `${of.says} On Hard only.` })}>{of.line}</span>;
 }
 function Line({ line, phone, long }: { readonly line: string; readonly phone: boolean; readonly long: boolean }) {
   const more = LINES.find((x) => x.line === line);
