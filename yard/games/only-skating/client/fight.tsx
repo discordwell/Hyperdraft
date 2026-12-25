@@ -566,7 +566,8 @@ const MARK_OF: Readonly<Record<string, string>> = { block: "guard", draw: "draw"
 /** A card of her hand with what comes to nothing now faint on it: in its words, and in the marks of its narrow face. */
 export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
   const idle = mech?.line.idle[String(face.uid)] ?? [], gives = mech?.line.brings[String(face.uid)]?.now?.gives;
-  const faint = new Set([...idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])), ...(["draw", "energy"] as const).flatMap((k) => (gives?.[k] === 0 ? [MARK_OF[k]] : []))]);
+  // The sign has all of it, so a clause that comes to nothing makes it faint only where nothing else on the card gives any.
+  const faint = new Set([...idle.flatMap((x) => x.acts.flatMap((a) => (((gives as Readonly<Record<string, number>> | undefined)?.[a] ?? 0) > 0 ? [] : [MARK_OF[a]]))), ...(["draw", "energy"] as const).flatMap((k) => (gives?.[k] === 0 ? [MARK_OF[k]] : []))]);
   if (idle.length === 0 && face.marks?.some((row) => row.some((m) => m.glyph !== undefined && faint.has(m.glyph))) !== true) return face;
   return redrawn(face, { ...face, idle: idle.map((x) => x.says), ...(face.marks === undefined ? {} : { marks: face.marks.map((row) => row.map((m) => (m.glyph !== undefined && faint.has(m.glyph) ? { ...m, faint: true as const } : m))) }) });
 }
