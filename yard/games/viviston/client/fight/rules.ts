@@ -368,6 +368,10 @@ export const rules: Rules = {
     icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
+  returns(f, id) {
+    const it = (f.comes ?? []).find((q) => q.again === id);
+    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
+  },
   gets: getsIn,
   blunt(f, foe, a) {
     if (a === undefined) return KINDS[foe.kind]?.blunt ?? false;
