@@ -6,9 +6,9 @@ import type { CardUid, EncSim, EnemyUid, IntentView, Json } from "../../../packa
 import { ahead } from "./ahead.ts";
 import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
-import { lastClock, lastSeen, nameOf, onHisList, stillOut, thingIs, windowSays, windowsLit, type LastSeen } from "./last.ts";
+import { lastClock, lastSeen, lastSack, nameOf, onHisList, sackSays, stillOut, thingIs, windowSays, type LastSeen } from "./last.ts";
 import { TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
-import { ASLEEP, atStake, clockIs, halvesOut, homeOf, laterOf, limitIs, outOf, partsShown, paysFor, presentsIn, said, stands } from "./signs.ts";
+import { whySays, ASLEEP, atStake, clockIs, halvesOut, homeOf, laterOf, limitIs, outOf, partsShown, paysFor, presentsIn, said, stands } from "./signs.ts";
 import { fullOf, has } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
@@ -20,8 +20,7 @@ const all = (names: readonly string[]): string => names.join(", ");
 function lastLines(last: LastSeen, gave: readonly string[], name: (card: number) => string): string[] {
   const lit = gave.filter((id) => !last.back.includes(id)), [top, ...under] = [...last.things].reverse();
   return [
-    said(windowsLit(lit.length)),
-    ...(lit.length === 0 ? [] : [`${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit")}`]),
+    ...(lit.length === 0 ? [] : [`In the sack from ${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit", last.full)}`]),
     ...(last.back.length === 0 ? [] : [`${all(last.back.map(nameOf))}: ${windowSays("spent")}`]),
     // What a name on it does stands with him, and what the things do with the basket.
     ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}`] : []),
@@ -30,14 +29,16 @@ function lastLines(last: LastSeen, gave: readonly string[], name: (card: number)
 }
 
 function lines(es: EncSim): string[] {
-  const s = now(es), { deeds, left, sack } = s, full = fullOf(es.run), last = lastSeen(es.game, es.state);
+  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   return [
-    `${limitIs(es.enc.player.energy, full).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
-    said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left)),
-    ...paying(es).marks.map((m) => said(paysFor(m.by, m.n))),
+    `${limitIs(es.enc.player.energy, full, has(es.run, "sonnet")).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
+    said(last === null ? clockIs(comes(es), full, left, has(es.run, "sonnet")) : lastClock(last, left, has(es.run, "sonnet"))),
+    ...paid.marks.map((m) => said(paysFor(m.by, m.n))),
+    // Two of a card that cost the same for the same reason are told once.
+    ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),
     ...stands(deeds).map(said),
-    said(presentsIn(sack)),
+    said(last === null ? presentsIn(sack) : sackSays(lastSack(last, nightOf(es.run)?.gave ?? [], sack))),
     ...(deeds.stake > 0 ? [said(atStake(deeds.stake))] : []),
     ...(deeds.halves > 0 ? [said(halvesOut(deeds.halves))] : []),
     ...outOf(away(es.game, es.state)).map((a) => said(homeOf(a))),

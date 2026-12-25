@@ -1,15 +1,17 @@
-// The last fight's own parts of the page (fight.tsx draws them): the window of everybody who got a present tonight, one press on each a reset; what
+// The last fight's own parts of the page (fight.tsx draws them): the window of everybody who got a present, one press on each a reset; what
 // Krampus has with him, large: his list and its strokes on the cards of the hand, what is in his basket, his chain round the clock; and that clock.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays, windowsLit } from "../content/last.ts";
+import { type LastSeen, type Thing, inBasket, lastClock, nameOf, onHisList, stillOut, thingIs, windowSays } from "../content/last.ts";
+import { tokens } from "../content/foe.ts";
 import { wholeIn } from "../content/signs.ts";
 import { type Lit, PANE, lastIn, setRoof, windowsOf } from "./last.ts";
+import { say } from "./audio.ts";
 import { Clock, LimitStrip } from "./light.tsx";
 import type { Placed } from "./stand.ts";
 import type { Layout } from "./table.tsx";
@@ -38,21 +40,33 @@ const House = ({ on, size, bright = on }: { readonly on: boolean; readonly size:
 );
 
 const at = ({ x, y, c: s }: Lit): CSSProperties => ({ position: "absolute", left: x, top: y, width: s, height: s });
-function Window(props: { readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean }) {
-  const name = nameOf(props.who), tip = useTip({ title: name, line: windowSays(props.spent ? "spent" : props.called ? "called" : "lit") });
+function Window(props: { /** The fight has just begun and it is not on yet. */ readonly dark: boolean; readonly who: string; readonly at: Lit; readonly actionKey: ActionKey | null; readonly spent: boolean; readonly called: boolean; /** What a present gives. */ readonly full: number }) {
+  const name = nameOf(props.who), tip = useTip({ title: name, line: windowSays(props.spent ? "spent" : props.called ? "called" : "lit", props.full) });
+  if (props.dark) return <span aria-hidden="true" data-window="dark" style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   if (props.spent) return <span {...tip} data-window="spent" role="img" aria-label={`${name} gave it back`} style={at(props.at)}><House on={false} size={props.at.c} /></span>;
   return <ActionButton actionKey={props.actionKey} className="last-house" tip={tip} label={`${name} gives it back`} attrs={{ "data-window": "lit" }} style={{ ...at(props.at), opacity: 1 }}><House on bright={!props.called} size={props.at.c} /></ActionButton>;
 }
 
-/** How many windows are lit still, as the number on the sack says how many presents he has. */
-function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y: number }) {
-  const tip = useTip(windowsLit(n));
-  return <span {...tip} data-region="windows-lit" role="img" aria-label={`${n} windows lit`} className="display" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", gap: 8, height: 54, padding: "0 12px 0 8px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 50, lineHeight: 1 }}><House on={n > 0} size={44} />{n}</span>;
+/**
+ * As the last fight opens the windows go on one after another, and with each its present is in the sack: how many of the `n` are there by now. `plays`:
+ * the fight begins now, and is not looked at in the middle; all of it at once where nothing moves. `dealt`: everybody is in and the hand is there.
+ */
+export function useComing(n: number, plays: boolean, dealt: boolean): number {
+  const [k, setK] = useState(() => (plays ? 0 : n)), began = useRef(plays);
+  // The page can be there before the fight is.
+  useEffect(() => { if (plays && !began.current) { began.current = true; setK(0); } }, [plays]);
+  const on = began.current ? Math.min(k, n) : n;
+  useEffect(() => {
+    if (on >= n || !dealt) return;
+    const next = setTimeout(() => { setK(on + 1); say({ sound: "window.lit", gain: -6, rate: 0.9 + 0.35 * (on / Math.max(1, n - 1)) }); }, on === 0 ? 500 : Math.min(260, 2600 / n));
+    return () => clearTimeout(next);
+  }, [on, n, dealt]);
+  return on;
 }
 
 // ---- the list ------------------------------------------------------------------------------------------------------------
 
-/** What is read out stands on the card itself, wherever the hand shows it: a strip of his list on the upper edge of its picture, which the longest text leaves free. */
+/** What is on his list stands on the card itself, wherever the hand shows it: a strip of his list on the upper edge of its picture, which the longest text leaves free. */
 const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 37px; padding: 0 8px 1px 23px; font: 800 23px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
 
 function List({ last, name, box, phone, most }: { readonly last: LastSeen; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
@@ -71,19 +85,18 @@ function List({ last, name, box, phone, most }: { readonly last: LastSeen; reado
 // ---- the basket ----------------------------------------------------------------------------------------------------------
 
 function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (uid: number) => string; readonly next: boolean; readonly size: number }) {
-  const is = thingIs(of, name, next), tip = useTip(is);
+  const is = thingIs(of, name, next), tip = useTip(is), n = "limit" in of ? of.limit : 1;
   return (
     <span {...tip} role="img" aria-label={is.title} data-in-basket="" className="last-new" style={{ width: size, height: size, flex: "none" }}>
       <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" stroke={c("ink")} strokeWidth="2.8" strokeLinejoin="round" style={{ display: "block", overflow: "visible" }}>
         {next && <rect x="-1" y="-1" width="32" height="32" fill={c("snow")} />}
         {"card" in of ? <><path d="M7 3H25V28H7Z" fill={c("snow")} /><path d="M10.500 7H21.500V16H10.500Z" fill={c("fir")} strokeWidth="1.6" /><path d="M10 20.500H22M10 24H19" strokeWidth="1.8" /></>
-          : "limit" in of ? <>{Array.from({ length: of.limit }, (_, i) => <path key={i} d={of.limit === 1 ? "M9 4H21V26H9Z" : `M${3 + i * 13} 4h11v22h-11Z`} fill={c("light")} />)}<path d={of.limit === 1 ? "M9 13H21M15 4V26" : "M3 13H27M8.500 4V26M21.500 4V26"} strokeWidth="1.8" /></>
-          : <><path d="M3 3H27V27H3Z" fill={c("light")} /><path d="M6 27C6 19 12 18 15 19C14 13 22 12 22 18L24 27Z" fill={c("ink")} strokeWidth="0" /><path d="M15 3V12M3 12H27" strokeWidth="2" /></>}
+          : <>{Array.from({ length: n }, (_, i) => <path key={i} d={n === 1 ? "M9 4H21V26H9Z" : `M${3 + i * 13} 4h11v22h-11Z`} fill={c("light")} />)}<path d={n === 1 ? "M9 13H21M15 4V26" : "M3 13H27M8.500 4V26M21.500 4V26"} strokeWidth="1.8" /></>}
       </svg>
     </span>
   );
 }
-/** Beside him, the last thing in on top: what falls out next is the one in the white frame. */
+/** Beside him, the last thing in on top: what comes out next is the one in the white frame. */
 function Heap({ last, name, x, foot, phone }: { readonly last: LastSeen; readonly name: (uid: number) => string; readonly x: number; readonly foot: number; readonly phone: boolean }) {
   const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = stillOut(last), tip = useTip(inBasket(last));
   return (
@@ -108,13 +121,13 @@ function Links({ n, r }: { readonly n: number; readonly r: number }) {
   return <>{Array.from({ length: n }, (_, i) => one(i, `on${i}`, i >= before ? "last-new" : ""))}{Array.from({ length: Math.max(0, before - n) }, (_, i) => one(n + i, `off${n}-${i}`, "last-snap"))}</>;
 }
 
-/** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
+/** In the row of the tokens, in place of the clock that resets them: with the chain round it, and what it gives the next three times. */
+export function LastClock({ last, turn, resetsIn, h, phone, saves }: { readonly saves: boolean; readonly last: LastSeen; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = wholeIn(resetsIn), chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip(lastClock(last, resetsIn));
+  const tip = useTip(lastClock(last, resetsIn, saves));
   const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
-    <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
+    <span {...tip} data-region="last-clock" role="img" aria-label={`The clock resets ${when}: ${tokens(next)}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
       <span style={{ position: "relative", width: size, height: size, flex: "none", ...(chain ? { marginRight: h * 0.3 } : {}) }}>
         <Clock turn={turn} left={resetsIn} size={size} />
         {chain && <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}><Links n={last.links} r={size * 0.6} /></svg>}
@@ -133,7 +146,7 @@ export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: L
 // ---- all of it -----------------------------------------------------------------------------------------------------------
 
 /** What stands on the page of the last fight besides what every fight has: under the plates and the signs, over the stage. */
-export function LastParts(props: { readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly mech: (payload: string) => ActionKey | null; readonly phone: boolean }) {
+export function LastParts(props: { /** So many of the windows are on by now (`useComing`). */ readonly lit: number; readonly o: Observation; readonly l: Layout; readonly enemies: readonly EnemyView[]; readonly mech: (payload: string) => ActionKey | null; readonly phone: boolean }) {
   const { o, l, enemies, mech, phone } = props, last = lastIn(o)!, placed = (e: EnemyView | undefined): Placed | undefined => l.figures.find((f) => f.id === `e${e?.uid}`);
   const him = placed(enemies.find((e) => e.enemy.startsWith("krampus_"))), basket = placed(enemies.find((e) => e.enemy === "basket")), hero = l.figures[0]!;
   const names = useMemo(() => new Map(o.run.deck.map((x) => [x.uid as unknown as number, x.name])), [o.run.deck]), name = (uid: number): string => names.get(uid) ?? "A card";
@@ -145,8 +158,7 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
   return (
     <>
       <style>{CSS}{last.names.length > 0 ? struckOn(last.names) : ""}</style>
-      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} spent={last.back.includes(id)} called={last.called} />)}
-      {!phone && <Count n={last.gave.length - last.back.length} x={l.window.x + 14} y={l.window.y + 8} />}
+      {last.gave.map((id, i) => lights[i] !== undefined && <Window key={id} who={id} at={lights[i]} actionKey={mech(`light:${id}`)} dark={i >= props.lit} spent={last.back.includes(id)} called={last.called} full={last.full} />)}
       {last.has.includes("list") && <List last={last} name={name} box={paper} phone={phone} most={phone ? 2 : last.has.includes("basket") ? 4 : 8} />}
       {basket !== undefined && <Heap last={last} name={name} x={mid + wide / 2 + (phone ? 6 : 18)} foot={basket.feet.y - (last.has.includes("list") ? (phone ? 4 : 24) : phone ? 64 : 190)} phone={phone} />}
     </>
