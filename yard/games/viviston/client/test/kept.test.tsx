@@ -85,13 +85,23 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
   it("is told fight by fight: her blood goes from one to the next, and a fight costs what its turns did", () => {
     for (const f of fights) {
       expect(f.turns.map((x) => x.n)).toEqual(f.turns.map((_, i) => i + 1));
-      expect(f.turns.reduce((n, x) => n + x.cost, 0)).toBe(f.from - f.to);
+      if (f.end === "won") expect(f.turns.reduce((n, x) => n + x.cost, 0)).toBe(f.from - f.to);
       expect(f.ships.length).toBeGreaterThan(0);
     }
     expect(fights.map((f) => f.end)).toEqual(fights.map((_, i) => (won || i < fights.length - 1 ? "won" : "lost")));
     // Every drop she had is somewhere: what came and went at the stops and between them is what she has at the end.
     const between = story.stops.reduce((n, s) => n + (s.got.blood ?? 0) + s.parts.reduce((m, p) => m + (p.got.blood ?? 0) + (p.t === "fight" ? p.to - p.from : 0), 0), 0);
     expect(engine.observe(engine.newRun({ seed: 1, difficulty, variant: null }, engine.profiles.fresh)).blood + between).toBe(story.end.blood);
+  });
+
+  it("counts all that the ships took in the turn she was lost in, though she had less: ships, turns, fight and why she was lost say the same", () => {
+    if (won) return;
+    const f = fights.at(-1)!, turn = f.turns.at(-1)!, took = turn.by.reduce((n, [, x]) => n + x, 0), all = f.turns.reduce((n, x) => n + x.cost, 0);
+    expect(turn.cost).toBe(took);
+    expect(all).toBeGreaterThanOrEqual(f.from - f.to);
+    expect(f.ships.reduce((n, s) => n + s.cost, 0)).toBe(all);
+    expect(story.end.lost.join(" ")).toContain(String(turn.cost));
+    expect(text(page({ ...story, acts: story.acts.slice(-1) }, won))).toContain(`\u2212${all}`);
   });
 
   it("names both ships that lie before the city on Hard, and at which of them she was lost", () => {

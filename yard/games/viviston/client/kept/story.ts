@@ -28,7 +28,7 @@ export type Got = {
 };
 
 export type ShipTold = { readonly id: string; readonly n: number; /** Blood it took in this fight. */ readonly cost: number };
-/** `did`: what she did in it, one after another. `cost`: blood it took, less than nothing where it gave some; `by`: how much of that each kind of ship took. */
+/** `did`: what she did in it, one after another. `cost`: blood it took, less than nothing where it gave some, and more than she had where she was lost in it; `by`: how much of that each kind of ship took. */
 export type TurnTold = { readonly n: number; readonly did: readonly string[]; readonly cost: number; readonly by: readonly (readonly [ship: string, blood: number])[] };
 export type FightTold = {
   readonly t: "fight"; readonly group: string; readonly rank: Rank; readonly ships: readonly ShipTold[];

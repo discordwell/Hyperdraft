@@ -106,9 +106,12 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     const turn = fight.turns.get(f.turn) ?? { did: [], cost: 0, by: new Map<string, number>() }; fight.turns.set(f.turn, turn);
     const own = key.slice(FIGHT.length), over = b.page, end = "at" in over && over.at === "end", won = !end || over.won;
     if (own !== "end") { const did = engine.did?.(a, key as ActionKey)?.did; if (did !== undefined) turn.did.push(did); }
-    const left = then !== null && then.group === f.group ? then.blood : end && !won ? 0 : b.blood; turn.cost += f.blood - left;
+    const left = then !== null && then.group === f.group ? then.blood : end && !won ? 0 : b.blood;
     // While the fight goes on it says itself what each ship has cost; its last step says only which wound bled.
-    for (const [kind, n] of then !== null && then.group === f.group ? Object.entries(then.cost ?? {}).map(([k, x]) => [k, x - (f.cost?.[k] ?? 0)] as const) : bledBy(f, log)) if (n !== 0) { turn.by.set(kind, (turn.by.get(kind) ?? 0) + n); const ship = fight.ships.get(kind); fight.ships.set(named(kind), { n: ship?.n ?? 0, cost: (ship?.cost ?? 0) + n }); }
+    const took = then !== null && then.group === f.group ? Object.entries(then.cost ?? {}).map(([k, x]) => [k, x - (f.cost?.[k] ?? 0)] as const) : bledBy(f, log);
+    // The step she was lost in counts all they took, though she had less: so the ships, the turns, the fight and what it says of her end agree.
+    turn.cost += end && !won ? Math.max(f.blood, took.reduce((sum, [, n]) => sum + n, 0)) : f.blood - left;
+    for (const [kind, n] of took) if (n !== 0) { turn.by.set(kind, (turn.by.get(kind) ?? 0) + n); const ship = fight.ships.get(kind); fight.ships.set(named(kind), { n: ship?.n ?? 0, cost: (ship?.cost ?? 0) + n }); }
     if (then !== null && then.group === f.group) return seen(then);
     const { part } = fight;
     part.to = left; part.end = end && !won ? "lost" : "won"; part.containers = part.containers - b.containers; part.lights = part.lights - b.lights;

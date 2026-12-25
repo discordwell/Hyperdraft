@@ -46,7 +46,7 @@ export function Greets({ arms: kinds, long, racks, phone }: { readonly arms: rea
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
     const read = (): void => {
       const of = (css: string): Clear[] => [...document.querySelectorAll<HTMLElement>(css)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
-      room = { k, ...sizes, above: of(".hf-name, .hf-hook, .hf-corner, .hf-lasts"), below: of(".hf-ways") }; pressable = of(".hf-ways, .hf-corner, .hf-lasts");
+      room = { k, ...sizes, above: of(".hf-name, .hf-hook, .hf-corner, .hf-keeps"), below: of(".hf-ways") }; pressable = of(".hf-ways, .hf-corner, .hf-keeps");
     };
     const beside = (x: number, y: number): boolean => pressable.some((c) => x > c.left - APART && x < c.right + APART && y > c.top - APART && y < c.bottom + APART);
     const move = (e: PointerEvent): void => {
