@@ -17,6 +17,7 @@ import { aspectOf, pagePicture } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
+import { Idles } from "./idles.tsx";
 import type { Laying } from "./near.ts";
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { breathes, comeTo, placed, useArrives } from "./near.tsx";
@@ -94,6 +95,7 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
         )}
       </div>
       <span data-rolls="" style={{ position: "absolute", left: x, top: on.rail + (phone ? 2 : 4) - h, width: w, height: h }}>
+        <Idles model={props.model} act={pageObs(props.model)!.inner.run.act} />
         <span style={placed({ x: 0, y: 0, w, h })}>
           <Filled art={ART.engine} />
         </span>

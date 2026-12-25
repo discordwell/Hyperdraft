@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lost, lotsLeft, moved, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lost, lotsLeft, moved, noTrick, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -128,6 +128,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     name: "On show",
     thing: "case",
     sign: (_, at) => figure(at === null ? 2 : tricksOf(at.s).length === 0 ? active(at).length : Math.min(tricksOf(at.s).length, active(at).length), [{ does: "takes" }, SPARES]),
+    skips: noTrick,
     pays: [],
     place: true,
     does: (at, end) => {
@@ -160,6 +161,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     name: "Three acts",
     thing: "sea",
     sign: (_, at) => figure(`${at === null ? 0 : actsOn(at.s)}/${ACTS}`, [{ does: "out", n: "1" }], { bad: at !== null && actsOn(at.s) < tricksOf(at.s).length }),
+    skips: noTrick,
     pays: [{ pays: "here", says: "one foe fewer" }, { pays: "coin", n: 20 }],
     does: ({ es, s }, end) => {
       if (end.t !== "land" || actsOn(s) < ACTS) return null;
@@ -192,6 +194,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const off = n === 0 ? 1 : Math.abs(n - LEDGES);
       return figure(`${n}/${LEDGES}`, off === 0 ? [] : [costs(off * ledge(h))], { bad: n > LEDGES });
     },
+    skips: noTrick,
     pays: [{ pays: "rare" }],
     allFight: true,
     arrives: ({ s }) => ropesOff(s),
@@ -236,6 +239,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const n = at?.now.n ?? 0;
       return n > THIRD ? figure("\u00d72", [], { awake: true }) : figure(`${n}/${THIRD}`, [{ does: "forbids", n: "0" }, costs(third(h))], { bad: n === THIRD - 1 });
     },
+    skips: noTrick,
     pays: [],
     place: true,
     // One still in her hand has none after it: a fourth from a turn before, first in the line, made it count twice there (2026-12-24).

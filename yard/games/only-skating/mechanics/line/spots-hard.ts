@@ -18,7 +18,7 @@ import { paysFor } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, costs, empties, figure, isHard, kindOf, leavesDown, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
+import { PLACE, bad, costs, empties, figure, isHard, kindOf, leavesDown, lotsLeft, moved, noTrick, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -165,6 +165,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const left = LOUD - (n % LOUD);
       return figure(left, [{ does: "comes" }, costs(Math.max(1, woken(n)) * noise(h))], { bad: left === 1 });
     },
+    skips: noTrick,
     pays: [],
     place: true,
     hard: true,
@@ -197,6 +198,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       const left = FINGERS - (n % FINGERS);
       return figure(left, [costs(Math.max(1, fists(n)) * fist(h))], { bad: left === 1 });
     },
+    skips: noTrick,
     pays: [],
     place: true,
     hard: true,

@@ -345,11 +345,22 @@ export const TOWER: Cut = {
     <path d="M4 250H40L45 270H-1Z" fill="none" stroke="${INK.plumDeep}" stroke-width="4" transform="translate(1.1 1.7)"/>
     <circle cx="40" cy="213" r="5.5" fill="${INK.steel}" stroke="${INK.plumDeep}" stroke-width="3"/>
     <path d="M60 208Q64.2 205 74 208L72.04 216.8Q70.36 212.8 68.68 214.72L67 224Q65.88 214.4 64.2 213.76L62.24 219.2Z" fill="${INK.cocoa}" opacity="0.55"/>
-    <path d="M22 284Q37 308 22 314Q7 308 22 284Z" fill="${PAINT.azure}"/>
+    </g>`,
+};
+
+/** The drop at the spout's mouth, a drawing of its own (its place on the tower is its box's), for it falls. */
+export const DROP: Cut = {
+  box: "3 280 38 40",
+  of: `<g><path d="M22 284Q37 308 22 314Q7 308 22 284Z" fill="${PAINT.azure}"/>
     <path d="M22 284Q37 308 22 314Q7 308 22 284Z" fill="none" stroke="${INK.plumDeep}" stroke-width="4"/>
     <path d="M22 284Q37 308 22 314Q7 308 22 284Z" fill="none" stroke="${INK.plumDeep}" stroke-width="3.2" transform="translate(0.88 1.36)"/>
-    <path d="M18 301Q17 307 22 308" fill="none" stroke="${INK.white}" stroke-width="2.5"/>
-    </g>`,
+    <path d="M18 301Q17 307 22 308" fill="none" stroke="${INK.white}" stroke-width="2.5"/></g>`,
+};
+
+/** What it leaves on the platform for a moment. */
+export const WET: Cut = {
+  box: "0 0 52 16",
+  of: `<ellipse cx="26" cy="8" rx="22" ry="5" fill="${PAINT.azure}" stroke="${INK.plumDeep}" stroke-width="4"/><path d="M14 7Q24 4.5 34 5.5" fill="none" stroke="${INK.white}" stroke-width="2"/>`,
 };
 
 export const SHED: Cut = {

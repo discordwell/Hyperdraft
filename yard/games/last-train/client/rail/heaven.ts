@@ -90,7 +90,7 @@ export function makeHeaven(art: ArtTable, gear: Gear): { readonly root: Containe
       const here = night.rider ?? from.rider;
       const there = night.rider !== null && from.rider !== null ? 1 : alone(night.rider === null ? 1 - u : u);
       const horses = gear.horses();
-      if (stand === null && horses !== null) stand = horse("devil", horses, rider, { fires: false, rim: false });
+      if (stand === null && horses !== null) stand = horse("devil", horses, rider, false);
       rider.visible = here !== null && there > 0.01 && stand !== null;
       if (!rider.visible || here === null) return;
       const k = here.w / SHADOW.w;
@@ -101,7 +101,7 @@ export function makeHeaven(art: ArtTable, gear: Gear): { readonly root: Containe
       const lap = g.clock - TIP.first;
       const at = lap < 0 ? 0 : (lap % TIP.every) / TIP.ms;
       stand!(gone % 1, 0, g.moving && at < 1 ? smooth(Math.min(at, 1 - at) * 3) : 0);
-      rider.y -= (0.034 - 0.034 * Math.cos(gone * Math.PI * 2)) * SHADOW.h * k * 0.6;
+      rider.y -= (0.034 - 0.034 * Math.cos(gone * Math.PI * 2)) * SHADOW.h * k * 0.5;
       const over = rider.toGlobal(new Point(0, SHADOW.h * SHADOW.from));
       const under = rider.toGlobal(new Point(0, SHADOW.h * SHADOW.to));
       shade.fades(over.y, under.y);

@@ -22,6 +22,7 @@ import { cameBack } from "./lively.ts";
 import { saidNow } from "./no.ts";
 import { bossNears, climbing, musicAfter, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Model, Shape } from "./shape.tsx";
+import { START_CONTROL } from "../../../packages/shell/src/app/starts.ts";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
 import { dugOnSounds, nextDealtSounds, swungSounds, wonSounds } from "./won.tsx";
@@ -74,6 +75,10 @@ export function eventSound(e: DelveEvent): DelveSound | null {
 /** Whether the pointer is on the stop of the act's boss. */
 const lastStop = (id: string): boolean => typeof document !== "undefined" && document.querySelector(`[data-stop-kind="${LAST_STOP}"]:is([data-action-key="${id}"], [data-control="${id}"])`) !== null;
 
+/** Whether a control of the title begins something, before the gate there: the press on it is the gate's own knock (2026-12-24, as asked: "the press on REGULAR, HARD or TUTORIAL gets the gate's own sound, since that press is what lets the browser sound at all"). */
+const atGate = (id: string): boolean => BEGINS.has(id) && typeof document !== "undefined" && document.querySelector(`.mine-title [data-control="${id}"]`) !== null;
+const BEGINS: ReadonlySet<string> = new Set([START_CONTROL.regular, START_CONTROL.hard, START_CONTROL.tutorial]);
+
 /** The act whose boss the page's fight is with, or null. */
 const bossAct = (m: Model): number | null => {
   const o = (m.obs ?? m.shown)?.inner;
@@ -105,10 +110,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const act = from === "run" && to === "fight" && model !== null ? bossAct(model) : null;
       // Once the page has asked for his music.
       if (act !== null) queueMicrotask(() => bossNears(act));
-      return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
+      return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) || (from === "title" && to !== "newRun" && to !== "ending") ? (model.took?.night === true ? null : onSounds(model)) : asked(pageSound(from, to)));
     },
     model: (from, to) => (cameBack(to) ? null : (dugOnSounds(from, to) ?? swungSounds(from, to) ?? nextDealtSounds(from, to))),
-    touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
+    touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "down" && atGate(on.id) ? "gate.knock" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
     blow: { sound: "hit.foe" },
     at: (o) => {
       const { screen } = o.inner;

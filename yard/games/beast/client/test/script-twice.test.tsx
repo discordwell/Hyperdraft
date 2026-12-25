@@ -55,7 +55,7 @@ describe("the last room's script, played through", () => {
         const things = standing(m).map((x) => ({ uid: x.uid, enemy: x.enemy }));
         root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ScriptOver, { m, cut, l, things, counts: [], room: l.window })));
       });
-    const play = async (hurries = false, start = from, opens = 1, ends = 8) => {
+    const play = async (hurries = false, start = from, opens = 2, ends = 8) => {
       const shown: Shown[] = [], heard: Heard[] = [];
       let turn = 0, began = clock.now();
       const stop = store.replayer.subscribe((d: Delivered<Shape["event"]>) => {
@@ -141,9 +141,9 @@ describe("the last room's script, played through", () => {
   // Regression (filmed, 2026-12-23): loaded on T8, the camera's question was typed over the fight again for 1.6 s.
   it("tells a turn's lines once: on a page loaded in it none of them stands again, and the next turn's are told", async () => {
     let s = from;
-    for (let turn = 1; turn < 8; turn++) {
+    for (let turn = 2; turn < 8; turn++) {
       s = press(s, "endTurn:press");
-      if (turn !== 1 && turn !== 4 && turn !== 7) continue;
+      if (turn !== 2 && turn !== 4 && turn !== 7) continue;
       const { shown } = await page.play(false, s, turn + 1, turn + 1);
       expect(shown[0]!.says, `loaded in T${turn}`).toEqual([]);
       expect(shown.some((x) => x.says.includes(line(turn + 1))), `T${turn + 1} after it`).toBe(true);

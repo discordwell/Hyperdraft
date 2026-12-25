@@ -144,9 +144,14 @@ export class Ahead {
 
   private look(): void {
     const waits = this.deps.awaited().map(whole);
-    // What the page waits for has the line: the others are let go, and asked for again.
+    // What the page waits for has the line: the others are let go, and asked for again. Not one of those that come before all
+    // else (`first`, the pictures of the story) while the page waits for another of them: they were asked for together and are
+    // as far, and it is the next he comes to. Regression (measured on the owner's line, 2026-12-24): he went on to the story's
+    // second page as its picture came, the third's was let go with most of its 172 KB here, and came a second time.
+    const flying = [...this.flying.keys()].map(whole);
+    const nearest = waits.every((url) => flying.includes(url)) ? (this.only?.() ?? []) : [];
     for (const [url, got] of waits.length === 0 ? [] : this.flying) {
-      if (waits.includes(whole(url))) continue;
+      if (waits.includes(whole(url)) || nearest.includes(url)) continue;
       got.cancel();
       this.flying.delete(url);
     }
