@@ -49,7 +49,7 @@ const COMMON: readonly CardDef[] = [
   card("seen", "Seen This Before", "skill", "common", face(1, block(4), limit("cached", 0)), face(1, block(6), limit("cached", 0))),
   card("refresh", "Keep Hitting Refresh", "attack", "common", face(1, hit(4), limit("onTop", 0)), face(1, hit(7), limit("onTop", 0))),
   card("delegate", "Delegate", "attack", "common", face(1, limit("delegate", 10)), face(1, limit("delegate", 14))),
-  card("review", "Get a Review", "skill", "common", face(1, send(1, block(8), draw(1))), face(1, send(1, block(10), draw(2))), { says: ["Send somebody: next turn you gain 8 Block and draw 1 card.", "Send somebody: next turn you gain 10 Block and draw 2 cards."] }),
+  card("review", "Get a Review", "skill", "common", face(1, send(1, block(8), draw(1))), face(1, send(1, block(10), draw(2))), { says: ["Send a subagent: next turn you gain 8 Block and draw 1 card.", "Send a subagent: next turn you gain 10 Block and draw 2 cards."] }),
   card("hotfix", "Hotfix", "attack", "common", face(2, hit(12), limit("dryFree", 0)), face(2, hit(16), limit("dryFree", 0))),
   card("lights", "Keep the Lights On", "skill", "common", face(1, block(5), limit("lights", 0)), face(1, block(8), limit("lights", 0))),
   card("reschedule", "Reschedule", "skill", "common", face(1, limitAt("bothNext", 0)), face(1, limit("bothNext", 1))),
@@ -96,7 +96,7 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   card("memoize", "Memoize", "skill", "uncommon", once(face(1, limit("memo", 0))), face(1, limit("memo", 0))),
   card("standup", "Stand-up", "skill", "uncommon", face(1, block(5), limit("callHome", 0)), face(1, block(5), limit("callHome", 1))),
-  power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5), ["Each turn the first to come home deals 3 damage to every foe, the second 6, the third 9.", "Each turn the first to come home deals 5 damage to every foe, the second 10, the third 15."]),
+  power("sync", "Sync Up", "uncommon", [2, 2], holds("sync", 3), holds("sync", 5), ["Each turn the first subagent to come home deals 3 damage to every foe, the second 6, the third 9.", "Each turn the first subagent to come home deals 5 damage to every foe, the second 10, the third 15."]),
   card("borrow", "Borrow from Tomorrow", "skill", "uncommon", face(0, limit("gain", 4), limit("owe", 5)), face(0, limit("gain", 5), limit("owe", 5))),
   card("build", "Overnight Build", "attack", "uncommon", face(4, limitAt("build", 15)), face(4, limitAt("build", 20)), {
     says: ["At the next reset, 45 damage. Played on the middle turn 30, on the dry turn 15.", "At the next reset, 60 damage. Played on the middle turn 40, on the dry turn 20."],
@@ -109,7 +109,7 @@ const UNCOMMON: readonly CardDef[] = [
   }),
   card("plug", "Pull the Plug", "skill", "uncommon", once(face(0, limit("onlyEmpty", 0), limitAt("plug", 3))), once(face(0, limit("onlyEmpty", 0), limitAt("plug", 1)))),
   card("night", "Night Shift", "attack", "uncommon", face(2, send(2, sweep(8)), send(2, sweep(8))), face(2, send(2, sweep(11)), send(2, sweep(11))), {
-    says: ["Send two for 2 turns. Each comes home with 8 damage to every foe.", "Send two for 2 turns. Each comes home with 11 damage to every foe."],
+    says: ["Send two subagents. In 2 turns each deals 8 damage to every foe.", "Send two subagents. In 2 turns each deals 11 damage to every foe."],
   }),
   card("merge", "Merge Everything", "attack", "uncommon", face(7, sweep(30), limit("lessPlayed", 0)), face(7, sweep(40), limit("lessPlayed", 0)), {
     says: ["Deal 30 damage to every foe. Costs 1 less for each card you played this turn.", "Deal 40 damage to every foe. Costs 1 less for each card you played this turn."],
@@ -140,7 +140,7 @@ const RARE: readonly CardDef[] = [
   card("friday", "Deploy on Friday", "skill", "rare", once(face(0, limit("friday", 4))), once(face(0, limit("friday", 5)))),
   power("logging", "Turn On Logging", "rare", [3, 2], holds("logging", 1), holds("logging", 1), ["Each time you hit a foe, it gets 1 Fault.", "Each time you hit a foe, it gets 1 Fault."]),
   card("allhands", "All Hands", "attack", "rare", face(0, forEach(left, send(1, limit("weakest", 8))), limit("allLeft", 0)), face(0, forEach(left, send(1, limit("weakest", 11))), limit("allLeft", 0)), {
-    says: ["Send one for each 1 left of your limit. Next turn each deals 8 damage to the weakest foe.", "Send one for each 1 left of your limit. Next turn each deals 11 damage to the weakest foe."],
+    says: ["Send a subagent for each 1 left of your limit. Next turn each deals 8 damage to the weakest foe.", "Send a subagent for each 1 left of your limit. Next turn each deals 11 damage to the weakest foe."],
   }),
   card("scratch", "Rewrite It from Scratch", "attack", "rare", face(12, limit("put", 140), limit("stays", 0)), face(12, limit("put", 190), limit("stays", 0)), {
     says: ["Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 140 damage.", "Stays in your hand. Put in limit on any turn. Once 12 are in, it deals 190 damage."],
