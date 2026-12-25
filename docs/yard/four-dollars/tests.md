@@ -295,7 +295,7 @@ Its browser specs were counted in none of this. They were 53 files with 10,845 l
 - `gfx/drawn`: the words of every card and every lead at every size they are drawn, as they are and at their largest (`faces`, `largest`).
 - `e2e`: the hand under a mouse, P6 (`hand`), a list of cards read at once, R41 (`lists`), sound that starts on the first press (`audio`). `act1`, `acts` and `site` are tools.
 
-`YARD_FLAT=1` opens each without the drawn stage where that is not what it asks about. Without it a machine with no graphics card takes minutes over one; with it all 57 tests take six, none red (25 December, 17:46). WebKit is on none of our machines but the owner's, so `touch-webkit` has not run.
+`YARD_FLAT=1` opens each without the drawn stage where that is not what it asks about. Without it a machine with no graphics card takes minutes over one; with it all 57 tests take six, none red (25 December, 17:46). WebKit is not on the workers, so `touch-webkit` has not run.
 
 Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 
