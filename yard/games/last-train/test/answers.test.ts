@@ -1,6 +1,6 @@
 // The marks of an answer (mechanics/train/hear.ts): a carriage that answers is told before it does anything and once it has,
-// with whatever it sets off in between, and what is bolted on is told before it answers. The page moves by them; a fight
-// knows nothing of them.
+// with whatever it sets off in between, and what is bolted on is told so too. The page moves by them; a fight knows
+// nothing of them.
 
 import { describe, expect, it, vi } from "vitest";
 import type { CardUid, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
@@ -16,7 +16,7 @@ import { ride } from "./helpers/card-fights.ts";
 import { encOf, flat } from "./helpers/ahead.ts";
 import { act } from "./helpers/train-fixture.ts";
 
-const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works"]);
+const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
 const quiet = vi.hoisted(() => ({ on: false }));
 vi.mock("../../../packages/core/src/index.ts", async (original) => {
   const core = await original<typeof import("../../../packages/core/src/index.ts")>();
@@ -36,7 +36,7 @@ function unmarked<T>(go: () => T): T {
 
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
 const isMark = (e: LogEntry): e is Mech => !("block" in e) && e.e === "mech" && e.by === "train" && MARKS.has(e.ev);
-const bare = (log: readonly LogEntry[]): LogEntry[] => log.flatMap((x) => ("block" in x ? [{ ...x, children: bare(x.children) }] : isMark(x) ? [] : [x])) as LogEntry[];
+const bare = (log: readonly LogEntry[]): LogEntry[] => log.flatMap((x): LogEntry[] => ("block" in x ? [{ ...x, children: bare(x.children) }] : isMark(x) ? [] : [x]));
 
 function roller(seed: number): (n: number) => number {
   let x = seed >>> 0 || 1;
@@ -50,7 +50,7 @@ describe("the marks of an answer change nothing", () => {
   const listeners = CARD_KEYS.filter((k) => KINDS[k].coupled[0].some((a) => a.do === "on"));
 
   it("fights played through with them and without go the same way, tell the same and are forecast the same", () => {
-    const told = { reply: 0, replied: 0, works: 0 };
+    const told = { reply: 0, replied: 0, works: 0, worked: 0 };
     let turns = 0;
     for (const [i, key] of FIGHT_KEYS.entries()) {
       const roll = roller(7919 * (i + 1));
@@ -76,7 +76,7 @@ describe("the marks of an answer change nothing", () => {
         s = a.state;
       }
     }
-    expect(told.replied).toBe(told.reply);
+    expect([told.replied, told.worked]).toEqual([told.reply, told.works]);
     expect(told.reply).toBeGreaterThan(150);
     expect(told.works).toBeGreaterThan(50);
     expect(turns).toBeGreaterThan(100);
@@ -90,8 +90,8 @@ describe("an answer is told", () => {
     return flat(act(f.s, does, f.game).events).flatMap((e) => {
       if (e.e === "hit" && e.target.unit === "enemy") return [`hit ${e.amount}`];
       if (e.e === "block" && e.unit.unit === "player" && e.delta > 0) return [`block ${e.delta}`];
-      if (e.e !== "mech" || e.by !== "train" || !["firing", "fire", "reply", "replied", "works"].includes(e.ev)) return [];
-      return [e.ev === "works" ? `works ${e.n}` : `${e.ev} ${kind(e.about?.card)}${e.ev === "replied" && e.n > 0 ? ` ${e.n}` : ""}`];
+      if (e.e !== "mech" || e.by !== "train" || !["firing", "fire", "reply", "replied", "works", "worked"].includes(e.ev)) return [];
+      return [e.ev.startsWith("work") ? `${e.ev} ${e.n}` : `${e.ev} ${kind(e.about?.card)}${e.ev === "replied" && e.n > 0 ? ` ${e.n}` : ""}`];
     });
   }
   const foe = (f: Fight): string => `e${encOf(f.s)!.enemies[0]!.uid}`;
@@ -123,9 +123,9 @@ describe("an answer is told", () => {
     expect(told(g, `play:${g.hand[0]!}:${foe(g)}`)).toEqual(["hit 4"]);
   });
 
-  it("by a fitting as which of those with a rule it is", () => {
+  it("by a fitting as which of those with a rule it is, until it has", () => {
     const f = ride({ hand: ["brace", "brace"], fittings: ["old_flatcar", "brass_boiler", "spark_arrestor"] });
     const carried = boltedOf(f.game, f.s.run, "normal").map((b) => b.key);
-    expect(brace(f)).toEqual([`works ${carried.indexOf("spark_arrestor")}`, "hit 3"]);
+    expect(brace(f)).toEqual([`works ${carried.indexOf("spark_arrestor")}`, "hit 3", "worked 0"]);
   });
 });

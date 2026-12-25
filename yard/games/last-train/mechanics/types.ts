@@ -650,7 +650,8 @@ export type RoadRun = {
  *   (`playCinders`); what it does follows, and what that sets off. `replied` (card, flatcar; n the cards, the energy and the
  *   Block it promised for the next turn, which are told as the turn ends): it has done it. The flatcar of both is the one it
  *   answered from. `works` (n which of `bolted` it is, from 0): what is bolted on is about to do what it does as it hears
- *   something. All three are quiet, and told also where the answer comes to nothing.
+ *   something, and `worked` (n as for `replied`): it has done it. All four are quiet, and told also where the answer comes to
+ *   nothing.
  * - `moved` (card, flatcar; n the place it came from): you moved a carriage. What stood there, or was laid there, is where it came from.
  * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
  * - `returned` (card): a card of the train is back in the hand.
@@ -688,7 +689,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "reply", "replied", "works", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "reply", "replied", "works", "worked", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 

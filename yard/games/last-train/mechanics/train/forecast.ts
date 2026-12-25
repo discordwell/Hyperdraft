@@ -233,7 +233,7 @@ const flatcarOf = (e: Mech): number | null => (e.about?.block === undefined ? nu
 /** The foe a `hire` tells of: with no card, one nobody knows to have been about to hit. */
 const hiresOf = (e: Mech): Hires => ({ foe: e.about!.foe as number, blow: e.about?.card === undefined ? null : e.n, flatcar: flatcarOf(e) });
 /** The page's marks of an answer (hear.ts): a forecast reads what is done between them, and passes them over. */
-const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works"]);
+const MARKS: ReadonlySet<string> = new Set(["reply", "replied", "works", "worked"]);
 /** What the turn's end tells past a car's loss: what was done for the last car lost ends there, as it does where a step of the turn's end begins. */
 const STEPS: ReadonlySet<string> = new Set(["couple", "out", "highball", "later", "laterEnergy", "laterBlock"]);
 /** When a carriage acts in each step of the turn's end. */
