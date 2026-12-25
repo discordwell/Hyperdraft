@@ -56,7 +56,9 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", a player, 2026-12-22).
     const goes = (a: Act): Act => { const at = a.t === "shot" ? of("aim", (e) => e.by === foe.id && e.at === foe.acts.indexOf(a))[0] : undefined; return at === undefined ? a : { ...a, rib: at.rib ?? null }; };
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
-    const acts = shown.flatMap((a) => {
+    const acts = shown.flatMap((a, i) => {
+      // Absolute shuts in several hands, each an act of its own: said once for all of them (found 2026-12-25).
+      if (a.t === "shutsIn" && shown.findIndex((b) => b.t === a.t) !== i) return [];
       // Many small blows are told once (asked for so, 2026-12-23).
       const many = (a.t === "shot" || a.t === "lob") && a.rib != null ? shown.filter((b) => b.t === a.t && b.n === a.n && b.rib != null && ask.blunt(foe, b) === ask.blunt(foe, a)) : [], bays = new Set(many.map((b) => b.rib)).size;
       if (bays > 1) { if (many[0] !== a) return []; if (a.t === "lob") return [ask.rain(a.n ?? 0, many.length, ask.blunt(foe, a), foe.kind)]; const at = (t: string): number => sum(of(t, (e) => e.by === foe.id && many.some((b) => b.rib === e.rib))), stops = at("block"), through = at("batter") + at("wound"); return [said([ask.rain(a.n ?? 0, bays, ask.blunt(foe, a), undefined, many.length, many.every((b) => ask.stays(foe, b))), stops > 0 ? (through > 0 ? `Of all that ${stops} is stopped, ${through} gets through.` : "Of all that nothing gets through.") : ""])]; }
