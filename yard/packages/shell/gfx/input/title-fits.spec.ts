@@ -61,6 +61,9 @@ test("every control of the title stands whole in the window, and its words in it
     for (const way of ["regular", "hard"] as const) {
       const button = page.locator(wayTo(way)).first();
       if ((await button.count()) === 0) continue;
+      // One that rises to the pointer has risen.
+      await button.hover();
+      await page.waitForTimeout(400);
       const before = await stands();
       await press(button);
       await expect(button).toHaveAttribute("data-asking", "");
