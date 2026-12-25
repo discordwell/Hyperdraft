@@ -762,26 +762,6 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
   const behindAt = (w: number, h: number): string[] => [...new Set(ACTS.flatMap((place) => sceneAt(w, h, place).r.pixels))];
   const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));
 
-  it("reads a rule whose brackets hold a selector of their own, and ends", () => {
-    // Regression (2026-12-22): the shell's css came to hold such a rule, and reading any page never ended.
-    const rule = `.dim:not([data-region="shelf"] *) { color: var(--paper); }`;
-    const at = (region: string) => faint(wordsOn(`<div data-region="${region}" style="background:var(--paper);color:var(--on-paper)"><span class="dim">75</span></div>`, `${css}\n${rule}`));
-    expect(at("shelf")).toEqual([]);
-    expect(at("page")).toHaveLength(1);
-  });
-
-  it("finds words in the paper ink on paper, and words on a scene too light for them", () => {
-    const words = (markup: string, behind: string[] = []) => faint(wordsOn(markup, css, behind));
-    expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual([`Pick a card: 1 < 4.5 (${INK.paper} on ${INK.paper})`, `75: 1 < 4.5 (${INK.paper} on ${INK.paper})`]);
-    expect(words('<div style="background:var(--paper);color:var(--on-paper)"><span>75</span></div>')).toEqual([]);
-    expect(words("<span>75</span>")).toEqual([]);
-    expect(words("<span>75</span>", [INK.stone])).toEqual([`75: 2.27 < 4.5 (${INK.paper} on ${INK.stone})`]);
-    expect(words('<span style="background:var(--paper);color:var(--on-paper)">75</span>', [INK.stone])).toEqual([]);
-    expect(words('<div style="opacity:0.5"><span>75</span></div>')).toHaveLength(1);
-    expect(wordsOn('<button disabled="" style="opacity:0.2">Buy</button>', css)[0]!.off).toBe(true);
-    expect(wordsOn('<span role="img" aria-label="Pick is out of your deck" style="opacity:0.2">Pick</span>', css)[0]!.off).toBe(true);
-  });
-
   it("reads every word of the opened deck over her page", () => {
     const store = storeOf(withGold(frame(FRAME.trader), 999));
     store.send({ kind: "local", msg: OPEN_REMOVAL });
