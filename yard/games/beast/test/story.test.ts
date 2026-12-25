@@ -191,6 +191,14 @@ describe("a room's lines", () => {
     bear: /\bbears?\b/i,
     scp_939: /\bSCP-939\b/,
     scp_2006: /\bSCP-2006\b/,
+    balloons: /\bballoons?\b/i,
+    hut: /\bhouses?\b/i,
+    gorilla: /\bgorillas?\b/i,
+    king: /\bbowling ball\b/i,
+    pin: /\bpins\b/i,
+    lizard: /\blizards?\b/i,
+    penguin: /\bpenguin\b/i,
+    scout: /\bvery small\b/i,
   };
   const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
   const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");

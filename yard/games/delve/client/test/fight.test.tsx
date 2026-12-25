@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H, TOLD_NAME_H, phoneFightLayout } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
-import { pinnedOf } from "../skin.tsx";
+import { pinnedOf } from "../pins.ts";
 import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";

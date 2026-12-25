@@ -306,6 +306,14 @@ export class Session<G extends GameShape> {
     });
   }
 
+  /** What each legal action leads to, one after another, as each is asked for: the state is untouched. */
+  *leads(): Generator<{ readonly obs: ObsOf<G>; readonly view: ViewOf<G> } | null> {
+    for (const { key } of this.legal()) {
+      const r = this.engine.step(this.now.state, key);
+      yield r.ok ? { obs: seenIn(this.engine, r.state), view: this.engine.present(r.state) } : null;
+    }
+  }
+
   /** How many keys lead to a moment held, from the way's oldest. */
   private keysTo(at: number): number {
     return (this.behind?.keys.length ?? 0) + keysOf(this.way.steps.slice(0, at)).length;

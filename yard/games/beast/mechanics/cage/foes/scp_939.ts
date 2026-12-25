@@ -5,6 +5,7 @@
 // Hard stood before it for more than a hundred turns with nothing Loud to play. A strong deck is through in 4.5 turns.
 
 import type { FoeState } from "../../types.ts";
+import { hearsCards } from "../this-turn.ts";
 import type { Foe } from "./foe.ts";
 
 /** The word on its hits (core `AttackOp.flags`): one for each Loud card he played this turn. */
@@ -38,14 +39,15 @@ export const scp939: Foe = {
     "A Loud card is one bite however loud it is, and even where it frightens nobody. One whose noise something took away is none.",
     "It hears you from inside the cage too, so if the cage bursts it bites for all it has heard.",
     "It counts your Loud cards from none again each turn.",
+    "A card it can't hear, because only another thing hears you or your noise stays out of the cage, is no bite.",
   ],
   at: {
     turnStart: ({ me }, { turn }) => {
       me.own = { heard: 0, breath: Math.max(0, turn - BREATH_FROM + 1) };
     },
   },
-  done: ({ me }, { landed }) => {
-    if (landed > 0) me.own = { ...me.own, heard: heard(me) + 1 };
+  done: ({ me, s, uid }, { landed, in: caged }) => {
+    if (landed > 0 && hearsCards(s, uid, caged.includes(uid))) me.own = { ...me.own, heard: heard(me) + 1 };
   },
   blow: ({ me }, as) => ({ amount: as.amount, times: heard(me) + breath(me), counting: true, ...(breath(me) === 0 ? {} : { flags: [...as.flags, `${BREATH}${breath(me)}`] }) }),
 };

@@ -37,9 +37,9 @@ import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
-export const NAME = { left: 44, top: 46, right: 480, foot: 128 } as const;
+const NAME = { left: 44, top: 46, right: 480, foot: 128 } as const;
 /** How high Pip's wings reach over the stop Pip is on. */
-export const OVER_STOP = 122;
+const OVER_STOP = 122;
 const UNDER_NAME = NAME.foot + OVER_STOP;
 /** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
 const TALL = 280, LAMP = 34 - TALL * 0.82;
@@ -102,7 +102,7 @@ function through(map: MapView, ahead: ReadonlySet<string>, id: string): Set<stri
 }
 
 /** The stop the mouse points at. Pointing starts with its first move: a chart that opens under a mouse at rest is pointed at nowhere, though the browser says the mouse has come over a stop. */
-export const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
+const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
   e.movementX === 0 && e.movementY === 0 ? was : (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
 
 export const sentence = (s: string): string => (s === "" ? "" : s[0]!.toUpperCase() + s.slice(1) + ".");

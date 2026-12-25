@@ -1351,7 +1351,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "toad-left-alone",
       q: "What if I never set off the toad's gas?",
-      a: `Its breath hits you harder for every block the gas lies over, though your walls stop it. With no block left to spread to, all the gas goes off by itself on the next turn. That hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
+      a: `Its breath hits you harder for every block the gas lies over. Your walls stop it, but not on Hard. With no block left to spread to, all the gas goes off by itself. That is on turn five, or on turn three on Hard, where it spreads over two blocks a turn. It hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
       also: ["What happens when the gas is on every block?", "Does the gas go away by itself?", "How long can I leave the gas alone?"],
     },
   ],

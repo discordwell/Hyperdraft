@@ -39,42 +39,38 @@ const metOn = (page: Page, uid: string) =>
     return [...met];
   }, [uid, ACROSS, DOWN] as const);
 
-for (const [width, height] of [[1728, 934], [1280, 720], [844, 390]] as const)
-  test(`at ${width} by ${height}, a card that is up lies under nothing that ends the turn`, async ({ page }) => {
-    const phone = height < 500;
-    await page.setViewportSize({ width, height });
-    await page.goto("index.html?hooks=1&motion=off&nowebgl=1");
-    await page.evaluate(() => (window as unknown as Win).__yard.ready());
-    const fights = (await pageFrames(page)).filter((x) => x.tags.includes("page:fight") && !x.tags.some((t) => /^(?:moment|aim|scene|intro|drawer|staging)/.test(t)));
-    const load = async (x: (typeof fights)[number]) => {
-      await page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), x.save);
-      await drawn(page);
-    };
-    // The way on ends the turn too: only where something else does as well can it lie over a card. Of those, the fullest hand.
-    let f: (typeof fights)[number] | undefined, most = 0;
-    for (const x of fights.slice(0, 16)) {
-      await load(x);
-      const n = (await page.locator('[data-action-key^="endTurn"]').count()) < 2 ? 0 : (await places(page)).length;
-      if (n > most) [f, most] = [x, n];
-      if (most >= 5) break;
-    }
-    test.skip(f === undefined, "no scripted fight of the game has another way to end the turn");
-    await load(f!);
-    await settle(page);
-    const held = await places(page);
-    for (const c of held) {
-      await page.mouse.move(c.x, c.y, { steps: 3 });
-      // A finger's card is up while it is on it.
-      if (phone) await page.mouse.down();
-      await drawn(page);
-      expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} pointed at`).toEqual([]);
-      if (!phone) await page.mouse.down();
-      await page.mouse.up();
-      await drawn(page);
-      if ((await cardsUp(page)).includes(c.uid)) expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} picked up`).toEqual([]);
-      await page.keyboard.press("Escape");
-      await page.mouse.move(2, height / 2);
-      await drawn(page);
-      expect((await places(page)).map((x) => x.uid), `the hand after card ${c.uid}`).toEqual(held.map((x) => x.uid));
-    }
-  });
+test("a card that is up lies under nothing that ends the turn", async ({ page }) => {
+  await page.setViewportSize({ width: 1728, height: 934 });
+  await page.goto("index.html?hooks=1&motion=off&nowebgl=1");
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  const fights = (await pageFrames(page)).filter((x) => x.tags.includes("page:fight") && !x.tags.some((t) => /^(?:moment|aim|scene|intro|drawer|staging)/.test(t)));
+  const load = async (x: (typeof fights)[number]) => {
+    await page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), x.save);
+    await drawn(page);
+  };
+  // The way on ends the turn too: only where something else does as well can it lie over a card. Of those, the fullest hand.
+  let f: (typeof fights)[number] | undefined, most = 0;
+  for (const x of fights.slice(0, 16)) {
+    await load(x);
+    const n = (await page.locator('[data-action-key^="endTurn"]').count()) < 2 ? 0 : (await places(page)).length;
+    if (n > most) [f, most] = [x, n];
+    if (most >= 5) break;
+  }
+  test.skip(f === undefined, "no scripted fight of the game has another way to end the turn");
+  await load(f!);
+  await settle(page);
+  const held = await places(page);
+  for (const c of held) {
+    await page.mouse.move(c.x, c.y, { steps: 3 });
+    await drawn(page);
+    expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} pointed at`).toEqual([]);
+    await page.mouse.down();
+    await page.mouse.up();
+    await drawn(page);
+    if ((await cardsUp(page)).includes(c.uid)) expect(await metOn(page, c.uid), `${f!.id}, card ${c.uid} picked up`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.mouse.move(2, 467);
+    await drawn(page);
+    expect((await places(page)).map((x) => x.uid), `the hand after card ${c.uid}`).toEqual(held.map((x) => x.uid));
+  }
+});

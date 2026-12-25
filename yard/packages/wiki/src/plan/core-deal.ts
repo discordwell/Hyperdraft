@@ -260,7 +260,7 @@ function roadsOf(game: Game, apart: Apart): (act: ActNo, way: readonly StopId[],
       const kinds = kindsAt(act, is);
       const drawn = kinds.filter((k) => k.def.weight > 0);
       const kind = kinds.find((k) => k.kind === (through[row] as StopKind | undefined)) ?? drawn[pick(drawn.length)] ?? kinds[0]!;
-      if (kind.cases.length === 0 || kind.def.dealt === "entered") return { ...at, kind: kind.kind, case: null };
+      if (kind.cases.length === 0 || kind.def.dealt !== undefined) return { ...at, kind: kind.kind, case: null };
       const fresh = kind.cases.filter((c) => !stood.has(c));
       const from = fresh.length > 0 ? fresh : kind.cases;
       const met = laid(act).met.get(is);

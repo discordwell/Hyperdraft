@@ -1,458 +1,241 @@
+// What the page of a fight says before a press, held against what the press does.
+
 import { expect, it } from "vitest";
-import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { cardLabel } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
-import { cuesOf } from "../../../../packages/shell/src/game.ts";
-import { enc as inFight, fight as room, play, withEnergy } from "../../test/table.ts";
-import { lanternOf, wickOf } from "../../mechanics/wick.ts";
-import { cues } from "../beats.tsx";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { lanternOf } from "../../mechanics/wick.ts";
+import { enc, fight, legal, page, play, withEnergy } from "../../test/table.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
+import type { Beat } from "../../../../packages/shell/src/game.ts";
+import { playable } from "../../../../packages/shell/src/game.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { onOne, signOf } from "../lantern.tsx";
-import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { comesSaid, endingOf, energyAfter } from "../fight.tsx";
-import { encounterOf, marksOf } from "../table.tsx";
-import { KINDS, cardFace } from "../wiki.tsx";
+import type { On } from "./on-page.tsx";
+import { flat } from "../turn-end.ts";
+import { FORMS, onPage } from "./on-page.tsx";
 
-const frames = client.frames.scripted();
+const text = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+/** What the page says a card would do to one: `e1`, or `hero` for Pip. */
+function saidOver(html: string, id: string) {
+  const [, all = ""] = new RegExp(`data-outcome="${id}"[^>]*>(.*?)</span></span>`).exec(html) ?? [], words = text(all.split("<span data-")[0]!);
+  const of = (what: string): number | null => { const m = new RegExp(`${what}[^>]*>(?:(?!</span>).)*?([−+]?)(\\d+)(?:</span>|$)`).exec(all); return m === null ? null : Number(m[2]) * (m[1] === "−" ? -1 : 1); };
+  return { lost: Number(/−(\d+)/.exec(words)?.[1] ?? 0), falls: words.endsWith("falls"), up: of("data-gets-up"), block: of("data-block-left"), gets: (glyph: string) => of(`data-gets="${glyph}"`) ?? 0 };
+}
+/** What stands over a foe: the signs of its next move. */
+const signOver = (html: string, id: string): string => {
+  const from = html.indexOf(`data-intent-of="${id}"`), row = html.slice(from, html.indexOf("data-plate-of=", from));
+  return [...row.matchAll(/data-chip-glyph="[^"]+"(?: data-chip-(?:n|times|misses)="[^"]*")*/g)].map((m) => m[0]).join(" ");
+};
+const endButton = (html: string): string => /<button[^>]*data-control="end-turn".*?<\/button>/.exec(html)?.[0] ?? "";
+const endWords = (html: string): string => text(endButton(html));
+const energyOn = (html: string): number => Number(/data-value-of="energy">(\d+)/.exec(html)?.[1]);
+/** The lantern on the page is lit: a win now keeps it so. */
+const keepsLight = (html: string): boolean => /data-region="lantern"[^>]*data-lit/.test(html);
+const stillLit = (won: GameState): boolean => lanternOf(won.run).last !== "out" && lanternOf(won.run).lit > 0;
 
-function fight(id: string) {
-  const state = frames.find(f => f.id === id)?.save as GameState;
-  const obs = client.engine.observe(state);
-  if (obs.screen.view !== "encounter") throw new Error(id);
-  const html = renderState(client, state, [1024, 768]);
-  return { state, html, obs, enc: obs.screen, facts: client.facts.truth(obs) };
+/** What a press does, by the engine alone; `unsure` from the first card on that nobody has seen. */
+function done(state: GameState, key: string) {
+  const r = step(game, state, legalAction(game, state, key)!.action);
+  if (!r.ok) throw new Error(`${key} is refused`);
+  const events: readonly GameEvent[] = flat(r.events), unseen = events.findIndex((e) => e.e === "cardMoved" && e.from === "unseen"), ends = events.findIndex((e) => e.e === "encounterEnded");
+  return { after: r.state, log: r.events, unsure: unseen >= 0 && (ends < 0 || unseen < ends) };
 }
 
-function endTurn(state: GameState) {
-  const result = client.engine.step(state, "endTurn:" as ActionKey);
-  if (!result.ok) throw new Error(result.reason);
-  const obs = client.engine.observe(result.state);
-  if (obs.screen.view !== "encounter") throw new Error(obs.screen.view);
-  return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
+/** Where the page with this card held says something else than playing it does. */
+function heldAgainstPlayed(on: On, state: GameState, key: string, rest: string): { readonly wrong: readonly string[]; readonly after: GameState; readonly page: string; readonly known: boolean } {
+  const [, uid, at = "stage"] = key.split(":"), was = page(state), { after, unsure } = done(state, key), won = after.screen.screen !== "encounter", held = onPage(state).held(Number(uid), at, on), html = won ? "" : onPage(after).html(on);
+  const wrong: string[] = [], check = (what: string, says: unknown, does: unknown) => { if (says !== does) wrong.push(`${what}: says ${says}, does ${does}`); };
+  if (unsure) return { wrong, after, page: html, known: false };
+  if (won) {
+    if (after.run.hp > 0) { check("wins", endWords(held).includes("You win"), true); check("the light after the win", keepsLight(held), stillLit(after)); }
+    return { wrong, after, page: html, known: true };
+  }
+  const is = page(after), pip = saidOver(held, "hero");
+  check("Pip's health", pip.gets("health") - pip.lost, after.run.hp - state.run.hp);
+  check("Pip's Block", pip.gets("guard"), Math.max(0, is.block - was.block));
+  check("Pip's Flame", pip.gets("grit"), (is.statuses["grit"] ?? 0) - (was.statuses["grit"] ?? 0));
+  for (const e of was.enemies) {
+    const says = saidOver(held, `e${e.uid}`), left = is.enemies.find((x) => x.uid === e.uid);
+    check(`${e.name} falls`, says.falls || says.up !== null, left === undefined);
+    if (says.up !== null) check(`${e.name} gets up again`, is.enemies.some((x) => x.hp === says.up), true);
+    if (left === undefined) continue;
+    check(`${e.name}'s health`, says.gets("health") - says.lost, left.hp - e.hp);
+    if (says.block !== null || !(says.lost > 0 && left.block === 0)) check(`${e.name}'s Block`, says.block ?? e.block + says.gets("guard"), left.block);
+    for (const mark of ["bleeding", "exposed", "shaken"] as const) check(`${e.name}'s ${mark}`, says.gets(mark), Math.max(0, (left.statuses[mark] ?? 0) - (e.statuses[mark] ?? 0)));
+    check(`${e.name}'s sign`, signOver(held, `e${e.uid}`), signOver(html, `e${e.uid}`));
+  }
+  if (is.pending !== null) return { wrong, after, page: html, known: true };
+  check("End turn", endWords(held), endWords(html));
+  check("End turn goes by the card", / data-would=""/.test(endButton(held)), endWords(held) !== endWords(rest));
+  check("energy", energyOn(held), is.energy);
+  return { wrong, after, page: html, known: true };
+}
+/** Where End turn says something else than ending the turn does. */
+function endAgainstEnded(state: GameState, html: string): readonly string[] {
+  const says = endWords(html), { after, unsure } = done(state, "endTurn:"), lost = state.run.hp - after.run.hp, n = Number(/−(\d+)/.exec(says)?.[1] ?? 0);
+  if (unsure && after.screen.screen !== "encounter") return [];
+  const right = after.screen.screen === "over" || after.run.hp <= 0 ? says.includes("You will fall") : after.screen.screen !== "encounter" ? says.includes("You win") && keepsLight(html) === stillLit(after) : /or more|unknown/.test(says) ? lost >= n : says.includes(n > 0 ? "health" : "No damage") && lost === n;
+  return right ? [] : [`End turn: says ${says}, and the turn's end costs ${lost} and leads to ${after.screen.screen}`];
 }
 
-// Regression (2026-12-22): a stop that asks something first gave two pages the name of their day, and no check of the built page ran.
-it("gives each of its pages a name of its own", () => {
-  const ids = frames.map((f) => f.id);
-  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
-});
-
-it("puts every choice on a button, with Done only when burning is optional", () => {
-  for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { html, obs, enc } = fight(id);
-    expect(html).toContain('data-words="prompt"');
-    expect(html).not.toContain('data-control="end-turn"');
-    expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
-    for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
-    expect(enc.hand.some(h => h.type === "junk")).toBe(true);
-    expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-  }
-  // Where a card is wide enough for its words, a rule's word on it explains itself.
-  expect(renderState(client, play(room(["kiln", "kiln", "fold", "beam", "dust"]), "play:1"), [1728, 934])).toContain('data-keyword="Burn"');
-});
-
-it("counts a known top card and names it in draw order", () => {
-  const { html, enc, facts } = fight("fight-draw");
-  expect(enc.window).toHaveLength(1);
-  expect(facts["draw"]).toBe(enc.unseenCount + 1);
-  expect(html).toContain(`data-value-of="draw">${facts["draw"]}</span>`);
-  expect(html).toContain(`data-tip-line="Draw next in this order — ${cardLabel(enc.window[0]!)}."`);
-});
-
-it("counts burned cards after choosing one and stopping early", () => {
-  const { html, enc, facts } = fight("fight-exhausted");
-  expect(enc.exhausted.some(c => c.type === "junk")).toBe(true);
-  expect(facts["exhausted"]).toBe(enc.exhausted.length);
-  expect(html).toContain(`data-value-of="exhausted">${enc.exhausted.length}</span>`);
-  expect(html).toContain('data-control="end-turn"');
-});
-
-it("keeps the Power in play on a plaque of its own, and the queued energy visible, after play", () => {
-  const { state, html, enc } = fight("fight-effects");
-  expect(enc.habits).toHaveLength(1);
-  const power = enc.habits[0]!;
-  const plaque = `data-in-play="${power.card}" data-card-uid="${power.uid}" data-card-zone="habits"`;
-  expect(html).toContain(plaque);
-  // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
-  expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
-  expect(html).toMatch(/aria-label="Next turn\. [^"]*energy/);
-  const next = endTurn(state);
-  expect(next.html).toContain(plaque);
-  expect(next.html).not.toContain('aria-label="Next turn. ');
-  expect(next.enc.energy).toBe(5);
-});
-
-it("a Power reads Power on its own face, with its rule behind the word", () => {
-  const power = cardFace("moth_anchor")!;
-  expect(power.kind).toBe("power");
-  expect(KINDS[power.kind]).toBeTruthy();
-});
-
-it("lights a Power's plaque as it does something, and as often", () => {
-  const { state, enc } = fight("fight-wick");
-  const result = client.engine.step(state, "endTurn:" as ActionKey);
-  if (!result.ok) throw new Error(result.reason);
-  let local = client.slice.init();
-  const lit: number[] = [];
-  for (const cue of cuesOf(result.log)) {
-    const next = client.slice.onCue!({ cue, beats: [] as const } as unknown as Delivered<GameEvent>, local);
-    if (next.fired !== local.fired) lit.push(next.fired!.uid);
-    local = next;
-  }
-  // Anchor Light gives its Block as the turn ends.
-  expect(lit).toEqual([enc.habits.find((h) => h.card === "moth_anchor")!.uid]);
-  expect(local.fired!.n).toBe(1);
-});
-
-it("forecasts Anchor Light's extra Block before the attack, then lights the Wick", () => {
-  const { state, html, enc } = fight("fight-wick");
-  expect(enc.energy).toBe(1);
-  expect(enc.block).toBeLessThan(enc.incoming.total);
-  expect(html).toContain("Wick lit");
-  expect(html).toContain("No attack gets past your Block.");
-  const next = endTurn(state);
-  expect(next.obs.run.hp).toBe(state.run.hp);
-  expect(next.enc.statuses.grit).toBe(enc.statuses.grit + 2);
-});
-
-it("shows Shadow's destination with the count of its intent", () => {
-  const shadow = fight("encounter-moth_3_mast");
-  expect(client.facts.figures!(shadow.obs)[1]?.intent?.chips).toContainEqual({ glyph: "junk", n: 1, times: 1 });
-  expect(shadow.html).toContain('data-chip-glyph="junk" data-chip-n="1"');
-  expect(shadow.html).toContain("puts 1 Shadow on top of your draw pile");
-  expect(endTurn(shadow.state).enc.hand[0]?.name).toBe("Shadow");
-});
-
-it("a foe's rule stands on its plate with its number", () => {
-  const { html, enc } = fight("encounter-moth_2_nave");
-  expect(enc.enemies.map(e => e.name)).toEqual(["Beadle", "Barnacle"]);
-  const chip = (of: string, mark: string) => html.match(/<[a-z]+ [^>]*>/g)!.find(t => t.includes(`data-status-of="${of}"`) && t.includes(`data-status="foe-${mark}"`));
-  expect(chip("e1", "counts")).toContain('aria-label="Counts 5. ');
-  expect(chip("e2", "crust")).toContain('aria-label="Crust 6. ');
-});
-
-it("a card can be taken back after a foe has turned its move for it", () => {
-  const { state, obs, enc } = fight("encounter-moth_2_mast");
-  const attack = obs.legal.find(l => l.action.t === "play" && l.action.target !== null)!;
-  const r = client.engine.step(state, attack.key as unknown as ActionKey);
-  if (!r.ok) throw new Error(r.reason);
-  const now = client.engine.observe(r.state).screen;
-  expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
-});
-
-it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
-  const starts = frames.filter(f => /^encounter-moth_\w+$/.test(f.id) && !f.id.includes("-blow"));
-  expect(starts.length).toBeGreaterThan(40);
-  for (const f of starts) {
-    const state = f.save as GameState;
-    const obs = client.engine.observe(state);
-    if (obs.screen.view !== "encounter") throw new Error(f.id);
-    for (const { key } of obs.legal.filter(l => l.action.t === "play")) {
-      const said = outcomeOf(obs, key);
-      const played = client.engine.step(state, key as unknown as ActionKey);
-      if (!played.ok || said === null) throw new Error(`${f.id} ${key}`);
-      const now = client.engine.observe(played.state);
-      expect(said.you, `${f.id} ${key}`).toBe(obs.run.hp - now.run.hp);
-      if (now.screen.view !== "encounter") continue;
-      for (const e of obs.screen.enemies) {
-        const left = now.screen.enemies.find(x => x.uid === e.uid);
-        if (left !== undefined) expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBe(e.hp - left.hp);
-        else expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBeGreaterThanOrEqual(e.hp);
-        expect(said.foes[e.uid]?.falls ?? false).toBe(left === undefined);
-        if (left !== undefined) expect(said.foes[e.uid]?.block ?? e.block, `${f.id} ${key} ${e.name}`).toBe(left.block);
-        expect(said.next[e.uid]).toEqual(left?.intent);
-      }
-    }
-  }
-});
-
-// From film, 2026-12-23: End turn went back to what it said before the card was held, for the half second the card took to land.
-it("keeps saying on End turn what a card let go of leaves, while it is seen to land", () => {
-  const state = room(["fold", "fold", "salt"]), was = client.engine.observe(state), is = client.engine.observe(play(state, "play:1"));
-  const says = (m: object, goes: string[] = []) => endingOf(m as Parameters<typeof endingOf>[0], encounterOf((m as { shown: typeof was | null; obs: typeof was }).shown ?? is)!, goes);
-  const held = says({ shown: null, obs: was }, ["play:1"]), lands = says({ shown: was, obs: is }), stands = says({ shown: null, obs: is });
-  expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
-  expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
-  expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
-});
-
-// Regression (from film, 2026-12-24): with First Light held over the only foe and "−10 falls" said there, End turn went on saying −18 health.
-it("names no blow on End turn while the card held would fell the last foe", () => {
-  const state = room(["salt", "salt"]), foe = inFight(state).enemies;
-  foe.splice(1);
-  foe[0]!.hp = 1;
-  const obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], fells = obs.legal.filter((l) => l.action.t === "play").map((l) => l.key);
-  const held = endingOf(m, encounterOf(obs)!, fells.slice(0, 1));
-  expect([endingOf(m, encounterOf(obs)!, []).cost.short, held.cost.short, held.would, held.glows]).toEqual([expect.stringMatching(/^−\d+/), "You win", true, false]);
-  // Let go of, its blow is still to be seen to land (from film, 2026-12-25: "−9 health" again, until the foe was gone).
-  const lands = endingOf({ shown: obs, obs: client.engine.observe(play(state, fells[0]!)) } as unknown as Parameters<typeof endingOf>[0], encounterOf(obs)!, []);
-  expect([lands.cost.short, lands.wins, lands.would]).toEqual(["You win", held.wins, false]);
-});
-
-// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run. The shell's `TurnEnds` lays the card back where this says that the words count one.
-it("knows whether the words on End turn count a card still in hand", () => {
-  const state = room(["fold", "fold", "salt"]), obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], enc = encounterOf(obs)!;
-  expect([endingOf(m, enc, ["play:1"]).would, endingOf(m, enc, []).would]).toEqual([true, false]);
-});
-
-// A judge of the films, 2026-12-24: a held card did not say what it leaves of the energy.
-it("says of a held card the energy the fight then has", () => {
-  let said = 0;
-  for (const state of [room(["salt", "fold", "wake", "comet", "dust", "spark"]), withEnergy(room(["fold", "wake", "salt"], { foes: [30, 9] }), 2)]) {
-    const obs = client.engine.observe(state), was = encounterOf(obs)!, m = { obs, view: { encounter: { energy: was.energy } } } as unknown as Parameters<typeof energyAfter>[0];
-    for (const h of was.hand) {
-      const keys = obs.legal.flatMap((l) => (l.action.t === "play" && l.action.card === h.uid ? [l.key] : []));
-      const then = keys.map((key) => { const r = client.engine.step(state, key as unknown as ActionKey); return r.ok && r.state.screen.screen === "encounter" ? r.state.screen.enc.player.energy : null; });
-      const says = energyAfter(m, h.uid as unknown as number, keys);
-      if (says === null) expect(then.every((n) => n === was.energy) || new Set(then).size > 1 || keys.length === 0, h.name).toBe(true);
-      else { expect(then, h.name).toEqual(keys.map(() => says)); said++; }
-    }
-  }
-  expect(said).toBeGreaterThan(5);
-});
-
-// From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
-it("tells of a card held what it gives, and what the turn's end then comes to, in every fight", () => {
-  const seen = { block: 0, status: 0, cheaper: 0, wick: 0 };
-  const hands = { drop: room(["salt", "fold", "salt+", "fold+", "fold"]), last: withEnergy(room(["salt", "fold", "fold", "salt", "fold"], { foes: [30, 9], lit: 1 }), 2) };
-  const all = [...frames.filter((x) => /^encounter-moth_\w+$/.test(x.id) && !x.id.includes("-blow")).map((f) => [f.id, f.save as GameState] as const), ...Object.entries(hands)];
-  for (const [id, state] of all) {
-    const obs = client.engine.observe(state), was = obs.screen;
-    if (was.view !== "encounter") throw new Error(id);
-    for (const { key } of obs.legal.filter((l) => l.action.t === "play")) {
-      const said = outcomeOf(obs, key)!, then = afterAll(obs, [key]), now = client.engine.observe(play(state, key)), is = now.screen;
-      if (is.view !== "encounter") { expect(then).toBeNull(); continue; }
-      const more = (a: number, b: number) => (b > a ? b - a : undefined), of = (gets: typeof said.gets, glyph: string) => gets.find((x) => x.glyph === glyph)?.n;
-      expect(of(said.gets, "guard"), `${id} ${key}`).toBe(more(was.block, is.block));
-      expect(of(said.gets, "grit"), `${id} ${key}`).toBe(more(was.statuses.grit, is.statuses.grit));
-      if (is.block > was.block) seen.block++;
-      for (const e of is.enemies) for (const s of ["bleeding", "exposed"] as const) {
-        const had = was.enemies.find((x) => x.uid === e.uid)?.statuses[s];
-        if (had === undefined) continue;
-        expect(of(said.foes[e.uid]?.gets ?? [], s), `${id} ${key} ${e.name} ${s}`).toBe(more(had, e.statuses[s]));
-        if (e.statuses[s] > had) seen.status++;
-      }
-      const drew = is.hand.some((c) => !was.hand.some((x) => x.uid === c.uid));
-      if (is.pending !== null) expect(then).toBeNull();
-      else if (!drew) {
-        expect(then?.turnEnd, `${id} ${key}`).toEqual(now.turnEnd);
-        expect([then?.enc.energy, then?.hp]).toEqual([is.energy, now.run.hp]);
-        if (now.turnEnd!.lost < obs.turnEnd!.lost) seen.cheaper++;
-        if (is.energy === 1 && was.energy !== 1) seen.wick++;
-      }
-    }
-  }
-  for (const [what, n] of Object.entries(seen)) expect(n, what).toBeGreaterThan(0);
-});
-
-it("tells what is left of the Shipwright's planks, for a card of several hits, one that shields you too, and one that happens twice", () => {
-  for (const key of ["driftwood", "stream", "mirror", "breakers", "fold", "glass"]) for (const twice of [false, true]) for (const had of [0, 3, 9, 40]) {
-    const state = withEnergy(room([twice ? "twins" : "fold", key, "fold", "fold", "fold"], { room: "1_yard" }), 5);
-    if (state.screen.screen !== "encounter") throw new Error("no fight");
-    state.screen.enc.enemies[0]!.block = had;
-    const ready = twice ? play(state, "play:1") : state, obs = client.engine.observe(ready);
-    const go = obs.legal.find(l => l.key.startsWith("play:2"))!.key, now = client.engine.observe(play(ready, go));
-    if (obs.screen.view !== "encounter" || now.screen.view !== "encounter") throw new Error(key);
-    const [was, is] = [obs.screen.enemies[0]!, now.screen.enemies[0]!], said = outcomeOf(obs, go)!.foes[was.uid];
-    expect([said?.lost ?? 0, said?.block ?? was.block], `${key} ${twice} ${had}`).toEqual([was.hp - is.hp, is.block]);
-  }
-});
-
-it("tells of a card held over Grey Whiskers what it then does with the energy it leaves: of several hits, of one for every foe, and of one that happens twice", () => {
-  // Slipstream is several hits; Ripples and a better Spark Shower hit every foe; Twin Stars has the next card happen twice.
-  for (const [energy, ...turn] of [[6, "beam", "beam", "stream", "spark"], [4, "beam", "beam", "stream"], [4, "spark+", "ripples", "ripples", "spark+"], [3, "twins", "beam", "twins", "beam"], [5, "beam", "twins", "stream", "beam"]] as const) {
-    let state = withEnergy(room([...turn, ...Array.from({ length: 12 }, () => "fold")], { room: "1_fog", foes: [2000] }), energy);
-    const left = turn.flatMap((card, i) => {
-      const obs = client.engine.observe(state), key = obs.legal.map((l) => l.key).find((k) => k === `play:${i + 1}` || k.startsWith(`play:${i + 1}:`));
-      if (obs.screen.view !== "encounter" || key === undefined) throw new Error(`${i} ${card}`);
-      const foe = obs.screen.enemies[0]!, said = outcomeOf(obs, key)?.foes[foe.uid]?.lost ?? 0;
-      state = play(state, key);
-      const now = client.engine.observe(state);
-      if (now.screen.view !== "encounter") throw new Error("over");
-      expect(said, `${turn.join(" ")}: ${i}`).toBe(foe.hp - now.screen.enemies[0]!.hp);
-      return said > 0 ? [now.screen.energy] : [];
-    });
-    expect([Math.max(...left) >= 2, Math.min(...left) < 2], turn.join(" ")).toEqual([true, true]);
-  }
-});
-
-it("tells of a card held over the Nautilus what it then does: half of one it has met, and in full of one that happens twice", () => {
-  // Slipstream and Sparks are several hits each; Twin Stars has the next card happen twice.
-  for (const turn of [["swoop", "twins", "stream", "stream", "swoop+"], ["spark", "spark", "twins", "beam", "beam"]]) {
-    let state = withEnergy(room([...turn, ...Array.from({ length: 12 }, () => "fold")], { room: "3_chambers", foes: [2000], lit: 1 }), 20);
-    const told = turn.flatMap((card, i) => {
-      const obs = client.engine.observe(state), key = obs.legal.map((l) => l.key).find((k) => k === `play:${i + 1}` || k.startsWith(`play:${i + 1}:`));
-      if (obs.screen.view !== "encounter" || key === undefined) throw new Error(card);
-      const foe = obs.screen.enemies[0]!, said = outcomeOf(obs, key);
-      state = play(state, key);
-      const now = client.engine.observe(state);
-      if (now.screen.view !== "encounter") throw new Error("over");
-      const lost = said?.foes[foe.uid]?.lost ?? 0;
-      expect(lost, `${i} ${card}`).toBe(foe.hp - now.screen.enemies[0]!.hp);
-      expect(said?.next[foe.uid]).toEqual(now.screen.enemies[0]!.intent);
-      return lost > 0 ? [lost] : [];
-    });
-    expect(told).toHaveLength(4);
-  }
-});
-
-it("tells of a card held over each of the Two Choirs, and over the Abbot, what it then does: one hit, several, one that takes both, and one that happens twice", () => {
-  const halves = new Set<string>();
-  for (const first of ["e1", "e2"]) for (const foes of [[2000, 2000], [2000, 1], [1, 1]]) {
-    let state = withEnergy(room(["wake", "stream", "breakers", "twins", "spark", "wake", "fold", "beam", "breakers", ...Array.from({ length: 8 }, () => "fold")], { room: "2_choirs", foes, lit: 1 }), 30);
-    if (foes[1] === 1) { state = play(state, "play:1:e2"); if (foes[0] === 1) state = play(state, "play:2:e1"); state = play(state, "endTurn:"); }
-    for (let n = 0; n < 8; n++) {
-      const obs = client.engine.observe(state);
-      if (obs.screen.view !== "encounter") throw new Error("over");
-      const cards = obs.legal.map((l) => l.key).filter((k) => k.startsWith("play:"));
-      for (const key of cards) {
-        const said = outcomeOf(obs, key), now = client.engine.observe(play(state, key));
-        if (now.screen.view !== "encounter") throw new Error("over");
-        for (const e of obs.screen.enemies) {
-          const left = now.screen.enemies.find((x) => x.uid === e.uid);
-          expect(said?.foes[e.uid]?.lost ?? 0, `${key} ${e.name}`).toBe(e.hp - (left?.hp ?? 0));
-          const held = marksOf(obs, e.uid).find((m) => m.id === "hushed" || m.id === "drawn");
-          if (held !== undefined && (said?.foes[e.uid]?.lost ?? 0) > 0) halves.add(`${e.name} ${held.id}`);
-        }
-      }
-      const next = cards.find((k) => !k.includes(":e") || k.endsWith(n % 3 === 0 ? first : first === "e1" ? "e2" : "e1")) ?? cards[0];
-      if (next === undefined) break;
-      state = play(state, next);
-    }
-  }
-  expect([...halves].sort()).toEqual(["Brother Ebb hushed", "Brother Flow hushed", "The Abbot drawn"]);
-});
-
-/** Plays one card after another, each held over a foe first: what the page says it takes and leaves is what it then does. */
-function heldThenPlayed(state: GameState, plays: readonly (readonly [card: string, at?: string])[]) {
-  return plays.map(([card, at]) => {
-    const obs = client.engine.observe(state);
-    if (obs.screen.view !== "encounter") throw new Error("over");
-    const { hand, enemies } = obs.screen, uid = hand.find((c) => c.name === card)?.uid, foe = enemies.find((e) => e.name === at)?.uid;
-    const key = obs.legal.map((l) => l.key).find((k) => k === `play:${uid}` || k === `play:${uid}:e${foe}`);
-    if (key === undefined) throw new Error(`${card} on ${at}: ${obs.legal.map((l) => l.key).join()}`);
-    const said = outcomeOf(obs, key)!;
-    state = play(state, key);
-    const now = client.engine.observe(state).screen;
-    if (now.view !== "encounter") throw new Error("over");
-    for (const e of enemies) {
-      const after = now.enemies.find((x) => x.uid === e.uid), its = `${card}: ${e.name} ${e.uid}`;
-      expect(said.foes[e.uid]?.falls ?? false, its).toBe(after === undefined);
-      if (after !== undefined) expect([said.foes[e.uid]?.lost ?? 0, said.foes[e.uid]?.block ?? e.block, said.next[e.uid]], its).toEqual([e.hp - after.hp, after.block, after.intent]);
-    }
-    return { state, lost: said.foes[foe ?? -1]?.lost ?? 0, foes: now.enemies.map((e) => e.name), hand: now.hand.map((c) => c.name) };
-  });
+const ROOMS = Object.keys(game.content.cases).map((id) => id.replace("moth_", ""));
+const CARDS = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [c.id as string] : [c.id as string, `${c.id}+`])).map((id) => id.replace("moth_", ""));
+/** How the foes of a room stand: whole, and Pip rich; or one blow from falling, and Pip short of everything. */
+const STANDS = { whole: { energy: 30, hp: 500 }, low: { energy: 4, hp: 25 } } as const;
+let dealt = 0;
+function laid(room: string, stand: keyof typeof STANDS): GameState {
+  const { energy, hp } = STANDS[stand], cards = Array.from({ length: 6 }, () => CARDS[dealt++ % CARDS.length]!);
+  const state = withEnergy(fight([...cards, "twins", "stream", ...Array.from({ length: 6 }, () => "fold")], { room, foes: [], lit: 1, hp }), energy);
+  if (stand === "low") for (const [i, e] of enc(state).enemies.entries()) { e.hp = 1 + 8 * i; e.statuses["bleeding"] = 4 * ((dealt / 6 + i) % 2); }
+  else enc(state).player.statuses["bleeding"] = (dealt / 6) % 3;
+  return state;
 }
 
-it("tells of a card held over the Whale, and over its Heart, what it then does: several hits, one that hits all, one that happens twice", () => {
-  const fill = Array.from({ length: 12 }, () => "fold");
-  const at = (...cards: readonly string[]): GameState => withEnergy(room([...cards, ...fill], { room: "3_whale", lit: 1, hp: 900, foes: [] }), 30);
-  const enemies = (state: GameState) => (state.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc.enemies;
-  // The second Driftwood of the two passes the line: what it held comes up, and its blow falls as the page said it would.
-  const whale = at("jetty", "diver", "stream", "twins", "driftwood", "echo+", "stream");
-  enemies(whale)[0]!.hp -= 80 - 44;
-  const out = heldThenPlayed(whale, [["Slipstream", "The Eclipse's Whale"], ["Twin Stars"], ["Driftwood", "The Eclipse's Whale"], ["Echo Chamber"], ["Slipstream", "The Eclipse's Whale"]]);
-  expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
-  const over = out.at(-1)!.state;
-  enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
-
-  // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
-  const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
-  enemies(outside)[0]!.hp = 1;
-  const inside = withEnergy(play(outside, "play:3:e1", "endTurn:"), 30);
-  for (const e of enemies(inside).slice(0, 3)) Object.assign(e, { hp: 8, block: 0 });
-  const played = heldThenPlayed(inside, [["Slipstream", "The Swallowed Eclipse"], ["Twin Stars"], ["Driftwood", "The Swallowed Eclipse"], ["Echo Chamber"], ["Slipstream", "The Swallowed Eclipse"]]);
-  expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
-  expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
-});
-
-// Regression (filmed, 2026-12-23): under a dark lantern each newcomer brings a Flame, and with that said between them the
-// Ribs and the Heart came in one after another while Pip stood alone in the dark.
-it("brings in at one go all who come in together, with what they bring", () => {
-  const outside = withEnergy(room(Array.from({ length: 12 }, () => "stream"), { room: "3_whale", lit: 0, hp: 900, foes: [] }), 30);
-  (outside.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc.enemies[0]!.hp = 1;
-  const result = client.engine.step(outside, client.engine.observe(outside).legal.find((l) => l.key.endsWith(":e1"))!.key as unknown as ActionKey);
-  if (!result.ok) throw new Error(result.reason);
-  const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
-  const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
-  const news = (what: "arrived" | "status") => told.filter(({ cue }) => cue.t === "event" && cue.event.e === what).map(({ beats }) => beats.map((b) => b.beat));
-  expect(news("arrived").map((beats) => beats.filter((b) => b === "arrive"))).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
-  expect(news("status")).toEqual([[], [], [], []]);
-});
-
-// Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
-// play what the lantern is left with.
-it("says what the lantern is left with by the card that would win the fight", () => {
-  const at = (energy: number) => withEnergy(room(["diver", "fold", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy);
-  for (const energy of [1, 2]) {
-    const state = at(energy), obs = client.engine.observe(state), key = "play:1:e1";
-    const over = play(state, key).run;
-    expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
-    expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), energy);
-    expect([said.kept, said.turns, said.lines[0]!.sums[0]![0]]).toEqual(energy === 1 ? [true, false, "lantern"] : [false, false, "dark"]);
+// KEEP 7, 8, 43 (2026-12-23): End turn said the cost without the card held, or a cost though the card held wins.
+it.each(FORMS)("on a %s, in every room, a card held says what playing it does, and End turn what ending the turn does", (on) => {
+  const wrong: string[] = [], told = new Set<string>();
+  let plays = 0;
+  for (const [i, room] of ROOMS.entries()) {
+    let state = laid(room, (i % 2 === 0) === (on === "desk") ? "whole" : "low"), html = onPage(state).html(on);
+    for (let n = 0; n < 6 && state.screen.screen === "encounter"; n++) {
+      const { pending, hand } = page(state), keys = legal(state);
+      if (pending !== null) {
+        state = play(state, keys[0]!);
+        html = state.screen.screen === "encounter" ? onPage(state).html(on) : "";
+        continue;
+      }
+      wrong.push(...endAgainstEnded(state, html).map((what) => `${room}, ${hand.map((c) => c.name).join(", ")}: ${what}`));
+      told.add(endWords(html).replace(/[\d−]+/g, "N"));
+      const can = keys.filter((k) => k.startsWith("play:")), key = can[(n * 7 + i) % can.length];
+      if (key === undefined) break;
+      const r = heldAgainstPlayed(on, state, key, html), { name } = hand.find((c) => String(c.uid) === key.split(":")[1])!;
+      wrong.push(...r.wrong.map((what) => `${room}, ${name} (${key}): ${what}`));
+      if (r.known) plays++;
+      [state, html] = [r.after, r.page];
+    }
   }
-  // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
-  for (const [energy, kept] of [[2, true], [1, false]] as const) {
-    const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
-    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), energy);
-    expect([said?.kept, said?.turns]).toEqual([kept, true]);
+  expect(wrong).toEqual([]);
+  expect(plays).toBeGreaterThan(2 * ROOMS.length);
+  for (const words of ["N health", "No damage", "You will fall", "You win"]) expect([...told].join("; ")).toContain(words);
+});
+
+// KEEP 36 (2026-12-24): the Choir Gull showed 13 and hit for 22, the last card having been an attack.
+it.each(FORMS)("on a %s, a foe that answers your last card shows both of its blows", (on) => {
+  for (const room of ["1_deep", "2_mast", "2_beacon"]) {
+    const struck = play(fight(["firefly", "fold", "firefly", "fold", "fold"], { room }), "play:1:e1"), turned = play(struck, "play:2");
+    const [after, other] = [struck, turned].map((s) => signOver(onPage(s).html(on), `e${page(s).enemies[0]!.uid}`).split(/ ?data-chip-glyph="last-(?:other|attack)"(?: data-chip-[a-z]+="\d*")* ?/));
+    expect(after![0], room).not.toBe(other![0]);
+    expect(after, room).toEqual([...other!].reverse());
   }
 });
 
-// A stranger, 2026-12-23: the two small lines about 1 energy, one for the turn and one for the win, were understood from their boxes only.
-it("says in one place what 1 energy is worth, on every energy, and lights what it would do now", () => {
-  const said = (energy: number, lit: number) => {
-    const state = withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit }), energy);
-    state.run.hp -= 20;
-    const obs = client.engine.observe(state);
-    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
-  };
-  expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
-  // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
-  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
+// KEEP 66 (2026-12-22): one read "When dusk, if spark is exactly 1".
+it("says of every Power in play what it goes on doing, in its card's own words", () => {
+  for (const c of Object.values(game.content.cards)) if (c.type === "habit") {
+    let s = withEnergy(fight([c.id.replace("moth_", ""), "fold", "fold", "fold", "fold"]), 9);
+    const { text: card } = page(s).hand[0]!;
+    s = play(s, "play:1");
+    while (page(s).pending) s = play(s, legal(s)[0]!);
+    const [, said = ""] = /aria-label="[^"]*, in play: ([^"]*)"/.exec(onPage(s).html("desk")) ?? [];
+    expect(said, c.name).not.toBe("");
+    expect(said.replace(/ \(\d+ now\)/, "").split(/(?<=\.) /).filter((line) => !card.includes(line)), c.name).toEqual([]);
+  }
 });
 
-// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
-it("keeps End turn in the window with the longer count of Double Wick over it", () => {
-  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
-  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
-  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
-  expect(html).toMatch(/justify-self:end;min-width:100%/);
-  expect(html).toContain("1–2</b>");
+// KEEP 14 (2026-12-24): "falls" was said of the Buoy King on the blow after which he stood there again.
+it.each(FORMS)("on a %s, the Buoy King is said to get up again where he does, by a card and by the turn's end", (on) => {
+  const by = { card: [] as boolean[], end: [] as boolean[] };
+  for (const energy of [1, 2, 3, 4]) {
+    const king = withEnergy(fight(["ember", ...Array.from({ length: 6 }, () => "fold")], { foes: [1], hp: 90 }), energy), bled = structuredClone(king), key = "play:1:e1";
+    enc(bled).enemies[0]!.statuses["bleeding"] = 4;
+    if (legal(king).includes(key)) {
+      const after = play(king, key), again = after.screen.screen === "encounter", says = saidOver(onPage(king).held(1, "e1", on), "e1");
+      expect([says.falls, says.up], `${energy} energy`).toEqual(again ? [false, page(after).enemies[0]!.hp] : [true, null]);
+      by.card.push(again);
+    }
+    const again = play(bled, "endTurn:").screen.screen === "encounter", html = onPage(bled).html(on);
+    expect(endWords(html).includes("You win"), `${energy} energy`).toBe(!again);
+    expect(signOver(html, "e1").includes("foe-rights"), `${energy} energy`).toBe(again);
+    by.end.push(again);
+  }
+  for (const all of Object.values(by)) expect(all.filter(Boolean)).toHaveLength(1);
 });
 
-it("replaces the cancelled attack with a pause above its foe", () => {
-  const { html, enc, obs } = fight("fight-hesitate");
-  expect(enc.enemies[0]?.intent?.hesitate).toBe(true);
-  expect(client.facts.figures!(obs)[1]?.intent?.chips).toEqual([{ glyph: "hesitate", n: null, times: 1 }]);
-  expect(html).toContain('data-chip-glyph="hesitate"');
-  expect(html).not.toContain('data-chip-glyph="hit"');
+/** Presses `key` on the page and collects what `look` sees on it until the step has been shown. */
+function seenDuring(p: ReturnType<typeof onPage>, key: string, look: (html: string) => string | undefined, on: On): readonly string[] {
+  const seen = new Set<string>();
+  expect(p.store.press(key as never)).toBeNull();
+  while (p.store.getSnapshot().shell.busy) {
+    const s = look(p.html(on));
+    if (s !== undefined) seen.add(s);
+    p.clock.advance(80);
+  }
+  return [...seen];
+}
+
+// KEEP 43 (2026-12-24): let go of, a card is still to be seen to land, and End turn went back to what it said before.
+it.each(FORMS)("on a %s, End turn says of a card let go of what it said of it held, until it has landed", (on) => {
+  const state = withEnergy(fight(["fold", "salt"], { room: "1_shore", foes: [1] }), 4), rest = endWords(onPage(state).html(on));
+  for (const [key, over] of [["play:1", "stage"], ["play:2:e1", "e1"]] as const) {
+    const p = onPage(state, { speed: "normal" }), held = endWords(p.held(Number(key.split(":")[1]), over, on));
+    expect(held, key).not.toBe(rest);
+    expect(seenDuring(p, key, (html) => endWords(html) || undefined, on), key).toEqual([held]);
+  }
 });
 
-it("explains that Exposed and Shaken stacks extend duration", () => {
-  const { html } = fight("fight-statuses");
-  expect(html).toMatch(/50% more damage[^"]*stacks extend/);
-  expect(html).toMatch(/a third less damage[^"]*stacks extend/);
+// KEEP 46 (2026-12-23)
+it.each(FORMS)("on a %s, names the card the Everburning Lamp burns, and says of a full hand how many cards it could not take", (on) => {
+  const p = onPage(withEnergy(fight(["everlamp", "beam", "fold", "fold", "beam", "comet", "red", "wake"]), 5), { speed: "normal" }), burnt = (html: string) => /data-region="burnt" aria-label="([^"]+)"/.exec(html)?.[1];
+  const { name } = game.content.cards["moth_comet" as never] as { readonly name: string };
+  expect(["play:1", "play:3", "play:4"].map((key) => seenDuring(p, key, burnt, on))).toEqual([[], [], [`${name} burned.`]]);
+
+  const full = withEnergy(fight(["dance", ...Array.from({ length: 9 }, () => "fold")]), 5), { piles } = enc(full);
+  piles.hand = Array.from({ length: game.content.economy.handCap }, (_, i) => ({ uid: (i + 1) as never, paired: false }));
+  [piles.window, piles.unseen] = [[], []];
+  const made = Number(/(\d+) Firefl/.exec(page(full).hand[0]!.text)?.[1] ?? 1), crowded = (html: string) => /data-region="hand-full" data-crowded="(\d+)"/.exec(html)?.[1];
+  const q = onPage(full, { speed: "normal" });
+  expect(crowded(q.html(on))).toBeUndefined();
+  expect(seenDuring(q, "play:1", crowded, on)).toEqual([String(made - 1)]);
 });
 
-it("in the dark the first hand shows the place of the card it is short of, until a card is played", () => {
-  const cards = Array.from({ length: 12 }, () => "fold");
-  const shows = (state: GameState): boolean => renderState(client, state, [1728, 934]).includes('data-region="lost-to-dark"');
-  const dark = room(cards, { room: "2_pier", lit: 0 });
-  expect(shows(dark)).toBe(true);
-  expect(shows(play(dark, "play:1"))).toBe(false);
-  expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
-  expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
+/** The beats a step is shown in. */
+function beatsOf(state: GameState, key: string): readonly Beat[] {
+  const { after, log } = done(state, key), before = client.engine.observe(state), obs = client.engine.observe(after);
+  return layoutReplay<Shape>(client.engine.present(state as Shape["state"]), { shown: client.engine.shown(log, before, obs), panels: [] }, { engine: client.engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0 } }, "normal").cues.flatMap(({ beats }) => beats);
+}
+
+// KEEP 50 (2026-12-23): a foe that died of its Bleeding was counted out of the row, so the next stood still and the last struck twice.
+it("has each foe strike in its own turn, whoever dies of Bleeding as its own comes", () => {
+  for (const dies of [0, 1, 2, 3]) {
+    const state = fight(["fold"], { room: "1_market" });
+    if (dies > 0) Object.assign(enc(state).enemies[dies - 1]!, { hp: 1, statuses: { ...enc(state).enemies[dies - 1]!.statuses, bleeding: 3 } });
+    expect(beatsOf(state, "endTurn:").flatMap((b) => (b.beat === "attack" ? [b.who] : [])), `e${dies} dies`).toEqual(["e1", "e2", "e3"].filter((id) => id !== `e${dies}`));
+  }
 });
 
-// 2026-12-23: "1 Now" stood by the hand and said nothing of what. It is said in signs now, by the numbers of the card's own words.
-it("says what is still to come in the signs of what it does", () => {
-  const signs = (line: string) => comesSaid(line).sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim());
-  expect(signs("Next turn, gain 2 energy and draw 1 card.")).toEqual(["later", "energy +2", "draw +1"]);
-  expect(signs("Next turn: gain 7 Flame.")).toEqual(["later", "flame +7"]);
-  expect(signs("Next turn, something else.")).toEqual(["later"]);
+// KEEP 53 (2026-12-22): of three eels brought in by one frame two were heard; at Fast each sound came in half its time.
+it.each(["normal", "fast"] as const)("lets each of three that come in together be heard, at %s too, though one slow frame brings them all", async (speed) => {
+  const last = fight(Array.from({ length: 5 }, () => "wake"), { room: "2_organ", foes: [1], lit: 1 });
+  const { audio } = client;
+  if (!playable(audio!)) throw new Error("the game has no sound");
+  const names = new Map<unknown, string>(Object.entries(audio.sounds).map(([id, x]) => [x, id])), world = new RecordingWorld(), p = onPage(last, { speed });
+  let begin = (): void => undefined;
+  installAudio(p.store, world, (fn) => ((begin = fn), () => undefined));
+  begin();
+  p.store.press("play:1:e1" as never);
+  while (p.store.getSnapshot().shell.busy) {
+    p.clock.advance(2000);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    world.now += 2;
+  }
+  const heard = new Map<string, Set<number>>();
+  for (const { heard: loud, drawn, at } of world.started) {
+    const name = loud && drawn !== null && "sound" in drawn ? names.get(drawn.sound) : undefined;
+    if (name?.startsWith("voice.")) heard.set(name, (heard.get(name) ?? new Set()).add(at));
+  }
+  // The eels have one voice between them, and he who falls has his own.
+  expect([...heard.values()].map((times) => times.size).sort()).toEqual([1, 3]);
 });

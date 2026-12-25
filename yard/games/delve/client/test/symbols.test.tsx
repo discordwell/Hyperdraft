@@ -17,7 +17,8 @@ import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
-import { pinnedOf, skins } from "../skin.tsx";
+import { pinnedOf } from "../pins.ts";
+import { skins } from "../skin.tsx";
 import { windowGlyph } from "../table.tsx";
 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);

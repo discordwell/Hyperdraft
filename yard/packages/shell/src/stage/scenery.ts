@@ -73,7 +73,7 @@ export type Camera = { readonly x: number; readonly y: number; readonly zoom: nu
 export type SceneryView = { readonly left: number; readonly right: number; readonly height: number };
 
 /** When a scene is placed: before the stage's first frame too, and long after its last one, where the page hid it since. */
-export type SceneryNow = {
+type SceneryNow = {
   /** The stage's time, as a frame's `t`. */
   readonly t: number;
   /** Whether the stage moves, as a frame says it. */

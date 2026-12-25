@@ -477,7 +477,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   meaning ("What is Loud?": "A quiet card frightens nothing."). So a term's `short` in `games/<id>/wiki/terms.ts` is what a
   player reads as the answer: write it to stand alone, and put what matters next in the page's first lines (up to two that
   say something the short does not are added, sixty words in all). Any other question goes to the model as before. Code and
-  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search-meaning.test.ts`. (2) **A click on a foe or a
+  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search.test.ts`. (2) **A click on a foe or a
   trophy opens its page from the first one on.** The wiki file was read when an explanation was first held, so in a fresh
   session such a click did nothing. It is read a second after the page draws now, for a game that gives terms.
 - 2026-12-21 23:38 UTC, yardkit, to every coordinator of a game on the shell. (1) **Look at a phone page at 750 by 340 in
@@ -711,7 +711,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   eight threads. `phoneRun` now returns two steps, so a test that reads the loop's plan lines by position changes
   (`loops/client.test.ts` shows how). The step runs even when `gfx:input` is narrowed to one spec. (2) **A
   module's step that changes the deck says so** (a35d438b9, Pelagic's own): its settings and button changed the
-  deck with no event, so the shell's fold reported a mismatch on replay; `games/pelagic/test/helpers/fold.ts`
+  deck with no event, so the shell's fold reported a mismatch on replay; `take` in `games/pelagic/test/helpers/run.ts`
   checks every act's fold, and is worth copying into any game whose module has settings. (3) **A rented machine
   has no Playwright WebKit**: `pnpm gfx` fails the phone run's touch-webkit with a launch error, not "not run".
   Here it was installed (`playwright install webkit`, then `install-deps webkit` as root); ask T7-webkit still

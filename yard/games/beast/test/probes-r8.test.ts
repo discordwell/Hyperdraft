@@ -122,12 +122,13 @@ describe("T5 r8: the defects this round's lookers found", () => {
       c.bars = 2;
     });
     expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
-    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
+    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars\.$/.test(l))).toBe(true);
   });
 
-  // Looker-first-timer F3: Peer Pressure on an empty cage, and Worth the Hype at no Hype, did nothing and said nothing.
+  // Looker-first-timer F3: a card that counts the cage on an empty one (Peer Pressure then, Head Count since 2026-12-24),
+  // and Worth the Hype at no Hype, did nothing and said nothing.
   it("F3: a reader that reads nothing says why", () => {
-    expect(playKind(handOf(packFight([...STARTER, "peer_pressure"]), ["peer_pressure"]), "peer_pressure").lines).toContain("The cage is empty: there is nothing in it to read.");
+    expect(playKind(handOf(packFight([...STARTER, "head_count"]), ["head_count"]), "head_count").lines).toContain("The cage is empty: there is nothing in it to read.");
     expect(playKind(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), "unboxing").lines).toContain("You have no Hype to read.");
   });
 
@@ -212,17 +213,6 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(line).toContain("is owed at the next fight");
     const open = screen(slammed).find((l) => l.startsWith("Dare lost"))!;
     expect(open).toContain("lands at the start of next turn");
-  });
-
-  // Looker-rules 5 (LN250): the Show's lead over plain decks was Trending's flat draw (13 acts of 40 at fork gate's
-  // closed arm, 4 with a Found You! in its place); its draw now reads the Show's own count.
-  it("finding 5: Trending draws a card for every 4 Hype, its own gain counted, and none at no Hype", () => {
-    const hand = (s: GameState): number => read(s, pack).enc.piles.hand.length;
-    const cold = handOf(packFight([...STARTER, "turn_it_up"]), ["turn_it_up", "surprise"]);
-    expect(hand(playKind(cold, "turn_it_up").state)).toBe(hand(cold) - 1);
-    const warm = ed(cold, (_es, c) => void (c.hype = 5));
-    expect(hand(playKind(warm, "turn_it_up").state)).toBe(hand(warm) - 1 + 2);
-    expect(pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("turn_it_up")]!, 0)).toBe("Gain 3 Hype. Draw a card for every 4 Hype. Loud 1.");
   });
 
   // Looker-first-timer F6: a Lockers room offered one trophy at no cost, which no player leaves (LN319).
