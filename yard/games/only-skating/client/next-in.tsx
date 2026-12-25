@@ -21,6 +21,8 @@ import { deedGlyph } from "./shut-out.tsx";
 import { COSTS } from "./skin/palette.ts";
 
 export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextAtOne" | "nextComes">;
+/** Of a line, what NEXT says. */
+export const nextLine = ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes }: NextLine): NextLine => ({ next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextAtOne, nextComes });
 
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
