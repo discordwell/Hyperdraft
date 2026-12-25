@@ -12,3 +12,7 @@ room costs a player who goes by habit three to six times as much, so more compan
 does not answer in passing, and that would be a new foe with its pictures.
 
 **The Annis has no picture for the moment she draws back.** She holds the pose she had until the blow lands.
+
+**On a slow line the first page after the press comes late.** At 130 KB a second it stands 10 to 12 seconds after the press; the goal is 5.
+It is whole when it comes. Until then 1,377 KB arrive, and 860 of them are script, so lighter pictures alone do not reach the goal.
+Somebody who looks at the title for a few seconds first waits that much less.
