@@ -372,6 +372,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const elsewhere = new Set<string>();
   const anywhere = [...new Map(pages.flat().map((u) => [u.line, u])).values()];
   const seen = anywhere.map((u) => u.line.toLowerCase());
+  const pageSays = plain(anywhere.map((u) => u.line).join("\n"));
   const met = new Map<string, boolean>();
   /** Whether some page read has this card with most of its words: of one in no drawer that was opened nobody can say what the page would tell. */
   const metCard = (line: string): boolean => {
@@ -403,7 +404,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       for (const part of partsOf(u.label ? u.line.replace(/^[^:.]{1,40}: /, "") : u.line)) {
         const key = masked(part);
         // What somebody says is cut in two by its own full stops, and stands on the page whole.
-        if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), "", pairs.text)) continue;
+        if (key === "" || /[\u201c\u201d]/.test(part) || toldSo(plain(part), pageSays, pairs.text)) continue;
         const fact: Fact = { text: part, when: "any", of: null, under: u.line.split(":")[0]! };
         const all = wide.get(part) ?? lookFor(fact, anywhere, weight, same);
         wide.set(part, all);
