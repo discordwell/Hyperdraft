@@ -1,7 +1,7 @@
 # What the shell's tests of play keep
 
 One line for each real bug, ruling and promise, with the test that shows it (docs/yard/TESTS.md, 25 December 2026). A number in
-brackets is the owner's word in docs/yard/BRIEF.md; LN is the ledger's line. `gfx/` is `gfx/input/`: a real browser. The stage, the
+brackets is the owner's word in docs/yard/BRIEF.md; LN is the ledger's line. `gfx/` is `gfx/input/`: a real browser (`.touch` left off where there is one alone). The stage, the
 drawing, sound, saves, art and the build have their own list beside their tests.
 
 ## A click never spends; what is pressed is what happens
@@ -13,7 +13,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Enter on a button the mouse pressed does not press it again (RIDE ON a second time: 13 health, 2026-12-23): keys
 - Space, which skips an animation, plays no card (three games, 2026-12-23): keys, gfx/hand-press
 - A thing is bought or taken out by its button alone, not by the press that looks at it (2026-12-23): taken, take-out, gfx/lists
-- The deck a card leaves opens at a press and can be backed out of (LN539): take-out, gfx/behind, gfx/play
+- The deck a card leaves opens at a press and can be backed out of (LN539): take-out, gfx/behind
 - END TURN by finger with a card held first says what is true, then ends the turn (the run was lost, 2026-12-23): turn-ends
 - A saved run is given up by two presses in the button's own place, never by a held key or a double click (owner, 2026-12-24): starts
 
@@ -24,7 +24,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The thing's own middle decides the place, wherever it was taken (5.148): drag
 - What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag
 - A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag, hand-carry
-- A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag, gfx/drag-click
+- A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag
 - A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24): hand-carry, gfx/carry
 - A click on the page's own control while a card is up is the control's (RULES played the card, 2026-12-24): hand-carry, gfx/carry
 - A click on a foe with a card up strikes him and opens no wiki page (2026-12-22, 24): explain, hand-carry, gfx/carry
@@ -56,12 +56,12 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
 
 ## Words
-- A thing inside another opens its own words and gives them back (T7-tip-nested); no words open under a still mouse (T7-tip-on-open), over a replay (T7-tip-press), or stay when their thing has gone (T7-tip-orphan): tip, gfx/tip
+- A thing inside another opens its own words and gives them back (T7-tip-nested); no words open under a still mouse (T7-tip-on-open), over a replay (T7-tip-press), or stay when their thing has gone (T7-tip-orphan): tip
 - Words cover neither what they are about, the cards beside it, nor what else may be pressed (the Beast, delve, last-train, 2026-12-21 to 24): tip-clear
 - A right click holds an explanation, three deep, and one press outside closes it and does nothing else: explain, gfx/explain
 - A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
-- A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/wiki.touch
+- A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
 - What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
 - The story marks no term (2026-12-22): story-words
@@ -115,7 +115,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The question a game has answered gets its author's answer (2026-12-22): questions
 
 ## Only a browser shows it
-- A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/play, gfx/phone-play
+- A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
 - Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
 - Every page uses the width of his window (owner, 2026-12-22): gfx/wide
 - A page opened again answers (ADDENDUM-560); it starts before the build's file answers (2026-12-09): gfx/again, gfx/build-file
@@ -125,4 +125,4 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
-- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker, gfx/phone-walker
+- The checks that read a page name a fault that is planted: gfx/readings, gfx/card-manners, gfx/explain-walker
