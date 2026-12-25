@@ -12,9 +12,12 @@ import { stockNext } from "./fetch-ahead.ts";
 import { BETWEEN, FIGHT, PICTURES, STAGE } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
 
+/** Whoever waits for an answer this morning, where he is met (run/hub/Hub.tsx). */
+const callerOf = (s: Snapshot) => (s.obs?.screen.view === "board" && !["close", "walk"].includes(s.hub.at) ? s.obs.screen.caller : undefined);
+
 /** The page a snapshot draws; what opens over it and what it tells are the page's own. */
 export const nameOf = (s: Snapshot): string =>
-  JSON.stringify([s.session, s.screen, s.screen === "board" ? [s.hub.at, s.ask, s.resting] : null, s.screen === "encounter" ? s.encounter?.case.id : null, s.drawer !== null && BETWEEN.got() === null]);
+  JSON.stringify([s.session, s.screen, s.screen === "board" ? [s.hub.at, s.ask, s.resting, callerOf(s)?.name] : null, s.screen === "encounter" ? s.encounter?.case.id : null, s.drawer !== null && BETWEEN.got() === null]);
 
 const NOTHING: Needs = { parts: [], files: () => [] };
 /** The tables that know every picture, for a run that goes on past the opening's. */
@@ -56,7 +59,9 @@ export function needsOf(store: Store, s: Snapshot): Needs {
       if (s.ask === "study") return page(() => [...small(["duty/study"]), ...deck()]);
       if (s.ask === "fence") return page(shop);
       if (s.hub.at === "close") return page(() => (s.toldPlace == null ? [] : [s.toldPlace]));
-      if (s.hub.at === "office" || s.hub.at === "file") return page(() => office);
+      const caller = callerOf(s);
+      if (caller?.at !== undefined) return page(() => small([caller.at!]));
+      if (caller !== undefined || s.hub.at === "office" || s.hub.at === "file") return page(() => office);
       const leads = (board?.leads ?? []).map((l) => leadBringers[l.lead] as string | undefined), ahead = board?.ahead?.people;
       const awaited = [ahead?.midpoint, ahead?.boss].flatMap((p) => (p?.who == null ? [] : face(p.who.enemy)));
       return page(() => [...map, ...small(leads.filter((by) => by?.startsWith("bust/") === true) as string[]), ...awaited]);

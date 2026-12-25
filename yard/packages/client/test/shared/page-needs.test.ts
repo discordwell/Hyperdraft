@@ -16,9 +16,13 @@ it("the map and the shop come with his pad, his deck, who waits at the act's end
   const run = { ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: [] }), day: 3 };
   store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } }));
   const s = { ...store.getSnapshot(), prologue: null, seam: null, cutscene: null, actCard: null, beatPanel: null, mode: "run" as const }, needs = (over: object) => needsOf(store, { ...s, ...over }).files().join(" ");
-  const map = needs({ hub: { ...s.hub, at: "map" }, ask: null }), shop = needs({ ask: "fence" });
+  const view = s.obs!.screen, called = needs({}), answered = { ...s.obs!, screen: { ...view, caller: undefined } };
+  const map = needs({ obs: answered, hub: { ...s.hub, at: "map" }, ask: null }), shop = needs({ ask: "fence" });
   for (const page of [map, shop]) for (const thing of ["leaf", "block"]) expect(page).toContain(`/his/${thing}.webp`);
-  const view = s.obs!.screen, boss = view.view === "board" ? view.ahead!.people.boss.who!.enemy : "";
+  const boss = view.view === "board" ? view.ahead!.people.boss.who!.enemy : "";
   expect(map).toMatch(new RegExp(`bust\\.${boss}|char\\.${boss}`));
   expect(shop).toContain("card.up_in_smoke");
+  // Whoever waits for an answer that morning is met in the painting of his place, which was a blur for eleven seconds.
+  const place = view.view === "board" ? view.caller!.at! : "";
+  expect(called).toContain(place.replace("/", "."));
 });
