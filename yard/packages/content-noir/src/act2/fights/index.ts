@@ -5,7 +5,7 @@ import type { BossDef, LeadId } from "@yard/core";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { Fight, FightLead } from "../fight.ts";
-import { air } from "./air.ts";
+import { air, airToTheStrongroom } from "./air.ts";
 import { bothSides } from "./both-sides.ts";
 import { breadOverTheWall } from "./bread-over-the-wall.ts";
 import { breakwaterLight } from "./breakwater-light.ts";
@@ -31,7 +31,7 @@ import { wireChief } from "./wire-chief.ts";
 import { womenAtTheGate } from "./women-at-the-gate.ts";
 import { yesOrNo } from "./yes-or-no.ts";
 
-export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight, wireChief, knockThreeTimes, yesOrNo, lastBox, theRoxy, air, everybodySitDown, bothSides, nightExchange, judgesBottle, breadOverTheWall, tooHeavy, dutchAlbrechtsFuneral, longDrift];
+export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight, wireChief, knockThreeTimes, yesOrNo, lastBox, theRoxy, air, airToTheStrongroom, everybodySitDown, bothSides, nightExchange, judgesBottle, breadOverTheWall, tooHeavy, dutchAlbrechtsFuneral, longDrift];
 
 const leads: readonly FightLead[] = act2Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

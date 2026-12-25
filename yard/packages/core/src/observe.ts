@@ -706,6 +706,8 @@ export type LeadView = {
   readonly reward: string;
   /** `reward` as data (rules 100, 118): one entry per different pay of its routes, for the board's coin, card and relic. */
   readonly pays: readonly LeadPay[];
+  /** What each of its `routes` pays, in their order, the best way first, where they don't pay alike (`LeadInfo.routePays`). */
+  readonly routePays?: LeadInfo["routePays"];
   readonly cold: string;
   /** `cold` as data (rules 115, 118, 120): never, vanishes, sours, or its consequence and the later cases that read it. */
   readonly goesCold: LeadCold;
@@ -1957,6 +1959,7 @@ function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
     ...(info.behind.length === 0 ? {} : { behind: info.behind }),
     reward: info.reward,
     pays: info.pays,
+    ...(info.routePays === undefined ? {} : { routePays: info.routePays }),
     cold: info.cold,
     goesCold: info.goesCold,
     redPencil: info.redPencil,

@@ -251,13 +251,14 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
  * In a fight the case's file has the corner and the leaf stays away: what he keeps lies at the top right, beside the signs. His
  * purse lies there too while it is asked for (`purse`): a step is paid with it, or the case pays.
  */
-export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; readonly style?: CSSProperties }) {
+export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; /** Relics gained in what is being shown, which have come down among his others already. */ readonly landed?: readonly string[]; readonly style?: CSSProperties }) {
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
   const { u } = props;
   const t = useToday(undefined);
   if (t === null) return null;
-  const { run } = t;
+  const more = (snap.obs?.run.relics ?? []).filter((r) => props.landed?.includes(r.relic) === true && !t.run.relics.some((x) => x.relic === r.relic));
+  const run = more.length === 0 ? t.run : { ...t.run, relics: [...t.run.relics, ...more] };
   const teller = witnessOf(run.tuning?.name);
   const size = Math.round(props.kept?.side ?? 30);
   const two = props.kept?.rows === 2;

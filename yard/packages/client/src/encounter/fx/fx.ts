@@ -68,23 +68,23 @@ export type Item =
   | { readonly kind: "disc"; readonly id: string; readonly keys: Key[]; readonly until: number }
   /** The energy's number on its way to the spend slots (`energy`), or theirs to it. */
   | { readonly kind: "trade"; readonly id: string; readonly what: "energy" | "spends"; readonly n: number; readonly starts: Point; readonly ends: Point; readonly from: number; readonly until: number }
-  /** A relic that has just become his, on its way to his others: from `starts`, as large as it is by then, to `to`, where it lies until the shelf has it (`until`). */
+  /** A relic that has just become his, on its way to his others: from `starts` to `to`, where the shelf has it from `until` on (`getLanded`). */
   | { readonly kind: "relic"; readonly id: string; readonly relic: RelicId; readonly starts: Rect; readonly to: Rect; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
 
-/** How large a relic is seen in the middle of its way, px at 1440 wide; and the part of its time after which it lies on his shelf. */
+/** How large a relic is seen in the middle of its way, px at 1440 wide; and how long it is on it, in parts of its event's time. */
 export const RELIC_SIZE = 110;
-const RELIC_LANDS = 0.8;
+const RELIC_FLIES = 1.6;
 
-/** Where a relic on its way is, and how large: up off the sign it lay on, large in the middle of its way, and small among his others. */
+/** Where a relic on its way is, and how large: off the sign it lay on, large and slow in the middle, and small among his others. Both ends are at the top of the page, so it hangs below them to be seen whole. */
 export function relicAt(it: Extract<Item, { readonly kind: "relic" }>, t: number, size: number): Rect {
-  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, (it.until - it.from) * RELIC_LANDS)));
-  const s = f * f * (3 - 2 * f), by = 4 * f * (1 - f);
+  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, it.until - it.from)));
+  const s = f + (0.8 * Math.sin(2 * Math.PI * f)) / (2 * Math.PI), mid = Math.sin(Math.PI * f);
   const [a, b] = [center(it.starts), center(it.to)];
   const w = it.starts.h + (it.to.h - it.starts.h) * s;
-  const wide = w + Math.max(0, size - w) * by;
-  return around({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s - 60 * by }, wide, wide);
+  const wide = w + Math.max(0, size - w) * mid;
+  return around({ x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s + 0.9 * size * mid }, wide, wide);
 }
 
 /** How long two numbers take to change places, ms at Normal. */
@@ -273,6 +273,8 @@ export class EncounterFx {
   private readonly store: Store;
   private readonly locate: Locate;
   private items: Item[] = [];
+  /** The relics of this replay that have come down on the shelf. */
+  private landed: readonly RelicId[] = [];
   /** The first number of the deed under way on somebody, which the others fan out from. */
   private fan: { readonly who: "augie" | number; readonly away: number; readonly x: number; readonly y: number } | null = null;
   private arrivals = new Map<CardUid, Arrival>();
@@ -344,6 +346,7 @@ export class EncounterFx {
     store.timeline.onDrop(() => {
       this.letGo();
       this.items = [];
+      this.landed = [];
       this.deeds.clear();
       this.ending = null;
       this.boss = null;
@@ -404,6 +407,9 @@ export class EncounterFx {
     const a = this.arrivals.get(uid);
     return a === undefined || this.now() >= a.t1 ? null : a;
   }
+
+  /** The relics that have come down among his others in what is being shown: the page has them there before it is over. */
+  readonly getLanded = (): readonly RelicId[] => this.landed;
 
   /** How much of the Block of `who` is still on its way to him. */
   inAir(who: "augie" | number): number {
@@ -613,6 +619,8 @@ export class EncounterFx {
     this.store.clock.loop(() => {
       const t = this.now();
       for (const it of this.items) if (it.kind === "coin" && it.until <= t) it.lands();
+      const landed = this.items.flatMap((it) => (it.kind === "relic" && it.until <= t ? [it.relic] : []));
+      if (landed.length > 0) this.landed = [...this.landed, ...landed];
       this.items = this.items.filter((it) => it.until > t);
       for (const it of this.items) {
         if (it.kind === "card") it.keys.forEach((k, i) => k.held !== undefined && (it.keys[i] = { ...k, r: this.inHand(k.held) ?? k.r }));
@@ -658,6 +666,7 @@ export class EncounterFx {
    */
   private hears(replay: number, view: View): void {
     this.replay = replay;
+    this.landed = [];
     this.awaitBoss();
     // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
     this.holds(view);
@@ -960,10 +969,9 @@ export class EncounterFx {
         const lay = this.found(["[data-rule-sign]", "[data-region=says]", "[data-region=player-plate]"]);
         const shelf = this.locate(".relic-shelf");
         if (lay === null || shelf === null || this.still) return;
-        const last = this.locate(".relic-shelf > :last-child [data-relic-id], .relic-shelf > :last-child");
-        // At the end of the row, or on the one sign a phone has for them all.
-        const to = last === null || this.found([".relic-shelf [data-relic-count]"]) !== null ? shelf : { ...last, x: last.x + last.w + 8 };
-        this.items.push({ kind: "relic", id: this.id("relic"), relic: req.relic, starts: around({ x: lay.x + lay.h / 2, y: lay.y + lay.h / 2 }, lay.h, lay.h), to, from: t0, until: t0 + dur });
+        // The row ends at the same place with one more in it; a phone has one sign for them all.
+        const to = this.found([".relic-shelf [data-relic-count]"]) !== null ? shelf : (this.found([".relic-shelf > :last-child [data-relic-id]", ".relic-shelf > :last-child"]) ?? shelf);
+        this.items.push({ kind: "relic", id: this.id("relic"), relic: req.relic, starts: around({ x: lay.x + lay.h / 2, y: lay.y + lay.h / 2 }, lay.h, lay.h), to, from: t0, until: t0 + dur * RELIC_FLIES });
         return;
       }
       case "junk": {
