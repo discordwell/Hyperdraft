@@ -437,8 +437,6 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** Nobody holds this any more, or never did, and it begins to drift. Give it to a hand, and it does not. */
   /** `opened`: the hand of hers that has just let go of it because she said so. */
   drifts?(c: C, a: W, n: N, x: SeenThing, opened?: Hand): void;
-  /** A foe it holds has lost `x` pull. */
-  pulled?(c: C, a: Hand, n: N, f: SeenFoe, x: number): void;
   /** Any wound closed. `held`: a hand was on it. */
   anyClosed?(c: C, a: W, n: N, rib: number, was: number, held: boolean): void;
   wounded?(c: C, a: W, n: N, rib: number, x: number, by: string): void;

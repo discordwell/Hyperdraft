@@ -33,6 +33,7 @@ export const usualChannels = foe({
     },
     putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < n.late,
   },
+  hard: { n: { big: 8.5, ram: 18 } },
 });
 
 /** Whoever is sent out to whatever touched it. */
