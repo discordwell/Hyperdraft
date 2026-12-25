@@ -18,3 +18,5 @@ player stumbles over it. One line each, the most-met first.
 - Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
   one keep the hand as well.
 - On a phone the row of the last runs lies over his shoes in the title's painting: the menu beside it has no room for the row.
+- At Visiting Hours the sign under the ward's step still counts the cards that make them stand still, beside a sentence that is about the step.
+- Dot's first slip is nine lines on a desk: her catch in fewer words.
