@@ -13,7 +13,7 @@ import { fixtureTable, scene } from "../stage/fixture.ts";
 import { run } from "../stage/stage-app.ts";
 
 let drawn = 0;
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} getClearColor(c: unknown) { return c; } clear() {} clearDepth() { drawn++; } dispose() {} render() {} } }));
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} getClearColor(c: unknown) { return c; } clear() {} clearDepth() { drawn++; } dispose() {} render() {} getContext() { return { isContextLost: () => false }; } } }));
 vi.mock("../../src/cinema/painted-texture.ts", () => ({ paintedTexture: () => new Texture() }));
 vi.mock("../../src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
 
@@ -26,8 +26,8 @@ afterEach(() => vi.restoreAllMocks());
 type Figure = ReturnType<Cinema["makeCast"]>;
 const plain = (): Figure => ({ root: new Group(), animate() {} });
 
-/** A 3D stage with one foe, `e1`, its figures and its place as the test makes them. */
-async function theatre(o: { readonly cast?: (key: string) => Figure; readonly place?: Cinema["makeWorld"]; readonly motion?: string; readonly on?: StageScene }) {
+/** A 3D stage with one foe, `e1`, its figures and its place as the test makes them. `ahead`: the scene made ready while the page before it stood. */
+async function theatre(o: { readonly cast?: (key: string) => Figure; readonly place?: Cinema["makeWorld"]; readonly motion?: string; readonly on?: StageScene; readonly ahead?: StageScene }) {
   const clock = new ManualClock(), on = o.on ?? scene([{ id: "e1", art: "blob", x: 1000 }]);
   let cue: ((cue: Cue<never>) => void) | null = null;
   const stage = makeStage({ clears: true, makeWorld: o.place ?? (() => ({ root: new Group(), animate() {} })), makeCast: o.cast ?? plain, rim: 0, key: 0, accent: 0 } as Cinema);
@@ -38,6 +38,10 @@ async function theatre(o: { readonly cast?: (key: string) => Figure; readonly pl
     replay: { progress: () => null, subscribe: (hears: typeof cue) => ((cue = hears), () => {}), setReach() {}, setGoing() {}, setPlaced() {} },
     motion: () => o.motion ?? "full", labels: false, scale: 1, frozen: false, onApi() {}, onPresent() {}, onAway() {},
   };
+  if (o.ahead !== undefined) {
+    await mounted(createElement("p"));
+    await stage.ahead!({ scene: o.ahead, scale: 1, form: "desk", spare: () => Promise.resolve() });
+  }
   const page = await mounted(createElement(stage, props as unknown as StageProps));
   return {
     run: (ms: number) => page.after(() => run(clock, ms)),
@@ -128,4 +132,16 @@ it.each(["as it is built", "as it draws"])("a stage in 3D that throws %s gives i
   broken.now = true;
   await t.run(500);
   expect(heard.filter((said) => said.includes("stage"))).toEqual(["Using illustrated stage Error: no such place"]);
+});
+
+// Bug (a game's lead filmed every press on a slow line, 2026-12-25): a stop on the map led to a fight that came 5 to 16 s
+// after the last file of it was here. The place, whoever stands there and their shaders were made after the press.
+it("a fight opens with the place and the figures made of it beforehand, and one that opens elsewhere with its own", async () => {
+  const made: string[] = [], on = scene([{ id: "e1", art: "blob", x: 1000 }]);
+  const o = { on, cast: (key: string) => (made.push(key), plain()), place: (key: string) => (made.push(key), { root: new Group(), animate() {} }) };
+  await (await theatre({ ...o, ahead: on })).run(500);
+  expect(made).toEqual(["blocks", "duelist", "blob"]);
+  made.length = 0;
+  await (await theatre({ ...o, ahead: { ...on, backdrop: "elsewhere" } })).run(500);
+  expect(made).toEqual(["elsewhere", "duelist", "blob", "blocks", "duelist", "blob"]);
 });
