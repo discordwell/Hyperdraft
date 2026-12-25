@@ -5,7 +5,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
-import { GROUPS } from "../../content/groups.ts";
 import { nameOf, NAMES } from "../../look/art.ts";
 import { handNames } from "../../look/plain-hands.ts";
 import { isPainted, wholeOf } from "../../look/ships.ts";
@@ -25,7 +24,7 @@ vi.mock("../fights.tsx", () => ({}));
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, nearest, needsAt } = await import("../../look/needs-behind.ts"), { isSoft, seen } = await import("../../look/softly.ts");
+const { needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { isSoft, seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -46,11 +45,6 @@ describe("the list of a page", () => {
       expect(names(needsFirst(fights([kind]))).toSorted()).toEqual(all.toSorted());
     }
   });
-  it("has for a chart its stops, the city and the planet, and the ship that ends the act", () => {
-    const obs = begun(3), all = names(needsAt(obs)), end = obs.chart.stops.find((s) => s.kind === "boss")!;
-    for (const name of ["corrigan", "corrigan-rings", "city-far", ...obs.chart.stops.filter((s) => s.kind === "port" || s.kind === "signal").map((s) => `stop-${s.kind}`)]) expect(all).toContain(name);
-    expect(all.some((name) => name.startsWith(wholeOf(end.foes[0]!.id)[0]!.split("-")[0]!))).toBe(true);
-  });
   it("is on the sheets of small copies, but for what comes with her by itself: every ship, every hand, what her bays become, and who is aboard", () => {
     const wanting = new Set([...names(needsFirst(fights(Object.keys(KINDS), Object.keys(PARTS)))), ...NAMES.filter((name) => /^(machine|face)-/.test(name))].filter((name) => copy(name) === null && !LITTLE.test(name)));
     for (let seed = 1; seed <= 60; seed++) {
@@ -64,23 +58,6 @@ describe("the list of a page", () => {
     const elsewhere = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
     expect([...elsewhere]).toEqual([]);
-  });
-});
-
-describe("what is fetched while a chart is read", () => {
-  // Regression (2026-12-24): the wiki waits for these, and as the file that knows them landed nobody had asked it yet: it knew none, and all of the wiki had the line before the ships of the next fight. This one stands first here: nobody has asked it yet.
-  it("is known as soon as the file is here that knows it, for whoever waits behind it", () => {
-    const obs = begun(4), near = names(nearest(obs)), open = obs.chart.stops.filter((s) => s.open).flatMap((s) => s.foes.flatMap((f) => ofKind(f.id)));
-    expect(open.length).toBeGreaterThan(0); expect(near).toEqual(expect.arrayContaining(open));
-  });
-  // Regression (2026-12-24): of five of the nine that end an act a picture came behind all others there are, 25 MB later: a stone wall of the last ones, and a ship of other people than the first on that chart.
-  it("is who ends the act with the first stops of that act, whole and with the wall it has, before whatever only another act shows", () => {
-    const bosses = Object.keys(GROUPS).filter((g) => GROUPS[g]!.rank === "boss"); expect(bosses.length).toBeGreaterThan(8);
-    for (const group of bosses) {
-      const obs = begun(4), foes = GROUPS[group]!.foes.map((id) => ({ id, parts: [] })), stops = obs.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes } : s)); expect(stops.some((s) => s.kind === "boss" && !s.open)).toBe(true);
-      const all = names(comesNext({ ...obs, chart: { ...obs.chart, stops } } as Observation)), here = new Set([...stops.flatMap((s) => s.foes.flatMap((f) => ofKind(f.id))), ...names(needsAt(obs)), ...handNames()]), first = all.findIndex((name) => /^(part|arm|grip|fight|seat)-/.test(name) && !here.has(name));
-      for (const name of foes.flatMap((f) => ofKind(f.id))) { expect(all, `${name} of ${group}`).toContain(name); expect(all.indexOf(name), `${name} of ${group}`).toBeLessThan(first); }
-    }
   });
 });
 

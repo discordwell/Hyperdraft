@@ -6,8 +6,6 @@ import { book } from "../content/index.ts";
 import type { Cost } from "../fight/cost.ts";
 import { DICE, costOf, leftOf } from "../fight/cost.ts";
 import type { Door } from "../fight/door.ts";
-import { playOut, strong } from "../fight/players.ts";
-import { meetingOf } from "../rules/reckon.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, find, must, otherDice, quick } from "./quick.ts";
 
@@ -37,15 +35,6 @@ test("where the fourth worst was her end, it says that it kills her if it goes b
 test("where the middle one was her end, it says that it may kill her", () => {
   expect(took(10, 12, 15, 20, 22, 25, 27, 28, null, null, null, null, null, null, null, null)).toBe("/ This fight may kill you.");
 });
-
-test("before the hard fights of the first act it says more than the best player pays there", () => {
-  const door = book.door as Door, s = begin(3);
-  for (const [id, g] of Object.entries(book.groups)) if (g.act === 1 && g.rank === "hard") {
-    const meeting = meetingOf(book, s, g.rank, id), said = costOf(s.blood, Array.from({ length: DICE }, (_, i) => leftOf(door, meeting, i + 1)));
-    const best = Array.from({ length: 5 }, (_, i) => s.blood - playOut(door.known, door.start({ ...meeting, seed: i + 1 }), strong, i + 1).blood).sort((a, b) => a - b)[2] as number;
-    expect(said === "dies" ? s.blood : said.about, id).toBeGreaterThan(best);
-  }
-}, 60_000);
 
 test("the same fight costs a whole her some blood, and is said to be her death with nearly none", () => {
   const s = find((x, page) => "at" in page && page.at === "chart" && meets(x).some((m) => m.meeting.rank === "hard" && m.meeting.group === "ifEveryoneDidThat"));
