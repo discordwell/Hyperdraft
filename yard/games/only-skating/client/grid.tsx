@@ -210,6 +210,9 @@ const bare = (name: string): string => name.toLowerCase().replace(/^the /, "").r
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a skate bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
+/** At the one place the story speaks of before she comes to it, after "Lord Alabaster's Attendants": as Act 2 opens Nibs says that it was his. */
+const AT_PLACE: Readonly<Partial<Record<string, string>>> = { "a2-bowl": "in the crater he took from Nibs" };
+
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
 const IN_TITLE = 40;
 
@@ -230,7 +233,7 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
   const named = s.name ?? null, whose = party === null ? null : whoFights(party, s, reads.cooks === true, key === null ? "" : (spotSays(key, reads.hard)?.says ?? ""));
   const one = named !== null && (whose === null || bare(whose).endsWith(bare(named))), whom = one && (whose === null || bare(whose) === bare(named)) ? named : whose;
-  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.`;
+  const who = whom === null ? null : `${whom}${spot === null ? "" : `, ${AT_PLACE[key ?? ""] ?? AT_SPOT[spot]}`}.`;
   // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
@@ -883,6 +886,9 @@ function useAlabaster(kase: string, name: string, act: number): string | null {
   return reachedNow().act >= act ? way : "u:alabaster";
 }
 
+/** Why she is on her way to him at all, before how he fights: somebody new (2026-12-25) read only the rule of his act and could not say who he was. */
+const WHY_HIM = "He takes the best places to skate and keeps them in his dome.";
+
 /** Before his dome, from the run's first step: Lord Alabaster. The way he fights this time is said where he is pointed at, and is on his stop in his own act: a stranger (2026-12-24) could make nothing of a sign of it from the first day. */
 function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly hard: boolean }) {
   const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
@@ -891,7 +897,7 @@ function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; 
 }
 function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
+  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: `${WHY_HIM} ${key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "")}` }, { focusable: false, page: useAlabaster(kase, props.name, props.act) });
   if (who === null) return null;
   const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall;
   return (
