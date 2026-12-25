@@ -13,7 +13,8 @@ export const ACT3_FIGHTS = {
   // Each bites once for every hound that stands, and the second time hardest. Can you drop one now?
   a3_hounds: { kind: "plain", trouble: "alongside", scene: "a3-hounds", room: ["hound", "hound", "hound"] },
   // Two riders behind a herd nobody wants hurt. They sing, and then they hit together. Can your train hit the two and leave
-  // the cows be, and is a Highball kept for that turn?
+  // the cows be, and is a Highball kept for that turn? Nothing fells them while they sing, and the song puts them back on their
+  // feet: do you hold your fire for a turn, and couple?
   a3_herd: { kind: "plain", trouble: "ahead", scene: "a3-herd", room: ["night_rider", "night_rider", "night_herd"] },
   // A card you play deals them half. Do you lay your guns, and let the train shoot? Each in turn carries off the carriage that
   // gained you the most Block, holds it till it falls, and strikes hardest the turn after, without it. What do you let it take?

@@ -163,6 +163,8 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (sure && !d.falls) for (const [i, x] of a.acts.entries()) {
     const gains = acts[i]!.flatMap((e) => (e.e === "status" && e.unit.unit === "enemy" && (e.unit.uid as number) === x.foe ? [e.delta] : []));
     expect(`${where}: foe ${x.foe} gains ${gains.at(-1) ?? 0}`).toBe(`${where}: foe ${x.foe} gains ${x.grows?.n ?? 0}`);
+    const sung = acts[i]!.flatMap((e) => (e.e === "mech" && e.by === TRAIN && e.ev === "sung" ? [e.n] : []));
+    expect(`${where}: its song brings foe ${x.foe} back to ${sung}`).toBe(`${where}: its song brings foe ${x.foe} back to ${x.sung ?? ""}`);
   }
   if (sure) expect(`${where}: the lever drops ${droppedIn(d.events)}`).toBe(`${where}: the lever drops ${a.drops}`);
   // One that came in by the card played first stood there as the turn was ended.
