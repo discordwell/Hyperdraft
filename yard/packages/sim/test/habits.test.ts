@@ -6,7 +6,7 @@ import type { CardId, EnemyDef, Game, GameState, HubOffer, Mechanic, RunState, S
 import { enemyDef, legalAction, newRun, observe, relicId, seed, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
 import { HabitBot, crossingAt, publicModel } from "../src/index.ts";
-import { eitherRest, onMap, pick, player, stubMap, withGift, withModule } from "./habits-cases.ts";
+import { eitherRest, gifted, onMap, pick, player, stubMap, withModule } from "./habits-cases.ts";
 
 /** Plays whole runs, one a seed, and shows each decision to `at`. */
 function play(game: Game, bot: Bot, seeds: number, at: (s: GameState, key: string) => void): void {
@@ -25,8 +25,7 @@ function play(game: Game, bot: Bot, seeds: number, at: (s: GameState, key: strin
 
 // 22 December 2026: bold is the player it is laid on but for three choices, or a table of the two says nothing of habits.
 it("bold betters its cards, goes in where it is hard, takes a gift with a catch, and else plays as the player under it", () => {
-  const gift = withGift(true);
-  const at = { rest: [eitherRest, onMap(eitherRest, "rest", ["fight"], 0.4)], hard: [stubMap, onMap(stubMap, "fight", ["rest", "elite"], 0.4)], gift: [gift, onMap(gift, "fight", ["fight", "rest"], 0.4)] } as const;
+  const at = { rest: [eitherRest, onMap(eitherRest, "rest", ["fight"], 0.4)], hard: [stubMap, onMap(stubMap, "fight", ["rest", "elite"], 0.4)], gift: [gifted, onMap(gifted, "fight", ["fight", "rest"], 0.4)] } as const;
   const chosen = (flags: string) => Object.values(at).map(([g, s]) => pick(g, s, flags));
   expect(chosen("--bot greedy --habits bold")).toEqual(["offDuty:study", "travel:2b", "mech:gift:purse"]);
   for (const [i, own] of chosen("--bot greedy").entries()) expect(own).not.toBe(chosen("--bot greedy --habits bold")[i]);

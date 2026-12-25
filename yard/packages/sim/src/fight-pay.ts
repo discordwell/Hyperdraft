@@ -42,7 +42,7 @@ export function seen(p: Pay): Readonly<Record<string, number>> {
 }
 
 /** Whether the run has anywhere to spend gold: a shop day with something in its stock, on either shelf (LN538). */
-export function goldSpendable(game: Game): boolean {
+function goldSpendable(game: Game): boolean {
   const e = game.content.economy;
   // A run on a map (core run/map.ts) spends it at a stop whose kind is the Fence, not on a day off.
   const shop = game.content.map === undefined ? e.offDutyPerAct > 0 : Object.values(game.content.map.kinds).some((k) => k.does.does === "fence");

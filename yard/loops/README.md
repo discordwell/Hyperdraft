@@ -178,14 +178,11 @@ belong to its owner.
   the two drew differently as unsteady instead of judging it. About 1 s a frame.
 - **The tiers** are vitest projects in `vitest.config.ts`, which reads each file to place it, so a new file needs no
   line there. A test file is slow (`*.soak.test.ts`) when it plays whole runs or many searches. Split a file whose
-  cheap part should stay in `pnpm game` (search.test.ts' spend scoring is spend.test.ts; its tree against brute force
-  is search.soak.test.ts), or run the same checks on a sample: `fork-meter.suite.ts` holds the fork meter's checks,
-  which `fork-meter.test.ts` runs on 3 greedy runs and `fork-meter.soak.test.ts` on whole T2 runs (`lead-board` the
-  same). One test over the whole content whose file's other tests are its sample carries the `sweep` tag (`it(name, {
+  cheap part should stay in `pnpm game`. One test over the whole content whose file's other tests are its sample carries the `sweep` tag (`it(name, {
   tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it. A test that
   plays many runs or fights can run twice in its file, on the whole input tagged `sweep` and on a small one untagged as
   `pnpm game`'s sample, each played in the first test that reads it (L2, 2026-12-08: the census's T2 runs, the behaviour
-  digest's share, sim:spread's three runs, lint 6's model over the whole content, and the elites' takes).
+  digest's share, sim:spread's three runs, and lint 6's model over the whole content).
 - **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
   once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
   `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`
