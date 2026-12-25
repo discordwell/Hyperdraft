@@ -1012,8 +1012,10 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points !== 0 || lineToo.length > 0 ? [] : [{ glyph: "plain" }]) : c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && (points !== 0 || (joins && now !== null)) ? [{ text: `+${points}` }] : []), ...lineToo];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
-  const guard: CardMark[] = g.counts === "block" && now !== null ? [{ glyph: "guard", text: String(sum(g.block, now)) }] : some("guard", g.block);
-  const rows = [line, [...guard, ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
+  // In her hand it is all that comes of it, by whatever words: Block doubled, the trick before it done again. One that brings none keeps its own, faint (fight.tsx `withIdle`).
+  const all = uid === undefined ? undefined : her?.brings?.[uid]?.now?.gives, comes = (n: number, of: "block" | "draw" | "energy"): number => (all === undefined || all[of] === 0 ? n : all[of]);
+  const guard: CardMark[] = g.counts === "block" && now !== null ? [{ glyph: "guard", text: String(now === "?" ? now : comes(g.block + now, "block")) }] : some("guard", comes(g.block, "block"));
+  const rows = [line, [...guard, ...some("draw", comes(g.draw, "draw")), ...some("energy", comes(g.energy, "energy"))]].filter((row) => row.length > 0);
   return rows.length > 0 ? rows : deedMarks(g.deeds);
 }
 
@@ -1049,8 +1051,9 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
   const { word, plus } = c.tierMark;
   const own = pointsSaid(c.text);
   const { symbols, takes } = signsOf(c, her, uid);
-  const now = her?.brings?.[uid], raised = own !== null && now?.from != null && now.times > 0;
-  const signs = signsPinned(symbols, c.text, raised ? { ...own, up: now.from } : own, takes);
+  // Its points are for all the times it goes off, and with what raises them, in the colour of what is raised: why is under the pointer.
+  const now = her?.brings?.[uid], up = now === undefined || now.times === 0 ? "" : [now.again, now.from].filter((x) => x !== null).join(" ");
+  const signs = signsPinned(symbols, c.text, own !== null && up !== "" ? { ...own, up } : own, takes);
   const face = {
     uid,
     id: c.card as string,

@@ -496,11 +496,16 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
   const costs = `You are short of energy: it costs you ${h.health} health.`;
-  return { glyph: "health", says: `\u2212${h.health}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
+  return { glyph: "health", says: `\u2212${h.health + (stamp?.takes ?? 0)}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
 }
 function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMech | null, locals: boolean): Stamp | null {
   if (mech === null) return null;
   const { stale, management: m } = mech.line;
+  const brought = mech.line.brings[String(h.uid)];
+  // A card that goes more than once says so beside whatever else its stamp says that it brings on her: how many tricks it is. Every number on it is for all of them, so none
+  // of them is to be multiplied by this.
+  const often = brought?.again == null ? null : mech.line.company.waits?.uid === (h.uid as number) ? { glyph: "put_by", says: null } as const : { glyph: "trick", says: String(brought.goes) } as const;
+  const oftenToo = (x: Stamp): Stamp => (often === null ? x : { ...x, also: often });
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
   const d = def === undefined ? null : cardLineOf(game, def);
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
@@ -513,27 +518,32 @@ function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMec
     // A trick No. refuses is none to a sign, to the hush or to whoever counts them (cardop.ts `join`).
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.`, out: true };
     const ban = m.bans.find((b) => b.kind === kind);
-    const net = mech.line.brings[String(h.uid)]?.netted;
+    // What all of it hits her for, however many tricks it is (`mechanics/line/tried.ts`).
+    const net = mech.line.brings[String(h.uid)]?.netted, hit = mech.line.brings[String(h.uid)]?.now?.hits ?? 0;
     const hits: Stamp | null = bare ? null
-      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
-      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` }
-      : m.long?.left === 0 ? { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` } : null;
+      : net !== undefined ? { glyph: `net-${net.kind}`, says: `\u2212${net.costs}`, takes: net.costs, line: `His net hangs over ${KIND_NAME[net.kind].many} this turn: play it and you lose ${net.costs} health.` }
+      : hit === 0 ? null
+      : ban !== undefined ? { glyph: `no-${ban.kind}`, says: `\u2212${hit}`, takes: hit, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${hit}.` }
+      : m.long !== null ? { glyph: "penance", says: `\u2212${hit}`, takes: hit, line: `Each trick more this turn hits you for ${m.long.hits}${hit === m.long.hits ? "." : `: play it and you are hit for ${hit}.`}` } : null;
     const nothing: Stamp | null = bare ? null
       // Done twice, it is only the first time that scores nothing (`brings.ts`).
       : m.hush?.next === true && (mech.line.brings[String(h.uid)]?.goes ?? 1) === 1 ? { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." }
       : stale !== null && kind === stale ? { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.`, out: true } : null;
     if (hits !== null && nothing !== null) return { ...hits, line: `${hits.line} ${nothing.line}`, nothing: true, ...(nothing.out === true ? { out: true } : {}) };
-    if ((hits ?? nothing) !== null) return hits ?? nothing;
+    if (hits !== null) return oftenToo(hits);
+    if (nothing !== null) return nothing;
   }
-  const now = mech.line.brings[String(h.uid)];
+  const now = brought, blow = now?.now?.hits ?? 0;
+  // Whatever else hits her for playing it: a pot that boils over, those who close in.
+  if (blow > 0) return oftenToo({ glyph: "hit", says: `\u2212${blow}`, takes: blow, line: `Play it and you are hit for ${blow}.`, ...(now!.times === 0 ? { nothing: true } : {}) });
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
   const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
-  if (falls !== null) return falls;
+  if (falls !== null) return oftenToo(falls);
   if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
-  if (now?.again != null) return { glyph: with_.waits?.uid === (h.uid as number) ? "put_by" : "trick", says: `\u00d7${now.goes}`, line: now.again };
+  if (often !== null) return { ...often, line: now!.again! };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
   if (with_.stamped.includes(h.uid as number) && def?.type !== "junk") return { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." };
@@ -555,9 +565,9 @@ export const stamped = (face: CardFace, stamp: Stamp | null, again: string | nul
 const MARK_OF: Readonly<Record<string, string>> = { block: "guard", draw: "draw", energy: "energy" };
 /** A card of her hand with what comes to nothing now faint on it: in its words, and in the marks of its narrow face. */
 export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
-  const idle = mech?.line.idle[String(face.uid)] ?? [];
-  if (idle.length === 0) return face;
-  const faint = new Set(idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])));
+  const idle = mech?.line.idle[String(face.uid)] ?? [], gives = mech?.line.brings[String(face.uid)]?.now?.gives;
+  const faint = new Set([...idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])), ...(["draw", "energy"] as const).flatMap((k) => (gives?.[k] === 0 ? [MARK_OF[k]] : []))]);
+  if (idle.length === 0 && face.marks?.some((row) => row.some((m) => m.glyph !== undefined && faint.has(m.glyph))) !== true) return face;
   return redrawn(face, { ...face, idle: idle.map((x) => x.says), ...(face.marks === undefined ? {} : { marks: face.marks.map((row) => row.map((m) => (m.glyph !== undefined && faint.has(m.glyph) ? { ...m, faint: true as const } : m))) }) });
 }
 
@@ -1094,7 +1104,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
       {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} comes={pointed?.arrives !== undefined} room={nextIn.room / l.u} at={{ right: nextIn.right }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Asked onAsk={setAsksFeed}><Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={feeding} meal={mealOf(held.hand, heldUid)} /></Asked>}

@@ -11,13 +11,13 @@
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
-import type { ActKey, Bar, CardLine, Clause, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
+import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, idleIn, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -28,9 +28,10 @@ import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
-import { KIND_WORD } from "./say.ts";
+import { KIND_WORD, medalSaid } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
+import { playOnCopy } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 import { handAsks } from "./hand.ts";
@@ -126,7 +127,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const stale = trick && none.stale;
   const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local } = laid;
   let { points, read } = laid;
-  if (d.reader?.pays === "block") addBlock(es, PLAYER, readerPays(es, s, uid, d.reader, tier, share));
+  const guard = d.reader?.pays === "block" ? readerPays(es, s, uid, d.reader, tier, share) : null;
+  if (guard !== null) addBlock(es, PLAYER, guard);
   if (stale || no) points = read = 0;
   if (isTrick) s.trickPoints += points + read;
   else {
@@ -134,6 +136,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.trickPoints += read;
   }
   s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
+  laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
@@ -391,35 +394,26 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
-/** What a card's own clause counts to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it). */
-const playedFor = (es: EncSim, card: CardUid): number => countedAs(card, playsOnCopy(es, card));
 /** What of the words of a card in hand would not happen, were it played now: each sentence, and why. */
-export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[] => idleIn(es, s, card, playsOnCopy(es, card));
-const playsOnCopy = (es: EncSim, card: CardUid) => (): void => {
-  const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
-  const copy = encSim({ game: es.game, state, log: createLog(false) });
-  // Whatever she is being asked just now waits, and the card that asks it.
-  copy.enc.pending = copy.enc.piles.resolving = null;
-  playCard(copy, card, null);
-};
-
-/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's, as many times over as the place counts them (`brings.ts`); null for a card that counts nothing. */
+export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[] => idleIn(es, s, card, () => void playOnCopy(es, card));
+/**
+ * What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): what its reader or the first thing it counts brings as it
+ * is played, all its times together (`tried.ts`); null for a card that counts nothing.
+ */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
+  const clauses = clausesOf(es, card);
+  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
+  if (clauses.some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
   // Regression (2026-12-24): what comes before a card's own clause as it is played is all in its number. Quick Feet draws two on the third trick
   // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
-  const at = dataOf(es, card);
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
-  const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier), brings = bringsNow(es, s, card);
-  const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && ((none.stale && brings.bare !== true) || none.no) ? 0 : n() * brings.times);
-  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
-  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
-  const reader = at?.d.reader;
-  if (at !== null && reader !== undefined) return { n: counted(reader.pays, () => readerPays(es, s, card, reader, at.tier, shareNext(es, s, card))), after: countSaid(reader.count) };
+  const reader = dataOf(es, card)?.d.reader, brings = bringsNow(es, s, card), n = brings.now?.count ?? 0;
+  if (reader !== undefined) return { n, after: countSaid(reader.count) };
+  // Regression (dealt, 2026-12-25): under the Best Trick Medal the words are others, and no number stood after them: a Bluntslide said 5 Block for 101.
+  const after = (d: Do, c: Clause): string => (holds(es, "best_trick_medal") ? medalSaid(perSaid(d, c.purse)) : perSaid(d, c.purse));
   const lies = closingNow(es, s, card);
-  if (lies !== null) return { n: lies.n, after: perSaid(lies.d, lies.c.purse) };
-  const first = countsFirst(clausesOf(es, card));
-  if (first === null) return null;
+  if (lies !== null) return { n: lies.n * brings.goes, after: after(lies.d, lies.c) };
+  const first = countsFirst(clauses);
   // A move of theirs that is hidden is not told by a card that counts what is coming.
-  return { n: first.d.per === "coming" && comesHidden(es) ? null : counted(first.d.act, () => playedFor(es, card)), after: perSaid(first.d, first.c.purse) };
+  return first === null ? null : { n: first.d.per === "coming" && comesHidden(es) ? null : n, after: after(first.d, first.c) };
 }

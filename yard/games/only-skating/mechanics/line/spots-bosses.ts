@@ -258,10 +258,19 @@ const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind):
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
 export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
-/** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. */
-export const doubles = (...kinds: readonly Kind[]): string => `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))} count double`;
+/** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. With no kind named it is the one spoken of. */
+export const doubles = (...kinds: readonly Kind[]): string => `${kinds.length === 0 ? "that kind's points" : `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))}`} count double`;
+/** The same of what she carries: a line she rides on with has its tricks doubled as well, which is the reason to. */
+export const doublesAll = (...kinds: readonly Kind[]): string => `${doubles(...kinds)}, in your line too`;
+/**
+ * When a piece she has brought loose hits her, for how much, and what comes of it and when: one way for the sign, the piece
+ * itself, the card and what is said under each. Regression (2026-12-24, a first-time player): "hits you for 20. Then that
+ * kind's points double" was read as at once and from the next card on, and nothing said that the line she carries doubles.
+ */
+export const falls = (n: number, past: number, ...kinds: readonly Kind[]): string => `as your turn ends: ${n}, and ${past} of it gets past your Block. ${after(...kinds)}`;
+const after = (...kinds: readonly Kind[]): string => `From your next turn ${doublesAll(...kinds)}.`;
 /** His fight in two sentences. */
-const pieceSays = (hard: boolean): string => `The first trick of a kind hits you for ${pieceHits(hard)}. Then that kind's points double.`;
+const pieceSays = (hard: boolean): string => `The first trick of a kind hits you for ${pieceHits(hard)} as your turn ends. ${after()}`;
 const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord_collection")[0] ?? null;
 /** His health each time he gets back up, the next first (`n`: how often he has). */
 const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
@@ -424,7 +433,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     says: COOKS,
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
     more: (hard) => `What is over goes on into the next pot, and after the last one into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, and Block stops neither.`,
-    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : COOKS }),
+    now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: COOKS }),
     name: "Over it goes",
     thing: "pot",
     sign: (h, at) => {
@@ -494,7 +503,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
     note: (at) => {
       const heats = toCome(at);
-      return at.now.n === 0 ? (heats.length > 0 ? null : "The last one is over") : heats.length === 0 ? "The last one" : `then ${heats.join(", ")}`;
+      return at.now.n === 0 ? null : heats.length === 0 ? `${at.now.n}, the last one` : `${at.now.n}, then ${heats.join(", ")}`;
     },
     brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },
@@ -668,14 +677,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind hits you for ${pieceHits(hard)}, ${piecePast(hard)} of it past your Block. From the next turn that kind's points double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops ${pieceHits(hard) - piecePast(hard)} of it, and ${piecePast(hard)} get past. Then it stands in the pool: from your next turn ${doublesAll()}. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
     more: (hard) => `${piecePast(hard)} of each piece gets past your Block. When he falls he gets up once and hangs up what stands in the pool.`,
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
-      // Which of them still hang, and what each hits her for, is on the pieces; what one does for her is on the sign once it stands in the pool to do it.
+      // Which of them still hang, what each hits her for and which kinds count double is on the pieces.
       const up = at === null ? KINDS.length : piecesAt(at, UP).length, twice: SpotMark = { does: "points", n: `×${COLLECTION.counts}` };
-      return figure(at === null ? up : null, [...(up === 0 ? [] : [wordsOnly({ does: "harder", n: `+${pieceHits(h) - piecePast(h)}` }), wordsOnly(costs(piecePast(h)))]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
+      return figure(at === null ? up : null, [...(up === 0 ? [] : [wordsOnly({ does: "harder", n: `+${pieceHits(h) - piecePast(h)}` }), wordsOnly(costs(piecePast(h)))]), at === null ? twice : wordsOnly(twice)]);
     },
     pays: [],
     place: true,
@@ -737,7 +746,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);
-      return down.length === 0 ? null : doubles(...down);
+      return down.length === 0 ? null : doublesAll(...down);
     },
   },
   "a3-deep": DEEP_POOL,

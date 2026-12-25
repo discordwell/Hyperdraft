@@ -137,6 +137,9 @@ const bare = ({ says, over, kinds }: ReturnType<typeof signHas>): boolean => say
 const FIGURE = 0.44;
 /** How wide a tag is, in the drawn page's px. */
 const tagWide = (t: SpotTag, z: Size["tag"]): number => z.pad[0] + z.pad[1] + t.kinds.length * (z.kind + z.gap) + (t.mark.does === "costs" ? z.price * 1.55 : z.kind + z.gap + (t.mark.n ?? "").length * FIGURE * z.n);
+/** How wide the plate is on which so many kinds that count for more hang beside a rule's sign, and how far from its edge they are, in the drawn page's px. */
+const favoursWide = (kinds: number, z: Size): number => 2 * favoursPad(z) + kinds * z.mark + (kinds - 1) * z.gap;
+const favoursPad = (z: Size): number => z.pad * 0.75;
 /**
  * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
  * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
@@ -149,11 +152,11 @@ export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox,
   const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [], hung = (sign?.tags ?? []).reduce((n, t) => n + z.near + tagWide(t, z.tag), 0);
   const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
   const paid = [...pays, ...lost].map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
-  const more = kinds.map(() => z.mark);
-  const groups = [does, paid, more].filter((x) => x.length > 0), all = groups.flat();
+  const more = kinds.map(() => z.mark), apart = more.length > 0 && !(says === null && over === null);
+  const groups = [does, paid, ...(apart ? [] : [more])].filter((x) => x.length > 0), all = groups.flat();
   const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
   const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
-  return z.x + thing + hung + paper;
+  return z.x + thing + hung + paper + (apart ? z.gap + favoursWide(more.length, z) : 0);
 }
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
@@ -456,7 +459,8 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
   const short = open && (beside !== null || text!.end < signEnd(line, props.price, box) * unitOf(box));
   const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: shows ?? says.sign, then: then?.sign ?? null, card };
-  const marks = (says?.sign.marks ?? []).filter(onSign), costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = [...pays, ...lost].some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
+  const marks = (says?.sign.marks ?? []).filter(onSign), costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = [...pays, ...lost].some((x) => payMark(x).glyphs.length > 0), apart = kinds.length > 0 && (thing !== null || over !== null), paper = !short && (costs || marks.length > 0 || paying || (kinds.length > 0 && !apart));
+  const favours = kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} owes={props.owes} />);
   const tags = says?.sign.tags ?? [], hangs = says === null ? null : litTag(says.sign);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
@@ -487,11 +491,15 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 <Marks marks={marks} size={z} then={then?.sign ?? null} nets={then?.nets} />
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={gone ? lost : pays} either={row?.either === true} size={z} off={goes} struck={gone || spoilt} />
-                {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} owes={props.owes} />)}
+                {!apart && favours}
               </>
             ) : undefined}
           </Strip>
+          {/*
+           * What the place favours is no part of its rule, and hangs on a plate of its own. Regression (2026-12-24, a first-time player at The
+           * Collection): in one row with the rule's sign its spin and grind were read as the kinds whose pieces are down, for most of the fight.
+           */}
+          {apart && !short && <Strip h={z.h} f={z.n} pad={`0 ${u(favoursPad(z))}`} style={{ marginLeft: u(z.gap) }}>{favours}</Strip>}
           {/* While the rule is said the sign is as large as that, with the thing at its left end, and then it closes round the thing. */}
           {text !== null && thing !== null && (
             <span ref={whole} aria-hidden={!open} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
