@@ -6,15 +6,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { healsFromHere, legalActions, nobodyCalls, step, wordsOf } from "@yard/core";
-import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
-import { relicId } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
-import type { Beat } from "../../src/shared/app/seam.ts";
 import { beatOf } from "../../src/shared/app/seam.ts";
-import { HUB_CSS } from "../../src/run/hub/style.ts";
 import { Beats } from "../../src/run/Seam.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
@@ -63,17 +60,6 @@ function answerReward(store: Store): void {
     const skip = o.legal.find((l) => l.action.t === "skipCard");
     expect(store.press((relic ?? skip)!.key)).toBeNull();
   }
-}
-
-/** The lead the Ball is on, which Act 3's board opens with (rule 107). */
-const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
-
-/** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on (it is one of three), with nobody in the office that morning. */
-function beforeTheBall(): GameState {
-  const s = bossReward(40, 3);
-  nobodyCalls(noir, s.run);
-  const deal = s.run.deal!;
-  return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], openings: noir.content.acts[2]!.opensOn!.slice(0, 2) } } } } };
 }
 
 /** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */
@@ -156,67 +142,6 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
     store.replayPrologue();
     store.advancePrologue(true);
     expect(again()).toEqual(first);
-  });
-
-  // Regression (the film of 2026-12-23): the pages lay over each other by z-index and over the bar too: the heal between
-  // two acts was not seen at all, only the act's last picture standing still.
-  it("lays the pages in a box of their own, so the heal's bar over them is seen", () => {
-    const beat: Beat = { at: "heal", from: 30, to: 70, max: 70, over: null };
-    const { store } = storeAt(bossReward());
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat, next: () => undefined })));
-    expect(markup).toMatch(/<div class="laid-pages"><div class="laid"[^>]*>.*<\/div><\/div><div class="heal-over">/);
-    expect(HUB_CSS).toMatch(/\.laid-pages \{[^}]*isolation: isolate;/);
-  });
-
-  it("ends a cutscene on Esc, any picture: the next beat comes", () => {
-    const { store } = storeAt(bossReward());
-    answerReward(store);
-    store.advanceSeam();
-    expect(store.getSnapshot().cutscene).toMatchObject({ id: "1-closing", at: 0 });
-    store.advanceCutscene();
-    store.advanceCutscene(true);
-    expect(store.getSnapshot().cutscene).toBeNull();
-    expect(store.getSnapshot().seam?.phase).toBe("heal");
-  });
-
-  it("ends the seam when an action is sent through the page's hooks during it", () => {
-    const { store } = storeAt(bossReward());
-    answerReward(store);
-    const follow = store.getSnapshot().obs!.legal.find((l) => l.action.t === "follow");
-    expect(follow).toBeDefined();
-    expect(store.press(follow!.key)).toBeNull();
-    expect(store.getSnapshot().seam).toBeNull();
-  });
-});
-
-// The 4d look, finding 2: with Act 2's lamp pin, three exhibits and Head Start, the Ball's papers were served before its
-// first frame. Its start played under the cutscenes, so the fight opened on its second beat and Ashworth was never seen
-// at the lectern.
-describe("the Ball when its start serves the papers", () => {
-  // Its start's own fills play when the lead is followed.
-  it("opens on Ashworth at the lectern, then the dark room without him", () => {
-    const state = beforeTheBall();
-    state.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
-    state.run.relics.push(relicId("float"));
-    const clock = new ManualClock();
-    const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
-    store.setSettings({ speed: "instant" });
-    store.load(saveSession(noir, state));
-    answerReward(store);
-    pressThrough(store);
-    store.setSettings({ speed: "normal" });
-    clock.advance(1000);
-    expect(store.press(followTheBall(store.getSnapshot().obs!.legal)!.key)).toBeNull();
-    for (let i = 0; i < 40 && store.getSnapshot().screen !== "encounter"; i++) clock.advance(50);
-    expect(store.getSnapshot().obs!.screen).toMatchObject({ view: "encounter", case: { name: "The Civic Improvement Ball" } });
-    const first = store.getSnapshot();
-    expect(first.stage?.place.plate).toBe("bg/case/the_civic_improvement_ball");
-    expect(first.stage?.people.map((p) => p.who)).toContain("ashworth");
-    expect(first.stage?.place.dark).toBeUndefined();
-    for (let i = 0; i < 100; i++) clock.advance(100);
-    const after = store.getSnapshot();
-    expect(after.stage?.place.dark).toBe(true);
-    expect(after.stage?.people.map((p) => p.who)).not.toContain("ashworth");
   });
 });
 

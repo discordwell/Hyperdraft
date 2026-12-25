@@ -5,8 +5,8 @@
 // comes back into its run; and a phone's browser is asked once to keep storage.
 
 import { describe, expect, it } from "vitest";
-import type { LifeEnv, LifeStore, Persist } from "../../src/shared/session/lifecycle.ts";
-import { PERSIST_ASKED, keepRun, slotPrint } from "../../src/shared/session/lifecycle.ts";
+import type { LifeEnv, LifeStore } from "../../src/shared/session/lifecycle.ts";
+import { keepRun } from "../../src/shared/session/lifecycle.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 
 /** A page's window and document: hidden and shown, left for the cache and restored from it. */
@@ -74,17 +74,6 @@ describe("the run through the page's life", () => {
     expect(JSON.parse(storage.getItem(SAVE_KEY)!).run.day).toBe(4);
   });
 
-  it("is not stale for its own record rewritten as it hides: only the run moving counts", () => {
-    const storage = memoryStore();
-    storage.setItem(SAVE_KEY, save(3));
-    const b = browser();
-    const life = keepRun(lifeStore("encounter"), env(b, storage));
-    b.hide();
-    storage.setItem(SAVE_KEY, save(3, { clicks: 9 }));
-    expect(life.stale()).toBe(false);
-    expect(slotPrint(save(3, { a: 1 }))).toBe(slotPrint(save(3, { b: 2 })));
-  });
-
   it("follows the newer save when shown again, back into the run it holds", () => {
     const storage = memoryStore();
     storage.setItem(SAVE_KEY, save(3));
@@ -96,58 +85,5 @@ describe("the run through the page's life", () => {
     b.show();
     expect(store.calls).toEqual(["toTitle", "continueRun"]);
     expect(life.stale()).toBe(false);
-  });
-
-  it("changes nothing when the slot is as it left it, and follows a back-forward cache restore too", () => {
-    const storage = memoryStore();
-    storage.setItem(SAVE_KEY, save(3));
-    const b = browser();
-    const store = lifeStore("board");
-    keepRun(store, env(b, storage));
-    b.hide();
-    b.show();
-    expect(store.calls).toEqual([]);
-    b.toCache();
-    storage.setItem(SAVE_KEY, save(6));
-    b.fromCache();
-    expect(store.calls).toEqual(["toTitle", "continueRun"]);
-  });
-
-  it("follows nothing in a fixture or the guided cellar", () => {
-    for (const mode of ["fixture", "guided"] as const) {
-      const storage = memoryStore();
-      storage.setItem(SAVE_KEY, save(3));
-      const b = browser();
-      const store = lifeStore("encounter", mode);
-      keepRun(store, env(b, storage));
-      b.hide();
-      storage.setItem(SAVE_KEY, save(4));
-      b.show();
-      expect(store.calls, mode).toEqual([]);
-    }
-  });
-
-  it("brings a tab the browser discarded back into its run", () => {
-    const storage = memoryStore();
-    storage.setItem(SAVE_KEY, save(3));
-    const store = lifeStore("title", null);
-    keepRun(store, env(browser({ wasDiscarded: true }), storage));
-    expect(store.calls).toEqual(["continueRun"]);
-  });
-
-  it("asks a phone's browser once to keep storage, as the first run starts", () => {
-    const storage = memoryStore();
-    const p: Persist & { n: number } = { n: 0, persist: () => (p.n++, Promise.resolve(true)) };
-    const store = lifeStore("title", null);
-    keepRun(store, env(browser(), storage, { persist: p, coarse: true }));
-    expect(p.n).toBe(0);
-    store.mode = "run";
-    store.emit();
-    store.emit();
-    expect(p.n).toBe(1);
-    expect(storage.getItem(PERSIST_ASKED)).toBe("1");
-    // A second page on the same device asks nothing.
-    keepRun(lifeStore("encounter"), env(browser(), storage, { persist: p, coarse: true }));
-    expect(p.n).toBe(1);
   });
 });

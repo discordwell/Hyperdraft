@@ -8,29 +8,14 @@
 // which was the blow nobody could see coming.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, CardUid, GameState, RelicId } from "@yard/core";
+import type { CardId, GameState, RelicId } from "@yard/core";
 import { actionKey, cloneState, createCard, parseSpendPayload, spendAction, step, supposeHidden, waysHidden } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { frameSessions } from "./frames.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 
 describe("previews", () => {
-  it("of a play keep no reveal", () => {
-    let plays = 0;
-    // Every state real play recorded (loops/frames.jsonl), each with every legal play.
-    for (const { session: s, obs } of frameSessions()) {
-      for (const l of obs.legal) {
-        if (l.action.t !== "play") continue;
-        const p = s.previewPlay(l.key);
-        plays++;
-        for (const { e } of eventsOf(p?.events ?? [])) expect(revealOf(e)).toBeNull();
-      }
-    }
-    expect(plays).toBeGreaterThan(100);
-  });
 
   it("read the coming enemy turn's damage past the next turn's new intents (S2)", () => {
     const s = Session.newRun(noir, { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });

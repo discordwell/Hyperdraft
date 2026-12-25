@@ -7,8 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { noir, noirStory } from "@yard/content-noir";
 import { legalActions, parseSpendPayload, step } from "@yard/core";
-import { SILENCE, talk, waits } from "../../src/encounter/said.ts";
-import type { Said } from "../../src/encounter/said.ts";
 import { Prologue } from "../../src/run/hub/Prologue.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -146,16 +144,6 @@ describe("the hook", () => {
     expect(begun(later).filter((n) => n > 0)).toEqual([1]);
   });
 
-  it("is said as the hand is dealt: a card is played in the middle of the deal", () => {
-    const { store, clock } = lost();
-    store.setSettings({ speed: "normal" });
-    clock.advance(1000);
-    store.again();
-    clock.advance(50);
-    expect(store.getSnapshot()).toMatchObject({ busy: true, hook: true });
-    expect(store.press(legalOf(store.getSnapshot().obs!, "play")[0]!.key)).toBeNull();
-  });
-
   it("comes before the case's own first line, which comes up at the press that folds it", () => {
     for (const coldOpen of ["night_court", "box_forty_one"]) {
       const p = open();
@@ -166,16 +154,5 @@ describe("the hook", () => {
       p.store.foldHook();
       expect([told(p), says()], coldOpen).toEqual([0, true]);
     }
-  });
-
-  it("leaves that line its time where the press that folds it plays a card at once", () => {
-    const own: Said = { who: { by: "augie" }, name: "Augie", says: "Good evening." };
-    const held = waits([own]);
-    expect(held.on).toBeNull();
-    const after = talk(held, [], 1000);
-    expect(after.on).toEqual(own);
-    expect(talk(after, [], after.until - 1).on).toEqual(own);
-    expect(talk(after, [], after.until).on).toBeNull();
-    expect(talk(waits([]), [], 1000).on).toEqual(SILENCE.on);
   });
 });

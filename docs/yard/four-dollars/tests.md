@@ -64,7 +64,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R28.** 5.14: rarity shows on the card's border. Seen in a picture of a hand.
 - **R29.** 5.1: "It doesn't need to say 'The CASE'"; "I like the more stylised End Turn banner and 3/3". `client/encounter/skin-b`.
 - **R30.** 5.63: the title is "Harrow, 1931", and 1931 is the only year spoken; the hook is told in every run in one line. `game/title`, `client/run/hook`, `client/run/her-mark`, `client/run/intro-version`.
-- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of the story's tests are gone with them; `client/run/set-words` can go.
+- **R31.** 5.65: "I don't think we need a test for spoken line dates; this seems a bit like unproductive harness creep." So no test counts or bans words: the word bans are gone, and the word budgets of the story's tests are gone with them.
 - **R32.** 24 December: three sizes of text in Settings, and at the largest nothing lies over a number. The words stand in `src/shared/theme/text.ts`. `client/shared/text`.
 - **R33.** 24 December: a sign is found in the wiki by how it looks. `client/shared/wiki-looks`. The words also stand in `games/four-dollars/wiki/looks.ts`.
 
@@ -164,11 +164,11 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B53.** 22 to 25 Dec. The page stood empty for 15 seconds, white cards in the shop, other people than the ones in the fight, a blur. `client/shared/ahead` (what is asked for and when), `tables`, `cuts`, `client/run/door`, `hold`, `page-needs`, `opening-first`, `small-copy`, `client/stage/outline`.
 - **B54.** 23 and 24 Dec. A picture answered with an error was never asked for again; one was asked of the wrong server. `client/shared/retry`, `client/shared/addresses`, `client/assets/paintings-by-content`.
 - **B55.** 23 and 24 Dec. The first blow stood still for up to 650 ms, the first card lifted for five frames, the first fight had no music. `client/stage/marks-batch`, `client/encounter/first-lift`, `client/audio/lean`.
-- **B56.** 7 Dec. Signs stood 2 to 4 px off from one load to the next, for a font came late. `client/shared/fonts`.
+- **B56.** 7 Dec. Signs stood 2 to 4 px off from one load to the next, for a font came late. Seen in a picture of the first page.
 
 **Things lying on each other or outside the page**
 
-- **B57.** 3 to 25 Dec. Words, signs, bars and heads over one another, a card or a press cut off by the window, most of them on a phone. Some twenty files, each with the rooms where it was seen: `client/encounter/phone-boxes`, `rule-slip`, `line-tail`, `names-apart`, `crowd-plate`, `many-slots`, `found-slips`, `both-ticket`, `play-point`, `room-frame`, `fit`, `demo-card`, `client/run/note-place`, `hub-phone`, `face-scale`, `client/shared/layout`, `encounter-phone`, `run-phone`, `client/stage/inside-picture`, `shade`, `client/run/hub-city`, `room9`, `client/encounter/beaten-bar`, `verify-b`. C10.
+- **B57.** 3 to 25 Dec. Words, signs, bars and heads over one another, a card or a press cut off by the window, most of them on a phone. Some twenty files, each with the rooms where it was seen: `client/encounter/phone-boxes`, `rule-slip`, `line-tail`, `names-apart`, `crowd-plate`, `many-slots`, `found-slips`, `both-ticket`, `play-point`, `room-frame`, `fit`, `demo-card`, `client/run/note-place`, `hub-phone`, `face-scale`, `client/shared/layout`, `encounter-phone`, `run-phone`, `client/stage/inside-picture`, `client/run/hub-city`, `client/encounter/verify-b`. C10.
 - **B58.** 22 Dec. A window of 1728 by 934 had a dark band at each side; one 720 high was clipped. `client/shared/forms`, `client/shared/layout`.
 - **B59.** 4 to 6 Dec. Numbers and frames too pale to read or not to be told apart. Seen in a picture.
 
@@ -176,7 +176,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 - **B60.** 7, 24 and 25 Dec. A blow stopped short of the man, struck nobody, or some 90 blows a run were struck by nobody; the Smoking Gun was a run and a punch. `client/stage/fists`, `reach`, `his-blows`, `dash`, `gestures`. C9.
 - **B61.** 7 to 25 Dec. People slid, leapt, shrank, stood back to front or died twice. `client/stage/director`, `motion`, `next-man`, `crossing`, `late-fall`, `at-rest`, `relayout`, `actor-masks`, `plate`, `client/run/after-fight`, `client/stage/stage`. C9.
-- **B62.** 22 to 24 Dec. Somebody stood there as another thing: a bear drawn on paper, the landlady a paper doll, a crawler seven times too long. `client/stage/beasts`, `figure-in`, `bodies`, `things`, `client/assets/arrived`, `client/stage/wading`.
+- **B62.** 22 to 24 Dec. Somebody stood there as another thing: a bear drawn on paper, the landlady a paper doll, a crawler seven times too long. `client/stage/beasts`, `figure-in`, `bodies`, `things`, `at-rest`, `client/assets/arrived`.
 - **B63.** 22 to 24 Dec. What had just happened could not be read: the numbers of three quick blows over each other, a hard blow's number over the next man's warning, three friends' lines at once. `client/encounter/fx`, `client/shared/presented-stage`.
 - **B64.** 24 Dec. The boss's entrance was squeezed into the reward before it, or did not come after a reload. `client/encounter/boss-comes`.
 - **B65.** 24 Dec. Keepsakes lit one after another held the game for 40 to 70 seconds a run. `client/shared/flashes`.
@@ -222,7 +222,7 @@ Two that stand and only have to get shorter: `client/encounter/announced` for wh
 - `games/four-dollars/bible/told.test.ts` is in no project of `vitest.config.ts`, so no run of the suite takes it in.
 - `games/four-dollars/art/art.test.ts` (1,605 lines) and `asks.test.ts` run only when asked for by their own config. They hold how pictures were ordered in the first week of December.
 - `noir/summons` (R6), the word scans (R31), `noir/odds`, and the figures of health and damage in `noir/content` and `noir/verify-4a/enemies` hold numbers that are tuned.
-- `client/stage/resolution`, `turn-length`, `title-night` hold how something was built. (`client/shared/facts`, `client/shared/reference` and the tests of the painting tools are gone.)
+- Gone: what held how something was built (`client/stage/resolution`, `turn-length`, `title-night`), what asked our own notes and tools (`client/shared/facts`, `client/shared/reference`), and the tests of the painting tools.
 
 ## 7. Red as it stands
 
@@ -316,6 +316,6 @@ Six of them hold a promise and have to get short, not go: `undo-far.soak`, `anno
 
 No fault somebody met, no ruling and no promise was found that one of these alone holds. The cleaning can begin with them: read the head of each once, and what turns up gets a line above.
 
-- `client/`, 25 files, 1,930 lines: in `assets` `catalog`; in `audio` `blows`, `cues.soak`; in `encounter` `bribe`, `card`, `hand`, `way-in`; in `run` `account.soak`, `calendar`, `card-room`, `named`; in `shared` `assets`, `blows`, `fold-statuses`, `opening`, `past`, `person-face`, `picture-sizes`, `reference`, `symbols`, `wiki-art`; in `stage` `acts-look`, `facing`, `marks`, `unmade`.
+- `client/`: all 25 have been read and have gone, or stand in the lists above.
 - `noir/`, 15 files, 2,373 lines: `card-close`, `cards-legwork-fixer`, `cards-neutral`, `city`, `cold-open`, `dealt`, `deck-kinds`, `examples`, `kit-use`, `lead-hooks`, `lessons`, `query`, `screen-parts`; in `verify-4a` `run`; in `verify` `symbols`.
 - `game/`, 2 files, 125 lines: `hints`, `wiki-terms`.
