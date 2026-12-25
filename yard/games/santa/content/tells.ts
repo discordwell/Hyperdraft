@@ -25,7 +25,7 @@ function lastLines(last: LastSeen, gave: readonly string[], name: (card: number)
     ...(lit.length === 0 ? [] : [`${all(lit.map(nameOf))}: ${windowSays(last.called ? "called" : "lit")}`]),
     ...(last.back.length === 0 ? [] : [`${all(last.back.map(nameOf))}: ${windowSays("spent")}`]),
     // What a name on it does stands with him, and what the things do with the basket.
-    ...(last.names.length === 0 ? [] : [`${onHisList(last).title}: ${all(last.names.map(name))}.`]),
+    ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}`] : []),
     ...(top === undefined ? [] : [`In the basket, from the top: ${said(thingIs(top, name, stillOut(last) > 0))}${under.length === 0 ? "" : ` Under it: ${all(under.map((t) => thingIs(t, name, false).title))}.`}`]),
   ];
 }
