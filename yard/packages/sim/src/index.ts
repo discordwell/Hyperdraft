@@ -76,3 +76,5 @@ export * from "./share.ts";
 export * from "./progress.ts";
 export * from "./step-watch.ts";
 export * from "./soft-lock.ts";
+export * from "./ahead.ts";
+export { coreDoor } from "./doors/core.ts";

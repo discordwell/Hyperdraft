@@ -12,16 +12,16 @@ import type { FightDoor, Key, Over } from "./fight-door.ts";
 export type Line = readonly Key[];
 
 /** A number over the deals: the tenth from below, the middle, the tenth from above, and the mean. */
-export type Spread = { readonly low: number; readonly mid: number; readonly high: number; readonly mean: number };
+export type Range = { readonly low: number; readonly mid: number; readonly high: number; readonly mean: number };
 /** How it stands as a turn has ended: over the deals, those whose fight was over by then as they ended. */
-export type Stand = { readonly you: Spread; readonly foes: Spread; readonly won: number; readonly lost: number };
+export type Stand = { readonly you: Range; readonly foes: Range; readonly won: number; readonly lost: number };
 export type Outlook = {
   readonly line: Line;
   readonly deals: number;
   /** As this turn ends, as the next one does, .. */
   readonly turns: readonly Stand[];
   /** The fight played to its end: how many of the deals are won, your health then (0 where lost), and in how many turns more. */
-  readonly end: { readonly won: number; readonly you: Spread; readonly turns: number };
+  readonly end: { readonly won: number; readonly you: Range; readonly turns: number };
   /** Your health at the end against the first line's, deal by deal, and how sure that is (one standard error). */
   readonly gain: { readonly mean: number; readonly sure: number };
   /** Deals on which a key of the line could not be played as it was meant: something came between. */
@@ -90,7 +90,7 @@ function track<S>(door: FightDoor<S>, s: S, line: Line, n: number, o: Asked): Tr
 }
 
 const mean = (of: readonly number[]): number => of.reduce((n, x) => n + x, 0) / Math.max(1, of.length);
-function spread(of: readonly number[]): Spread {
+function spread(of: readonly number[]): Range {
   const up = [...of].sort((a, b) => a - b), at = (share: number): number => up[Math.min(up.length - 1, Math.floor(share * up.length))] ?? 0;
   return { low: at(0.1), mid: at(0.5), high: at(0.9), mean: mean(of) };
 }
@@ -145,4 +145,33 @@ export function findLines<S>(door: FightDoor<S>, s: S, ask: Partial<Search> = {}
     if (few.length <= 3 || deals >= o.deals) return few.map((x) => outlook(x.line, x.its, few[0]!.its, o.turns));
     few = few.slice(0, Math.max(3, Math.ceil(few.length / 2)));
   }
+}
+
+/** A line in the page's words, or in those `says` has for a key, as far as one deal lets it be said. */
+export function sayLine<S>(door: FightDoor<S>, s: S, line: Line, says = door.says): string {
+  let at = door.might(s, 0);
+  const said: string[] = [];
+  for (const key of line) {
+    if (door.over(at) !== null || (!door.ends(key) && !door.legal(at).includes(key))) break;
+    said.push(says(at, key));
+    at = door.play(at, key);
+  }
+  return [...said, ...(line.some(door.ends) || door.over(at) !== null ? [] : ["the rest of the turn by the quick player"])].join("; ");
+}
+
+const whole = (n: number): string => String(Math.round(n));
+const told = ({ low, mid, high }: Range): string => (low === high ? whole(mid) : `${whole(mid)} (${whole(low)} to ${whole(high)})`);
+
+/** What was looked at, in words for a language model or a person: a block a line, each held against the first. */
+export function tellLook<S>(door: FightDoor<S>, s: S, looks: readonly Outlook[], says = door.says): string[] {
+  return looks.flatMap(({ line, deals, turns, end, gain, broken }, i) => {
+    const when = (t: number): string => (t === 0 ? "as this turn ends" : t === 1 ? "a turn later" : `${t} turns later`);
+    const by = Math.abs(gain.mean) <= 2 * gain.sure ? "no clear difference to 1" : `${whole(Math.abs(gain.mean))} health ${gain.mean > 0 ? "more" : "less"} than 1 in the end`;
+    return [
+      `${i + 1}. ${sayLine(door, s, line, says)}`,
+      ...turns.map((t, k) => `   ${when(k)}: you ${told(t.you)}, foes ${told(t.foes)}${t.won > 0 ? `, won by then ${whole(t.won * deals)} of ${deals}` : ""}${t.lost > 0 ? `, lost by then ${whole(t.lost * deals)} of ${deals}` : ""}`),
+      `   to the end: won ${whole(end.won * deals)} of ${deals}, you ${told(end.you)}, ${end.turns.toFixed(1)} turns${i === 0 ? "" : `; ${by}`}`,
+      ...(broken > 0 ? [`   on ${broken} of ${deals} deals it could not be played as you said it`] : []),
+    ];
+  });
 }

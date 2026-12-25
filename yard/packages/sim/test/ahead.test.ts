@@ -1,7 +1,7 @@
 // Looking ahead in a fight (src/ahead.ts, BRIEF 5.172), on a fight small enough to be reckoned by hand.
 
 import { expect, it } from "vitest";
-import { findLines, lookAhead } from "../src/ahead.ts";
+import { findLines, lookAhead, tellLook } from "../src/ahead.ts";
 import type { FightDoor } from "../src/fight-door.ts";
 
 /** One act a turn against 6 health that hits for 3 each turn. A jab takes 2; drawn back, the next takes 6; the bet wins at once or costs 10. */
@@ -35,4 +35,21 @@ it("finds the turn that pays a turn later, and says what each way comes to", () 
   expect(same!.gain).toEqual({ mean: 0, sure: 0 });
   // Won at once on half of the deals; on the others 10 is gone, and the jabs still have to be made.
   expect(bet).toMatchObject({ turns: [{ won: 0.5 }, {}, {}], end: { you: { low: 1, high: 20 } } });
+});
+
+it("says what it saw in words", () => {
+  expect(tellLook(door, START, lookAhead(door, START, [["jab"], ["draw back", "end"], ["bet"]], { deals: 10, turns: 2 }))).toEqual([
+    "1. jab; the rest of the turn by the quick player",
+    "   as this turn ends: you 17, foes 4",
+    "   a turn later: you 14, foes 2",
+    "   to the end: won 10 of 10, you 14, 3.0 turns",
+    "2. draw back; end",
+    "   as this turn ends: you 17, foes 6",
+    "   a turn later: you 17, foes 0, won by then 10 of 10",
+    "   to the end: won 10 of 10, you 17, 2.0 turns; 3 health more than 1 in the end",
+    "3. bet; the rest of the turn by the quick player",
+    "   as this turn ends: you 20 (7 to 20), foes 6 (0 to 6), won by then 5 of 10",
+    "   a turn later: you 20 (4 to 20), foes 4 (0 to 4), won by then 5 of 10",
+    "   to the end: won 10 of 10, you 20 (1 to 20), 2.5 turns; no clear difference to 1",
+  ]);
 });
