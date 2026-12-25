@@ -308,7 +308,7 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
+function ZineBox(props: { readonly looked?: boolean; readonly fell?: boolean; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map, room } = props;
   const size = zineSize(map, room);
@@ -340,7 +340,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
       <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
         {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
         <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
+          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} fell={props.fell === true} />
         </div>
       </div>
       {more.map((side) => (
@@ -448,7 +448,7 @@ function PhoneRest(props: Props) {
         zone="rest"
         find={(key) => restClose(things, key, 130)}
         page={(look) => (
-          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn door={lastDoor(m)} offered={offered} />}>
+          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn box={props.box} o={o} door={lastDoor(m)} />}>
             {note}
             <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
               {things.map((t) => (

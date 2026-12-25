@@ -6,23 +6,21 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { FIST, NOISE } from "../mechanics/line/spots-hard.ts";
+import { FIST } from "../mechanics/line/spots-hard.ts";
+import { spotSign } from "../mechanics/line/spots.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
-import { spotSign } from "../mechanics/line/spots.ts";
 
 const trick = (s: GameState): GameState => {
   const at = plantHand(game, s, ["kickflip"], 9);
   return play(game, at, inHand(game, at, "kickflip")[0]!).state;
 };
-/** The turn with so many tricks played in it, the last from her hand. */
-const tricks = (s: GameState, n: number): GameState => trick(edit(game, s, (es) => void (lineIn(game, es.state).tricksThisTurn = n - 1)));
 /** So many tricks on her bar, the last played from her hand. */
 const onBar = (s: GameState, n: number): GameState => trick(edit(game, s, (es) => void (lineIn(game, es.state).bar = { spin: 0, grind: 0, hands: 0, flip: n - 1 })));
 /** The fight on Hard at its first turn, with nobody who does anything, no Block and all the health there is. */
-const quiet = (key: string): GameState => edit(game, unhurt(spotFight(key, {}, [...STARTER, "kickflip"])), (es) => {
+const quiet = (key: string, more: readonly string[] = []): GameState => edit(game, unhurt(spotFight(key, {}, [...STARTER, "kickflip", ...more])), (es) => {
   es.enc.player.block = 0;
   lineIn(game, es.state).grip = 9;
   for (const e of es.enc.enemies) e.intent!.hesitate = true;
@@ -110,32 +108,55 @@ describe("The Oathless: four knights, one after another", () => {
   });
 });
 
-describe("The Teeming, Grown: what is awake in the pit", () => {
+// A promise of the game, for the two fights below: what the page foretells is what happens, and a fight that an earlier build saved goes on.
+describe("The Huntsman: his net goes over the kind she did most", () => {
+  const S = quiet("a2-hunt", ["boardslide", "nosegrind", "frontside_180", "smith"]);
+  /** Her next turn after one with these tricks in it. */
+  const after = (s: GameState, keys: readonly string[]): GameState => ride(keys.reduce((at, k) => play(game, at, inHand(game, at, k)[0]!).state, plantHand(game, s, keys, 20)));
+
+  it("goes where the sign said it would, and each trick costs what its card said, whatever her Block", () => {
+    const one = plantHand(game, S, ["boardslide"], 20), next = viewOf(play(game, one, inHand(game, one, "boardslide")[0]!).state).spot.trick!.net!.next;
+    const s = edit(game, after(S, ["boardslide"]), (es) => void (es.enc.player.block = 80));
+    expect([next, board(s).net!.over]).toEqual(["grind", next]);
+    const costs = ["nosegrind", "smith", "frontside_180", "ollie"].map((k) => {
+      const hand = plantHand(game, s, [k], 20), uid = inHand(game, hand, k)[0]!, says = viewOf(hand).brings[String(uid)]?.netted?.costs ?? 0;
+      expect(lost(hand, play(game, hand, uid).state), k).toBe(says);
+      return says > 0;
+    });
+    expect(costs).toEqual([true, true, false, false]);
+  });
+
+  it("goes on without one where the fight was saved before it hung there", () => {
+    const old = edit(game, S, (es) => void (lineIn(game, es.state).spot.trick = null)), s = plantHand(game, after(old, ["boardslide"]), ["nosegrind"], 20);
+    expect(lost(s, play(game, s, inHand(game, s, "nosegrind")[0]!).state)).toBe(0);
+  });
+});
+
+describe("The Teeming, Grown: both ends of the beam", () => {
   const S = quiet("a2-road");
-  const crawlers = (s: GameState): number => read(game, s).enc.enemies.length;
-  const calm = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = 0));
+  const foes = (s: GameState) => new Map(read(game, s).enc.enemies.map((e) => [e.uid as number, e.hp]));
+  const lands = (s: GameState, uid: number): GameState => endTurn(game, s, `land:${uid}`).state;
 
-  it("wakes one for every six tricks of a turn: each bites her as the turn ends, and climbs up beside the others", () => {
-    for (const [n, up] of [[5, 0], [6, 1], [12, 2]] as const) {
-      const s = bare(tricks(S, n));
-      expect([n, lost(s, ride(s)) - lost(s, ride(calm(s)))]).toEqual([n, up * NOISE.hard]);
-      expect([n, crawlers(ride(s))]).toEqual([n, crawlers(S) + up]);
-      expect([n, board(s).chalked]).toEqual([n, [up * NOISE.hard || null]]);
-    }
+  it("has a landing do to each of them what LAND says, and as many climb up as it says, who do nothing yet", () => {
+    let reached = 0, climbed = 0;
+    for (const points of [40, 80, 2000])
+      for (const uid of foes(S).keys()) {
+        const at = lineFor(S, points), { landing } = viewOf(at).lands.find((l) => l.foe === uid)!, done = lands(at, uid), now = foes(done), was = foes(S);
+        const up = [...now.keys()].filter((x) => !was.has(x)), touched = [...was].filter(([x, hp]) => now.get(x) !== hp).map(([x]) => x);
+        expect(touched).toEqual([...landing.fells, ...Object.keys(landing.hurts).map(Number)].sort((a, b) => a - b));
+        expect([up.length, lost(at, done)]).toEqual([Number(landing.trick?.mark?.n ?? 0), 0]);
+        reached = Math.max(reached, touched.length);
+        climbed += up.length;
+      }
+    // However big the landing is, somebody is out of its reach; and an end that is empty fills again.
+    expect(reached).toBeLessThan(foes(S).size);
+    expect(climbed).toBeGreaterThan(0);
   });
 
-  it("holds no more of them than there is beam, and those who found no place bite all the same", () => {
-    const s = bare(tricks(S, 24));
-    expect(crawlers(ride(s))).toBe(5);
-    expect(lost(s, ride(s)) - lost(s, ride(calm(s)))).toBe(4 * NOISE.hard);
-  });
-
-  it("keeps nobody back who was to come: a room cleared with noise brings the next one and those it woke", () => {
-    const s = bare(tricks(S, 6));
-    const all = lineFor(s, 100_000);
-    const next = endTurn(game, edit(game, all, (es) => void es.enc.enemies.splice(1)), `land:${read(game, all).enc.enemies[0]!.uid as number}`).state;
-    expect(read(game, next).enc.waves.filter((w) => w.came === 0)).toHaveLength(1);
-    expect(crawlers(next)).toBe(5);
+  it("goes on in a fight that was saved before, with whoever it has all in reach of one landing", () => {
+    const old = edit(game, S, (es) => void Object.assign(lineIn(game, es.state).spot.trick!, { n: 7, on: [] })), at = lineFor(old, 2000);
+    const was = foes(old), now = foes(lands(at, [...was.keys()][0]!));
+    expect([...was.keys()].filter((uid) => now.has(uid))).toEqual([]);
   });
 });
 

@@ -14,6 +14,7 @@ const MIDDLE = 0.44;
 export const MIDDLES: Readonly<Record<string, number>> = {
   any_second_now: 0.42,
   axle_stall: 0.5,
+  backspin: 0.45,
   bank_it: 0.5,
   barricade: 0.4,
   big_spin: 0.38,
@@ -21,12 +22,18 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   blur: 0.49,
   body_armour: 0.42,
   body_varial: 0.51,
-  boneless: 0.5,
+  bomb_the_hill: 0.46,
+  boneless: 0.44,
   brace: 0.5,
+  break_a_leg: 0.44,
   call_it_a_night: 0.36,
+  caveman: 0.39,
   centrifuge: 0.5,
+  clean_catch: 0.47,
+  come_at_me: 0.5,
   crumple_zone: 0.54,
   curl_up: 0.48,
+  darkslide: 0.45,
   death_grip: 0.52,
   disaster: 0.44,
   do_a_kickflip: 0.36,
@@ -42,6 +49,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   handrail: 0.44,
   hang_on: 0.39,
   hospital_flip: 0.47,
+  hush_money: 0.47,
   kickflip: 0.46,
   layback: 0.42,
   ledge_hog: 0.42,
@@ -72,15 +80,26 @@ export const MIDDLES: Readonly<Record<string, number>> = {
   scout: 0.31,
   show_off: 0.24,
   smith: 0.38,
+  sparks: 0.4,
+  sticky_feet: 0.44,
+  sweep_the_spot: 0.45,
+  switch_up: 0.47,
+  take_the_hit: 0.48,
+  too_cool: 0.45,
+  tough_crowd: 0.46,
+  tre_flip: 0.47,
   victory_lap: 0.5,
   wax: 0.52,
+  when_in_rome: 0.45,
+  white_knuckles: 0.45,
+  windmill: 0.45,
   yank: 0.5,
 };
 
 export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
-  ambidextrous: 0.6, blindside: 0.47, bomb_the_hill: 0.46, break_a_leg: 0.48, broken_record: 0.49,
-  cannonball: 0.48, carve: 0.58, casper: 0.52, caveman: 0.33, clean_catch: 0.38, come_at_me: 0.36, cover_shot: 0.54, crash_test: 0.49,
-  crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, dominoes: 0.42, double_flip: 0.42,
+  ambidextrous: 0.6, blindside: 0.47, broken_record: 0.49,
+  cannonball: 0.48, carve: 0.58, casper: 0.52, cover_shot: 0.54, crash_test: 0.49,
+  crowd_surf: 0.5, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, dominoes: 0.42, double_flip: 0.42,
   double_take: 0.52, easy_come: 0.49, encore: 0.36, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
   fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, full_send: 0.53, gazelle_flip: 0.4, gravel_rash: 0.6, grudge: 0.34,
   hair_trigger: 0.66, handplant: 0.4, hardflip: 0.36, heelflip: 0.5, hold_my_drink: 0.6, hold_tight: 0.57, hung_up: 0.53, hurricane: 0.4,
@@ -90,10 +109,10 @@ export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   noise_complaint: 0.48, nosegrind: 0.46, on_a_roll: 0.52, one_foot: 0.48, pay_them_back: 0.42,
   pivot: 0.51, pressure_flip: 0.5, primo: 0.5, push: 0.47,
   put_money_on_it: 0.5, rot: 0.51, run_it_back: 0.56, salad_grind: 0.48,
-  scab_over: 0.52, seeing_stars: 0.52, sign_here: 0.54, sleep_when_youre_dead: 0.5, slow_grind: 0.54, sparks: 0.55, stalefish: 0.52,
-  steeze: 0.47, sticky_feet: 0.5, stomp: 0.47, storm_eye: 0.47, stunt_double: 0.55, sweep_the_spot: 0.48, switch_up: 0.48, tail_grab: 0.51,
-  take_the_hit: 0.3, too_easy: 0.5, tre_flip: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48, when_in_rome: 0.5,
-  where_am_i: 0.51, whiplash_claim: 0.48, white_knuckles: 0.48, wind_up: 0.5, windmill: 0.5,
+  scab_over: 0.52, seeing_stars: 0.52, sign_here: 0.54, sleep_when_youre_dead: 0.5, slow_grind: 0.54, stalefish: 0.52,
+  steeze: 0.47, stomp: 0.47, storm_eye: 0.47, stunt_double: 0.55, tail_grab: 0.51,
+  too_easy: 0.5, triple_flip: 0.5, varial: 0.38, vertigo: 0.49, wallride: 0.48,
+  where_am_i: 0.51, whiplash_claim: 0.48, wind_up: 0.5,
 };
 
 /** How much of a picture's width a card shows, about, for which the place it lies at is reckoned. */
@@ -104,7 +123,7 @@ const SHOWN = 0.6;
  * both alike, and in the hand Easy Come and Push had the top of her head off.
  */
 const DOWN = 0.2;
-const UPSIDE_DOWN: ReadonlySet<string> = new Set(["backspin", "handplant", "inverted_540", "lunch_money", "where_am_i"]);
+const UPSIDE_DOWN: ReadonlySet<string> = new Set(["handplant", "inverted_540", "lunch_money", "switch_up", "where_am_i"]);
 
 /** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off, where `shown` of its width is seen. */
 export function cardMiddle(art: string, shown = SHOWN): readonly [across: number, down: number] {

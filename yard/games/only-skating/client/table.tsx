@@ -37,7 +37,7 @@ import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
-import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
+import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { deedMarks } from "./deeds.ts";
 import { signsPinned } from "./signs.tsx";
 import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
@@ -281,9 +281,11 @@ const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
+/** And on each of those who hold the far end of it (mechanics/line/spots-hard.ts). */
+const FAR_END = "right_end";
 const has = (e: Pick<EnemyView, "traits"> | undefined, trait: string): boolean => (e?.traits ?? []).some((t) => t.id === trait);
-/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
-const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && has(row[i], NO_PART) !== has(row[i - 1], NO_PART));
+/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or first of those at the far end, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
+const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && [NO_PART, FAR_END].some((t) => has(row[i], t) !== has(row[i - 1], t)));
 
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
@@ -974,13 +976,20 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * cards and its energy. What it takes stands beside its cost (signs.tsx `TakeMarks`), and what more there is to it is read on
  * the card looked at: no dots stand for it (2026-12-23, the owner's hand of cards). Its points are the ones its words say. One
  * that gives nothing of the sort says what it does instead (deeds.ts).
+ *
+ * In a hand its Block and its points are what they come to now, with what its words count. Regression (a cold reader,
+ * 2026-12-25): on a phone Duck! showed the card it draws, and not the 24 Block it would have given.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
   const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const points = pointsSaid(c.text ?? "")?.n ?? g.line?.points ?? 0;
+  const own = pointsSaid(c.text ?? ""), printed = own?.n ?? g.line?.points ?? 0;
+  const now = g.counts === null ? null : countSaidNow(c.text ?? ""), sum = (n: number, more: typeof now): number | "?" => (more === "?" ? more : n + (more ?? 0));
+  // What a plain card counts goes to the line, and its own points on after it: they are no one number.
+  const joins = g.counts === "points" && (own === null ? kinds.length > 0 : !own.plain), points = joins ? sum(printed, now) : printed;
+  const lineToo: CardMark[] = g.counts === "points" && !joins && now !== null ? [{ glyph: "line", text: `+${now}` }] : [];
   // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
   const each = [...new Set(kinds)];
   const times = kinds.length / Math.max(1, each.length);
@@ -990,10 +999,11 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
     const n = kinds.filter((x) => x === k).length;
     return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
   };
-  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points > 0 ? [] : [{ glyph: "plain" }]) : c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
-  const line = [...icons, ...(g.line !== null && points > 0 ? [{ text: `+${points}` }] : [])];
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points !== 0 || lineToo.length > 0 ? [] : [{ glyph: "plain" }]) : c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  const line = [...icons, ...(g.line !== null && (points !== 0 || (joins && now !== null)) ? [{ text: `+${points}` }] : []), ...lineToo];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
-  const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
+  const guard: CardMark[] = g.counts === "block" && now !== null ? [{ glyph: "guard", text: String(sum(g.block, now)) }] : some("guard", g.block);
+  const rows = [line, [...guard, ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
   return rows.length > 0 ? rows : deedMarks(g.deeds);
 }
 
@@ -1486,7 +1496,7 @@ export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It
 /** One who does nothing this turn by the place's own rule has lost none: the same sign, with the sentence of the place. */
 function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, "mech">): IntentChip | null {
   const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, whom: readonly string[] = trick?.state === "open" ? (rowOf(trick.key)?.stills ?? []) : [];
-  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: trick.says };
+  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: rowOf(trick.key)!.stillSays ?? trick.says };
 }
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
