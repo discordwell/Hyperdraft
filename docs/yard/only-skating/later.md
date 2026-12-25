@@ -38,3 +38,4 @@ player stumbles over it. One line each, the most-met first.
 - At The Ditch and at Next in Line the test players hold back a landing that would clear the room, because it costs something.
 - One for the Wall, the plain fights of Act 3 and the Last Park want a question on Hard that every deck pays
   ([hard-round-2.md](hard-round-2.md#what-is-still-missing)).
+- LAND says which trick High Five fixes, not that High Five itself then leaves the deck: only its card says that. It could fly off as the trick is stamped.
