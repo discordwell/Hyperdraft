@@ -259,6 +259,15 @@ def test_the_clock_begins_again_when_the_side_changes():
         assert match.patience() < late
 
 
+# 22: and it begins when the person has moved, not while they think: after a long look at the board the opponent only ended its turns.
+def test_the_opponents_clock_does_not_run_while_the_person_thinks():
+    match = begin("cats", 1)
+    theirs(match)
+    match.patience.since -= 1000
+    late = match.patience()
+    assert match.act(enabled(match)[0].id) is None and match.patience() < late
+
+
 # 22: a Hard opponent's turn of many small moves lasted up to 15 seconds.
 def test_the_moves_of_a_long_turn_do_not_each_take_their_whole_time(monkeypatch):
     now = [0.0]

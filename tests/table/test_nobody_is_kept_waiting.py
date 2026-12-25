@@ -119,12 +119,17 @@ async def test_a_move_that_loses_the_match_is_not_made_until_it_is_sent_again(se
 # 24: and nobody is warned for nothing: the last trick of a match that is lost whatever one plays is no slip (Cats), and a wrong guess at a face-down
 # card loses only where every deal of what is hidden says so (Yu-Gi-Oh!: in a sixth of all it was not true).
 def test_a_press_is_said_to_lose_the_match_only_where_it_surely_does_and_another_would_not():
-    match, rng = begin("cats", 0), random.Random(0)
-    while not match.ended:
-        theirs(match)
-        if moves := [a.id for a in enabled(match)]:
-            assert not all(match.loses([a]) for a in moves)
-            match.act(rng.choice(moves))
+    for seed in range(99):
+        match, rng, lost = begin("cats", seed), random.Random(seed), False
+        while not match.ended:
+            theirs(match)
+            if moves := [a.id for a in enabled(match)]:
+                assert not all(match.loses([a]) for a in moves)
+                lost = lost or len(moves) > 1 and all(match.ahead([a])["lost"] for a in moves)
+                match.act(rng.choice(moves))
+        if lost:
+            break
+    assert lost, "no match was lost before its last trick"
 
     class Laid(type(YUGIOH)):
         def deal(self, setup):

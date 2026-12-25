@@ -162,16 +162,21 @@ def test_no_name_in_a_position_leads_out_of_our_own_code():
             keep.read(json.dumps([kinds, body]), shared, None)
 
 
-# The server ended while a move was being written: its steps are there and the match does not count them.
-def test_a_step_that_was_only_half_written_is_not_missed(tmp_path):
+# The server ended while a move was being written: its steps are there and the match does not count them; nor do they stop it when the rules have
+# changed as well, and its steps are all there is.
+@pytest.mark.parametrize("rules", ["the same", "other"])
+def test_a_step_that_was_only_half_written_is_not_missed(rules, tmp_path, monkeypatch):
     match, rng = begin("finance", 5), random.Random(5)
     walk(match, rng, 4)
     store.save(match, tmp_path)
     was = seen(match)
     with (tmp_path / f"{match.id}.steps").open("a") as file:
         file.write('["p1",{"n":99')
+    if rules == "other":
+        monkeypatch.setattr(Match, "replay", refused)
     again, _ = store.load(match.id, tmp_path)
     assert seen(again) == was
+    again.bots = match.bots
     walk(again, rng, 2)
     store.save(again, tmp_path)
     assert seen(store.load(match.id, tmp_path)[0]) == seen(again)
@@ -379,6 +384,25 @@ def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
         for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(150)]:
             done.result()
     assert store.load(store.sits_at("BCDF-2345", tmp_path)["match"], tmp_path) is not None
+
+
+# 22: and of the two the later one stays, however long the first takes: else a move that was made is gone after a restart.
+def test_of_two_saves_at_once_the_later_one_stays(tmp_path, monkeypatch):
+    match = seat_two("hearthstone", 3)
+    store.save(match, tmp_path)
+    written, second = match.written, threading.Thread(target=store.save, args=(match, tmp_path))
+
+    def slow():
+        first = written()
+        monkeypatch.setattr(match, "written", written)
+        assert match.act(enabled(match, match.mover)[0].id, match.mover) is None
+        second.start()
+        second.join(0.2)
+        return first
+    monkeypatch.setattr(match, "written", slow)
+    store.save(match, tmp_path)
+    second.join(20)
+    assert store.load(match.id, tmp_path)[0].seen == match.seen
 
 
 # Nobody waits for the sweep.
