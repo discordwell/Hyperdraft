@@ -17,7 +17,7 @@ import { TOWN } from "./town.ts";
 export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ? "city" : "village");
 
 /** How large the kinds of piece are drawn at most, wide and high, in px of a page 1440 wide; a thing is `THING` of its own px. */
-const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [117, 90], tall: [124, 116], office: [112, 84], skylight: [112, 82], machine: [70, 78], last: [238, 178] };
+const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [113, 86], tall: [124, 116], office: [108, 80], skylight: [109, 80], machine: [66, 76], last: [238, 178] };
 const THING = 0.36;
 /** The street, wide without its edges. */
 const WIDE = 24;
@@ -55,10 +55,12 @@ const piecesOf = (area: Area, ...kinds: readonly Piece["kind"][]): readonly (rea
 };
 /** The small things of a place, the oftenest first; one with light of its own on the snow is left out (the owner, 2026-12-25: "agents do too much with light"). */
 const ABOUT: Readonly<Record<Area, readonly string[]>> = {
-  village: ["fir", "fir2", "fir", "fir2", "apple", "wood", "wall", "fir", "well", "sledge", "wall"],
-  suburb: ["tree", "hedge", "fence", "tree", "car", "hedge", "fence", "van", "hoop", "tree", "lamp", "letterbox"],
-  city: ["tree", "car", "lamp", "bins", "tree", "taxi", "hydrant", "car", "lamp", "shelter", "tree", "grating"],
+  village: ["fir", "fir2", "fir", "wall", "fir2", "apple", "wood", "fir", "sledge", "wall", "well"],
+  suburb: ["tree", "hedge", "fence", "tree", "car", "hedge", "fence", "tree", "van", "lamp", "hoop", "letterbox"],
+  city: ["tree", "car", "lamp", "tree", "taxi", "bins", "car", "tree", "lamp", "bins", "grating", "shelter", "hydrant"],
 };
+const SMALL: Readonly<Record<Area, readonly string[]>> = { village: ["fir2", "fir2", "fir", "wood", "sledge"], suburb: ["tree", "hedge", "letterbox", "tree", "hoop", "fence"], city: ["tree", "bins", "tree", "lamp", "hydrant", "car"] };
+const FEW: Readonly<Record<string, number>> = { hoop: 3, letterbox: 6, van: 3, well: 2, sledge: 3, apple: 3, hydrant: 5, shelter: 2, grating: 2, taxi: 4, bins: 6 };
 const meet = (a: Box, b: Box, room = 0): boolean => a.x < b.x + b.w + room && a.x + a.w > b.x - room && a.y < b.y + b.h + room && a.y + a.h > b.y - room;
 const grown = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 
@@ -75,9 +77,16 @@ function apart(wish: readonly number[], gaps: readonly number[], tops: readonly 
   return y;
 }
 
-/** `bar`: how high the shell's own bar lies over the top of the page. */
-export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
-  const area = areaOf(act), seed = `${area}${map.paths.join("|")}`, u = Math.min(w / 1440, (h - bar) / 740), wide = WIDE * u, front = wide / 2 + 6 * u, sign = 21 * u;
+const KNOWN = new Map<string, Board>();
+/** The same town for the same night, however often the page is drawn. `bar`: how high the shell's own bar lies over the top of the page. */
+export function boardOf(map: MapFacts, act: number, size: Size, bar: number): Board {
+  const key = `${act} ${size.w} ${size.h} ${bar} ${map.stops.map((s) => `${s.id}${s.kind}`).join()} ${map.paths.join("|")}`, known = KNOWN.get(key) ?? build(map, act, size, bar);
+  if (KNOWN.size > 8) KNOWN.clear();
+  KNOWN.set(key, known);
+  return known;
+}
+function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
+  const area = areaOf(act), seed = `${area}${map.paths.join("|")}`, u = Math.min(w / 1440, (h - bar) / 740), wide = WIDE * u, front = wide / 2 + 6 * u, sign = 16 * u;
   const ground = { top: bar, h: Math.max(h - bar, (w * 941) / 1672 / 1.27) }, snow = bar + ground.h * (area === "village" ? 0.17 : 0.16);
   const last = map.stops.find((s) => s.kind === LAST_STOP), rows = Math.max(0, ...map.stops.filter((s) => s !== last).map((s) => s.row ?? 0));
   const columns = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r && s !== last).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
@@ -113,13 +122,14 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
   const at = new Map<string, Lot>(), deep = (v: number): Row => Math.max(0, Math.min(3, Math.floor(((v - snow) / (h - snow)) * 4))) as Row;
   if (area === "city") {
     const lines = 7, t0 = Math.max(...columns.flatMap((stops, c) => (stops.length === 0 || c === 0 ? [] : [topOf(stops[0]!.id, c)]))), step = (foot - t0) / (lines - 1);
-    columns.forEach((stops, c) => {
+    // The shortest streets, and none that falls past two houses where one that falls past one will do.
+    for (let round = 0; round < 6; round++) columns.forEach((stops, c) => {
       const gaps = gapsOf(stops);
       let best: readonly number[] = [], least = Infinity;
-      const try_ = (i: number, chosen: readonly number[], bad: number): void => {
+      const from = stops.map((s) => linked(s.id)), try_ = (i: number, chosen: readonly number[], bad: number): void => {
         if (bad >= least) return;
         if (i === stops.length) { least = bad; best = chosen; return; }
-        for (let k = 0; k < lines; k++) { const v = t0 + k * step, over = chosen.at(-1); if (over !== undefined && v - over < gaps[i]! - 3 * u || v < topOf(stops[i]!.id, c) - 1) continue; try_(i + 1, [...chosen, v], bad + (v - y.get(stops[i]!.id)!) ** 2); }
+        for (let k = 0; k < lines; k++) { const v = t0 + k * step, over = chosen.at(-1); if (over !== undefined && v - over < gaps[i]! - 3 * u || v < topOf(stops[i]!.id, c) - 1) continue; try_(i + 1, [...chosen, v], bad + from[i]!.reduce((n, o) => n + (Math.abs(o - v) / step) ** 2.4, 0) + ((v - even(i, stops.length, c)) / step) ** 2 * 0.3); }
       };
       try_(0, [], 0);
       best.forEach((v, i) => y.set(stops[i]!.id, v));
@@ -133,11 +143,11 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
     const v = Math.min(foot, Math.max(line, bar + 128 * u + piece.foot * s)); at.set(last.id, { x: few ? w * 0.7 : w - 122 * u, y: v, s, row: deep(v), piece, flip: false });
   }
 
-  const tall = (id: string): boolean => at.get(id)?.piece.kind === "tall", snowman = (id: string) => { const l = at.get(id); return l === undefined || !tall(id) ? null : { x: l.x + (l.piece.w * l.s) / 2 - 11 * u, y: l.y + 4 * u, h: 58 * u }; };
+  const tall = (id: string): boolean => at.get(id)?.piece.kind === "tall", snowman = (id: string) => { const l = at.get(id); return l === undefined || !tall(id) ? null : { x: l.x + (l.piece.w * l.s) / 2 - 11 * u, y: l.y + 4 * u, h: 64 * u }; };
   const doorOf = (id: string): Door => { const l = at.get(id)!; return { id, x: l.x, y: l.y + front, half: (l.piece.w * l.s) / 2 }; };
   // A house as a street must go round it: its picture without the empty corners, and its snowman.
-  const walls = [...at].flatMap(([id, l]) => { const b = boxOf(l), m = snowman(id); return [{ x: b.x + b.w * 0.03, y: b.y + b.h * 0.04, w: b.w * 0.94, h: b.h * 0.95 }, ...(m === null ? [] : [{ x: m.x - 15 * u, y: m.y - m.h, w: 30 * u, h: m.h }])]; });
-  const streets = new Map<string, Street>(layStreets(area, map.paths.flatMap(([a, b]) => (at.has(a) && at.has(b) ? [[doorOf(a), doorOf(b)] as const] : [])), walls, wide, u, seed).map((s) => [`${s.from}>${s.to}`, s]));
+  const walls = [...at].flatMap(([id, l]) => { const b = boxOf(l), m = snowman(id); const flat = area === "city" ? 0.03 : 0.15, eave = l.piece.kind === "tall" ? 0.3 : 0.42; return [{ x: b.x + b.w * 0.03, y: b.y + b.h * eave, w: b.w * 0.94, h: b.h * (0.99 - eave) }, { x: b.x + b.w * flat, y: b.y + b.h * 0.05, w: b.w * (1 - 2 * flat), h: b.h * eave }, ...(m === null ? [] : [{ x: m.x - 15 * u, y: m.y - m.h, w: 30 * u, h: m.h }])]; });
+  const streets = new Map<string, Street>(layStreets(area, map.paths.flatMap(([a, b]) => (at.has(a) && at.has(b) ? [[doorOf(a), doorOf(b)] as const] : [])), walls, wide, u, seed, last === undefined || few ? null : { id: last.id, by: (right + 58 * u + at.get(last.id)!.x - 114 * u) / 2 + 2 * u }).map((s) => [`${s.from}>${s.to}`, s]));
   // Into the act from where he waits: one lane down the left side, and from it one to each first door.
   const start: Pt = few ? [w * 0.12, y.get(columns[0]![0]!.id)! + front] : [24 * u, snow + 34 * u];
   for (const s of columns[0]!) {
@@ -151,20 +161,33 @@ export function boardOf(map: MapFacts, act: number, { w, h }: Size, bar: number)
   for (const s of map.stops) { const m = snowman(s.id); if (m !== null) taken.push({ x: m.x - 17 * u, y: m.y - m.h, w: 34 * u, h: m.h }); }
   // The sack's corner, the sleigh's, and Krampus's.
   taken.push({ x: w - 190 * u, y: 0, w: 190 * u, h: bar + 118 * u }, { x: 0, y: 0, w: 190 * u, h: snow + 48 * u });
-  const free = (b: Box, room: number): boolean => { const g = grown(b, wide / 2 + room); return b.x > -b.w * 0.4 && b.x + b.w < w + b.w * 0.4 && b.y > snow - b.h * 0.72 && b.y + b.h < h + b.h * 0.3 && !trodden.some(([x, v]) => x > g.x && x < g.x + g.w && v > g.y && v < g.y + g.h) && !taken.some((o) => meet(b, o, 2 * u)); };
+  // Where a street lies, in squares.
+  const cell = 6 * u, wideC = Math.ceil(w / cell) + 1, highC = Math.ceil(h / cell) + 8, streetC = new Uint8Array(wideC * (highC + 1)), reachC = Math.ceil((wide / 2 + 3 * u) / cell);
+  for (const [x, v] of trodden) { const cx = Math.round(x / cell), cy = Math.round(v / cell); for (let i = -reachC; i <= reachC; i++) for (let k = -reachC; k <= reachC; k++) if ((i * i + k * k) * cell * cell <= (wide / 2 + 5 * u) ** 2) { if (cx + i >= 0 && cx + i < wideC && cy + k >= 0 && cy + k <= highC) streetC[(cy + k) * wideC + cx + i] = 1; } }
+  const onStreet = (b: Box): boolean => { for (let cx = Math.max(0, Math.round(b.x / cell)); cx <= Math.min(wideC - 1, Math.round((b.x + b.w) / cell)); cx++) for (let cy = Math.max(0, Math.round(b.y / cell)); cy <= Math.min(highC, Math.round((b.y + b.h) / cell)); cy++) if (streetC[cy * wideC + cx] === 1) return true; return false; };
+  const free = (b: Box, room: number): boolean => b.x > -b.w * 0.4 && b.x + b.w < w + b.w * 0.4 && b.y > snow - b.h * 0.72 && b.y + b.h < h + b.h * 0.3 && !taken.some((o) => meet(b, o, 2 * u)) && !onStreet(grown(b, room));
   const put = (piece: Piece, x: number, v: number, s: number, flip: boolean, room: number, idle?: true): boolean => {
     const lot = { x, y: v, s, row: deep(v), piece, flip, ...(idle === undefined ? {} : { idle }) }, b = boxOf(lot);
-    if (!free(b, room)) return false;
+    // Of what is seldom there are few, and never two alike side by side.
+    const like = idle === true ? [] : things.filter((t) => t.piece === piece);
+    if (like.length >= (FEW[Object.keys(TOWN[area]).find((n) => TOWN[area][n] === piece) ?? ""] ?? 99) || like.some((t) => Math.hypot(t.x - x, t.y - v) < (piece.foot > 150 && area !== "suburb" ? 60 : 105) * u) || !free(b, room)) return false;
     things.push(lot); taken.push({ x: b.x + b.w * 0.06, y: b.y + b.h * 0.16, w: b.w * 0.88, h: b.h * 0.8 });
     return true;
   };
   // A yard: at each house something of its own, beside it or behind.
   const dice = (n: number, k: number): number => rnd(`${seed}about${n}`, k), idles = piecesOf(area, "low");
-  for (let n = 0, stood = 0; n < 500 && stood < 7; n++) { const [, piece] = idles[Math.floor(dice(n, 1) * idles.length)]!; if (put(piece, w * 0.06 + dice(n, 2) * w * 0.88, snow + 40 * u + dice(n, 3) * (h - snow - 40 * u), size(piece) * 0.8, dice(n, 4) < 0.5, 7 * u, true)) stood++; }
+  for (let n = 0, stood = 0; n < 500 && stood < 7; n++) { const [, piece] = idles[Math.floor(dice(n, 1) * idles.length)]!; if (put(piece, w * 0.06 + dice(n, 2) * w * 0.88, snow + 74 * u + dice(n, 3) * (h - snow - 74 * u), size(piece) * 0.8, dice(n, 4) < 0.5, 7 * u, true)) stood++; }
   [...at.values()].forEach((l, n) => { for (const [k, side] of [[0, -1], [1, 1], [2, -1], [3, 1]] as const) { const name = ABOUT[area][Math.floor(dice(n, 30 + k) * ABOUT[area].length)]!, piece = TOWN[area][name]!, b = boxOf(l), s = THING * u * (0.72 + dice(n, 40 + k) * 0.16); put(piece, l.x + side * (b.w / 2 + (piece.w * s) / 2 - (k < 2 ? 4 : 24) * u), l.y - (k < 2 ? 2 : b.h * 0.3), s, dice(n, 50 + k) < 0.5, 1.5 * u); } });
-  for (let n = 0; n < 1500; n++) {
+  for (let n = 0; n < 1400; n++) {
     const name = ABOUT[area][Math.floor(dice(n, 5) ** 1.3 * ABOUT[area].length)]!, piece = TOWN[area][name]!;
-    put(piece, dice(n, 6) * w, snow - 6 * u + dice(n, 7) * (h + 30 * u - snow), THING * u * (0.9 + dice(n, 8) * 0.2), dice(n, 9) < 0.5, 2.5 * u);
+    put(piece, dice(n, 6) * w, snow - 6 * u + dice(n, 7) * (h + 30 * u - snow), THING * u * (0.9 + dice(n, 8) * 0.2), dice(n, 9) < 0.5, u);
+  }
+  // And in the yards between the streets, where little room is, what is small.
+  const step = 24 * u;
+  for (let n = 0, v = snow + step; v < h; v += step) for (let x = 40 * u; x < w - 40 * u; x += step) {
+    n++;
+    const some = SMALL[area], piece = TOWN[area][some[Math.floor(dice(n, 60) * some.length)]!]!;
+    if (dice(n, 61) < 0.75) put(piece, x + dice(n, 62) * step, v + dice(n, 63) * step, THING * u * (0.7 + dice(n, 64) * 0.16), dice(n, 65) < 0.5, u);
   }
   const drifts = Array.from({ length: 220 }, (_, n): Pt => [dice(n, 20) * w, snow + 20 * u + dice(n, 21) * (h - snow - 20 * u)]).filter(([x, v]) => free({ x: x - 16 * u, y: v - 5 * u, w: 34 * u, h: 10 * u }, 4 * u));
   return { area, u, wide, at: (id) => at.get(id) ?? { x: 0, y: 0, s: u / 2, row: 1, piece: TOWN.village["fir"]!, flip: false }, things, streets, snowman, start, ground, drifts };

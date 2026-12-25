@@ -29,6 +29,12 @@ function way(area: Area, a: Door, b: Door, out: number, in_: number, k: number):
   return [[a.x, a.y], [(a.x + out) / 2, a.y], ...over, [(b.x + in_) / 2, b.y], [b.x, b.y]];
 }
 
+/** To the act's last house all go by one avenue, at `x`: along the front of `a`, up or down the avenue, and along the front of `b`. */
+function avenue(area: Area, a: Door, b: Door, x: number, round: number): readonly Pt[] {
+  const s = Math.sign(b.y - a.y), bend = (from: Pt, by: Pt, to: Pt): readonly Pt[] => (area === "city" ? [by] : [0, 0.25, 0.5, 0.75, 1].map((t): Pt => [from[0] * (1 - t) ** 2 + 2 * by[0] * t * (1 - t) + to[0] * t * t, from[1] * (1 - t) ** 2 + 2 * by[1] * t * (1 - t) + to[1] * t * t]));
+  return [[a.x, a.y], [(a.x + x - round) / 2, a.y], ...bend([x - round, a.y], [x, a.y], [x, a.y + s * round]), [x, (a.y + b.y) / 2], ...bend([x, b.y - s * round], [x, b.y], [x + round, b.y]), [(b.x + x + round) / 2, b.y], [b.x, b.y]];
+}
+
 /** The line through these points, as a path: smooth, or with corners cut off a little in the city. */
 export function lineOf(area: Area, points: readonly Pt[], round: number): string {
   if (area === "city") {
@@ -50,16 +56,19 @@ export function lineOf(area: Area, points: readonly Pt[], round: number): string
 }
 
 /** Every way of `paths` as a street `wide` px wide: of all the courses one can take, the one that keeps clear of the houses and of the other streets. */
-export function layStreets(area: Area, paths: readonly (readonly [Door, Door])[], houses: readonly Box[], wide: number, u: number, seed: string): readonly Street[] {
+export function layStreets(area: Area, paths: readonly (readonly [Door, Door])[], houses: readonly Box[], wide: number, u: number, seed: string, last: { readonly id: string; readonly by: number } | null): readonly Street[] {
   const laid: { readonly from: string; readonly to: string; readonly points: readonly Pt[] }[] = [];
-  // The flattest first: the steep ones find their way round them.
-  for (const [a, b] of [...paths].sort((p, q) => Math.abs(p[0].y - p[1].y) - Math.abs(q[0].y - q[1].y))) {
+  // Bent ones the flattest first, and the steep find their way round them; straight ones the longest first, and the short run along with them.
+  const rise = ([a, b]: readonly [Door, Door]): number => Math.abs(a.y - b.y) * (area === "city" ? -1 : 1);
+  for (const [a, b] of [...paths].sort((p, q) => rise(p) - rise(q))) {
     const span = b.x - a.x, dy = b.y - a.y, near = houses.filter((h) => h.x < b.x + b.half + wide && h.x + h.w > a.x - wide && h.y < Math.max(a.y, b.y) + wide && h.y + h.h > Math.min(a.y, b.y) - wide);
     const beside = laid.filter((s) => { const p = s.points[0]!, q = s.points.at(-1)!; return p[0] < b.x && q[0] > a.x && Math.min(p[1], q[1]) < Math.max(a.y, b.y) + 2 * wide && Math.max(p[1], q[1]) > Math.min(a.y, b.y) - 2 * wide; });
+    if (b.id === last?.id && Math.abs(dy) > 60 * u) { laid.push({ from: a.id, to: b.id, points: avenue(area, a, b, last.by, 26 * u) }); continue; }
     let best: readonly Pt[] = [], least = Infinity;
     const outs = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5], ins = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5];
-    for (const o of outs) for (const i of ins) for (const k of area === "city" ? [0] : [0.36, 0.5, 0.7]) {
-      if (o + i > 0.86) continue;
+    // In the city they climb at a few slopes and no others, so that two that begin or end together lie on one another.
+    for (const o of outs) for (const i of area === "city" && Math.abs(dy) >= 1 ? [0.5, 0.42, 0.35, 0.29, 0.24, 0.19].map((slope) => 1 - o - (slope * Math.abs(dy)) / span) : ins) for (const k of area === "city" ? [0] : [0.36, 0.5, 0.7]) {
+      if (i < 0 || i > 0.56 || o + i > 0.86) continue;
       const line = way(area, a, b, a.x + o * span, b.x - i * span, k);
       let bad = Math.abs(dy) < 1 ? 0 : area === "city" ? Math.abs((span * (1 - o - i)) / Math.abs(dy) - 0.5) * 30 : (o + i) * 46 + Math.max(0, 0.3 - (span * (1 - o - i)) / Math.abs(dy)) * 160;
       for (const p of line) {

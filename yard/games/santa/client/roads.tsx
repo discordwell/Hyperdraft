@@ -20,16 +20,14 @@ const BEDS: Readonly<Record<Area, Ground>> = {
 };
 export const NEXT = { bed: "#ffffff", line: "#b9c8ec" } as const;
 
-/** Across the street where it leaves a door that has more than one way on: a crossing. */
-function crossing(points: readonly Pt[], wide: number, at: number): string {
-  let gone = 0;
-  for (let i = 1; i < points.length; i++) {
-    const [ax, ay] = points[i - 1]!, [bx, by] = points[i]!, l = Math.hypot(bx - ax, by - ay);
-    if (gone + l < at || l === 0) { gone += l; continue; }
-    const t = (at - gone) / l, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, dx = (bx - ax) / l, dy = (by - ay) / l;
-    return [-0.36, -0.12, 0.12, 0.36].map((k) => `M${n1(x - dy * wide * k - dx * wide * 0.2)} ${n1(y + dx * wide * k - dy * wide * 0.2)}L${n1(x - dy * wide * k + dx * wide * 0.2)} ${n1(y + dx * wide * k + dy * wide * 0.2)}`).join("");
-  }
-  return "";
+/** The crossing before a city door. */
+const crossing = ([x, y]: Pt, wide: number): string => [-0.36, -0.12, 0.12, 0.36].map((k) => `M${n1(x - wide * 0.24)} ${n1(y + wide * k)}h${n1(wide * 0.48)}`).join("");
+
+/** Which way it goes, on its bed: where it leaves the straight one sees at the foot of a rise that it climbs, and over a fall that it falls. */
+function arrow(points: readonly Pt[], u: number): string {
+  const i = Math.floor(points.length / 2), [ax, ay] = points[i - 1]!, [bx, by] = points[i + 1]!, l = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / l, dy = (by - ay) / l, [x, y] = points[i]!;
+  const at = (f: number, s: number): string => `${n1(x + (dx * f - dy * s) * u)} ${n1(y + (dy * f + dx * s) * u)}`;
+  return `M${at(-3, -6)}L${at(4, 0)}L${at(-3, 6)}`;
 }
 
 export function Roads(props: { readonly area: Area; readonly roads: readonly Road[]; readonly wide: number; readonly u: number; /** Pointed at: what lies further on is drawn as wide, but not as bright. */ readonly over?: boolean }): ReactNode {
@@ -46,7 +44,8 @@ export function Roads(props: { readonly area: Area; readonly roads: readonly Roa
       {lay(open, "var(--k)", wide + 1.6 * u)}
       {open.map((r) => <path key={r.key} data-path={r.key} d={r.street.d} stroke={ink.bed} strokeWidth={n1(wide)} />)}
       {area === "city" && lay(open, ink.line, 1.7 * u, { strokeDasharray: `${n1(9 * u)} ${n1(8 * u)}`, strokeLinecap: "butt" })}
-      {area === "city" && open.map((r) => <path key={r.key} d={crossing(r.street.points, wide, wide * 2.7)} stroke={ink.edge} strokeWidth={n1(wide * 0.13)} strokeLinecap="butt" />)}
+      {area === "city" && [...new Map(of("ahead").filter((r) => r.street.from !== "").map((r) => [r.street.from, r.street.points[0]!])).values()].map((at, i) => <g key={i} strokeLinecap="butt"><path d={`M${n1(at[0] - wide * 0.34)} ${n1(at[1])}h${n1(wide * 0.68)}`} stroke={ink.bed} strokeWidth={n1(wide * 0.9)} /><path d={crossing(at, wide)} stroke={ink.edge} strokeWidth={n1(wide * 0.13)} /></g>)}
+      {open.filter((r) => r.how === "ahead").map((r) => <path key={r.key} d={arrow(r.street.points, u)} stroke={ink.edge} strokeWidth={n1(2.6 * u)} />)}
       {/* What he has driven: the two runners' lines. */}
       {lay(walked, "var(--sheet)", 13 * u)}
       {lay(walked, ink.bed, 8 * u)}
@@ -54,8 +53,8 @@ export function Roads(props: { readonly area: Area; readonly roads: readonly Roa
       {lay(next, NEXT.line, wide + 6 * u)}
       {lay(next, "var(--k)", wide + 2 * u)}
       {next.map((r) => <path key={r.key} data-path={r.key} d={r.street.d} stroke={NEXT.bed} strokeWidth={n1(wide)} />)}
-      {lay(marked, "var(--k)", 9.5 * u, { strokeDasharray: `${n1(0.1 * u)} ${n1(15 * u)}` })}
-      {lay(marked, "var(--coat)", 6.5 * u, { strokeDasharray: `${n1(0.1 * u)} ${n1(15 * u)}` })}
+      {lay(marked, "var(--sheet)", 9.5 * u)}
+      {lay(marked, "#d3262e", 5.5 * u)}
     </g>
   );
 }

@@ -24,14 +24,17 @@ import { placeOf } from "./people.ts";
 import { Parcel } from "./presents.tsx";
 import type { Going, Road } from "./roads.tsx";
 import { Drifts, Roads } from "./roads.tsx";
-import { Snowman } from "./snowman.tsx";
 import type { Area } from "./town.ts";
-import { HORIZON } from "./town.ts";
+import { HORIZON, SNOWMAN } from "./town.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 
 /** The snow under this night, at the back and before us. */
 const SNOW: Readonly<Record<Area, readonly [string, string]>> = { village: ["#5a7ae6", "#8ea9f2"], suburb: ["#465fdf", "#7e96f5"], city: ["#4068c9", "#84a5f0"] };
+
+/** What he let go, and what nobody goes to, is nearly the snow's own colour. Not seen through: another house may stand behind it. */
+const SUNK = { filter: "url(#i-sunk)" } as const;
+const Sinks = ({ area }: { readonly area: Area }) => { const at = [0, 1, 2].map((k) => { const [a, b] = SNOW[area].map((c) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16) / 255) as [number, number]; return n1(((a + b) / 2) * 0.56 * 1000) / 1000; }), row = (k: number): string => `${[0, 1, 2].map((c) => (c === k ? 0.44 : 0)).join(" ")} 0 ${at[k]}`; return <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}><filter id="i-sunk" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={`${row(0)} ${row(1)} ${row(2)} 0 0 0 1 0`} /></filter></svg>; };
 
 /** Who waits in an act's last house, by its fight: black in the big window. */
 const WAITS: Readonly<Record<string, string>> = { fireplace: "firewall", window: "captcha", legacy: "legacy", cloud: "cloud", lights: "lights", queen: "queen", debt: "debt", bottleneck: "bottleneck", consensus: "consensus", krampus_list: "list", krampus_basket: "basket", krampus_chain: "chain" };
@@ -63,7 +66,7 @@ function Stop(p: StopProps) {
   const empty = (place === "house" || place === "hard") && who === null, shut = p.after === null || lit ? null : p.after === "comes" && p.goes ? "shuts" : "shut", light: Light = lit ? "lit" : empty || s.been === "passed" || p.after !== null ? "dark" : "faint";
   const dark = home ? light === "dark" : done && !here;
   const drawn = (
-    <><Shadow at={at} /><span className="i-lifts" style={{ position: "absolute", inset: 0, ...(s.been === "passed" ? { opacity: 0.5 } : {}) }}>
+    <><Shadow at={at} /><span className="i-lifts" style={{ position: "absolute", inset: 0, ...(s.been === "passed" ? SUNK : {}) }}>
       <img src={dark ? piece.dark : piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: at.flip ? "scaleX(-1)" : undefined }} />
       <svg aria-hidden="true" width={box.w} height={box.h} viewBox={`0 0 ${piece.w} ${piece.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         {/* Under a window he lit the snow is a little lighter. Nothing else shines (the owner, 2026-12-25: "agents do too much with light"). */}
@@ -72,7 +75,8 @@ function Stop(p: StopProps) {
         {place !== "boss" && home && win !== null && <Pane {...win} light={light} row={at.row} who={who?.id ?? null} line={4} goes={p.goes} shut={shut} />}
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
         {p.marked && <Flag x={n1(piece.w * 0.05)} y={piece.foot + 14 * k} s={0.66 * k} />}
-        {p.man !== null && <g transform={`translate(${n1((p.man.x - box.x) / at.s)} ${n1((p.man.y - box.y) / at.s)}) scale(${n1((p.man.h / at.s / 100) * 100) / 100})`}><Snowman area={p.area} dark={done && !here} /></g>}
+        {/* (the owner, 2026-12-25: "a snowman in front of every Elite would make for a good visual signal; you don't have to say it but players can see quickly") So no word says it. */}
+        {p.man !== null && <image href={SNOWMAN[p.area]} x={n1((p.man.x - p.man.h / 2 - box.x) / at.s)} y={n1((p.man.y - p.man.h - box.y) / at.s)} width={n1(p.man.h / at.s)} height={n1(p.man.h / at.s)} preserveAspectRatio="xMidYMax meet" />}
         <path className="i-key" d={`M${n1(piece.w / 2)} ${n1(-34 * k)}l${n1(-15 * k)} ${n1(-20 * k)}h${n1(9 * k)}v${n1(-18 * k)}h${n1(12 * k)}v${n1(18 * k)}h${n1(9 * k)}Z`} fill="var(--coat)" stroke="var(--k)" strokeWidth={3 * k} strokeLinejoin="round" />
       </svg>
     </span></>
@@ -169,10 +173,10 @@ export function Roofs(props: RoofsProps) {
   const pulls = night.pulls, tells = map.stops.map((s) => tellsOf(l.at(s.id), placeOf(s.kind)));
   // He stands in the street before the house he is at, and as an act begins at the head of the lane into it.
   const sl = (hereAt === null ? 0.5 : 0.46) * u, long = sleighLong(pulls.length) * sl, nose = long - 57 * sl;
-  const slAt = hereAt === null ? { x: l.start[0] + 32 * u + 57 * sl, y: l.start[1] - 4 * u } : { x: Math.max(60 * sl, hereAt.x + 14 * u - nose), y: hereAt.y + l.wide * 0.5 + 12 * u };
+  const slAt = hereAt === null ? { x: l.start[0] + 38 * u + 57 * sl, y: l.start[1] - 4 * u } : { x: Math.max(60 * sl, hereAt.x + 14 * u - nose), y: hereAt.y + l.wide * 0.5 + 12 * u };
   // Krampus stands beside the door he was at last, where he covers the least of what is looked at.
   const spot = (a: Lot, w0: number, h0: number, offs: readonly (readonly [number, number])[]): { readonly x: number; readonly y: number } => offs.map(([dx, dy], i) => { const x = Math.min(w - w0 / 2 - 4, Math.max(w0 / 2 + 4, a.x + dx * u)), y = Math.min(h - 4, a.y + dy * u); return { x, y, bad: tells.reduce((n, t) => n + shared(t, { x: x - w0 / 2, y: y - h0, w: w0, h: h0 }), 0) + i }; }).reduce((a, b) => (b.bad < a.bad ? b : a));
-  const high = 84 * u, kAt = his === undefined ? { x: 20 * u, y: l.start[1] - 2 * u } : ((b) => spot(l.at(his.id), high * 0.33, high, [[-b / 2 - 4, 8], [b / 2 + 4, 8], [-b / 2 + 8, 12]]))(boxOf(l.at(his.id)).w / u);
+  const high = 84 * u, kAt = his === undefined ? { x: 24 * u, y: l.start[1] - 2 * u } : ((b) => spot(l.at(his.id), high * 0.33, high, [[-b / 2 - 4, 8], [b / 2 + 4, 8], [-b / 2 + 8, 12]]))(boxOf(l.at(his.id)).w / u);
   const paths = map.paths.map(([a, b]) => {
     const sa = byId.get(a), sb = byId.get(b), walked = sa?.been === "taken" && sb?.been === "taken", now = a === map.at && next.has(b), gone = !walked && (sa?.been === "passed" || sb?.been !== undefined || (sa?.been === "taken" && a !== map.at));
     return { a, b, how: (walked ? "walked" : now ? "next" : gone ? "gone" : "ahead") as Going };
@@ -193,11 +197,12 @@ export function Roofs(props: RoofsProps) {
   return (
     <Page act={props.act} region="map" style={{ width: w, height: h, isolation: "isolate" }}>
       <style>{CSS}</style>
+      <Sinks area={l.area} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${SNOW[l.area][0]} 18%, ${SNOW[l.area][1]})` }} />
       <Sheet size={size}><Drifts at={l.drifts} u={u} /><Roads area={l.area} roads={[...into, ...paths].map((p) => roadOf(p))} wide={l.wide} u={u} /></Sheet>
-      <img src={HORIZON[l.area]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.ground.top, width: w, height: l.ground.h, pointerEvents: "none", filter: "brightness(.8)" }} />
+      <img src={HORIZON[l.area]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.ground.top, width: w, height: l.ground.h, pointerEvents: "none", filter: `brightness(${l.area === "city" ? 0.62 : 0.8})` }} />
       <Snow size={size} n={Math.round((w * h) / 26000)} falls={props.moves} />
-      {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.idle === true ? t.piece.dark : t.piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined, ...(t.idle === true ? { opacity: 0.62 } : {}) }} /></span>; })}
+      {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.idle === true ? t.piece.dark : t.piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined, ...(t.idle === true ? SUNK : {}) }} /></span>; })}
       {/* The streets by what is pointed at, and the houses on them, over the rest of the night, which is dimmed: those there are the brightest. */}
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
       {on !== null && <Sheet size={size} style={{ zIndex: 61 }}><Roads area={l.area} roads={[...into.filter((p) => p.how === "next" && there!.has(p.b)), ...paths.filter((p) => isOn(p))].map((p) => roadOf(p, there!.has(p.b) ? "next" : "ahead"))} wide={l.wide} u={u} /></Sheet>}

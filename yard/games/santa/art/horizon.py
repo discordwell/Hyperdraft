@@ -1,10 +1,11 @@
-"""What lies round the snow of the map, cut free of it: python3 yard/games/santa/art/horizon.py, from the repository's root.
+"""What lies round the snow of the map, cut free of it, and the three snowmen: python3 yard/games/santa/art/horizon.py [CUT], from the repository's root.
 
 The three painted grounds (client/town/<area>/ground.webp as they were at 42dfd2cba6) had roads that led nowhere. Of each only the strip at the top and
 what stands at its sides is kept, on nothing, as client/town/<area>/horizon.webp; the snow and every street on it is drawn (client/snow.tsx, streets.ts).
 (the owner, 2026-12-25: "the roads are confusing")
+CUT is a folder with the painted snowmen cut out, village.png, suburb.png and city.png: each goes to client/town/<area>/snowman.webp, twice as high as it stands.
 """
-import io, subprocess
+import io, subprocess, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -49,3 +50,7 @@ for area in ("village", "suburb", "city"):
     out = np.dstack([im, np.round(a * 255)]).astype(np.uint8)
     Image.fromarray(out, "RGBA").save(ROOT / TOWN / area / "horizon.webp", quality=86, method=6)
     print(area, (ROOT / TOWN / area / "horizon.webp").stat().st_size // 1024, "KB")
+    if len(sys.argv) > 1:
+        man = Image.open(Path(sys.argv[1]) / f"{area}.png").convert("RGBA")
+        man = man.crop(man.getbbox())
+        man.resize((round(man.width * 150 / man.height), 150), Image.LANCZOS).save(ROOT / TOWN / area / "snowman.webp", quality=90, method=6)

@@ -10,6 +10,12 @@ export const HORIZON: Readonly<Record<Area, string>> = {
   suburb: new URL("./town/suburb/horizon.webp", import.meta.url).href,
   city: new URL("./town/city/horizon.webp", import.meta.url).href,
 };
+/** The snowman before a hard house. */
+export const SNOWMAN: Readonly<Record<Area, string>> = {
+  village: new URL("./town/village/snowman.webp", import.meta.url).href,
+  suburb: new URL("./town/suburb/snowman.webp", import.meta.url).href,
+  city: new URL("./town/city/snowman.webp", import.meta.url).href,
+};
 
 export const TOWN: Readonly<Record<Area, Readonly<Record<string, Piece>>>> = {
   village: {
