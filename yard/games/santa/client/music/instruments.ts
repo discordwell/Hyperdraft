@@ -54,7 +54,7 @@ function knocks(x: Float32Array, rate: number, rng: () => number, amp: number, t
 
 const KINDS: Readonly<Record<Name, Kind>> = {
   // A comb of steel teeth in a small box, plucked by a pin.
-  box: { rate: 32_000, seconds: 2.6, every: 3, loud: -13, side: 0.22, room: 0.5, draw: (x, rate, f, rng) => {
+  box: { rate: 32_000, seconds: 2.6, every: 3, loud: -13, side: 0.22, room: 0.5, damps: 0.35, draw: (x, rate, f, rng) => {
     rings(x, rate, f, [[1, 0.8, 2.3], [1.0016, 0.22, 2], [2.004, 0.1, 0.9], [3.01, 0.05, 0.5], [6.27, 0.13, 0.34], [9.1, 0.03, 0.12]]);
     knocks(x, rate, rng, 0.16, 7000, 0.003, 1800);
   } },

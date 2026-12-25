@@ -58,7 +58,10 @@ function motor({ bar, round, since }: Where): Note[] {
 
   // The four notes.
   const rests = lights === 0 ? bar % 2 === 1 : thin === "low" || thin === "far" || (thin === "still" && in4 !== 0);
-  if (!rests) out.push(...played(FOUR, "box", { up: 12, hard: 0.62 * loud }));
+  // Alone they ring; among the others each is stopped by the next but one, or they would stand in the air for twenty minutes. Now and then the piano has them, lower.
+  const lent = lights >= PLAYS.tune && !opens && sings && (form === "none" || form === "answers") && (four + round) % 2 === 1;
+  if (!rests && !lent) out.push(...played(FOUR, "box", { up: 12, hard: 0.62 * loud, ...(lights === 0 ? {} : { held: 1.3 }) }));
+  if (lent) out.push(...played(FOUR, "piano", { hard: 0.6 * loud, held: 0.9 }));
   if (opens) out.push(...played(FOUR, "celesta", { up: 24, hard: 0.6 }));
 
   // The string: the ground, and the dry turn's one note that will not go.
@@ -170,7 +173,7 @@ const hum: NonNullable<Piece["under"]> = (ctx, to, at) => {
 const GONE = [1, 2, 0] as const;
 /** The first page: the four notes, far apart, on one box, alone. */
 export const TITLE: Piece = {
-  bpm: 60, beats: 11, room: 2.6, under: wind(-27),
+  bpm: 60, beats: 11, room: 2.6, under: wind(-20),
   bar: () => FOUR.flatMap((t, i) => (GONE.slice(0, tonight.dark).includes(i as 0 | 1 | 2) ? [] : [n("box", 0.6 + t.at * 1.7, t.key + 12, i === 3 ? 0.86 : 0.95)])),
 };
 

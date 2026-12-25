@@ -24,13 +24,17 @@ const hands = new Map<number, { readonly fn: () => void; readonly each: number; 
 function pageContext(ctx: OfflineAudioContext, now: () => number, started: (b: AudioBuffer | null, at: number, rate: number) => void): AudioContext {
   const own: Readonly<Record<string, unknown>> = {
     state: "running", resume: () => Promise.resolve(), suspend: () => Promise.resolve(),
-    // A gain that first glides from a moment ahead stands at 1 until then, as a browser has it (last-train/audio/listen-turns.tsx).
+    // node-web-audio-api runs a glide that is asked for ahead of its time backwards from there, up to 10^28 (last-train/audio/listen-turns.tsx):
+    // so each one is told what it begins from.
     createGain: () => {
-      const g = ctx.createGain(), glide = g.gain.setTargetAtTime.bind(g.gain);
-      let glides = false;
-      g.gain.setTargetAtTime = (to, at, tau) => {
-        if (!glides) g.gain.setValueAtTime(g.gain.value, Math.max(0, at));
-        glides = true;
+      const g = ctx.createGain(), p = g.gain, glide = p.setTargetAtTime.bind(p), cancel = p.cancelScheduledValues.bind(p);
+      let glides: { readonly at: number; readonly from: number; readonly to: number; readonly tau: number }[] = [];
+      const stands = (t: number): number => ((l) => (l === undefined ? p.value : l.to + (l.from - l.to) * Math.exp(-(t - l.at) / l.tau)))(glides.findLast((l) => l.at <= t));
+      p.cancelScheduledValues = (from) => ((glides = glides.filter((l) => l.at < from)), cancel(from));
+      p.setTargetAtTime = (to, at, tau) => {
+        const from = stands(at);
+        glides.push({ at, from, to, tau });
+        p.setValueAtTime(from, at);
         return glide(to, at, tau);
       };
       return g;
