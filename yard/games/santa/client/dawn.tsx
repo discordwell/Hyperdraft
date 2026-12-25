@@ -47,7 +47,7 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
         })}
         {rows > 0 && <><Fir x={566} y={770} s={210} row={3} seed="d1" /><Fir x={1420} y={780} s={260} row={3} seed="d2" /></>}
       </Scene>}
-      <div className="i-note" style={{ position: "absolute", left: won ? (phone ? 12 : 48) : over(size).at(LOST_X, 0).left, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : 470, maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>
+      <div className="i-note" style={{ position: "absolute", left: won ? (phone ? 12 : 48) : over(size).at(LOST_X, 0).left, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : won ? 470 : 470 * Math.min(1, over(size).k), maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>
         {!won && <LimitStrip left={0} h={phone ? 18 : 30} label="The limit is at 0" style={{ marginBottom: phone ? 8 : 18 }} />}
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 27 : 52, lineHeight: 1 }}>{said.title}</h1>
         <p data-words="story" style={{ margin: phone ? "3px 0 8px" : "10px 0 22px", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{said.line}</p>

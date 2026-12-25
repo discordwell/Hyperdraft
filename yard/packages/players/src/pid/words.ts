@@ -1,5 +1,5 @@
 // What can be done now, in the page's words, and more ways to say it. The way back from words to a key is Hold Fast's (../hold/words.ts `read`).
-// On the page one drags a key onto somebody. Two boys may stand there, so here everybody has his id behind his name.
+// On the page one drags a key onto somebody. Two boys may stand there, so here everybody has a letter behind his name: with his id, "the widow w3", three players in a row read what she weighs.
 
 import type { Offer } from "../hold/words.ts";
 import { fightOf } from "./game.ts";
@@ -14,7 +14,9 @@ export const list = (of: readonly string[], and = "and"): string => (of.length <
 /** "the man with his lunch", and as he is called where his whole name stands already: "the man". */
 export const fullName = (p: Pid, id: string): string => low(p.foes.KINDS[id]!.name).replace(/^a /, "the ");
 const shortName = (p: Pid, id: string): string => fullName(p, id).replace(/ (with|who|off) .*$/, "");
-export const nameOf = (p: Pid, w: Pick<Body, "uid" | "id">): string => `${shortName(p, w.id)} ${w.uid}`;
+/** His letter, by the number of his id: w1 is A, w27 AA. */
+export const letterOf = (uid: string): string => { let n = Number(uid.slice(1)), at = ""; for (; n > 0; n = Math.floor((n - 1) / 26)) at = String.fromCharCode(65 + ((n - 1) % 26)) + at; return at; };
+export const nameOf = (p: Pid, w: Pick<Body, "uid" | "id">): string => `${shortName(p, w.id)} ${letterOf(w.uid)}`;
 /** A stop of the map by its floor and which of its doors it is: 3b. */
 export const stopName = (p: Pid, o: Seen, id: string): string => ((x) => `${p.says.floorOf(o.act, x.row)}${"abcdefgh"[x.col]}`)(o.chart.stops.find((x) => x.id === id)!);
 
@@ -32,13 +34,13 @@ export const handNames = (p: Pid, f: Fight): ((uid: string) => Named) => {
 };
 
 function fightOffers(p: Pid, keys: readonly string[], f: Fight): Offer[] {
-  const card = handNames(p, f), all = (w: Body): string[] => [nameOf(p, w), w.uid, shortName(p, w.id), fullName(p, w.id), `${fullName(p, w.id)} ${w.uid}`, ...(w.place < 0 ? [] : [`seat ${w.place + 1}`])];
+  const card = handNames(p, f), all = (w: Body): string[] => [shortName(p, w.id), fullName(p, w.id), ...[letterOf(w.uid), w.uid].flatMap((n) => [n, `${shortName(p, w.id)} ${n}`, `${fullName(p, w.id)} ${n}`]), ...(w.place < 0 ? [] : [`seat ${w.place + 1}`])];
   return keys.map((key): Offer => {
     const does = p.door.readKey(key.slice(2));
     if (does === null) return p.client.losesRun(f) ? { key, words: "End the turn, it stays here", also: [], listed: true } : { key, words: "End the turn", also: ["end turn", "end your turn"], listed: true };
     if ("end" in does) {
-      const e = endName(does.end), to = does.to;
-      return { key, words: `${big(e)} to ${to}`, also: [`pull ${e} to ${to}`, `pull ${e} down to ${to}`, `${e} down to ${to}`, `${e} up to ${to}`, `${e} ${to}`], listed: true };
+      const e = endName(does.end), to = does.to, way = to < f.h[does.end] ? "down" : "up";
+      return { key, words: `${big(e)} ${way} to ${to === 0 ? "the floor" : `rung ${to}`}`, also: [`${e} to rung ${to}`, `pull ${e} to rung ${to}`, `pull ${e} down to rung ${to}`, `${e} to ${to}`, `pull ${e} to ${to}`, `pull ${e} down to ${to}`, `${e} down to ${to}`, `${e} up to ${to}`, `${e} ${to}`], listed: true };
     }
     const { name, others, first } = card(does.uid), says = [name, ...others], aim = does.aim;
     const make = (words: string, to: readonly string[], listed: boolean): Offer => ({ key, words, also: says.flatMap((c) => [c, `play ${c}`, ...to.flatMap((t) => [`${c} at ${t}`, `${c} ${t}`, `${c} on ${t}`, `${c} to ${t}`, `play ${c} at ${t}`, `play ${c} on ${t}`])]), listed: listed && first });
@@ -46,7 +48,7 @@ function fightOffers(p: Pid, keys: readonly string[], f: Fight): Offer[] {
     if (aim === "e0" || aim === "e1") { const e = endName(aim === "e0" ? 0 : 1); return make(`${name} at ${e}`, [e], true); }
     const whom = aim.split("+").map((uid) => f.who.find((w) => w.uid === uid)!), names = whom.map((w) => nameOf(p, w));
     // With a key for as many as one likes every choice of them is one: the list has each alone, and the screen says that they can be named together.
-    return whom.length === 1 ? make(`${name} at ${names[0]}`, all(whom[0]!), true) : make(`${name} at ${list(names)}`, [names.join(" "), whom.map((w) => w.uid).join(" and "), whom.map((w) => w.uid).join(" "), aim], false);
+    return whom.length === 1 ? make(`${name} at ${names[0]}`, all(whom[0]!), true) : make(`${name} at ${list(names)}`, [names.join(" "), ...[letterOf, (uid: string) => uid].flatMap((of) => [" and ", " "].map((and) => whom.map((w) => of(w.uid)).join(and))), aim], false);
   });
 }
 
