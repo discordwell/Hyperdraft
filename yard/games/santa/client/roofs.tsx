@@ -104,12 +104,12 @@ function Stop(p: StopProps) {
   // to now, and only the second goes in; the flag shows it, never `data-selected`, which the shell draws a box round. One button for both, so that the keys stay on it.
   if (open) return <span style={{ display: "contents" }} onClick={() => p.planned || p.plot?.(s.id)}><ActionButton actionKey={p.actionKey!} goods={!p.planned} tip={tip} label={p.planned ? `Go in: ${label}` : `Mark: ${label}`} control={`stop-${s.id}`} attrs={{ ...attrs, ...(p.planned ? { "data-marked": "" } : {}) }} className="i-bare i-stop" style={style}>{drawn}</ActionButton></span>;
   if (p.plot !== null && !done && !here) return <button type="button" {...tip} {...attrs} className="i-bare i-stop" aria-label={label} aria-pressed={p.planned} data-control={`plot-${s.id}`} data-marked={p.planned ? "" : undefined} onClick={() => p.plot!(s.id)} style={style}>{drawn}</button>;
-  return <div {...attrs} {...tip} role="img" aria-label={label} style={style}>{drawn}</div>;
+  return <div className="i-stop" {...attrs} {...tip} role="img" aria-label={label} style={style}>{drawn}</div>;
 }
 
 const CSS = `
-.i-page button.i-stop, .i-page button.i-stop:hover, .i-page button.i-stop:focus-visible { outline: none; -webkit-tap-highlight-color: transparent; }
-:root[data-input="keys"] .i-page button.i-stop:focus::after { content: ""; position: absolute; right: -8px; top: -5px; width: 0; height: 0; border: 12px solid transparent; border-top: 19px solid var(--sheet); transform: rotate(40deg); filter: drop-shadow(0 3px 0 var(--k)) drop-shadow(0 -2px 0 var(--k)); pointer-events: none; }
+.i-page .i-stop, .i-page .i-stop:hover, .i-page .i-stop:focus-visible { outline: none; -webkit-tap-highlight-color: transparent; }
+:root[data-input="keys"] .i-page .i-stop:focus::after { content: ""; position: absolute; right: -8px; top: -5px; width: 0; height: 0; border: 12px solid transparent; border-top: 19px solid var(--sheet); transform: rotate(40deg); filter: drop-shadow(0 3px 0 var(--k)) drop-shadow(0 -2px 0 var(--k)); pointer-events: none; }
 @keyframes i-veil { from { opacity: 0; } }
 .i-name { position: absolute; transform: translateX(-50%); z-index: 171; white-space: nowrap; font: 700 var(--name)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
 .i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 .32em 1px; }

@@ -33,7 +33,7 @@ import { numbers } from "./numbers.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
-import { cardFace, terms, upgradesOf } from "./pack.tsx";
+import { cardFace, cardPicture, terms, upgradesOf } from "./pack.tsx";
 import { nightsWon } from "./won.tsx";
 import { faceOf } from "./table.tsx";
 
@@ -78,7 +78,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   startsUnder: (past, difficulty) => tuningAfter(difficulty === "hard" ? nightsWon(past) : 0),
   forms: ["desk", "phone"],
   upgradesOf,
-  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace, cardPicture, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,
   goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} health`,
   sort: { face: (c) => faceOf(c as never) },

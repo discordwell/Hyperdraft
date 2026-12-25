@@ -48,7 +48,7 @@ const ALL: readonly Kept[] = [
   // Who goes in front: one from the first step of the night, one more after each boss.
   kept("boss", "haiku", "Haiku", 9, "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."),
   kept("boss", "sonnet", "Sonnet", 9, "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."),
-  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works twice."),
+  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time, at half strength."),
   kept("boss", "fable", "Fable", 9, "At the end of each turn, you can keep one card in your hand. It costs 1 less next turn."),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),

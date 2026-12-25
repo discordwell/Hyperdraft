@@ -12,6 +12,7 @@ import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import { pinned } from "../content/deeds.ts";
 import { comersOf, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
+import { barOf } from "../content/last.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, markOf, wordGlyph } from "./glyphs.tsx";
@@ -247,11 +248,11 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], also?: IntentView): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], also?: IntentView, bars = 1): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
-  const hp = p?.hp ?? e.hp;
+  const { hp, max } = barOf(p?.hp ?? e.hp, e.maxHp, bars);
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : neverSaid(e.intent) !== null ? ` ${neverSaid(e.intent)}.` : ` Next, ${moveSaid(e.intent)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`;
-  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden, also), tip: `${hp} of ${e.maxHp} health.${next}${alwaysOf(e)}` };
+  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: max, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden, also), tip: `${hp} of ${max} health.${next}${alwaysOf(e)}` };
 }
 
 /**
