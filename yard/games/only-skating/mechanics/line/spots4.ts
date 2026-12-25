@@ -17,7 +17,7 @@ const hardRule = `It stands up ${numberWord(at(true).parts.length)} times: as yo
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
     says: (hard) => (hard ? "Each time it gets up it takes one of four things, each only once." : "Each time it gets up it hits you with every card you landed or still hold."),
-    ahead: (hard) => (hard ? `Each time it gets up it takes one of these, each only once: ${tollsSaid(FOUR)}.` : "Each time it gets up it hits you with every card you landed or still hold."),
+    ahead: (hard) => (hard ? `Each time it gets up it takes one of these, each once: ${tollsSaid(FOUR)}.` : "Each time it gets up it hits you with every card you landed or still hold."),
     rule: (hard) => hard ? hardRule : `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
     more: (hard) => hard ? `It gets up ${numberWord(at(hard).parts.length)} times and asks as your next turn starts. Block stops none of it, and no landing reaches it before that.` : `It gets up ${numberWord(at(hard).parts.length)} times, and each of those cards costs you ${at(hard).card} health, past your Block. Then no landing reaches it till your next turn.`,
     name: "It keeps them",

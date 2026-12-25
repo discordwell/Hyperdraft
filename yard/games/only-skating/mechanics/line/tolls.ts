@@ -60,8 +60,8 @@ const TELLS: Readonly<Record<Toll, (t: Terms, tricks: number, hp: number) => str
   share: (t, _, hp) => `${shareWord(1 / t.share).replace(/^./, (c) => c.toUpperCase())} of the health you have then, and you have ${hp}.`,
   hit: (t) => `${shareWord(1 / t.hit).replace(/^./, (c) => c.toUpperCase())} its next hit. Then it makes no move that turn.`,
 };
-/** All four in one breath: "10 health, 2 for each trick, a quarter of your health, or half its hit". */
-export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} for each trick, ${shareWord(1 / t.share)} of your health, or ${shareWord(1 / t.hit)} its hit`;
+/** All four in one breath: "10 health, 2 a trick, a quarter of your health, or half its hit". */
+export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${shareWord(1 / t.hit)} its hit`;
 /** Its name on the slip she presses. */
 export const TOLL_NAME: Readonly<Record<Toll, string>> = { flat: "A fixed price", tricks: "By the trick", share: "A share of you", hit: "Its own hit" };
 
