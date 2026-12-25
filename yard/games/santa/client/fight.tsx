@@ -164,6 +164,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  // They come in before the first turn begins, and their signs and names with it.
+  const dealt = v !== null && v.turn > 0;
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
@@ -227,8 +229,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />
-            {!(phone && plate.statuses.length > 1) && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && !(phone && plate.statuses.length > 1) && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
@@ -256,7 +258,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           <Pile n={held.discard} spent title="Discard pile" line="Played and spent cards." zone="discard" h={l.pile} onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         <div className="col" style={{ position: "absolute", right: phone ? 8 : 18, bottom: phone ? 0 : 6, alignItems: "stretch", gap: phone ? 8 : 12, width: l.end }}>
-          {gives.hold && choice === null && <UiButton control="keep" selected={asks === "hold"} onClick={() => setAsked(asks === "hold" ? null : "hold")}>{((kept) => (asks === "hold" ? "NONE" : kept === undefined ? "KEEP A CARD" : `STAYS: ${faceOf(kept).title}`))(held.hand.find((h) => h.uid === rule?.holds))}</UiButton>}
+          {gives.hold && choice === null && <UiButton control="keep" selected={asks === "hold"} onClick={() => setAsked(asks === "hold" ? null : "hold")}>{((kept) => (asks === "hold" ? "NOT NOW" : kept === undefined ? "KEEP A CARD" : `STAYS: ${faceOf(kept).title}`))(held.hand.find((h) => h.uid === rule?.holds))}</UiButton>}
           <UndoButton />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: phone ? 58 : 68, fontSize: phone ? 22 : 30 }}>
@@ -289,7 +291,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         row={l.hand}
         spots={layHand(cards.length, l.hand.w, l.cards)}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "hold" ? "This card stays in your hand as the turn ends" : choice === null ? undefined : askOf(choice)}
+        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice)}
         places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
       />
     </div>
