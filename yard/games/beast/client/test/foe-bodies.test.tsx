@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
 import { countsAt } from "../door.tsx";
