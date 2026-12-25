@@ -35,7 +35,7 @@ SITES = [
     _deck("blackfiles", "The Black Files", G.VALE, "Lay traps among the monsters. Each one the thieves open burns their cards and brings money.",
           mirror=2, saint=2, knife=2, rain=1, static=1,
           vault=1, rook=2, lowalarm=2, siren=1, theater=2, desk=1, hallway=1,
-          archivist=2, theatre=1, broadcast=1, relocation=1, rotation=2, coverstory=1, answerbox=2, folder=1, ghost=1),
+          archivist=2, theatre=1, broadcast=1, relocation=2, rotation=1, coverstory=1, answerbox=2, folder=1, ghost=1),
     _deck("nightshift", "The Night Shift", G.REM, "Lay a small monster in every cell. Each break-in brings the others closer to being locked up.",
           colony=4, mold=3, knife=3, static=1, moon=1,
           lattice=3, labyrinth=3, hallway=1, desk=1,
