@@ -50,17 +50,18 @@ type HitEvent = Extract<GameEvent, { readonly e: "hit" }>;
 /** Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. */
 export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Blow> {
   const all: { readonly event: GameEvent; readonly deed: object; readonly by: By; readonly later: boolean }[] = [];
-  // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log.
-  const flat = (xs: readonly LogEntry[], deed: object, within: readonly BlockKind[], spoke: boolean): void => {
+  // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log. `own`: in an act out of
+  // the row's turn, which says whose it is (EventBlock `actor`).
+  const flat = (xs: readonly LogEntry[], deed: object, within: readonly BlockKind[], spoke: boolean, own: boolean): void => {
     for (const x of xs) {
-      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed, [...within, x.block], spoke);
+      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed, [...within, x.block], spoke, own || x.actor !== undefined);
       else {
         spoke ||= x.e === "triggered";
-        all.push({ event: x, deed, by: x.e === "hit" ? strikes(x, within, spoke) : null, later: x.e === "hit" && x.attack && within.includes("turnStart") });
+        all.push({ event: x, deed, by: x.e === "hit" ? strikes(x, within, spoke, own) : null, later: x.e === "hit" && x.attack && within.includes("turnStart") });
       }
     }
   };
-  flat(entries, entries, [], false);
+  flat(entries, entries, [], false, false);
   const rows = new Map<object, HitEvent[]>();
   for (const { event, deed } of all) if (event.e === "hit") rows.set(deed, [...(rows.get(deed) ?? []), event]);
   const won = all.findIndex(({ event }) => event.e === "encounterEnded" && event.result === "victory");
@@ -103,9 +104,11 @@ const about = (e: GameEvent): readonly number[] =>
     return [enemy, uid].filter((n) => typeof n === "number");
   });
 
-function strikes(e: HitEvent, within: readonly BlockKind[], spoke: boolean): By {
+function strikes(e: HitEvent, within: readonly BlockKind[], spoke: boolean, own: boolean): By {
   const act = within.includes("enemyAct");
   if (e.target.unit === "player") return act ? "actor" : null;
+  // The crowd on the Mayor's Special, turning on him as his book is read.
+  if (own) return "actor";
   // In a foe's act two of them may go for each other; anything else that hurts one there is your answer to his blow.
   if (act) return e.attack ? "actor" : "you";
   return within.includes("sceneAct") && !spoke ? null : "you";

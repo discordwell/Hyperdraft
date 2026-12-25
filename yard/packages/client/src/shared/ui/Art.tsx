@@ -36,6 +36,8 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
   return (
     <img
       ref={at}
+      // With its small copy there it can wait: the next page's first pictures go before it (app/hold.ts).
+      fetchPriority={copy === null ? "auto" : "low"}
       src={url}
       alt={props.alt ?? ""}
       draggable={false}

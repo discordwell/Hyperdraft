@@ -248,7 +248,7 @@ const RULES: Readonly<Record<string, string>> = {
   mayor_hale: "He lets the water in. It hits you harder every turn until the gate is closed.",
   the_numbers_man: "He pays you for hitting him, and leaves after a few turns.",
   man_with_a_bag: "One of these bags has the money in it, and you don't know which.",
-  mayor_hale_special: "He makes speeches. Everybody who stands there and claps makes them worse, and heals him.",
+  mayor_hale_special: "He makes speeches. Everybody who stands there and claps makes them worse, and heals him, until somebody reads them the book.",
   bandsman: "He claps for Mayor Hale, and every clap heals him.",
   committee_lady: "She claps for Mayor Hale, and every clap heals him.",
   well_wisher: "Another one who claps for Mayor Hale. New ones get on at every stop.",

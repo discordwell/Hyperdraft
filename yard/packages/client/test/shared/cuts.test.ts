@@ -59,4 +59,18 @@ describe("the page's files", () => {
     const of = (id: string) => told.get(`${yard}/client/src/${id}`);
     expect([of("run/ActCard.tsx"), of("shared/ui/Button.tsx"), of("encounter/Hand.tsx")]).toEqual(["opening", "opening", "hand"]);
   });
+
+  // Regression (WIKI pressed on the title on a line of 75 KB a second, 2026-12-25): for one small function in each it waited for
+  // the fight's file, the figures' and the 3D library, 300 KB.
+  it("the wiki asks for no file of the fight or the title's picture", () => {
+    const told = cut(asks({
+      "client/src/stage/title.tsx": ["shell/src/app/held.ts", "client/src/stage/body.ts"],
+      "client/src/encounter/fight.ts": ["wiki/src/meant.ts", "shell/src/app/held.ts", "client/src/stage/body.ts"],
+      "client/src/shared/wiki/Frame.tsx": ["shell/src/app/held.ts", "wiki/src/meant.ts"],
+      "client/src/stage/body.ts": [],
+      "shell/src/app/held.ts": [],
+      "wiki/src/meant.ts": [],
+    }));
+    expect(["shell/src/app/held.ts", "wiki/src/meant.ts", "client/src/stage/body.ts"].map((id) => told.get(`${yard}/${id}`))).toEqual(["lent", "lent", "figures"]);
+  });
 });

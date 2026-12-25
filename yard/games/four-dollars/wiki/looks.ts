@@ -40,7 +40,7 @@ export const TRAIT_LOOKS: Looks = {
   on_the_crate: "a wooden crate", wont_go_first: "two men shoving", says_it_was_you: "an exclamation mark", hard_head: "a head hitting a door", under_the_hook: "a weight over a man", nells_man: "a man in a house",
   votes_the_dead: "a ballot box", has_the_money: "a dollar sign", on_the_lid: "a card with an arrow", alive: "an open eye, wide awake", beside_you: "a shield with a heart", your_client: "a hand holding money",
   at_the_microphone: "a microphone", keep_her_alive: "a heart in a ring", his_coffee: "a hand holding a cup", in_a_pack: "two rats", in_his_coat: "a coat with a letter", hates_long_answers: "a speech bubble crossed out",
-  a_policeman: "a policeman in a cap", on_the_line: "a ringing telephone",
+  a_policeman: "a policeman in a cap", on_the_line: "a ringing telephone", loves_a_crowd: "two hands clapping",
 };
 
 /** What a case's odd rule folds into, where it is a thing of the place (`encounter/rule-things.ts`), found on the case's page. */

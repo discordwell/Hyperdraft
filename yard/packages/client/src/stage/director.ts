@@ -481,6 +481,8 @@ export type Rig = {
   leaveAt: number | null;
   /** Beaten, he lies where he fell for as long as the fight stays in this place: from when nothing of him moves and nobody waits for him. Null for whoever does not. */
   lain: number | null;
+  /** Whom he makes room for with that, and since when he had lain there: he stays if that one does not come after all. */
+  room: { readonly to: Who; readonly lain: number } | null;
   /** When he turned to run out of the fight, or null. */
   flees: number | null;
   /** When he last turned round in it, away from whom he faces or back, or null while he has not. */
@@ -695,6 +697,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     walk: null,
     leaveAt: null,
     lain: null,
+    room: null,
     coat: 0,
     flees: null,
     about: null,
@@ -1098,6 +1101,7 @@ export class Director {
         const from = Math.max(at - FALLEN.fades, f.lain, t);
         f.alpha.to(from, FALLEN.fades, 0, ease.inOut);
         f.leaveAt = from + FALLEN.fades;
+        f.room = { to: r.who, lain: f.lain };
       } else continue;
       f.lain = null;
     }
@@ -1787,14 +1791,20 @@ export class Director {
     this.ahead(this.coming, t);
     const a = this.rigs.get("augie");
     const to = this.to;
+    // On his way to a man, or at him for the next blow, his hands are full: the step's symbols come home without him.
+    const busy = this.out(t) && !(to !== null && "out" in to);
     if (this.sets && a !== undefined && to !== null && this.homes.length > 0 && !this.reduced && !this.snapped) {
       this.sets = false;
-      this.setsOut(a, to, t);
+      if (!busy) this.setsOut(a, to, t);
     }
     while (this.homes.length > 0 && t >= this.homes[0]! - WORK.in) {
       const home = this.homes.shift()!;
       this.worked++;
       if (a === undefined || this.reduced || this.snapped || (to !== null && "out" in to)) continue;
+      if (busy) {
+        this.answers(a, home, GIVES.least + (1 - GIVES.least) * Math.min(1, this.worked / GIVES.full));
+        continue;
+      }
       const them = to !== null && "who" in to && this.works !== a.rest;
       if (them && (this.before === null || this.before.from > home)) {
         // He is not there: he says it to them from where he is, and never strikes the air.
@@ -3050,6 +3060,13 @@ export class Director {
     if (this.lamp === uid) this.lamp = null;
     if (r.lie.final() === 1) {
       // He lies beaten there already: nobody gets up from that to run, his light goes out where he lies.
+      r.slot.set(t, r.slot.at(t));
+      for (const f of this.rigs.values()) {
+        if (f.room?.to !== uid || f.leaveAt === null || f.leaveAt <= t) continue;
+        f.alpha.set(t, f.alpha.at(t)).to(t, FALLEN.fades, 1, ease.inOut);
+        this.stays(f, f.room.lain);
+        f.room = null;
+      }
       if (this.reduced) r.value.place(FALLEN.value);
       else r.value.to(t, LIGHT_OFF, FALLEN.value, ease.inOut);
       this.stays(r, this.reduced ? t : t + LIGHT_OFF);

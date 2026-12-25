@@ -53,7 +53,8 @@ import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
-import { struckOn, summed } from "./waste.ts";
+import type { Shown, Struck } from "./waste.ts";
+import { besides, earnsOn, struckOn, summed } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
 import { COSTS_TOMORROW, sleptWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
@@ -202,7 +203,7 @@ function givesWords(face: CardFaceView): string {
  * A staged card in its slot: its picture over its symbols, the lost ones struck; its name and what pressing does in its
  * tooltip. `waste`: it comes to nothing, and why.
  */
-function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; readonly struck: ReadonlySet<number> | undefined; readonly waste: string | null; readonly hidden: boolean; readonly reduced: boolean; /** A card is raised that can be spent: a press here is meant for the place it lies on. */ readonly yields?: boolean }) {
+function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; readonly struck: ReadonlySet<number> | undefined; /** Those that earn a wild. */ readonly earns: ReadonlySet<number> | undefined; readonly waste: string | null; readonly hidden: boolean; readonly reduced: boolean; /** A card is raised that can be spent: a press here is meant for the place it lies on. */ readonly yields?: boolean }) {
   const store = useStore();
   const drag = dragOf(store);
   const { m, uid, r } = props;
@@ -236,7 +237,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       }}
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...(props.yields === true ? { pointerEvents: "none" } : {}), ...({ "--cut": "var(--band)" } as object) })}
     >
-      <ClipFace face={face} symbols={face.symbols} struck={props.struck} dead={face.struck} act={m.act} w={r.w} h={r.h} />
+      <ClipFace face={face} symbols={face.symbols} struck={props.struck} earns={props.earns} dead={face.struck} act={m.act} w={r.w} h={r.h} />
       {m.betters === uid && (
         <span className="plus-stamp enc-better-stamp" data-better-stamp={uid} aria-hidden="true">
           <Sym name="upgrade" size={Math.max(11, 17 * m.layout.u)} />
@@ -317,7 +318,7 @@ const COUNTED = 6;
  * The clip where he can spend more cards than lie side by side: one place to let go on, and what is spent lies in it as
  * slips of its symbols, each taken back with a press. Its free places are dashes on it while they count.
  */
-function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: ReadonlyMap<CardUid, ReadonlySet<number>>; readonly waste: (uid: CardUid) => string | null; readonly wakes: boolean; readonly reduced: boolean }) {
+function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: Struck["on"]; readonly earns: Struck["on"]; readonly waste: (uid: CardUid) => string | null; readonly wakes: boolean; readonly reduced: boolean }) {
   const { m, place, limit, staged, spot } = props;
   const { u } = m.layout;
   const toSpend = useToSpend();
@@ -338,7 +339,7 @@ function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readon
             </span>
           );
         })}
-      {staged.map((uid, i) => (m.faceOf(uid) === null ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} struck={props.struck.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
+      {staged.map((uid, i) => (m.faceOf(uid) === null ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} struck={props.struck.get(uid)} earns={props.earns.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
     </>
   );
 }
@@ -412,7 +413,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
-  const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))], wasted);
+  const shown: readonly Shown[] = [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))];
+  const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, shown, wasted);
+  // What no step takes earns the wild all the same, unless that goes nowhere either.
+  const earns: Struck["on"] = s !== null && s.hunch > struck.rest.wilds ? earnsOn(struck.on, shown, (enc.early ?? []).flat()) : new Map();
+  const onlyLost = besides(struck.on, earns);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;
   const sym = Math.max(16, 22 * u);
@@ -459,14 +464,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     <>
       {/* A press beside its slots is meant for them. */}
       <div data-region="clip" className="enc-file" onClick={() => (more ? putNow() : toSpend !== null && store.stage(toSpend))} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
-      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={struck.on} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} wakes={wakes} reduced={reduced} />}
+      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={onlyLost} earns={earns} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} wakes={wakes} reduced={reduced} />}
       {slots.flatMap((r, i) => {
         const uid = staged[i];
         const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} wakes={wakes} u={u} reduced={reduced} />;
         if (uid === undefined || m.faceOf(uid) === null) return [slot];
         const lifted = dragging?.uid === uid;
         return [
-          <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={lifted} reduced={reduced} />,
+          <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={onlyLost.get(uid)} earns={earns.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={lifted} reduced={reduced} />,
           ...(lifted ? [slot] : []),
         ];
       })}
@@ -486,7 +491,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {enc.bothSpends.length > 0 && (
           <Part key="both" tip={bothWords(enc.bothSpends)} reduced={reduced} attrs={{ "data-both-uid": enc.bothSpends.map((b) => b.uid).join(" ") }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted currentColor", borderRadius: 4, ...(layout.phone === true ? { flexWrap: "wrap", justifyContent: "flex-end", maxWidth: layout.endTurn.w } : {}) }}>
             <Sym name="link" size={sym} />
-            {summed(enc.bothSpends, struck.on).map(({ symbol, n, lost: gone }) => (
+            {summed(enc.bothSpends, onlyLost).map(({ symbol, n, lost: gone }) => (
               <span key={`${symbol}${gone}`} data-both-symbol={symbol} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
                 {gone ? <StruckSym sym={symbol} size={sym} color="currentColor" /> : <Sym name={CARD_SYMBOL[symbol]} size={sym} />}
                 {n > 1 && n}
