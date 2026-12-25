@@ -32,3 +32,8 @@ player stumbles over it. One line each, the most-met first.
 - In a phone's full hand a card with its name on two lines that brings a piece of the Collection down and also goes twice has no room
   for what it brings to the multiplier, and half its price is covered.
 - On a phone Lord Alabaster's first words lie over the pool, just under the pieces that hang there.
+- On Hard The Crater could have Act 2's rule ("as soon as one is left, the next steps in", [hard-round-2.md](hard-round-2.md))
+  once its links stop at two there: now nobody in it can hurt her from her third ride on, so she could sit.
+- At The Ditch and at Next in Line the test players hold back a landing that would clear the room, because it costs something.
+- One for the Wall, the plain fights of Act 3 and the Last Park want a question on Hard that every deck pays
+  ([hard-round-2.md](hard-round-2.md#what-is-still-missing)).
