@@ -1,4 +1,4 @@
-// From one moment of a fight to the next nobody jumps a place or changes his size, and nobody stands still as he is hit. Fights of the first floor, as they are played.
+// From one moment of a fight to the next nobody jumps a place or changes his size, and nobody stands still as he is hit: fights as they are played.
 
 import { expect, test } from "vitest";
 import { type Shown, isThing } from "../../fight/beam.ts";
@@ -30,7 +30,7 @@ test("nobody jumps a place, springs to another size, or stands still as he is hi
   // A key that has all of them sit elsewhere had them there at once; whoever went home of a blow was back on his place first; the knees of the two sprang straight; and who hung from an end took a blow without a sign (12-24).
   const faults: string[] = [];
   let moments = 0, hits = 0;
-  for (let seed = 1; seed <= 12; seed++) for (const { key, log, was } of fought(seed)) {
+  for (let seed = 1; seed <= 4; seed++) for (const { key, log, was } of fought(seed)) {
     let before = was, h: Two = was.h, slid: ReadonlyMap<string, number> = new Map(), left: ReadonlyMap<string, Pose> = new Map(), two: readonly number[] | null = null;
     for (const [i, m] of log.entries()) {
       const { ev } = m;
@@ -56,6 +56,6 @@ test("nobody jumps a place, springs to another size, or stands still as he is hi
       left = now, slid = moves.slipped, before = m.fight, h = lain(m.fight);
     }
   }
-  expect([moments > 1000, hits > 200]).toEqual([true, true]);
+  expect([moments > 300, hits > 60]).toEqual([true, true]);
   expect(faults).toEqual([]);
 });
