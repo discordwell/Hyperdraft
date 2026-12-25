@@ -56,7 +56,7 @@ export function placeUnder({ blocks, hand }: Ground, controls: readonly Rect[], 
 }
 
 /** What letting go of the card in the air does where it is now (table.tsx `letGo`), dragged or going with the mouse; null for nothing. */
-export function goesTo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, d: DragState, ground: Ground | null): ReturnType<typeof letGo> {
+export function goesTo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, d: DragState, ground: Ground | null): ReturnType<typeof letGo> {
   if (d.carried !== true) return letGo(turn, d);
   // The shell knows where its own places stand, and not where one stands that a game says itself.
   return d.over === HOME || d.over === ON_KEY ? null : letGo(turn, { ...d, on: ground?.blocks[Number(d.over?.split(":")[1])]?.rect ?? null });

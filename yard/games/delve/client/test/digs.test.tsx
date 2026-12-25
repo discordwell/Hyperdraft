@@ -96,8 +96,12 @@ describe("the room a fight was won in", () => {
 
   it("opens the rock as her blow lands, and is still soon after", () => {
     const scene = new DigScene(placesOf(1440, 900).room);
-    scene.breaks(0, 400);
+    scene.breaks(0, 400, true);
     expect([scene.open(399), scene.open(400), scene.moving(500), scene.moving(3000)]).toEqual([false, true, true, false]);
+    // It has come up out of the ground by then, and does so once.
+    expect([scene.risen(0), scene.risen(350)]).toEqual([0, 1]);
+    scene.breaks(3000, 110, false);
+    expect(scene.risen(3000)).toBe(1);
   });
 
   it("is heard as she digs on: what hears her comes after the blow, turns, and is gone at the end", () => {

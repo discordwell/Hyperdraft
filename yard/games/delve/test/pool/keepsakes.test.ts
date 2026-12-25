@@ -267,8 +267,9 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
 
   // A4 r2 (2026-12-18; LN449, LN456): Keld's Stamp no longer marks the Picks "worked", a mark no screen showed; they fire
   // a tier higher, which the forecast shows (the Work adds it as it adds Heavy Hammer's).
-  it("dig and digs: Pick Strap shakes ore loose by a dig; Keld's Stamp lifts the Picks a tier and stops their dig", () => {
-    expect([3, 0].map((n) => atPoint("dig", held(["strap"], { n })))).toEqual([KEEP.strap.loose, 0]);
+  it("dig and digs: Pick Strap shakes ore loose by a fight's first dig; Keld's Stamp lifts the Picks a tier and stops their dig", () => {
+    expect([3, 0].map((n) => atPoint("dig", held(["strap"], { n, c: courseOf("fell", { dug: n }) })))).toEqual([KEEP.strap.loose, 0]);
+    expect(atPoint("dig", held(["strap"], { n: 3, c: courseOf("fell", { dug: 4 }) }))).toBe(0);
     expect(atPoint("dig", held([], { n: 3 }))).toBe(0);
     expect(["delve_pick", "delve_mattock"].map((card) => atPoint("digs", held(["stamp"], { card, n: 1 })))).toEqual([0, 1]);
     expect(["delve_pick", "delve_mattock"].map((card) => atPoint("workStart", held(["stamp"], { card, block: 1, data: edge })))).toEqual([KEEP.stamp.tiers, 0]);
@@ -624,7 +625,7 @@ describe("P-keepsakes: the course's calls, played through a Work", () => {
     expect(bearLost(["coldchisel", "glowglass", "box"], pickAt0)).toBeGreaterThan(bearLost(["coldchisel", "glowglass"], pickAt0));
   });
 
-  it("dig (dig.ts, P-lode; the rules carry the keepsakes held): with Pick Strap a Pick's dig on the face shakes 1 ore loose", () => {
+  it("dig (dig.ts, P-lode; the rules carry the keepsakes held): with Pick Strap a Pick's first dig on the face shakes 2 ore loose", () => {
     const loose = (keys: readonly CourseKeepsake[]): number => {
       const s = fightWith(4, keys);
       const face = courseIn(esOf(s)).len - 1;

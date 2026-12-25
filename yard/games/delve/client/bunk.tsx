@@ -35,6 +35,7 @@ import { besideHer, hersIn } from "./frame/herself.tsx";
 import type { Hers } from "./frame/herself.tsx";
 import { OverPage } from "./frame/over.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
+import { useStillHere } from "./gave.tsx";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { LISTED, LISTS, Strip, markedNew } from "./listed.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
@@ -494,14 +495,14 @@ const DONE = { pad: 16 } as const;
 /** What the night did: the health it gave back, or the card it was spent on, which says it where it is pointed at (2026-12-23, as asked: no sentence beside it). */
 function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   const { model: m, o } = props;
-  const spent = spentCard(m, o);
+  const spent = spentCard(m, o), here = useStillHere(m);
   if (m.rested > 0)
     return (
       <div style={{ ...ON_SLAB, padding: `6px ${RUN_SLAB * 1.5}px` }}>
         <Gain glyph="health" n={m.rested} size={30} font="var(--fs-xl)" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
       </div>
     );
-  if (spent === null) return null;
+  if (spent === null || (spent.on === "sit" && !here)) return null;
   return (
     <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: `${DONE.pad}px 24px` }}>
       <SpentFace spent={spent} o={o} size={CARD} />

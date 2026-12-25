@@ -992,9 +992,10 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
-   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin; `after`:
+   * how far into its cue the first of them goes, or the stamp comes down, ms at Normal, which takes no time of its own.
    */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number }
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number; readonly after?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   /** `drops`: the picture drops so many px as the beat begins: one who stands there already strikes his own coming in. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove; readonly drops?: number }
@@ -2579,8 +2580,10 @@ export type GameClient<G extends GameShape> = {
    * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
    * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
+   * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
+   * for; it is fetched as the first run is kept or opened, and `map` and `look` are not asked.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null };
+  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>> };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
@@ -2614,6 +2617,20 @@ export type GameClient<G extends GameShape> = {
    */
   readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>> & { readonly Line?: ComponentType<WayLine<G>> };
 };
+
+/**
+ * A game's own telling of a run (`GameClient.kept`). `tells` begins one on the run's first page: `step` is each action's, in
+ * order, with the log it wrote; `story`, once the last is told, is what lies in the browser from then on (kept/story.ts
+ * `KeptStory.own`). It is data alone, and names whole all that it names: a later build of the game draws it, which may not
+ * know the card any more. `Page` draws one, whoever wrote it, in the room under the head of the shell's page (kept/Kept.tsx),
+ * which has the run's difficulty, how it ended and when, the other kept runs, the file, Delete and the way out.
+ */
+export type KeptOwn<G extends GameShape = GameShape> = {
+  readonly tells: (first: ObsOf<G>) => { readonly step: (key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, log: Log<EventOf<G>>) => void; readonly story: (last: ObsOf<G>) => unknown };
+  readonly Page: ComponentType<KeptOwnProps>;
+};
+/** `note`: what the page has to say of a run this build could not step to its end, or null. */
+export type KeptOwnProps = { readonly story: unknown; readonly won: boolean; readonly room: Size; readonly phone: boolean; readonly note: string | null };
 
 /** What a game that draws the lines of the way back is handed for each: the line, the page it leads to, and the step that was taken from there, by its key (null: none was yet). */
 export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; readonly obs: ObsOf<G>; readonly step: string | null };

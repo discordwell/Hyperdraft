@@ -14,7 +14,7 @@
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
-import { DRAGS } from "../mechanics/beasts.ts";
+import { DRAGS, HITS_MORE } from "../mechanics/beasts.ts";
 import { N, Said, amid, blowOf, blowsOf, card, foe, hitOf, mightFor, relic, ruleOf, said } from "./reads.ts";
 
 const { economy: eco } = game.content;
@@ -86,7 +86,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "end-turn-number", q: "What does the number on End turn mean?", a: "It is the health you lose if you end your turn now, and with no number there you lose none. Point at the button and it says how much Shell you wake with.", also: ["what is the minus on End turn", "why does End turn say nothing when I am being hit"] },
     { id: "more-to-come", q: "I killed everybody. Why isn't the fight over?", a: "On Hard, some fights have more foes on the way. The sign at the edge of the picture shows how many, and which turn they come after. They come in even if nobody is left.", also: ["what is the 2 at the top right", "where did the extra foe come from", "how many more foes are coming"] },
     { id: "jar-is-no-card", q: "Does a jar count as a card I played?", a: `No, and neither does a moult. A foe that counts your cards or eats one takes no notice of either, except that the ${foe("death_watch")} counts a moult. A hit from a jar is a hit like any other, though.`, also: ["does a jar set off a foe that waits for my first card", `does a jar stop ${card("stool")} landing twice`, "does moulting count as playing a card"] },
-    { id: "hard-what-changes", q: "What is different on Hard?", a: `The foes in ordinary fights have more health. From the second act on more foes come into many fights, and in the third every foe but the boss hits once more with each attack. You heal nothing after a won fight and less after a boss, and your deck starts with a ${card("grit_in")}, a card you can't play. You can't undo past anything new you have seen.`, also: ["Regular or Hard, what changes", "what is the difference between Regular and Hard"] },
+    { id: "hard-what-changes", q: "What is different on Hard?", a: `The foes in ordinary fights have more health. From the second act on more foes come into many fights. In the third every foe hits once more with each attack from stop ${HITS_MORE.from[0]} on, and twice more from stop ${HITS_MORE.from[1]}, but Loy only once. You heal nothing after a won fight and less after a boss, and your deck starts with a ${card("grit_in")}, a card you can't play. You can't undo past anything new you have seen.`, also: ["Regular or Hard, what changes", "what is the difference between Regular and Hard"] },
     { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to the last boss you beat or to the start of the run, over whole fights and even after you have died. On Hard, only back to where you last saw something new.", also: ["how do I play the last fight again", "what can I do after I died"] },
     { id: "undo-hard", q: "Why won't it let me undo on Hard?", a: "You have seen something new since: a card you drew, the foes' turn, or the next stop. What showed you nothing new can be taken back.", also: ["undo is greyed out", "why can I undo some cards and not others"] },
     { id: "who-waits", q: "Can I see who is waiting at a fight before I go there?", a: "No. The map says only Fight or Hard fight until you are there. It does name the boss, from the start of the act.", also: ["does the map tell me which enemies are there", "do I know what the hard fight will be"] },
@@ -141,7 +141,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vinegar-and-lid", q: `Can I take the lid off ${amid("wallfish")} with ${card("jar_vinegar")}?`, a: `Yes. All ${lid} of its Shell is gone at once and the door is open. It Rolls over you as you end that turn.`, also: ["does vinegar work on a boss", "does vinegar open the snail's door"] },
   ],
   "e:hornet": [
-    { id: "carried-off", q: "What happens if the Hornet carries me off?", a: `It hits you for ${carried}, which Shell stops, and for ${carriedPast} past your Shell. It does that every turn you have only one limb left. Moult before you end the turn and it can't, because your limbs are back.`, also: ["do I die if the Hornet carries me off", "how do I stop the wasp carrying me away", "I have one limb left against the Hornet"] },
+    { id: "carried-off", q: "What happens if the Hornet carries me off?", a: `It hits you for ${carried}, which Shell stops, and for ${carriedPast} past your Shell. It does that in place of its Sting while you have only one limb left. Moult before you end that turn and it can't, because your limbs are back.`, also: ["do I die if the Hornet carries me off", "how do I stop the wasp carrying me away", "I have one limb left against the Hornet"] },
   ],
   "e:forty_legs": [
     { id: "leaking-and-legs", q: `Does Leaking take legs off ${foe("forty_legs")}?`, a: `No. Leaking hurts it, but only a hit takes off a pair of legs. ${card("jar_lime")} is a hit, so that jar takes a pair.`, also: ["does all damage knock its legs off"] },

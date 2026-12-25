@@ -84,8 +84,10 @@ export type WordHit = { readonly n: number; readonly now: boolean; readonly says
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
  * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
+ * `landed`: the foe has struck already this turn, before its move's place in it, and `amount` is what each hit came to, its
+ * statuses in it: the intent says that number, whatever has befallen the foe since.
  */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true };
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true; readonly landed?: true };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
@@ -160,7 +162,8 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
 
 /**
  * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
- * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ * Block. `to`: the hit lands on that foe and never on the hero, as hard as `pass` says (more than it was, where a game says so), so
+ * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
  */
@@ -1824,7 +1827,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = ask(es, m, "beforeBlock", step, { ...hit, amount: pass });
-    if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
+    if (a.to !== undefined) return { pass: Math.max(0, a.pass), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
     amount = a.amount ?? amount;

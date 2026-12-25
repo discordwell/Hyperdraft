@@ -16,7 +16,7 @@ const enc = (state: GameState) => {
 };
 /** The fight, with these cards in her hand and energy for all of them. */
 function facing(fight: string, hand: string, { flags = [], jars = [], of = game }: { readonly flags?: readonly string[]; readonly jars?: readonly string[]; readonly of?: typeof game } = {}): GameState {
-  const state = newRun(of, { seed: seed(5), difficulty: "hard", relics: [], deck: hand.split(" ").map((card) => ({ card, upgraded: false })) } as never);
+  const state = newRun(of, { seed: seed(5), difficulty: "regular", relics: [], deck: hand.split(" ").map((card) => ({ card, upgraded: false })) } as never);
   Object.assign(state.run, { act: 3, hp: 900, maxHp: 900, flags: [...flags] });
   const sim = { game: of, state, log: createLog(false) };
   for (const jar of jars) gainFavor(sim, jar as never);
