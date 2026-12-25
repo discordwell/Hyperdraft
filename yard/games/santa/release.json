@@ -1,14 +1,14 @@
 {
- "commit": "8d195424029de5325123aa3564aa6ea1ea02d622",
+ "commit": "5fca3c14679d3e4799775010df68fd420f8ee602",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "Yes! Put it up with the other Hyperdraft games and give me a direct link.",
   "at": "2026-12-25T22:53:00Z"
  },
- "moved": "2026-12-25T23:39:29Z",
+ "moved": "2026-12-25T23:47:22Z",
  "news": {
-  "said": "A Presents button on the map shows what a present brings at every house",
-  "at": "2026-12-25T23:39:29Z"
+  "said": "Drag a card along your hand to put it where you want it",
+  "at": "2026-12-25T23:47:22Z"
  }
 }
