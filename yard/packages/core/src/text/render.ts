@@ -31,6 +31,7 @@ import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, midSentence, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import { hitsNobody } from "../engine/drunk.ts";
+import { energySaid } from "../engine/energy.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -755,14 +756,15 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
- * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases".
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases";
+ * `{energy 2}` is that much energy, or the money it is where cards are paid for in money.
  * `run`: the run that holds it or is offered it (Mechanic.relicText).
  */
 export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, run?: RunState): string {
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */
