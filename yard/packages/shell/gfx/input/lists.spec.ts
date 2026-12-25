@@ -13,7 +13,7 @@ const LIST = "[data-cards-beside]", PICK = `${LIST} [data-control^="pick-out:"]`
 
 /** Opens the first frame whose page is such a list; false where the game scripts none. */
 async function openList(page: Page): Promise<boolean> {
-  await page.goto("index.html?hooks=1&frozen=1&motion=off");
+  await page.goto("index.html?hooks=1&frozen=1&motion=off&nowebgl=1");
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   for (const f of (await pageFrames(page)).filter((x) => x.save !== null && !x.tags.some((t) => /^page:(?:fight|run)/.test(t)))) {
     await page.evaluate(async ({ save, tags }) => {

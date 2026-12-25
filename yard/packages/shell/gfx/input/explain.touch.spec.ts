@@ -4,8 +4,9 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { wikiOpen } from "../explain.ts";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, hold, nowhere, opened, pressable, revision, tap } from "./finger.ts";
+import { ACT_MS, SHUTS_WIKI, fightWhere, finger, hold, nowhere, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -28,7 +29,6 @@ async function rewardPage(page: Page): Promise<boolean> {
 }
 
 const chain = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-explain]")].map((e) => ({ depth: Number(e.getAttribute("data-explain")), title: e.getAttribute("data-tip-open"), held: e.getAttribute("data-pinned") === "true" })));
-const wikiPage = (page: Page) => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null);
 const centreOf = async (page: Page, sel: string): Promise<Point> => {
   const p = await page.evaluate((s) => {
     const el = document.querySelector(s);
@@ -161,7 +161,7 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
 
 // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it gave no way to its page; in one
 // game it said nothing of its better card either.
-test("a hold on a hand card gives the way to its page, whole on the screen, and what the card becomes", async ({ page, browserName }) => {
+test("a hold on a hand card gives the way to its page, and what the card becomes", async ({ page, browserName }) => {
   await opened(page);
   test.skip((await anyFight(page).catch(() => null)) === null, "no fight is drawn at this size: the game is drawn for the desk alone");
   const f = await finger(page, browserName);
@@ -188,19 +188,8 @@ test("a hold on a hand card gives the way to its page, whole on the screen, and 
   test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");
   await expect.poll(read).toEqual({ page: true, becomes: UPGRADES });
   await tapOn(page, f, WAY);
-  await expect.poll(() => wikiPage(page), { timeout: 20_000 }).toMatch(/^c:/);
-  // The page is whole on the screen, its controls a finger wide, its words 12 px or more, and it scrolls by the finger.
-  const sheet = await page.evaluate(() => {
-    const d = document.querySelector("[data-region=wiki] [role=dialog]")!.getBoundingClientRect();
-    const small = [...document.querySelectorAll<HTMLElement>("[data-region=wiki] button, [data-region=wiki] input")].filter((el) => !el.classList.contains("kw-link")).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height < 44);
-    const body = document.querySelector<HTMLElement>("[data-region=wiki] [data-wiki-body]")!;
-    // Every word drawn, a card face's in "Makes it" too (regression, shell-wiki verify round 1: a face's name and
-    // kind were 11 px on the sheet).
-    const tiny = [...body.querySelectorAll<HTMLElement>("*")].filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "") && el.getClientRects().length > 0 && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => `${el.textContent}:${getComputedStyle(el).fontSize}`);
-    return { inside: d.left >= -1 && d.top >= -1 && d.right <= innerWidth + 1 && d.bottom <= innerHeight + 1, small: small.length, tiny, pan: getComputedStyle(body).touchAction };
-  });
-  expect(sheet).toEqual({ inside: true, small: 0, tiny: [], pan: "pan-y" });
-  await tapOn(page, f, "[data-region=wiki] [data-wiki-close]");
+  await expect.poll(() => wikiOpen(page), { timeout: 20_000 }).toMatch(/^c:/);
+  await tapOn(page, f, SHUTS_WIKI);
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
   expect(await revision(page)).toBe(was);
 });

@@ -260,3 +260,6 @@ export const cardsUp = (page: Page): Promise<string[]> =>
 
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);
+
+/** What shuts the wiki by a press: its own mark, or in a game with the corner's signs the wiki's sign there. */
+export const SHUTS_WIKI = '[data-wk-shut], [data-wiki-close], [data-region="corner"] [data-control="rules"][aria-expanded="true"]';

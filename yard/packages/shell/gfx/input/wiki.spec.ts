@@ -1,11 +1,12 @@
-// The game's wiki in the game, by the mouse (ui/Words.tsx, wiki/Panel.tsx), on a fight of the game served, for a game that gives
+// The game's wiki in the game, by the mouse (ui/Words.tsx, wiki/frame/), on a fight of the game served, for a game that gives
 // its terms. The owner, 2026-12-19: "if I hover over them it pulls up a popout and if I click on the keyword it opens up the
 // wiki page for that mechanic".
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { wikiOpen } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { fightWhere, opened, openTip } from "./finger.ts";
+import { SHUTS_WIKI, fightWhere, opened, openTip } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -37,8 +38,6 @@ const termInSight = (): Term | null => {
 
 /** What the player sees now and how many steps the page has taken: equal before and after a look at the wiki. */
 const moment = (page: Page) => page.evaluate(() => ({ here: (window as unknown as Win).__yard.here(), revision: (window as unknown as Win).__yard.revision() }));
-
-const wikiPage = (page: Page) => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null);
 
 async function termFight(page: Page, query?: string): Promise<Term> {
   await opened(page, query);
@@ -76,12 +75,12 @@ test("a term rested on opens its popout, and a click opens its page over the fig
     // Regression (LN503, the owner, 2026-12-19): a click on a word in a hand card opened the word's page and took the card's click.
     await page.mouse.click(t.x, t.y);
     await page.waitForTimeout(300);
-    expect([await wikiPage(page), await moment(page)]).toEqual([null, before]);
+    expect([await wikiOpen(page), await moment(page)]).toEqual([null, before]);
   }
-  for (const shut of [() => page.keyboard.press("Escape"), () => page.click("[data-region=wiki] [data-wiki-close]")]) {
+  for (const shut of [() => page.keyboard.press("Escape"), () => page.click(SHUTS_WIKI)]) {
     await page.mouse.move(t.x - 3, t.y);
     await clickToPage(page, t);
-    await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
+    await expect.poll(() => wikiOpen(page)).toBe(`t:${t.id}`);
     expect(await moment(page)).toEqual(before);
     await shut();
     await expect(page.locator("[data-region=wiki]")).toHaveCount(0);
@@ -114,6 +113,6 @@ test("the first click on a thing opens its page, with nothing held before it", a
   await page.mouse.move(thing!.x - 2, thing!.y);
   await page.mouse.move(thing!.x, thing!.y);
   await page.mouse.click(thing!.x, thing!.y);
-  await expect.poll(() => wikiPage(page)).toBe(thing!.id);
+  await expect.poll(() => wikiOpen(page)).toBe(thing!.id);
 });
 
