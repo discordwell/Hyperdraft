@@ -10,6 +10,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
@@ -55,6 +56,11 @@ const CSS = `
 @keyframes d-drop { 0% { transform: translateY(-420px); } 80% { transform: translateY(6px); } 100% { transform: none; } }
 @keyframes d-on { from { opacity: 0; } to { opacity: 1; } }
 @keyframes d-push { from { transform: translate(-190px, 26px); } to { transform: none; } }
+@keyframes d-here { 0%, 100% { transform: none; } 50% { transform: translateY(-10px); } }
+.d-called > * { animation: d-here 260ms ease-in-out 2; }
+.d-called .d-note, .i-page .d-called button { outline: 4px solid var(--sheet); outline-offset: 5px; }
+.i-page button.d-place:hover { outline: none; }
+.i-page button.d-place:hover path:last-child, .i-page button.d-place:focus-visible path:last-child { stroke-dasharray: none; }
 @keyframes d-press { 0%, 100% { transform: none; } 50% { transform: translateY(5px); } }
 .i-page .d-note { transition: transform 110ms; }
 .i-page button.d-note:hover:not(:disabled) { transform: translateY(6px) rotate(0deg) !important; }
@@ -62,8 +68,8 @@ const CSS = `
 .i-page .i-press { white-space: nowrap; flex: none; }
 .d-words { font-family: var(--font-body); line-height: 1.25; margin: 0; }
 `;
-/** When each thing happens once one is left, in ms: the lights take 55 each (light.tsx). */
-const T = { press: 420, lamps: 640, light: 1240, hand: 1500, go: 3300 } as const;
+/** When each thing happens once one is left, in ms: the lights take 55 each (light.tsx). Then it stays: it is what he goes round for, and it was gone in two seconds. */
+const T = { press: 420, lamps: 640, light: 1240, hand: 1500, go: 2200 } as const;
 const on = (at: number, ms = 1): CSSProperties => ({ animation: `d-on ${ms}ms ${at}ms linear both` });
 
 const HAIR = ["#15161c", "#2a2024", "#8d93a0", "#d9dde4", "#3a2a2c", "#5b5f6c"] as const, SKIN = [["#e3c3b0", "#b58f7e"], ["#c69475", "#93664d"], ["#8f5f47", "#633d2d"], ["#5f3d31", "#3f2720"]] as const, KNIT = [["var(--fir)", "var(--fir-2)"], ["#4b5f8c", "#303e61"], ["#7b8394", "#525969"], ["#cfd5df", "#97a1b3"], ["#3b3f52", "#242738"]] as const;
@@ -166,21 +172,26 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   const [cx, cy, cw, ch, step] = l.card, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, w = cw * u, h = ch * u, c = coverOf(size, l), pic = ([x, y]: readonly [number, number]) => ({ left: c.left + x * c.k, top: c.top + y * c.k }), parcel = l.parcel * u, stands = pic(PICTURE.place);
   // The open drawer's width: his list is as wide as that leaves it.
   const drawer = phase.at === "drawer" ? Math.min((phone ? 440 : 610) * kx, phase.things.length * (phone ? 290 : 296) + (phone ? 40 : 90)) : 0, strip = Math.min(tw * kx, drawer === 0 ? Infinity : Math.max(190, size.w - (tx + 38) * kx - drawer));
-  useEffect(() => { if (phase.at !== "left") return; const t = setTimeout(phase.onGo, phase.moves ? T.go : 1600); return () => clearTimeout(t); }, [phase.at]);
-  const paper = (children: ReactNode, wide = pw): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: (px + pw - wide) * kx, top: py * ky, width: wide * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
+  // The place for a present, pressed: it is left there where that is asked, and before that it says what comes first and lights it.
+  const store = useStore(), leave = phase.at === "ask" ? phase.leave : null, [called, setCalled] = useState(0), first = phase.at === "notes" ? "First a card." : phase.at === "drawer" ? "First the drawer." : phase.at === "ask" && leave === null ? "The sack is empty." : null;
+  useEffect(() => setCalled(0), [phase.at]);
+  useEffect(() => { if (called === 0) return; const t = setTimeout(() => setCalled(0), 1800); return () => clearTimeout(t); }, [called]);
+  const place = useTip(first === null ? { title: "Leave one here", line: `${who.name} gets a reset.` } : { title: "The place for a present", line: first });
+  const paper = (children: ReactNode): ReactNode => <div data-region="choices" className="i-note" style={{ position: "absolute", left: px * kx, ...(phone ? { top: py * ky } : { bottom: 40 * ky }), width: pw * kx, boxSizing: "border-box", padding: phone ? "8px 12px 12px" : "16px 18px 20px" }}>{children}</div>;
   const forOne = (gives: string): ReactNode => <><p className="d-words" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>{left ? `From ${who.name}` : "What you get for a present"}</p><p className="d-words" data-words="rules" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{gives.charAt(0).toUpperCase() + gives.slice(1)}</p></>;
   return (
     <Page act={props.act} region="desk">
       <style>{CSS}</style>
       <Room key={`${who.id}${left}`} size={size} l={l} who={who} lit={left} runs={runs} />
       {props.paid !== null && props.paid > 0 && <span className="display" style={{ position: "absolute", ...pic([PICTURE.plate[0], PICTURE.plate[1] - (phone ? 92 : 78)]), transform: "translateX(-50%)", fontSize: phone ? "var(--fs-lg)" : "var(--fs-title)", lineHeight: 1, textShadow: "2px 2px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 4px 5px 0 var(--k)" }}>+{props.paid}</span>}
-      {!left && <svg aria-hidden="true" width={parcel} height={parcel * 0.84} viewBox="0 0 100 84" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, overflow: "visible" }}><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--k)" strokeWidth="6" strokeLinejoin="round" /><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--sheet)" strokeWidth="2.6" strokeDasharray="6 4.6" strokeLinejoin="round" /></svg>}
+      {!left && <button type="button" {...place} className="i-bare d-place" data-control="desk-place" aria-label={first ?? "Leave one here"} onClick={() => { if (leave !== null) store.send({ kind: "act", key: leave as ActionKey }); else setCalled((n) => n + 1); }} style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, width: parcel, height: parcel * 0.84 }}><svg aria-hidden="true" width={parcel} height={parcel * 0.84} viewBox="0 0 100 84" style={{ overflow: "visible" }}><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--k)" strokeWidth="6" strokeLinejoin="round" /><path d="M5 33L64 40V81L5 72ZM64 40L95 27V65L64 81M5 33L38 21L95 27" fill="none" stroke="var(--sheet)" strokeWidth="2.6" strokeDasharray="6 4.6" strokeLinejoin="round" /></svg></button>}
+      {called > 0 && first !== null && <span key={called} role="status" className="i-note d-words" style={{ position: "absolute", left: stands.left, top: stands.top + 8, transform: "translateX(-50%)", padding: phone ? "2px 10px" : "5px 16px 7px", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700, whiteSpace: "nowrap", zIndex: 4, pointerEvents: "none" }}>{first}</span>}
       <div data-region="developer" style={{ position: "absolute", left: tx * kx, bottom: ty * ky, width: "max-content", maxWidth: strip, transform: "rotate(-1.2deg)", padding: phone ? "4px 12px" : "11px 22px 12px", boxSizing: "border-box", background: "var(--sheet)", color: "var(--letters)", borderTop: "3px dashed var(--k)", borderBottom: "3px dashed var(--k)", boxShadow: "5px 6px 0 var(--k)" }}>
         <p className="d-words" data-words="story" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-xl)" }}><b>{who.name}.</b> {who.did}</p>
       </div>
       {phase.at === "notes" && (
         <>
-          <div data-zone="reward" data-region="options">{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
+          <div key={called} data-zone="reward" data-region="options" className={called > 0 ? "d-called" : undefined}>{phase.cards.map((c, i) => <Note key={`${c.face.card}${i}`} actionKey={c.key} turn={[-1.7, 1.1, -0.7, 1.4][i % 4]!} style={{ left: (cx + i * step) * kx, top: (cy + [4, 14, 0, 9][i % 4]!) * ky, width: w, height: h }}><Card face={faceOf(c.face, 1000 + i)} w={w} h={h} zone="reward" tips /></Note>)}</div>
           {phase.all === true && <span className="i-note d-words" data-words="rules" style={{ position: "absolute", left: cx * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, padding: phone ? "4px 10px" : "7px 16px 9px", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", fontWeight: 700 }}>One press takes all {phase.cards.length}.</span>}
           {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="skip" attrs={{ "data-quiet": "" }} style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, top: (cy + ch + (phone ? 14 : 30)) * ky, ...(phone ? { padding: "4px 14px", fontSize: "var(--fs-lg)" } : {}) }}>Take none</ActionButton>}
           {!phone && !left && <div style={{ position: "absolute", left: px * kx, top: (py + 62) * ky, width: pw * kx, opacity: 0.94 }}><div className="i-note" style={{ padding: "16px 22px 18px" }}><p className="d-words" style={{ fontSize: "var(--fs-lg)" }}>What you get for a present</p><p className="d-words" data-words="rules" style={{ fontSize: "var(--fs-xl)", fontWeight: 700, marginTop: 2 }}>{who.gets}</p></div></div>}
@@ -190,7 +201,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
       {phase.at === "drawer" && (
         <div style={{ position: "absolute", width: drawer, top: (phone ? 190 : 372) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
-          <div data-region="options" className="row" style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}</div>
+          <div key={called} data-region="options" className={called > 0 ? "row d-called" : "row"} style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}</div>
           {phase.skip !== null && <div className="row" style={{ justifyContent: "flex-end", marginTop: phone ? 6 : 16 }}><ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }}>Shut it</ActionButton></div>}
         </div>
       )}
@@ -200,15 +211,15 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           {forOne(phase.gives)}
           <div className="row" style={{ gap: 10, margin: phone ? "6px 0" : "16px 0 18px", alignItems: "center", flexWrap: "nowrap" }}><SackRow n={sack} s={phone ? 0.52 : 0.92} /></div>
           <div className="row" style={{ gap: phone ? 10 : 12, flexWrap: "nowrap", justifyContent: "flex-start" }}>
-            <ActionButton actionKey={phase.leave} className="i-press" reason="The sack is empty." control="desk-leave" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: "9px 18px 10px" }}>Leave one here</ActionButton>
-            <ActionButton actionKey={phase.keep} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }} control="desk-keep" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: "9px 18px 10px" }}>Go on</ActionButton>
+            <ActionButton actionKey={phase.leave} className="i-press" reason="The sack is empty." control="desk-leave" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Leave one here</ActionButton>
+            <ActionButton actionKey={phase.keep} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }} control="desk-keep" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Go on</ActionButton>
           </div>
         </>,
       )}
       {phase.at === "left" && (
         <>
-          <div style={runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : undefined}>{paper(forOne(phase.gives))}</div>
-          <UiButton control="go-on" label="Go on" attrs={{ "data-move-on": "left" }} onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5 }}>{null}</UiButton>
+          <div style={{ position: "absolute", inset: 0, ...(runs ? { animation: `d-push 620ms ${T.hand}ms cubic-bezier(.2,.7,.3,1) both, d-on 1ms ${T.hand}ms linear both` } : {}) }}>{paper(forOne(phase.gives))}</div>
+          <UiButton control="go-on" label="Go on" attrs={{ "data-move-on": "left" }} onClick={phase.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none", zIndex: 5, padding: 0 }}><span className="i-note display" style={{ position: "absolute", right: (l.of[0] - px - pw) * kx, ...(phone ? { bottom: 12 } : { top: (py - 74) * ky }), padding: phone ? "4px 16px" : "9px 26px 10px", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.15, textTransform: "none", letterSpacing: ".02em", ...(runs ? on(T.go) : {}) }}>Go on</span></UiButton>
         </>
       )}
     </Page>
