@@ -32,8 +32,8 @@
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
 //                      from a collection made better by them between fights (src/deck-trials.ts), or weigh: by what each answer is
 //                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
-//                      better, bought or put out (src/weigh-draft.ts). --draft own: strongest by its own choice, whatever
-//                      was measured
+//                      better, bought or put out (src/weigh-draft.ts), or raise: by trials, and the card to be made better
+//                      is the one that reads best in the deck. --draft own: strongest by its own choice, whatever was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its

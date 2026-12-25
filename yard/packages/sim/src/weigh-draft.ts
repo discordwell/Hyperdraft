@@ -39,8 +39,12 @@ export type WeighDraftNumbers = {
    */
   readonly coin: number;
   readonly spread: number;
+  /** Only which card is made better is asked, and all else is the player's own. */
+  readonly raisesOnly?: true;
 };
 export const WEIGH_DRAFT: WeighDraftNumbers = { worth: WORTH, many: 8, point: 0.05, comes: 30, stays: 300, most: 48, coin: 1 / 1000, spread: 6 };
+/** By the reading alone, with no fight: what is at stake in one card made better is less than so few fights can say. */
+export const RAISE_BY_READING: WeighDraftNumbers = { ...WEIGH_DRAFT, most: 0, raisesOnly: true };
 
 export type Asked = Rival & { readonly key: ActionKey };
 /** What a question came to, for a tool that wants to see it. */
@@ -89,17 +93,17 @@ export class WeighDraftBot implements Bot {
 
   /** The answers to the question this screen asks, where the player's own is one of them; none where it asks nothing of the deck. */
   private asked(obs: Observation, state: GameState, own: ActionKey): Asked[] {
+    if (obs.screen.view === "reward" && obs.screen.choice.choice === "card") this.offered(obs.screen.choice.options);
     const its = obs.legal.find((l) => l.key === own)?.action;
     if (its === undefined) return [];
     const from = state.run, after = (action: Action): GameState | null => { const r = step(this.game, state, action, { events: false }); return r.ok ? between(this.game, r.state, state) : null; };
     // An act of a module's asks which card is made better, and nothing else of the deck; the rest of what modules offer is theirs to price.
-    const raises = its.t === "mech";
+    const mech = its.t === "mech", raises = mech || this.n.raisesOnly === true;
     if (raises ? !raisesOne(from, after(its)?.run) : !CHANGES.has(its.t)) return [];
-    if (obs.screen.view === "reward" && obs.screen.choice.choice === "card") this.offered(obs.screen.choice.options);
     const had = Object.values(from.deck).map((c) => this.faces.of(c));
     this.mind.think(had);
     const out = obs.legal.flatMap(({ key, action }): Asked[] => {
-      if (action.t !== "mech" ? raises || !CHANGES.has(action.t) : !raises) return [];
+      if (action.t !== "mech" ? mech || !CHANGES.has(action.t) : !mech) return [];
       const s = after(action);
       if (s === null || (raises && !raisesOne(from, s.run))) return [];
       return [{ key, name: changeOf(from, s.run), after: s, pays: ((s.run.gold - from.gold) * this.n.coin) / this.n.spread, guess: this.n.point * this.reads(from, s.run), counts: Object.keys(s.run.deck).some((uid) => from.deck[uid as unknown as keyof typeof from.deck] === undefined) ? this.n.comes : this.n.stays }];
