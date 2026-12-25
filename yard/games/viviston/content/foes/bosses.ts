@@ -54,19 +54,20 @@ function lances(turn: number, roll: (k: number) => number, n: Lances): Act[] {
 }
 const sends = (n: Lances): Act => ({ t: "call", of: "porter", most: n.porters, always: true });
 /**
- * How many hands do you put on the rope, with holes in you? On Hard it strikes her whole side for as long as the rope is out: the rope takes as many hands of everybody, and so
+ * How many hands do you put on the rope, with holes in you? On Hard it strikes three bays as a rope comes out, and her whole side for as long as it stays out after that: the rope takes as many hands of everybody, and so
  * it asks who knows the game as much as who goes by looks. More tethers, or a hull that goes a piece a turn, only made the fight longer, and cost who goes by looks alone. What
- * it does once it is in is less there, for the same reason (counted, asked for so, 2026-12-24).
+ * it does once it is in is less there, for the same reason (counted, asked for so, 2026-12-24). Her whole side at once, before a hand was on the rope, was a question nobody
+ * could answer in time (counted, asked for so, 2026-12-25).
  */
 export const properDistance = foe({
-  act: 2, hull: 80, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2 },
+  act: 2, hull: 80, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Lapwing is on its way.", n: { first: 9.5, big: 19, small: 4.5, bays: 3, cables: 1, porters: 2, taut: 3 },
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
   hard: {
     n: { big: 9.5, bays: 2, porters: 1 },
-    text: "Out of reach until its tether is hauled in, and until then it strikes every bay. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, never more than {porters:word} at a time.",
+    text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every second turn, never more than {porters:word} at a time.",
     // As the fight begins the tether is not there yet: it comes in after the ship.
-    plan: (_f, turn, roll, n, c) => (turn > 1 && !c.s.foes.some((x) => x.kind === "cable") ? lances(turn, roll, n) : [...(turn % 2 === 0 ? [sends(n)] : []), ...row(roll, 5, n.small)]),
+    plan: (f, turn, roll, n, c) => (turn > 1 && !c.s.foes.some((x) => x.kind === "cable") ? lances(turn, roll, n) : [...(turn % 2 === 0 ? [sends(n)] : []), ...row(roll, turn === 1 || turn === f.memo["rope"] ? n.taut : 5, n.small)]),
   },
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
@@ -75,6 +76,7 @@ export const properDistance = foe({
       const cut = Number(f.memo["cut"] ?? 0);
       if (f.hull <= 0 || cut >= n.cables || f.hull * (n.cables + 1) > f.max * (n.cables - cut)) return;
       c.memo(f, "cut", cut + 1);
+      c.memo(f, "rope", c.s.turn + 1);
       c.loose(f);
       c.enter("cable");
     },

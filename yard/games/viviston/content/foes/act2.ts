@@ -10,8 +10,8 @@ const others = (c: C, f: SeenFoe): boolean => c.s.foes.some((g) => g.kind === f.
 export const boom = foe({
   act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3, back: 0 },
   text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless the other one is hurt in the same turn.",
-  // Wording asked for so, 2026-12-24.
-  hard: { hull: 30, n: { back: 1 }, text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless another Albatross is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last." },
+  // Wording asked for so, 2026-12-24. Two bays there: three of them on three bays each left more wounds than she has hands (counted, asked for so, 2026-12-25).
+  hard: { hull: 30, n: { back: 1, bays: 2 }, text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless another Albatross is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last." },
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: {
     after: (c, f) => {

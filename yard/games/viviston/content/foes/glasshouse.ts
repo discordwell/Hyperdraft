@@ -27,17 +27,18 @@ export const glassOn = (c: Pick<C, "s">, f: Pick<SeenFoe, "weak">, fall: number)
  * more each turn. One alone breaks no pane, two in the same turn do, or one and a few hands. A hand that takes one out of the air has it to throw in the next
  * turn, unless it stops a blade with it, for that breaks it; and held still, the ship throws none.
  * Counted on Hard, 2026-12-24: a pane of 18 asks nothing, the first hands alone lost 3 of 43 fights; and with three bays cut a turn, 20 of 51 who go by looks were ended.
- * On Hard a row of panes is all that goes in a turn, and its glass comes down on her whole side in the next: when is she ready for the last pane of a row? It broke in three
- * turns there, held from the second on, and had asked nothing. It does nothing else in the turn in which its glass falls, and begins again with one planter: so a fight that is
+ * On Hard a row of panes is all that goes in a turn, and its glass comes down on her in the next: when is she ready for the last pane of a row? It broke in three
+ * turns there, held from the second on, and had asked nothing. It falls on three bays, at the one end first and then at the other, and is no more than a small blow on each: on her whole side it ended
+ * two first runs of three that met it, held or not (counted, asked for so, 2026-12-25). It does nothing else in the turn in which its glass falls, and begins again with one planter: so a fight that is
  * longer for it costs who goes by looks no more than before (counted, asked for so, 2026-12-24).
  */
 export const glasshouse = foe({
   act: 2, hull: PANES * PANE, tally: true, pull: 20, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
-  n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2, row: ROW, fall: 0 },
+  n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2, row: ROW, fall: 0, glass: 3 },
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn, caught or not. Every turn it throws one more planter, up to {most:word}: grab them, and throw them back.", lobs: "Planter",
   hard: {
-    pieces: PANES / ROW, n: { fall: 10.5 },
-    text: "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn. No more than a row of {row:word} breaks in a turn. The turn after, its glass falls on every bay, caught or not, and then it starts again with one planter. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
+    pieces: PANES / ROW, n: { fall: 4.5 },
+    text: "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn. No more than a row of {row:word} breaks in a turn. The turn after, its glass falls on {glass:word} bays side by side, caught or not, and then it starts again with one planter. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
   },
   plan: (f, turn, roll, n): readonly Act[] => {
     const nth = turn - Number(f.memo["fell"] ?? 0), pots = strewn(roll, Math.min(n.most, n.pots - 1 + nth), n.pot, "lob").map((a): Act => ({ ...a, blunt: true }));
@@ -49,7 +50,7 @@ export const glasshouse = foe({
     hurt: (c, f, n, x) => {
       if (n.fall === 0 || f.hull <= 0 || rowsLeft(f.hull) === rowsLeft(f.hull + x)) return;
       c.memo(f, "fell", c.s.turn + 1);
-      c.setActs(f, [...f.acts, ...Array.from({ length: c.s.wounds.length }, (_, rib): Act => ({ t: "shot", rib, n: glassOn(c, f, n.fall), in: 1, always: true }))]);
+      c.setActs(f, [...f.acts, ...Array.from({ length: n.glass }, (_, i): Act => ({ t: "shot", rib: (rowsLeft(f.hull) % 2 === 0 ? c.s.wounds.length - n.glass : 0) + i, n: glassOn(c, f, n.fall), in: 1, always: true }))]);
     },
     night: (c, f) => { const short = PANE - paneLeft(f.hull); if (f.hull > 0 && short > 0) c.mendFoe(f, short); },
   },

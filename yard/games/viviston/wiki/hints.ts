@@ -51,7 +51,7 @@ const HELPS: Readonly<Record<string, string>> = {
   properDistance: "Haul the tether in with as many hands as you can, for each hauls one length, however weak. Break or catch the small ships as they come.",
   cable: "Each hand hauls in one length, however weak it is. So use tired ones.",
   porter: "Go at it as soon as it comes. Two or three hands catch it.",
-  glasshouse: "One planter thrown back breaks no pane alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for five wounds.",
+  glasshouse: "One planter thrown back breaks no pane alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for three wounds.",
   orchard: "Keep a hand or two free for its fruit every turn, also while you hold it. One that isn't ripe is worth a hand, too: it burns you no more.",
   monitor: "Don't put all your hands on it first, for others hit harder. But don't leave it to the end: it puts out lights even while it's caught.",
   oyster: "Take hold of it as it opens, and keep a hand on it: then it stays open and can be hurt. Don't leave it for last.",

@@ -12,9 +12,10 @@ const ship = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 /** How many bays it is about to strike this turn. */
 const bays = (s: State, kind: string): number => ship(s, kind).acts.filter((a) => a.t === "shot" && (a.in ?? 0) === 0).length;
 
-it("the Winter Garden strikes every bay for as long as its tether is out", () => {
+it("the Winter Garden strikes some bays in the first turn of its tether, and every bay for as long as it stays out after that", () => {
   const met = on({ foes: ["properDistance", "cable"] }, true), hauled = end({ ...met, arms: met.arms.map((a) => ({ ...a, on: ship(met, "cable").id })) });
-  expect([bays(met, "properDistance"), bays(end(met), "properDistance")]).toEqual([5, 5]);
+  expect(bays(met, "properDistance")).toBeLessThan(5);
+  expect(bays(end(met), "properDistance")).toBe(5);
   expect(hauled.foes.some((f) => f.kind === "cable")).toBe(false);
   expect(bays(hauled, "properDistance")).toBeLessThan(5);
   expect(bays(on({ foes: ["properDistance", "cable"] }, false), "properDistance")).toBeLessThan(5);
