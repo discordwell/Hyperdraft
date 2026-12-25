@@ -78,3 +78,4 @@ export * from "./step-watch.ts";
 export * from "./soft-lock.ts";
 export * from "./ahead.ts";
 export { coreDoor } from "./doors/core.ts";
+export * from "./weigh.ts";
