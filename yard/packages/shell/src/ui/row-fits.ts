@@ -7,8 +7,8 @@ import { asText } from "../theme/text.ts";
 
 const PX = "--row-px", WRAP = "--row-wrap";
 
-/** What a button of the row wears: the row's size for its letters, on one line while there is a size that lets it. */
-export const ROW_LETTERS = { fontSize: `var(${PX})`, whiteSpace: `var(${WRAP})` } as CSSProperties;
+/** What a button of the row wears: the row's size for its letters, on one line while there is a size that lets it, and never narrower than its words (a button's own least width is a finger's). */
+export const ROW_LETTERS = { fontSize: `var(${PX})`, whiteSpace: `var(${WRAP})`, minWidth: "min-content" } as CSSProperties;
 
 /** The first of `sizes` (in px, the largest first) at which all of `row` stands in its width; at none of them the last, its words on two lines. */
 export function fitRow(row: Pick<HTMLElement, "scrollWidth" | "clientWidth"> & { readonly style: Pick<CSSStyleDeclaration, "setProperty"> }, sizes: readonly number[]): void {
