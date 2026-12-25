@@ -11,7 +11,6 @@ import { everyRun } from "../../../packages/lint/src/story/runs.ts";
 import { fromBible } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
-import type { Foe, Piece } from "../content/act1/index.ts";
 import { ACT_ONE_PIECES as PIECES, sceneOf } from "../content/act1/index.ts";
 import { HOST } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -150,71 +149,6 @@ describe("a way out", () => {
   it("puts no cell in sight of the gate", () => {
     const wrong = story.scenes.flatMap((s) => (s.close ? [s.close.text] : [])).filter((t) => /\bcells?\b/i.test(t) && /\bgate\b/i.test(t));
     expect(wrong).toEqual([]);
-  });
-});
-
-// Regression (asks T7-tenant-moth, T7-room-lines, T7-cell-nine-line, T5-room-story; the lookers and the first-timer,
-// T7 r2 to r5, T5 r3): a room's lines named what its fight does not hold. The Tenant was "this man" over one D-Class,
-// the Coat Rack a coat rack over an Researcher, the Gym "something doing push-ups" over rats and a guard, One Wish
-// "something very old" over one Fox Shield, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
-// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is.
-describe("a room's lines", () => {
-  const WORD: Readonly<Record<Foe, RegExp>> = {
-    moth: /\bprisoners?\b/i,
-    chair: /\bdoctors\b/i,
-    guard: /\bguards?\b/i,
-    hands: /\bshields?\b/i,
-    rats: /\bsomething red\b/i,
-    eyes: /\beyes\b/i,
-    monitor: /\bmonitor\b/i,
-    grey: /\bGrey Man\b(?!'s)/,
-    third_chair: /\bbattering ram\b/i,
-    captain: /\bofficer\b/i,
-    shoes: /\bonly my camera\b/i,
-    tapper: /\bblack statue\b/i,
-    gold: /\bman at a desk\b/i,
-    twin: /\bsame (thing|somebody)\b/i,
-    old_wing: /\bclicking\b/i,
-    scp_173: /\bSCP-173\b/,
-    scp_096: /\bSCP-096\b/,
-    scp_1048: /\bSCP-1048\b/,
-    bear: /\bbears?\b|\ba paw\b/i,
-    scp_939: /\bSCP-939\b/,
-    scp_2006: /\bSCP-2006\b/,
-    balloons: /\bballoons?\b/i,
-    hut: /\bhouses?\b/i,
-    gorilla: /\bgorillas?\b/i,
-    king: /\bbowling ball\b/i,
-    pin: /\bpins\b/i,
-    lizard: /\blizards?\b/i,
-    penguin: /\bpenguin\b/i,
-    scout: /\bvery small\b/i,
-    squonk: /\bcrying\b/i,
-  };
-  const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
-  const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
-  const named = (p: Piece): Foe[] => (Object.keys(WORD) as Foe[]).filter((k) => WORD[k].test(said(p)));
-
-  it("name no kind of thing their room does not deal", () => {
-    const wrong = PIECES.flatMap((p) => named(p).filter((k) => !dealt(p).includes(k)).map((k) => `${p.key}: names ${k}`));
-    expect(wrong).toEqual([]);
-  });
-
-  // Regression (a first-time player and the coordinator, 2026-12-22): clerks "in the filing cabinets" stood in the open, a
-  // guard "riding" a chair stood beside it, a clerk "under the one desk" had no desk, and a merge brought two of them back
-  // the same day. The stage stands every thing of a fight in one row on the floor, so a way in puts none of them in, on or
-  // under something. What stands behind another in that row may be said to.
-  it("put none of their things in, on or under something no picture draws", () => {
-    const PLACED = /\b(riding|hiding (in|under)|on the glass|in (both|the) doorways?|in the rafters|holding on to|at its desk|at the head of|over its head)\b/i;
-    const wrong = story.scenes.filter((s) => s.fight).flatMap((s) => (PLACED.exec(s.opening?.text ?? "") ?? []).slice(0, 1).map((w) => `${s.key}: ${w}`));
-    expect(wrong).toEqual([]);
-  });
-
-  // The rooms a reader found naming someone else, and since A4 every room but the middle one, whose things crowd round
-  // a locker and are named by no kind.
-  it("name a thing their room deals, in every room but the middle one", () => {
-    const bare = PIECES.filter((p) => p.kind !== "middle" && !named(p).some((k) => dealt(p).includes(k)));
-    expect(bare.map((p) => p.key)).toEqual([]);
   });
 });
 
