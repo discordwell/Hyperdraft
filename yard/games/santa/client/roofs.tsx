@@ -175,7 +175,7 @@ export function Roofs(props: RoofsProps) {
   const afterOf = (s: MapStopFacts): StopProps["after"] => (s === his ? "comes" : visited.includes(s) ? "was" : null);
   const pulls = night.pulls, tells = map.stops.map((s) => tellsOf(l.at(s.id), placeOf(s.kind)));
   // He stands in the street before the house he is at, and as an act begins at the head of the lane into it.
-  const sl = (hereAt === null ? 0.5 : 0.46) * u, long = sleighLong(pulls.length) * sl, nose = long - 57 * sl;
+  const sl = 0.46 * u, long = sleighLong(pulls.length) * sl, nose = long - 57 * sl;
   const slAt = hereAt === null ? { x: l.start[0] + 38 * u + 57 * sl, y: l.start[1] - 4 * u } : { x: Math.max(60 * sl, hereAt.x + 14 * u - nose), y: hereAt.y + l.wide * 0.5 + 12 * u };
   // Krampus stands beside the door he was at last, where he covers the least of what is looked at.
   const spot = (a: Lot, w0: number, h0: number, offs: readonly (readonly [number, number])[]): { readonly x: number; readonly y: number } => offs.map(([dx, dy], i) => { const x = Math.min(w - w0 / 2 - 4, Math.max(w0 / 2 + 4, a.x + dx * u)), y = Math.min(h - 4, a.y + dy * u); return { x, y, bad: tells.reduce((n, t) => n + shared(t, { x: x - w0 / 2, y: y - h0, w: w0, h: h0 }), 0) + i }; }).reduce((a, b) => (b.bad < a.bad ? b : a));

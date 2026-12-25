@@ -157,7 +157,7 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
   }
 
   // The rest of the town, off the street: first the dark houses, where there is room for one, then all that is small.
-  const trodden = [...streets.values()].flatMap((s) => s.points.flatMap((p, i) => { const q = s.points[i + 1]; return q === undefined ? [p] : [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as const]; })), things: (Lot & { readonly idle?: true })[] = [];
+  const trodden = [...streets.values()].flatMap((s) => s.points.flatMap((p, i) => { const q = s.points[i + 1]; const n = q === undefined ? 1 : Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (8 * u))); return Array.from({ length: n }, (_, k): Pt => (q === undefined ? p : [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n])); })), things: (Lot & { readonly idle?: true })[] = [];
   const taken: Box[] = [...at.values()].map((l) => { const b = boxOf(l); return { x: b.x, y: b.y - sign, w: b.w, h: b.h + sign }; });
   for (const s of map.stops) { const m = snowman(s.id); if (m !== null) taken.push({ x: m.x - 17 * u, y: m.y - m.h, w: 34 * u, h: m.h }); }
   // The sack's corner, the sleigh's, and Krampus's.
