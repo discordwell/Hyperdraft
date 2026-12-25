@@ -3,8 +3,8 @@
     python scripts/table/ends.py <game> <matches> <folder> [first seed]
 
 writes ``<folder>/<game>-<seed>.json``: the page the server sends, with every step and its board. ``--last`` keeps the last step alone, and of
-all the matches one that was won and one that was lost: ``frontend/src/table/recorded/last/<game>.json`` is made so, for ``Last.test.tsx``.
-``--middle`` keeps the page of a match half played, at a turn of the first seat's with its moves (``recorded/middle/<game>.json``, for ``lies.test.tsx``).
+all the matches one that was won and one that was lost: ``frontend/src/table/recorded/last/<game>.json`` is made so, for ``every-game.test.tsx``.
+``--middle`` keeps the page of a match half played, at a turn of the first seat's with its moves (``recorded/middle/<game>.json``, for ``every-game.test.tsx``).
 """
 from __future__ import annotations
 
