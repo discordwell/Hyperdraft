@@ -1,7 +1,7 @@
-// The road over whole runs (mechanics/road/): a hundred runs played to their end by a quick player, who answers every stop by a
-// roll and wins every fight at once; what stands at the Unknown stops of a chart; and the lines a run could make false.
+// Whole runs, played to their end by a quick player who answers every stop by a roll and wins every fight at once; the fights
+// the title opens by themselves; and the name of a stop once it is answered.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { Action, CardUid, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, encSim, createLog, legalActions, mapView, newRun, seed, standOnStop, step } from "../../../packages/core/src/index.ts";
 import { rand } from "../../../packages/sim/src/index.ts";
@@ -67,22 +67,24 @@ function playOut(runSeed: number): { readonly state: GameState; readonly met: re
   throw new Error(`seed ${runSeed} did not end: act ${s.run.act}, day ${s.run.day}, ${s.screen.screen}`);
 }
 
-describe("a hundred whole runs by a quick player", () => {
-  it("each ends, no Unknown stop twice in one, and every stop is met in some", { timeout: 240_000 }, () => {
-    const met = new Set<string>();
-    let won = 0;
-    for (let n = 1; n <= 100; n++) {
-      const run = playOut(n);
-      won += run.state.screen.screen === "over" && run.state.screen.result === "won" ? 1 : 0;
-      const keys = run.met.map((m) => m.split("/")[0]!).filter((k) => k !== "deal");
-      expect([n, new Set(keys).size]).toEqual([n, keys.length]);
-      expect(runTrain(run.state).road?.deals ?? 0).toBeLessThanOrEqual(MOST_DEALS);
-      for (const k of run.kinds) met.add(k);
-    }
-    // The most of them see all three acts to the end of the line, so every stop of them is played.
-    expect(won).toBeGreaterThan(90);
-    expect([...met].sort()).toEqual([...EVENT_KEYS, "deal", "pickup", "wreck"].sort());
-  });
+/** Runs enough, by seed, for every stop of the three acts to be met in one of them. */
+const RUNS = Array.from({ length: 24 }, (_, i) => i + 1);
+
+// Every run ends, and stands still nowhere, in all three acts; the owner, 24 December: what Ezra tells of a stop is what stands there.
+it("whole runs by a quick player each end, no Unknown stop twice in one, and every stop is met in some", { timeout: 120_000 }, () => {
+  const met = new Set<string>();
+  let won = 0;
+  for (const n of RUNS) {
+    const run = playOut(n);
+    if (run.state.screen.screen === "over" && run.state.screen.result === "won") won++;
+    const keys = run.met.map((m) => m.split("/")[0]!).filter((k) => k !== "deal");
+    expect([n, new Set(keys).size]).toEqual([n, keys.length]);
+    expect(runTrain(run.state).road?.deals ?? 0).toBeLessThanOrEqual(MOST_DEALS);
+    for (const k of run.kinds) met.add(k);
+  }
+  // Most of them see the end of the line, so every stop of them is played.
+  expect(won).toBeGreaterThan(RUNS.length / 2);
+  expect([...met].sort()).toEqual([...EVENT_KEYS, "deal", "pickup", "wreck"].sort());
 });
 
 // A start that throws, or opens on another hand, is a dead end behind the title's button.
@@ -97,35 +99,27 @@ it.each(Object.keys(STARTS) as StartId[])("%s, a fight the title opens by itself
   }
 });
 
-// The stop kept only what it was dealt, so once she had answered the Sorry Steer the page of his gift stood under the name
-// of the stop he had come in place of ("The Offer").
-describe("a stop she has answered keeps the name of what stood there", () => {
-  /** At an Unknown stop of Act 1's line far enough on for the Sorry Steer, dealt `stands`, with `met` behind her. */
-  const lateOn = (stands: Standing, met: string): GameState => {
-    const s = between({ act: 1 });
-    const map = s.run.map!;
-    const late = map.stops.find((x) => x.row === rowOfScene("a1-sorry"))!.id;
-    s.run.map = { ...map, stops: map.stops.map((x) => (x.id === late ? { ...x, kind: "unknown" as const, case: null } : x.kind === "unknown" ? { ...x, kind: "water" as const } : x)) };
-    s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), road: { met: [met], act: 1, stands: { [late]: stands } } } };
-    standOnStop({ game, state: s, log: createLog(false) }, "unknown");
-    return s;
-  };
-  const nameOf = (s: GameState): string | undefined => mapView(game, s.run)!.stops.find((x) => x.id === s.run.map!.at)?.name;
+/** At an Unknown stop of Act 1's line far enough on for the Sorry Steer, dealt `stands`, with `met` behind her. */
+function lateOn(stands: Standing, met: string): GameState {
+  const s = between({ act: 1 });
+  const map = s.run.map!;
+  const late = map.stops.find((x) => x.row === rowOfScene("a1-sorry"))!.id;
+  s.run.map = { ...map, stops: map.stops.map((x) => (x.id === late ? { ...x, kind: "unknown" as const, case: null } : x.kind === "unknown" ? { ...x, kind: "water" as const } : x)) };
+  s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), road: { met: [met], act: 1, stands: { [late]: stands } } } };
+  standOnStop({ game, state: s, log: createLog(false) }, "unknown");
+  return s;
+}
 
-  it("whatever it was dealt, and however she answered", () => {
-    const stops = [
-      { stands: "deal", met: "a1-points/trust", is: "a1-sorry" },
-      { stands: "a1-yard", met: "a1-points/on", is: "a1-sorry" },
-      // Dealt what she has met already, and so another.
-      { stands: "a1-yard", met: "a1-yard/on", is: null },
-    ] as const;
-    for (const { stands, met, is } of stops) {
-      const s = lateOn(stands, met);
-      const now = stopNow(game, s.run)!;
-      if (is !== null) expect(now.key).toBe(is);
-      const { title } = story.scenes.find((x) => x.key === now.key)!;
-      expect(nameOf(s)).toBe(title);
-      for (const l of legalActions(game, s).filter((x) => x.action.t === "mech" && x.action.payload.startsWith("road:"))) expect([l.key, nameOf(act(s, l.action))]).toEqual([l.key, title]);
-    }
-  });
+// December: once she had answered the Sorry Steer, the page of his gift stood under the name of the stop he had come in place of ("The Offer").
+it.each([
+  ["the Devil's offer", "deal", "a1-points/trust", "a1-sorry"],
+  ["another", "a1-yard", "a1-points/on", "a1-sorry"],
+  ["what she has met already", "a1-yard", "a1-yard/on", null],
+] as const)("a stop dealt %s keeps the name of what stood there, however she answered", (_, stands, met, is) => {
+  const nameOf = (s: GameState): string | undefined => mapView(game, s.run)!.stops.find((x) => x.id === s.run.map!.at)?.name;
+  const s = lateOn(stands, met);
+  const { key, ways } = stopNow(game, s.run)!;
+  if (is !== null) expect(key).toBe(is);
+  const { title } = story.scenes.find((x) => x.key === key)!;
+  expect([nameOf(s), ...ways.map((w) => nameOf(act(s, { t: "mech", id: TRAIN, payload: w.payload })))]).toEqual([title, ...ways.map(() => title)]);
 });

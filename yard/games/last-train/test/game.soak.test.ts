@@ -11,9 +11,9 @@ const SEEDS = seedsOf("dev", 40);
 /** The starter and the owner's three (LN216). */
 const DECK = EXAMPLE.deck.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
 
-/** The searching player as a policy, bounded as the measuring tools bound theirs (players/matchups.ts); a card's choice by the first way offered. */
+/** The searching player as a policy; a card's choice by the first way offered. At the thousand steps a turn of the measuring tools this took over half an hour, past its own limit; at forty he wins 18 fights of 42 where he won 22. */
 function searcher(): Policy {
-  const bot = makeBot(game, { bot: "t2", t2: { maxSteps: 1000 } });
+  const bot = makeBot(game, { bot: "t2", t2: { maxSteps: 40 } });
   bot.reset();
   return (_r, legal, state, g) => {
     if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return legal[0]!;

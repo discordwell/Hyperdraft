@@ -1,36 +1,28 @@
-// The lean of the offers (content/lean.ts): which builds a deck leans to, and that a fight's cards come up so.
+// The lean of the offers (content/lean.ts).
 
-import { describe, expect, it } from "vitest";
-import type { CardUid, RunState } from "../../../packages/core/src/index.ts";
+import { expect, it } from "vitest";
+import type { CardUid } from "../../../packages/core/src/index.ts";
 import { initialRun, seed } from "../../../packages/core/src/index.ts";
-import type { CardKey } from "../content/cards/index.ts";
 import { game } from "../content/index.ts";
-import { card } from "../content/keys.ts";
-import { LEAN, offerWeight, wantsHeat } from "../content/lean.ts";
+import type { CardKey } from "../content/keys.ts";
+import { CARD_KEYS, card } from "../content/keys.ts";
+import { offerWeight } from "../content/lean.ts";
+import { makesHeat } from "../mechanics/train/feeds.ts";
 
-/** A run that has found these cards, in this order. */
-function found(keys: readonly CardKey[], n = 1): RunState {
-  const run = structuredClone(initialRun(game, { seed: seed(n), difficulty: "regular" })) as RunState;
-  const first = Math.max(...Object.keys(run.deck).map(Number)) + 1;
-  keys.forEach((k, i) => (run.deck[(first + i) as CardUid] = { ...Object.values(run.deck)[0]!, uid: (first + i) as CardUid, card: card(k) }));
-  return run;
+/** What a card weighs among the first three a plain fight offers a run that has found these. */
+function weighs(k: CardKey, ...found: readonly CardKey[]): number {
+  const run = structuredClone(initialRun(game, { seed: seed(1), difficulty: "regular" }));
+  const one = Object.values(run.deck)[0]!;
+  for (const f of found) run.deck[run.nextCardUid as CardUid] = { ...one, uid: run.nextCardUid++ as CardUid, card: card(f) };
+  return offerWeight(game, run, card(k), { place: 0, of: 3, tier: "normal", roll: () => 0 });
 }
 
-/** The first of a plain fight's three cards: the lean is the same at every place. */
-const FIRST: Parameters<typeof offerWeight>[3] = { place: 0, of: 3, tier: "normal", roll: () => 0 };
-
-describe("the lean of the offers", () => {
-
-  it("leans to what makes Heat, three times as much, while the deck holds a card that uses it and none that makes it", () => {
-    const weighs = (deck: readonly CardKey[], k: CardKey): number => offerWeight(game, found(deck), card(k), FIRST);
-    expect(wantsHeat(found([]))).toBe(false);
-    expect(wantsHeat(found(["steam_hammer"]))).toBe(true);
-    expect(wantsHeat(found(["steam_hammer", "hot_lunch"]))).toBe(false);
-    // Condenser gives back what was spent: with nothing that makes any there is none to give.
-    expect(wantsHeat(found(["steam_hammer", "condenser"]))).toBe(true);
-    // Whatever build the maker is of, and nothing else moves.
-    for (const maker of ["coal_shovel", "hot_lunch", "cow_chips", "shake_the_grate"] as const) expect(weighs(["steam_hammer"], maker), maker).toBe(LEAN.maker * weighs([], maker));
-    for (const other of ["steam_hammer", "condenser", "mail_car"] as const) expect(weighs(["steam_hammer"], other), other).toBe(weighs([], other));
-    expect(weighs(["steam_hammer", "coal_shovel"], "hot_lunch")).toBe(weighs([], "hot_lunch"));
-  });
+// The owner, 5.139: Heat's makers are offered where Heat is used.
+it("a card that makes Heat is offered more often while the deck holds one that uses it and none that makes it, and no other is", () => {
+  const more = CARD_KEYS.filter((k) => weighs(k, "steam_hammer") > weighs(k));
+  expect(more).toEqual(CARD_KEYS.filter(makesHeat));
+  expect(more).toContain("coal_shovel");
+  // Condenser gives back what was spent: with nothing that makes any there is none to give.
+  expect(more).not.toContain("condenser");
+  for (const k of CARD_KEYS) expect([k, weighs(k, "steam_hammer", "coal_shovel")]).toEqual([k, weighs(k)]);
 });

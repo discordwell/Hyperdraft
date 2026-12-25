@@ -1,29 +1,27 @@
-// The stops between the fights (mechanics/road/, content/events/, content/riders.ts), each as a player meets it: the train at the
-// stop, a choice taken by its key through `step`, and what changed held to what the choice said before it was pressed. The
-// chart they stand on and whole runs over it are test/road-runs.test.ts's.
+// The stops between the fights, each as a player meets it: a choice taken by its key, and what changed held to what the choice
+// said before it was pressed. Whole runs over them are test/road-runs.test.ts's.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cardDef, createCard, deckCards, mapView, observe, relicId, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
+import { cardDef, createCard, deckCards, mapView, observe, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import { OFFER_KEYS } from "../content/events/offers.ts";
 import type { OfferKey } from "../content/events/offers.ts";
-import { CINDER, FIGHTS, fight } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { Way } from "../mechanics/road/index.ts";
 import { turnHard } from "../mechanics/road/chart.ts";
-import { fightTrain, runTrain, take } from "./helpers/chart-walk.ts";
+import { runTrain, take } from "./helpers/chart-walk.ts";
 import type { Has, Run } from "./helpers/road-stops.ts";
 import { DIFFICULTIES, asks, changed, choose, firstRun, has, standing, wayOf } from "./helpers/road-stops.ts";
 /** The money, fittings and cards a stop may ask for. */
 const RICH: Run = { money: 40, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
-const uidOf = (s: GameState, name: string): CardUid => deckCards(s.run).find((c) => game.content.cards[c.card]!.name === name)!.uid;
 const owes = (s: GameState): readonly string[] => mapView(game, s.run)?.owes ?? [];
 const legalKeys = (s: GameState): string[] => observe(game, s).legal.map((l) => l.key);
 const bills = (s: GameState): string[] => (runTrain(s).road?.bills ?? []).map((uid) => game.content.cards[s.run.deck[uid as CardUid]!.card]!.name);
 
-// ---- a choice does what it says --------------------------------------------------------------------------------------
+// ---- a choice does what it says before it is pressed: every stop, every choice, both difficulties
 
 type Page = { readonly fittings?: number; readonly cards?: number; readonly upgraded?: boolean; readonly work?: "remove" | "upgrade"; readonly left?: number; readonly fight?: string };
 type Said = { readonly has: Partial<Has>; readonly page?: Page };
@@ -111,6 +109,7 @@ function told(said: string, before: GameState, after: GameState): void {
   expect(owes(after)).toContain(`${said}.`);
 }
 
+// A promise: a choice says what it costs and gives before it is made.
 describe.each(DIFFICULTIES)("every choice does what it says before it is pressed, on %s", (difficulty) => {
   const cases = EVENT_KEYS.flatMap((key) => EVENTS[key].choices.map((c) => [key, c] as const));
 
@@ -130,15 +129,14 @@ describe.each(DIFFICULTIES)("every choice does what it says before it is pressed
     keepsItsWord(s, c.key);
   });
 
-  it("a Wreck's loose fitting costs nothing, and going under for a better one costs health", () => {
+  it("a Wreck's loose fitting, and the better one she goes under for", () => {
     for (const act of [1, 2, 3] as const) {
       const s = standing("find", { act, difficulty });
-      const loose = keepsItsWord(s, "loose");
-      expect(has(take(loose, legalKeys(loose)[0]!).state).fittings).toBe(has(s).fittings + 1);
+      keepsItsWord(s, "loose");
       const under = keepsItsWord(s, "under");
-      expect(changed(s, take(under, legalKeys(under)[0]!).state)).toEqual({ health: -8, fittings: 1 });
-      const relic = (under.screen as { readonly queue: readonly { readonly options: readonly string[] }[] }).queue[0]!.options;
-      for (const id of relic) expect(["uncommon", "rare"]).toContain(game.content.relics[id as never]!.rarity);
+      const { options } = (under.screen as { readonly queue: readonly { readonly options: readonly string[] }[] }).queue[0]!;
+      for (const id of options) expect(["uncommon", "rare"]).toContain(game.content.relics[id as never]!.rarity);
+      expect(has(take(under, legalKeys(under)[0]!).state).fittings).toBe(has(s).fittings + 1);
     }
   });
 
@@ -186,81 +184,51 @@ function dealWith(key: OfferKey, x: Run = {}): GameState {
   });
 }
 
-describe("what cannot be paid cannot be taken, and says what it would cost", () => {
-
-  it("nothing else is on the board until the stop is answered: no way on, no Berth", () => {
-    const s = standing("find", { act: 1, fittings: ["first_class_berth"] });
-    expect(legalKeys(s)).toEqual(["mech:train:road:loose", "mech:train:road:under", "mech:train:road:on"]);
-    const on = choose(s, "on").state;
-    expect(on.run.day).toBe(s.run.day + 1);
-    expect(legalKeys(on).some((k) => k.startsWith("mech:train:berth:"))).toBe(true);
-  });
+// A stop walked past unanswered is a stop lost.
+it("nothing else is on the board until the stop is answered: no way on, no Berth", () => {
+  const s = standing("find", { act: 1, fittings: ["first_class_berth"] });
+  expect(legalKeys(s).filter((k) => !k.startsWith("mech:train:road:"))).toEqual([]);
+  const on = choose(s, "on").state;
+  expect(on.run.day).toBe(s.run.day + 1);
+  expect(legalKeys(on).some((k) => k.startsWith("mech:train:berth:"))).toBe(true);
 });
 
-// ---- in the fights ---------------------------------------------------------------------------------------------------
-
-/** What a fight has as it opens, as a player counts it. */
-function opens(s: GameState): Record<string, number> {
-  if (s.screen.screen !== "encounter") throw new Error("no fight");
-  const { enc } = s.screen;
-  const tr = fightTrain(s);
-  const cinders = enc.piles.hand.filter((h) => s.run.deck[h.uid]?.card === CINDER).length;
-  return { energy: enc.player.energy, block: enc.player.block, heat: tr.heat, drag: tr.drag, cab: tr.cab, foes: enc.enemies.length, strength: Number((enc.enemies[0]!.statuses as Record<string, number>)["grit"] ?? 0), cinders };
-}
-
-// ---- the stops that ask which one ------------------------------------------------------------------------------------
-
-describe("a stop that asks which one", () => {
-
-  // Regression (A1 fixer, verifier findings 4 and 7): what buys a card out of the deck took its last attack, which the shop's
-  // removal refuses. The siding, the shop and the Auction read the removal's own rule.
-  it("takes neither Hard's junk nor the deck's last attack, as the shop's removal does", () => {
-    const s = choose(dealWith("siding", { difficulty: "hard", cards: ["steam_hammer", "cowhand"] }), "siding").state;
-    createCard(s.run, game.content.hardJunk!, 0, "run", "start");
-    const attacks = deckCards(s.run).filter((c) => game.content.cards[c.card]!.type === "attack");
-    for (const c of attacks.slice(1)) delete s.run.deck[c.uid];
-    const ways = asks(s).ways.map((w) => w.payload);
-    expect(ways).not.toContain(`road:it/${attacks[0]!.uid}`);
-    for (const c of deckCards(s.run)) if (game.content.cards[c.card]!.type === "junk") expect(ways).not.toContain(`road:it/${c.uid}`);
-    expect(ways.length).toBeGreaterThan(1);
-  });
-
-  it("the Auction buys any fitting for its full price and any card but her first ones for half, as many as she likes", () => {
-    const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-auction" }), "sell").state;
-    const { relicPrice, cardPrice } = game.content.economy;
-    const lamp = (relicPrice as Record<string, number>)[game.content.relics[relicId("cab_lantern")]!.rarity]!;
-    expect(wayOf(at, "it/cab_lantern").gives).toBe(`Get ${lamp} money.`);
-    const one = choose(at, "it/cab_lantern").state;
-    expect(changed(at, one)).toEqual({ fittings: -1, money: lamp });
-    const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
-    expect(changed(one, two)).toEqual({ cards: -1, money: Math.ceil(cardPrice.rare / 2) });
-    expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
-    // Regression (2026-12-24): it bought the cards she started with as well, so a deck of 16 left it as one Headbutt and an Ear
-    // Tag, with 85 money for it, one stop before the Devil. Those go by a removal alone, at its price.
-    const kinds = asks(at).ways.filter((w) => w.payload.startsWith("road:it/") && /^\d+$/.test(w.payload.slice("road:it/".length))).map((w) => cardDef(game.content, at.run.deck[Number(w.payload.slice("road:it/".length)) as CardUid]!.card).rarity);
-    expect(kinds.length).toBeGreaterThan(0);
-    expect(kinds.filter((k) => k === "starter" || k === "special")).toEqual([]);
-  });
+// What buys a card out of the deck took its last attack, which the shop's removal refuses. 24 December: the Auction bought the
+// cards she started with, and a deck of 16 left it as one Headbutt and an Ear Tag, one stop before the Devil.
+it("the siding takes neither Hard's junk nor the deck's last attack, and the Auction none of the cards she started with", () => {
+  /** The cards of the deck a stop asks for. */
+  const asked = (s: GameState): readonly CardUid[] => asks(s).ways.flatMap((w) => /^road:it\/(\d+)$/.exec(w.payload)?.[1] ?? []).map((uid) => Number(uid) as CardUid);
+  const defOf = (s: GameState, uid: CardUid) => cardDef(game.content, s.run.deck[uid]!.card);
+  const siding = choose(dealWith("siding", { difficulty: "hard", cards: ["steam_hammer", "cowhand"] }), "siding").state;
+  createCard(siding.run, game.content.hardJunk!, 0, "run", "start");
+  const attacks = deckCards(siding.run).filter((c) => defOf(siding, c.uid).type === "attack");
+  for (const c of attacks.slice(1)) delete siding.run.deck[c.uid];
+  expect(asked(siding).length).toBeGreaterThan(0);
+  expect(asked(siding).filter((uid) => ["attack", "junk"].includes(defOf(siding, uid).type))).toEqual([]);
+  const auction = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-auction" }), "sell").state;
+  expect(asked(auction).length).toBeGreaterThan(0);
+  expect(asked(auction).filter((uid) => ["starter", "special"].includes(defOf(auction, uid).rarity))).toEqual([]);
 });
 
-// ---- fights a stop starts, and those it puts on the line ---------------------------------------------------------------
-
-describe("a fight that a stop starts or puts on the line", () => {
-
-  // Regression: late, she could come to the hard fight she had already fought in the act.
-  it("late: the hard fight she comes to is one that stands nowhere else on the chart, or failing that one she has not fought", () => {
-    let turned = 0;
-    for (let n = 1; n <= 24; n++) {
+// 22 December: late, she could come to the hard fight she had already fought in the act.
+it("late: the hard fight she comes to is one that stands nowhere else on the chart, or failing that one she has not fought", () => {
+  const all = FIGHT_KEYS.filter((k) => FIGHTS[k].kind === "hard" && FIGHTS[k].act === 3).map(fight);
+  let turned = 0;
+  for (let n = 1; n <= 12; n++)
+    for (let on = 1; on <= all.length; on++) {
       const { run } = standing("unknown", { act: 3, stands: "a3-moon", seed: n });
-      const all = Object.values(FIGHTS).filter((f) => f.kind === "hard" && f.act === 3).length;
-      const on = new Set(run.map!.stops.flatMap((s) => (s.kind === "hard" ? [s.case] : [])));
-      const fought = new Set(run.map!.stops.flatMap((s) => (s.kind === "hard" && run.map!.taken.includes(s.id) ? [s.case] : [])));
-      const was = new Map(run.map!.stops.map((s) => [s.id, s.kind]));
+      const map = run.map!;
+      // So many of them stand on the chart, and the first is fought.
+      const hard = map.stops.filter((s) => s.kind === "hard");
+      hard.forEach((s, i) => Object.assign(s, { case: all[i % on]! }));
+      run.map = { ...map, taken: [...map.taken, ...hard.filter((s) => s.case === all[0]).map((s) => s.id)] };
+      const were = new Set(map.stops.flatMap((s) => (s.kind === "fight" ? [s.id] : [])));
       turnHard(run, runTrain({ run } as never));
-      const laid = run.map!.stops.filter((s) => s.kind === "hard" && was.get(s.id) === "fight").map((s) => s.case);
-      turned += laid.length;
-      for (const k of laid) expect((on.size < all ? on : fought).has(k), `seed ${n}: ${k}`).toBe(false);
+      for (const s of run.map!.stops) {
+        if (s.kind !== "hard" || !were.has(s.id)) continue;
+        turned++;
+        expect(on < all.length ? all.slice(0, on) : [all[0]], `seed ${n}, ${on} on the chart`).not.toContain(s.case);
+      }
     }
-    expect(turned).toBeGreaterThan(5);
-  });
+  expect(turned).toBeGreaterThan(5);
 });

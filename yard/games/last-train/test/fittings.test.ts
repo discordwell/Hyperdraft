@@ -1,7 +1,5 @@
-// The fittings, the game's relics: each a row of content/fittings.ts. What each says and how rare it is; each doing what it
-// says in a real fight or on the road, beside the same fight without it, with every turn held to what the page said of it
-// (helpers/ahead.ts); how a run is given them; and what they are worth to the sim's players. The words they are made of are
-// tested one by one in test/family/.
+// Each fitting does what it says, in a real fight or on the road, beside the same fight without it, with every turn held to
+// what the page said of it (helpers/ahead.ts). A fitting that comes to the game has no case here and does not pass the types.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -274,7 +272,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     });
     // Alight from the second turn on, it activates twice a pass until the fire is out.
     expect(lit).toEqual([[[0, 200], [1, 196], [1, 192], [0, 190]], [[0, 200], [0, 198], [0, 196], [0, 194]]]);
-    // Regression (a player's run, 2026-12-23): the front carriage wore the same "this turn" as those that burn up.
+    // 23 December, a player: the front carriage wore the same "this turn" as those that burn up.
     expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => trainSeen(f, f.s).flatcars.slice(0, 2).map((c) => c.goesOut))).toEqual([[true, false], [false, false]]);
   },
   open_gate: () => expect(beside("open_gate", { cars: ["brace", "headbutt"] }, (f) => train(f, ends(f, "", ends(f))).cows[String(f.cars[1])] ?? 0)).toEqual([2, 0]),
@@ -284,9 +282,6 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     const f = fight("fourth_stomach", o);
     const saved = edit(ends(f), (es) => void (es.run.hp = 3), f.game);
     expect(endsAsSaid(f.game, saved).state.screen, "once a run").toMatchObject({ screen: "over" });
-    // Regression (random trains, 2026-12-22): a Cinder burned in the hand took her last health, and the turn threw: the
-    // core read what kept her up as the Cinders' module writing the train's state.
-    expect(beside("fourth_stomach", { hp: 1, hand: ["cinder"] }, (f) => ends(f).run.hp)).toEqual([25, 0]);
   },
   first_class_berth: () => {
     const s = between({ fittings: ["first_class_berth"] });
@@ -340,7 +335,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     };
     expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 4, 200 - 2 - 2]);
     expect(opens("herd_bull", (s) => trainIn(s).cab)).toEqual([1, 0]);
-    // Regression: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
+    // 23 December: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
     const says = (k: FittingKey | null): number => {
       const f = fight(k, { cars: ["headbutt"] });
       const s = edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game);

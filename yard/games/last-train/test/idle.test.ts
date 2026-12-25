@@ -1,6 +1,5 @@
-// What the page says of a card that would do nothing (mechanics/train/idle.ts), held to what the game then does as it is
-// really played: every card, as printed and better, on trains and in hands that leave one act or another nothing to do. A
-// card that comes to the game is held to it with no line written here.
+// What the page says of a card that would do nothing, held to what the game then does as it is played: every card, as
+// printed and better, on trains and in hands that leave one act or another nothing to do. A new card is in the loop.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -48,6 +47,7 @@ const TRAINS: Readonly<Record<string, Ride>> = {
   "a full train": { cars: Array.from({ length: 8 }, (): Named => "brace+"), hand: ["brace"], heat: 9, block: 4 },
 };
 
+// Nobody spends energy on nothing unwarned, and nobody is warned off a card that works.
 describe("a card that would do nothing played now", () => {
   it("says so, and why, and no other does", () => {
     const wrong: string[] = [];

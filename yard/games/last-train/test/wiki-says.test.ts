@@ -41,7 +41,7 @@ describe("what the signs look like", () => {
     return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]!.hits[0]!.doc.to;
   };
 
-  // Regression (a stranger's look, 2026-12-24): the words were written and the search went past them: "two arrows in a
+  // 24 December, a stranger: the words were written and the search went past them: "two arrows in a
   // circle" was answered with the arrow that points at a carriage, "a flame on a line" with Heat.
   it("answers what a sign looks like with that sign", () => {
     const wrong = e.signs.flatMap((s) => (answer(s.looks!) === (wordOfSign(e, s) ?? signAt(s)) ? [] : [`${s.sign}, ${s.looks}: ${answer(s.looks!)}`]));
@@ -98,12 +98,12 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
-  // Nothing is drunk here, so each bottle he gives is one he drinks (foes/show.test.ts plays the ones she drinks).
+  // Nothing is drunk here, so each bottle he gives is one he drinks.
   medicine_show: () => {
     expect(on("medicine_show", "bottle")).toEqual(EIGHT);
     expect(takes("medicine_show")[4]!).toBeGreaterThan(takes("medicine_show")[1]!);
   },
-  // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
+  // Here no bet is met, so each turn shows a new start.
   riverboat_queen: () => {
     const { first, step } = FOES.riverboat_queen.data.bets!;
     const starts = turns("riverboat_queen").map((t) => Number(t.signs.find((s) => s.sign === "bet")!.n));
@@ -266,7 +266,7 @@ describe("what a person wrote of the foes", () => {
     expect(wrong).toEqual([]);
   });
 
-  // Regression (a player's look, 2026-12-24): on Hard the Devil's dinner was 11 in the table of his turns, Regular's number, for
+  // 24 December, a player: on Hard the Devil's dinner was 11 in the table of his turns, Regular's number, for
   // hits of 16, 26 and 41, and what a turn takes was a dash; the Copy Works' copies the same.
   it("has the number a move that counts places or copies hits for, and what each turn takes, on each difficulty", () => {
     for (const [id, key] of [["devil_table", "a3_devil_table"], ["copy_works", "a2_copies"]] as const)

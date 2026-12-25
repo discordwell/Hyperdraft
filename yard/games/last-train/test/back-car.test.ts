@@ -1,9 +1,6 @@
-// What a run is told of the Hangman's taking of her back carriage before he does (mechanics/train/runstate.ts
-// `backCarGoesAt`): the row of the chart, where he waits at the act's end and nowhere else, and how many carriages she
-// comes to the stops from there on with. The sign on the chart is client/test/omen.test.tsx's.
-// Regression (strangers' runs, 2026-12-24): he took it at the tenth stop, and nothing before it said he would.
+// What a run is told of the Hangman's taking of her back carriage before he does: the sign on the chart is the page's test.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
 import { fight } from "../content/keys.ts";
 import type { FightKey } from "../content/keys.ts";
@@ -21,10 +18,9 @@ function on(rows: number, boss: FightKey = "a1_hangman", x: Run = {}): GameState
 }
 const goesAt = (s: GameState): number | null => backCarGoesAt(game, s.run, runTrain(s));
 
-describe("the row where the Hangman takes her back carriage", () => {
-  it("is known from the act's first page until she comes there, where he waits, and nowhere once he has it", () => {
-    for (let rows = 0; rows < 9; rows++) expect(goesAt(on(rows)), `${rows} taken`).toBe(9);
-    expect(goesAt(on(10, "a1_hangman", { train: { backCar: "taken" } }))).toBeNull();
-    expect(goesAt(on(4, "a1_hangman", { train: { backCar: "taken" } }))).toBeNull();
-  });
+// 24 December, strangers: he took it at the tenth stop, and nothing before it said he would.
+it("the row where the Hangman takes her back carriage is known from the act's first page until she comes there, where he waits, and nowhere once he has it", () => {
+  for (let rows = 0; rows < 9; rows++) expect(goesAt(on(rows)), `${rows} taken`).toBe(9);
+  expect(goesAt(on(4, "a1_queen"))).toBeNull();
+  for (const rows of [4, 10]) expect(goesAt(on(rows, "a1_hangman", { train: { backCar: "taken" } }))).toBeNull();
 });

@@ -1,6 +1,4 @@
-// The wiki's site (wiki/index.ts, built by packages/wiki), read off the pages it writes: every card, fitting and foe has
-// its page, every question stands on its page, every step of an example is said in the game's words, and what waits in
-// the last act is named only behind a press, or in the ask box's file among the pages held back.
+// The wiki's site, read off the pages it writes.
 
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
@@ -12,7 +10,7 @@ import { game } from "../content/index.ts";
 
 const LAST = 3;
 const manifest = readManifest("last-train");
-// Few seeds: the foes' odds are the package's own tests'.
+// Few seeds: the foes' odds are the package's own to test.
 const site = buildWiki((await wikiFrom(manifest, "the site's test")).game, { seeds: 2 });
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
@@ -34,10 +32,12 @@ const atOnce = (html: string): string => {
 };
 
 describe("the site", () => {
+  // Every card, fitting and foe has its page, every question stands on one, and every step of an example has words.
   it("builds, every check of its own passing", () => {
     expect(site.ok, report(site)).toBe(true);
   });
 
+  // The owner: the Devil's last act stays hidden before it is reached.
   it("names a foe or a fight of the last act only behind a press, and in the ask box's file only on a page held back", async () => {
     const shown = new Set([...Object.values(FOES).filter((f) => f.act < LAST), ...Object.values(game.content.cases).filter((c) => c.act < LAST)].map((x) => x.name));
     const names = [...Object.values(FOES).filter((f) => f.act === LAST), ...Object.values(game.content.cases).filter((c) => c.act === LAST)].map((x) => x.name).filter((n) => !shown.has(n));

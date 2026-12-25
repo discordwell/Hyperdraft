@@ -31,6 +31,7 @@ describe("done for as long as it can be, in one turn, it runs out", () => {
   });
 });
 
+// A promise: a chain ends.
 describe("a pass that feeds itself ends", () => {
   // The engine stops a chain it has lost count of by throwing, and a turn ended here is held to what the page said of it.
   it.each<readonly [string, () => Scene]>([

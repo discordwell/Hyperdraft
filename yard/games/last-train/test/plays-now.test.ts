@@ -1,4 +1,4 @@
-// What a card in the hand would do played now (mechanics/train/plays-now.ts), held to what the game then does as it is
+// What a card in the hand would do played now, held to what the game then does as it is
 // played: every card whose words turn on how things stand, on an empty train and on one with something of everything.
 
 import { expect, it } from "vitest";

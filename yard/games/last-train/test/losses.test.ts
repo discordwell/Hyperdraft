@@ -2,13 +2,9 @@
 // it should not have been.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { word } from "../content/foes/rows.ts";
 import { game as pack } from "../content/index.ts";
-import { BOTTLE_KEYS, bottle, card, fight } from "../content/keys.ts";
-import { fightStart, trainOf } from "../players/record.ts";
-import { encOf, playsAsSaid } from "./helpers/ahead.ts";
 import { fightTrain } from "./helpers/chart-walk.ts";
 import { between, inFight } from "./helpers/road-stops.ts";
 import type { Held, Setting } from "./helpers/scene.ts";
@@ -46,14 +42,13 @@ describe("what brings a card back finds it wherever it lies", () => {
   });
 });
 
-// Found by the random trains, 24 December: it coupled his bottles, and one that burned up there was promised back and never came.
+// 24 December, random trains: it coupled his bottles, and one that burned up there was promised back and never came.
 it("All Change! leaves Doctor Sulfur's bottles in the hand, and couples the rest", () => {
-  let s: GameState = fightStart(pack, { caseId: fight("a1_show"), deck: Array.from({ length: 20 }, () => ({ card: card("all_change"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
-  const bottles: readonly string[] = BOTTLE_KEYS.map((k) => bottle(k));
-  const [hand, train] = [(x: GameState) => encOf(x)!.piles.hand.map((h) => x.run.deck[h.uid]!.card as string), (x: GameState) => Object.values(trainOf(x)!.cars).map((c) => x.run.deck[c as never]!["card"] as string)];
-  const had = hand(s).filter((c) => bottles.includes(c));
-  s = playsAsSaid(pack, s, `play:${encOf(s)!.piles.hand.find((h) => s.run.deck[h.uid]!.card === card("all_change"))!.uid}`);
-  expect([had.length > 0, hand(s), train(s)]).toEqual([true, had, Array.from({ length: 4 }, () => card("all_change"))]);
+  // He gives the first as the turn ends.
+  const s = scene({ foes: "a1_show", draw: ["all_change", "brace", "brace"] }).end();
+  const bottles = s.hand.filter((k) => !["all_change", "brace"].includes(k));
+  const after = s.play("all_change");
+  expect([bottles.length > 0, after.hand, after.train]).toEqual([true, bottles, s.hand.filter((k) => k === "brace")]);
 });
 
 // 24 December: a boxcar's place stayed when the boxcar went, and a train of five could hold a sixth card.
@@ -68,6 +63,7 @@ it("the place of a boxcar that is destroyed is no place for a card: five carriag
   expect([places, fightTrain(s).flatcars]).toEqual([[5, 5, 5], 5]);
 });
 
+// Lost after the fight is won, health is lost for the next one too.
 it("no health is lost to a hit once what the carriage does as it goes has felled the last foe", () => {
   const s = scene({ cars: ["powder_car"], foes: [bites(30, "rear", 18)] });
   const won = s.end();

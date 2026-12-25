@@ -1,6 +1,4 @@
-// What a run is told of the Unknown stops ahead (mechanics/road/stops.ts `stopsAhead`), and what the wiki says of the same
-// (wiki/road.ts, wiki/pages.ts): every choice of every happening in one wording. Whole runs hold what is told to what is
-// there (test/road-runs.test.ts); the map that draws it is client/test/known.test.tsx's.
+// What stands at the Unknown stops ahead, as Ezra tells it and as the wiki has it: every choice of every happening in one wording.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -38,6 +36,7 @@ const at = (s: GameState): GameState => {
 };
 const words = (s: GameState): WayWords[] => stopNow(game, s.run)!.ways.slice(0, -1).map(({ payload: _p, worth: _w, ...w }) => w);
 
+// Ezra's word is true: what he tells of a stop is what stands there.
 describe("the stops ahead, told by Ezra", () => {
   it.each(STANDS)("%s, act %i: each choice as the stop itself says it, for a run that can pay and one that can't", (key, act) => {
     for (const run of [{}, { hp: 5, money: 0 }]) {
@@ -57,6 +56,7 @@ const ofNoRun = (x: string): string =>
     .replace(/^(all your money), \d+(?: at the least)?$/, "$1");
 
 const page = (key: string) => PAGES.find((p) => ownPage(p) === eventPage(key));
+// The owner, 24 December: if Ezra tells of an Unknown, the wiki has it, as the stop says it.
 describe("the wiki's page of what stands at a stop", () => {
   it.each(STANDS)("%s, act %i: says each choice there is as the map and the stop say it", (key, act) => {
     const it = HAPPENINGS.find((h) => h.key === key)!;

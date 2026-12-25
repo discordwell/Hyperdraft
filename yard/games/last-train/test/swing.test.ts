@@ -1,93 +1,41 @@
-// Swing Coupling ("You may couple a card on a loaded carriage, once a turn on each. The old card comes back to your hand."), on the pack's
-// own fights through core's step. Regression (a player's look, 2026-12-21): the old card came back as the turn ended,
-// so it was discarded with the rest of the hand and never used. A loaded carriage takes one card a turn.
+// Swing Coupling: a card may be coupled on a loaded carriage, and the old one comes back to the hand.
 
-import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
-import { game } from "../content/index.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
-import { card, fight, fitting } from "../content/keys.ts";
-import { forecastWork } from "../mechanics/train/forecast.ts";
-import { fightStart, trainOf } from "../players/record.ts";
+import { expect, it } from "vitest";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import type { Act } from "../mechanics/types.ts";
 import { fightWith, gameWith } from "./helpers/own-cards.ts";
-import { edit } from "./helpers/train-fixture.ts";
+import { scene } from "./helpers/scene.ts";
+import { act, edit, read, trainIn } from "./helpers/train-fixture.ts";
 
-const start = (deck: readonly CardKey[], relics: readonly FittingKey[]): GameState =>
-  fightStart(game, { caseId: fight("a2_gang"), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 80, maxHp: 80, flatcars: 4, seed: 3 });
-const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null)!;
-function act(s: GameState, key: string): GameState {
-  const l = legalAction(game, s, key);
-  const r = l === null ? null : step(game, s, l.action);
-  if (r === null || !r.ok) throw new Error(`${key} is refused`);
-  return r.state;
-}
-const handOf = (s: GameState): number[] => encOf(s).piles.hand.map((h) => h.uid as number);
-const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!["card"] as string;
-
-describe("a card laid over a loaded carriage", () => {
-  const deck: CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace", "brace", "rivet_gun"];
-  /** The second turn, with the card laid first coupled on carriage 1. */
-  const loaded = (relics: readonly FittingKey[] = ["swing_coupling"]): { readonly s: GameState; readonly old: number } => {
-    const s = start(deck, relics);
-    const old = handOf(s)[0]!;
-    return { s: act(s, `endTurn:${old}@1`), old };
-  };
-
-  it("couples at once for its cost, and the old card is in the hand to play this turn", () => {
-    const { s, old } = loaded();
-    const next = handOf(s)[0]!;
-    const energy = encOf(s).player.energy;
-    const after = act(s, `mech:train:lay:${next}@1`);
-    expect(trainOf(after)!.cars).toEqual({ "1": next });
-    expect(handOf(after)).toContain(old);
-    expect(handOf(after)).not.toContain(next);
-    expect(encOf(after).player.energy).toBe(energy - 1);
-    const play = legalActions(game, after).find((l) => l.action.t === "play" && (l.action.card as number) === old);
-    expect(play, `${kindOf(after, old)} can be played`).toBeDefined();
-  });
-
-  // Regression: the old card came back before the new one had left the hand, so with ten cards held it found the hand full
-  // and went to the discard pile.
-  it("the old card comes back to a hand of ten, which the new card has just left", () => {
-    const { s: before, old } = loaded();
-    const s = structuredClone(before);
-    const { hand, window, unseen, discard } = encOf(s).piles;
-    while (hand.length < 10) hand.push({ uid: (window.shift() ?? unseen.shift() ?? discard.shift())!, paired: false });
-    const after = act(s, `mech:train:lay:${handOf(s)[0]!}@1`);
-    expect(handOf(after)).toContain(old);
-    expect(handOf(after)).toHaveLength(10);
-  });
+// A player, 21 December: the old card came back as the turn ended, was thrown away with the hand, and was never used.
+it("the old card is in the hand to play this turn", () => {
+  const s = scene({ hand: ["headbutt"], cars: ["brace"], fittings: ["swing_coupling"] });
+  const laid = s.lay("headbutt", 1);
+  expect([laid.hand, laid.energy, laid.play("brace").block > s.block]).toEqual([["brace"], s.energy - 1, true]);
+  expect(laid.end().train).toEqual(["headbutt"]);
 });
 
-describe("a card laid over a loaded carriage, in company", () => {
-  const own = gameWith({ headbutt: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "couple", from: "discard", n: 1 }] }] }, dining_car: { coupled: [{ do: "while", what: "safe", who: "all" }] } });
-  const layOver = (s: GameState, uid: number, on: number) => step(own, s, { t: "mech", id: "train", payload: `lay:${uid}@${on}` });
+/** The cards of the fight that lie in no place, or in two: on a carriage, in the hand, or in a pile. */
+function astray(s: GameState, game: Game): readonly string[] {
+  const { hand, discard, unseen, window } = read(s, game).enc.piles;
+  const lie = [...Object.values(trainIn(s, game).cars), ...hand.map((h) => h.uid), ...discard, ...unseen, ...window];
+  return Object.values(s.run.deck).flatMap((c) => { const n = lie.filter((uid) => uid === c.uid).length; return n === 1 ? [] : [`${c.card} lies in ${n} places`]; });
+}
+const goes = (from: "discard" | "hand"): Game => gameWith({ headbutt: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "couple", from, n: "all" }] satisfies readonly Act[] }] } });
+const TEN = Array.from({ length: 10 }, (): CardKey => "brace");
 
-  it("finds no place where the old card can't be destroyed by the time it couples, and goes to the discard pile", () => {
-    const { s, hand, cars } = fightWith(own, { hand: ["dining_car", "brace"], cars: ["brace", "brace"], fittings: ["swing_coupling"], energy: 3 });
-    const { after } = forecastWork(own, s, `${hand[0]!}@1,${hand[1]!}@2`)!;
-    expect(trainOf(after)!.cars).toEqual({ "1": hand[0], "2": cars[1] });
-    expect(encOf(after).piles.discard).toEqual([hand[1]]);
-  });
-
-  // Regression (random trains, 2026-12-22): what the old card coupled as it went took the place the new one was laid on, and
-  // was then on no carriage and in no pile.
-  it("keeps its place from what the old card couples as it goes", () => {
-    const { s: dealt, hand, cars } = fightWith(own, { hand: ["brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 3 });
-    const s = edit(dealt, (es) => void (es.enc.piles.discard = [es.enc.piles.hand.pop()!.uid]), own);
-    const r = layOver(s, hand[0]!, 1);
-    if (!r.ok) throw new Error("the lay is refused");
-    expect(trainOf(r.state)!.cars).toEqual({ "1": hand[0], "2": hand[1] });
-    expect(handOf(r.state)).toEqual([cars[0]]);
-  });
-
-  // Regression (random trains, 2026-12-22): cards laid with the end of the turn left the hand one by one, so what the first
-  // set off as it took its place coupled the second from the hand, and that one then stood on two carriages.
-  it("is out of the hand, with every other laid, before the first of them takes its place", () => {
-    const calls = gameWith({ headbutt: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "couple", from: "hand", n: "all" }] }] } });
-    const { s, hand, cars } = fightWith(calls, { hand: ["brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 3 });
-    const { after } = forecastWork(calls, s, `${hand[0]!}@1,${hand[1]!}@2`)!;
-    expect(trainOf(after)!.cars).toEqual({ "1": hand[0], "2": hand[1], "3": cars[0] });
-  });
+// 22 December, two by the random trains: an old card found the hand full and was thrown away; what it coupled as it went
+// took the place the new one was laid on, which was then nowhere; and a card laid behind it stood on two carriages.
+it.each<readonly [string, Game, readonly CardKey[], number, (s: GameState, hand: readonly number[], game: Game) => GameState]>([
+  ["with a hand of ten", gameWith({}), TEN, 1, (s, [a], game) => act(s, `mech:train:lay:${a}@1`, game).state],
+  ["and couples what lies in the discard pile as it goes", goes("discard"), ["brace"], 2, (s, [a], game) => act(edit(s, ({ enc: { piles } }) => void piles.discard.push(piles.window.shift()!), game), `mech:train:lay:${a}@1`, game).state],
+  ["and couples the hand as it goes, with two laid at once", goes("hand"), ["brace", "brace"], 2, (s, [a, b], game) => act(s, `endTurn:${a}@1,${b}@2`, game).state],
+])("each card is in one place once one is laid over another, %s", (_, game, cards, loaded, lays) => {
+  const { s, hand, cars } = fightWith(game, { hand: cards, cars: ["headbutt"], fittings: ["swing_coupling"], energy: 9 });
+  const after = lays(s, hand, game);
+  expect(astray(after, game)).toEqual([]);
+  expect(trainIn(after, game).cars["1"]).toBe(hand[0]);
+  expect(Object.keys(trainIn(after, game).cars).length).toBeGreaterThanOrEqual(loaded);
+  expect(read(after, game).enc.piles.discard).not.toContain(cars[0]);
 });

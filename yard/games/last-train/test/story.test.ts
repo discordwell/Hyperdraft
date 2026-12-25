@@ -1,7 +1,4 @@
-// The story's names and its promises that a test can hold (T2's synthesis). Ids are the roles people and facts play,
-// never their names, and no identifier in the bible carries the title or the hook, so changing either later is cheap
-// (delve's LN12, the owner, 2026-12-08, kept as every game's rule). This reads the title from the manifest, so it names
-// no title itself.
+// The words the owner gave, where a player reads them.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -12,7 +9,7 @@ import { game } from "../content/index.ts";
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
 
-// WORDS rule 10: a line the owner worded is kept as he wrote it, as a line of its own, so the cold read knows it his.
+// The owner: a line he worded is kept as he wrote it, as a line of its own.
 describe("the owner's words", () => {
   const shown = new Set([...story.scenes.flatMap((s) => linesOf(s).map((l) => l.text)), ...(story.strings ?? []).map((t) => t.text)]);
 
@@ -32,7 +29,7 @@ describe("the owner's words", () => {
   });
 });
 
-// 2026-12-23, the owner: Hell is a throwaway joke of the opening, and the rest of the game is a western. So its words stand
+// The owner, 23 December: Hell is a throwaway joke of the opening, and the rest of the game is a western. So its words stand
 // on the opening's pages and in his own line for a new driver, and nowhere else a player reads.
 describe("Hell", () => {
   const HELL = /\bhell\b|\bdamned\b|\bslaughterhouse|\bunderworld\b|\bimps?\b/i;
@@ -54,7 +51,7 @@ describe("Hell", () => {
   });
 });
 
-// LN220: each act's own boss is his, by his names, in his order, and the last act ends on the villain himself, whichever way he fights.
+// The owner, LN220: each act's own boss, by his names, in his order, and the last act ends on the villain himself, whichever way he fights.
 describe("the bosses", () => {
   it("are first the Hangman Express, the Company Town and the Devil Himself, and nobody but the Devil in the last act", () => {
     const own = [1, 2, 3].map((act) => story.spine.bosses.find((b) => b.act === act)!);
