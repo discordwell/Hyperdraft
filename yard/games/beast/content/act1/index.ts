@@ -30,7 +30,7 @@
 // back on (story 7.1: "Ruth walks with him from here on, and she is in the shot"), the tenant at the back of his cell.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Deep Cells.
 //
-// Words. A fight says nothing (content/said.ts), and no scene stands between rooms (content/fights.ts `SCENES`).
+// Words. What is said in a room stands in content/room-lines.ts, and no scene stands between rooms (content/fights.ts `SCENES`).
 // A Hard room's stop on the plan names what is in it (`marks`), so the flag set when it is walked past names a thing the
 // player saw (ask T5-walked-hard).
 //
@@ -53,7 +53,6 @@ import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
-import { saidIn } from "../said.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -117,8 +116,6 @@ export type Piece = {
   readonly calls?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
-  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
-  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -263,8 +260,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
   // health. His field is the room's question now.
-  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
-  // The act's second boss (2026-12-24), alone as the first is. It says nothing of its own.
+  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], people: [RUTH_BEHIND] },
+  // The act's second boss (2026-12-24), alone as the first is.
   { key: "boss_939", scene: "a1-boss-939", kind: "boss", things: ["scp_939"], people: [RUTH_BEHIND] },
   // And the third (2026-12-24).
   { key: "boss_2006", scene: "a1-boss-2006", kind: "boss", things: ["scp_2006"], people: [RUTH_BEHIND] },
@@ -361,7 +358,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
-    opening: saidIn(p, foeId(p.things[0])),
+    opening: null,
     people: p.people ?? [],
     enemies: slotsOf(p),
     waves: p.then === undefined ? [] : [{ enemies: [slot(p.then.things[0]), ...p.then.things.slice(1).map(slot)], turn: null, via: p.then.via.id }],

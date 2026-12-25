@@ -32,7 +32,7 @@
 // 2026-12-23, the coordinator, on the owner's inquiry into the story, for every scene here: "no line that is not needed
 // to play; a scene is painted whole and clear with the words covered, or there is none". What plays is the intro, the
 // call, `a1-close`, `a2-close`, `a3-open`, `a3-home`, the front gate's own lines and the ending. Everything else a room
-// holds here, its way in and out and its lines, is the reason it stands there, and nobody says it (content/said.ts).
+// holds here, its way in and out and its lines, is the reason it stands there, and nobody says it. What is said in a room (2026-12-25) stands in content/room-lines.ts.
 //
 // 2026-12-12, beast LN196, the owner's direction, kept: "for Act 2 and 3, I want the final boss to be the enemy from
 // 'There is no Antimemetics Division.'" The last boss is SCP-3125 as the SCP Wiki's own page writes it (by qntm, CC

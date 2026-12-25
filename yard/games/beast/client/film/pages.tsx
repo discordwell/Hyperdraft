@@ -10,7 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { deepOf, paintingOf } from "../art.tsx";
+import { deepOf, paintingOf, tinyOf } from "../art.tsx";
 import { useMoves } from "../door.tsx";
 import type { Film, Still } from "./film.ts";
 import { filmOn } from "./film.ts";
@@ -24,18 +24,18 @@ export type Moment = { readonly at: number; readonly do: () => void };
 
 /** How long a picture takes to come in over the one before it, ms, where its shot says nothing else (`Shot.comes`). */
 const COMES = 650;
-/** How long the first waits for its painting before its film begins. */
-const WAITS = 4000;
+/** How long a page's words wait for its painting, to come with the film as they are said; past that they all stand there, and the film begins when the painting is here. */
+const WAITS = 350;
 /** How long the camera takes up to the heads, as something comes to stand under the words. */
 const LIFTS = 900;
 
 /** A line in the pieces it is said in: its sentences, and the breath after a "..." or a ";". */
 export const piecesOf = (text: string): readonly string[] => text.split(/(?<=[.!?;])\s+/);
 
-/** Has a film ready for a painting, where there is one. */
-async function fetched(film: Film, picture: string): Promise<void> {
+/** Has a film ready for a painting, where there is one; false where it could not be had. */
+async function fetched(film: Film, picture: string): Promise<boolean> {
   const painting = paintingOf(picture);
-  if (painting !== null) await film.load(picture, painting, deepOf(picture)).catch(() => {});
+  return painting === null || film.load(picture, painting, deepOf(picture)).then(() => true, () => false);
 }
 
 const SHEET = `
@@ -68,15 +68,18 @@ export function FilmPages(props: {
   const began = useRef<{ readonly picture: string | null; readonly at: number; readonly was: { readonly picture: string; readonly ms: number } | null }>({ picture: null, at: 0, was: null });
   const now = useRef({ size, held, lifts, moments: props.moments ?? [] });
   now.current = { size, held, lifts, moments: props.moments ?? [] };
-  /** The first picture waits for its painting, and what is said and heard in it with it. */
-  const stood = useRef(!moves), lifted = useRef<number | null>(null);
-  const [stands, setStands] = useState(!moves);
+  const lifted = useRef<number | null>(null);
+  /** The page whose film runs, and the one whose painting came too late for its words to wait. */
+  const [runs, setRuns] = useState<string | null>(null), [late, setLate] = useState<string | null>(null);
+  /** No film draws here, and the painting itself stands there; and which of them has come whole. */
+  const [flat, setFlat] = useState(!moves), [whole, setWhole] = useState<string | null>(null);
 
-  // Every painting of it is asked for at once, this one first; until one is here the painting itself stands there.
+  // Every painting of it is asked for at once, this one first; until one is here its blurred copy stands there.
   useLayoutEffect(() => {
-    if (!moves || canvas.current === null) return;
+    if (!moves || canvas.current === null) return setFlat(true);
     const made = filmOn(canvas.current);
     film.current = made;
+    setFlat(made === null);
     if (made === null) return;
     void (async () => {
       for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) await fetched(made, picture);
@@ -90,20 +93,31 @@ export function FilmPages(props: {
   useLayoutEffect(() => {
     let start = store.clock.now();
     const asked = start, was = began.current;
+    let waited = false;
     if (was.picture !== page.picture) began.current = { picture: page.picture, at: start, was: was.picture === null ? null : { picture: was.picture, ms: start - was.at } };
     lifted.current = null;
-    if (film.current !== null) void fetched(film.current, page.picture);
-    let on = true, told = 0;
+    if (film.current !== null) void fetched(film.current, page.picture).then((here) => here || !on || setFlat(true));
+    let on = true, told = 0, stood = !moves;
     const sparks = new SparksOn(shot);
     store.clock.loop(() => {
       if (!on) return false;
       const { size, held, lifts, moments } = now.current;
-      if (!stood.current) {
-        if (held || (film.current !== null && !film.current.ready(page.picture) && store.clock.now() - asked < WAITS)) return true;
-        stood.current = true;
+      if (!stood) {
+        const f = film.current;
+        if (held || (f !== null && !f.ready(page.picture))) {
+          if (!held && store.clock.now() - asked >= WAITS) {
+            setLate(said);
+            // The one before is gone, and what comes comes in over the blurred copy of itself.
+            f?.draw([]);
+            began.current = { ...began.current, was: null };
+          }
+          return true;
+        }
+        stood = true;
+        waited = store.clock.now() - asked >= WAITS;
         start = store.clock.now();
         began.current = { ...began.current, at: start };
-        setStands(true);
+        setRuns(said);
       }
       const at = store.clock.now(), ms = at - start;
       while (told < moments.length && ms >= (moves ? moments[told]!.at : Math.min(300, moments[told]!.at))) moments[told++]!.do();
@@ -119,10 +133,9 @@ export function FilmPages(props: {
           const stills: Still[] = [];
           if (was !== null && k < 1 && f.ready(was.picture)) stills.push({ shot: shotOf(was.picture), ms: was.ms + shotMs, red: isRed(was.picture, was.ms), dim: 1 - 0.5 * k });
           const eye = eyeAt(shot, shotMs), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
-          stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first ? 1 : k, dim: first ? 0.35 + 0.65 * k : 1 });
+          stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first && !waited ? 1 : k, dim: first && !waited ? 0.35 + 0.65 * k : 1 });
           f.draw(stills);
           if (over.current !== null) sparks.draw(over.current, size, shotMs, eye);
-          // A painting still on its way: nothing of the one before stands over the place it comes to.
         } else f.draw([]);
       }
       return moves || told < now.current.moments.length;
@@ -132,8 +145,11 @@ export function FilmPages(props: {
     };
   }, [said, moves]);
 
-  // With motion off, and until the film draws, the painting itself, laid as the camera would leave it.
-  const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture);
+  // With motion off and where no film draws, the painting itself, laid as the camera would leave it; and until it is whole, by
+  // either way, a copy of it that came with the code, blurred. Regression (the lead on a slow line, 2026-12-25): ten seconds of
+  // black without a word, and then half a painting.
+  const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture), tiny = tinyOf(page.picture);
+  const laid: CSSProperties = { position: "absolute", left: (-still.x / still.w) * size.w, top: (-still.y / still.h) * size.h, width: size.w / still.w, height: size.h / still.h, maxWidth: "none" };
   const px = phone ? 17 : Math.round(Math.min(34, size.w / 54)), at = moves && !lifts ? saidAt(shot, page.lines.map((l) => piecesOf(l.text))) : null;
   const foot = (where: CSSProperties, what: ReactNode): ReactNode => lifts || held || what == null ? null : <div style={{ position: "absolute", bottom: 0, display: "flex", alignItems: "center", gap: phone ? 8 : 14, ...where }}>{what}</div>;
   return (
@@ -142,13 +158,15 @@ export function FilmPages(props: {
       <style>{SHEET}</style>
       <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
         <div data-region="scene-picture" data-picture={page.picture} style={{ position: "absolute", inset: 0 }}>
-          {url !== null && <img key={page.picture} src={url} alt="" draggable={false} data-art={page.picture} style={{ position: "absolute", left: (-still.x / still.w) * size.w, top: (-still.y / still.h) * size.h, width: size.w / still.w, height: size.h / still.h, maxWidth: "none", visibility: stands || held ? "visible" : "hidden", ...(held ? { filter: "brightness(.35)" } : {}) }} />}
+          {tiny !== null && <img key={`tiny ${page.picture}`} src={tiny} alt="" aria-hidden="true" draggable={false} style={{ ...laid, filter: `blur(${Math.round(size.w / 90)}px)${held ? " brightness(.35)" : ""}` }} />}
+          {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). */}
+          {url !== null && <img key={page.picture} ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, opacity: (flat || held) && whole === page.picture ? 1 : 0, ...(held ? { filter: "brightness(.35)" } : {}) }} />}
           {moves && <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
           {moves && <canvas ref={over} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "screen" }} />}
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>
-          <Lines key={`${said} ${stands}`} waits={!stands} page={page} at={at} px={px} room={phone ? (props.aside == null ? 104 : 156) : 190} />
+          <Lines key={`${said} ${late === said}`} waits={moves && runs !== said && late !== said} page={page} at={late === said ? null : at} px={px} room={phone ? (props.aside == null ? 104 : 156) : 190} />
           {under}
           {foot({ left: 0 }, props.aside)}
           {foot({ right: 0 }, props.go)}

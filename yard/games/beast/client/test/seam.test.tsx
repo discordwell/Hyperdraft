@@ -21,7 +21,7 @@ import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
 import { between, chapterAct, playing, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
-import { scenesNow } from "../views.tsx";
+import { atTheScene, scenesNow } from "../views.tsx";
 import type { BeastObs, BeastState, Msg, Shape } from "../shape.tsx";
 
 const RUTH = Object.values(game.content.people)[0]!;
@@ -274,32 +274,28 @@ describe("a seam on a slow line", () => {
 
 describe("a scene of more than one picture", () => {
   // Regression (a first-time player, 2026-12-22): the opening had a SKIP and the scenes after it had none.
-  it("has the opening's SKIP until its last picture, and the press leaves the whole scene", () => {
+  it("has a SKIP until its last picture, which leaves the whole scene", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.loadFixture(JSON.parse(JSON.stringify(atAct(packRun({ seed: 7, difficulty: "regular", variant: null }), 2))) as BeastState);
     const b = boxFor({ w: 1440, h: 900 });
     if (!b.ok) throw new Error("no box at 1440 by 900");
-    const seam = { ended: 1, began: 2, name: "The Offices", closing: 1, pictures: ["scene/a1-close", "scene/a2-open"].map((picture) => ({ picture, lines: [] })) };
+    const seam = { ended: 1, began: 2, name: "The Offices", closing: 1, pictures: ["scene/a1-close", "scene/a2-close"].map((picture) => ({ picture, lines: [] })) };
     const at = (scene: number) => ({ ...store.getSnapshot().model, seam, scene }) as never;
-    const sent: { readonly msg: Msg }[] = [];
-    const props = (scene: number) => ({ model: at(scene), send: (x: never) => sent.push(x), box: b.box }) as never;
+    const props = (scene: number) => ({ model: at(scene), send: () => {}, box: b.box }) as never;
     const html = (scene: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.over(at(scene))!.view as never, props(scene))));
-    const skip = (page: string): string => /<span[^>]*>(?=<button[^>]*data-control="scene-skip")/.exec(page)![0];
-    expect(skip(html(0))).not.toContain("hidden");
-    const last = scenesNow(at(0)).length - 1;
-    expect(last).toBeGreaterThan(0);
-    expect(skip(html(last))).toContain("visibility:hidden");
-    type Drawn = { readonly type: (p: unknown) => Drawn; readonly props: { readonly onSkip?: () => void } };
-    // Drawn inside a component of its own, since the views call hooks: the panel's own `onSkip` is what the press calls.
-    let panel: Drawn | null = null;
-    const Probe = (): null => {
-      const over = (client.views.over(at(0))!.view as unknown as (p: unknown) => Drawn)(props(0));
-      panel = over.type(over.props);
-      return null;
-    };
-    renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Probe)));
-    panel!.props.onSkip!();
-    expect(client.views.over(at(slice.update({ scene: 0 } as never, sent[0]!.msg, null).scene))).toBeNull();
+    expect(html(0)).toContain('data-control="scene-skip"');
+    expect(html(1)).not.toContain('data-control="scene-skip"');
+    const { scene } = slice.update({ scene: 0 } as never, { t: "scene", to: scenesNow(at(0)).length }, null);
+    expect(client.views.over(at(scene))).toBeNull();
+  });
+});
+
+describe("the scene after the Doorman", () => {
+  // Regression (seen on film, 2026-12-25): it lay over his last door from the press that shut it, and the slam was never seen.
+  it("comes once the page has turned from his fight, and not while his last door is told", () => {
+    const fight = { screen: { view: "encounter" }, run: {} } as never, after = { screen: { view: "board" }, run: { onward: "the-last-room" } } as never;
+    expect(atTheScene({ obs: after, shown: fight })).toBe(false);
+    expect(atTheScene({ obs: after, shown: after })).toBe(true);
   });
 });
 

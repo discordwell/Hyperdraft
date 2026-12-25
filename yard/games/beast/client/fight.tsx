@@ -151,6 +151,7 @@ import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
 import { Tape } from "./tape.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
+import { RoomSays } from "./room-says.tsx";
 import type { ScriptRoom } from "./script-stage.tsx";
 import { Fear } from "./low-health.tsx";
 import { RoomQuiet } from "./room-quiet.tsx";
@@ -2390,6 +2391,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const backdrop = look.backdrop(enc.case.id as string);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
+  const talkRoom = scriptRoom({ m, l, things, enemyOf, g: played, dares: dareChips === 0 ? null : daresAt(l, heroModel.statuses.length, dareChips) });
   return (
     <FightPage over={ended} send={send}>
     <div
@@ -2589,7 +2591,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       ))}
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={1} />}
-      <ScriptOver m={m} cut={cut} {...scriptRoom({ m, l, things, enemyOf, g: played, dares: dareChips === 0 ? null : daresAt(l, heroModel.statuses.length, dareChips) })} />
+      <ScriptOver m={m} cut={cut} {...talkRoom} />
+      <RoomSays m={m} {...talkRoom} />
       <GateSays m={m} l={l} px={20} w={420} />
       <Lamps m={m} l={l} />
       <Films m={m} />

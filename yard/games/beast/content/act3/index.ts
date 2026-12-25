@@ -27,7 +27,7 @@
 // Rooms. Act 3 holds four to six things a room (synthesis 12.5) with three on the board at once (ask G2-gate-row), the
 // rest coming in order; a cold open and an Unknown room hold fewer, as Act 1's do. Every number is a draft's; A6 tunes.
 //
-// Words. A fight says nothing (content/said.ts). One page stands before the middle room (`a3-roof`); what the book's page
+// Words. What is said in a room stands in content/room-lines.ts. One page stands before the middle room (`a3-roof`); what the book's page
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
@@ -49,7 +49,6 @@ import { WAYS, wentPast } from "./ways.ts";
 import { atTheDoor, hardBlowOf, hardWaveOf, risenBlowOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
-import { saidIn } from "../said.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
@@ -133,8 +132,6 @@ export type Piece = {
   readonly oneHand?: OneHandRoom;
   /** At the Front Gate, the way he fights as he comes back (content/act3/ways.ts). */
   readonly comes?: GateWay;
-  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
-  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
   /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
@@ -346,7 +343,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${p.comes === undefined ? id : GATE}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
-    opening: saidIn(p, foeId(p.things[0])),
+    opening: null,
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
