@@ -123,8 +123,8 @@ export type CardMarks = {
 };
 
 /** A stamp on a card's picture (ui-v2 D18): a round mark with its glyph, its words in a tooltip. */
-function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; readonly children?: ReactNode }) {
-  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip });
+function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; /** On a phone's small card: square in its corner, and a press on it is the card's. */ readonly flat?: boolean | undefined; readonly children?: ReactNode }) {
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, props.flat === true ? { acts: true, focusable: false } : {});
   const s = props.size;
   return (
     <span
@@ -132,13 +132,22 @@ function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt"
       {...props.attrs}
       role="img"
       aria-label={`${props.tip.title}. ${props.tip.line}`}
-      className="enc-card-stamp"
-      style={{ ...chipColours(props.kind), width: s, height: s }}
+      className={props.flat === true ? "enc-wanted" : "enc-card-stamp"}
+      style={{ ...chipColours(props.kind), ...(props.flat === true ? { boxShadow: "none" } : { width: s, height: s }) }}
     >
       <Sym name={props.sym} size={Math.max(12, s * 0.62)} style={{ color: "var(--glyph)" }} />
       {props.children}
     </span>
   );
+}
+
+/** What the drink does to an attack this turn: it misses, it hits everyone, or it would have missed and is paid to hit. */
+export function MissStamp(props: { readonly marks: CardMarks; readonly size: number; readonly flat?: boolean }) {
+  const { marks, size, flat } = props;
+  if (marks.miss === "misses") return <Stamp sym="miss" kind="harm" tip={words("miss")} size={size} flat={flat} attrs={{ "data-misses-stamp": "true" }} />;
+  if (marks.miss === "sweeps") return <Stamp sym="sweep" kind="help" tip={words("sweep")} size={size} flat={flat} attrs={{ "data-sweeps-stamp": "true" }} />;
+  if (marks.miss === "paid") return <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={size} flat={flat} attrs={{ "data-miss-paid": "true" }} />;
+  return null;
 }
 
 /** The PAIRED tab as the chain link (ui-v2's element table: "Paired is a chain link"), its words in a tooltip. */
@@ -380,7 +389,11 @@ export function Card(props: CardProps) {
   /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
   const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
   // A row of them is as small as it takes to stand whole: a favor's three on a phone's scry, 70 wide.
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  const rowSize = Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  /** Those on yellow (style.ts `.sym-lit`) take 6 more each, and where the row has no room for that, 2. */
+  const litOnBand = f.symbols.filter((s) => props.lit?.has(s) === true).length;
+  const tight = !turned && litOnBand > 0 && marksOnBand * (rowSize + 2) + 6 * litOnBand > w - 20;
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
@@ -488,13 +501,7 @@ export function Card(props: CardProps) {
                 <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: wordless ? h : artH } : undefined} />
               </div>
             </div>
-            {marks?.miss === "misses" ? (
-              <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
-            ) : marks?.miss === "sweeps" ? (
-              <Stamp sym="sweep" kind="help" tip={words("sweep")} size={stamp} attrs={{ "data-sweeps-stamp": "true" }} />
-            ) : marks?.miss === "paid" ? (
-              <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
-            ) : null}
+            {marks !== undefined && <MissStamp marks={marks} size={stamp} />}
             {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
             {bar && (typeWord || props.temporary === true) && (
               // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
@@ -516,7 +523,7 @@ export function Card(props: CardProps) {
       </div>
       {paired && pictured && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk && (
-        <div className="enc-band" data-turned={turned ? "true" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
+        <div className="enc-band" data-turned={turned ? "true" : undefined} data-tight={tight ? "" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
           {dead ? <DeadSymbols marks={marks!} size={symbolSize} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={symbolSize} />}
         </div>
       )}
@@ -528,7 +535,7 @@ export function Card(props: CardProps) {
  * Rule 168's dead symbols on the band (ui-v2 D18): the symbols this turn's draw struck, faded, a red stroke through
  * each and the struck socket after them; under Rosa's Tab the wild it is spent as. Its words in a tooltip.
  */
-function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
+export function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
   const m = props.marks;
   const w = words("dead");
   const tip = useTip(m.deadSpendsWild ? { ...w, line: "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it." } : w);

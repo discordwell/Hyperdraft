@@ -160,6 +160,23 @@ describe("a press on a page that has just followed another", () => {
     expect(aim.click(at(middle), 1040 + 4880 + STILL_MS)).toBe(true);
   });
 
+  // Regression (somebody's first evening on a slow machine, 2026-12-24): the page stood still past a light's end, the light got
+  // the pace 0 for the time it had left, and the next press stopped on "Cannot finish Animation with a playbackRate of 0".
+  it("and where the page stood still past a light's end, the light begins again and can still be ended", () => {
+    const light = {
+      currentTime: 0, rate: 1, playState: "running", effect: { getTiming: () => ({ duration: 900 }) },
+      play: () => {}, pause: () => {}, updatePlaybackRate: (r: number) => void (light.rate = r),
+      finish: () => { if (light.rate === 0) throw new Error("Cannot finish Animation with a playbackRate of 0."); },
+    };
+    middle.animate = () => light;
+    const elsewhere = at(new El({}));
+    expect(aim.press(at(middle), 1200, HERE)).toBe(false);
+    light.currentTime = 900;
+    aim.press(elsewhere, 1300, { x: 100, y: 100 });
+    expect([light.currentTime, light.rate > 0]).toEqual([0, true]);
+    aim.press(elsewhere, 1040 + 4 * STILL_MS, { x: 300, y: 100 });
+  });
+
   it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {
     aim.moved({ x: HERE.x + STILL_PX + 10, y: HERE.y });
     aim.moved(HERE);
@@ -331,6 +348,18 @@ describe("a press on an offer that lies face down still", () => {
     offer.down = false;
     for (const ms of [1600, 1620, 2000]) goesOn(ms);
     expect(offer.clicks).toBe(0);
+  });
+
+  // Regression (a stranger on a phone, 2026-12-24): the card that came up where his thumb had been stood dark for two
+  // seconds, and read as one that was not for him.
+  it("stands in its own light where it came up under his hand, and is dark only for a press too early for it", () => {
+    offer.down = false;
+    aim.came(offer, 1240, 1240);
+    aim.arrives(at(offer) as unknown as Node);
+    expect(offer.dark).toBe(0);
+    aim.came(offer, 1240, 1240);
+    expect(pressed(1700, HERE)).toBe(false);
+    expect(offer.dark).toBe(1);
   });
 
   it("nor where the mouse had gone from the card to the man before the page came, and lay there", () => {

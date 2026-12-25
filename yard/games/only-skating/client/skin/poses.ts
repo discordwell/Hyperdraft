@@ -62,7 +62,7 @@ export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by:
  * `does`: what his hands are at meanwhile. `opens`: he goes for her wheels with what he has in his hand, and how far
  * that stands open, 1 as wide as it goes to -1 shut. `over`: how far he has bent over whom his blow has ended (`Told.over`), 0 to 1.
  */
-export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number; readonly over?: number };
+export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number; readonly over?: number; /** How far a house on legs still swings over the step it has set down, radians. */ readonly rocks?: number };
 /** Takes a foot (`s`: -1 the near one, 1 the far) to where it is in its step or its kick, in the rig's units, and gives how far its knee goes with it. A foot in the air goes forward, to the left. */
 export function treads(steps: Steps, s: number, ankle: Pt): Pt {
   const at = -steps.at*Math.PI, up = Math.max(0, s*Math.cos(at))*14*steps.by, knee: Pt = [-.55*up, .3*up, 0];

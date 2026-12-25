@@ -35,11 +35,18 @@ function hand({ page, phone, T, shot }) {
   }
   const until = async (f, a, why, ms = 30000) => { for (const end = Date.now() + ms; ;) { if (await T(f, a)) return; if (Date.now() > end) { await shot('stood still'); throw new Error(`${why}: the page stands still, ${JSON.stringify(await T(() => ({ road: document.querySelector('.road')?.className, hidden: document.querySelector('.road')?.hidden, panel: !document.querySelector('.tb-panel').hidden, busy: window.table.busy, place: window.table.road.state.place, at: window.table.road.state.at })))}`) } await page.waitForTimeout(60) } }
   const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen,.backs') && !document.querySelector('.tb.flies') } // backs: the eye draws back from a fight, and the stops are not there yet. flies: the eye is still on its way here from the first page, and a press only ends that
-  return { press, until, stopped }
+  /** The stop, its lists and the map are pages of their own, at the desk too: the one is opened on which this order stands (as reach.js in play/grid/board does it). */
+  const turnsTo = async (key, at) => {
+    for (let i = 0; i < 4; i++) {
+      const by = await T((key) => { const is = (k) => `.road [data-road="${k}"]`, there = (sel) => [...document.querySelectorAll(sel)].some((b) => !b.disabled && !b.matches('.early') && b.checkVisibility({ opacityProperty: true, visibilityProperty: true })), [what] = key.split(':'); return there(is(key)) ? null : [/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop', `list:${what}`, 'list:', 'view:'].map(is).find(there) ?? null }, key)
+      if (!by) return; await press(by, `${at}, on the way to ${key}`); await page.waitForTimeout(300); await until(stopped, null, `${at}, on the way to ${key}`)
+    }
+  }
+  return { press, until, stopped, turnsTo }
 }
 /** Sails from stop `from` of the act to stop `to`, or over its end. begun: on from where the run stands. visits(s): at every place she comes to. */
 export async function sail(p, { seed, act, from = 0, to = 99, begun = false, done = { undo: false, match: 0, back: false }, visits = () => {} }) {
-  const { page, phone, T, saved, mine, agree, again, rest, shot, errors } = p, { press, until, stopped } = hand(p), began = Date.now(), lost = []
+  const { page, phone, T, saved, mine, agree, again, rest, shot, errors } = p, { press, until, stopped, turnsTo } = hand(p), began = Date.now(), lost = []
   const fine = (at) => must(!errors.length, `${at}: the page broke`)
 
   /** The stop is answered as the sailor would, button by button, and she goes on. */
@@ -47,7 +54,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     const { kind } = R.see(s).stop, at = `${where(s)}, ${kind}`, keys = sails.keys(s); say(`${at}: ${keys.join(' ')}`); let now = s
     await page.waitForTimeout(50); await until(stopped, null, at); if (!done[kind]) { done[kind] = true; await shot(`act ${s.act + 1} ${kind}`) }
     for (const key of keys) {
-      if (phone && key !== 'sail') { const side = /^(next|after)/.test(key) ? 'chart' : 'stop'; if (!(await T((side) => document.querySelector('.road').matches(`.see-${side}`), side))) await press(`.rd-top [data-road="side:${side}"]`, at) }
+      await turnsTo(key, at)
       await press(`.road [data-road="${key}"]`, `${at}, for ${key}`); now = R.step(now, key).state; const is = key === 'sail' ? null : JSON.stringify(now.want)
       if (is) await until((is) => JSON.stringify(window.table.road.state.want) === is, is, `${at}, after ${key}`)
     }

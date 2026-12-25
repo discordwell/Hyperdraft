@@ -14,7 +14,7 @@ import { CURVE, PACE, paceOf } from "./pace.ts";
 import { RAISES, laidDown } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
-import { DEALS_MS, HOLDS } from "./turns.ts";
+import { DEALS_MS, DEALT_AFTER, HOLDS } from "./turns.ts";
 
 /** The copy of a thing, and where it stood; `begins`: how large it is there, of its own size. */
 type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly begins?: number; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
@@ -149,7 +149,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
 
   // The cards a won fight offers are dealt, behind the fight or behind the part it paid first.
   useLayoutEffect(() => {
-    const after = had?.place === "parts" ? 0 : had?.place === "encounter" && m.won != null ? PACE.page : null;
+    const after = had?.place === "parts" ? 0 : had?.place === "encounter" && m.won != null ? DEALT_AFTER : null;
     return place === "cards" && after !== null && pace > 0 ? deal(pace, after) : undefined;
   }, [place]);
 

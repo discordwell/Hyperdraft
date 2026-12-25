@@ -326,9 +326,9 @@ export const PROOFS: Proofs = {
       if (!piles.hand.some((h) => h.uid === uid)) piles.hand.push({ ...piles.hand[0]!, uid });
       mana(then, { any: 9 }).cast("wreckfish");
       expect(then.floor).toEqual(["wreckfish 4/4"]);
-      // A keepsake that says so keeps some of it: half, with the Whale Tooth.
-      const kept = after(new Water({ hunt: "a1-first-fangs", floor: ["wreckfish^4"], keepsakes: ["whale-tooth"], health: 8 }).end([["wreckfish", "s"]]), "a1-long");
-      expect(runOf(kept.state).next?.[String(uidOf(kept.state, "wreckfish"))] ?? 0).toBe(2);
+      // Greenland Shark says that it does.
+      const grown = after(new Water({ hunt: "a1-first-fangs", floor: ["wreckfish^4", "greenland-shark"], health: 8 }).end([["wreckfish", "s"]]), "a1-long");
+      expect(runOf(grown.state).grown).toEqual({ [uidOf(grown.state, "greenland-shark")]: 2 });
     },
   },
   "orders-kept": {
@@ -625,27 +625,21 @@ export const PROOFS: Proofs = {
   "together-when": {
     says: "no",
     run: () => {
-      const paid = (floor: readonly string[], does: (w: Water) => Water): number => {
-        const w = new Water({ hunt: "a1-first-fangs", floor, hand: ["goatfish", "undertow"], deck: [], health: 4 });
+      const paid = (given: Given, does: (w: Water) => Water): number => {
+        const w = new Water({ hunt: "a1-first-fangs", health: 4, ...given });
         // Hit once, so that no other deed pays.
         w.end();
         does(w).end([["wreckfish", "s"]]);
         expect(screen(w)).toBe("reward");
         return w.state.run.gold - Number(eco.gold.normal);
       };
-      const whisk = (w: Water): Water => {
-        w.cast("goatfish");
-        const look = legalActions(w.game, w.state).find((l) => l.action.t === "scryPlace");
-        if (look !== undefined) w.take(look.action);
-        return w;
-      };
-      expect(paid(["wreckfish", "grouper"], (w) => w)).toBe(0);
-      expect(paid(["wreckfish", "grouper"], whisk)).toBe(t.deedPays);
-      // He sinks (which takes 2 off the hunter), comes back out of the spent pile and is cast again.
-      const v = new Water({ hunt: "a1-first-fangs", floor: ["wreckfish", "grouper"], hand: ["goatfish", "let-go"], deck: [], health: 6 }).cast("let-go", { name: ["grouper"] });
-      expect(v.floor).toEqual(["wreckfish 4/4"]);
-      whisk(v.end().cast("grouper")).end([["wreckfish", "s"]]);
-      expect([screen(v), v.state.run.gold]).toEqual(["reward", Number(eco.gold.normal) + t.deedPays]);
+      const wait = (w: Water): Water => w;
+      expect(paid({ floor: ["wreckfish"], hand: ["goatfish"], deck: ["grouper"] }, wait)).toBe(t.deedPays);
+      expect(paid({ floor: ["wreckfish", "grouper"], hand: ["goatfish"] }, wait)).toBe(t.deedPays);
+      expect(paid({ floor: ["wreckfish"], hand: ["goatfish"], deck: ["nip"] }, wait), "Bosun is not hers").toBe(0);
+      expect(paid({ floor: ["wreckfish"], hand: ["goatfish"], deck: ["nip"], home: ["grouper"] }, wait), "Bosun is at home").toBe(0);
+      // He sinks (which takes 2 off the hunter) and comes back out of the spent pile: he has sunk all the same.
+      expect(paid({ floor: ["wreckfish", "grouper"], hand: ["goatfish", "let-go"], deck: [], health: 6 }, (w) => w.cast("let-go", { name: ["grouper"] }).end().cast("grouper"))).toBe(0);
     },
   },
   "deck-adds": {

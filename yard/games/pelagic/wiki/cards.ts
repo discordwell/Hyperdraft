@@ -155,7 +155,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "what-falls": "A full fall and Pelican Eel. With 5 food each of your followers grows 10.",
   "ocean-sunfish": "Scraps. Cast small it costs 1 mana, and those 2 food are all it needs to be 8/8 the turn after.",
   "giant-oarfish": "Cannonball, which throws it at the hunter three times over. As a guard it has to be sunk three times too.",
-  "greenland-shark": "A long way still to go. Each fight it wins leaves it 2 bigger, so it is worth casting when the fight is as good as won.",
+  "greenland-shark": "A long way still to go. It grows whether you cast it or not, so take it early, and it is 15/17 when you have won six fights more.",
   "whale-fall": "Down They Go. All that you sank join again, and Wreckfish and Eelpout do their work a second time.",
   "old-seep-worm": "Time, and dear Heat cards such as Hot Plume. It gives 2 mana the first turn it can Act, then 4, then 6.",
   "pearl-octopus": "Ventworm and Bone Worm, whose work is then done twice a turn, and Marine Snow in one of Maren's arms.",

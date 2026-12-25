@@ -22,7 +22,7 @@ import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
 import { enemyMaxHp } from "../run/difficulty.ts";
 import { caseHere } from "../run/jobs.ts";
-import { nobodyComes } from "../run/worn.ts";
+import { laterFirst, nobodyComes } from "../run/worn.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
@@ -125,7 +125,8 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
 /**
  * On Hard, with nobody left standing who would ever hit you, the next wave comes sooner where it says so (content
  * `WaveDef.ifQuiet`): with your next turn, and its tell shows from the moment the last of them is down. One that falls
- * while they act leaves you the turn after to see who comes.
+ * while they act leaves you the turn after to see who comes. What holds the first to come in back a turn (the Black
+ * Cloth) holds him back here too.
  */
 function comeIfQuiet(es: EncSim): void {
   const { enc } = es;
@@ -134,7 +135,8 @@ function comeIfQuiet(es: EncSim): void {
   if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
   const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
   if (enc.enemies.some((e) => hits(e.enemy))) return;
-  const soon = enc.turn + (enc.phase === "player" ? 1 : 2);
+  const first = next === caseHere(es).waves.findIndex((x) => x.turn !== null);
+  const soon = enc.turn + (enc.phase === "player" ? 1 : 2) + (first ? laterFirst(es.game, es.run) : 0);
   if (typeof w.due === "number" && w.due <= soon) return;
   w.due = soon;
   oneWaveATurn(enc.waves);

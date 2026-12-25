@@ -88,6 +88,21 @@ describe("the pictures that come next", () => {
     expect(at(nextPictures(runOn(1, ["ollie"], ["worn_in_deck"])), "person/wheels/home")).toBeGreaterThan(at(list, "scene.a1-close"));
   });
 
+  // Regression (130 KB a second and 350 ms away, 2026-12-24): the first Rest stood in blurs for three seconds, its pictures
+  // behind 45 heads, a megabyte of cards and three acts of scenes.
+  it("on the map: her ride and the pages of the stops she may ride to next, behind the map's own pictures and before the act's scenes", () => {
+    const run = runOn(1, []), stops = [{ id: "2a", kind: "rest" }, { id: "2b", kind: "fight" }, { id: "3a", kind: "stash" }];
+    const list = (map: object) => nextPictures({ run: { ...run.run, map: { stops, paths: [], kinds: {}, at: "1a", next: [], ...map } } } as unknown as SkateObs);
+    for (const open of [{ next: ["2a", "2b"] }, { after: ["2a", "2b"] }]) {
+      const pictures = list(open), scene = at(pictures, "scene.a1-home");
+      for (const key of ["char/player/grind", "thing/rest", "thing/hang_rest", "thing/hang_upgrade", "char/villain/sit"]) {
+        expect(at(pictures, key), key).toBeLessThan(scene);
+        expect(at(pictures, key), key).toBeGreaterThan(at(pictures, "thing/dome"));
+      }
+      expect(at(pictures, "thing/hide"), "a stop further on").toBeGreaterThan(scene);
+    }
+  });
+
   it("fetches no scene of a boss who was dealt to another run among her own act's", () => {
     const waits = (kase: string) => ({ run: { act: 2, relics: [], deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
     const his = nextPictures(waits("a2_boss")), other = nextPictures(waits("a2_another"));

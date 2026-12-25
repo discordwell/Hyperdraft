@@ -175,7 +175,7 @@ export const voice = {
   },
   /** The whole refit of a card, by the seconds the picture has (board/weld.js). It gives back what hushes it, for whoever presses on. */
   welds({ cut, falls, arc, done }) {
-    if (!A) return; const was = new Set(page.live)
+    if (!A) return () => {}; const was = new Set(page.live)
     for (const [at, what, sec] of [[cut, 'cut', falls - cut], [falls, 'falls'], [arc, 'seam', done - arc], [done, 'cools']]) wait(at, () => voice.refit(what, sec))
     const its = [...page.live].filter((q) => !was.has(q)); return () => { for (const q of its) q.stop(now() + 0.04) }
   },
@@ -389,7 +389,7 @@ export const voice = {
 }
 /** what a hand does: whoever does one of these is there */
 const STIRS = new Set(['laid', 'taken', 'pressed', 'lifted', 'dead', 'lies', 'loads'])
-for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, under = lies, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); lies = name === 'groan' || name === 'ice'; if (STIRS.has(name)) song?.stirs(); say(...what); level = was; lies = under }
+for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, under = lies, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); lies = name === 'groan' || name === 'ice'; if (STIRS.has(name)) song?.stirs(); const gives = say(...what); level = was; lies = under; return gives }
 Object.defineProperty(voice, 'later', { get: () => shift }) // in how many seconds what is said now is heard: for whoever writes it down
 let summed = -9, far = {}, tore = {}, broke = -9, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
 /** What is seen somewhere else, by kind: what of it is played, dry. A swarm that sets off asks for each of its ships: one hears a few of them */

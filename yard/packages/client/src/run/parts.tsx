@@ -126,15 +126,15 @@ export function Given(props: { readonly said: string; readonly size: number }) {
   return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
 }
 
-/** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
-export function JobStamp(props: { readonly job: JobView; readonly tips?: boolean }) {
-  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
+/** The kind of lead, stamped on its picture, in its words' own ink; `says`, what the kind does, is under the pointer on it, absent where the row it stands in says so. */
+export function JobStamp(props: { readonly job: JobView; readonly says?: string }) {
+  const asks = props.says !== undefined;
+  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.says ?? "" }, { focusable: asks });
   const pad = useTapPad(true);
-  const says = props.tips === true && props.job.says !== "";
   return (
-    <span {...(says ? tip : {})} className="job-stamp" data-job={props.job.id}>
+    <span {...(asks ? tip : {})} className="job-stamp" data-job={props.job.id}>
       {props.job.name}
-      {says && pad.node}
+      {asks && pad.node}
     </span>
   );
 }
