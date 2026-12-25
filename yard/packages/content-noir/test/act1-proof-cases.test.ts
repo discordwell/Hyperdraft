@@ -234,7 +234,7 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_ledger_cage", mirror: true });
     expect(open(s)).toEqual(["The book on his wrist", "Defeat the Ragman"]);
     // After the read he fights (the maintainer's ruling 1): Hooked Pole in Foreclose's place, Count It Twice in Call in a Debt's.
-    expect(screen(s).beats[0]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
+    expect(screen(s).beats[0]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees and the Ragman swings his hook instead of calling more.");
   });
 
   it("his fall before his scene clears the room: his pickers come up at once, and again each time it clears (rule 182)", () => {

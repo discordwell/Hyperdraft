@@ -179,7 +179,7 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "debtor", "sewer_rat", "ragman"]);
     expect(open(s)).toEqual(["Read out their debts", "Defeat the Ragman"]);
     // Rule 138: with him in the room, the read says what it does to him.
-    expect(screen(s).beats[2]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
+    expect(screen(s).beats[2]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees and the Ragman swings his hook instead of calling more.");
     // Rule 54 (2026-12-06, BRIEF 5.8): he came in during the end of the turn, so he sat that enemy turn out, and the
     // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);

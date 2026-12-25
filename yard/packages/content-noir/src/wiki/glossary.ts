@@ -32,7 +32,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },
-  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "Drawn next to a card that shares a symbol with it; what a card says after \"Paired:\" happens only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
+  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "A card you draw next to one that shares a symbol with it is Paired, and so is that one, until it leaves your hand. What a card says after \"Paired:\" happens only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
   { id: "drink", name: "Drink", kind: "keyword", glyph: "pour", short: "Playing the card adds this many Drunk, or 1 where no number stands.", forms: ["Drink", "drinks?"], rules: [80, 81] },
   { id: "miss", name: "Miss", kind: "keyword", glyph: "miss", short: "An attack you draw while Drunk may miss: it deals no damage this turn, but does the rest and can still be spent.", forms: ["miss", "misses", "missed"], rules: [167, 165, 171] },
   { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card you draw while Drunk may have no symbols this turn: you can play it, but not spend it.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
@@ -55,7 +55,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "hand", name: "Hand", kind: "term", canonical: "hand", short: "Your cards, in a row. At most 10.", forms: ["hand"], rules: [14, 18] },
   { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "As your turn ends, put cards from your hand on the case for their symbols. A card is played or spent, not both, unless it has Both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
   { id: "spend-limit", name: "Spend limit", kind: "term", short: "How many cards you may spend in a turn: 2, never below 1.", forms: ["spend limit"], rules: [23, 24] },
-  { id: "hunch", name: "Hunch", kind: "term", short: "Spend cards showing 4 different symbols in a turn for 1 wild; all 5 for 2.", rules: [26] },
+  { id: "hunch", name: "Hunch", kind: "term", short: "1 wild on the case. Spending 4 different symbols in a turn gets you one too; all 5 get you 2.", rules: [26] },
   { id: "floor", name: "Bad hand", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
 
   // The case

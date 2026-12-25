@@ -1662,7 +1662,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
       if (pattern === null) return;
-      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to, ...(sw.says === undefined ? {} : { says: sw.says }) });
     };
     add({ actor: "scene" }, kase.scene.pattern);
     const coming = [

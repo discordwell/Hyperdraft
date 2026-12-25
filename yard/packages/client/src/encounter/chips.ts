@@ -122,7 +122,7 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
     return b === undefined ? { stacks: now, later: false } : { stacks: b.stacks, later: true };
   };
   const by = (later: boolean): string => (later ? " by then" : "");
-  const out: string[] = [];
+  const out: string[] = [], gone: string[] = [];
   const grit = then("grit", "it");
   if (grit.stacks > 0) out.push(`its Grit ${grit.stacks}${by(grit.later)} (+${grit.stacks} a hit)`);
   const exposed = then("exposed", "you");
@@ -131,8 +131,8 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
   if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
-  for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
-  return out.length === 0 ? null : `These numbers count ${and(out)}.`;
+  for (const b of p.byThen) if (b.stacks === 0) gone.push(`${b.on === "you" ? "Your" : "Its"} ${STATUS_NAME[b.status]} is gone by then.`);
+  return out.length + gone.length === 0 ? null : [...(out.length === 0 ? [] : [`These numbers count ${and(out)}.`]), ...gone].join(" ");
 }
 
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */

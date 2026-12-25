@@ -240,13 +240,16 @@ const comesToNobody = (tc: TextCtx, item: Group): boolean =>
 
 /**
  * An enemy who changes two of his moves or more at once fights another way: the moves' names tell nobody anything who has
- * not seen them, and his pattern shows them. Said at the first of the changes, nothing at the rest; null: any other part.
+ * not seen them, and his pattern shows them. Said at the first of the changes, as one of them says it where one does,
+ * nothing at the rest; null: any other part.
  */
 function otherMoves(tc: TextCtx, effect: Effect, at: number): string[] | null {
   const changes = (op: Op): EnemyId | null => (op.op === "swapAction" && op.actor.actor === "enemy" ? op.actor.enemy : null);
   const who = changes(effect[at]!);
-  if (who === null || effect.filter((op) => changes(op) === who).length < 2) return null;
-  return effect.findIndex((op) => changes(op) === who) === at ? [`${midSentence(enemyDef(tc.game.content, who).name)} fights another way`] : [];
+  const all = effect.filter((op) => changes(op) === who);
+  if (who === null || all.length < 2) return null;
+  const says = all.flatMap((op) => (op.op === "swapAction" && op.says !== undefined ? [op.says] : []))[0];
+  return effect[at] === all[0] ? [says ?? `${midSentence(enemyDef(tc.game.content, who).name)} fights another way`] : [];
 }
 
 const GAINS = "gains ";

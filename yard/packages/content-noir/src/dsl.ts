@@ -221,10 +221,10 @@ function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
   return [first, ...rest];
 }
 
-type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef };
+type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef; readonly says?: string };
 
 function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
-  return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
+  return swaps.map(({ from, to, ...s }) => ({ ...s, from: from.id, to: to.id }));
 }
 
 /** Nothing: what is left of a move that a step has put a stop to. */
