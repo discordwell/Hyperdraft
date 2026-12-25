@@ -427,7 +427,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     store.timeline.finish();
     const screen = store.getSnapshot().obs!.screen as EncounterView;
     const him = screen.enemies.find((e) => e.enemy === "captain_royce")!.uid;
-    stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, wall: () => null, hip: () => null, walks: () => null, leaves: () => [], enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
+    stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, wall: () => null, hip: () => null, walks: () => null, strolls: () => 0, leaves: () => [], enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
     const fx = new EncounterFx(store, () => ({ x: 100, y: 100, w: 20, h: 20 }));
     fx.setScene(screen, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     store.setStaging([...screen.hand].sort((a, b) => b.symbols.length - a.symbols.length).slice(0, 2).map((c) => c.uid), false);

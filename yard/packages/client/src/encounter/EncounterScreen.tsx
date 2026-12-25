@@ -74,7 +74,7 @@ const HUSHED = "[data-enemy-hit], [data-enemy-uid], [data-intent-of], [data-regi
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
   const seen = useSnap();
-  const speaks = useSpeaks(seen);
+  const speaks = useSpeaks(seen, props.frame.form === "phone");
   const snap = useMemo(() => onTheStand(seen, speaks.said), [seen, speaks.said]);
   const fx = fxOf(store);
   const drag = dragOf(store);
@@ -130,7 +130,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const swung = said === null ? shown : asLetGo(plan!, said);
   const m = now === null ? null : { ...now, ...laid, ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
+    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion, m.layout.phone === true);
     rememberModel(store, m);
   }
   useForesight(settled);
