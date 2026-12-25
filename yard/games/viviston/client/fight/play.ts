@@ -369,7 +369,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       // It will be back: its outline stands there as it falls apart, and goes again if another breaks in the same turn (asked for so, 2026-12-24).
-      if (e.back !== undefined && foe !== undefined) v.comes = [...(v.comes ?? []), { kind: foe.kind, in: e.back, slot: foe.slot, again: id }];
+      if (e.back !== undefined && foe !== undefined) v.comes = [...(v.comes ?? []), { kind: foe.kind, in: e.back, slot: foe.slot, again: id, ...(foe.memo?.["blood"] === undefined ? {} : { blood: Number(foe.memo["blood"]), sent: true as const }) }];
       if (wreck !== null) {
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is not there in the end, for it is left behind or no board follows, has what it broke into (reported 2026-12-24: 9 stood on a wreck of 6 that was cut into 3 and 3) */ thingOf(next, wreck) === undefined ? n : thingOf(next, wreck)!.n - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, wreck);

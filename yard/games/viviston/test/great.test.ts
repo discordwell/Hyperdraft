@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import { KINDS } from "../content/foes.ts";
 import type { State } from "../fight/types.ts";
-import { Fight } from "../fight/engine.ts";
+import { Fight, keys } from "../fight/engine.ts";
 import { board, type Board, end, events, K, press } from "./board.ts";
 
 const on = (o: Omit<Board, "hand">, hard: boolean): State => board({ hand: Array.from({ length: 5 }, () => "palm:9"), deck: Array.from({ length: 20 }, () => "palm"), hits: 1.56, hulls: 1.3, blood: 500, hard, ...o });
@@ -62,4 +62,16 @@ it("a shutter pulls harder with each turn that a hand holds it, and as at first 
   const [one = 0, two = 0, three = 0, free = 0] = pulls(true);
   expect([two > one, three > two, free === one]).toEqual([true, true, true]);
   expect(new Set(pulls(false)).size).toBe(1);
+});
+
+// What is marked is what happens (asked for so, 2026-12-25).
+it("whom Absolute marks it shuts in and nobody else: they do nothing for as many turns as it says, stay on it, and are free after that", () => {
+  const absolute = "everythingInItsPlace", marked = (s: State): string[] => ship(s, absolute).acts.flatMap((a) => (a.t === "shutsIn" && a.id !== undefined ? [a.id] : [])).sort();
+  const works = (s: State, id: string): boolean => keys(K, s).some((key) => key.split(":")[1] === id), lasts = KINDS[absolute]!.hard!.n!["turns"] as number;
+  const met = on({ foes: [absolute, "station"], on: { a0: "f1", a1: "f1", a2: "f1" } }, true), grips = [50, 60, 40, 70, 30], s = press({ ...met, arms: met.arms.map((a, i) => ({ ...a, grip: grips[i]! })) }, "grab:a4:f1");
+  expect(marked(s)).toEqual(["a0", "a1"]);
+  let now = press(s, "grab:a3:f1"); const shut = marked(now); expect(shut).toEqual(["a1", "a3"]);
+  now = end(now); expect(["a0", "a2", "a4"].every((id) => works(now, id))).toBe(true);
+  for (let i = 0; i < lasts; i++) { expect(shut.filter((id) => works(now, id) || !now.arms.some((a) => a.id === id && a.on === "f1"))).toEqual([]); now = end({ ...now, blood: 500 }); }
+  expect(shut.every((id) => works(now, id))).toBe(true);
 });

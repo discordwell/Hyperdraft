@@ -762,7 +762,7 @@ export class Fight implements C {
   private breaks(f: Foe, by: string): void {
     const { s } = this;
     if (!s.foes.includes(f)) return;
-    const turns = Number(this.foeCall(f, "rises") ?? 0);
+    const turns = Number(this.foeCall(f, "rises") ?? 0) || this.raised(f);
     if (turns > 0) return this.fallsBack(f, turns);
     const hs = this.holders(f.id).map((a) => ({ a, g: this.power(a, f.id) })).sort((p, q) => q.g - p.g).map((h) => h.a);
     const worth = this.kind(f).wreck;
@@ -784,6 +784,10 @@ export class Fight implements C {
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
   }
+  /** With the how manieth turn from now it would be back because of another ship, if it broke now. 0: it would stay broken. */
+  raised(f: SeenFoe): number {
+    return Math.max(0, ...this.s.foes.map((g) => (g.id === f.id ? 0 : Number(this.foeCall(g, "raises", f) ?? 0))));
+  }
   /** It breaks, and will be back whole: its place is kept, and nobody has anything of it. */
   private fallsBack(f: Foe, turns: number): void {
     const { s } = this;
@@ -792,7 +796,7 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     this.ev.push({ t: "break", id: f.id, wreck: null, n: 0, back: turns });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
-    s.comes = [...(s.comes ?? NONE), { kind: f.kind, in: turns, slot: f.slot, again: f.id }].sort((a, b) => a.slot - b.slot);
+    s.comes = [...(s.comes ?? NONE), { kind: f.kind, in: turns, slot: f.slot, again: f.id, ...(typeof f.memo["blood"] === "number" ? { blood: f.memo["blood"], harder: Number(f.memo["harder"] ?? 0), sent: true as const } : {}) }].sort((a, b) => a.slot - b.slot);
   }
   staysBroken(slot: number): void {
     const { s } = this, x = (s.comes ?? NONE).find((y) => y.again !== undefined && y.slot === slot), k = x && kindIn(this.k, s, x.kind);
@@ -2651,6 +2655,7 @@ export class Fight implements C {
     s.comes = near.filter((x) => !now(x));
     for (const x of near) if (now(x)) {
       const f = this.enter(x.kind, x.slot, x.blood, x.harder), k = f && this.kind(f);
+      if (f !== undefined && x.again !== undefined && x.blood !== undefined) f.memo = { ...f.memo, heard: 1 };
       if (k === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
       else if (x.ready === true) f!.next = due(k.plan(f!, s.turn, (n) => this.roll(n), k.n, this));
     }
