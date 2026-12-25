@@ -50,6 +50,18 @@ it("held by a Chain Stopper, the ship that was out broken, the next one comes al
   expect([kinds(s), new Fight(K, s).caught(named(s, "appeal"))]).toEqual([["appeal", "cutter"], true]);
 });
 
+// A fight ends, and what the sign at a ship says is what happens (asked for so, 2026-12-25).
+it("on Hard a ship broken while Appeal is loose comes back once and no more, one broken while it is caught does not, and either way half of what each took is hers once", () => {
+  const cost = { seenAndNotHeard: 34, picket: 14, cutter: 21 }, each = Object.keys(cost).sort();
+  const met = (caught: boolean) => {
+    let s: State = { ...meet(cost), hard: true }; const came = new Map(s.foes.map((f) => [f.id, f.kind]));
+    for (let i = 0; i < 20 && s.over === null; i++) { s = end(holds(s, ...s.foes.filter((f) => caught || f.kind !== "appeal").map((f) => f.id))); for (const f of s.foes) came.set(f.id, f.kind); }
+    return { over: s.over, blood: s.blood, came: [...came.values()].filter((kind) => kind !== "appeal").sort() };
+  };
+  expect(met(true)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: each });
+  expect(met(false)).toEqual({ over: "won", blood: 20 + 7 + 11 + 17, came: [...each, ...each].sort() });
+});
+
 // Under a Flaying Edge it broke with the first of the three, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
 it("whichever hand is on it, it breaks with the last of the three and not before", () => {
   const wrong: string[] = [];

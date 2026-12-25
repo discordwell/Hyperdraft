@@ -1,6 +1,6 @@
 // What several foes do in the same way.
 
-import type { Act, C, SeenFoe, SeenThing } from "../../fight/types.ts";
+import type { Act, C, Hand, SeenFoe, SeenThing } from "../../fight/types.ts";
 
 export type Roll = (n: number) => number;
 /** One swing along her side: bays next to each other, and in each a blow that one container stops (asked for so, 2026-12-23). */
@@ -35,3 +35,11 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
 export const GRAZES = { graze: { text: "Burns you for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;
+
+/** It names the hands it is after, one with each of its acts `t`: the first of these. `always`: caught or not. */
+export function names(c: C, f: SeenFoe, t: string, hands: readonly Hand[], always?: true): void {
+  const was = f.acts.filter((a) => a.t === t);
+  if (was.every((a, i) => a.id === hands[i]?.id && a.always === always)) return;
+  let i = 0;
+  c.setActs(f, f.acts.map((a) => { if (a.t !== t) return a; const id = hands[i++]?.id; return { t, ...(id === undefined ? {} : { id }), ...(always && { always }) }; }));
+}
