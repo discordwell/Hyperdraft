@@ -75,7 +75,7 @@ export const facts: FactsTable<Shape> = {
   budgets: { title: 64, newRun: 30, run: 48, reward: 64, service: 30, rest: 68, ending: 20 },
   // What a play paid in Energy, read from the step's own pay (core emits it first, and only for a cost above 0): the
   // hand's cost mark says what the play pays, and Ask Them pays 0 and then gains 2, which an Energy read before against
-  // after would call a cost of -2 (the claim tests in test/pages.test.tsx and test/frame-claims.test.tsx hold it).
+  // after would call a cost of -2 (the claim test in test/pages.test.tsx holds it).
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);

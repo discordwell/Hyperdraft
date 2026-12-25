@@ -145,6 +145,11 @@ The first column has been the truer one: the same two ways were tried on our oth
 first said. So this is reckoned to stay above the 30 to 40 that are wanted, and hits can go no further, since they are never to be above
 Hard's. If the count says so too, the next number is her health at the start (`economy.maxHp`, one for both settings today).
 
+**Counted: 54 of 100** (the players, 5a91c8ab3a, first runs on Regular, 39 of the forty in): 21 won where 29 of 40 were. None ended in
+Act 1, 1 in Act 2, 10 in Act 3 and 7 in the Last Park. A plain fight takes 0.5 health in Act 1, 7 in Act 2 and 10 in Act 3, a hard one
+0.5, 7 and 17, a boss 3, 13 and 19. Regular rests now until the owner has said what it should be ([later.md](later.md) has what one
+more step could be).
+
 *Found on the way.* A fight took about as much on Regular as on Hard before this: 5.1 and 10.8 in Acts 2 and 3 but for the last ones,
 where a person's habits pay 6.2 and 9.8 on Hard. Most of it goes past her Block, for what a place asks and for what her own gifts
 cost, so 0.7 of the hits for 0.5 was hardly felt (7.7 to 8.6 over 92 pairs), nor were the places' prices as on Hard (7.1 to 7.6 over 65).

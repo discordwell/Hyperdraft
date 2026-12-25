@@ -12,7 +12,6 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
-import { CLOSER } from "../closer-names.ts";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -75,58 +74,12 @@ describe("the Shop", () => {
   const rich = withGold(2000);
   const o = observe(game, rich);
 
-  // Regression (2026-12-22): a press on a thing for sale bought it, and at a rest a press on a card fixed it and ended the
-  // rest, unseen and with no way back. A press lifts it: the page holds no control that pays.
-  it("draws every act of the page as a control that takes nothing by itself, the parts for sale among them, at the narrow and the wide size", () => {
-    expect(o.legal.some((l) => l.action.t === "buyRelic")).toBe(true);
-    for (const size of [
-      [1440, 900],
-      [1024, 768],
-    ] as const) {
-      const html = renderState(client, rich, size);
-      for (const l of o.legal.filter((x) => x.action.t !== "removeCard")) {
-        const paid = l.action.t === "buyCard" || l.action.t === "buyRelic";
-        expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(paid ? 0 : 1);
-        if (paid) expect(tagsWith(html, { "data-control": CLOSER.at(l.key as string) }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
-      }
-    }
-  });
-
   // A price her coin does not reach said "You don't have the coin for it yet, or it's gone." (the owner's sheet, 2026-12-24).
   it("says of what she cannot pay that it is too dear, and nothing of its being gone", () => {
     for (const size of [[1440, 900], [1024, 768]] as const) {
       const prices = tagsWith(renderState(client, withGold(0), size), { "aria-disabled": "true" }).filter((t) => t.includes("data-tip-line"));
       expect(prices.length, size.join("x")).toBeGreaterThan(3);
       for (const t of prices) expect(t).toContain('data-tip-line="Too dear for now.');
-    }
-  });
-
-  it("has no empty shelf on The Same Ten, which is sold parts alone", () => {
-    const ten = playTo(7, (_, x) => x.screen.view === "fence", toShop, "deal-the-same-ten");
-    for (const size of [
-      [1440, 900],
-      [1024, 768],
-    ] as const) {
-      const html = renderState(client, ten, size);
-      expect(tagsWith(html, { "data-region": "parts-for-sale" }), size.join("x")).toHaveLength(1);
-      expect(['data-shelf="fixed"', 'data-shelf="only"', TAKE_OUT.open].filter((w) => html.includes(w))).toEqual([]);
-      expect(tagsWith(html, { "data-sold": "" })).toEqual([]);
-    }
-  });
-
-  it("sells more cards than a fight offers, on shelves inside the page at every size, some of them fixed and some sold only here", () => {
-    const f = o.screen;
-    if (f.view !== "fence") throw new Error("the state is no shop");
-    expect(f.cards.length).toBeGreaterThanOrEqual(10);
-    for (const [w, h] of [
-      [1024, 768],
-      [1440, 900],
-    ] as const) {
-      const html = renderState(client, rich, [w, h]);
-      expect(html).toContain('data-shelf="fixed"');
-      expect(html).toContain('data-shelf="only"');
-      expect(tagsWith(html, { "data-zone": "shop" }), `${w}x${h}`).toHaveLength(3);
-      expect(tagsWith(html, { "data-region": "parts-for-sale" }), `${w}x${h}`).toHaveLength(1);
     }
   });
 

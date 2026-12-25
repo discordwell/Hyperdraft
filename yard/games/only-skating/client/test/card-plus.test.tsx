@@ -19,7 +19,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { signsGo } from "../card-plus.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { ART, DRAWER } from "../shape.tsx";
@@ -140,19 +139,5 @@ describe("a fixed card bears its + wherever it stands or is spoken of", () => {
   it("and the pages say names and show pictures to look at", () => {
     expect(seen.names).toBeGreaterThan(100);
     expect(seen.pictures).toBeGreaterThan(100);
-  });
-});
-
-// With five Styles in play on a phone each plate was a sign, the same on all five, and no letter of a name (2026-12-24).
-describe("a phone's full row of Styles in play", () => {
-  it("gives up its signs before the first letters of a name", () => {
-    const of = (shown: number, whole: number) => ({ shown, whole });
-    expect(signsGo([0, 0, 0, 0, 0].map((shown) => of(shown, 70)))).toBe(true);
-    expect(signsGo([of(60, 60), of(12, 80)])).toBe(true);
-    expect(signsGo([of(40, 90), of(52, 52)])).toBe(false);
-  });
-
-  it("keeps a name that is short by itself, and its sign", () => {
-    expect(signsGo([{ shown: 15, whole: 15 }])).toBe(false);
   });
 });

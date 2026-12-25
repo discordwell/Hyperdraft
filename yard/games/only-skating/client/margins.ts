@@ -1,6 +1,7 @@
 // The lines every page of a run hangs on, in design px: how near its edges anything it draws comes, what hangs from its
 // top, and where the wall ends over her hand, which lies about the page's middle (hand-row.ts `middle`). What stands at an edge of a page, or hangs
-// from its top, takes its place from here, so that one thing stands under the other from page to page.
+// from its top, takes its place from here, so that one thing stands under the other from page to page ("a few nits in the
+// interface", the owner's look, 2026-12-23, BRIEF 5.130: her hand sat 48 px left of the middle).
 
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 

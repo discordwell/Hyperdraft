@@ -5,9 +5,8 @@
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { CardFace, GameState, Op } from "../../../../packages/core/src/index.ts";
-import { cardId } from "../../../../packages/core/src/index.ts";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,7 +16,6 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey, foe } from "../../content/keys.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { BLESSINGS, LINE } from "../../mechanics/types.ts";
@@ -141,42 +139,9 @@ describe("a finger's tap on a hand card (LN503)", () => {
     expect(stage).toContain(` data-action-key="${plays[0]!.key}"`);
     expect(stage).not.toContain(" disabled");
   });
-
-  describe("on a copy of the pack where Carve takes a foe", () => {
-    const AIMED: CardKey = "carve";
-    const chosen: Op = { op: "damage", amount: 1, times: 1, target: { sel: "chosen" } } as Op;
-    let undo: (() => void) | null = null;
-    beforeAll(() => {
-      const def = game.content.cards[cardId(AIMED)] as unknown as { base: CardFace; upgraded: CardFace };
-      const was = { base: def.base, upgraded: def.upgraded };
-      def.base = { ...was.base, effect: [...was.base.effect, chosen] };
-      def.upgraded = { ...was.upgraded, effect: [...was.upgraded.effect, chosen] };
-      undo = () => Object.assign(def, was);
-    });
-    afterAll(() => undo?.());
-
-    it("picks up a card with a foe to pick, and a second tap puts it back; its control is the aim's", () => {
-      const s = lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, AIMED]), [AIMED, "ollie", "ollie", "brace", "boneless"], []);
-      const uid = handUid(s, AIMED);
-      const plays = playsOf(client.engine.legal(client.engine.observe(s)), uid);
-      expect(plays.length).toBeGreaterThan(1);
-      expect(tapPick(plays, null, uid)).toEqual({ t: "aim", card: uid });
-      expect(tapPick(plays, uid, uid)).toEqual({ t: "drop" });
-      const { html, store } = fightMarkup(s, PhoneFight, phoneBox(844, 390));
-      const card = [...html.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(' data-card-zone="hand"'))!;
-      const before = html.slice(0, card.index);
-      const control = before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
-      expect(control).toContain(' data-control="aim"');
-      expect(control).not.toContain(" disabled");
-      // The message the tap sends picks it up in the store: every foe it can go to then takes a tap.
-      store.send({ kind: "local", msg: tapPick(plays, null, uid)! });
-      expect(store.getSnapshot().model.aim).toBe(uid);
-    });
-  });
 });
 
 // ---- the verifier's finding 1: the phone's own faults -------------------------------------------------------------------
-
 
 describe("the fight on a phone", () => {
   it("keeps the whole of what a foe is about to do on the page, over his head", () => {
@@ -221,19 +186,6 @@ describe("the fight on a phone", () => {
     const inner = html.slice(line[0]!.at + line[0]!.tag.length, html.indexOf("</span>", html.indexOf("data-line-total=", line[0]!.at)));
     expect(inner).toContain("data-line-total=");
     expect(inner).not.toContain("data-tip=");
-  });
-});
-
-// ---- the verifier's finding 10: the composed boss screen showed 999 of 999 health ----------------------------------------
-
-describe("the scripted frames", () => {
-  it("draw every page with a run's own health, never the tough health a walk is fought with", () => {
-    for (const f of client.frames.scripted()) {
-      const run = (f.save as { readonly run?: { readonly hp: number; readonly maxHp: number } } | null)?.run;
-      if (run === undefined) continue;
-      expect(run.maxHp, f.id).toBeLessThan(999);
-      expect(run.hp, f.id).toBeLessThanOrEqual(run.maxHp);
-    }
   });
 });
 

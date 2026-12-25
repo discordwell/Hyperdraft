@@ -7,7 +7,8 @@
 // gold of the multiplier that takes it, a plain card's in bone, for it goes on after. A stranger (2026-12-23) read "+6 to
 // the line." on both sorts and reckoned 26 where the game made 20; of eight readers shown five ways with not a word of
 // help, those who saw the number so put every card on its right side of the times. Nothing else written or drawn on a card
-// is in either ink (the owner's, 2026-12-23), and the pointer on the number says which of the two it is.
+// is in either ink (the owner's, 2026-12-23), and the pointer on the number says which of the two it is: "+4 is white, +2
+// yellow" (the owner, 2026-12-23) are two things.
 //
 // What a card takes besides its cost stands beside that cost wherever its words don't: on the lower edge of its picture, in
 // the red of whatever gets worse for her, a minus before it (mechanics/line/glance.ts `takes`). A stranger (2026-12-22)

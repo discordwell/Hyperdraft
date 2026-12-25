@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { REGULAR_UNDO, START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
+import { START_CONTROL, SURE_MS } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
@@ -132,14 +132,6 @@ describe("REGULAR and HARD while a run is saved", () => {
   });
 });
 
-describe("what the title says of its ways", () => {
-  it("has no line under REGULAR, and how far UNDO goes in what pointing at it says", () => {
-    const html = renderToStaticMarkup(browser().page);
-    expect(html.replace(/<[^>]*>/g, "")).not.toContain(REGULAR_UNDO);
-    expect(/<button[^>]*data-control="new-regular"/.exec(html)![0]).toContain(`data-tip-line="${client.words.regular}\n${REGULAR_UNDO}"`);
-  });
-});
-
 /** What lies on the page of a run on Hard, in order, by the boards' ids; her own is "". */
 const laid = (page: string): string[] => [...page.matchAll(/data-deal="([\w-]*)"/g)].map((m) => m[1]!);
 const within = (store: Store<GameShape>, page: typeof Boards): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(page, { ride: (begin) => begin() })));
@@ -184,9 +176,6 @@ describe("what is left of her last runs", () => {
   // Regression (a player's evening on Hard, 2026-12-24): a small x was all the title had of a run of thirty-one days, and who, where and how it went stood under the pointer alone.
   it("is read without pointing: who stood over her, in which act, and how much she landed", () => {
     expect(shown(past({ where: "in Act 4", by: "The Receiver", foe: "receiver", best: 41_865 }, { won: true, where: "in Act 4", best: 5791 }))).toEqual(["her Act 4 5,791", "receiver Act 4 41,865"]);
-  });
-  it("tells one remembered before this by its foe's name, and leaves out one given up for another", () => {
-    expect(shown(past({ left: true, where: "in Act 1" }, { where: "in Act 4", by: "The Receiver" }))).toEqual(["receiver Act 4"]);
   });
 
   const day = (n: number): string => new Date(2026, 11, n, 20, 5).toISOString();

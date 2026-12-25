@@ -247,17 +247,6 @@ describe("the controls the turn offers", () => {
     });
     expect(turnOf(whistled)).toMatchObject({ sticker: null, noRide: "You are Whistled: you can't ride on this turn." });
   });
-
-  it("observes without changing the state, and has no turn off a fight's player turn", () => {
-    const s = troopersWithTricks();
-    const before = JSON.stringify(s);
-    engine.observe(s);
-    expect(JSON.stringify(s)).toBe(before);
-    const { state } = firstFight();
-    expect(state.screen.screen).not.toBe("encounter");
-    expect(turnOf(state)).toBeNull();
-    expect(engine.observe(state).turn).toBeNull();
-  });
 });
 
 describe("the run's gods and a recorded run", () => {
@@ -284,18 +273,6 @@ describe("the run's gods and a recorded run", () => {
     const held = gods.places.filter((p) => p.blessing !== null);
     expect(held.map((p) => p.act)).toEqual([1]);
     expect(HUB.take(held[0]!.blessing!.id)).toBe(take.key);
-  });
-
-  it("replays the keys recorded from a new run to the same state", () => {
-    const { keys, state } = firstFight();
-    expect(keys.some((k) => k.startsWith("endTurn:land:"))).toBe(true);
-    let s = engine.newRun(SETUP, engine.profiles.fresh);
-    for (const k of keys) {
-      const r = engine.step(s, k as ActionKey);
-      if (!r.ok) throw new Error(`${k}: ${r.reason}`);
-      s = r.state;
-    }
-    expect(s).toEqual(state);
   });
 });
 

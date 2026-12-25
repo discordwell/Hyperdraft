@@ -4,8 +4,8 @@ Nothing here is promised, and nobody works on it. Something is taken from this l
 player stumbles over it. One line each, the most-met first.
 
 **Regular, one more step, once the owner has said how hard it should be** (25 December). It has the heavier blows of Acts 2 and 3
-([level.md](level.md), "Regular"), is counted once and rests. They alone are reckoned to leave 55 to 64 first runs won of 100, by
-runs drawn anew, and 46 to 61 laid on the kept ones. Two things on top of them were reckoned, and neither is built:
+([level.md](level.md), "Regular"), is counted, 54 of 100 first runs won where 73 were, and rests. 30 to 40 was wanted. Two things on
+top of them were reckoned before that count, when the blows alone stood at 55 to 64, or at 46 to 61 the harsher way. Neither is built:
 
 - She begins with 60 health and not 70: 44 to 46, or 32 to 45 the harsher way. A test player who has never seen the game came through Act 1 at every
   start from 40 to 70. Against it: Regular would then begin with less health than Hard, and nobody could say why.
