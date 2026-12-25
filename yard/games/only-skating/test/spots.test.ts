@@ -57,7 +57,7 @@ describe("the table", () => {
 // one, so it cost nothing most times and the run the next.
 describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
-    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Bib Up", "Take a Bite"], ["Take a Bite", "Bib Up"], ["Bib Up", "Grab"], ["Grab", "Take a Bite"], ["Take a Bite", "Bib Up"]]);
+    expect(turns(spotFight("a2-larder"), 6)).toEqual([["Bib Up", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
     const regular = { difficulty: "regular" } as const;
     expect(turns(spotFight("a2-gravy", regular), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
     expect(turns(spotFight("a2-trench", regular), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
@@ -628,10 +628,11 @@ describe("The Larder", () => {
   });
   it("comes down on the one she lands on, who does nothing that turn but eat", () => {
     const s = tricksFor(S, pair("spin"));
-    const [him, other] = standing(S).map((e) => e.uid) as [number, number];
+    // The second grabs on her first turn; the first is tying his bib on.
+    const him = standing(S)[1]!.uid;
     expect(landing(s, him).landing.trick?.says).toBe("All spins: a shelf comes down, and he stops to eat.");
-    expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([other]);
-    expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource).toHaveLength(2);
+    expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource).toEqual([]);
+    expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([him]);
   });
   it("wants two at the least, and no other kind", () => {
     expect(landing(tricksFor(S, [[3, "spin"]]), first(S)).landing.trick).toBeUndefined();

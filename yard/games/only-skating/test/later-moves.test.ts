@@ -46,9 +46,9 @@ it("says what he will hit for before he comes, and gives her a turn at him befor
 });
 
 type Shown = { readonly intent: { readonly name: string; readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
-/** What one of them (the first, or `at`) shows over his head: his move and what it hits for. */
-const shown = (s: GameState, at = 0): readonly [string, number] => {
-  const { name, parts } = (observe(game, s).screen as unknown as { readonly enemies: readonly Shown[] }).enemies[at]!.intent!;
+/** What the first of them shows over his head: his move and what it hits for. */
+const shown = (s: GameState): readonly [string, number] => {
+  const { name, parts } = (observe(game, s).screen as unknown as { readonly enemies: readonly Shown[] }).enemies[0]!.intent!;
   return [name, parts.find((p) => p.part === "hit")?.perHit ?? 0];
 };
 
@@ -70,8 +70,8 @@ it("has nobody of Act 2's plain fights open on a hard one, and has them hard on 
       expect(foeLineOf(game, x.enemy)?.later, `${key}: ${x.enemy}`).not.toContain(opens(x));
       for (const a of moves(x).actions) expect(evenShare(game, fight(key), x.enemy, a.id, "regular")).toBe(1);
     }
-  // A Greedygut's Bite, 10 as he is written: in the Larder the second bites first.
-  const bite = (on: "regular" | "hard"): readonly [string, number] => shown(endTurn(game, fightOf(game, fight("a2-larder"), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: on, hp: 900 }), "ride").state, 1);
+  // A Greedygut's Bite, 10 as he is written.
+  const bite = (on: "regular" | "hard"): readonly [string, number] => shown(endTurn(game, fightOf(game, fight("a2-larder"), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: on, hp: 900 }), "ride").state);
   expect([bite("hard"), bite("regular")]).toEqual([["Take a Bite", 10 * LEVEL[2].plain.later!.hard!], ["Take a Bite", Math.round(10 * LEVEL[2].plain.hit * REGULAR.hit)]]);
 });
 

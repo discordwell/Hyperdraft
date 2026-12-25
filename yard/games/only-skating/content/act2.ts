@@ -319,9 +319,7 @@ const ORDERS2: Orders = {
   // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
   "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
   // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
-  // The second bites first: with both of them grabbing on her first turn he is the one who has hold of her (the last to grab),
-  // so she can land on him and feed him. With the first biting first nothing in her hand reached him (played by hand, 2026-12-25).
-  "a2-larder": [does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
+  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
   "a2-pots": [does("brute", "Bib Up")],
   // His bite isn't the turn the other one hits hardest on.
@@ -339,6 +337,9 @@ const HARD_ORDERS2: Orders = {
   // He bites while the other still has his light one to make (40 and 9, 40 and 8).
   "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
   "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
+  // The bite is told a turn before: the first opens with his bib on. With both of them grabbing on her first turn the second had
+  // hold of her and the first bit for 40, whom she couldn't reach, and nothing had said so (played by hand, 2026-12-25).
+  "a2-larder": [does("brute", "Bib Up", "Take a Bite", "Bib Up"), does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
   "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
