@@ -69,8 +69,8 @@ export const PANE = { x: 0.5, y: 0.66, w: 0.4, h: 0.38 } as const;
 // ---- told to the room ---------------------------------------------------------------------------------------------------
 
 /** Where each light burns on the page, and who stands on the ridge behind, by id. */
-export type Roof = { readonly lights: readonly Point[]; readonly deer: readonly string[]; readonly him: number };
-let roof: Roof = { lights: [], deer: [], him: 0 };
+export type Roof = { readonly lights: readonly Point[]; readonly deer: readonly string[] };
+let roof: Roof = { lights: [], deer: [] };
 const heard = new Set<() => void>();
 export function setRoof(r: Roof): void {
   if (JSON.stringify(r) === JSON.stringify(roof)) return;
