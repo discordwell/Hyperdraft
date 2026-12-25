@@ -338,7 +338,12 @@ export async function lifeOf(painting: HTMLImageElement, key: string): Promise<L
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
   const wide = picture.width;
-  const made = shot.map((part) => makeOf(gl, part, picture));
+  // One part at a time, and the page has its turn after each: whoever presses on while a painting's life is made ready is not kept waiting.
+  const made: Made[] = [];
+  for (const part of shot) {
+    made.push(makeOf(gl, part, picture));
+    await new Promise((on) => setTimeout(on));
+  }
   picture.close();
   const spark = gl.createBuffer();
 
