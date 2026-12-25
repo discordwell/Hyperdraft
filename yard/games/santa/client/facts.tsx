@@ -92,7 +92,7 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
         statuses: { ...held(x.statuses), ...Object.fromEntries(countChips((o as Tried).counts ?? [], x.uid).map((c) => [c.glyph, c.n])) },
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: partsShown(x.intent).map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: [x.intent, ...((i) => (i === undefined ? [] : [i]))((o as Tried).ahead?.[0]?.also[x.uid])].flatMap(partsShown).map(heldChip) },
       })),
     ];
   },

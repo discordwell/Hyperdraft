@@ -39,7 +39,7 @@ export const FOES: readonly EnemyDef[] = [
   foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
   foe("rollback", "Rollback", "regular", 110, [], move("roll", "Rolls over you", "club", strikes(8))),
   foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Once they have all pricked, each that is left becomes two. The drawer holds ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
-  byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Not where you think", "club", strikes(9)), move("stumble", "One less than you think", "club", strikes(11)), move("fall", "One more than you think", "club", strikes(16))),
+  byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Slips", "club", strikes(9)), move("stumble", "Gives under you", "club", strikes(11)), move("fall", "Throws you down", "club", strikes(16))),
 
   foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.

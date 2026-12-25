@@ -106,7 +106,7 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean };
+type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean; /** Why it cannot be played now, by the module. */ readonly why?: string | null };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
@@ -225,10 +225,10 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
  * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
  * are hidden.
  */
-export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, also?: IntentView): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: partsShown(i).map((p) => chipOf(p, i)), unread: false };
+  return { chips: [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map((p) => chipOf(p, x))), unread: false };
 }
 
 /** The presented numbers of a figure, else the observation's. */
@@ -246,11 +246,11 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = []): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], also?: IntentView): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
-  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}.`;
-  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next, ${moveSaid(e.intent)}${also === undefined ? "" : `, then ${moveSaid(also)}`}.`;
+  return { figure: enemyId(e.uid), page: `e:${e.enemy}`, hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...markChips(e), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden, also), tip: `Health ${hp} of ${e.maxHp}.${next}${alwaysOf(e)}` };
 }
 
 /**
