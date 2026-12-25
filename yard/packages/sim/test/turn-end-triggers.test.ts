@@ -59,6 +59,7 @@ function fired(game: Game, s: GameState, payload: string): readonly [number, num
   return [count(true), count(false)];
 }
 
+// Stays: a piece that acts at the end of the turn did nothing in most games, 22 December 2026.
 for (const m of gameIds().map(readManifest).filter((x) => x.rules !== "own")) {
   it(`${m.id}: each "At the end of your turn" of its relics and Powers happens once a turn`, async () => {
     const pack = ((await import(packUrl(m))) as Record<string, Game>)[m.pack.export]!;

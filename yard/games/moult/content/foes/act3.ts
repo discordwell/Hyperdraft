@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { TURN, aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, TURN, aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
 import { OFFER } from "../../mechanics/beasts/loy.ts";
 import { atLeast, card, does as own, worn } from "../cards/kit.ts";
@@ -27,9 +27,11 @@ const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth",
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   // It sprays with its tail over its back, and that comes down behind whatever stands in front of her. 2026-12-23: a standing cast of 77 to 103 Shell answered everything that came late.
+  // With 205 health, a spray of 15 and claws of 13 it and the Taster ended 6 of 36 who go by habit at the act's second stop, and 1 of 40 strongest
+  // (2026-12-25).
   beast("vinegaroon", "Vinegaroon", {
-    acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    acts, hp: 180,
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(13, 3)), move("claws", "Claws", "hook", strikes(11, 3))],
     lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
     rules: [{ is: "squirts", on: "lifts" }], grows: { sprays: 2 },
   }),
@@ -56,10 +58,11 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Fires", "gun", strikes(20)),
     rules: [{ is: "loads", on: "loads", n: 20, full: 3 }, { is: "lit", on: "fires", n: 20 }],
   }),
+  // With 205 health and a razor of 42 the Stall ended 8 of the 25 who go by habit that met it, and 1 of the 36 strongest (players, 2026-12-25).
   beast("barber_surgeon", "Barber-Surgeon", {
-    acts, hp: 205,
+    acts, hp: 180,
     moves: [move("trims", "Takes one off", "knife", aside(8), does("trims"))],
-    put: [move("sews", "Takes one off and sews you up", "knife", aside(8), does("trims"), does("sews")), move("razor", "Razor", "knife", strikes(42))],
+    put: [move("sews", "Takes one off and sews you up", "knife", aside(8), does("trims"), does("sews")), move("razor", "Razor", "knife", strikes(36))],
     rules: [{ is: "barbers" }, { is: "sews", on: "sews" }],
   }),
   beast("taster", "Taster", {
@@ -69,9 +72,11 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Fork", "knife", strikes(28)),
     rules: [{ is: "tastes" }],
   }),
+  // Two blows of 20 and 225 health: with the Petitioner before him he ended 5 of 16 by habit and none of 18 strongest, with the Barber-Surgeon 5 of 9
+  // and 2 of 12 (players, 2026-12-25).
   beast("headsman", "Headsman", {
-    acts, hp: 225,
-    moves: [move("sways", "Sways", "hatchet", winds(), aside(9), aside(14, PAST)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    acts, hp: 200,
+    moves: [move("sways", "Sways", "hatchet", winds(), aside(9), aside(14, PAST)), move("strikes", "Strikes", "hatchet", strikes(17, 2)), move("holds", "Holds on", "hook", strikes(17, 2))],
     put: [move("spares", "Sways", "hatchet", winds(), aside(9), does("cutsOther", 14))],
     lunge: move("lunge", "Strikes", "hatchet", strikes(16, 2)),
     rules: [{ is: "worst", on: "sways", n: 14 }], grows: { strikes: 3 },
@@ -296,12 +301,11 @@ export const left3: CardDef[] = [
  * The Passage has one too: with its other opening, the tail lifted first, to moult on turn 2 was the rule.
  */
 /**
- * She has her deck as she walks into this act, and four in five of its ordinary rooms are met before stop 7 (`DEEP`), so here somebody more
- * comes from the fourth stop on. 2026-12-24: in runs by hand 13 of 20 rooms cost nothing. Who comes was tried on the decks that lose least here,
- * until a third to a half of them lost something in a room and hardly any died; no foe has a number raised. The third stop costs three decks in
- * four something as it is, and whoever came in there killed. Vinegar is as it was at every stop: enough lose something there.
+ * Somebody more comes from stop 7 on (`DEEP`), as in the act before. Until 2026-12-25 it was stop 4, and one more hit for every blow from stop 5
+ * (mechanics/beasts.ts `HITS_MORE`): 13 of the 25 runs of the player by habit that ended in this act's rooms ended at those two stops. Who comes
+ * was tried on the decks that lose least here, until a third to a half of them lost something in a room and hardly any died. Vinegar is as it was
+ * at every stop: enough lose something there.
  */
-const SOON = 4;
 
 export const fights3: CaseDef[] = [
   // All three want hitting before she moults, and the Petitioner comes for whoever keeps thick Shell on meanwhile. From the first stop on: it is hardly met
@@ -313,39 +317,41 @@ export const fights3: CaseDef[] = [
   late(or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"), 2, { comes: ["petitioner"], after: 1, strikes: true }),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
   // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
-  late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
+  late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), DEEP, { comes: ["seam_louse"], after: 1, strikes: true }),
   // She waits for the door to open and keeps her Shell for the shot, and the Gentleman wants hitting all that while. The Barber-Surgeon who came until
   // 2026-12-25 cost a good deck no more, and one that is played by habit half as much again.
-  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
+  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), DEEP, { comes: ["seam_louse"], after: 1, strikes: true }),
   // The axe wants thick Shell and the razor a quick end; a moult, or thick Shell, brings the Petitioner on to her arm.
-  late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
+  late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), DEEP, { comes: ["petitioner"], after: 1, strikes: true }),
   // She may not touch the one, and has to be quick with the other: the Courser is not to be killed before it has run.
-  late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), SOON, { comes: ["courser@runs"], after: 1, strikes: true }),
+  late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), DEEP, { comes: ["courser@runs"], after: 1, strikes: true }),
   // The shot wants all her Shell kept for it, and thick Shell brings the Petitioner on to her arm. The Courser ran in here a turn earlier until
   // 2026-12-24 and ended 82 of 108 fights of 54 decks, all their health on: twice what the other rooms did. The Petitioner ends 36.
-  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["petitioner"] }),
+  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), DEEP, { comes: ["petitioner"] }),
   // With both Gentlemen there from the start it was the second or third thing met in the act and cost people who go by habit 36 of 68 health, twice what
   // the rooms beside it did, and ended 12 of 33 (2026-12-25). With the second of them later it costs 16.
-  late(fight(3, "a3_stall", "Barber-Surgeon and Gentleman", "normal", "barber_surgeon", "seam_louse"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
+  late(fight(3, "a3_stall", "Barber-Surgeon and Gentleman", "normal", "barber_surgeon", "seam_louse"), DEEP, { comes: ["seam_louse"], after: 1, strikes: true }),
   // Both want her thick, and thick Shell or a moult brings the Petitioner on to her arm.
-  late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
+  late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), DEEP, { comes: ["petitioner"], after: 1, strikes: true }),
   // One great blow does for the Petitioner before it can take hold, and the Taster eats the first card of a turn.
-  late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), SOON, { comes: ["taster@fork"], after: 1, strikes: true }),
+  late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), DEEP, { comes: ["taster@fork"], after: 1, strikes: true }),
   // The claws and the runs each want an answer in the turn they come, and the Gentleman drinks what she has made meanwhile. (The Barber-Surgeon until
   // 2026-12-25: 10 of 11 decks played by habit ended.)
-  late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
-  // Company at the hard fights, as in act2.ts. It sprays off what she wears against the sword.
-  late(fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"), 1, { comes: ["vinegaroon@claws"], after: 1, strikes: true }),
-  // Her second. He takes the limbs she would have both Stingers down with.
-  late(fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"), 1, { comes: ["barber_surgeon"], strikes: true }),
+  late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), DEEP, { comes: ["seam_louse"], after: 1, strikes: true }),
+  // Company at the hard fights, as in act2.ts, but as turn 3 ends: as turn 1 did, those with Sir Aubrey, the Dowager and the King at Nineteen ended 13
+  // of 38 by habit and 9 of 57 strongest (2026-12-25). This one sprays off what she wears against the sword.
+  late(fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"), 1, { comes: ["vinegaroon@claws"], after: 3, strikes: true }),
+  // Her second. He takes the limbs she would have both Stingers down with. As turn 2 ended she and he ended 4 of 9 by habit and none of 13 strongest
+  // (players, 2026-12-25); as turn 3 does, none of 5, and it cost them 12 health.
+  late(fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"), 1, { comes: ["barber_surgeon"], after: 3, strikes: true }),
   // Thick Shell answers the leg, and brings the Petitioner on to her arm.
   late(fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"), 1, { comes: ["petitioner"], after: 1, strikes: true }),
   // It gives its orders two at a time.
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   // Three sizes to break, and her Taster eats the first card of every turn.
-  late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 1, strikes: true }),
+  late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 3, strikes: true }),
   // A moult a turn kept the suit on its knees, and it brings the Petitioner on to her arm.
-  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["petitioner"], after: 1, strikes: true }),
+  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["petitioner"], after: 3, strikes: true }),
   // A run draws one of these for its end. On the map it goes by its name, so each has its own.
   fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
   fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),

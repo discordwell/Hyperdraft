@@ -39,7 +39,7 @@ import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
 import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
-import { ruleCited, wordsOf } from "../text/words.ts";
+import { ruleCited, sumSaid, sumShort, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
 export type EncounterStart = {
@@ -295,7 +295,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${cost} gold and you have ${enc.player.energy}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, uid, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;

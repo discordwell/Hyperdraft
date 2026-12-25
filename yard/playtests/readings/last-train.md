@@ -1,9 +1,10 @@
-# Last Train: on Hard the Devil hits through Block (live since 03:18, 2a0a432d3), read by 03:19 UTC on 25 December 2026
+# Last Train: the size that stays (live, ddde15632), read by 06:40 UTC on 25 December 2026
 
-- **On Hard a strong human should win about half of the runs.** Our strongest test player won 10 of 20, and 15 on the same starts one step earlier. The one with a person's habits won 4 of 10. Nobody good fell in Act 1, two of each fell in Act 2.
-- **The Devil decides the run.** Seven of the strongest's eight losses in Act 3 are to him, and all four of the other's. He can't be waited out any more: a run that came to him with 30 health and wore him down in 20 turns is now dead in five.
-- **It is the health you bring to him that counts.** Whoever came with 42 or less lost, seven of seven. Of the sixteen that came with 55 or more three lost, all to the Devil in the Moon.
-- **Act 3 takes little on the way to him.** More than half of its ordinary fights cost the strongest 5 health or less. The Night Herd took nothing from either player, The Hounds next to nothing, and The Drovers, a hard fight, 4 to 7.
-- **In Act 2 The Auditor and The Turntable are the hard ones.** They take 11 to 18 health; The Auditor ended two runs and The Turntable one. The Slag Run takes 27 from a player with a person's habits and 3 from the strongest.
-- **What to change first:** the easy rooms before the Devil and not the Devil himself. In Act 3 The Night Herd, The Hounds and The Drovers, in Act 2 The Company Band and Model Two, which take 1 to 3 health.
-- How: whole runs on Hard on f7f98fdde, which plays like the live build but for one card (Twice Cooked works on one carriage more now): twenty by the strongest and ten by habit, the same starts as on eba4a7baa. Each player met the rooms named here 2 to 15 times. Twenty runs can be some twenty in a hundred off, ten more than that. The beginner was not played again: 8 of 40 on 4902ce810, an earlier build. Nobody has played any of it by hand.
+- **On Hard a strong human should win two runs in five.** Our strongest test player won 8 of 20, the one with a person's habits 3 of 10. Nobody good fell in Act 1, two of each fell in Act 2. The build before gave the same numbers on the same starts.
+- **One Devil is new, the one on the Midnight Special, and he is rare.** One of the thirty runs met him: he took 14 health and lost. These runs can't say how much harder he is.
+- **The Devil still decides the run.** Eight of the strongest's ten losses in Act 3 are to him: four to the Devil Himself, four to the Devil in the Moon.
+- **The way to him costs something.** The strongest comes to his door with 47 of 80 health. All four who came with 12 or less lost.
+- **Burning Ties is the dearest room of Act 3.** It takes 30 from the strongest and ended a run that came in with 74.
+- **Outriders asks most of a player with a person's habits:** 35 health, 14 from the strongest.
+- **What to change first:** nothing before more runs have met the new Devil.
+- How: whole runs on Hard on the live build, twenty by the strongest and ten by habit, the same starts as on the build before. The strongest met the rooms and Devils named here six to eleven times, but for the new one; the one by habit met Outriders five times. Twenty runs can be some twenty in a hundred off, ten more than that. The beginner was not played again: 8 of 40 on 4902ce810, an earlier build. Nobody has played any of it by hand.

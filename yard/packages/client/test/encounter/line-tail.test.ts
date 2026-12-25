@@ -4,11 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import type { Stood } from "../../src/encounter/LineBubble.tsx";
 import { bubblePlace, chipBox, clearPlace, faceBox, headDrawn, linePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { faceShows, nameAt, nameSize } from "../../src/encounter/Standers.tsx";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnSession, firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
@@ -257,6 +258,55 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     if (met.length > 0) on.push(`${id}: ${JSON.stringify(r)} on ${JSON.stringify(met)}`);
   }
   expect(on).toEqual([]);
+});
+
+// Regression (2026-12-25): as the row closed up round the Mayor, what he was saying went from his left to his right from one
+// picture to the next, and pointed at Augie's face.
+it("a line that is up stays on the side of its speaker it is on, as the row closes up", async () => {
+  await assets();
+  const f = frameOf({ w: 1728, h: 934 });
+  if (!f.ok) throw new Error("no frame");
+  let seen = 0;
+  const hops: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const model = (gone: number | null) => {
+      const state = firstTurnState(noir, id, {});
+      if (state.screen.screen !== "encounter") return null;
+      if (gone !== null) state.screen.enc.enemies.splice(gone, 1);
+      const t = testStore();
+      t.store.load(saveSession(noir, state));
+      t.clock.advance(400);
+      return encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+    };
+    const m = model(null);
+    if (m === null || m.pv.enemies.length < 3) continue;
+    const [w, h] = [300 * m.layout.u, 62 * m.layout.u];
+    for (const speaker of m.pv.enemies) {
+      const kind = m.kindOf(speaker.uid)!;
+      if (m.pv.enemies.filter((e) => m.kindOf(e.uid) === kind).length > 1) continue;
+      const line = said(kind);
+      const at = (on: NonNullable<typeof m>, stood: Stood | null) => {
+        const head = speakerHead(on, line)!;
+        const p = bubblePlace(on, line, w, h, false, [], [on.layout.band], stood);
+        return { dx: p.x - head.x, dy: p.y - head.top, w, h, tail: p.tail };
+      };
+      const first = at(m, null);
+      m.pv.enemies.forEach((e, gone) => {
+        if (e.uid === speaker.uid) return;
+        const on = model(gone)!;
+        const head = speakerHead(on, line)!;
+        // Where it would leave the page there, or hide somebody's face, it has to go.
+        const there: Rect = { x: head.x + first.dx, y: head.top + first.dy, w, h };
+        const faces = on.layout.enemyFeet.map((foot, i) => faceBox(foot.x, foot.y - on.layout.enemyDrawn[i]!, on.layout.enemyDrawn[i]!));
+        if (there.x < 0 || there.x + w > on.layout.backdrop.w || faces.some((face) => overlaps(there, face))) return;
+        const after = at(on, first);
+        seen++;
+        if (after.tail?.side !== first.tail?.side || Math.sign(after.dx + w / 2) !== Math.sign(first.dx + w / 2)) hops.push(`${id}: ${kind}, without ${gone}`);
+      });
+    }
+  }
+  expect(seen).toBeGreaterThan(0);
+  expect(hops).toEqual([]);
 });
 
 // Regression (2026-12-24, seen on the page where June Lacey tells it, at the barber's): he gets down to the tray in a

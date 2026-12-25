@@ -125,7 +125,3 @@ export function describe(b: Build): string {
   const deck = [...n].sort().map(([c, k]) => (k > 1 ? `${k}x ${c}` : c)).join(", ");
   return b.relics.length === 0 ? deck : `${deck}; relics: ${b.relics.join(", ")}`;
 }
-
-export function masksFor(cards: readonly string[], mode: Mask["mode"]): Mask[] {
-  return cards.map((card) => ({ card, mode }));
-}

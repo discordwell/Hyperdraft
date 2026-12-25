@@ -250,7 +250,7 @@ describe("an elite's reward", () => {
     expect(markup).not.toContain(">SKIP<");
   });
 
-  // Trunk check B: the take's name was tested only as the engine's field (sim/test/elite-take.test.ts) once the
+  // Trunk check B: the take's name was tested only as the engine's field once the
   // client's test went (deeff1a3); this reads it on the screen.
   // BUILD-WORDS W6 (2026-12-09): no heading over the cards; the elite's portrait heads the receipt and says whose take
   // they are. Regression: the take's screen headed the cards «BIG SAL'S TAKE».

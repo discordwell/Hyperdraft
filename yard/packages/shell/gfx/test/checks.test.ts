@@ -1,10 +1,12 @@
 // The checks that look at a game's pictures: what each of them once passed, or blamed, and should not have. Each on a
 // small page or recording made wrong on purpose.
 
+import type { Page } from "@playwright/test";
 import { describe, expect, it } from "vitest";
 import { allWell } from "../card-manners.ts";
 import type { Pixels } from "../cover.ts";
 import { shownOf } from "../cover.ts";
+import { perform } from "../drive.ts";
 import { controlsMissing, frameProblems } from "../run.ts";
 import type { StageFrame, StageTrack } from "../stage-contract.ts";
 import { fallbackFaults, replayDiffers, unbeatenMoves } from "../stage-contract.ts";
@@ -25,6 +27,17 @@ it("a legal action is missing by name where neither its control nor one that ope
   expect(controlsMissing(read(true, []))).toEqual([]);
   expect(controlsMissing(read(false, []))).toEqual([expect.stringMatching(/^removeCard:4 .*\[data-its-own\].*\[data-opener\]/)]);
   expect(controlsMissing(read(false, null))).toEqual([expect.stringMatching(/^removeCard:4 .*\[data-its-own\]/)]);
+});
+
+// 2026-12-23: a new fight called its squares otherwise than the game's drags did, and the lockstep waited two minutes for
+// each card before it took it another way, with no word why.
+it("a drag to a place the page has not fails at once, and names the place", { timeout: 2000 }, async () => {
+  const drag = { kind: "drag", from: "[data-card-uid='3']", to: "[data-drop='sq-2']" };
+  const page = {
+    evaluate: async (_: unknown, asked: unknown) => (asked === "play:3" ? drag : Array.isArray(asked) ? { x: 1, y: 1, dx: 0, dy: 0 } : "fight"),
+    locator: (at: string) => ({ count: async () => (at === drag.from ? 1 : 0), first: () => ({ boundingBox: () => new Promise(() => undefined) }) }),
+  } as unknown as Page;
+  await expect(perform(page, "play:3")).rejects.toThrow(/\[data-drop='sq-2'\].*nothing on the fight page/);
 });
 
 // 2026-12-11: every frame held where a blow lands failed, whatever the page drew.

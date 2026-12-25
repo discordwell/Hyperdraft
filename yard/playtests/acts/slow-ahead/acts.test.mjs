@@ -70,9 +70,9 @@ test('an order that calls a flight home into the hand returns one act a turn', {
   CARDS.pair = { ...CARDS.fighters, of: 'fighters' }; CARDS.planted = { ...CARDS.aboard, of: 'aboard', cost: 0 }; assert.deepEqual(four(by(['pair', 'planted'], plays).t.planted), [0, 0, 5, 0])
   CARDS.planted = { ...CARDS.seal, of: 'seal', cost: 0 }; assert.deepEqual(four(by(['pair', 'planted'], plays, 4).t.planted), [0, 0, 0, 0])
 })
-test('an order that holds a foe that would have gone denies one act a turn', { skip }, () => {
-  CARDS.planted = { ...CARDS.grapple, of: 'grapple', cost: 0, within: 99, turns: 1 }; const plays = (i, press, uid, s) => press(`card:${uid('planted')}:f${s().foes[0].id}`), { t, rows } = by(['planted'], plays, 5, { ahead: 2 })
-  assert.deepEqual(four(t.planted), [0, 0, 0, 4]); assert.deepEqual(rows.map(({ foes: { meant, did, denied } }) => ({ meant, did, denied })), [0, 1, 1, 1, 1].map((n) => ({ meant: n, did: 0, denied: { dead: 0, held: n, other: 0 } })), 'in the first turn it lies where it wants to be')
+test('an order that holds a foe that would have gone denies one act for each time it is given', { skip }, () => {
+  CARDS.planted = { ...CARDS.grapple, of: 'grapple', cost: 0, within: 99, turns: 1 }; const plays = (i, press, uid, s) => { const key = `card:${uid('planted')}:f${s().foes[0].id}`; if (R.legal(s()).some((k) => k.key === key)) press(key) }, { t, rows } = by(['planted'], plays, 5, { ahead: 2 })
+  assert.deepEqual(four(t.planted), [0, 0, 0, 2]); assert.deepEqual(rows.map(({ foes: { meant, did, denied } }) => ({ meant, did, denied })), [[0, 0], [0, 1], [1, 0], [0, 1], [1, 0]].map(([did, held]) => ({ meant: did + held, did, denied: { dead: 0, held, other: 0 } })), 'in the first turn it lies where it wants to be; what is held is not to be held again')
   const free = by(['jammed'], () => {}, 5, { ahead: 2 }); assert.deepEqual(free.rows.map((r) => r.foes.did), [0, 1, 1, 1, 1], 'left alone it goes every turn')
 })
 test('a gun that is laid and fired does none of the four', { skip }, () => {

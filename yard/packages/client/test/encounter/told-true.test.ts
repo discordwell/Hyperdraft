@@ -2,11 +2,11 @@
 // the page and lost a turn, a bet or health by it (an evening of two runs, 2026-12-24).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { buildExampleState, cardId, caseId, endTurnPlan, step } from "@yard/core";
+import type { GameState, LogEntry } from "@yard/core";
+import { buildExampleState, cardId, caseId, endTurnPlan, legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { bandOf } from "../../src/encounter/band.ts";
-import { lastSwingers } from "../../src/encounter/plan.ts";
+import { closeCosts, heartOf } from "../../src/encounter/plan.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -29,6 +29,10 @@ function open(state: GameState): Store {
   return store;
 }
 
+/** The health a step took from him, blow by blow. */
+const hits = (events: readonly LogEntry[]): number =>
+  events.reduce((n, x) => n + ("block" in x ? hits(x.children) : x.e === "hp" && x.unit.unit === "player" && x.delta < 0 ? -x.delta : 0), 0);
+
 const INPUTS = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
 
 describe("a swing that is coming as the case closes", () => {
@@ -43,18 +47,27 @@ describe("a swing that is coming as the case closes", () => {
     for (const [id, difficulty] of [["the_bag_man_act2", "regular"], ["the_ice_house", "hard"]] as const) expect(says(id, difficulty).join(""), id).toBe("");
   });
 
-  // Regression (2026-12-24): over CLOSE THE CASE the fist said 3 with two men swinging, for Mr. Pope collects nothing yet.
-  it("is counted over CLOSE THE CASE by those whose blow then lands, not by whoever's move comes to nothing", () => {
-    const s = fight("on_the_book", ["snoop", "jab", "jab", "jab", "jab"], { difficulty: "hard" });
-    if (s.screen.screen !== "encounter") throw new Error("no fight");
-    // They have been in a turn, and it is one symbol short of closed.
-    for (const e of s.screen.enc.enemies) Object.assign(e, { justIn: false });
-    const [flour, ledger] = s.screen.enc.progress.beats[0]!.steps;
-    Object.assign(flour!, { placed: 5, filled: true });
-    Object.assign(ledger!, { placed: 6 });
-    const plan = endTurnPlan(noir, s, "1")!;
-    expect(plan.closes).toBe(true);
-    expect(lastSwingers(plan).map((a) => a.intent?.action)).toEqual(["axe_handle", "spray"]);
+  // Regression (a first player by thumb, 2026-12-25): his bar said -25, the button CLOSE THE CASE, and he believed the button.
+  it("stands on CLOSE THE CASE with the health it takes; the plain button takes none", () => {
+    /** What the button has on it with the last symbol filed, and the health it takes when pressed. */
+    const pressed = (difficulty: "hard" | "regular") => {
+      const s = fight("on_the_book", ["snoop", "jab", "jab", "jab", "jab"], { difficulty });
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      // They have been in a turn, and it is one symbol short of closed.
+      for (const e of s.screen.enc.enemies) Object.assign(e, { justIn: false });
+      const [flour, ledger] = s.screen.enc.progress.beats[0]!.steps;
+      Object.assign(flour!, { placed: 5, filled: true });
+      Object.assign(ledger!, { placed: 6 });
+      const plan = endTurnPlan(noir, s, "1")!, r = step(noir, s, legalActions(noir, s).find((l) => l.key === "endTurn:1")!.action);
+      if (!r.ok) throw new Error("the turn does not end");
+      const took = hits(r.events);
+      expect([plan.closes, r.state.screen.screen]).toEqual([true, "reward"]);
+      return { says: closeCosts(plan, heartOf(plan, enc(open(s)), () => ""))?.loss ?? "nobody swings", took };
+    };
+    const hard = pressed("hard");
+    expect(hard.took).toBeGreaterThan(0);
+    expect(hard.says).toBe(hard.took);
+    expect(pressed("regular")).toEqual({ says: "nobody swings", took: 0 });
   });
 });
 
