@@ -25,11 +25,14 @@ export function fallPicture(art: Pictures, enemy: string): FallPicture | null {
   return all.find((p) => art.picture(p.key) !== null) ?? null;
 }
 
+const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)}`;
 /** That a boss is down, as the page says it: "The Town Clock is down". */
-export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`;
+export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${named(boss)} ${boss.both === true ? "are" : "is"} down`;
+/** Who is painted as he falls, and stands yet: somebody new (2026-12-25) read that the Giant was down, and there it stood with its eyes lit. */
+const FALLING: ReadonlySet<string> = new Set(["giant"]);
 
 /** The page of his fall. */
-export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${isDown(boss)}.` }] });
+export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.` }] });
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 

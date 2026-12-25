@@ -827,7 +827,7 @@ export const TRAVELS = { after: 120, under: 4 } as const;
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
-/** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, and so much of the light on him (`StageFigure.value`). */
+/** Whoever has just stepped in is still on his way: so far behind his place, a share of his height, or as far as the page has room for him, and so much of the light on him (`StageFigure.value`). */
 export const ON_HIS_WAY = { back: 0.2, value: 0.45 } as const;
 /**
  * Whether he has just stepped in, at the moment the replay has come to: from when he comes in until her next turn begins.
@@ -840,8 +840,16 @@ export function onHisWay(e: Pick<EnemyView, "uid">, m: { readonly obs: Observati
   if (page !== null && turn <= page.turn && his !== undefined) return his.justIn;
   return newest !== null && turn > 0 && turn < newest.turn ? his === undefined : at(newest)?.justIn === true;
 }
-/** The layout with every foe where the stage has him: one on his way in stands back from his place. */
-export const asTheyStand = (l: FightLayout, m: Parameters<typeof onHisWay>[1]): FightLayout => ({ ...l, foes: l.foes.map((f) => (onHisWay({ uid: f.uid as never }, m) ? { ...f, feet: { x: f.feet.x + ON_HIS_WAY.back * f.height, y: f.feet.y } } : f)) });
+/** The layout with every foe where the stage has him: one on his way in stands back from his place, but never past the picture's edge. */
+export function asTheyStand(l: FightLayout, m: Parameters<typeof onHisWay>[1]): FightLayout {
+  const all = laidFoes(m)?.enemies ?? [], edge = l.stage.x + l.stage.w;
+  return { ...l, foes: l.foes.map((f) => {
+    const e = all.find((x) => (x.uid as number) === f.uid);
+    if (e === undefined || !onHisWay(e, m)) return f;
+    const furthest = edge - coversOf({ enemy: e.enemy as string }).right * f.height;
+    return { ...f, feet: { x: Math.max(f.feet.x, Math.min(f.feet.x + ON_HIS_WAY.back * f.height, furthest)), y: f.feet.y } };
+  }) };
+}
 /** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
 export function groundOf(l: FightLayout, place: FightPlace): Ground {
   const { w, h } = l.stage, { floor, perches, hero } = SET[place];
