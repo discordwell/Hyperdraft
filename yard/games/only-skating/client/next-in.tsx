@@ -44,6 +44,8 @@ const deedOf = ({ nextDoes: d }: NextLine): SpotArrival | null => (d?.does === "
 
 /** Whether an end of the turn that is pointed at brings them in: into the room it clears, where they do something as they come, or beside the one it leaves. */
 export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined): boolean => end?.arrives !== undefined || end?.beside !== undefined;
+/** What NEXT says while an end of the turn is pointed at that clears the room: what they do then goes by what she has once that end is through (On Guard's Block with it), as the end's own words do. */
+export const nextAs = (line: NextLine, end: Pick<End, "arrives" | "goesOn"> | null | undefined): NextLine => (end?.arrives === undefined || end.goesOn === true ? line : { ...line, nextDoes: end.arrives });
 /** When they come, where that is with one of them still standing. */
 const AT_ONE = "at 1 left";
 

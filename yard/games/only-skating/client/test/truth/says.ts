@@ -225,6 +225,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   // Regression (2026-12-25, played on Hard): what was left of a landing on a Bailiff reached Velvet at 1, and LAND said only that he falls.
   const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"));
   if (comesOut && !sentences(e.words).some((x) => COMES_OUT.test(x))) out("land/comes-out-unsaid", e.words);
+  // Regression (2026-12-25, played on Hard): where the place sends the last of them home, LAND said nothing of who steps in then, and he hit her for 4.
+  if (afterWave(d) > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${afterWave(d)}`);
   // Sentence by sentence, as they stand on the page.
   let heads = true;
   for (const x of sentences(e.words)) {

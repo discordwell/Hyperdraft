@@ -181,8 +181,8 @@ const stepsIn = (e: End, hp: number | null): string | undefined => {
   const hit = afterLine(e, hp).includes(STEPS_IN) ? undefined : e.bill?.parts.find((p) => p.why === "enters" && p.n > 0);
   return hit === undefined ? undefined : `Who steps in hits you for ${hit.n}.`;
 };
-/** What whoever it lets in does as they come, where the landing's strip has no picture of it. */
-const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || trick !== undefined ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
+/** What whoever it lets in does as they come, where it comes to anything and the landing's strip has no picture of it. */
+const comesLine = ({ arrives, trick }: End): string => (arrives === undefined || arrives.says === "" || trick?.says === arrives.says ? "" : `and ${arrives.says.replace(/^Who /, "whoever ").replace(/^(Each|Those) /, (w) => w.toLowerCase())}`);
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words); who steps in beside the one who is left; and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick" | "beside">>, name: Names, hp: number | null): string {
   const does = doesLine({ ...e, foe: null }, name, null);
