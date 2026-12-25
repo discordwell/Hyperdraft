@@ -64,6 +64,23 @@ describe("keep this run", () => {
         expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
       });
 
+  // His mark opens it from the title as well, which a phone's title had no room for beside a saved run's button (2026-12-25).
+  for (const [w, h] of SIZES)
+    it(`a run kept is opened from the title too, with another one begun or none, ${w} by ${h}`, async () => {
+      const store = endedRun(client, frame("ending-lost"), "lost");
+      store.shelf.keep(store.endedRun()!.lines);
+      const mark = `kept-${store.shelf.runs()[0]!.runId}`;
+      for (const begun of [false, true]) {
+        if (begun) store.newRun("regular", { seed: 5, intro: false });
+        store.toTitle();
+        store.settleNow();
+        const page = await pageOf(store, [w, h]);
+        await page.pressOn(one(page, mark), h < 500 ? "touch" : "mouse");
+        expect(keptIn(store.getSnapshot().model.shell.drawer)).toBe(store.shelf.runs()[0]!.runId);
+        await page.away();
+      }
+    });
+
   it("a frame's page, which is nobody's run, has none", async () => {
     const store = endedRun(client, frame("ending-lost"), "lost");
     store.loadFixture(frame("ending-lost"));

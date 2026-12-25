@@ -1109,8 +1109,8 @@ function KeepBlock(props: { readonly quiet: CSSProperties; readonly no: string }
 
 /** The letters of the ways on, in px, and smaller where a window is too narrow for a row of them. */
 const WAYS_PX = { desk: [20, 18, 16, 14, 12], phone: [14, 13, 12, 11, 10], dealt: [12, 11, 10] } as const;
-/** The two lines that say there is no room for a run stand over the ways on, which go down for them; on a phone where the page's words did, which come back with the run kept: in the sky, or at the slab's top. */
-const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 44px; right: 44px; top: 10px;" } as const;
+/** The two lines that say there is no room for a run stand over the ways on, which go down for them; on a phone where the page's words did, which come back with the run kept: in the sky, or on one line at the slab's top. */
+const NO_ROOM = { over: "left: 0; right: 0; bottom: calc(100% + 3px); width: fit-content; margin: 0 auto !important;", slab: "left: 0; right: 0; top: 8px; width: fit-content; margin: 0 auto !important; font-size: 14px !important; white-space: nowrap;" } as const;
 const NO_ROOM_CSS = {
   desk: `[data-ending]:not([data-low], [data-ending="credits"]) [data-region="ways"]:has([data-region="keep-refused"]) { top: 11px; }`,
   phone: `[data-ending]:has([data-region="keep-refused"]) [data-region="ending-words"], [data-ending="credits"]:has([data-region="keep-refused"]) > :is(h1, p) { visibility: hidden; }`,
@@ -1175,6 +1175,8 @@ function Ending(props: Props) {
     </h1>
   );
   const slab: CSSProperties = { ...ON_SLAB, padding: phone ? (offer ? "4px 10px" : 10) : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? (offer ? 4 : 8) : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
+  // A phone's stones and its gauge reach further into the page than the slab ends before them.
+  const onSlab: CSSProperties = { alignSelf: "stretch", ...(phone ? { marginRight: STONE.phone.w - WALL.phone } : {}) };
   // The run is over, so nobody's health stands on its last pages.
   if (won && m.credits === true)
     return (
@@ -1187,7 +1189,7 @@ function Ending(props: Props) {
               {line}
             </p>
           ))}
-          {phone ? ways(false, NO_ROOM.slab, "static") : ways(false, NO_ROOM.over)}
+          {phone ? <div style={onSlab}>{ways(false, NO_ROOM.slab, "static")}</div> : ways(false, NO_ROOM.over)}
         </div>
       </Page>
     );
@@ -1199,9 +1201,10 @@ function Ending(props: Props) {
   const large = Math.min(phone ? (laid ? 19 : 26) : laid ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
+  // On a phone's slab with the wagers they stand on one line, or the ways on went down under her belt with the words at their largest.
   const words = (
     <div data-region="ending-words" className="row" style={{ gap, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
-      <div className="col" style={{ alignItems: "center", gap: phone ? 2 : 8 }}>
+      <div className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, ...(phone && offer && (dug === null || room === null || measure === null) ? { flexDirection: "row", gap: 14 } : {}) }}>
         {heading(ended, { fontSize: large, whiteSpace: "nowrap", ...(phone ? { lineHeight: 1.2 } : {}) })}
         <div className="row" style={{ gap: 20, alignItems: "center", justifyContent: "center" }}>
           <EndLine style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }} />
@@ -1232,7 +1235,7 @@ function Ending(props: Props) {
         <div {...ending} data-low="" style={slab}>
           {words}
           {/* The way on without a wager comes first to the keys, and stands under them to the eye. */}
-          <div style={{ order: 1, alignSelf: "stretch" }}>{phone && (won || fresh !== null) ? ways(credits, NO_ROOM.slab, "static") : ways(credits, NO_ROOM.over)}</div>
+          <div style={{ order: 1, ...onSlab }}>{phone && (won || fresh !== null) ? ways(credits, NO_ROOM.slab, "static") : ways(credits, NO_ROOM.over)}</div>
           {deals({ alignSelf: "stretch" })}
         </div>
       </Page>
