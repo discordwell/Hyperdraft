@@ -96,6 +96,9 @@ it("says where its fights have a foe start", () => {
   expect(of({ first: [b] }, { first: [{ skip: 1 }] })).toBe("Repeats in order: B 1, then C 1, then A 1.");
   expect(of({ first: [w] })).toBe("Always opens with W 1, then repeats in order: B 1, then C 1, then A 1.");
   expect(of({ first: [top] }, { first: [w] })).toBe(`${ROUND} In some fights it opens with W 1, then goes straight to B.`);
+  // "Always opens with Show Its Teeth" stood over a Kennel Dog whose room has it growl in that place.
+  const shows = foe(pattern("S1", "A1 B1")), told = (...first: Met["first"][]) => says(describeEnemy(met(shows, ...first.map((f) => ({ first: f }))), shows));
+  expect([told([top]), told([top], [b])]).toEqual([expect.stringMatching(/^Always opens with S 1, /), expect.stringMatching(/^Opens with S 1, /)]);
   const late = describeEnemy(met(its, { first: [top], later: [w], onHard: true }), its);
   expect([says(late).includes("it opens with W 1"), late.claims.some((x) => x.kind === "opensWith")]).toEqual([true, false]);
   const game = met(its, { first: [top] }, { first: [w, b] });

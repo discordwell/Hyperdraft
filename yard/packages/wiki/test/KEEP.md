@@ -99,3 +99,54 @@ Ruling 5.103: every card with its upgrades, what each stop gives and how often, 
 - The list does not change its order before his eyes (2026-12-22), and the page answers while its script works (2026-12-23 and 24, up to 23 seconds): `plan-page.test.ts`
 - Every number can be read on its ground, in every game's colours (2026-12-22, 2.2 to 1): `plan-page.test.ts`
 - A stop the game keeps apart is one (2026-12-23), a stop hidden by the map may be any of what it is: `plan.test.ts`
+
+# The wiki and the runs kept, in the shell (`packages/shell/test/`)
+
+The rest of the shell's tests have their own lists beside them.
+
+## The wiki over the page (ruling 5.141)
+Its corner and its key: `wiki-key.test.ts`
+- W opens it at a tap and shuts it at the next; held down it is only a look
+- A tap on a slow machine leaves it open (2026-12-24, two games: it opened and shut again)
+- It opens over no list of UNDO, and waits for a page that is still coming (2026-12-24, it opened at how to play)
+
+The page it lights: `wiki-lit.test.ts`
+- A name covers no number, no sign, no card and no other name, stays on the page and at its own thing (2026-12-24, five games)
+- On a run's map each stop says what it is, on a phone too (2026-12-24, two games' maps as they were drawn)
+- Each foe and each kind of thing is named once (2026-12-24, three foes six times), and what says its own name is not named again
+- An answer hides neither its thing nor lies under the signs in the corner (2026-12-24, "12 health" could not be read)
+- The page stands whole beside the shelf at every size of the words, and the names on the shelf grow with them (2026-12-24, a stranger on a phone)
+- What comes to the page after the wiki opened is lit (2026-12-24), and so is a thing that has moved (2026-12-24)
+- A card has the face it has there (2026-12-24, a hand shown as if raised once); a pile is never told in the order it is drawn
+- A press before the wiki's file has come waits for it (2026-12-24)
+
+Its pages: `wiki-pages.test.tsx`
+- What one searches for stands apart from its namesakes (2026-12-24, three rows said "Squid"); what is on the lit page comes first, and what the page says of it now before the rule
+- Nothing that is still ahead is named by the page of the words, a list or the search (2026-12-24, two games)
+- BACK leads back to the lit page (2026-12-24, somebody new), and an Unknown stop to the events that can stand there (2026-12-24)
+- An event's ways stand on its page (2026-12-24), a game's own cards and pictures in every page
+- A foe's next turns are those of the fight it stands in (2026-12-24, 23 told as 3), all of them (2026-12-24, one turn was told), and what a turn takes counts a blow that is luck and nobody who is not there yet (2026-12-24, three foes)
+- What is said in a list is whole sentences or nothing (`docs/yard/HIS-WORDS.md`); a word's rule is told once (2026-12-24)
+- The page a run is planned on can be read on its ground (2026-12-24)
+- What stands on the page now is there as a list too, with the numbers it wears (2026-12-24, "You 6" over "Health 47 of 64")
+
+A game that has a page of its own by copying the frame: `frame-alone.test.ts`
+- The frame's folder needs nothing of the shell but what it says; no game's look for a plain button or a sheet falls on it (2026-12-24, twice)
+
+## The wiki of a game without the frame
+- Its panel has a page's picture and its makers, one place at a time (2026-12-22, a page opened out of sight under an answer), the reason an action was refused, and the first fight's guide points at what its words ask for now (2026-12-22, a fresh player on Hard): `wiki.test.tsx`
+- A question goes to the site's model only on the site's pages, and a lost answer or a lost file leaves what the wiki itself says: `wiki.test.tsx`
+- A question in a player's words finds its page: a name before a word inside it (2026-12-20, Break Guard gave Guard), "how does it work" no term Work (2026-12-21, 189 pages of 190), who gives and who gets (2026-12-20 and 21), and what no page says is told as that (2026-12-22, 13 of 15): `search.test.ts`
+- What waits for a later act is told by its act alone and opens as the run comes there or its foe stands in a fight (asked for 2026-12-22; "how much health does the drowned queen have" was told what health is): `wiki-held.test.ts`
+
+## A press goes where it was meant
+- One made as the page turns is the next page's (2026-12-23, it was lost), also under the picture of the page before (2026-12-24), and is nobody's where it was not meant: `kept-press.test.ts`
+- Of quick presses on UNDO every one counts (2026-12-24, five of six), and a sign that opens over any page opens at once (2026-12-24): `kept-press.test.ts`
+- A tap or a click on a card is that card's, though the row moves or its large picture comes up under it (2026-12-24, twice): `kept-click.test.ts`
+
+## Runs kept in the browser (ruling 5.147: "store run histories locally but only on demand")
+- An ended run leaves its mark; the whole of it stays once its player keeps it, and nothing kept is ever sent: `kept.test.tsx`
+- What lay in the browser before counts as kept, and keeping one throws none away, also where there is no room: `kept.test.tsx`
+- It is told fight by fight, as far as this build can step it (2026-12-24, a fight of many turns had one empty box), else at least with what its last page showed (2026-12-25): `kept.test.tsx`, `kept-page.test.tsx`
+- It is told once the line is back (2026-12-25, never until the page was loaded anew): `kept-telling.test.ts`
+- What a fight cost is called what the game calls it (2026-12-25, a ship lost "health"): `kept-page.test.tsx`

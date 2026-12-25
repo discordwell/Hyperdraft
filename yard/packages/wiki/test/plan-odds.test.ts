@@ -139,6 +139,9 @@ it("tells the chance a hand works out: three of ten, one that rests, and one lis
   near(free(plan({ things: ten, pools: { all: all(ten) }, stops: [stop("fight", "fight", three("all"))], acts: [act(["fight", "fight", "fight"])] }), "card:common0"), [0.3, 0.51, 0.657]);
   // Three of nine, then three of the six not shown yet; in the next act he has two, and the other seven may come.
   near(free(plan({ things: nine, pools: { all: all(nine, { leaves: "owned", rests: 3 }) }, stops: [stop("treasure", "treasure", three("all"))], acts: [act(["treasure", "treasure"]), act(["treasure"])] }), "relic:common0"), [3 / 9, 6 / 9, 6 / 9 + (3 / 9) * (3 / 7)]);
+  // A shop shows him both there are: what he has seen may come again once there is nothing else.
+  const two = things("card", "common", 2), again = stop("shop", "shop", { how: "buy", draws: [{ pool: "all", times: 2 }] });
+  near(free(plan({ things: two, pools: { all: all(two, { leaves: "seen" }) }, stops: [again, stop("fight", "fight", { how: "choose", draws: [{ pool: "all" }] })], acts: [act(["shop", "fight"])] }), "card:common0"), [0, 1 / 2]);
   // Last Train, 2026-12-22: two of its fittings are listed so, and lent their chance to the rares of every act.
   const none = plan({ things: ten.slice(0, 3), pools: { all: { holds: ten.slice(0, 3).map((t, i) => ({ id: t.id, ...(i === 0 ? { acts: [] } : {}) })) } }, stops: [stop("fight", "fight", { how: "choose", draws: [{ pool: "all" }] })], acts: [act(["fight", "fight"])] });
   near([...free(none, "card:common0"), ...free(none, "card:common1")], [0, 0, 1 / 2, 3 / 4]);

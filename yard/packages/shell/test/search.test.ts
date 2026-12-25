@@ -56,7 +56,7 @@ describe("a question asked of the wiki", () => {
     ["u:hand", ["How many cards do I get?", "What happens to the rest of my hand?"]],
     ["u:rest", ["rest"]],
     ["e:wolf", ["what do starving wolves do? the wolf", "how do I survive the starving one", "how do I beat the wolf"]],
-    ["e:man", ["what does the grey man do", "are grey mans hard", "how much health does the grey man have"]],
+    ["e:man", ["what does the grey man do", "how does the grey man work?", "are grey mans hard", "how much health does the grey man have"]],
     ["t:health", ["what is health", "who has more health, the grey man or the tall man"]],
   ])("finds %s", (id, questions) => {
     for (const q of questions) expect(first(q), q).toBe(id);

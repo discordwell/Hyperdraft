@@ -56,7 +56,7 @@ it("finds a rule told without a figure it states, though not one its design's ex
 it("finds how a thing came to be in what a player reads, and lets a name and a state in play through", () => {
   const [first, ...rest] = model.cards, named: Model = { ...model, cards: [{ ...first!, def: { ...first!.def, name: "Previously On" } }, ...rest] };
   const found = (text: string) => checkPlayerText(named, new Map([["x.html", `<main><p>${text}</p></main>`]]), "").details.length;
-  for (const s of ["Gain 5 Block. (Owner, 2026-12-03.)", "This rule was changed after playtests.", "Block no longer lasts.", "Grit is now permanent.", "Per the maintainer's ruling 12.", "Hesitate [J] replaces it.", "Previously, it drew 3."]) expect(found(s), s).toBeGreaterThan(0);
+  for (const s of ["Gain 5 Block (2026-12-03).", "Gain 5 Block. (Owner)", "This rule was changed after playtests.", "Block no longer lasts.", "Grit is now permanent.", "Per the maintainer's ruling 12.", "Hesitate [J] replaces it.", "Previously, it drew 3."]) expect(found(s), s).toBeGreaterThan(0);
   for (const s of ["The hit as it will land if you end your turn now.", "It vanishes, since no day is left to follow it.", "Search the study is Rewritten to 4 of lens.", "Previously On draws 1 more.", "It is no longer Drunk, and you no longer draw."]) expect(found(s), s).toBe(0);
 });
 

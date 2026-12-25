@@ -73,6 +73,9 @@ const on = (sel: string) => ({ op: "applyStatus", status: "exposed", stacks: 2, 
 it("reads from cards and moves who is given a status, and what counts one", () => {
   const given = (of: "you" | "foes", ...sels: string[]) => coreRoles(sels.map(on), scaffold, of).map((r) => (r.role === "makes" ? r.on : "")).join(" ");
   expect([given("you", "player", "self", "allEnemies", "chosen"), given("foes", "self", "player")]).toEqual(["you you foes foes", "foes you"]);
+  // A trigger names whom its subject is.
+  const when = (to: "player" | "enemy") => coreRoles({ on: "statusApplied", to, status: "marked", effect: [on("subject")] }, scaffold).flatMap((r) => (r.role === "makes" ? [r.on] : []));
+  expect([when("player"), when("enemy")]).toEqual([["you"], ["foes"]]);
   const counts = [{ op: "damage", amount: { base: 0, per: 3, of: { count: "statusStacks", status: "exposed", target: { sel: "chosen" } } }, times: 1, target: { sel: "chosen" } }];
   expect(coreRoles(counts, scaffold)).toEqual([{ term: "exposed", role: "reads" }]);
   // A card that gives it only once it is upgraded, among all a game has.
