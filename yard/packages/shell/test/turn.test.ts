@@ -7,7 +7,7 @@ import { keepBox } from "../src/app/box.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, isNew, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn-world.ts";
 import type { Lacks } from "../src/app/whole.ts";
-import { LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
+import { BARE, LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
 import { forgetComing, hasLanded } from "../src/art/coming.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
@@ -389,6 +389,30 @@ describe("a page whose pictures are still on their way", () => {
       [["run", "over:scene"], ["run", null]],
       [["title", null], ["fight", "lesson"]],
     ].map((x) => told(x as never))).toEqual([false, false, false, false]);
+  });
+
+  // Regression (the shell's lead on a slow line, 2026-12-25): UNDO out of a shop stood for five seconds for the map's pictures and took no press.
+  it("is not waited for on a step back, nor what the game says that page needs, but for what it cannot be drawn without", async () => {
+    const drawn = owed(), part = later(() => drawn.promise, []);
+    let needs: Promise<void> | null = null;
+    const views = { ...tiny.views, part, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
+    const t = turning({ views, needs: () => needs }, { slow: true });
+    t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture" }));
+    t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
+    await t.picture();
+    await t.gone();
+    t.store.settleNow();
+    needs = owed().promise;
+    t.line.lacks = { files: ["assets/foe.webp"], made: true };
+    t.store.undo();
+    expect([t.on(), t.store.waits, t.begun.length]).toEqual(["run", true, 1]);
+    drawn.keep();
+    await settled();
+    expect([t.store.waits, t.begun.length]).toEqual([false, 2]);
+    await t.change();
+    expect([t.on(), t.begun[1]!.whole(), t.store.waits]).toEqual(["reward", null, false]);
+    t.line.lacks = { files: ["assets/foe.webp", BARE], made: true };
+    expect(t.begun[1]!.whole()).not.toBeNull();
   });
 
   it("that comes by a cut waits all the same on a slow line, and is cut to at once on any other", async () => {
