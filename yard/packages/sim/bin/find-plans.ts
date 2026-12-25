@@ -1,0 +1,192 @@
+// Finds the decks worth going for in a game, by playing: many sets of a few cards that belong together, each forced on whole
+// runs of the same dev starts; the better ones on more starts, the last few on many. The best three that differ go into
+// players/plans/GAME.json, and `--draft plans` of bin/play-build.ts builds its deck by them.
+//
+//   node packages/sim/bin/find-plans.ts --game ID (--commit SHA | --tree) --player P --sets FILE --out DIR [...]
+//
+//   --player P --route R --habits H   the player the sets are forced on, as play-build takes it
+//   --sets FILE      sets somebody wrote who read the cards: [{"name", "cards": {"id": 2, ...}, "out": [ids], "better": [ids]}]
+//   --rows FILE,...  rows of play-build: what their winning runs held is made into sets too
+//   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
+//   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
+//   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6)
+//   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
+//   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
+//   --only-round N   stop after round N, to look; the same command goes on from there
+//   --write          put the best three into players/plans/GAME.json
+//
+// A set is judged by how far its runs came (plans.ts `cameTo`): a few starts tell too little by wins alone. Rows stay in DIR,
+// one file for every four starts of a set, so the same command goes on where it was stopped.
+
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import type { CardId, Game } from "@yard/core";
+import { keptBuild } from "../../../harness/run/build-cache.ts";
+import { capacity } from "../../lock/src/index.ts";
+import type { Faces } from "../src/faces.ts";
+import type { KitRow } from "../src/kit-row.ts";
+import { readRows } from "../src/kit-row.ts";
+import { layKit } from "../src/kit.ts";
+import type { Plan, Plans, Proven } from "../src/plans.ts";
+import { alike, cameTo, forcing } from "../src/plans.ts";
+
+const YARD = resolve(import.meta.dirname, "../../..");
+const REPO = dirname(YARD);
+const PLAY = join(YARD, "packages/sim/bin/play-build.ts");
+/** Starts in one file of rows, and one process. */
+const EACH = 4;
+
+const { values: v } = parseArgs({
+  options: {
+    game: { type: "string" }, commit: { type: "string" }, tree: { type: "boolean" }, player: { type: "string" }, route: { type: "string" }, habits: { type: "string" },
+    sets: { type: "string" }, rows: { type: "string" }, made: { type: "string", default: "6" }, runs: { type: "string", default: "6,16,40" }, keep: { type: "string", default: "14,6" },
+    change: { type: "string", default: "6" }, beside: { type: "string" }, from: { type: "string", default: "0" }, "at-once": { type: "string" }, "only-round": { type: "string" },
+    out: { type: "string" }, write: { type: "boolean" },
+  },
+});
+if (v.game === undefined || v.player === undefined || v.sets === undefined || v.out === undefined || (v.commit === undefined) === (v.tree !== true)) {
+  console.error("--game, --commit or --tree, --player, --sets and --out are needed; the flags are listed at the top of packages/sim/bin/find-plans.ts");
+  process.exit(2);
+}
+const { game: id, player } = { game: v.game, player: v.player };
+const out = resolve(v.out), from = Number(v.from), rounds = v.runs.split(",").map(Number), keep = v.keep.split(",").map(Number);
+const AT_ONCE = v["at-once"] === undefined ? capacity() : Number(v["at-once"]);
+mkdirSync(out, { recursive: true });
+
+// ---- the game, as the build has it -----------------------------------------------------------------------------------
+
+const build = ((): { readonly yard: string; readonly kit: string } => {
+  if (v.tree === true) return { yard: YARD, kit: join(YARD, "packages/sim/src") };
+  const kept = keptBuild({ repo: REPO, commit: v.commit!, yard: YARD });
+  if ("why" in kept) throw new Error(kept.why);
+  return { yard: kept.yard, kit: layKit(kept.yard) };
+})();
+const { pack } = JSON.parse(readFileSync(join(build.yard, "games", id, "game.json"), "utf8")) as { readonly pack: { readonly module: string; readonly export: string } };
+const game = ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, Game>)[pack.export]!;
+const { Faces: ItsFaces } = (await import(pathToFileURL(join(build.kit, "faces.ts")).href)) as { Faces: new (game: Game) => Faces };
+const faces = new ItsFaces(game);
+const starters = new Set<string>(game.content.starterDeck);
+/** The start cards a deck begins with more than one of: those that go out where no set says otherwise. */
+const plain = [...starters].filter((c) => game.content.starterDeck.filter((x) => x === c).length > 1);
+const offered = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !starters.has(c.id) && ["common", "uncommon", "rare"].includes(c.rarity));
+const looks = (c: string): number => faces.of({ card: c as CardId, tier: 0 }).looks;
+
+// ---- the sets ----------------------------------------------------------------------------------------------------------
+
+type Set_ = Plan & { readonly by: string };
+const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards) });
+
+function written(): Set_[] {
+  const its = JSON.parse(readFileSync(v.sets!, "utf8")) as (Partial<Plan> & { readonly name: string; readonly cards: Plan["cards"] })[];
+  for (const p of its) for (const c of [...Object.keys(p.cards), ...(p.out ?? []), ...(p.better ?? [])]) if (!Object.hasOwn(game.content.cards, c)) throw new Error(`${p.name}: this build has no card ${c}`);
+  return its.map((p) => asSet(p.name, "hand", p.cards, p));
+}
+
+/** For each thing the cards' words name, the best that want it and the best that give it. */
+function byWords(n: number): Set_[] {
+  const reads = offered.map((c) => ({ id: c.id as string, common: c.rarity === "common", ...faces.reading.of(faces.of({ card: c.id, tier: 0 })) }));
+  return faces.reading.themes.flatMap((t) => {
+    const by = (side: "wants" | "gives") => reads.filter((r) => r[side].has(t)).sort((a, b) => looks(b.id) - looks(a.id));
+    const wants = by("wants").slice(0, 2), gives = by("gives").filter((g) => !wants.includes(g)).slice(0, 5 - wants.length), all = [...wants, ...gives];
+    return wants.length === 0 || all.length < 4 ? [] : [{ weight: t.weight, set: asSet(`words-${t.name.replace(/\W+/g, "-")}`, "words", Object.fromEntries(all.map((c) => [c.id, c.common ? 2 : 1]))) }];
+  }).sort((a, b) => b.weight - a.weight).slice(0, n).map((x) => x.set);
+}
+
+/** Of each winning run, the picked cards that winners held more often than the others, no more than six. */
+function byWinners(rows: readonly KitRow[]): Set_[] {
+  const base = (c: string): string => c.replace(/\+*$/, ""), held = (r: KitRow): string[] => r.deck.map(base).filter((c) => offered.some((o) => o.id === c));
+  const share = (rs: readonly KitRow[], c: string): number => (rs.filter((r) => held(r).includes(c)).length + 0.5) / (rs.length + 1);
+  const won = rows.filter((r) => r.result === "won"), lost = rows.filter((r) => r.result === "lost");
+  return won.map((r) => {
+    const its = [...new Set(held(r))].sort((a, b) => share(won, b) / share(lost, b) - share(won, a) / share(lost, a)).slice(0, 6);
+    return asSet(`winner-${r.seed}${r.player.includes("--draft") ? "" : "-forced"}`, "winners", Object.fromEntries(its.map((c) => [c, Math.min(2, held(r).filter((x) => x === c).length)])));
+  });
+}
+
+/** The best sets with one card changed: out goes the card whose sets did worst on the mean, in comes one whose sets did best. */
+function changed(ranked: readonly Judged[], n: number): Set_[] {
+  const middle = mean(ranked.map((r) => r.acts)), by = new Map<string, number>();
+  for (const c of new Set(ranked.flatMap((r) => Object.keys(r.set.cards)))) {
+    const its = ranked.filter((r) => c in r.set.cards).map((r) => r.acts - middle);
+    by.set(c, its.reduce((a, b) => a + b, 0) / (its.length + 1));
+  }
+  const best = [...by].sort((a, b) => b[1] - a[1]).map(([c]) => c), made: Set_[] = [];
+  for (let k = 0; made.length < n && k < 3 * n; k++) {
+    const { set } = ranked[k % Math.min(3, ranked.length)]!, turn = Math.floor(k / 3);
+    const mine = Object.keys(set.cards).sort((a, b) => by.get(a)! - by.get(b)!), gone = mine[turn % 2]!, comes = best.filter((c) => !(c in set.cards))[Math.floor(turn / 2)];
+    if (comes === undefined) break;
+    const cards = Object.fromEntries(Object.entries(set.cards).map(([c, m]) => (c === gone ? [comes, game.content.cards[comes as CardId]!.rarity === "common" ? 2 : 1] : [c, m])));
+    const its = asSet(`${set.name.split("~")[0]}~${gone}-${comes}`, `change of ${set.name}`, cards, { out: set.out, better: [...set.better.filter((c) => c !== gone), comes] });
+    if (![...ranked.map((r) => r.set), ...made].some((s) => alike(s, its) === 1)) made.push(its);
+  }
+  return made;
+}
+
+// ---- playing -----------------------------------------------------------------------------------------------------------
+
+type Judged = { readonly set: Set_; readonly runs: number; readonly won: number; readonly acts: number; readonly deck: number; readonly seconds: number };
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+const fileOf = (set: Set_, at: number): string => join(out, `${set.name}.${at}.jsonl`);
+const its = (set: Set_, runs: number): KitRow[] => Array.from({ length: Math.ceil(runs / EACH) }, (_, i) => fileOf(set, from + i * EACH)).flatMap((f) => (existsSync(f) ? readRows(readFileSync(f, "utf8")) : [])).slice(0, runs);
+
+function judged(set: Set_, runs: number): Judged {
+  const rows = its(set, runs);
+  return { set, runs: rows.length, won: rows.filter((r) => r.result === "won").length, acts: mean(rows.map(cameTo)), deck: mean(rows.map((r) => r.deck.length)), seconds: mean(rows.map((r) => r.seconds)) };
+}
+
+/** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
+function playOne(set: Set_, at: number, n: number): Promise<void> {
+  const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
+    ...(set.by === "beside" ? v.beside!.split(/\s+/) : ["--turned", forcing(set)]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
+  return new Promise((done) => {
+    const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
+    let said = "";
+    for (const s of [child.stdout, child.stderr]) s.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-2000)));
+    child.on("exit", (code) => {
+      if (code !== 0) console.error(`${set.name} from ${at}: ${said.trim().split("\n").slice(-2).join(" ")}`);
+      done();
+    });
+  });
+}
+
+async function play(sets: readonly Set_[], runs: number): Promise<Judged[]> {
+  // Every set's first starts before any set's later ones, so that a look at the files while it runs compares like with like.
+  const jobs = Array.from({ length: Math.ceil(runs / EACH) }, (_, i) => sets.map((set) => ({ set, at: from + i * EACH, n: Math.min(EACH, runs - i * EACH) }))).flat()
+    .filter(({ set, at, n }) => !existsSync(fileOf(set, at)) || readRows(readFileSync(fileOf(set, at), "utf8")).length < n);
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, async () => { for (let j = jobs.shift(); j !== undefined; j = jobs.shift()) await playOne(j.set, j.at, j.n); }));
+  return sets.map((set) => judged(set, runs)).sort((a, b) => b.acts - a.acts || b.won - a.won);
+}
+
+function show(round: number, ranked: readonly Judged[]): void {
+  const lines = ranked.map((r) => `${r.set.name.padEnd(34)} ${String(r.won).padStart(2)} of ${String(r.runs).padStart(2)} won, acts ${r.acts.toFixed(2)}, deck ${r.deck.toFixed(1)}, ${r.seconds.toFixed(0)} s  ${r.set.by}: ${Object.entries(r.set.cards).map(([c, n]) => (n === 1 ? c : `${c} x${n}`)).join(", ")}`);
+  const text = `round ${round}, ${rounds[round - 1]} starts from dev ${from}, ${id} ${v.commit ?? "this tree"}, ${player}\n${lines.join("\n")}\n`;
+  console.log(text);
+  writeFileSync(join(out, `round-${round}.txt`), text);
+}
+
+// ---- the rounds --------------------------------------------------------------------------------------------------------
+
+const seen = (v.rows ?? "").split(",").filter((f) => f !== "").flatMap((f) => readRows(readFileSync(f, "utf8")));
+let sets: Set_[] = [...written(), ...byWords(Number(v.made)), ...byWinners(seen)];
+sets = sets.filter((s, i) => !sets.slice(0, i).some((x) => x.name === s.name || alike(x, s) === 1));
+const beside = v.beside === undefined ? null : asSet("beside", "beside", {});
+let last: Judged[] = [];
+for (const [i, runs] of rounds.entries()) {
+  if (beside !== null) await play([beside], runs);
+  last = await play(sets, runs);
+  if (i < rounds.length - 1) last = [...last, ...(await play(changed(last, Number(v.change)), runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
+  show(i + 1, beside === null ? last : [...last, judged(beside, runs)]);
+  if (Number(v["only-round"]) === i + 1) process.exit(0);
+  if (i < rounds.length - 1) sets = last.slice(0, keep[i] ?? 6).map((r) => r.set);
+}
+
+const best: Judged[] = [];
+for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(r);
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const file = v.write === true ? join(YARD, "packages/sim/players/plans", `${id}.json`) : join(out, "plans.json");
+mkdirSync(dirname(file), { recursive: true });
+writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
+console.log(`the best three that differ are in ${file}`);
