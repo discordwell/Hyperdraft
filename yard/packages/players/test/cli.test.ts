@@ -40,7 +40,7 @@ describe("pnpm play:session", () => {
   // The seed and the state, the pile in its order, lay in the player's own folder, which its brief lets it read, and `new` and
   // `summary` said the seed (SEARCH.md 5, 2026-12-25): with it anybody can begin the same run beside it and see what comes.
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
-    const said = [["new", "--seed", "424242", "--game", "stub"], ["act", "end turn"], ["show", "--all"], ["summary"], ["turns"], ["replay"]].map(([verb, ...rest]) => session(verb!, "e", ...rest));
+    const said = [["new", "--seed", "424242", "--game", "stub"], ["act", "end turn"], ["show", "--all"], ["show", "--json"], ["act", "--json", "endTurn:"], ["summary"], ["turns"], ["replay"]].map(([verb, ...rest]) => session(verb!, "e", ...rest));
     expect(said.map((x) => x.ok)).toEqual(said.map(() => true));
     const dir = join(root, "e"), files = readdirSync(dir);
     expect(files.sort()).toEqual(["log.jsonl", "session.json", "shown.json"]);

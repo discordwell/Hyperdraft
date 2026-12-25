@@ -1,18 +1,18 @@
-// The screen a session prints: protocol's text with the spend actions
-// compacted, in full or brief (card text already shown this encounter left
-// out), the words on it that nobody has told the reader yet (words.ts), and
-// the extra lists `show --all` adds.
+// The page a session gives its player, as data (protocol page.ts) and as the text made of it: in full, or brief (card text
+// already shown this encounter left out), with the words on it that nobody has told the reader yet (words.ts); or with
+// everything, as `show --all` and `show --json` have it.
 // Owner, 2026-12-02 (docs/yard/BRIEF.md section 1): automated play is
 // fundamental and has to be efficient, so a model reads no screen line twice
 // that it does not need.
 
 import * as core from "@yard/core";
-import { capitalize, cardLabel, economyValue, heroHealthWord, observe, pluralOf, relicWord, step, wordsOf } from "@yard/core";
-import type { CardView, Game, GameState } from "@yard/core";
-import { renderObservation, shownCardTexts } from "@yard/protocol";
+import { economyValue, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
+import type { Game, GameState, Observation } from "@yard/core";
+import type { Page, Unlisted } from "@yard/protocol";
+import { aheadOf, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
-import { comesUp, thingsGiven, wordsIn } from "./words.ts";
+import { comesUp, saidOf, thingsGiven, wordsIn } from "./words.ts";
 
 // These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
 // left out there. Imported by name, a missing one would stop every command.
@@ -33,8 +33,10 @@ export type ScreenOptions = {
   readonly page?: PageWords | null;
   /** The lines printed above the screen, whose words are told with the screen's. */
   readonly above?: readonly string[];
-  /** The relics, the deck and the piles below the screen, and every word on it again, with the words that those are told in. */
+  /** The relics, the deck and the piles too, and every word on it again, with the words that those are told in. */
   readonly all?: boolean;
+  /** With what each act of a fight would do now: asked for, since a long hand takes seconds. */
+  readonly does?: boolean;
 };
 
 /**
@@ -63,49 +65,89 @@ function rewardTells(game: Game, state: GameState, told: readonly string[]): { r
   };
 }
 
-export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
-
-/** The screen after log line `line`, and what was shown updated with what it printed. */
-export function sessionScreen(game: Game, state: GameState, line: number, shown: Shown, o: ScreenOptions = {}): { readonly text: string; readonly shown: Shown } {
-  const obs = observe(game, state);
-  const id = encounterId(state);
-  const page = o.page ?? null;
-  const before = shown.encounter === id ? shown.texts : [];
-  const known = o.brief === true && id !== null ? new Set(before) : undefined;
-  const tells = rewardTells(game, state, o.all === true ? [] : shown.words);
-  const body = [
-    renderObservation(obs, { compactSpends: true, wordsTold: page !== null, viewsSaid: true, ...(page?.foes == null ? {} : { foesOwn: new Map([...page.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }), ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }), clearedOtherwise: clearedOtherwise?.(game, state), ...(known === undefined ? {} : { known }) }),
-    ...tells.lines,
-    ...(o.hint === undefined ? [] : [o.hint]),
-    ...(page === null ? [] : thingsGiven(page, game, state)),
-    ...(o.all === true ? [extras(game, state)] : []),
-  ].join("\n");
-  const was = o.all === true ? [] : shown.words, up = page === null ? { lines: [], ids: [] } : comesUp(page, game, state, was);
-  const own = page === null ? { lines: [], ids: [] } : wordsIn(page, [...(o.above ?? []), body, ...up.lines].join("\n"), was, o.all);
-  const words = { lines: [...up.lines, ...own.lines], ids: [...up.ids, ...own.ids] };
-  const told = words.lines.length === 0 ? "" : `\n${o.all === true ? "Words" : "New words (told once; show --all tells every word on a screen)"}:\n${words.lines.join("\n")}`;
-  return {
-    text: `== Screen after log line ${line} ==\n${body}${told}`,
-    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...words.ids, ...(tells.id === null ? [] : [tells.id])])] },
-  };
+/** Each module's lines about the fight (core mechanic.ts `narrate`), under its id. */
+function linesOf(game: Game, { screen }: Observation): Readonly<Record<string, readonly string[]>> {
+  const mech = screen.view === "encounter" ? screen.mech : undefined;
+  return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game))]])));
 }
 
-/** What `show --all` adds below the screen: relics with their text, the deck, and the discard and exhausted piles. */
-export function extras(game: Game, state: GameState): string {
-  const obs = observe(game, state);
-  const cardLine = (c: CardView) => `  ${cardLabel(c)} #${c.uid}${c.cost === null ? "" : ` (${c.cost})`}${c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`}${c.type === "habit" ? `, ${wordsOf(game).power}` : ""}: ${c.text}`;
-  // Headed by the game's own word for a relic ("Fittings:"; ask last-train T5-standing-word).
-  const lines = [`${capitalize(pluralOf(relicWord(obs.words ?? {})))}:`];
-  if (obs.run.relics.length === 0) lines.push("  none");
-  for (const r of obs.run.relics) lines.push(`  ${r.name}: ${r.text}`);
-  // A game whose content has no flags sets none, so it prints no line for them (HG; ask T5-chassis-text 3).
-  if (Object.keys(obs.run.flagMeanings).length > 0)
-    lines.push(obs.run.flags.length === 0 ? "Noted so far: nothing" : "Noted so far:", ...obs.run.flags.map((f) => [obs.run.flagNames?.[f], obs.run.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== "").map((x) => `  ${x}`));
-  lines.push(`Deck (${obs.run.deck.length}):`, ...obs.run.deck.map(cardLine));
-  if (obs.screen.view === "encounter") {
-    const s = obs.screen;
-    lines.push(s.discard.length === 0 ? "Discard pile: empty" : "Discard pile:", ...s.discard.map(cardLine));
-    lines.push(s.exhausted.length === 0 ? "Exhausted: none" : "Exhausted:", ...s.exhausted.map(cardLine));
-  }
-  return lines.join("\n");
+/** Why a move is hidden: a relic of yours that hides them all, by its name and its words; else what the game's word for it says. */
+function hidesOf(game: Game, { run }: Observation, book: PageWords | null): string | undefined {
+  const by = run.relics.find((r) => game.content.relics[r.relic]?.passives.statics.some((s) => s.mod === "hideIntents") === true);
+  return by === undefined ? (book?.hides ?? undefined) : `${by.name}: ${by.text}`;
+}
+
+/**
+ * What a fight takes that its list may leave out: a play or an act that the game reads as it is typed, listed or not (core
+ * mechanic.ts `read`); an end of the turn to which more can be added (`search.grow`: without it every one is listed); and
+ * any order of the cards for an answer to a look at the pile.
+ */
+function unlistedIn(game: Game, { screen: s }: Observation): readonly Unlisted[] {
+  if (s.view !== "encounter") return [];
+  if (s.pending !== null) return s.pending.choice === "scryPlace" && s.pending.take !== 1 ? ["answer"] : [];
+  const { plays, acts, endTurn } = game.rules.mechanics.defining;
+  return [...(plays?.read === undefined ? [] : ["play" as const]), ...(acts?.read === undefined ? [] : ["act" as const]), ...(endTurn?.read === undefined || endTurn.search.grow === undefined ? [] : ["end" as const])];
+}
+
+/** What each act would do now, by its id (protocol ahead.ts, the step that `try` takes). */
+function doesOf(game: Game, state: GameState, obs: Observation): ReadonlyMap<string, readonly string[]> {
+  if (obs.screen.view !== "encounter") return new Map();
+  return new Map(obs.legal.map(({ key, action }) => [idOf(key), ((would) => ("refused" in would ? [`It would be refused: ${would.refused}`] : would))(aheadOf(game, state, obs, action))]));
+}
+
+/**
+ * The cards that may still be drawn. Whoever saw the others leave the deck knows which these are, and every page shows them
+ * by name; one that the fight is played without (core `undealt`) is among them, for no page tells of it.
+ */
+function toDraw({ screen: s }: GameState): ReadonlySet<number> | undefined {
+  return s.screen === "encounter" ? new Set([...s.enc.piles.window, ...s.enc.piles.unseen, ...(s.enc.undealt ?? [])]) : undefined;
+}
+
+/** Data on lines of its own, with whatever is short enough on one of them, so that a person or a model can read it too. */
+export function laidOut(x: unknown, indent = ""): string {
+  const flat = JSON.stringify(x), inner = `${indent} `;
+  if (typeof x !== "object" || x === null || flat.length + indent.length <= 200) return flat;
+  const [open, close, parts] = Array.isArray(x) ? ["[", "]", x.map((y) => laidOut(y, inner))] : ["{", "}", Object.entries(x).filter(([, y]) => y !== undefined).map(([k, y]) => `${JSON.stringify(k)}:${laidOut(y, inner)}`)];
+  return `${open}\n${parts.map((p) => `${inner}${p}`).join(",\n")}\n${indent}${close}`;
+}
+
+export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
+
+/** The page after log line `line`, its text, and what was shown updated with what it tells. */
+export function sessionScreen(game: Game, state: GameState, line: number, shown: Shown, o: ScreenOptions = {}): { readonly page: Page; readonly text: string; readonly shown: Shown } {
+  const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null, draw = all ? toDraw(state) : undefined;
+  const before = shown.encounter === id ? shown.texts : [], was = all ? [] : shown.words;
+  const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(book, game, state);
+  const made = pageOf(obs, {
+    line,
+    all,
+    viewsSaid: true,
+    wordsTold: book !== null,
+    hides: hidesOf(game, obs, book),
+    ...(draw === undefined ? {} : { toDraw: draw }),
+    more: unlistedIn(game, obs),
+    lines: linesOf(game, obs),
+    ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
+    ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
+    clearedOtherwise: clearedOtherwise?.(game, state),
+    ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
+  });
+  const does = o.does === true ? doesOf(game, state, obs) : null;
+  const bare: Page = {
+    ...made,
+    ...(does === null ? {} : { acts: made.acts.map((a) => ((would) => (would === undefined ? a : { ...a, does: would }))(does.get(a.id))) }),
+    ...(tells.lines.length === 0 ? {} : { tells: tells.lines }),
+    ...(o.hint === undefined ? {} : { hint: o.hint }),
+    ...(named.length === 0 ? {} : { named }),
+  };
+  const none = { words: [], ids: [] }, up = book === null ? none : comesUp(book, game, state, was);
+  // Without the heading: its "line" is the log's, and Only Skating has a word Line.
+  const read = tell(bare).split("\n").slice(1);
+  const own = book === null ? none : wordsIn(book, [...(o.above ?? []), ...read, ...up.words.map(saidOf)].join("\n"), was, o.all);
+  const words = [...up.words, ...own.words], page: Page = words.length === 0 ? bare : { ...bare, words };
+  return {
+    page,
+    text: tell(page),
+    shown: { encounter: id, texts: id === null ? [] : [...new Set([...before, ...shownCardTexts(obs)])], words: [...new Set([...shown.words, ...up.ids, ...own.ids, ...(tells.id === null ? [] : [tells.id])])] },
+  };
 }

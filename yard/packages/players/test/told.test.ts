@@ -2,10 +2,10 @@
 // Each case is one that test players on Hard were misled by, on the real game.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
-import { createLog, encSim, legalActions, modulesOf, newRun, observe, rulesOf, seed, startEncounter, step } from "@yard/core";
+import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
+import { createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
-import { actionNames, narrate, parseCommand } from "@yard/protocol";
+import { actionNames, narrate, parseCommand, tell } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
@@ -18,7 +18,9 @@ import { game as pelagic } from "../../../games/pelagic/content/index.ts";
 import { terms as pelagicTerms } from "../../../games/pelagic/wiki/terms.ts";
 import { game as beast } from "../../../games/beast/content/index.ts";
 import { terms as beastTerms } from "../../../games/beast/wiki/terms.ts";
-import { NOTHING_SHOWN, foeBookOf, nextOf, pageWords, sessionScreen, splitCommands } from "../src/index.ts";
+import type { Entries } from "../../wiki/src/entries.ts";
+import { noEntries } from "../../wiki/src/entries.ts";
+import { NOTHING_SHOWN, foeBookOf, pageWords, sessionScreen, splitCommands, wikiOf } from "../src/index.ts";
 
 const page = pageWords(moult, "Moult", { terms });
 
@@ -34,6 +36,14 @@ function endTurn(game: Game, state: GameState): GameState {
   if (!r.ok) throw new Error("the turn did not end");
   return r.state;
 }
+
+/** Each sentence, name and number of a page's data, with where it stands: ".at.foes.name". */
+function* leaves(x: unknown, at = ""): Generator<readonly [at: string, said: string]> {
+  if (typeof x === "object" && x !== null) for (const [k, y] of Object.entries(x)) yield* leaves(y, Array.isArray(x) ? at : `${at}.${k}`);
+  else if (typeof x !== "boolean") yield [at, String(x)];
+}
+/** What a program needs and a reader does not, and what the text says once for several: a card's acts in one line, who comes in by the page's own sentence. */
+const NOT_IN_TEXT = /^\.(version|form|calls\..*|acts\.says|at\.extras\.(says|gives)|at\.comes\.says)$|\.(id|act|place|is|state)$/;
 
 const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
 
@@ -171,11 +181,18 @@ describe("a hit", () => {
   });
 });
 
+/** Ways of a fight like those listed: two ends of the turn in one, or the cards of an answer the other way round. */
+function* likeThese(keys: readonly string[]): Generator<string> {
+  const ends = keys.filter((k) => /^endTurn:./.test(k)).slice(0, 6).map((k) => k.slice("endTurn:".length));
+  for (const a of ends) for (const b of ends) yield `endTurn:${a},${b}`;
+  for (const k of keys.filter((x) => /^scryPlace:.*,/.test(x))) yield `scryPlace:${k.slice("scryPlace:".length).split(",").reverse().join(",")}`;
+}
+
 // 2026-12-25, readers of seven games on Hard: a listed action typed as it stands was cut in two at its ";" or refused, and
 // flags, pictures and rules stood on the screen by their ids and numbers ("When it fills, set *nell_walked_down*"), a blow at
 // Site Security 3 was told as one at Site Security 2, and an answer gave a card by its name alone.
 describe("a run played by chance", () => {
-  const STEPS = 100;
+  const STEPS = 100, WHOLE = 10;
   for (const [name, game, own] of [["Harrow", harrow, harrowTerms], ["Pelagic", pelagic, pelagicTerms], ["Everybody Back In", beast, beastTerms]] as const)
     it(`${name}: every action is taken as it is listed, and the screens name what stands there, once and in words`, () => {
       const page = pageWords(game, name, { terms: own }), wrong = new Set<string>(), told = new Set<string>();
@@ -195,9 +212,31 @@ describe("a run played by chance", () => {
           if (told.has(l)) wrong.add(`told twice: ${l}`);
           told.add(l);
         }
-        for (const n of named) {
-          const { command, took } = nextOf(splitCommands(n.name), 0, named), said = parseCommand(command, named, obs, game);
-          if (took !== splitCommands(n.name).length || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${n.name}`);
+        // By its words and by its id, each one command: half of an id is another act, and was done in its place (Pelagic's inks).
+        for (const [k, n] of named.entries()) {
+          for (const typed of [n.name, screen.page.acts[k]!.id]) {
+            const [command, ...cut] = splitCommands(typed), said = parseCommand(command!, named, obs, game);
+            if (cut.length > 0 || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${typed}`);
+          }
+        }
+        // A check of the data, 2026-12-25: a hit had another number than its sentence, cards that cost mana were called free, and
+        // the acts were said to be all there are where a fight takes more.
+        if (screen.page.at.place === "fight") {
+          const { foes, hand, free } = screen.page.at, keys: readonly string[] = named.map((n) => n.legal.key);
+          for (const { move } of foes) {
+            if (move.is !== "meant") continue;
+            const { says, hits = [] } = move, numbers = (says.match(/\d+/g) ?? []).map(Number);
+            for (const h of hits) if (h.least !== true && !numbers.includes(h.damage)) wrong.add(`a hit of ${h.damage}: ${says}`);
+          }
+          for (const c of hand) if (free === true && c.cost !== undefined) wrong.add(`called free: ${c.name}, ${c.cost}`);
+          for (const key of likeThese(keys)) if (screen.page.more === undefined && !keys.includes(key) && legalAction(game, state, key as ActionKey) !== null) wrong.add(`taken and told nowhere: ${key}`);
+        }
+        // BRIEF 5.174, 2026-12-25: the page as data holds nothing that the text lacks, and nothing that is hidden: it is the same with
+        // the piles, the moves and the stops to come dealt otherwise.
+        if (i % WHOLE === 0) {
+          const whole = (s: GameState) => sessionScreen(game, s, i, NOTHING_SHOWN, { page, all: true }).page, data = whole(state), text = tell(data).replace(/\s+/g, " ");
+          for (const [at, said] of leaves(data)) if (!NOT_IN_TEXT.test(at) && !text.includes(said.replace(/\s+/g, " ").replace(/\.$/, ""))) wrong.add(`in the data alone: ${at}: ${said}`);
+          if (JSON.stringify(whole(publicSample(game, state, seed(x)))) !== JSON.stringify(data)) wrong.add(`tells what is hidden: step ${i}`);
         }
         x = (x * 48271) % 2147483647;
         const r = step(game, state, named[x % named.length]!.legal.action);
@@ -214,4 +253,23 @@ describe("a run played by chance", () => {
       }
       expect([...wrong]).toEqual([]);
     });
+});
+
+// 2026-12-25, a check of the data: the wiki told a run in its first act of the last fight, which the page keeps to itself until
+// it has been met, and gave no sign that it does.
+describe("a foe that the wiki's page keeps unsaid", () => {
+  const foe = { id: "loy", name: "Perkin Loy", act: 3, health: { regular: "200" }, rule: "He knows your next shell.", fights: [], waits: { act: 3, met: ["loy"], unsaid: true } };
+  const e = { ...noEntries({ id: "moult", title: "Moult" }), foes: [foe], asks: [{ q: "Who is the last foe?", a: "Perkin Loy.", on: "e:loy" }] } as unknown as Entries;
+  const asks = (line: string, met: readonly string[], anyway = false): string => JSON.stringify(wikiOf(e, line, { hard: false, reached: { act: 3, met: new Set(met) }, anyway }));
+
+  it("is told once it has been met or when it is asked for all the same, and before that there is a sign of it alone", () => {
+    for (const line of ["perkin loy", "last foe"]) {
+      expect(asks(line, [])).toMatch(/--anyway/);
+      expect(asks(line, [])).not.toMatch(/Loy|shell/);
+      for (const told of [asks(line, ["loy"]), asks(line, [], true)]) {
+        expect(told).toContain("Loy");
+        expect(told).not.toContain("--anyway");
+      }
+    }
+  });
 });

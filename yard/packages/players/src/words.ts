@@ -4,9 +4,10 @@
 // Regression (test players of Mothlight, Delve! and Everybody Back In, 2026-12-25): cards that name Undermined, Firefly or
 // Hype were chosen blind, since a status was explained only once somebody in the fight had it, and other words never.
 
-import type { CardFaceView, EncounterView, Game, GameState } from "@yard/core";
+import type { EncounterView, Game, GameState } from "@yard/core";
 import { kindSaid, modulesOf, observe, offerView, relicText, rulesOf, topTier, wordsOf } from "@yard/core";
-import { offeredCard } from "@yard/protocol";
+import type { Page } from "@yard/protocol";
+import { offeredOf } from "@yard/protocol";
 import type { FoeBook } from "./foe-book.ts";
 import { termsOf } from "../../wiki/src/game-terms.ts";
 import type { AskRule, CompiledTerms, GameTerms } from "../../wiki/src/registry.ts";
@@ -14,9 +15,9 @@ import { compileTerms, termsUsed, thingNames } from "../../wiki/src/registry.ts"
 
 /**
  * `book`: the text of each rule of the game's modules by its id, where all of them together are short enough to be told.
- * `loose`: those of them that no word rests on. `foes`: its foes' own rules, where core has them not (foe-book.ts).
+ * `loose`: those of them that no word rests on. `hides`: what its word for a hidden move says. `foes`: its foes' own rules, where core has them not (foe-book.ts).
  */
-export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly foes?: FoeBook | null };
+export type PageWords = { readonly terms: CompiledTerms; readonly rules: ReadonlyMap<string, AskRule>; readonly book: ReadonlyMap<string, string>; readonly loose: readonly string[]; readonly hides: string | null; readonly foes?: FoeBook | null };
 
 /** The most characters of a rule book that is told, each rule with the word that rests on it. Moult's has 1,029 and Delve!'s 13,641: a long one is read in the wiki. */
 const SHORT_BOOK = 1500;
@@ -31,25 +32,31 @@ export function pageWords(game: Game, title: string, file: { readonly terms: Gam
     rules: new Map(numbered ? [] : (file.rules ?? []).map((r) => [r.id, r])),
     book: new Map(book.map((r) => [r.id, r.text])),
     loose: book.map((r) => r.id).filter((id) => !all.terms.some((t) => t.rules.includes(id))),
+    // The page that the wiki's ask opens for one who asks about a hidden move.
+    hides: all.terms.find((t) => all.asks?.[`t:${t.id}`]?.includes("hidden intent") === true)?.short ?? null,
   };
 }
 
 /** Somebody's speech, in which the page marks no word. */
 const SPOKEN = /^.*: “[^”]*”$/gm;
 
-export type Said = { readonly lines: readonly string[]; readonly ids: readonly string[] };
+type Word = NonNullable<Page["words"]>[number];
+export type Said = { readonly words: readonly Word[]; readonly ids: readonly string[] };
+
+/** A word as it reads. */
+export const saidOf = (x: Word): string => (x.name === undefined ? x.says : `${x.name}: ${x.says}`);
 
 /** A text with no sentence in it twice: a word's own line and the rule it rests on may share one. */
 const once = (text: string): string => [...new Set(text.split(/(?<=[.!?]) /))].join(" ");
 
-/** The words in `text` that `told` has not, a line each; with `on`, those that their pop-ups say in turn too. */
+/** The words in `text` that `told` has not; with `on`, those that their pop-ups say in turn too. */
 export function wordsIn(w: PageWords, text: string, told: readonly string[] = [], on = false): Said {
-  const known = new Set(told), ids: string[] = [], lines: string[] = [];
+  const known = new Set(told), ids: string[] = [], words: Word[] = [];
   const say = (id: string, name: string, says: string): readonly string[] => {
     if (known.has(id)) return [];
     known.add(id);
     ids.push(id);
-    lines.push(`  ${name}: ${says}`);
+    words.push({ name, says });
     return [says];
   };
   let texts: readonly string[] = [text.replace(SPOKEN, "")];
@@ -65,7 +72,7 @@ export function wordsIn(w: PageWords, text: string, told: readonly string[] = []
       ...t.rules.flatMap((id) => w.rules.get(id) ?? []).flatMap((r) => say(`rule:${r.id}`, r.title, r.text)),
     ]);
   } while (on && texts.length > 0);
-  return { lines, ids };
+  return { words, ids };
 }
 
 type Rule = { readonly name: string; readonly says: string };
@@ -94,7 +101,7 @@ function ownName(game: Game, name: string): string {
 }
 
 /** The part of a foes' book that holds for the whole of a fight, told as it begins: each kind's rules, and the module's rules that the page tells by a sign, once an act. */
-function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly id: string; readonly line: string }[] {
+function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly id: string; readonly word: Word }[] {
   const { screen, run } = observe(game, state);
   if (foes === undefined || foes === null || screen.view !== "encounter" || state.screen.screen !== "encounter") return [];
   const book = modulesOf(game).flatMap((m) => rulesOf(game, m)), own = foes.of(game, state), fight = `${run.act}/${run.day}/${state.screen.enc.key}`;
@@ -102,10 +109,10 @@ function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly 
   const aimed = screen.enemies.some((e) => e.intent?.parts.some((p) => p.part === "hit" && p.flags?.some((f) => f.startsWith("car:")) === true) === true);
   const typed = foes.typed(game, state);
   return [
-    ...[...kinds].map(([name, says]) => ({ id: `own:${fight}:${name}`, line: `  ${name}: ${says.join(" ")}` })),
+    ...[...kinds].map(([name, says]) => ({ id: `own:${fight}:${name}`, word: { name, says: says.join(" ") } })),
     ...[...(typed === null ? [] : foes.rules.always), ...(aimed ? foes.rules.atCarriage : [])].flatMap((id) => book.filter((r) => r.id === id)).map((r) => ({
       id: `rule:${r.id}@${run.act}`,
-      line: `  ${r.text}${foes.rules.always.includes(r.id) ? ` Type it so at any time in your turn, and go on: ${typed!.map((x) => `"${x}"`).join(", ")}.` : ""}`,
+      word: { says: `${r.text}${foes.rules.always.includes(r.id) ? ` Type it so at any time in your turn, and go on: ${typed!.map((x) => `"${x}"`).join(", ")}.` : ""}` },
     })),
   ];
 }
@@ -118,15 +125,15 @@ function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly 
  */
 export function comesUp(w: PageWords, game: Game, state: GameState, told: readonly string[] = []): Said {
   const { screen, run } = observe(game, state);
-  if (screen.view !== "encounter") return { lines: [], ids: [] };
+  if (screen.view !== "encounter") return { words: [], ids: [] };
   const { parts, foes } = heldIn(game, screen), hard = run.difficulty === "hard";
   const boss = state.screen.screen === "encounter" && game.content.cases[state.screen.enc.caseId]?.tier === "boss";
-  const rules = w.loose.filter((id) => parts.has(id.slice(id.indexOf(".") + 1))).map((id) => ({ id: `rule:${id}@${run.act}${boss ? " boss" : ""}`, line: `  ${w.book.get(id)!}` }));
+  const rules = w.loose.filter((id) => parts.has(id.slice(id.indexOf(".") + 1))).map((id) => ({ id: `rule:${id}@${run.act}${boss ? " boss" : ""}`, word: { says: w.book.get(id)! } }));
   const next = Object.values(game.content.enemies).filter((d) => foes.has(d.id)).flatMap((d) => {
     if (screen.enemies.some((e) => e.enemy === d.id)) return [];
     const own = ownName(game, d.name), signs = screen.enemies.flatMap((e) => e.traits ?? []);
     if (!signs.some((t) => t.name.includes(own) || t.says.includes(own))) return [];
-    const line = (head: string, traits: readonly Rule[]) => (traits.length === 0 ? [] : [{ id: `foe:${d.id}`, line: `  ${d.name}, ${head}: ${traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ")}` }]);
+    const line = (head: string, traits: readonly Rule[]) => (traits.length === 0 ? [] : [{ id: `foe:${d.id}`, word: { name: `${d.name}, ${head}`, says: traits.map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`).join(", ") } }]);
     const stands = foes.get(d.id) ?? null;
     if (stands !== null) return line("still to come, as it would stand there next turn", stands.filter((t) => !signs.some((x) => x.says === t.says)));
     // Not one that stands on the screen, nor one that the game words anew as the fight stands: the kind's own words have
@@ -139,30 +146,28 @@ export function comesUp(w: PageWords, game: Game, state: GameState, told: readon
     return line("still to come", (d.traits ?? []).filter((t) => !known(t)).map((t) => ({ name: t.name, says: says(t) })));
   });
   const news = [...rules, ...next, ...ownBook(w, game, state)].filter((x) => !told.includes(x.id));
-  return { lines: news.map((x) => x.line), ids: news.map((x) => x.id) };
+  return { words: news.map((x) => x.word), ids: news.map((x) => x.id) };
 }
 
 /** The cards and relics that the answers on the screen give, by the names they are given by: all that a page draws beside them. */
-export function thingsGiven(w: PageWords, game: Game, state: GameState): string[] {
+export function thingsGiven(w: PageWords, game: Game, state: GameState): NonNullable<Page["named"]> {
   const { screen, run } = observe(game, state);
   const gives = "hub" in screen ? (screen.hub ?? []).flatMap((h) => h.gives ?? []) : [];
   if (gives.length === 0) return [];
-  const card = (f: CardFaceView): string => `  ${offeredCard(f, wordsOf(game))}`;
   const tiers = Array.from({ length: topTier(game) + 1 }, (_, i) => i).reverse();
   const things = [
-    ...Object.values(game.content.cards).flatMap((c) => tiers.map((tier) => ({ name: kindSaid(game, c.id, tier), says: () => card(offerView(game, { card: c.id, tier }, new Set(), state.run)) }))),
-    ...Object.values(game.content.relics).map((r) => ({ name: r.name, says: () => `  ${r.name}: ${relicText({ game, combat: null }, r, undefined, state.run)}` })),
+    ...Object.values(game.content.cards).flatMap((c) => tiers.map((tier) => ({ name: kindSaid(game, c.id, tier), is: () => offeredOf(offerView(game, { card: c.id, tier }, new Set(), state.run)) }))),
+    ...Object.values(game.content.relics).map((r) => ({ name: r.name, is: () => ({ thing: { name: r.name, says: relicText({ game, combat: null }, r, undefined, state.run) } }) })),
   ].sort((a, b) => b.name.length - a.name.length);
   const own = new Set([...run.deck.map((c) => kindSaid(game, c.card, c.tier)), ...run.relics.map((r) => r.name), ...w.terms.terms.map((t) => t.name)]);
-  const lines = [...new Set(gives.flatMap((said) => {
+  return [...new Set(gives.flatMap((said) => {
     let rest = said;
     return things.flatMap((t) => {
       if (!standsIn(t.name, rest)) return [];
       rest = rest.replaceAll(t.name, "");
-      return own.has(t.name) ? [] : [t.says()];
+      return own.has(t.name) ? [] : [t];
     });
-  }))];
-  return lines.length === 0 ? [] : ["What is named above:", ...lines];
+  }))].map((t) => t.is());
 }
 
 const LETTER = /[\p{L}\p{N}+-]/u;
