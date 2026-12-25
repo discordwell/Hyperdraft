@@ -13,12 +13,8 @@ export class Unspent {
   strikes(id: string, turn: number, at: Spot, way: Spot, lean: number): void { if (turn !== this.turn) { this.struck.clear(); this.turn = turn; } this.struck.set(id, { ...at, way, lean }); }
   /** It comes off there: the nth of them, so that no two go the same way. `or`: where, if nobody has seen it strike. */
   comesOff(id: string, nth: number, or: Spot, now: number, off = id): Spot {
-    const { from, way, lean } = this.off(off, nth, or); this.all.set(id, { from, way, since: now, lean, taken: null }); return from;
-  }
-  /** Where that struck, and which way the nth goes from there. */
-  off(id: string, nth: number, or: Spot): { readonly from: Spot; readonly way: Spot; readonly lean: number } {
-    const at = this.struck.get(id), fans = nth === 0 ? 0 : (nth % 2 ? 1 : -1) * 0.55 * Math.ceil(nth / 2);
-    return { from: at === undefined ? or : { x: at.x, y: at.y }, way: turnedBy(at === undefined ? { x: 0, y: 1 } : { x: -at.way.x, y: -at.way.y }, fans), lean: at?.lean ?? 0 };
+    const at = this.struck.get(off), fans = nth === 0 ? 0 : (nth % 2 ? 1 : -1) * 0.55 * Math.ceil(nth / 2), from = at === undefined ? or : { x: at.x, y: at.y };
+    this.all.set(id, { from, way: turnedBy(at === undefined ? { x: 0, y: 1 } : { x: -at.way.x, y: -at.way.y }, fans), since: now, lean: at?.lean ?? 0, taken: null }); return from;
   }
   /** Until now it stood in that hull, and went where that was thrown to. */
   lets(id: string, at: Spot, lean: number, now: number): void { const one = this.all.get(id), had = this.struck.get(id); if (had !== undefined) this.struck.set(id, { ...had, ...at, lean }); if (one !== undefined && one.taken === null) Object.assign(one, { from: { ...at }, since: now, lean }); }

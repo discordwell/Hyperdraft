@@ -1342,8 +1342,6 @@ export class Stage {
   staysWhole(id: string): void { this.whole.add(id); }
   /** What she threw comes off the hull it struck: the nth of them. `or`: about where, if that was not seen. */
   comesOffWhole(id: string, nth: number, or: Spot, off = id): void { if (this.o.calm || this.unspent.has(id)) return; const p = this.unspent.comesOff(id, nth, or, this.now, off); this.pos.set(id, { ...p, vx: 0, vy: 0, shake: 0, seen: this.now }); }
-  /** One of several that were tied together was not used up: it comes off where they struck, and drifts to where such things drift. */
-  comesLoose(id: string, nth: number, off: string, or: Spot): void { const { from, way } = this.unspent.off(off, nth, or), fast = this.o.calm ? 0 : 420 * this.z; this.pos.set(id, { ...from, vx: way.x * fast, vy: way.y * fast, shake: 0, seen: this.now }); }
   /** A hand is on it, and brings it into that cubicle in so many seconds. */
   fetches(hand: string, id: string, rack: number, takes: number): void { this.stows(hand, id, rack, takes); this.unspent.goes(id, this.now, takes); this.bringing.turns(id, { id: hand, at: { ...this.p(hand) } }, { ...this.p(id) }, this.now, 0, takes); }
   /** It is hers again. */
@@ -3673,7 +3671,7 @@ export class Stage {
     else if (q.kind === "shell") { g.rotate(this.slants(q)); this.shell(g, 96 * z, !held, q); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
-    /* the containers that are tied to a wreck hang under it (asked for so, 2026-12-25) */ if (q.kind === "wreck" && this.trial && held && boxesIn(q) > 0) { g.translate(0, this.tiedAt()); this.stacks(g, q, boxesIn(q), this.crate(), this.deep(), 0, 0); }
+    /* the containers that are tied to a wreck hang under it (asked for so, 2026-12-25) */ if (q.kind === "wreck" && this.trial && (held || flies || this.unspent.has(q.id)) && boxesIn(q) > 0) { g.translate(0, this.tiedAt()); this.stacks(g, q, boxesIn(q), this.crate(), this.deep(), 0, 0); }
     g.restore();
     if (hers && other !== null && home > 0) gold(g, other, light, this.o.calm);
     if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
