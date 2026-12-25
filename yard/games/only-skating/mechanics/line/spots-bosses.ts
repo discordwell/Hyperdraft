@@ -417,7 +417,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     says: (hard) => cooks(hard),
     rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on; what is over after that is lost. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
     more: "What is over after the last pot it tips is lost. Each 100 of heat splashes you for 1, past your Block.",
-    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
+    now: ({ es, now }) => (now.on[0]! >= potsOf(isHard(es)) ? { says: "Nothing stands before him now. Land on him.", rule: "The pots are gone. He swings his cleaver twice every turn, harder each time." } : { says: cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
     sign: (h, at) => {
@@ -481,7 +481,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
     note: (at) => {
       const heats = toCome(at);
-      return at.now.n === 0 ? (heats.length > 0 ? null : "The last one is over") : heats.length === 0 ? "The last one" : `then ${heats.join(", ")}`;
+      return at.now.n === 0 ? null : heats.length === 0 ? `${at.now.n}, the last one` : `${at.now.n}, then ${heats.join(", ")}`;
     },
     brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },
