@@ -50,4 +50,3 @@ player stumbles over it. One line each, the most-met first.
 - On its fall page the Giant still stands with its eyes lit while the line says it is down.
 - The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
-- At Lord Alabaster's pointing at a piece itself tells nothing; only its tag does.
