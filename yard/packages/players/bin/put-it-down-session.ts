@@ -102,6 +102,7 @@ function withTools(meta: Meta): Exclude<Knows, "none"> {
 async function cmdLook(a: Args, p: Pid): Promise<void> {
   const { meta, way } = load(p, a.dir), knows = withTools(meta), { look } = await import("../src/pid/tools.ts"), lines = await look(p, way, a.rest, knows);
   out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. They are compared by the rungs left in the end; minutes are not in it. Numbers in the middle of the deals (from the tenth lowest to the tenth highest of a hundred): your rungs, and what each of them wants it.");
+  if (a.rest.length === 0) out("These are the best it came upon, and there may be a better one: a line of your own is set beside another when look is given both.");
   for (const l of lines) out(l);
 }
 async function cmdWeigh(a: Args, p: Pid): Promise<void> {

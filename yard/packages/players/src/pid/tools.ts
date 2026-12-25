@@ -29,17 +29,27 @@ export class CannotError extends Error {}
 // What this run has met.
 
 type Rank = "fight" | "hard" | "boss";
-/** `floor`: from 0. `who`: everybody who was there or behind the doors, by kind. */
-type Met = { readonly group: string; readonly rank: Rank; readonly floor: number; readonly who: Set<string> };
+/** `floor`: from 0. `first`: the fight as it began. `who`: everybody who was there or behind the doors, by kind. */
+type Met = { readonly group: string; readonly rank: Rank; readonly floor: number; readonly first: Fight; readonly who: Set<string> };
 function metIn(p: Pid, way: Way): Met[] {
   const met: Met[] = [];
   for (const s of [way.start, ...way.steps.map((x) => x.done.state)]) {
     if (s.place.at !== "fight" || s.place.fight === null) continue;
-    const floor = s.path.length - 1, { group, rank } = s.place;
-    if (met.at(-1)?.floor !== floor) met.push({ group, rank, floor, who: new Set() });
-    for (const { id } of [...(s.place.fight as Fight).who, ...(s.place.fight as Fight).waits]) if (p.foes.KINDS[id]!.thing !== true) met.at(-1)!.who.add(id);
+    const floor = s.path.length - 1, { group, rank } = s.place, fight = s.place.fight as Fight;
+    if (met.at(-1)?.floor !== floor) met.push({ group, rank, floor, first: fight, who: new Set() });
+    for (const { id } of [...fight.who, ...fight.waits]) if (p.foes.KINDS[id]!.thing !== true) met.at(-1)!.who.add(id);
   }
   return met;
+}
+/** What the one more of them wants who is there since noon, as if it were written on him: as the last fight that had one showed it. Null where this run has had none. */
+function noonIn({ rules, groups }: Kit, met: readonly Met[]): number | null {
+  const { KINDS } = rules.foes;
+  for (const { group, first } of [...met].reverse()) {
+    // He is the last of them to be put on the lid, and what comes after him are crates.
+    const [other, ...rest] = first.who.filter((w) => KINDS[w.id]!.thing !== true), one = rest[groups[group]!.foes.filter((id) => KINDS[id]!.way !== "lift").length - 1];
+    if (one !== undefined) return (one.want * KINDS[other!.id]!.want) / other!.want;
+  }
+  return null;
 }
 const heardIn = (met: readonly Met[], knows: Tools): Heard => (knows === "all" ? null : [...new Set(met.flatMap((x) => [...x.who]))].sort());
 
@@ -68,11 +78,12 @@ export async function looksAt(p: Pid, way: Way, typed: readonly string[], knows:
   const here = (f: Dealt): Way => ({ difficulty: way.difficulty, start: { ...state, place: { ...place, fight: f } }, steps: [] });
   const keysOf = (line: string): Line => {
     let now = door.might(at, 0);
-    return splitCommands(line).map((c) => {
+    return splitCommands(line).map((c, i, all) => {
       // The page asks twice where the turn's end loses the run. Here nothing is lost by it.
       const r = /^end (the |your )?turn$/i.test(c) ? null : read(offersOn(p, here(now)), c, false);
       if (r?.ok === false) throw new CannotError(`"${c}" in "${line}": ${whyNot(p, here(now), c, r.why)}`);
       const key = r === null ? "end" : r.offer.key.slice(2);
+      if (door.ends(key) && i < all.length - 1) throw new CannotError(`"${line}": a line is one turn, and it ends with "${c}"`);
       now = door.play(now, key);
       return key;
     });
@@ -112,7 +123,7 @@ export function answersOn(p: Pid, way: Way): { readonly answers: readonly Answer
       if (verb === "choose" && r.reveals) { dark.push(o.words); continue; }
       const is = stand(r.state);
       // One of several to be picked is an answer by itself: what they would do together is no more than that.
-      if (is !== was) { if (!by.has(is)) by.set(is, { key: now.map((x) => x.key).join(" "), words: now.map((x) => x.words).join(", then "), state: r.state }); }
+      if (is !== was) { if (!by.has(is)) by.set(is, { key: now.map((x) => x.key).join(" "), words: now.length === 1 ? o.words : `"${now.map((x) => x.words).join("; ")}"`, state: r.state }); }
       else if (r.state.asks[0]?.ask === "pick" && path.length === 0) walk(r.state, now);
     }
   };
@@ -195,11 +206,13 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   if (all.length < 2) return none("There is one answer here, so nothing to weigh it against.");
   const scores: number[][] = all.map(() => []), at = (n: number): Spot => round[n % round.length]!;
   const roles = [...new Set(round.map((x) => x.role))];
+  // As the page's bar has it: they are at home once the minutes are gone.
+  const noon = state.own.late || state.gold === 0 ? { wants: noonIn(kit, met) } : null;
   let fights = 0;
   const its = await threads<readonly Weighed[]>("put it down weigh", 4, (work) => weighBy(all.length, async (asked) => {
     const orders = asked.flatMap(({ which, from, to }) => Array.from({ length: to - from }, (_, i): Job => {
       const n = from + i, { of } = at(n), { deck, artifacts, healthMax } = all[which]!.state;
-      return { fight: { deck, artifacts, healthMax, difficulty: way.difficulty, late: state.own.late, ...of[Math.floor(n / round.length) % of.length]!, seed: 1000 + n, heard } };
+      return { fight: { deck, artifacts, healthMax, difficulty: way.difficulty, noon, ...of[Math.floor(n / round.length) % of.length]!, seed: 1000 + n, heard } };
     }));
     const got = (await work(orders)) as readonly number[];
     fights += orders.length;
@@ -209,7 +222,7 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   const apart = apartIn(its, scores, roles.length === 1 ? [] : roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, apart: apart[i]!, played: null }));
   return { fights, lines: [
-    `Nothing has changed. Each answer fought the same fights with the same luck, from whole rungs, played by a quick, plain player: what rungs, minutes or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(p, knows, round)}:`,
+    `Nothing has changed. Each answer fought the same fights with the same luck, from whole rungs, played by a quick, plain player: what rungs, minutes or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(p, knows, round)}${noon === null ? "" : `. It is past noon, so each has one more of them, not always the same one${noon.wants === null ? ", and how much he wants it is a guess" : ""}`}:`,
     ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l)}`), ...nobody,
   ] };
 }

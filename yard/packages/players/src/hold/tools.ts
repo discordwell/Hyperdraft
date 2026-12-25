@@ -31,10 +31,11 @@ export async function look(h: Hold, state: RunState, typed: readonly string[]): 
   const { since: _, ...place } = state.place, run = (f: typeof at): RunState => ({ ...state, place: { ...place, fight: f as unknown as typeof fight } });
   const keysOf = (line: string): string[] => {
     let now = door.might(at, 0);
-    return splitCommands(line).map((c) => {
+    return splitCommands(line).map((c, i, all) => {
       const here = run(now), r = read(offersOn(h, here), c, false);
       if (!r.ok) throw new CannotError(`"${c}" in "${line}": ${whyNot(h, here, c, r.why)}`);
       const key = r.offer.key.slice(2);
+      if (door.ends(key) && i < all.length - 1) throw new CannotError(`"${line}": a line is one turn, and it ends with "${c}"`);
       now = door.play(now, key);
       return key;
     });

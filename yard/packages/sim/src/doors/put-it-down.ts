@@ -65,12 +65,17 @@ function bits(a: number, b: number, c: number): number {
 /** A card's or a person's id as a number. */
 const numbered = (uid: string): number => { let h = 0x811c9dc5; for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 0x01000193); return h >>> 0; };
 /** What a roll is for. */
-const FOR = { pile: 1000, dice: 2000, boy: 3000, side: 4000, trip: 5000, gets: 6000, cage: 7000 } as const;
+const FOR = { pile: 1000, dice: 2000, boy: 3000, side: 4000, trip: 5000, gets: 6000, cage: 7000, noon: 8000 } as const;
 /** Cards in an order that hangs on the deal and on each card's own number: whatever lay where before, the same cards come out alike. */
 const shuffled = (uids: readonly string[], deal: number, turn: number): string[] => {
   const at = new Map(uids.map((uid) => [uid, bits(deal, FOR.pile + turn, numbered(uid))]));
   return [...uids].sort((a, b) => at.get(a)! - at.get(b)! || (a < b ? -1 : 1));
 };
+
+/** The kinds of people there are. */
+const peopleIn = (KINDS: Rules["foes"]["KINDS"]): string[] => Object.keys(KINDS).filter((id) => KINDS[id]!.thing !== true && KINDS[id]!.way !== "lift").sort();
+/** Who is the one more of them in a fight after noon. That there is one the page tells, and not that only some kinds of them come. */
+export const comesAtNoon = ({ foes: { KINDS } }: Rules, met: ReadonlySet<string> | null, n: number): string => ((of) => of[bits(n, FOR.noon, 0) % of.length]!)(peopleIn(KINDS).filter((id) => met === null || met.has(id)));
 
 // ---------------------------------------------------------------------------
 // The door.
@@ -96,7 +101,7 @@ const WON = 1000;
  * `met`: the kinds of people somebody at the page has heard of, by ids; null for all of them. Who comes up with the lift is dealt from those and from who is there.
  */
 export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns, cardName }: Rules, met: ReadonlySet<string> | null = null, quick: Wide = QUICK): FightDoor<Fight> {
-  const all = Object.keys(KINDS).filter((id) => KINDS[id]!.thing !== true && KINDS[id]!.way !== "lift").sort();
+  const all = peopleIn(KINDS);
   const people = (f: Fight): Body[] => f.who.filter((w) => KINDS[w.id]!.thing !== true);
   const known = (f: Fight): readonly string[] => (met === null ? all : all.filter((id) => met.has(id) || f.who.some((w) => w.id === id) || f.waits.some((w) => w.id === id)));
   /** Who gets out as the `at`th. */
@@ -201,6 +206,9 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
   }
   const keysOf = (line: ReturnType<Rules["turns"]>[number]): Key[] => line.keys.map((a) => a.key);
 
+  /** What has been drawn since `had` laid aside: what is done from there can be done whatever is drawn. */
+  const unseen = (s: Fight, had: Fight): Fight => ({ ...s, hand: s.hand.filter((uid) => had.hand.includes(uid)), gone: [...s.gone, ...s.hand.filter((uid) => !had.hand.includes(uid))] });
+
   /** Of keys that are the same in all, one. */
   function likely(s: Fight): Key[] {
     const had = new Set<string>();
@@ -254,14 +262,20 @@ export function pidDoor({ door, foes: { KINDS, TRIPS, CAGE, TAKES }, page, turns
       };
       add([], g, thinks(g, BEST), Math.ceil(few / 3));
       for (const ready of among(g, () => readied(g, READY))) add(ready.keys, ready.s, thinks(ready.s, REST), 2);
+      // A key that draws is a turn's beginning by itself, and a whole turn with what was in the hand before: the quick player goes by what he drew, and in a model player's turn
+      // that came to 4 rungs less than to pay no heed to it, so that the look never came upon that turn (2026-12-25).
+      const beyond = (begun: readonly Key[], now: Fight, had: Fight, how: Wide, most: number): void => {
+        best.push([...begun]);
+        if (door.over(now) === null) add(begun, unseen(now, had), thinks(unseen(now, had), how), most);
+      };
       // And what he drops too soon: every two keys are begun with once.
       const cards = (f: Fight): Key[] => likely(f).filter((key) => key.startsWith("play:"));
       for (const a of cards(g)) {
         const one = step(g, a);
-        if (one.reveals || door.over(one.state) !== null) { best.push([a]); continue; }
+        if (one.reveals || door.over(one.state) !== null) { beyond([a], one.state, g, quick, 3); continue; }
         for (const b of cards(one.state)) {
           const two = step(one.state, b);
-          if (two.reveals || door.over(two.state) !== null) best.push([a, b]);
+          if (two.reveals || door.over(two.state) !== null) beyond([a, b], two.state, one.state, REST, 1);
           else add([a, b], two.state, thinks(two.state, REST), 1);
         }
       }

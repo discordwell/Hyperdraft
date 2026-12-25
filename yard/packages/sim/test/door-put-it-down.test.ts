@@ -107,6 +107,15 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("the door to a figh
     }
   });
 
+  // A second reader, 2026-12-25: a model player drew a key and then did what he had meant to do before. A look began that turn with the draw alone and left the rest to the quick player, and the three it told were worse.
+  it("begins with a key that draws both to see what comes and as a whole turn, which can be played whatever is drawn", () => {
+    const f = start("running", { deck: ["hum", "toolbox", "shove", "brace", "wax", "shove", "grip", "middle", "wax", "shove"] }), uids = f.cards.map((c) => c.uid), from: Fight = { ...f, hand: uids.slice(0, 5), draw: uids.slice(5) };
+    const begun = door.turns!(from, 1, 24).filter((line) => line[0] === `play:${uids[0]}`), whole = begun.filter((line) => line.length > 2 && line.at(-1) === "end");
+    expect(begun).toContainEqual([`play:${uids[0]}`]);
+    expect(whole.length).toBeGreaterThan(0);
+    for (const line of whole) for (const n of [1, 2, 3, 4]) line.reduce((s, key) => { expect(door.legal(s)).toContain(key); return door.play(s, key); }, door.might(from, n));
+  });
+
   it("finds the turn that wins now, and the one by which they do not go down now", () => {
     // The last of them, whom one throw sends home; and nobody behind the doors.
     const f = start("shore"), sailor = f.who.find((w) => w.id === "sailor")!, last: Fight = { ...f, waits: [], who: [{ ...sailor, want: 6 }] };

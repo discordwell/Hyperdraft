@@ -332,6 +332,7 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
       at = door.play(at, parsed.legal.key);
       keys.push(parsed.legal.key);
       i += took;
+      if (door.ends(parsed.legal.key) && i < cut.length) throw new UsageError(`"${typed}": a line is one turn, and it ends with "${command}"`);
     }
     return keys;
   };

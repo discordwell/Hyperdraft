@@ -14,6 +14,7 @@ import type { Body, Fight, RunState } from "../src/pid/game.ts";
 import { play, summarize } from "../src/pid/play.ts";
 import { screenOf } from "../src/pid/screen.ts";
 import { stateOf } from "../src/pid/store.ts";
+import { begun, openKit } from "../src/pid/fights.ts";
 import { look, weigh } from "../src/pid/tools.ts";
 import type { Way } from "../src/pid/store.ts";
 import { offersOn } from "../src/pid/words.ts";
@@ -108,11 +109,25 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     const best = await look(p, at(first), [], "page"), lines = best.filter((l) => /^[A-Z] {2}/.test(l)).map((l) => splitCommands(l.slice(3)));
     expect(await look(p, at(twin(first)), [], "page")).toEqual(best);
     expect(await look(p, at(twin(lift)), ["End the turn"], "page")).toEqual(await look(p, at(lift), ["End the turn"], "page"));
-    const { lines: weighed } = await weigh(p, at(rest), "all"), answers = weighed.filter((l) => /^ {2}(?!as it is now|further behind)/.test(l)).map((l) => l.trim().split(": ")[0]!.split(", then "));
+    const { lines: weighed } = await weigh(p, at(rest), "all"), answers = weighed.filter((l) => /^ {2}(?!as it is now|further behind)/.test(l)).map((l) => splitCommands(l.trim().split(": ")[0]!));
     expect((await weigh(p, at(twin(rest)), "all")).lines).toEqual(weighed);
     expect(Math.min(lines.length, answers.length)).toBeGreaterThan(1);
     for (const [s, typed] of [...lines.map((l) => [first, l] as const), ...answers.map((l) => [rest, l] as const)]) expect(play(p, at(s), typed, 1)).toMatchObject({ stop: null, lines: { length: typed.length } });
   }, 240_000);
+
+  // A second reader, 2026-12-25: asked what a hard pull next turn costs, look said nothing: the pull stood in the line that it told, and was never played.
+  it("does not look at a line that goes on after the turn's end", async () => {
+    const p = await openPid(), { way } = play(p, { difficulty: "hard", start: newRun(p, { seed: 31, difficulty: "hard" }), steps: [] }, ["1"], 1);
+    await expect(look(p, way, ["End the turn; Her end down to rung 1; End the turn"], "all")).rejects.toThrow("a line is one turn");
+  });
+
+  // A second reader, 2026-12-25: the game takes the one more of them after noon out of three kinds, and `weigh` had him from there, though the page says no more than that there is one.
+  it("tries answers after noon against one more of those whom the run has met, and against no others", async () => {
+    const kit = await openKit(await openPid()), { deck, artifacts, healthMax } = newRun(kit.p, { seed: 3, difficulty: "hard" }), heard = ["keeper", "night", "widow"];
+    const at = (seed: number, wants: number | null | undefined) => begun(kit, { deck, artifacts, healthMax, difficulty: "hard", group: "hours", floor: 6, times: 1, seed, heard, noon: wants === undefined ? null : { wants } }).who.filter((w) => w.id !== "crate");
+    const more = Array.from({ length: 12 }, (_, seed) => { const [had, late, small] = [undefined, null, 1].map((wants) => at(seed, wants)); expect(late!.slice(0, -1).map((w) => w.id)).toEqual(had!.map((w) => w.id)); expect(small!.at(-1)!.want).toBeLessThan(late!.at(-1)!.want); return late!.at(-1)!.id; });
+    expect([...new Set(more)].sort()).toEqual(heard);
+  });
 
   it("refuses look and weigh to a run that is played without them", () => {
     pid("new", "bare", "--seed", "5", "--hard", "--knows", "none");
