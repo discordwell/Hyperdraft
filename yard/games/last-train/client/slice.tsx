@@ -61,14 +61,16 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
       if (h.unit.unit === "player" && h.cause === "heal") heal += h.delta;
     }
   }
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before, after) }) };
+  // One it paid just now gives from the next fight on.
+  const pays = (after.pays ?? []).filter((p) => !after.inner.run.relics.some((r) => r.name === p.name && fittings.includes(r.relic)));
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
 }
 
-/** What rode on each carriage of a fight, cards laid for the turn's end too, and whether it starts the next one coupled. */
-function rode(o: Shape["obs"], after: Shape["obs"]): Won["train"] & {} {
+/** What rode on each carriage of a fight, cards laid for the turn's end too. */
+function rode(o: Shape["obs"]): Won["train"] & {} {
   return o.fight!.train.flatcars.map((f) => {
     const uid = f.card?.uid ?? o.lays.find((l) => l.flatcar === f.flatcar)?.card;
-    return uid === undefined ? { kind: null, billed: false } : { kind: cardKind(o.inner, uid), billed: o.billed?.includes(uid) === true, ...(after.labelled?.some((l) => l.card === uid && l.stands) === true ? { stays: true } : {}) };
+    return uid === undefined ? { kind: null, billed: false } : { kind: cardKind(o.inner, uid), billed: o.billed?.includes(uid) === true };
   });
 }
 

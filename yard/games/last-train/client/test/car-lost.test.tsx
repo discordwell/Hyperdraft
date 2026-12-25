@@ -10,11 +10,11 @@ import type { Block, Log } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { THROUGH, TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
-import type { EnemyView, Observation } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { cloneState, enemyId, observe } from "../../../../packages/core/src/index.ts";
 import { foeDataOf } from "../../mechanics/train/data.ts";
-import { take } from "../../test/helpers/chart-walk.ts";
-import { DIFFICULTIES, inFight, standing } from "../../test/helpers/road-stops.ts";
+import { take, winFight } from "../../test/helpers/chart-walk.ts";
+import { DIFFICULTIES, between, inFight, standing } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { RATTLED, STRENGTH } from "../../content/foes.ts";
@@ -227,6 +227,18 @@ describe("a fight won", () => {
   it("says what of its pay the tab took, and that it is paid off when that is not all of it", () => {
     const paid = (took: number) => wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 34, after: 132 }), ev({ e: "gold", delta: -took, after: 132 - took })])!;
     expect([paid(34), paid(20)].map((w) => [payWords(w).n, payWords(w).tab])).toEqual([["+34", "to the tab"], ["+34", "20 to the tab: paid off"]]);
+  });
+
+  it("names the card and the fitting that paid a part of it, each with its own number, which come to the whole", () => {
+    const at = inFight(between({ hp: 40, cards: ["train_robbery", "train_robbery"], fittings: ["cow_magnet", "breakfast_shovel"] }), "a1_gate");
+    const { state, events } = winFight(at);
+    const page = (inner: GameState) => engine.observe({ inner, seam: [] });
+    const won = wonBy(page(at), page(state), events as unknown as Log<LtEvent>)!;
+    const { line } = payWords(won).tip;
+    const [fight, ...parts] = line.match(/\d+/g)!.map(Number);
+    expect(line).toBe(`${fight} for the fight, ${parts[0]} from Cow Magnet, ${parts[1]} from Train Robbery.`);
+    expect([fight! + parts[0]! + parts[1]!, state.run.gold - at.run.gold]).toEqual([won.gold, won.gold]);
+    expect(won.pays!.map((p) => [p.name, p.heal > 0])).toEqual([["Cow Magnet", false], ["Breakfast Shovel", true], ["Train Robbery", false]]);
   });
 
   // Regression (a player's run, 2026-12-23): the fitting the Bum Steer's fight paid was on the bar and nowhere on the page.

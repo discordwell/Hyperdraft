@@ -73,10 +73,8 @@ import { BESIDE } from "../mechanics/train/foe-words/beside.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { isOut } from "../mechanics/train/foe-words/moon.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
+import { boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
-import type { Rides } from "../mechanics/train/carry.ts";
-import { ridesNext, ridesWith } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -91,8 +89,8 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts";
 import { moonBy, moonOf } from "./moonlight.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
-import { BLOCK, berthOfPayload, isHouse, layKey, liftKey, moveOf, openKey, readKey } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pays, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TakenEvent, TrainView, TurnAhead } from "./shape.tsx";
+import { BLOCK, PAGED, berthOfPayload, isHouse, layKey, liftKey, moveOf, openKey, readKey } from "./shape.tsx";
 import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -323,8 +321,6 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const took = holdsNow(ctx, "swingLay") ? Object.keys(ts.cars).map(Number).filter((f) => ts.turn.swung.includes(ts.cars[at(f)]!)) : [];
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
-  const rides = trainRunOf(s.inner.run);
-  const stays = rides === null ? [] : ridesNext(es, then.s, rides);
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
@@ -348,7 +344,6 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     wide,
     pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
-    ...(stays.length === 0 ? {} : { stays }),
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
@@ -918,14 +913,25 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
   "buyCard", "buyRelic", "removeCard", "tradeCard", "leaveFence", "offDuty", "upgrade", "copyCard", "finishStudy", "letGo", "mech",
 ]);
 
-/** The run's train as it stands between fights: the cards most often on it, those that start the next one coupled (`stay`), and who rides. */
-function trainOf(g: Game, run: RunState, stay: readonly Rides[] = []): RunTrain {
+/** What of a fight's pay her own things give, by name. */
+function paysOf(g: Game, run: RunState): readonly Pays[] {
+  const by = new Map<string, Pays>();
+  for (const { from, money, heal } of paysOnWin(g, run)) {
+    const name = from.card !== undefined ? g.content.cards[run.deck[from.card as CardUid]!.card]!.name : isRider(from.key) ? RIDERS[from.key].name : g.content.relics[from.key as RelicId]!.name;
+    const had = by.get(name) ?? { name, money: 0, heal: 0 };
+    by.set(name, { name, money: had.money + money, heal: had.heal + heal });
+  }
+  return [...by.values()];
+}
+
+/** The run's train as it stands between fights: the cards most often on it, and who rides. */
+function trainOf(g: Game, run: RunState): RunTrain {
   const r = trainRunOf(run);
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   const goes = backCarGoesAt(g, run, r);
   return {
-    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid), ...(stay.some((l) => l.card === uid && l.stands) ? { stays: true } : {}) })),
+    cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
     ...(goes === null ? {} : { takesAt: goes }),
@@ -961,7 +967,7 @@ function wentOn(g: Game, s: LtState, after: RunState): LtState["went"] {
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   if (a.t === "open") {
     const r = openFight(g, s.start!.id, s.inner);
-    return { ok: true, state: { inner: r.state, seam: [], start: { ...s.start!, opened: true } }, action: a, log: r.events as unknown as Log<LtEvent> };
+    return { ok: true, state: { inner: r.state, seam: [], ...(s.start!.id === PAGED ? { start: { ...s.start!, opened: true } } : {}) }, action: a, log: r.events as unknown as Log<LtEvent> };
   }
   const r = step(g, s.inner, a.t === "inner" ? a.action : actOf(a));
   if (!r.ok) return { ok: false, reason: REFUSED };
@@ -971,7 +977,7 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
 }
 
 /** The start with a page of its own, as it waits at its fight. */
-const starts = { slag: (n: number): LtState => ({ inner: startRun(game, "slag", n), seam: [], start: { id: "slag", opened: false } }) };
+const starts = { [PAGED]: (n: number): LtState => ({ inner: startRun(game, PAGED, n), seam: [], start: { id: PAGED, opened: false } }) };
 
 /** The tutorial's fight on its first turn, on a seed: the same for everybody where the shell lays it over what stands (index.tsx `guided`). */
 export const tutorialBegins = (n = 1): LtState => ({ inner: startState(game, "tutorial", n), seam: [], start: { id: "tutorial", opened: true } });
@@ -1021,18 +1027,18 @@ export const engine: Engine<Shape> = {
     const { run } = s.inner;
     const known = stopsAhead(g, run);
     const fights = s.inner.screen.screen === "encounter";
-    const stay = train === null || fights ? [] : ridesWith(g, run, train);
-    const road: RoadObs | null = train === null ? null : { stop: fights ? null : stopNow(g, run), train: trainOf(g, run, stay), ...(known === null ? {} : { known }), ...s.did };
+    const pays = s.inner.screen.screen === "reward" ? paysOf(g, run) : [];
+    const road: RoadObs | null = train === null ? null : { stop: fights ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(stay.length === 0 ? {} : { labelled: stay.map(({ card, stands }) => ({ card, stands })) }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(pays.length === 0 ? {} : { pays }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
     const g = played(s.inner);
     const a = actionOf(g, s, key);
     const r = a === null ? ({ ok: false, reason: REFUSED } as const) : stepOf(g, s, a);
-    return r.ok && s.start !== undefined && r.state.start === undefined ? { ...r, state: { ...r.state, start: s.start } } : r;
+    return r.ok && s.start?.opened === true && r.state.start === undefined ? { ...r, state: { ...r.state, start: s.start } } : r;
   },
   present: (s) => ({ inner: playerView(s.inner), ...trainOn(s.inner) }),
   fold: (v, e) => {
