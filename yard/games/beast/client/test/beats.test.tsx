@@ -37,7 +37,6 @@ import { BURSTS, FLEES, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../ski
 import { GOES_DOWN, slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
-import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, STANDS_EMPTY, UNFOLDS } from "../room-door.ts";
 import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { CHANGES, FURNACE_OPENS } from "../unlocks.ts";
@@ -287,32 +286,26 @@ describe("beast's cue table on the cage", () => {
     expect(came(BOSSES_LATER.enemies.doorman)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right" }]);
   });
 
-  // 2026-12-23, asked for so: the white lifts from an empty room, and what is in it comes out, with its sound, and is out before
-  // his hand goes.
-  it("lets the light fall on the empty room, then has SCP-3125 unfold with its sound, and waits for it", () => {
+  // 2026-12-23, asked for so: what is in the room comes out before his hand goes.
+  it("has SCP-3125 unfold where it stands, and waits for it", () => {
     const { view, obs } = handOpen();
-    const { scp3125 } = BOSSES_LATER.enemies;
-    const arrived = { e: "arrived", enemy: 9, def: scp3125, hp: 1, cast: null, from: null } as unknown as BeastEvent;
-    const gone = { e: "defeated", enemy: 8, how: "fled" } as unknown as BeastEvent;
-    const laid = layOut(view, [block("endTurn", arrived, cage("entered", 1, 9), gone)], obs, obs);
-    const after = LIGHT_FALLS + STANDS_EMPTY;
-    expect(all(laid, "pose").map((x) => x.b)).toEqual([{ beat: "pose", who: thingFigure(9), pose: "unfolds", ms: UNFOLDS, after }]);
-    expect(all(laid, "sound").filter((x) => x.b.sound === "thing.arrive.boss").map((x) => x.b.after)).toEqual([after]);
-    expect(all(laid, "hold").map((x) => x.b.ms)).toEqual([INTO_THE_LIGHT, LIGHT_FULL, after + UNFOLDS]);
+    const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 1, cast: null, from: null } as unknown as BeastEvent;
+    const [comes] = all(layOut(view, [arrived], obs, obs), "arrive");
+    expect(comes!.b).toEqual({ beat: "arrive", who: thingFigure(9), from: "right", by: { pose: "unfolds", ms: ROOM_ACTS.unfolds.ms } });
+    expect(comes!.c.dur).toBeGreaterThanOrEqual(ROOM_ACTS.unfolds.ms);
   });
 
-  // Regression (seen on film, 2026-12-23): as SCP-3125's part was shut in, Ruth, her desk and her laptop were there in the
-  // same moment, and the script's first line with them.
-  it("lets a breath go by after the door shuts on SCP-3125's part, then has Ruth run in, and waits for her", () => {
+  // Regression (seen on film, 2026-12-23): Ruth, her desk and her laptop were there in the same moment, and the script's first
+  // line with them.
+  it("has Ruth run in, and waits for her", () => {
     const { view, obs } = handOpen();
-    const { scp3125, terminal } = BOSSES_LATER.enemies;
-    const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: scp3125, intent: null }] } } as unknown as BeastObs;
+    const { portal, terminal } = BOSSES_LATER.enemies;
+    const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: portal, intent: null }] } } as unknown as BeastObs;
     const arrived = { e: "arrived", enemy: 9, def: terminal, hp: 1, cast: null, from: null } as unknown as BeastEvent;
-    const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), arrived), cage("script", 1)], room, room);
+    const laid = layOut(view, [block("endTurn", arrived, cage("script", 2))], room, room);
     const [comes] = all(laid, "arrive");
     expect(comes!.b).toEqual({ beat: "arrive", who: thingFigure(9), from: "right", by: { pose: "runsIn", ms: ROOM_ACTS.runsIn.ms } });
-    const quiet = all(laid, "hold").map((x) => x.b.ms);
-    expect(Math.max(...quiet)).toBeGreaterThanOrEqual(1000);
+    expect(comes!.c.dur).toBeGreaterThanOrEqual(ROOM_ACTS.runsIn.ms);
     // She sits at her desk with the lid up as it ends, as she does from then on.
     expect(ruthAt(0).far).toBe(1);
     expect({ ...ruthAt(ROOM_ACTS.runsIn.ms), stride: 0 }).toEqual(ruthAt(null));
@@ -331,19 +324,16 @@ describe("beast's cue table on the cage", () => {
   });
 
   // Regression (seen on film, 2026-12-23): as the Doorman was shut in for good, what was still loose was there in one
-  // picture and gone in the next, without a sound, and the room's door opened on it.
-  it("has what is still loose run out of the room as the Doorman is shut in for good, each heard, and the room empty before its door opens", () => {
+  // picture and gone in the next, without a sound.
+  it("has what is still loose run out of the room as the Doorman is shut in for good, each heard", () => {
     const { view, obs } = handOpen();
-    const { unlocked, door } = BOSSES_LATER.enemies;
+    const { unlocked } = BOSSES_LATER.enemies;
     const yard = { ...obs, screen: { ...enc(obs), enemies: [unlocked, "beast_moth", "beast_moth"].map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } } as unknown as BeastObs;
     const gone = (enemy: number) => ({ e: "defeated", enemy, how: "fled" }) as unknown as BeastEvent;
-    const opens = { e: "arrived", enemy: 9, def: door, hp: 1, cast: null, from: null } as unknown as BeastEvent;
-    const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), gone(2), gone(3), opens)], yard, yard);
+    const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), gone(2), gone(3))], yard, yard);
     const goes = all(laid, "defeat").filter((x) => x.b.how === "flee");
     expect(goes.map((x) => x.b)).toEqual([2, 3].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: RUNS_OFF }) })));
     expect(all(laid, "sound").filter((x) => x.b.sound === "thing.flees").map((x) => x.c.at)).toEqual(goes.map((x) => x.c.at));
-    const opened = laid.find((c) => eventOf(c)?.e === "arrived")!;
-    expect(opened.at).toBeGreaterThan(goes.at(-1)!.c.at + RUNS_OFF_MS);
     // As asked, 2026-12-24: the door that shuts him in for good is the stillest of all, so nobody runs before that is over.
     const slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(goes[0]!.c.at - slam.at).toBeGreaterThan(LAST_DOOR.boss.still);
@@ -355,13 +345,12 @@ describe("beast's cue table on the cage", () => {
   // 2026-12-24, as asked: "it decides the run, so it is the loudest and the stillest of all", and he goes with what he fought by.
   it("slams the door on the Doorman for good as it does for no other, with what he fought by under it, whichever way he fights", () => {
     const { view, obs } = handOpen();
-    const opens = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.door, hp: 1, cast: null, from: null } as unknown as BeastEvent;
     const own = GATE_WAYS.map((way) => {
       const yard = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: RISEN[way], intent: null }] } } as unknown as BeastObs;
-      const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), opens)], yard, yard), slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
+      const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1))], yard, yard), slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
       expect(all(laid, "pose").map((x) => x.b.pose)[0], way).toBe(DOOR_WINS);
       expect(beatsOf(slam, "defeat")[0], way).toMatchObject({ force: 1 });
-      expect(laid.find((c) => eventOf(c)?.e === "arrived")!.at - slam.at, way).toBeGreaterThan(LAST_DOOR.boss.still);
+      expect(slam.dur, way).toBeGreaterThan(LAST_DOOR.boss.still);
       const heard = beatsOf(slam, "sound").map((s) => s.sound);
       expect(heard.slice(0, HIS_SLAM.length), way).toEqual(HIS_SLAM.map((s) => s.sound));
       return heard.slice(HIS_SLAM.length).join();
@@ -384,9 +373,9 @@ describe("beast's cue table on the cage", () => {
     expect(new Set(own).size).toBe(6);
   });
 
-  // Regression (seen on film, 2026-12-23): on the script's last turn each spider was there in one picture and gone in the
+  // Regression (seen on film, 2026-12-23): on the script's last turn each limb was there in one picture and gone in the
   // next, from the front of the line, without a sound, and the ending cut in on the last.
-  it("has the spiders fall apart one after another as the script ends, each a little higher than the one before, and a breath after the last", () => {
+  it("has its limbs fall apart one after another as the script ends, each a little higher than the one before, and a breath after the last", () => {
     const { view, obs } = handOpen();
     const { spider, terminal } = BOSSES_LATER.enemies;
     const room = { ...obs, screen: { ...enc(obs), enemies: [spider, spider, spider, terminal].map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } } as unknown as BeastObs;
@@ -402,16 +391,16 @@ describe("beast's cue table on the cage", () => {
     expect(goes).toHaveLength(3);
     const still = (l: typeof laid) => all(l, "hold").some((x) => x.b.ms >= 1000);
     expect(still(laid)).toBe(true);
-    // With every spider in its cell there is nobody to go, and the room is as still before the ending.
+    // With every limb in its cell there is nobody to go, and the room is as still before the ending.
     expect(still(layOut(view, [block("endTurn", gone(4))], room, room))).toBe(true);
     // The view has let her go by then, as it has them: she is on the stage until the ending, and they are not.
     const left = { obs: room, shown: room, view: { ...view, encounter: { ...view.encounter!, enemies: [] } } } as unknown as Model;
     expect(standing(left).map((e) => e.enemy)).toEqual([terminal]);
   });
 
-  // Regression (seen on film, 2026-12-23): the first spider of SCP-3125's room ran in from the stage's right edge, through
+  // Regression (seen on film, 2026-12-23): the first limb in SCP-3125's room ran in from the stage's right edge, through
   // Ruth and her desk, and the star it comes out of did nothing.
-  it("tears the star open where it stands, brings each spider out of it and closes it behind the last", () => {
+  it("tears the star open where it stands, brings each limb out of it and closes it behind the last", () => {
     const { view, obs } = handOpen();
     const { portal, spider, terminal } = BOSSES_LATER.enemies;
     const room = (them: readonly string[]) => ({ ...obs, screen: { ...enc(obs), enemies: them.map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } }) as unknown as BeastObs;

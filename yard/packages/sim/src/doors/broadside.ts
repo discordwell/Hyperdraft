@@ -114,12 +114,24 @@ type Chairs = {
 type Match = {
   quick(M: Chairs, s: Fight, keep: number): Fight;
   strikes(M: Chairs, s: Fight): readonly { readonly keys: readonly Key[]; readonly n: number }[];
+  worth(M: Chairs, s: Fight, temper: Temper): number;
 };
 type Sends = {
   look(G: Chairs, s: Fight): unknown;
   sendings(G: Chairs, s: Fight, p: Ship, look: unknown): readonly { readonly key: Key }[];
 };
-type Duel = { them<T>(s: Fight, fn: (s: Fight) => T): T };
+type Duel = { them<T>(s: Fight, fn: (s: Fight) => T): T; /** The fight without what she does not know of him. */ veiled(s: Fight): Fight };
+/** The game's own players: `turn` and `worth` where ships come at her, `answer` and the chair's `worth` against a captain. */
+type Looks = {
+  turn(G: Chairs, s: Fight, how: { readonly far: number; readonly width: Readonly<Record<string, number>> }): { readonly keys: readonly Key[] };
+  worth(G: Chairs, s: Fight, care: number): number;
+};
+type Temper = { readonly care: number };
+type Captain = { answer(s: Fight, temper: Temper, how: Readonly<Record<string, number>>): readonly Key[] };
+/** What one of her hull is worth to `Looks.worth`. */
+const CARE = 12;
+/** How wide the players' own search is at its quickest (looks.mjs WIDTH, match.mjs REGULAR). */
+const NARROW = { ships: 6, sets: 2, cards: 3, first: 8, second: 0, third: 0, again: 0 }, BRIEF = { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 };
 type Words = {
   readonly BAYS: readonly string[];
   readonly WORDS: { readonly kinds: Readonly<Record<string, { readonly name: string; readonly text: string }>>; readonly cards: Readonly<Record<string, { readonly name: string; readonly text: string }>> };
@@ -170,12 +182,15 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const at = async <T>(file: string): Promise<T> => (await import(new URL(`grid/${file}`, lies).href)) as T;
   const rules = await at<Rules>("shadow/rules.mjs");
   const C = await at<Core>("shadow/core.mjs");
-  const { them } = await at<Duel>("shadow/duel.mjs");
+  const { them, veiled } = await at<Duel>("shadow/duel.mjs");
   const S = await at<Ships>("shadow/ships.mjs");
   const { moves } = await at<{ moves(s: Fight, f: Foe, g: Grid, to: unknown, me: number): void }>("shadow/foes.mjs");
   const { M } = await at<{ M: Chairs }>("players/chairs.mjs");
   const { G: alone } = await at<{ G: Chairs }>("players/game.mjs");
-  const { quick, strikes } = await at<Match>("players/match.mjs");
+  const { quick, strikes, worth: standing } = await at<Match>("players/match.mjs");
+  const { turn, worth } = await at<Looks>("players/looks.mjs");
+  const { answer } = await at<Captain>("players/captain.mjs");
+  const { PLAIN } = await at<{ PLAIN: Temper }>("players/tempers.mjs");
   const { look, sendings } = await at<Sends>("players/sends.mjs");
   const { WORDS, BAYS } = await at<Words>("shadow/words.mjs");
 
@@ -439,6 +454,18 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     return s.waits && s.over === null ? rules.step(s, "his").state : s;
   }
 
+  /** A turn of the game's own players at their quickest, up to a card that brings others into the hand. */
+  function quickTurn(from: Fight): readonly Key[] {
+    const s = C.clone(from), keys: Key[] = [];
+    for (const key of s.him === null ? turn(alone, from, { far: 1, width: NARROW }).keys : answer(veiled(from), PLAIN, BRIEF)) {
+      const held = s.hand.length;
+      if (!M.act(s, key)) break;
+      keys.push(key);
+      if (s.over !== null || s.hand.length > held) return keys;
+    }
+    return [...keys, "end"];
+  }
+
   const over = (s: Fight): Over => (s.over === "away" ? "won" : s.over);
   const strength = (f: Foe): number => f.hull ?? C.sizeOf(f);
   const count = (ids: readonly string[]): Record<string, number> => {
@@ -526,6 +553,8 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     rules,
     door: {
       game: "broadside", might, legal, likely, play, over, alike, says, seen,
+      quick: quickTurn,
+      worth: (s) => (s.him === null ? worth(alone, s, CARE) / CARE : standing(M, s, PLAIN) / PLAIN.care),
       ends: (key) => key === "end",
       health: (s) => ({ you: Math.max(0, s.lights), foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), 0) + s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0) }),
     },

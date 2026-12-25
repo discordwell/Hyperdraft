@@ -26,7 +26,7 @@ export function bossOf(g: Game, kase: CaseDef | undefined): { readonly name: str
 }
 
 /** How the Doorman comes in `kase`, or null in a fight that is not his. */
-export const wayIn = (g: Game, kase: CaseDef | undefined): GateWay | null => (kase === undefined ? null : (caseDataOf(g, kase.id).gate?.comes ?? null));
+export const wayIn = (g: Game, kase: CaseDef | undefined): GateWay | null => ((of) => (of?.fight === "doorman" ? of.comes : null))(kase === undefined ? undefined : caseDataOf(g, kase.id).gate);
 
 /** What he says of himself when pointed at. */
 export function comesTip(g: Game, way: GateWay): TipWords & { readonly line: string } {

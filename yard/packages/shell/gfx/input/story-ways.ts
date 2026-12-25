@@ -73,6 +73,9 @@ const settled = (page: Page) =>
     .waitForFunction(() => document.documentElement.dataset["turnTo"] === undefined && document.querySelector("[data-early-goes]") === null && document.getAnimations().every((a) => a.playState !== "running" || a.effect!.getComputedTiming().endTime === Infinity), null, { timeout: 15_000 })
     .catch(() => {});
 
+/** The page as it is painted: a painting may live from the script on (smoke, wheels), which is drawn over it on a canvas. */
+const picture = (page: Page) => page.screenshot({ timeout: 30_000, style: "canvas { visibility: hidden !important }" });
+
 /** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next, and by so little is one seen, of 255; a line that moves by one px has hundreds that are. */
 const ROUNDED = 200, SEEN = 24;
 /** How many pixels of two pictures of the page one sees differ, and where. */
@@ -131,12 +134,12 @@ export function tells(press: Press): void {
       await settled(page);
       const was = await page.evaluate(() => document.activeElement?.getAttribute("data-control"));
       const moves = await holdMoves(page);
-      const before = await page.screenshot({ timeout: 30_000 });
+      const before = await picture(page);
       await come();
       await page.waitForTimeout(300);
       expect([await screen(page), await page.evaluate(() => document.activeElement?.getAttribute("data-control"))]).toEqual([on, was]);
       await holdMoves(page, moves);
-      const after = await page.screenshot({ timeout: 30_000 });
+      const after = await picture(page);
       const said = await differs(page, before, after);
       if (said !== "nothing") for (const [name, png] of [["before", before], ["after", after]] as const) await writeFile(info.outputPath(`${name}.png`), png);
       expect(said).toBe("nothing");

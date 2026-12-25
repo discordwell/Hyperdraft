@@ -68,7 +68,7 @@ export function coreMarks(game: Game, events: readonly LogEntry[], before: Obser
       else if (e.e === "encounterStarted") {
         fight = e.case;
         out.push({ t: "fight", id: e.case, name: cases[e.case]?.name ?? e.case, hp });
-      } else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn, ...(fight !== null && cases[fight]?.tier === "boss" ? { act: true as const } : {}) });
+      } else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn, ...(fight !== null && cases[fight]?.tier === "boss" && e.onward === undefined ? { act: true as const } : {}) });
     }
   };
   walk(events);

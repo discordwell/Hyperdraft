@@ -103,17 +103,6 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(pile).not.toContain("Exhausted");
   });
 
-  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and spoke of the
-  // Porter and Ruth cold.
-  // A4 r3: the first boss is the Grey Man (LN701).
-  // A4 r3: the villain is the Doorman, in the Porter's place (LN696).
-  it("S2: the pack's intro names the Beast, Ruth, the Doorman and the Grey Man before the first fight", () => {
-    const text = renderIntro(pack.content.intro) ?? "";
-    for (const who of ["The Beast", "Ruth", "The Doorman", "The Grey Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
-    expect(text).toContain("After you.");
-    expect(pack.content.intro?.screens?.length).toBe(3);
-  });
-
   // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so. A4 r3 (LN704, LN717): a
   // burst takes no bar itself; what gets out breaks them with its hits, and both the forecast and a line say so.
   it("F1: a burst says before and as it happens what becomes of the bars", () => {

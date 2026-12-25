@@ -5,7 +5,7 @@ import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine, stern } from './his.js'
 import { goesOff, parts, sinksBack, sinksFront, tears } from './last.js'
 import { BAYS } from './line.js'
-import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
+import { beak, both, dart, drum, GAPS, LIP, mine, nest, pod, rim } from './parts.js'
 
 /** WHAT HE LEAVES BEHIND HIM: mines in every gap, a row of them down his back, and at his stern two long racks from which they fall. His bow is round and small, for he always goes away */
 function belt(g) {
@@ -18,17 +18,17 @@ function belt(g) {
   })
   for (let i = 0; i < 6; i++) mine(g, -122 + i * 43, 8, 0, 10.4)
 }
-/** HE CARRIES HIS GUARD: a ship as long as a bay is fast in every gap and one to each side of his bow, paler than he is, and his own bow is only a post between them */
+/** HE CARRIES HIS GUARD: a ship as long as a bay is fast in every gap and one to each side of his bow, and his own bow is only a post between them */
 function escort(g) {
   spine(g, 126); frame(g); beak(g, [[178, 0], [178, 6], [150, 16], [112, 18]], { h: 16 })
-  const ship = (x, z, k) => { const at = (l) => mirror(l).map(([a, b]) => [x + a * k, z + b * k]); hue(g, INK.himEdge).prism(at([[-19, 8], [-12, 12], [2, 9], [24, 0.6]]), 6, 13, { bev: 1, taper: 1.6 }); hue(g, O.slab).prism(at([[-17, 3.6], [0, 3], [12, 0.6]]), 12, 19, { bev: 0.8, taper: 1 }); for (const e of [-1, 1]) bell(g, x - 22 * k, 8, z + e * 4.4 * k, 3.4 * k, { long: 6, skin: O.steel, inner: INK.himDark }) }
-  g.sides((s) => { for (const [a, b] of GAPS) { hue(g, O.side).prism(rect(a, b, s * 22, s * 57), -14, 2, { bev: 0.5 }); ship((a + b) / 2, s * 41, 0.98) } hue(g, O.side).prism(rect(110, 152, s * 16, s * 60), -14, 0, { bev: 0.6 }); for (const x of [118, 144]) hue(g, O.red).prism(rect(x - 1.6, x + 1.6, s * 16, s * 62), 0, 4, { bev: 0.5 }); ship(140, s * 41, 1.34) })
+  const ship = (x, z, k) => { const at = (l) => mirror(l).map(([a, b]) => [x + a * k, z + b * k]); hue(g, O.deck).prism(at([[-19, 8], [-12, 12], [2, 9], [24, 0.6]]), 6, 13, { bev: 1, taper: 1.6 }); hue(g, O.slab).prism(at([[-17, 3.6], [0, 3], [12, 0.6]]), 12, 19, { bev: 0.8, taper: 1 }); for (const e of [-1, 1]) bell(g, x - 22 * k, 8, z + e * 4.4 * k, 3.4 * k, { long: 6, skin: O.steel, inner: INK.himDark }) }
+  g.sides((s) => { for (const [a, b] of GAPS) { hue(g, O.side).prism(rect(a, b, s * 22, s * 57), -14, 2, { bev: 0.5 }); ship((a + b) / 2, s * 41, 0.98) } hue(g, O.side).prism(rect(110, 152, s * 16, s * 60), -14, 0, { bev: 0.6 }); for (const x of [118, 144]) hue(g, O.pale).prism(rect(x - 1.6, x + 1.6, s * 16, s * 62), 0, 4, { bev: 0.5 }); ship(140, s * 41, 1.34) })
   bridge(g); stern(g)
 }
-/** EIGHT SPACES FAR: four guns so long that they lie across all of him, two to each side, in two towers on his spine. Before and behind he is thin and has none */
+/** EIGHT SPACES FAR: two towers on his spine, and on each a long flat beam across all of him with a sight at either end: so far he sees, and his guns with him. Before and behind he is thin and has none */
 function range(g) {
   spine(g, 118); frame(g); beak(g, [[186, 0], [186, 3], [126, 26], [112, 46]], { h: 13 })
-  for (const [a, b] of GAPS) { const m = (a + b) / 2; hue(g, O.side).prism(rect(m - 16, m + 16, -30, 30), -4, 18, { bev: 0.8 }); hue(g, O.deck).prism(mirror([[m - 21, 14], [m - 15, 21], [m + 15, 21], [m + 21, 14]]), 16, 27, { bev: 1, taper: 1.6 }); g.sides((s) => { gun(g, m + s * 9.6, 32, s * 118, 5, 172); hue(g, O.slab).prism(rect(m + s * 9.6 - 8, m + s * 9.6 + 8, -14, 14), 24, 40, { bev: 1, taper: 2 }) }) }
+  for (const [a, b] of GAPS) { const m = (a + b) / 2; hue(g, O.side).prism(rect(m - 16, m + 16, -30, 30), -4, 18, { bev: 0.8 }); hue(g, O.deck).prism(mirror([[m - 21, 14], [m - 15, 21], [m + 15, 21], [m + 21, 14]]), 16, 27, { bev: 1, taper: 1.6 }); drum(g, m, 27, 0, 13, 5, O.slab); hue(g, O.deck).prism(rect(m - 4.6, m + 4.6, -66, 66), 31, 37, { bev: 0.9 }); g.sides((s) => { hue(g, O.slab).prism(rect(m - 9, m + 9, s * 52, s * 68), 27, 42, { bev: 1.2, taper: 1.6 }); hue(g, INK.himEdge).box(m, 34, s * 68.4, 11, 4.4, 0.8, { bev: 0 }) }) }
   bridge(g); stern(g)
 }
 /** A JAW: two arms reach out before him and bend toward each other, with teeth, and in every gap lie two pods with jaws of their own */
@@ -57,7 +57,7 @@ function spearhead(g) {
   head(188, 64, 66, 24, O.deck); head(96, 21, 52, 21, O.slab); head(34, 21, 52, 21, O.deck); head(-28, 21, 52, 21, O.slab)
   hue(g, O.slab).prism(mirror([[-150, 8], [-96, 8], [-84, 3]]), 4, 15, { bev: 0.8, taper: 2 }); g.sides((s) => hue(g, O.side).prism(rect(-160, -146, s * 4, s * 30), -9, 1, { bev: 0.6 })); bell(g, -188, -2, 0, 21, { long: 34, skin: O.steel, inner: INK.himDark })
 }
-/** EVERYTHING AT ONCE, and the end of the act: he is one rack. Cells in rows, a red point in each of them, in every gap, down his back and over all of his bow, which is a block with no nose at all */
+/** EVERYTHING AT ONCE, and the end of the act: he is one rack. Cells in rows, a pale point in each of them, in every gap, down his back and over all of his bow, which is a block with no nose at all */
 /** the cells of one rack: where each point stands, and how thick it is */
 const cells = ([a, b, z0, z1, y, h, nx, nz]) => { const lo = Math.min(z0, z1), dx = (b - a) / nx, dz = Math.abs(z1 - z0) / nz, r = Math.min(dx, dz) * 0.40; return Array.from({ length: nx * nz }, (_, i) => [a + dx * (Math.floor(i / nz) + 0.5), y + h + 0.3, lo + dz * (i % nz + 0.5), r]) }
 const RACKS = [...[-1, 1].flatMap((s) => GAPS.map(([a, b]) => [a + 0.5, b - 0.5, s * 23, s * 60, -12, 26, 3, 3, O.deck])), [-116, 108, -20, 20, 6, 15, 12, 2, O.slab], [113, 176, -50, 50, 6, 22, 4, 6, O.deck]]
@@ -99,14 +99,14 @@ function onecable(g) {
   stern(g); g.sides((s) => bell(g, -184, 8, s * 27, 9, { long: 18, skin: O.steel, inner: INK.himDark }))
 }
 
-/** THE HALVES: two ships that hold on to each other. Before the seam a red one with a tower of guns on each of its walls, behind it a dark one that is all engine, with a wedge as wide as he is before it; and across the seam four red clamps, so that one sees where he will break. Plain for now (24 December 2026).
+/** THE HALVES: two ships that hold on to each other. Before the seam a light one with a tower on each of its walls, behind it a dark one that is all engine, with a wedge as wide as he is before it; and across the seam four pale clamps, so that one sees where he will break. Plain for now (24 December 2026).
  *  Both halves are drawn where they lie in him. SEAM: the wall between his second bays and his last. */
 const SEAM = -63, MIDDLE = -3 * 50 / 1.15 /* of the back, three spaces behind his (../shadow/ends/halves.mjs); he is drawn 1.15 times as large (ship.js) */
 const FORE = BAYS.map((_, i) => i).filter((i) => BAYS[i].x > SEAM), AFT = BAYS.map((_, i) => i).filter((i) => BAYS[i].x < SEAM)
 function fore(g) {
   hue(g, O.side).prism(rect(SEAM + 6, 116, -21, 21), -16, 8, { bev: 0.6 }); frame(g, { bays: FORE.map((i) => BAYS[i]), from: SEAM + 6, walls: [35] }); beak(g, [[176, 0], [176, 30], [150, 58], [112, 60]], { h: 18, k: 0.1, thick: 14 })
   both(g, (o) => plate(g, o([[SEAM + 7, 0.8], [108, 0.8], [108, 20], [SEAM + 7, 20]]), (x, z) => 15 - 0.2 * Math.abs(z), O.deck, { thick: 8 }))
-  for (const x of [-34, 35, 104]) { hue(g, O.slab).prism(rect(x - 17, x + 17, -25, 25), 8, 24, { bev: 1.2, taper: 2 }); hue(g, O.deck).prism(rect(x - 11, x + 11, -17, 17), 23, 32, { bev: 1, taper: 2 }); for (const e of [-1, 1]) for (const s of [-1, 1]) gun(g, x + e * 7, 25, s * 62, 3.6, 46) } // three towers, each with a pair of guns to either side
+  for (const x of [-34, 35, 104]) { hue(g, O.slab).prism(rect(x - 17, x + 17, -25, 25), 8, 24, { bev: 1.2, taper: 2 }); hue(g, O.deck).prism(rect(x - 11, x + 11, -17, 17), 23, 32, { bev: 1, taper: 2 }) } // three towers
   for (const z of [-34, 0, 34]) hue(g, O.deep).prism(rect(SEAM + 3, SEAM + 9, z - 9, z + 9), -12, 4, { bev: 0.6 })
 }
 function aft(g) {
@@ -118,7 +118,7 @@ function aft(g) {
   g.paint = null
 }
 function halves(g) {
-  fore(g); aft(g); g.sides((s) => { for (const [a, b] of [[8, 20], [44, 58]]) { hue(g, O.red).prism(rect(SEAM - 19, SEAM + 19, s * a, s * b), 10, 23, { bev: 1.6 }); hue(g, O.red).prism(rect(SEAM - 19, SEAM + 19, s * (a + 2), s * (b - 2)), -22, -12, { bev: 1 }) } }) // the clamps
+  fore(g); aft(g); g.sides((s) => { for (const [a, b] of [[8, 20], [44, 58]]) { hue(g, O.pale).prism(rect(SEAM - 19, SEAM + 19, s * a, s * b), 10, 23, { bev: 1.6 }); hue(g, O.pale).prism(rect(SEAM - 19, SEAM + 19, s * (a + 2), s * (b - 2)), -22, -12, { bev: 1 }) } }) // the clamps
 }
 const DRIVES = [[-184, -2, 0, 21], [-176, -2, -39, 15], [-176, -2, 39, 15]], none = new T.BufferGeometry(); none.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3))
 /** only: the bays it has. seam: where it broke. The back has none that opens, and nothing on its nose that could be torn off */

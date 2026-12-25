@@ -438,9 +438,17 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
   if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
+  // One that another leads on to (core `CaseDef.leadsOn`): once he says that he goes on, at the run's last dealt fight, else at once.
+  const [asked, atOnce] = [true, false].map((x) => [...new Set(Object.values(game.content.cases).filter((b) => b.leadsOn === c.id && isDealtBoss(game, b) === x).map((b) => b.name))]) as [string[], string[]];
+  const won = `once you have ${wordsOf(game).passed}`;
+  if (asked.length > 0) out.push(`No stop holds it: it begins ${won} ${orList(asked)}, if you go on.`);
+  if (atOnce.length > 0) out.push(`No stop holds it: it begins at once, ${won} ${orList(atOnce)}.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
+
+/** Whether a case is one an act ends on, as the plan deals it. */
+const isDealtBoss = (game: Game, c: CaseDef): boolean => game.content.acts.some((a) => drawnBossesOf(a).some((b) => casesOfBoss(b).includes(c.id)));
 
 /** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a late case, a boss slot. */
 function reachedBy(game: Game, c: CaseDef): string[] {
@@ -719,8 +727,10 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
 export function paysText(game: Game, c: CaseDef): string {
   const eco = game.content.economy;
   const lastAct = Math.max(...game.content.acts.map((a) => a.act));
-  // The run's last fight, in the game's words for winning one (the first game closes a case).
-  if (c.tier === "boss" && c.act === lastAct) return wordsOf(game).pass === "close" ? "Nothing: closing it wins the run (rule 102)" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run (rule 102)`;
+  // The run's last fight, in the game's words for winning one (the first game closes a case); and one that leads on to another.
+  const next = c.leadsOn === undefined ? undefined : game.content.cases[c.leadsOn]?.name;
+  if (next !== undefined && !isDealtBoss(game, c)) return `Nothing: ${next} begins at once`;
+  if (c.tier === "boss" && c.act === lastAct) return `${wordsOf(game).pass === "close" ? "Nothing: closing it wins the run" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run`}${next === undefined ? "" : `, unless you go on to ${next}`} (rule 102)`;
   const pct = (bps: number) => `${bps / 100}%`;
   const w = wordsOf(game);
   // The hero's health and the money by the game's words for them (a foe's health word is not the hero's).

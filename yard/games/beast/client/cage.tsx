@@ -51,7 +51,7 @@ import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, MARKS, cageLine, harder, nameList, nextSaid, numberWord, storedSaid, takesHome, wanedSaid } from "../mechanics/cage/words.ts";
+import { MARKS, cageLine, harder, nameList, nextSaid, numberWord, storedSaid, takesHome, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
 import { EMPTY_DOOR } from "../mechanics/dare/empty.ts";
@@ -161,8 +161,6 @@ const SOOTHE = kindNamed("soothe");
 /** The keys that press and hold (fight.tsx `fightKeys` reads them), named in each control's tooltip. */
 export const PRESS_KEY = "E";
 export const HOLD_KEY = "H";
-/** A4 r3: going into SCP-3125's room, at its open door. */
-export const GO_IN_KEY = "G";
 
 // ---- the inks --------------------------------------------------------------------------------------------------------------
 
@@ -1094,11 +1092,13 @@ export type DoorTrophies = Pick<CageView, "padlock"> & { /** What a burst leaves
 const NO_DOOR_TROPHIES: DoorTrophies = { padlock: false };
 
 /** Who moves once the door has done its work: those it shut in make no more moves (2026-12-23: "The door shuts on two. Then they make their moves."). */
-const thenWho = (o: Pick<EndOffer, "does" | "caught" | "tramples">): string => ((o.does === "shut" && o.caught.length > 0) || o.does === "open" || o.tramples !== undefined ? "Then the rest" : "Then they");
+const thenWho = (o: Pick<EndOffer, "does" | "caught" | "stuns">): string => ((o.does === "shut" && o.caught.length > 0) || o.does === "open" || o.stuns === true ? "Then the rest" : "Then they");
 /** What Foot in the Door does at an end, and Stampede at a burst, as asked, 2026-12-24. */
 const STAYS_OPEN = "The door stays open.";
 const WAITS_THERE = "What is in the cage waits there for next turn.";
 const tramplesSaid = (n: number): string => `The burst frightens everything ${n}, up to 1 short of breaking, and what got out makes no move.`;
+/** What Beast Mode does at one (2026-12-25). */
+const STUNNED = "What got out is stunned and makes no move.";
 
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
@@ -1116,7 +1116,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
     const shuts = o.clears ? line : `${title}.${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
     out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
   } else {
-    out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples === undefined ? [] : [tramplesSaid(o.tramples)]));
+    out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));
   }
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
@@ -1264,15 +1264,8 @@ export const EndCostWords = ({ o, then = false, word, fist }: { readonly o: EndO
   </>
 );
 
-/** What going in gives him back, on its own key: "+38 HEALTH" (`EndOffer.heals`; 2026-12-24, as asked: the open door says it). Nothing where he lacks none. */
-export const EndHeals = ({ o, px }: { readonly o: EndOffer; readonly px: number }) => (o.heals === undefined ? null : <span data-heals={String(o.heals)} className="display" style={{ fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>+{o.heals}&nbsp;HEALTH</span>);
-
-/** That walking on, or away, costs nothing, under the words of its key (as asked, 2026-12-24: the same words in the same hand under both). */
+/** That walking on costs nothing, under the words of its key (as asked, 2026-12-24). */
 export const CostsNothing = ({ px, line = 1 }: { readonly px: string | number; readonly line?: string | number }) => <span data-costs-nothing="" className="display" style={{ fontSize: px, lineHeight: line, whiteSpace: "nowrap" }}>{COSTS_NOTHING}</span>;
-
-/** What a loss in SCP-3125's room takes, on GO IN in the colour of harm (as asked, 2026-12-24); its hover has the sentence (room-words.ts `LOST_THERE`). */
-export const RISKS_WIN = "Risks your win";
-export const RisksWin = ({ px }: { readonly px: number }) => <span data-risks="" className="display" style={{ ...WARN, padding: "0 3px", fontSize: px, lineHeight: `${px + 1}px`, whiteSpace: "nowrap" }}>{RISKS_WIN}</span>;
 
 /** How many bars are there to take a hit on him while he hides in the cage: those up, less what the door at the turn's end takes (`CageView.heHides`; 2026-12-24). Null where he is not in there. */
 export const barsForHim = (c: Pick<CageView, "bars" | "door" | "heHides"> | null): number | null => (c?.heHides !== true ? null : Math.max(0, (c.door.then?.bars ?? c.bars) - c.door.takes));
@@ -1512,9 +1505,6 @@ const homeKey = (o: EndOffer): string => `${walksFree(o)} ${(o.oneHand?.pays ?? 
 export const hitOnly = (o: EndOffer): boolean => o.oneHand !== undefined && o.costs > 0 && o.costs === o.hits.afterBlock;
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
-/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in, and the one that walks away (its words as asked, 2026-12-23). */
-export const GO_IN_WORDS = "GO IN";
-export const WALK_AWAY_WORDS = "WALK AWAY";
 
 const { labelH: LABEL_H, gap: GAP } = ENDS;
 
@@ -1623,15 +1613,12 @@ const END_LIGHTS = "@keyframes beast-end-lights { 35% { transform: scale(1.16); 
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
-  // A4 r3: going in stands where the held door does; the cage is empty at the open door, so the two never stand together.
-  const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const gate = useEndGate(), points = useEndPointed(props.point);
   const held: DoorTrophies = { padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
-  if (press !== null && enter !== null) return <DoorChoices press={press} enter={enter} box={b} disabled={props.disabled} />;
   if (press === null && hold === null) return null;
   // END TURN's own column at the box's right, whether or not the held door stands beside it: it is always in one place, and
   // UNDO at its right hand (asked 2026-12-23). Regression: it stood 60 px to the left on a turn with no door to hold.
@@ -1642,53 +1629,6 @@ export function Ends(props: EndsProps) {
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...points} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <EndTurnDisc o={press} alone={hold === null} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} hp={props.hp} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
-    </div>
-  );
-}
-
-/**
- * The two ends at the open door of SCP-3125's room: choices of one size, each saying what it does (as asked, 2026-12-23).
- * Regression: GO IN stood small beside the END TURN of every other turn, which never said that it walked away from the room.
- */
-function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer; readonly box: Rect; readonly disabled: boolean }) {
-  const b = props.box;
-  const gate = useEndGate();
-  const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
-  const h = Math.min(84, Math.floor((b.h - GAP) / 2));
-  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", fontSize: LOUD_FS.lg };
-  const icon = Math.min(34, h - 16);
-  return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
-      <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} attrs={MAIN_KEY} style={face}>
-        <Glyph name="gate" size={icon} />
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, lineHeight: 1 }}>
-          <span className="display">{GO_IN_WORDS}</span>
-          <EndHeals o={props.enter} px={17} />
-          <RisksWin px={17} />
-        </span>
-      </ActionButton>
-      <ActionButton actionKey={props.disabled ? null : props.press.key} moveOn="end-turn" control={CONTROL.endTurn} tip={leaves} style={face}>
-        <DiscFace size={icon} mark="next" />
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, lineHeight: 1 }}>
-          <span className="display">{WALK_AWAY_WORDS}</span>
-          {props.press.costs === 0 && <CostsNothing px={17} />}
-        </span>
-      </ActionButton>
-    </div>
-  );
-}
-
-/** The open door of SCP-3125's room, pressed, goes in as GO IN does (as asked, 2026-12-23). `box`: the door as it is drawn. Nothing on any other turn. */
-export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly box: Rect | null }) {
-  const enter = props.ends.find((o) => o.payload === "enter");
-  const gate = useEndGate();
-  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
-  if (enter === undefined || props.box === null) return null;
-  return (
-    <div {...gate} style={{ ...at(props.box), zIndex: "var(--z-live)" }}>
-      <ActionButton actionKey={enter.key} control={CONTROL.openDoor} tip={tip} label={GO_IN_WORDS} style={{ width: "100%", height: "100%", padding: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
-        {null}
-      </ActionButton>
     </div>
   );
 }

@@ -17,6 +17,11 @@
 //   forecast --dir D "<end of turn>"    what that end of the turn would do now, said, changing nothing (a game whose pack
 //                                       exports forecastWork: delve's Work, T5 r3)
 //   try     --dir D "<command>"         what one action of a fight would do now, said, changing nothing
+//   look    --dir D ["c1; c2" "c3" ...] how a fight goes on from here if you do these now: each line played on the same deals of all
+//                                       that the page hides, by a quick player after your words, the next turns told and the
+//                                       fight's end (@yard/sim ahead.ts, BRIEF 5.172); with no line, the best few it finds
+//   weigh   --dir D                     the answers on a screen between fights that change the deck or the relics, each tried in
+//                                       the same fights that are still to come (@yard/sim weigh.ts, BRIEF 5.172)
 //
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
@@ -27,7 +32,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
-import { aheadText, renderIntro } from "@yard/protocol";
+import { actionNames, aheadText, parseCommand, renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -138,7 +143,7 @@ class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try", "look", "weigh"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -279,6 +284,45 @@ function cmdTry(a: Args, p: Played): void {
   for (const l of aheadText(game, loaded.state, typed)) out(l);
 }
 
+/** `look`: what each of these lines comes to, or the best few there are, with nothing logged or changed. */
+async function cmdLook(a: Args, p: Played): Promise<void> {
+  const meta = readMeta(a.dir), game = gameOf(p, meta), { state, rebuilt } = load(game, a.dir);
+  if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  if (state.screen.screen !== "encounter") throw new UsageError("look needs a fight on the screen");
+  // The tool costs the sim's modules, which no other command needs.
+  const { coreDoor, findLines, lookAhead, tellLook } = await import("@yard/sim");
+  const door = coreDoor(game, meta.game);
+  const keysOf = (typed: string): string[] => {
+    let at = door.might(state, 0);
+    return typed.split(";").map((c) => c.trim()).filter((c) => c !== "").map((c) => {
+      const obs = observe(game, at), parsed = parseCommand(c, actionNames(obs), obs, game);
+      if (!parsed.ok) throw new UsageError(`"${c}" in "${typed}": ${parsed.error}`);
+      at = door.play(at, parsed.legal.key);
+      return parsed.legal.key;
+    });
+  };
+  const looks = a.rest.length === 0 ? findLines(door, state, { deals: 16 }) : lookAhead(door, state, a.rest.map(keysOf));
+  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred. What a win itself heals is counted; what else it leaves you (money, a lit lantern) is not:");
+  // In the words a player types, for the next command.
+  const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
+  for (const l of tellLook(door, state, looks, typed)) out(l);
+}
+
+/** `weigh`: what each answer on this screen makes of the fights to come, with nothing logged or changed. */
+async function cmdWeigh(a: Args, p: Played): Promise<void> {
+  const game = gameOf(p, readMeta(a.dir)), { state, rebuilt } = load(game, a.dir);
+  if (rebuilt !== null) out(`(${rebuilt}; it was rebuilt from the log.)`);
+  if (state.screen.screen === "encounter" || state.screen.screen === "over") throw new UsageError("weigh needs a screen between two fights; in a fight there is look");
+  const { tellWeighed, weighChoice } = await import("@yard/sim");
+  const tried = weighChoice(game, state), named = actionNames(observe(game, state));
+  if (tried.length < 2) {
+    out("No answer on this screen changes the deck or the relics.");
+    return;
+  }
+  out("Nothing has changed. Each answer fought the same fights that can still come, with the same luck, from full health (what a rest gives is not in it, nor what two answers would do together):");
+  for (const l of tellWeighed(tried, (key) => named.find((n) => n.legal.key === key)?.name ?? key)) out(`  ${l}`);
+}
+
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
@@ -391,6 +435,12 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "try":
         cmdTry(a, p);
+        return 0;
+      case "look":
+        await cmdLook(a, p);
+        return 0;
+      case "weigh":
+        await cmdWeigh(a, p);
         return 0;
       default: {
         const unanswered: never = verb;

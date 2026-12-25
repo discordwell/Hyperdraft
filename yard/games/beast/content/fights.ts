@@ -90,11 +90,10 @@ export const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post",
 export const ONE_HAND: readonly (readonly CaseId[])[] = roomsOf(ACTS.flatMap((a) => a.pieces.map((p) => ({ id: pieceCaseId(p), ...(p.oneHand === undefined ? {} : { oneHand: p.oneHand }) }))));
 
 /**
- * The scenes played as he comes to a row (map.ts `PLAN.scenes`): one, before Act 3's first. 2026-12-23, the coordinator, on
- * the owner's inquiry into the story: "a scene is painted whole and clear with the words covered, or there is none". The
- * others briefed him or were a line before a fight; what they told is the bible's reasons, which nobody says.
+ * The scenes played as he comes to a row (map.ts `PLAN.scenes`), as the acts write them. 2026-12-23, the coordinator, on
+ * the owner's inquiry into the story: "a scene is painted whole and clear with the words covered, or there is none".
  */
-export const SCENES: readonly RowScene[] = ACT_THREE.scenes;
+export const SCENES: readonly RowScene[] = [...ACT_ONE.scenes, ...ACT_THREE.scenes];
 
 /**
  * Those the acts show or give a line who are never in a fight, one of each: Ruth, Gus and the Director walk through
