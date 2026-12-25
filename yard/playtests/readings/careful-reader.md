@@ -1,7 +1,7 @@
-# A careful reader's first run on Hard, game by game (25 December 2026, 13:22 UTC)
+# A careful reader's first run on Hard, game by game (25 December 2026, 13:23 UTC)
 
 - **It won 28 of 34, and eight games every time.** A language model that had never seen the game played one whole run at a time from what the page tells, in text, without any tool, and thought as long as it liked.
-- **Two games beat it: Last Train and Moult, none of three each.** In Last Train the runs ended at The Auditor in Act 2, at the Vultures in Act 3 and at The Devil in the Moon. In Moult all three came to Loy, the last fight, with full or nearly full health and had too little Shell left for his blows. Our text had left out what the page tells of Loy, so three more runs of Moult are being played with it.
+- **Two games beat it, Last Train and Moult, none of three each, and neither is settled.** In Last Train the runs ended at The Auditor in Act 2, at the Vultures in Act 3 and at The Devil in the Moon; in Moult all three at Loy, the last fight. Our text had left out what the page tells of Loy, of the Devil and of the Vultures, so three more runs of each are played with it told.
 - **Three games ask little of it once Act 1 is over.** Harrow takes about 1 health a fight in Acts 2 and 3, Pelagic about 3, Delve! about 4. Last Train takes 19 and 30.
 - **Four games come near without winning.** The least a won run had left was 5 of 70 in Everybody Back In, 8 of 70 in Only Skating, 12 of 74 in Mothlight and 6 of 16 rungs in Put It Down. In Only Skating our text did not say what the Receiver's prices take, which the page does.
 - **It thinks longest in the last fight:** 16 of the 24 runs that were asked name a turn of it, ten of them the first or the second.
