@@ -8,6 +8,7 @@ import { BY, YOU, byClock, comesIn, goesByClock, here, holdBack, keep, keptOf, t
 import { LETTER } from "./given.ts";
 import * as green from "./green.ts";
 import { KRAMPUS, addLinks, adds } from "./krampus.ts";
+import * as red from "./red.ts";
 import { now, set, turnNext, turnNow, type Cord, type Door, type Fight } from "./night.ts";
 import { sinceReset } from "./things.ts";
 
@@ -69,7 +70,7 @@ const ICICLE: Way = {
 };
 
 const WAYS: Readonly<Record<string, Way>> = {
-  ...KRAMPUS, ...green.WAYS,
+  ...KRAMPUS, ...green.WAYS, ...red.WAYS,
   leak: {
     hit: (es, foe, { lost = 0 }) => { const grit = (foe.statuses as Record<string, number>)["grit"] ?? 0; if (lost >= TAP && grit > 0) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", -grit); },
     traits: (es, foe) => { const more = TAP - (keptOf(es, foe.uid).lost ?? 0); return [more > 0 ? { id: "tap", name: "The tap", says: `Take ${more} more health off it this turn and the tap is shut: it starts again from the first drop.`, n: more } : { id: "tap", name: "The tap is shut", says: "It starts again from the first drop." }]; },
@@ -189,6 +190,7 @@ export const PUTS: Readonly<Record<string, FoePut>> = {
 /** A blow of his has landed: counted for this turn, and then whatever its rule makes of it. */
 export const blow: NonNullable<Mechanic<Fight>["afterFoeHit"]> = (es, _, { foe, lost, source }) => {
   const e = enemyByUid(es, foe);
+  if (source.src === "card" && lost > 0) set(es, { ended: source.card });
   if (e === null || !yourDoing(source)) return;
   const was = keptOf(es, foe);
   keep(es, foe, { lost: (was.lost ?? 0) + lost, blows: (was.blows ?? 0) + 1 });
@@ -212,7 +214,7 @@ const click = (payload: string): Click | undefined => { const verb = payload.spl
 /** What a click on a foe does. */
 export const clicks = { of: click, menu: (es: EncSim): readonly string[] => inPlay(es).flatMap((w) => Object.values(w.click ?? {}).flatMap((c) => c.menu(es))) };
 
-const MORE: Readonly<Record<string, Word>> = green.WORDS;
+const MORE: Readonly<Record<string, Word>> = { ...green.WORDS, ...red.WORDS };
 /** The words of a foe's move that only this game has. */
 export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
   apply: (es, s, ev, n, by) => {
