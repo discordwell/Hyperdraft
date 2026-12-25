@@ -408,7 +408,7 @@ export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: B
   [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
   [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.8, gain: -3 },
   [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
-  ...Object.fromEntries(["one", "two", "chains"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "coat.opens", rate: 1, gain: -1 }] as const)),
+  ...Object.fromEntries(["one", "two", "chains"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "coat.opens", rate: 1, gain: -3.5 }] as const)),
 };
 /** The setting out for a blow, whoever's: the heavier the blow to come (`force`, client/beats.tsx `blowForce`), the lower and louder. */
 export const setsOut = (sound: BeastSound, force: number): SoundAsk & { readonly sound: BeastSound } => ({ sound, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
