@@ -263,9 +263,17 @@ describe("what stands on a notch", () => {
     expect(barred.wide.gives).toEqual({});
     expect(barred.highball.gives["hit"]).toMatch(/^[1-9]/);
     expect(said(free).wide.gives["hit"]).toMatch(/^[1-9]/);
-    const alight = said(press(free, keysOf(free).find((k) => k.endsWith(":wo"))!));
-    expect(alight.wide.gives).toEqual({});
-    expect(alight.highball.gives["hit"]).toMatch(/^[1-9]/);
+    const lit = press(free, keysOf(free).find((k) => k.endsWith(":wo"))!);
+    for (const energy of [0, 6]) {
+      const alight = said({ ...lit, inner: withEnergy(lit.inner, energy) });
+      expect(alight.wide.gives, `${energy} energy`).toEqual({});
+      expect(alight.highball.gives["hit"], `${energy} energy`).toMatch(/^[1-9]/);
+    }
+    // And over a card held that sets it all alight itself (the deck's first card has the uid 1).
+    const one = press(start("a1_gate", ["twice_cooked", "headbutt", "headbutt", "headbutt", "headbutt"]), "lay:2@1");
+    const next = press(one, keysOf(one).find((k) => k.startsWith("endTurn"))!);
+    expect(said(next).wide.gives["hit"]).toMatch(/^[1-9]/);
+    expect(with_(next, { uid: 1, by: "drag", over: "there", key: "play:1" as ActionKey, marked: [] }).wide.gives).toEqual({});
   });
 });
 
