@@ -159,6 +159,12 @@ describe("a card of the hand taken up by a click of the mouse", () => {
       drags.springBack(card);
     });
     expect(h.says()).toEqual([expect.stringMatching(/block/)]);
+    // 2026-12-09: with the keyboard alone no card could be laid. A key reaches it and picks it up, and each block that takes it is a button.
+    setInputKind("keys");
+    for (const later of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(later, () => 0);
+    const it = h.one("data-hand-card", `${uid}`)!;
+    await h.page.after(() => heardBy(it)["onKeyDown"]!({ key: "Enter", ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, currentTarget: it, nativeEvent: {} }));
+    expect([it.attrs.get("role"), it.attrs.get("tabindex"), drags.get(), h.aim(), h.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(`lay:${uid}@`)).length]).toEqual(["button", "0", null, uid, h.takes(uid).length]);
   }, 120_000);
 
   it("is home before WORK, UNDO and the corner do their work", async () => {
@@ -188,12 +194,9 @@ describe("a card of the hand taken up by a click of the mouse", () => {
     expect(h.row()).toEqual([[uid, first]]);
     await h.click("data-action-key", KEY.lift(uid), h.block(first), { pointerType: "touch" });
     expect([h.row(), drags.get()]).toEqual([[], null]);
-    // 2026-12-09: with the keyboard alone no card could be laid.
     setInputKind("keys");
-    for (const frame of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(frame, () => 0);
-    const card = h.one("data-hand-card", `${uid}`)!;
-    await h.page.after(() => heardBy(card)["onKeyDown"]!({ key: "Enter", ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, currentTarget: card, nativeEvent: {} }));
-    expect([card.attrs.get("role"), card.attrs.get("tabindex"), drags.get(), h.aim(), h.all().filter((k) => k.attrs.get("data-action-key")?.startsWith(`lay:${uid}@`)).length]).toEqual(["button", "0", null, uid, h.takes(uid).length]);
+    await h.up(uid, { detail: 0 });
+    expect([drags.get(), h.aim()]).toEqual([null, uid]);
   }, 120_000);
 });
 
