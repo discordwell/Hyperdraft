@@ -67,7 +67,7 @@ export function layStreets(area: Area, paths: readonly (readonly [Door, Door])[]
     let best: readonly Pt[] = [], least = Infinity;
     const outs = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5], ins = Math.abs(dy) < 1 ? [0] : [0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5];
     // In the city they climb at a few slopes and no others, so that two that begin or end together lie on one another.
-    for (const o of outs) for (const i of area === "city" && Math.abs(dy) >= 1 ? [0.5, 0.42, 0.35, 0.29, 0.24, 0.19].map((slope) => 1 - o - (slope * Math.abs(dy)) / span) : ins) for (const k of area === "city" ? [0] : [0.36, 0.5, 0.7]) {
+    for (const o of outs) for (const i of area === "city" && Math.abs(dy) > wide * 2.2 ? [0.5, 0.42, 0.35, 0.29, 0.24, 0.19, 0.14, 0.09].map((slope) => 1 - o - (slope * Math.abs(dy)) / span) : ins) for (const k of area === "city" ? [0] : [0.36, 0.5, 0.7]) {
       if (i < 0 || i > 0.56 || o + i > 0.86) continue;
       const line = way(area, a, b, a.x + o * span, b.x - i * span, k);
       let bad = Math.abs(dy) < 1 ? 0 : area === "city" ? Math.abs((span * (1 - o - i)) / Math.abs(dy) - 0.5) * 30 : (o + i) * 46 + Math.max(0, 0.3 - (span * (1 - o - i)) / Math.abs(dy)) * 160;
