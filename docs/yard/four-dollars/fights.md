@@ -652,14 +652,14 @@ The coroner's inquest, County Building · plate `case/night_court`
 
 *A plain card is worth two here, and a clever one gets you shouted at.*
 
-- **Says:** "A card with one symbol counts twice. A card with more counts once. Rooke hits for 6, and 6 more for each different symbol you spend."
-- **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 12, four kinds 30. Two deputies (27), one on T3, one on T5: 10 each.
+- **Says:** "Rooke hits for 6 for each different symbol you spend." On Hard: "Rooke hits for 10 for each different symbol you spend, on the first turn too." Pointed at: "Silence counts as one", on Hard "From turn 2, silence counts as one. He asks before the case closes." The cards show their one symbol twice.
+- **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). He hits for the different symbols you pitch and for nothing else: 6 each, 10 on Hard. On Regular he swears you in on T1. On Hard he asks on T1 too, where silence is free, and once more as the last step fills if he still stands. From T2 silence counts as one kind. Two deputies (27), one on T3, one on T5: 10 each.
 - **Asks:** *What did you see*, lens or book 7, then *Who told you to say that*, lips or boot 6. Beat Rooke.
 - **Pays:** an elite's prize.
 - **Breaks:** fishing for a Hunch with wide cards.
-- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 36.
+- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, and a swing of 50.
 - **Cost** 15 · Built (rule `yes_or_no`)
-- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. Nobody swings on T1, so that is the turn for a long answer.
+- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. On Hard a long answer on T1 and out was free until 2026-12-25; now he asks from the start, and what he hits for is your answer alone.
 
 #### 34. The Wire Chief
 The cable vault under the exchange · a room of its own, `case/the_wire_chief`
