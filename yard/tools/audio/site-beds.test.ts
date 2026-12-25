@@ -36,8 +36,8 @@ it("a track is downloaded once for every build, and anew where what was kept is 
   const cache = testDir("yard-track-cache-"), [first, second] = [copy([bed("day"), bed("night")]), copy([bed("day"), bed("night")], () => null)];
   expect([await first.make(cache), await second.make(cache), first.ran.toSorted(), second.ran.toSorted()]).toEqual([[], [], ["build day", "build night"], ["build --offline day", "build --offline night"]]);
   writeFileSync(join(cache, "by-sha256", bed("day").sha256), "cut short");
-  const third = copy([bed("day")]);
-  expect([await third.make(cache), third.ran]).toEqual([[], ["build day"]]);
+  const third = copy([bed("day")]), fourth = copy([bed("day")], () => null);
+  expect([await third.make(cache), third.ran, await fourth.make(cache)]).toEqual([[], ["build day"], []]);
 });
 
 // 2026-12-23: a piece that a game makes itself has no download, the folder of downloads was read as its file, and three builds
