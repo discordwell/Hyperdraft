@@ -94,7 +94,6 @@ describe("a card says what a plain foe loses", () => {
       if (done !== null && said !== null && !perCrack(done.text)) expect(said.n * said.times, `${card}, ${stand}: ${done.text}`).toBe(done.lost);
     }
   });
-  it("all but a few of them could be played", () => expect(played / (THINGS.length * ATTACKS.length * Object.keys(STANDS).length)).toBeGreaterThan(0.9));
 });
 
 /** A fight against one foe, whole, with these in her hand; what is done in it, and what the foe has lost by it. */

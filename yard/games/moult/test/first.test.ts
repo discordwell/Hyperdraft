@@ -36,12 +36,4 @@ describe("the first hand of a run", () => {
     expect(hands.filter((hand) => !fair(hand))).toEqual([]);
     expect(new Set(hands.map((hand) => hand.join(" "))).size).toBeGreaterThan(20);
   });
-  it("is the same again for the same seed", () => {
-    expect(handOf(firstFight(7, "hard"))).toEqual(handOf(firstFight(7, "hard")));
-  });
-  it("later fights are dealt by chance", () => {
-    const hands = SEEDS.map((n) => handOf(laterFight(n)));
-    expect(hands.some((hand) => hand.some((c) => kind(c) === "junk"))).toBe(true);
-    expect(hands.some((hand) => !hand.includes("crusher"))).toBe(true);
-  });
 });

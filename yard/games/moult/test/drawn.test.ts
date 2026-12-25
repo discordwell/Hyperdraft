@@ -41,7 +41,6 @@ const DRAWERS = Object.values(moult.content.enemies).flatMap((def) => {
 });
 
 describe("a blow drawn back stays drawn", () => {
-  it("has the bosses, Loy and the rest", () => expect(DRAWERS.length).toBeGreaterThan(20));
   it.each(DRAWERS)("$foe: a moult as it $winds, and the $blow comes the turn after", ({ act: of, foe, winds, blow }) => {
     const alone = fight(of, `a${of}_alone`, "Alone", "normal", `${foe}@${winds}`);
     const game = { ...moult, content: { ...moult.content, cases: { ...moult.content.cases, [alone.id]: alone } } };

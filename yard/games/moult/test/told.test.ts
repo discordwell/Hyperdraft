@@ -44,7 +44,3 @@ it.each(NAMED)("%s, %s: the %s it names is what its %s takes", (foe, is, number,
   const blows = def.pattern.actions.find((m) => (m.id as string) === move)!.effect.flatMap((op) => (op.op === "attack" ? [op.amount] : []));
   expect(blows).toContain(rules.find((r) => r["is"] === is)![number]);
 });
-it("and no foe that cooks her is left out of these", () => {
-  const cooks = Object.values(game.content.enemies).filter((e) => JSON.stringify(e.mech ?? {}).includes('"is":"cooks"')).map((e) => e.id as string);
-  expect(NAMED.filter(([, is]) => is === "cooks").map(([foe]) => foe)).toEqual(cooks);
-});

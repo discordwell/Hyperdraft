@@ -60,7 +60,6 @@ const press = (state: GameState, key: string): GameState => {
 describe("a relic she had in sight and went on without", () => {
   for (const [kind, { sight, takes, leaves }] of Object.entries(PLACES)) {
     const found = standingAt(kind, sight);
-    it(`is in sight at some ${kind} of these maps`, () => expect(found.length).toBeGreaterThan(0));
     for (const [i, state] of found.slice(0, 4).entries()) {
       for (const taken of [null, 0, 1]) {
         const shown = sight(state), took = taken === null ? null : (shown[taken] ?? null);

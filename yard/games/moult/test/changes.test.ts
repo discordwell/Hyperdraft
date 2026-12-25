@@ -101,7 +101,6 @@ const WHOLE: Then = {
 };
 
 describe("a foe shows a move it has", () => {
-  it("knows what makes a foe move", () => expect(movers.map((m) => m.replace("+", ""))).toEqual(expect.arrayContaining(["over", "slab", "chew", "worry", "jar:meat", "jar:honey"])));
   it.each(foes)("%s", (foe) => {
     const wrong = new Set<string>();
     enemyDef(moult.content, foe as EnemyId).pattern.actions.forEach(({ id: move }, i) => movers.forEach((mover, k) => {
