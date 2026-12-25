@@ -2,8 +2,9 @@
 // kept; for each door one run is taken. To be run again when the cards, the foes or the maps have changed (from yard/, 10 minutes on 8 threads):
 //
 //   node games/santa/tools/starts.ts [--runs 80] [--seconds 500] [--workers 8] [--from 1]
+//   node games/santa/tools/starts.ts --again        chooses once more among the runs played last (loops/.cache/santa/came*.json)
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -99,13 +100,16 @@ export type StartName = keyof typeof STARTS;
 `;
 
 if (isMainThread) {
-  const { values: v } = parseArgs({ options: { runs: { type: "string", default: "80" }, seconds: { type: "string", default: "500" }, workers: { type: "string", default: "8" }, from: { type: "string", default: "1" } } });
-  const next = new SharedArrayBuffer(4), all: Came[] = [];
-  await Promise.all(Array.from({ length: Number(v.workers) }, () => new Promise<void>((good, bad) => {
+  const { values: v } = parseArgs({ options: { again: { type: "boolean", default: false }, runs: { type: "string", default: "80" }, seconds: { type: "string", default: "500" }, workers: { type: "string", default: "8" }, from: { type: "string", default: "1" } } });
+  const next = new SharedArrayBuffer(4), all: Came[] = [], kept = new URL("../../../loops/.cache/santa/", import.meta.url);
+  mkdirSync(kept, { recursive: true });
+  if (v.again) for (const f of readdirSync(kept)) if (/^came.*\.json$/.test(f)) all.push(...(JSON.parse(readFileSync(new URL(f, kept), "utf8")) as Came[]));
+  if (!v.again) await Promise.all(Array.from({ length: Number(v.workers) }, () => new Promise<void>((good, bad) => {
     const given: Given = { runs: Number(v.runs), seconds: Number(v.seconds), from: Number(v.from), next };
     const w = new Worker(new URL(import.meta.url), { workerData: given });
     w.on("message", (came: readonly Came[]) => all.push(...came)).once("error", bad).once("exit", () => good());
   })));
+  if (!v.again) writeFileSync(new URL("came.json", kept), JSON.stringify(all));
   console.log(`${new Set(all.map((c) => c.start.seed)).size} runs came past the first door, ${new Set(all.filter((c) => c.won).map((c) => c.start.seed)).size} of them won`);
   writeFileSync(new URL("../content/starts.ts", import.meta.url), file(picks(all)));
 } else {
