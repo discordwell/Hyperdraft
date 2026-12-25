@@ -9,7 +9,7 @@ import { PALETTE } from "./skin/palette.ts";
 
 const { sin, cos, PI } = Math;
 const TAU = 2 * PI, INK = PALETTE.ink;
-const BRASS = "#D9A63F", GLINT = "#F7D77A", HOLE = "#2A1D0C", FUR = "#8A5A38", FURRY = "#6B432A", BILL = "#8E97A3", KHAKI = "#D6B27C", BLACK = "#15121A", RED = "#E8413C", BLOOD = "#B92A28", SNOW = "#FFFFFF", CARD = "#D9A552";
+const BRASS = "#C28F2C", GLINT = "#F7D77A", HOLE = "#2A1D0C", FUR = "#8A5A38", FURRY = "#6B432A", BILL = "#8E97A3", KHAKI = "#D6B27C", BLACK = "#15121A", RED = "#E8413C", BLOOD = "#B92A28", SNOW = "#FFFFFF", CARD = "#D9A552";
 const PEACH = "#FFC699", BROWN = "#8A5636", RUST = "#E0662A", UMBER = "#7A4526", MUSTARD = "#F2C23C", MATCH = "#E6C288";
 
 const eased = (t: number, from: number, to: number): number => { const u = Math.min(1, Math.max(0, (t - from) / (to - from))); return u * u * (3 - 2 * u); };
@@ -27,17 +27,21 @@ export const OBJECTS_DRAWN = {
     const a = (eased(work, .1, .5) * TAU) / 5, deep = 5.4 + 2 * sin(rest * PI) - 3.6 * out(work, .25, .5, .75, 1);
     const five = (r: number, from = a) => Array.from({ length: 5 }, (_, k) => ring(k, r, 5, from));
     return (
-      inked(poly(Array.from({ length: 10 }, (_, k) => ring(k, 41, 10, a))), BRASS, 4) + five(41).map(([x, y], k) => stroke(`M${five(24)[k]!.map(n).join(" ")}L${n(x)} ${n(y)}`, INK, 3)).join("") +
+      inked(poly(Array.from({ length: 10 }, (_, k) => ring(k, 43, 10, a))), BRASS, 3.4) + five(43).map(([x, y], k) => stroke(`M${five(24)[k]!.map(n).join(" ")}L${n(x)} ${n(y)}`, INK, 3)).join("") +
       inked(poly(five(24)), GLINT, 3) + flat(ellipse(50, 50, 13.6, 13.6), HOLE) + flat(ellipse(50, 50, deep, deep), BRASS) + five(31.5, a + PI / 5).map(([x, y]) => flat(ellipse(x, y, 6.4, 6.4), HOLE)).join("") +
-      Array.from({ length: 10 }, (_, k) => inked(ellipse(...ring(k, 42, 10, a), 5.8, 5.8), GLINT, 2.4)).join("")
+      Array.from({ length: 10 }, (_, k) => flat(ellipse(...ring(k, 43.4, 10, a), 5, 5), GLINT)).join("")
     );
   },
-  // Many-Armed Coat: open on its black lining, and hands of several kinds out of it. At work they push, all together.
+  // Many-Armed Coat: open on its black lining, and arms of several kinds out of it to both sides. At work they push, all together.
   spare_key: (rest: number, work: number) => {
-    const push = 1 + .3 * out(work, .08, .36, .66, 1), sway = 7 * sin(rest * TAU);
+    const push = 6 * out(work, .08, .36, .66, 1), sway = 5 * sin(rest * TAU);
+    const arm = (side: number, y: number, up: number, skin: string, a: number): string => {
+      const x = 50 + side * (32 + push), at = y - up;
+      return moved(stroke(`M50 ${y}Q${50 + side * 22} ${y + 3} ${n(x)} ${at}`, INK, 15) + stroke(`M50 ${y}Q${50 + side * 22} ${y + 3} ${n(x)} ${at}`, skin, 10) + inked(ellipse(x, at - 3, 9.6, 10), skin, 3) + stroke(`M${n(x - 5)} ${at - 11}V${at - 16}M${n(x + .6)} ${at - 12}V${at - 18}M${n(x + 6)} ${at - 10}V${at - 15}`, skin, 5), 0, 0, a, [50, y]);
+    };
     return (
-      inked("M35 6L18 14L4 50L15 60L22 52L16 96H84L78 52L85 60L96 50L82 14L65 6Z", KHAKI, 4) + inked("M42 12L31 96H69L58 12Z", BLACK, 3) + inked("M35 6L43 12L40 38L24 24ZM65 6L57 12L60 38L76 24Z", "#A9834F", 3) + spots([[25, 66, UMBER], [75, 46, UMBER], [23, 84, UMBER]], 3.4) +
-      hand(35, 56, -34 + sway, PEACH, 1.08 * push) + hand(66, 66, 32 - sway, "#5FAE68", 1.08 * push) + hand(45, 88, -14 - sway, "#F08C2C", 1.08 * push)
+      inked("M36 3L19 13L11 98H89L81 13L64 3Z", KHAKI, 4) + flat("M43 8L37 98H63L57 8Z", BLACK) + inked("M36 3L44 9L41 36L25 24ZM64 3L56 9L59 36L75 24Z", "#A9834F", 3) +
+      arm(-1, 54, 14, PEACH, sway) + arm(1, 66, 18, "#4FA55C", -sway) + arm(-1, 90, 12, "#F08C2C", -sway)
     );
   },
   // Devil's Nightlight: the red bulb on its plug with a happy face, and behind it horns, spectacles and a book. At work a page turns.
@@ -69,12 +73,14 @@ export const OBJECTS_DRAWN = {
       [[48, 30, 0], [40, 18, .3], [54, 12, .6], [28, 30, .85]].map(([x, y, late]) => { const t = (rest + late!) % 1, falls = rest === 0 ? 0 : 1; return flat(ellipse(x! - (6 * sin(t * PI) * falls + 22 * blows), y! + falls * 12 * sin(t * PI), 4 + 2.4 * blows, 4 + 2.4 * blows), SNOW); }).join("")
     );
   },
-  // Party Box: its lid up, arms out of it, spots of confetti on both. At work the lid flies up.
+  // Party Box: its lid up, arms and a mirror ball out of it, spots of confetti on it. At work the lid flies up and the arms wave.
   mixed_bag: (rest: number, work: number) => {
-    const beat = Math.max(0, sin(rest * TAU * 2)) ** 2, up = out(work, .06, .26, .74, 1), waves = (6 + 12 * up) * sin(rest * TAU * 2 + work * TAU * 2);
+    const beat = Math.max(0, sin(rest * TAU * 2)) ** 2, up = out(work, .06, .26, .74, 1), waves = (5 + 11 * up) * sin(rest * TAU * 2 + work * TAU * 2);
+    const arm = (x: number, a: number, sleeve: string, skin: string): string => moved(stroke(`M${x} 66V46`, INK, 15) + stroke(`M${x} 66V50`, sleeve, 9) + stroke(`M${x} 46V36`, INK, 12) + stroke(`M${x} 46V38`, skin, 7) + inked(ellipse(x, 32, 7, 8), skin, 3), 0, -2 * beat - 7 * up, a, [x, 66]);
     return (
-      moved(inked("M8 56L16 24L88 6L92 20Z", CARD, 4) + spots([[30, 34, RUST], [50, 27, UMBER], [70, 21, MUSTARD]], 5), 0, 0, -3 * beat - 16 * up, [8, 56]) + inked(box(9, 57, 82, 35), CARD, 4) +
-      ([[38, -10, PEACH], [60, 6, BROWN], [80, 22, PEACH]] as const).map(([x, a, c], k) => hand(x, 52 - 2 * beat - 7 * up, a + (k === 1 ? -waves : waves), c)).join("") + inked(box(9, 62, 82, 30), CARD, 4) + spots([[20, 72, RUST], [34, 82, UMBER], [48, 71, MUSTARD], [62, 83, RUST], [76, 72, UMBER]], 5.4)
+      moved(inked("M12 48L18 34L86 12L90 24Z", CARD, 3.6) + spots([[32, 36, RUST], [52, 29, UMBER], [72, 22, MUSTARD]], 4.4), 0, -6, -4 * beat - 14 * up, [12, 46]) + flat("M10 56L88 30V60H10Z", BLACK) +
+      arm(26, -10 - waves, RUST, PEACH) + arm(78, 12 + waves, "#7E3FA0", BROWN) + inked(ellipse(52, 46 - 2 * beat - 6 * up, 14, 14), "#CFE3EE", 3.4) + stroke(`M44 ${n(41 - 6 * up)}h16M43 ${n(49 - 6 * up)}h18`, "#8FB4C8", 2.6) + flat(ellipse(47, 40 - 6 * up, 3.4, 3.4), SNOW) +
+      inked(box(8, 60, 84, 34), CARD, 4) + spots([[20, 70, RUST], [35, 82, UMBER], [50, 70, "#FFF0B8"], [65, 82, RUST], [80, 70, UMBER]], 6)
     );
   },
   // The Perfect Lock: a shop's sign, its word in red in a blue oval, hung by a chain, its plug in nothing. At work it comes on.

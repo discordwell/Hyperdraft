@@ -385,8 +385,8 @@ const accountant = (p: Piece, its: Its): void => {
     // From the card to you and back; then a claw to his bill, a form turned over, and two ticks on the next.
     const looks = .5 - .5 * cos(rest * TAU), licks = out(work, .04, .16, .24, .34), turns = out(work, .3, .48, .88, 1), writes = out(work, .5, .58, .8, .9);
     head.rotation.set(.1 * (1 - looks) + .12 * writes, .34 * (1 - looks) * (1 - writes) - .5 * writes, -.08 * (1 - looks));
-    arm.rotation.set(-.1 * licks, -.5 * licks - .9 * writes, .1 * licks); fore.rotation.set(-.4 * licks, -.9 * licks, .7 * licks - .2 * writes);
-    cardOut.visible = licks + writes < .06;
+    arm.rotation.set(-.25 * licks, -.84 * licks - .9 * writes, .46 * licks); fore.rotation.set(.08 * licks, -.41 * licks, .06 * licks - .2 * writes);
+    cardOut.visible = work < .06 || work > .96;
     sheet.rotation.x = -turns * 2.7;
     ticks.forEach((it, k) => { it.visible = work > [.6, .72][k]! && work < 1; });
   });
