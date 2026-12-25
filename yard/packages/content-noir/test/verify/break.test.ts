@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, progressSteps, spendAction, step, withTuning } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, opsIn, progressSteps, spendAction, step, withTuning } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -154,6 +154,39 @@ describe("a kill in the middle of a multi-hit", () => {
     s = play(off, s, 1, 1);
     expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
   });
+});
+
+// The owner, 2026-12-18 (LN447): "Things that promise firing twice should, if the first fire would mine the ore out, fire
+// after that as well". Regression (a player, 2026-12-25): Kick Him When He's Down asked after its first hit whether the
+// man was hurt, a man it had felled was not, and its two other hits were lost.
+it("no card at one man loses a hit because an earlier one felled him", () => {
+  const short: string[] = [];
+  let many = 0;
+  for (const c of Object.values(g.content.cards))
+    for (const upgraded of [false, true]) {
+      if (c.type === "junk") continue;
+      const blows = opsIn((upgraded ? c.upgraded : c.base).effect).filter((op) => op.op === "damage");
+      if (blows.length === 0 || blows.some((op) => op.op === "damage" && op.target.sel !== "chosen")) continue;
+      /** How often it hits, with so much of his health left the man it is for. */
+      const hits = (hp: number): number => {
+        let r = act(g, edit(start(g, { case: "b_dummy_post", deck: deck() }), (x) => {
+          x.run.deck[cardUid(1)] = { ...x.run.deck[cardUid(1)]!, card: c.id, tier: upgraded ? 1 : 0 };
+          Object.assign(enc(x).enemies[0]!, { hp, maxHp: 1000 });
+          enc(x).player.energy = 9;
+        }), { t: "play", card: cardUid(1), target: enemyUid(1) });
+        let n = 0;
+        for (;;) {
+          n += flatEvents(r.events).filter((e) => e.e === "hit").length;
+          if (r.state.screen.screen !== "encounter" || enc(r.state).pending === null) return n;
+          r = act(g, r.state, legalActions(g, r.state)[0]!.action);
+        }
+      };
+      const stands = hits(400), falls = hits(1);
+      if (stands > 1) many++;
+      if (falls < stands) short.push(`${c.name}${upgraded ? "+" : ""}: ${falls} of ${stands}`);
+    }
+  expect(short).toEqual([]);
+  expect(many).toBeGreaterThan(5);
 });
 
 describe("the last step filling mid-effect", () => {
