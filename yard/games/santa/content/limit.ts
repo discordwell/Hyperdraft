@@ -4,34 +4,39 @@
 // last fight and gives it back.
 
 import type { CardUid, EncSim, Game, HubOffer, Mechanic, Op } from "../../../packages/core/src/index.ts";
-import { changeEnergy, drawCards, emitMech, give, giftWords, giftWorth, openGifts, toDiscard } from "../../../packages/core/src/index.ts";
+import { changeEnergy, drawCards, emitMech, give, giftWords, giftWorth, openGifts, stopAt, toDiscard } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { EVENTS } from "./events.ts";
+import { livesAt } from "./houses.ts";
+import { HAND, LIMIT, SACK, WINDOW, now, set, turnNow, type Fight, type Night } from "./night.ts";
 
-export const LIMIT = 10;
-/** It is whole again as every third turn is over. */
-export const WINDOW = 3;
-const HAND = 5, SACK = 3;
+// What the pages need of the rule, all from here.
+export { ahead, type TurnAhead } from "./ahead.ts";
+export { livesAt, livesHere } from "./houses.ts";
+export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
 /** The words of the rule, on a card's face or in a foe's move. */
 export const limit = (ev: "owe" | "again" | "onlyEmpty" | "eats", n: number): Op => ({ op: "mech", id: "limit", ev, n });
 
-/** `sack`: presents he can open now; `used`: of the limit, this turn; `owed`: so much less at the next reset; `again`: cards that cost nothing until then. */
-type Fight = { readonly sack: number; readonly used: number; readonly owed: number; readonly again: readonly string[]; readonly opened: number };
-type Night = { readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[]; readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[] };
-
-const set = (es: EncSim, s: Partial<Fight>): void => void (es.enc.mech = { ...es.enc.mech, limit: { ...(es.enc.mech!["limit"] as Fight), ...s } });
-const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
-/** Turns until it is whole again, this one counted. */
-export const resetsIn = (turn: number): number => WINDOW - ((Math.max(1, turn) - 1) % WINDOW);
 const cardOf = (es: EncSim, uid: CardUid): string => es.run.deck[uid]?.card ?? "";
 
+/** The limit is whole again: by the clock, less what was borrowed from it; or out of a present, which knows of no debt. */
 function whole(es: EncSim, by: "clock" | "present"): void {
-  const { owed } = now(es), most = Math.max(0, LIMIT - (by === "clock" ? owed : 0));
-  set(es, { again: [], ...(by === "clock" ? { owed: 0 } : {}) });
+  const { owed, resets } = now(es), most = Math.max(0, LIMIT - (by === "clock" ? owed : 0));
+  set(es, { again: [], ...(by === "clock" ? { owed: 0, resets: resets + 1 } : {}) });
   emitMech(es, "limit", by === "clock" ? "reset" : "opened", most, () => (by === "clock" ? "The limit resets." : "A reset is opened."));
-  if (es.enc.player.energy < most) changeEnergy(es, most - es.enc.player.energy);
+  // The clock knows nothing of what is left: it is gone, and there is a new one.
+  const { energy } = es.enc.player, to = by === "clock" ? most : Math.max(most, energy);
+  if (to !== energy) changeEnergy(es, to - energy);
+}
+
+/** The clock goes on by a turn; the first turn of a fight is a full one. */
+function tick(es: EncSim): void {
+  const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
+  set(es, { kept: {}, fresh, left: fresh ? WINDOW : left - 1 });
+  if (fresh) whole(es, "clock");
+  set(es, { used: 0 });
 }
 
 const events = eventHub(EVENTS);
@@ -44,10 +49,10 @@ export const own: Mechanic<Fight, Night> = {
     { id: "limit.present", text: `Open a present: your limit is whole at once and you draw a new hand of ${HAND}. That present is gone, and somebody gets none.` },
     { id: "limit.desk", text: "After a won fight you may leave a present at the desk. They give you something for it, and in the last fight they give it back." },
   ],
-  init: (_, run) => ({ sack: run?.sack ?? SACK, used: 0, owed: 0, again: [], opened: 0 }),
+  init: (_, run) => ({ left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {} }),
   keepsEnergy: () => true,
   hooks: {
-    turnStart: (es) => { set(es, { used: 0 }); if (resetsIn(es.enc.turn) === WINDOW) whole(es, "clock"); },
+    turnStart: tick,
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); },
   },
   canPlay: (es, _, __, face) => (es.enc.player.energy > 0 && face.effect.some((o) => o.op === "mech" && o.id === "limit" && o.ev === "onlyEmpty") ? "Only once your limit is used up." : null),
@@ -72,9 +77,9 @@ export const own: Mechanic<Fight, Night> = {
     },
   },
   run: {
-    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [] }),
+    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
     close: (es, s, r) => {
-      const left = DEVELOPERS.filter((d) => !r.been.includes(d.id)), desk = left[(es.run.seed + r.been.length * 7) % Math.max(1, left.length)]?.id ?? null;
+      const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       return { ...r, sack: s?.sack ?? r.sack, desk, been: desk === null ? r.been : [...r.been, desk] };
     },
   },
@@ -96,7 +101,7 @@ export const own: Mechanic<Fight, Night> = {
     },
   } as Mechanic<Fight, Night>["hub"] & object,
   counts: [
-    { id: "resets", name: "Resets in", on: "fight", of: WINDOW, says: `Your limit is whole again every ${WINDOW} turns.`, read: (es) => resetsIn(es.enc.turn), set: () => undefined, claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "costs", when: "card" }] } },
+    { id: "resets", name: "Resets in", on: "fight", of: WINDOW, says: `Your limit is whole again every ${WINDOW} turns.`, read: (_, s) => s.left, set: () => undefined, claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "costs", when: "card" }] } },
     { id: "sack", name: "Presents", on: "fight", says: "Each makes your limit whole at once and deals a new hand. The developers are waiting for them too.", read: (_, s) => s.sack, set: (es, _, n) => set(es, { sack: n }), claims: { raisedBy: [], loweredBy: ["card"], does: [{ move: "pays", when: "card" }] } },
   ],
   check: (g: Game) => eventFaults(g, EVENTS),
