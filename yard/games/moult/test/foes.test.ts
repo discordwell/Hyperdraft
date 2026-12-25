@@ -4,7 +4,7 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { DRAGS } from "../mechanics/beasts.ts";
-import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, shell, sum, until, wears } from "./helpers/fight.ts";
+import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, shell, shows, sum, until, wears } from "./helpers/fight.ts";
 
 const ROOMS = Object.keys(game.content.cases).filter((id) => /^a[123]_/.test(id)), LOYS_NINE = "loy_number_nine";
 const foeAt = (s: GameState, uid: number) => page(s).enemies.find((e) => e.uid === uid);
@@ -127,6 +127,14 @@ it("the Doorhead and the Master Gunner say a turn before what they strike for", 
 it("two Coursers that look at once both say what they then run for", () => {
   const s = fight("a3_coursers", "", { shell: 15, shows: "looks looks" }), told = page(s).enemies.map((e) => sum(e.intent!.parts.map((p) => (p.part === "mech" ? p.n! : 0))));
   expect([told[0]! > 0, page(end(s)).enemies.map(hits)]).toEqual([true, told]);
+});
+
+// 25: "On its knees: It makes no move this turn" stood at the Lord at the Claw, and the claw it had lifted the turn before took 18 health.
+it("a lord on its knees that is marked to make no move makes none", () => {
+  const s = moult(wears(fight("a3_nineteen", "", { hard: true, shell: 15 }), 15)), down = wears(end(s), 0);
+  const lords = ["lord_claw", "lord_legs", "lord_head"].filter((id) => foes(down, id).length > 0);
+  expect(lords.map((id) => [id, says(down, id, "knees")!.includes("no move")])).toEqual(lords.map((id) => [id, shows(down, id) === "kneels"]));
+  expect(lords.map((id) => shows(down, id))).toContain("falls");
 });
 
 // 23: Loy in the Victualler said "it eats you for 50" and took 63.
