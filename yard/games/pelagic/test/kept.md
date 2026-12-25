@@ -76,7 +76,7 @@ and keepsakes. `hunts` the hunters. `wiki` its names, numbers and links. `heard`
   `chosen` "Silt".
 - 2026-12-23 The Cork's mana was gone before her first turn: `chosen` "as the fight opens".
 - 2026-12-22 to 24 A card did not do what it says (King Crab, Whale Fall, One Body, The Shoal Turns, The Night Rise, Giant
-  Squid, Siphonophore, Everything She Knows, Lion's Mane, a source that sinks, Whale Ribs): `cards`, a line each.
+  Squid, Siphonophore, Everything She Knows, Lion's Mane, a source that sinks, Whale Ribs; 2026-12-25 Barrel Shrimp): `cards`, a line each.
 - 2026-12-23, 2026-12-24 So did a keepsake (Kettle, Cuttlebone, Blot, Sword Tip, White Glove, Scrap of Glim's Light, Squid
   Pen): `cards` "keepsakes".
 - 2026-12-22 A fight with everybody inside the Lancetfish had no end: `hunts` "Lancetfish".
