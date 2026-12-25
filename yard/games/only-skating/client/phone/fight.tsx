@@ -202,10 +202,12 @@ const NEXT_CLEAR = 14;
  * it where what is left there has no room for one of them; and under the rule while that is said whole.
  */
 export function phoneNext(line: LineView, price: Seen | null, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage" | "u">, fresh: boolean): { readonly room: number; readonly at: CSSProperties } {
-  const to = foesPart(box.size.w).from - PHONE.gap, at = { left: to, transform: "translateX(-100%)" }, trick = line.spot.trick;
+  const k = unitOf(box), from = foesPart(box.size.w).from - PHONE.gap, least = nextWide(line, { each: false, lots: 0 }, true);
+  // Where that is too narrow for one of them, as far on as the first foe's own column leaves free: under the sign it lies on her head (The Long Trench on Hard).
+  const needs = (signEnd(line, price, box) + NEXT_CLEAR + least) * k, to = needs > from && needs <= Math.min(...l.foes.map((f) => f.plate.x)) - PHONE.gap ? needs : from;
+  const at = { left: to, transform: "translateX(-100%)" }, trick = line.spot.trick;
   if (fresh && trick !== null) return { room: PHONE_NEXT, at: { ...at, top: saidOn(trick, box, l).foot + 2 } };
-  const beside = Math.min(PHONE_NEXT, to / unitOf(box) - signEnd(line, price, box) - NEXT_CLEAR);
-  return nextWide(line, { each: false, lots: 0 }, true) <= beside ? { room: beside, at } : { room: PHONE_NEXT, at: { ...at, top: signFoot(line, box) + PHONE.gap } };
+  return needs <= to ? { room: Math.max(least, Math.min(PHONE_NEXT, to / k - signEnd(line, price, box) - NEXT_CLEAR)), at } : { room: PHONE_NEXT, at: { ...at, top: signFoot(line, box) + PHONE.gap } };
 }
 /** Who is next in, over the middle of the stage, comes and goes as their turn begins and ends. */
 const ASIDE = { transition: "opacity 120ms linear" } as const;
@@ -357,7 +359,7 @@ const AIM_RING = 46;
 
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
-  const underStory = useStrips(m.shell.intro, box.size.h);
+  const underStory = useStrips(m.shell.intro, box.size.w);
   const on = useHandOn(), text = useTextFactor();
   /** The card the last press of a finger was on. */
   const pressed = useRef<number | null>(null);
@@ -557,7 +559,7 @@ export function PhoneFight(props: Props) {
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} next={rides === null ? null : thingNext(o)} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
-        {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} comes={letsIn(pointed)} phone {...phoneNext(mech.line, costs.place, box, l, fresh)} />}
+        {mech !== null && dealt && <NextIn line={m.next ?? mech.line} out={staysOut(o, would, asked)} comes={letsIn(pointed)} phone {...phoneNext({ ...mech.line, ...m.next }, costs.place, box, l, fresh)} />}
       </div>
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}

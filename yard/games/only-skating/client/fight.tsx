@@ -861,7 +861,7 @@ const UNDO_REACH = 38;
 
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
-  const underStory = useStrips(m.shell.intro, box.size.h);
+  const underStory = useStrips(m.shell.intro, box.size.w);
   const on = useHandOn(), text = useTextFactor();
   const touched = useRef(false);
   /** The card the press under way went down on: its click is that card's, whatever has come under the pointer by then. */
@@ -1017,7 +1017,7 @@ export function Fight(props: Props) {
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
-  const nextIn = nextAt(box, l.foes, mech?.line ?? null, fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined);
+  const nextIn = nextAt(box, l.foes, m.next ?? mech?.line ?? null, fresh && trick !== null ? openEnd(mech!.line, box, l).end : undefined);
   const signs = foes.map((e): OverOne => { const uid = e.uid as number, is = [does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed] as const; return { uid, x: rows.get(uid)!, foot: placeOf(l, uid).intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
   const prices = pricesWorn(signs, mech, l, place, nextIn, box);
   const besideHer = roomBeside(l, box);
@@ -1108,7 +1108,7 @@ export function Fight(props: Props) {
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} next={rides === null ? null : thingNext(o)} paid={m.paid ?? null} turn={o.turn} under={hits.map((x) => x.rect)} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} l={l} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
-      {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} comes={letsIn(pointed)} room={nextIn.room / l.u} at={{ right: nextIn.right }} />}
+      {mech !== null && dealt && <NextIn line={m.next ?? mech.line} out={staysOut(o, would, asked)} comes={letsIn(pointed)} room={nextIn.room / l.u} at={{ right: nextIn.right }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Asked onAsk={setAsksFeed}><Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={feeding} meal={mealOf(held.hand, heldUid)} /></Asked>}
       </div>

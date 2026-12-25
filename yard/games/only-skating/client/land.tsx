@@ -13,6 +13,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { growths } from "../../../packages/shell/src/ui/largest.ts";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
@@ -168,6 +169,9 @@ const small = ({ size }: Pick<LandLook, "size">): boolean => size === "phone" ||
 /** How much over its top a finger's press on it reaches: his bar is over it, and her cards begin under it. */
 const REACH = 15;
 
+/** The coin a landing brings her, under LAND's words. */
+const paysOf = ({ coin }: End): TipExtra | undefined =>
+  coin === undefined ? undefined : { key: `coin:${coin}`, node: <span data-land-pays={coin} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="gold" size={18} />+{coin}</span> };
 /** What stands over LAND's words: a phone's slip has one line for it, and its finger is on LAND and on whom it lands on. */
 const useOver = (on: string, comes: string): string => (useForm() === "phone" ? comes : `${LAND} on ${on}: ${comes}`);
 
@@ -179,7 +183,7 @@ const useOver = (on: string, comes: string): string => (useForm() === "phone" ? 
  */
 export function LandMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly name: (uid: number) => string; /** His health now. */ readonly his: number; readonly hp: number | null; /** Her Block now. */ readonly block: number; readonly price: Priced; readonly points: boolean; readonly aimed: boolean; readonly taken: boolean; readonly parts: readonly SeenPart[]; readonly thing: string | null }) {
   const { end: e, then, look, hp, aimed } = props, uid = e.foe ?? 0;
-  const tip = useTip({ title: useOver(props.name(uid), `${whole(e.deals ?? 0)} damage`), line: landLine(e, props.name, props.his, hp) }, { page: "t:land" });
+  const tip = useTip({ title: useOver(props.name(uid), `${whole(e.deals ?? 0)} damage`), line: landLine(e, props.name, props.his, hp), extra: paysOf(e) }, { page: "t:land" });
   const arrived = useAlong(FIG.foe(uid));
   const gone = then === null;
   return (
@@ -327,7 +331,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   const { end: e, then, look, hp, onAsk } = props, z = sizes(look), { hit } = landsOn(e);
   // With the card looked at, what that would make of it.
   const now = e.gives, will = then == null || then.gives === UNSURE ? now : (then.gives ?? undefined);
-  const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${now !== undefined && loses(now) ? ` of ${whole(now.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
+  const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${now !== undefined && loses(now) ? ` of ${whole(now.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp), extra: paysOf(e) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...ENDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: `translateX(calc(-1 * max(60%, 100% - ${u(112)})))`, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>

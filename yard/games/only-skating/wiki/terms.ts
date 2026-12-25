@@ -36,6 +36,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
+import { figure } from "../mechanics/line/say.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
 import { COUNTS, touches } from "../mechanics/line/effects.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
@@ -411,7 +412,7 @@ export function termsFor(g: Game): GameTerms {
       name: GOD_TRICK_NAME.seven20,
       kind: "term",
       forms: [GOD_TRICK_NAME.seven20, `${GOD_TRICK_NAME.seven20}s`],
-      short: `${Count(t.seven20)} spins as you land: spin's Ultimate. The landing hits ${times(at720)}.`,
+      short: `${Count(t.seven20)} spins as you land: spin's Ultimate. The last of them brings ${figure(at720 - spinTimes(t, t.seven20 - 1, false) + t.adds.perTrick)} to the multiplier, one before it ${figure(spinTimes(t, 1, false) - 1 + t.adds.perTrick)}.`,
       rules: only("line.spin", "line.ultimate", "line.spot-spin"),
     },
     ...godTricks,
