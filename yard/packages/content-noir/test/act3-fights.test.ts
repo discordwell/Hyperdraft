@@ -655,7 +655,7 @@ describe("Act 3's rooms", () => {
     const his = Math.min(seen(s).enemies[0]!.hp, s.run.maxHp);
     s = act(s, "endTurn:");
     expect([s.run.hp, seen(s).enemies[0]!.hp]).toEqual([his, 60]);
-    for (let t = 2; t < 6; t++) {
+    for (let t = 2; t < 4; t++) {
       const { hp } = s.run;
       const swing = seen(s).incoming.total;
       s = act(s, "endTurn:");

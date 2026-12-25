@@ -79,7 +79,7 @@ function EndFace(props: { readonly label: string; readonly costs?: ReturnType<ty
         {props.label}
         {costs !== null && (
           <span className="pennant-costs">
-            <Sym name="fist" size={16} />
+            <Sym name={costs.then === null ? "fist" : "heart"} size={16} />
             {costsSaid(costs)}
           </span>
         )}
@@ -91,9 +91,9 @@ function EndFace(props: { readonly label: string; readonly costs?: ReturnType<ty
   );
 }
 
-/** What closing the case costs him, short: his health, his gold, and a question mark for what he cannot see. */
-function costsSaid({ loss, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
-  const all = [...(loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
+/** What closing the case costs him, short: his health, or the health he has after it where the case gives some back, his gold, and a question mark for what he cannot see. */
+function costsSaid({ loss, then, gold, unknown }: NonNullable<ReturnType<typeof closeCosts>>): string {
+  const all = [...(then !== null ? [String(then.n)] : loss > 0 ? [`−${loss}`] : []), ...(gold > 0 ? [`−$${gold}`] : []), ...(unknown.length > 0 ? ["?"] : [])];
   return all.length === 0 ? "0" : all.join(" ");
 }
 

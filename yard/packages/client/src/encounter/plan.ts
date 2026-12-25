@@ -165,8 +165,8 @@ export const lastSwingers = (plan: EndTurnPlan): readonly PlanActor[] => (plan.c
 export const lastBlows = (plan: EndTurnPlan): boolean => lastSwingers(plan).length > 0;
 
 /** What CLOSE THE CASE still costs him, as it stands on the button: null where nobody swings any more, and where the turn ends without closing it. `heart`: what stands on his health bar (`heartOf`). */
-export const closeCosts = (plan: EndTurnPlan, heart: Heart | null): Pick<Heart, "loss" | "gold" | "unknown"> | null =>
-  (plan.closes ? lastBlows(plan) : plan.closesThen === true && heart !== null) ? (heart ?? { loss: 0, gold: 0, unknown: [] }) : null;
+export const closeCosts = (plan: EndTurnPlan, heart: Heart | null): Pick<Heart, "loss" | "then" | "gold" | "unknown"> | null =>
+  (plan.closes ? lastBlows(plan) : plan.closesThen === true && heart !== null) ? (heart ?? { loss: 0, then: null, gold: 0, unknown: [] }) : null;
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");

@@ -245,7 +245,7 @@ export const hints: Hints = {
     dummy_in_the_door: "Spend a lens on it on every turn it stands in the doorway. Otherwise the open step asks 2 more.",
     man_in_the_glass: "Don't hit him on turn 1. As it ends you change places, and what you leave him is what you get. Hit him from turn 2 on.",
     orderly: "Don't stop to beat them, they get up again. Work on the steps, and give blood only for the last few symbols.",
-    man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Only the case keeps what you did, so spend.",
+    man_in_gray: "Don't try to beat him slowly: every third turn he has all his health back. Block only what would kill you, for you leave with the health you came with.",
     man_on_the_lid: "Beat him with the cards you can spare. Every card he took falls back into your hand, free.",
     hired_mourner: "Spend the symbol over his head on him, and your card comes back to your hand, free. Start with the one who would stand up next.",
     mrs_van_alst: "Spend your dearest cards on the lot, for a card pays what it costs. She and Mr. Thorne raise it three times in all, and then nobody bids.",
