@@ -66,9 +66,6 @@ const open = (b: Built, r: WorkRules): boolean => b.flat && r.t.wallFlat === "op
  */
 const PAYS_RUN: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["oreOnFall", "loose", "forgeFree", "mend"]);
 
-/** S38's read of what fells a foe (WorkPort `toFell`), which a fake fight gives as the real port does. */
-export type FellRead = Pick<WorkPort, "toFell">;
-
 /**
  * The blocks a word names from a card whose last block is `end`, on a course of `len` blocks (2.4). Nothing points left.
  * A thing beside the course fires before block 1: "next" reaches block 1 from there, and "right" every block (A3 r1
@@ -271,6 +268,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
     const all = sweep(foes), b = opts.block ?? -1;
     const how: StrikeOpts = { ...opts, sweeps: all.sweeps === true || opts.sweeps === true, every: all.every === true || opts.every === true };
+    port.strikes?.(card, how.every === true, opts.sweeps === true ? foes[0] : undefined);
     // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
     if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
       const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
@@ -409,6 +407,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
    */
   const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, times: number): void => {
     const toFell = port.toFell;
+    port.strikes?.(fx.s.uid, true);
     for (const first of foes) {
       let f: FoeRef | undefined = first;
       let size = amount;

@@ -24,7 +24,7 @@ import { tallyOf } from "../mechanics/tally.ts";
 import { inFight, might, moult } from "./helpers/fight.ts";
 
 const { cards, relics, cases } = game.content, CARDS = Object.values(cards).filter((c) => ["attack", "skill", "habit"].includes(c.type)).map((c) => c.id), RELICS = Object.keys(relics);
-/** With these there she cannot know all: which of two claws is empty, and where in her cards a grub lies. */
+/** With these there she cannot know all: which of two claws is empty, and where in her cards a grub lies. Nor whom a beetle kicks that loses its head as her turn ends. */
 const CLAWS = "chucker_out", GRUBS = "sabre_wasp";
 const flat = (blocks: readonly EventBlock[]): GameEvent[] => blocks.flatMap((b) => b.children.flatMap((c) => ("children" in c ? flat([c]) : [c])));
 const hitsOf = (blocks: readonly EventBlock[]) => flat(blocks).flatMap((e) => (e.e === "hit" && e.target.unit === "player" && e.attack ? [e] : []));
@@ -59,7 +59,7 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     if (!went.ok) { wrong.add(`${room}: refused ${JSON.stringify(action)}`); break; }
     off("the fight it started from", was === JSON.stringify(state), true);
     if (said !== null && said.dies === null && inFight(went.state)) {
-      const lost = state.run.hp - went.state.run.hp, wakes = (went.state.screen as typeof state.screen).enc.player.block, sure = !met.has(CLAWS) && !met.has(GRUBS), { least, most, shell } = said;
+      const lost = state.run.hp - went.state.run.hp, wakes = (went.state.screen as typeof state.screen).enc.player.block, sure = !met.has(CLAWS) && !met.has(GRUBS) && !flat(went.events).some((e) => e.e === "mech" && e.ev === "headless"), { least, most, shell } = said;
       if (lost < least || lost > most || (sure && (least !== most || shell?.least !== wakes || shell.most !== wakes))) off("End turn", said, { lost, wakes });
       if (plain && !met.has(CLAWS) && now.screen.view === "encounter" && now.screen.incoming !== null) off("over their heads", now.screen.incoming.total + (now.screen.incoming.early?.total ?? 0), hitsOf(went.events).reduce((n, e) => n + e.amount, 0));
       if (lost > 3) {

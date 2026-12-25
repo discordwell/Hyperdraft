@@ -2,13 +2,15 @@
 
 Figures, cut out (art-runs/yard-santa/cut): trimmed to what is painted and made as large as the page draws them on a sharp screen, all poses of one
 figure at one scale, so that the stage can lay one in the other's place. What a card shows (cards) and the artifacts (things, and the deer in cut).
-Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks, places): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
+Rooms (art-runs/yard-santa/rooms) and whole places (PLACES, desks, places, end): as wide as a page. Writes client/painted/*.webp and client/painted.ts, which names each. Run it again when a picture comes or changes:
 what is painted already and not in this checkout's art run (cut/ is in no checkout) stays as it is.
 """
-import json, re
+import json, re, sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
+# Named on the command line (globe, card.fix), only these are made again, and what is not there yet; the rest stays as it is.
+ONLY = set(sys.argv[1:])
 ROOT = Path(__file__).resolve().parents[4]
 RUN, OUT = ROOT / "art-runs/yard-santa", ROOT / "yard/games/santa/client/painted"
 # He is cut to one scale by the painter, with his standing feet said for each pose (cut/him/him.json).
@@ -19,7 +21,9 @@ ICE = (167, 193, 236)
 # A picture's pixel against the page's at the largest a figure is drawn, twice over for a sharp screen.
 SCALE = 0.5
 # What a pose must be drawn at to be as large as the same figure at rest: a wide sheet holds it smaller than a tall one does. Measured on the sheets.
-SAME = {"cron.blow": 1.37, "legacy.blow": 1.2, "zombie.blow": 1.17} | {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")}
+# The painter says it for some (cut/fit/<who>.json, all poses of one on one scale, FIT of the sheet at rest).
+FIT = 0.6
+SAME = {f"{w}.{p}": 1.4 for w in ("list", "basket", "chain") for p in ("rest", "blow", "hit")}
 
 # Whole places by their name in the client. The first desk painted stands for Ingrid's till hers comes; the small Krampus walks on the map.
 PLACES = {"ridge": "asks/key/ridge.webp", "desk.ingrid": "key/desk.webp"}
@@ -33,9 +37,17 @@ def place(stem):
 # leans and turns about this, and it is the same spot of the floor in all its poses.
 STANDS = {"heisenbug": 0.62, "leak": 0.5, "watchdog": 0.33, "daemon": 0.55, "flaky.blow": 0.64, "flaky.hit": 0.49, "cron.blow": 0.6, "cron.hit": 0.4, "zombie.blow": 0.51,
     "leak.blow": 0.57, "leak.hit": 0.56, "legacy.blow": 0.73, "legacy.hit": 0.51,
-    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533}
+    "heisenbug.hit": 0.46, "spam.blow": 0.68, "merge.hit": 0.51, "watchdog.blow": 0.4, "firewall.blow": 0.574, "firewall.hit": 0.651, "list.rest": 0.712, "basket.rest": 0.497, "chain.rest": 0.533,
+    "list.blow": 0.722, "list.hit": 0.573, "basket.blow": 0.645, "basket.hit": 0.524, "chain.blow": 0.651, "chain.hit": 0.501}
+
+# The floor under Krampus on his sheets, in their pixels.
+KRAMPUS_FLOOR = 1013
+
+# A screen as dark as the board behind it, measured on the picture.
+SCREEN = {"asleep.minjun": [0.85, 0.272, 0.105, 0.21]}
 
 def key(p):
+    if p.stem.startswith("art-"): return f"relic.{p.stem[4:]}"
     if p.stem.startswith("deer-"): return f"relic.{p.stem[5:]}"
     if p.stem.startswith("dev-"): return f"asleep.{p.stem[4:]}"
     if p.stem.startswith("him-"): return f"santa.{p.stem[4:]}"
@@ -80,13 +92,33 @@ def small(im):
     im.thumbnail((260, 260), Image.LANCZOS)
     return im
 
+# The outline of his arm and the present on hands-2, in its pixels.
+ARM = [(1675, 273), (1650, 300), (1631, 328.5), (1615, 358.5), (1592.5, 378.5), (1575, 403.5), (1552.5, 433.5), (1530, 458.5), (1511, 482), (1490,
+    486), (1462.5, 502.5), (1445, 520), (1432, 538.5), (1434, 560), (1405, 565), (1382.5, 581), (1367.5, 594), (1355, 589.5), (1335, 581), (1323.5, 583),
+    (1320, 575), (1300, 569), (1272.5, 569), (1252.5, 576), (1249, 591), (1237.5, 603.5), (1220, 606), (1217.5, 611), (1152.5, 629), (1144, 638.5), (1142,
+    733.5), (1150, 742), (1195, 772), (1235, 791), (1245, 791), (1315, 770), (1360, 746), (1372.5, 744.5), (1387.5, 747.5), (1412.5, 744), (1445, 731),
+    (1467.5, 701), (1477.5, 683.5), (1495, 660), (1506, 649.5), (1517.5, 660), (1535, 664.5), (1552.5, 659), (1562.5, 645), (1581, 637), (1594, 622),
+    (1603.5, 606), (1602.5, 586), (1607.5, 572), (1631, 557), (1652.5, 536), (1675, 513.5)]
+
+def dark(im, keep):
+    """The same picture with no light in it but in one part, x, y, x, y as shares of it."""
+    im = im.copy(); px = im.load(); x0, y0, x1, y1 = (round(v * s) for v, s in zip(keep, (im.width, im.height) * 2))
+    for y in range(im.height):
+        for x in range(im.width):
+            if x0 <= x < x1 and y0 <= y < y1: continue
+            a = px[x, y]; top = max(a); t = min(1, max(0, ((min(a[0], a[1]) - a[2]) / max(1, top) - 0.15) / 0.3))
+            if t > 0: px[x, y] = tuple(round(v * (1 - t) + n * t * top / 255) for v, n in zip(a, (16, 28, 66)))
+    return im
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows, feet, lamps, screens, done = {}, {}, {}, {}, set()
     def made(k, p):
         """What was made of a picture before, if neither it nor this script has changed since."""
         out = OUT / f"{k}.webp"
-        if not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime, Path(__file__).stat().st_mtime): return False
+        if out.exists() and ONLY: again = k in ONLY or k.split(".")[0] in ONLY
+        else: again = not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime, Path(__file__).stat().st_mtime)
+        if again: return False
         rows[k] = Image.open(out); done.add(k)
         return True
     him = RUN / "cut/him/him.json"
@@ -95,16 +127,19 @@ def main():
         k, p = key(Path(n)), RUN / f"cut/him/{n}.png"
         feet[k] = round(at["foot"] / at["w"], 3)
         if not made(k, p): im = Image.open(p).convert("RGBA"); rows[k] = im.resize((round(im.width * HIS_SCALE), round(im.height * HIS_SCALE)), Image.LANCZOS)
+    fits = {key(Path(n)): at["h"] for f in (RUN / "cut/fit").glob("*.json") for n, at in json.loads(f.read_text()).items()}
     for p in sorted((RUN / "cut").glob("*.png")):
         if p.stem in his: continue
         k = key(p)
         if made(k, p): continue
         im = Image.open(p).convert("RGBA")
-        im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
+        box = im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox()
+        # All sheets of him are drawn over one another: a pose with nothing on the floor stays as high over it as it was painted.
+        im = im.crop((*box[:3], KRAMPUS_FLOOR) if p.stem.startswith("krampus-") else box)
         if k.startswith("asleep."): rows[k] = im.resize((620, round(im.height * 620 / im.width)), Image.LANCZOS); continue
         if k.startswith("relic."): rows[k] = small(im); continue
+        s = SCALE * (fits[k] / im.height / FIT if k in fits else SAME.get(k, 1))
         if k.split(".")[0] in EDGED: im = edged(im)
-        s = SCALE * SAME.get(k, 1)
         rows[k] = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     for p in sorted((RUN / "rooms").glob("*.webp")):
         if not made(f"room.{p.stem}", p): rows[f"room.{p.stem}"] = Image.open(p).convert("RGB")
@@ -121,11 +156,19 @@ def main():
         rows["krampus.small"] = im.resize((round(im.width * 460 / im.height), 460), Image.LANCZOS)
     # The four that pull once more, as large as they stand in the stable.
     for p in sorted((RUN / "cut").glob("deer-*.png")):
+        if made(f"reindeer.{p.stem[5:]}", p): continue
         im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
-    places = {k: RUN / f for k, f in PLACES.items()} | {(place(p.stem) if d == "places" else f"desk.{p.stem}"): p for d in ("desks", "places") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
+    places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
+    # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with the world still dark and the light in his basket.
+    if "lastroof" in rows and "lastroof" not in done: rows["lastroof"] = dark(rows["lastroof"], (0, 0.63, 1, 1))
+    if "won" in rows and "won" not in done: rows["won.dark"] = dark(rows["won"], (0.498, 0, 0.98, 0.62))
+    # His arm with the present, off the picture of the last desk, so that it can be set down there.
+    if "hands.2" in rows and "hands.2" not in done:
+        im = rows["hands.2"]; mask = Image.new("L", (im.width * 4, im.height * 4)); ImageDraw.Draw(mask).polygon([(x * 4, y * 4) for x, y in ARM], fill=255)
+        rows["hands.held"] = im.convert("RGBA"); rows["hands.held"].putalpha(mask.resize(im.size, Image.LANCZOS))
     for k, im in rows.items():
         if k not in done: im.save(OUT / f"{k}.webp", quality=80 if k in places or k.startswith("card.") else 84, method=6)
     # A picture whose source is not in this checkout keeps the line it has: where he stands was measured on the source.
@@ -135,7 +178,7 @@ def main():
         if f.stem not in rows: rows[f.stem] = Image.open(f)
     for k, im in rows.items():
         if k.startswith("santa."): lamps[k] = lamp(im.convert("RGBA"))
-        if k.startswith("asleep."): screens[k] = screen(im.convert("RGBA"))
+        if k.startswith("asleep."): screens[k] = SCREEN.get(k) or screen(im.convert("RGBA"))
     lines = [kept.get(k) or f'  "{k}": {{ url: new URL("./painted/{k}.webp", import.meta.url).href, w: {im.width}, h: {im.height}{f", foot: {feet.get(k) or STANDS.get(k) or STANDS.get(k.split(".")[0]) or foot(im)}" if im.mode == "RGBA" and not k.startswith("relic.") else ""}{f", lamp: {lamps[k]}" if lamps.get(k) else ""}{f", screen: {screens[k]}" if screens.get(k) else ""} }},' for k, im in sorted(rows.items())]
     (OUT.parent / "painted.ts").write_text("// Written by yard/games/santa/art/pictures.py: every painted picture, a figure by who and in which pose, a place by its name; its size, and where a figure's feet are, as a share of its width.\n\nexport type Picture = { readonly url: string; readonly w: number; readonly h: number; readonly foot?: number; /** Where his lamp burns in it, as shares of its width and height. */ readonly lamp?: readonly [number, number]; /** Where the screen on a sleeper's desk is, x, y, w, h, as the same shares. */ readonly screen?: readonly [number, number, number, number] };\n\nexport const PICTURES: Readonly<Record<string, Picture>> = {\n" + "\n".join(lines) + "\n};\n/** A picture's address by its name; null for one not painted yet, whose page draws in ink.tsx. */\nexport const painted = (name: string): string | null => PICTURES[name]?.url ?? null;\n")
     print(len(rows), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")

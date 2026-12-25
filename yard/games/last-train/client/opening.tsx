@@ -14,11 +14,13 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
+import { Alive } from "./alive.tsx";
 import { art } from "./art.tsx";
 import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import type { Past } from "./covers.ts";
 import { covers, pastOf } from "./covers.ts";
+import { LEAF_CSS } from "./leaf.ts";
 import { AFTER, JAW, STILLS, fetchNow, openingLeft } from "./telling.ts";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX } from "./text.ts";
@@ -35,12 +37,12 @@ const STOOD = 400;
 export class Standing {
   private from = Infinity;
   private cut = false;
-  /** Another painting is asked for; it is on the glass from `drawn`, and takes `ms` to come. */
-  comes(): void {
-    [this.from, this.cut] = [Infinity, false];
+  /** Another painting is asked for; it is on the glass from `drawn`, and takes `ms` to come. `stood`: he has it before him already (the shell's `IntroDrawn.stood`). */
+  comes(stood: boolean): void {
+    [this.from, this.cut] = [stood ? -Infinity : Infinity, false];
   }
   drawn(at: number, ms: number): void {
-    this.from = at + (this.cut ? STOOD : Math.max(ms, STOOD));
+    if (this.from === Infinity) this.from = at + (this.cut ? STOOD : Math.max(ms, STOOD));
   }
   /** Whether a press at `at` goes on; the first that does not cuts the coming short. */
   goesOn(at: number): boolean {
@@ -56,7 +58,7 @@ type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?:
 type Page = { readonly shows: string; readonly breaks: readonly string[]; readonly chews?: true } & Readonly<Record<Form, Placed>>;
 
 /** The pictures in the order of `INTRO.screens`. `shows`: what a picture says in itself, for who hears the page; `breaks`: where the telling's lines end; `chews`: Daisy does. */
-export const PAGES: readonly Page[] = [
+const PAGES: readonly Page[] = [
   {
     // 2026-12-23, the owner's wording on the banner: keep it.
     shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Daisy stands in front of it and chews.",
@@ -89,7 +91,7 @@ const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px:
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
 /** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right, and one at its right to its left. */
-export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
+function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
   const px = tx(Math.max(t.least, t.px * drawnAt(form, size)));
   const k = px / t.px;
@@ -152,13 +154,11 @@ function Jaw() {
 
 /** When each part of a page comes, ms at Normal: the telling as its painting comes to a stand, what is said after it. */
 const COMES = { told: 220, said: 460, each: 420, takes: 180 } as const;
-const PAN = "cubic-bezier(.45, .05, .35, 1)";
 
 const CSS = `
 /* The run's bar comes with its first page. */
 body:has([data-region="intro"]) [data-region="run-bar"] { visibility: hidden }
-@keyframes lt-pan-in { from { translate: 100% 0 } }
-@keyframes lt-pan-out { to { translate: -100% 0 } }
+${LEAF_CSS}
 @keyframes lt-told { from { translate: 0 .35em; opacity: 0 } }
 @keyframes lt-said { from { scale: .7; opacity: 0 } }
 [data-opening] img { transition: opacity 160ms ease-out }
@@ -188,10 +188,11 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
   const url = art.picture(screen.picture);
   let said = 0;
   return (
-    <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms ${PAN} both` }) }}>
+    <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms linear both` }) }}>
       <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: size.w }}>
         <div data-opening="" role="img" aria-label={page.shows} style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
           {url !== null && <Picture url={url} artKey={screen.picture} style={{ display: "block", width: "100%", height: "100%" }} />}
+          {!props.still && <Alive picture={screen.picture} />}
           {page.chews === true && !props.still && <Jaw />}
         </div>
         {lines.map((l, i) => {
@@ -235,7 +236,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   /** The page whose coming a press has ended. */
   const [ended, setEnded] = useState(-1);
   useLayoutEffect(() => {
-    standing.comes();
+    standing.comes(props.stood === true);
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => standing.drawn(performance.now(), TURNS.leaves * k))));
     return () => cancelAnimationFrame(frame);
   }, [n]);

@@ -70,7 +70,8 @@ export function Bar(props: Dressed) {
           <BehindItem o={o} />
         </>
       }
-      variant={o.run.tuning?.name ?? null}
+      // Which lines his list has stands on the title (ridge.tsx); the shell would call it a tuning here.
+      variant={null}
     />
   );
 }
@@ -365,7 +366,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     rect: l.stage,
     backdrop: `bg/${enc.case.id}`,
     figures: l.figures.map((f) => {
-      const e = enemies.find((x) => enemyId(x.uid) === f.id);
+      const e = enemies.find((x) => enemyId(x.uid) === (f.of ?? f.id));
       return { id: f.id, art: f.art, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, width: f.width, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(f.lift === undefined ? {} : { lifts: { idle: f.lift, attack: f.lift, hit: f.lift } }) };
     }),
     acting: null,

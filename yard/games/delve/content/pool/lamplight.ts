@@ -1,7 +1,7 @@
 // The pool's lamplight cards (A3 r1; part P-lamplight): the lamplight road (synthesis 8.4): Light the Room reads the
 // lights lit, from the third, and is one of them (A4 r2, LN442). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
 // course's ops at draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's
-// (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5
+// (content/pool/skeleton.ts). The contract seat moved the kinds T3 and T5
 // built here from kinds.ts (2026-12-12); P-lamplight wrote the rest of the archetype and Light the Room as B3.
 //
 // Every light here counts in the lights lit (family `counts`, S10: a thing whose ops hold `light`, on the course or

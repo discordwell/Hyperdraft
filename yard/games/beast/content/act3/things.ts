@@ -34,31 +34,31 @@
 //   late in the last act. It is known for coming back from anything: hurt enough in a turn, it grows back in place of its
 //   bite (mechanics/cage/foes/scp_682.ts). Keter.
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
-//   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
+//   a corridor inside his coat and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
 //   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
 //   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, every other turn from his second,
 //   a turn he hits nobody on: what the run walked past, then a guard and a walker of the yard
 //   (mechanics/cage/index.ts `open`). "All are one in me": what he let in is part of him, so shutting one of them in
-//   frightens him (`allOne`). Each card put to work in either form hangs a key on his ring, and unlocked he turns one a
+//   frightens him (`allOne`). Each card put to work in either form opens a door in his coat, and unlocked he reaches through one a
 //   turn, each worth more than the last (`ring`; mechanics/cage/ring.ts). Shut that one in and it is over for good
 //   (mechanics/cage/gate.ts).
 //   In another of the three ways he fights he comes back with SCP-2317 instead (2026-12-24, asked for so; ways.ts): the huge
 //   old thing on seven chains that the Foundation keeps behind a door of its own, and he takes them off one a turn.
-// - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
-//   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
+// - SCP-3125 (LN697, LN699; two fights since 2026-12-25, as asked): behind the Doorman's fight, for one who goes on. What stands there is one
+//   limb of a giant thing: shut it in, and the second fight begins, in which more of them come. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
 //   `ACT_THREE_FIELDS`. Each card it takes is 2 Block for him (2026-12-24, as asked; mechanics/cage/room-words.ts), so a card
-//   played into the field is a choice. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
-//   forms of the Doorman, the part, and five spider entities.
-// - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7, and the first
-//   hits as its turn ends (2026-12-24, as asked; gate.ts `comesThrough`), and so does every other one that is loose. The example
+//   played into the field is a choice. Its numbers keep its theme of five (LN723).
+// - Giant Limb (LN699, LN724, LN725; its key is `spider`, which nobody reads: 2026-12-25, as asked, no word says so): one
+//   comes through at the start of each of the script's turns 3 to 7, and it hits as that turn ends (2026-12-24, as asked;
+//   gate.ts `comesThrough`), and so does every other one that is loose. The example
 //   sizes, as given: a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its push), 125 nerve. Its
-//   nerve is another for each since 2026-12-24, as asked (`SPIDER_NERVES`; types.ts `GateData.nerves`). On the
+//   nerve is another for each since 2026-12-24, as asked (`LIMB_NERVES`; types.ts `WholeGate.nerves`). On the
 //   script's last turn its move is Derealizing (`fade`): it does not attack, and vanishes as the turn ends
 //   unless it is in a cell.
-// - The figures that stand aside (`aside`, mechanics/types.ts): the open door of SCP-3125's room (the choice), the
-//   terminal Ruth reaches (its moves are its turns: a spinner verb each fight turn), and the portal (its trait is its
-//   tooltip). The cage never reads them; nothing hits, and none is fought.
+// - The figures that stand aside (`aside`, mechanics/types.ts): the terminal Ruth reaches (its moves are its turns: a
+//   spinner verb each fight turn), and the portal (its trait is its tooltip). The cage never reads them; nothing hits, and
+//   none is fought.
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts). Enemy ids are `beast_a3_<key>`.
 
@@ -71,7 +71,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
-import { FIELD_BLOCK, FROM_THE_PORTAL, HARDER_EACH, HEALS_FIRST, LOST_THERE } from "../../mechanics/cage/room-words.ts";
+import { FIELD_BLOCK, FROM_THE_PORTAL, ONE_LIMB } from "../../mechanics/cage/room-words.ts";
 import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
@@ -81,7 +81,9 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal", "scrap",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "terminal", "portal", "scrap",
+  "squid", "corgi", "goat", "gator", "truck", "crab",
+  "hands", "third_chair", "captain",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -107,13 +109,13 @@ export type ActThreeThing = {
   readonly waits?: string;
   /** A room has it wait two turns (`Piece.waits`). */
   readonly long?: true;
-  /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (the spider's Derealizing). */
+  /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (a limb's Derealizing). */
   readonly besides?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
   /** What it takes in Fright for each thing it let in that is shut in (mechanics/types.ts `ThingData.allOne`). */
   readonly allOne?: number;
-  /** How much harder each key it turns makes its hits than the key before (mechanics/types.ts `ThingData.ring`). */
+  /** How much harder each door in its coat it reaches through makes its hits than the one before (mechanics/types.ts `ThingData.ring`). */
   readonly ring?: number;
   /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
   readonly bag?: number;
@@ -143,11 +145,13 @@ const mends = (name: string, mend: number): Move => ({ name, how: null, hit: 0, 
 
 /**
  * The antimemetic field's strength by kind (LN698, LN701; the integrator builds the one rule with two strengths, LN741):
- * the cards played in a turn to each card the field discards from the hand at random (mechanics/cage/field.ts). SCP-3125's
- * part: every card (1).
+ * the cards played in a turn to each card the field discards from the hand at random (mechanics/cage/field.ts). SCP-3125 in
+ * its first fight: every card (1). In its second the field is the room's (`FIELD_TAKES`).
  */
 export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>>> = { scp_3125: 1 };
-/** What SCP-3125's part's field does, in its trait's words and in the open door's: its Block with it (room-words.ts). */
+/** How many cards SCP-3125's field takes for each card he plays in its second fight (2026-12-25, as asked: "discard 2 every time you play"). */
+export const FIELD_TAKES = 2;
+/** What SCP-3125's field does in its first fight, in its trait's words: its Block with it (room-words.ts). */
 const PART_FIELD = fieldSays(ACT_THREE_FIELDS.scp_3125 ?? 1, "it", FIELD_BLOCK);
 
 /**
@@ -170,7 +174,7 @@ export const ELITE_TURN = 250;
 export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
 /**
- * How much harder each key the Doorman Unlocked turns makes his hits than the key before (mechanics/cage/ring.ts): 4, 8, 12
+ * How much harder each door in his coat the Doorman Unlocked reaches through makes his hits than the one before (mechanics/cage/ring.ts): 4, 8, 12
  * and so on. 2026-12-22, in the place of his nerve in three parts: 19 of 22 fights at 45 health or more were won without the
  * parts and 17 with them, for about 3 health less, and nobody ran out of a part in one turn.
  */
@@ -204,21 +208,22 @@ const HUNDRED = CARDS.hundred_days.name;
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
-  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
+  gate_one: { name: "His Own Way Out", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
   gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and SCP-2317 goes back behind his door.` },
   gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
   gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and the furnace falls shut.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
-  spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
+  spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one of them whatever the bars, and leaves the bars up for the next.` },
 };
 
 /**
- * The nerve of each spider that comes through, first to last (mechanics/types.ts `GateData.nerves`). 2026-12-24, as asked: each
+ * The nerve of each limb that comes through, first to last (mechanics/types.ts `WholeGate.nerves`). 2026-12-24, as asked: each
  * is harder to put away than the one before it, the first a little under the 125 of the example and the fifth well over: 20
  * more each time on Regular, 35 on Hard. Counted on Hard with 47 decks that had just beaten the Doorman there: the
- * strongest player brings 19 of them through, 12 of those with less than half his health.
+ * strongest player brings 19 of them through, 12 of those with less than half his health. That count is older than its field
+ * of two, Beast Mode and the full health before it (2026-12-25).
  */
-export const SPIDER_NERVES = { regular: [110, 130, 150, 170, 190], hard: [110, 145, 180, 215, 250] } as const;
+export const LIMB_NERVES = { regular: [110, 130, 150, 170, 190], hard: [110, 145, 180, 215, 250] } as const;
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
@@ -255,7 +260,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // SCP-610's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
-  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)] },
+  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)], waits: "Yawn" },
   // Between SCP-610 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
   // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
@@ -308,8 +313,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
-    // The keys are the second form's below, and no other's that comes back in his place (ways.ts; 2026-12-24).
-    rules: [SWINGS_BACK, { name: "Ring of Keys", says: "Where he comes back to open the door to everything you walked past, he has a key for each card you have at work." }, OUT_AGAIN],
+    // The doors in his coat are the second form's below, and no other's that comes back in his place (ways.ts; 2026-12-24).
+    rules: [SWINGS_BACK, { name: "Doors in His Coat", says: "Where he comes back to open the door to everything you walked past, a door stands open in his coat for each card you have at work." }, OUT_AGAIN],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -334,23 +339,23 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // guest's own hit beside it: "he must not get any easier", and shorter, "each turn different"): he and what he let in take
   // turns (`takeTurns`). That alone took a third of the fight's sting out, so his hits are 14 and 16 (9 and 11 before), what
   // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
-  // 2026-12-22, later: his ring of keys (`KEY_STEP`), in the place of his nerve in three parts.
+  // 2026-12-22, later: his ring of keys, the doors in his coat now (`KEY_STEP`), in the place of his nerve in three parts.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
-    opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("No Door Is Shut", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     // 2026-12-22 (a fresh player: his hover was about 24 lines): the three things to play by. What a sign says as it comes up is
-    // on his wiki page: who waits its turn, the keys and what each is worth, the bag's count, and what a burst leaves him.
+    // on his wiki page: who waits its turn, the doors in his coat and what each is worth, the bag's count, and what a burst leaves him.
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright.` },
-      { name: "Ring of Keys", says: "Each card you have at work is a key. He turns one each turn and hits harder." },
+      { name: "Doors in His Coat", says: "A door stands open in his coat for each card you have at work. He reaches through one more each turn and hits harder." },
       HUNDRED_DAYS_ON.gate_two,
     ],
     rules: [
       SWINGS_BACK,
       { name: "All Are One", says: "The Fright of what he let in stops short of running him in." },
       { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between it does, harder by every turn he has counted." },
-      { name: "Ring of Keys", says: ringSays(KEY_STEP) },
+      { name: "Doors in His Coat", says: ringSays(KEY_STEP) },
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
     ],
@@ -383,36 +388,49 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     traits: [HUNDRED_DAYS_ON.gate_fire],
     rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
-  // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
+  // SCP-3125 in its first fight (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
     name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter",
     moves: [move("It Comes", "reach", 15), move("Five of Five", "reach", 5, 5), move("You Have Not Seen Me", "reach", 25)],
-    traits: [HUNDRED_DAYS_ON.scp_3125],
+    traits: [ONE_LIMB, HUNDRED_DAYS_ON.scp_3125],
   },
   // 2026-12-21, LN724, the example sizes as given: 25 a hit growing by 5 a move, 55 push, 125 nerve. Its nerve is that of the
-  // first that comes through; the rest have more (`SPIDER_NERVES`).
+  // first that comes through; the rest have more (`LIMB_NERVES`).
   spider: {
-    name: "Spider Entity", role: "regular", nerve: SPIDER_NERVES.regular[0], push: 55, cls: "keter", counts: 5,
+    name: "Giant Limb", role: "regular", nerve: LIMB_NERVES.regular[0], push: 55, cls: "keter", counts: 5,
     moves: [move("Rip Through", "reach", 25)],
     besides: [{ name: "Derealizing", how: null, hit: 0, times: 1, cage: { ev: "fade", n: 0 } }],
     traits: [FROM_THE_PORTAL, HUNDRED_DAYS_ON.spider],
   },
-  door: {
-    name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
-    moves: [still("Stands Open")],
-    // A4 r3 (the integrator; LN698): the field's cost read before going in, in the field's own words.
-    traits: [{ name: "SCP-3125's room", says: `Go in, and ${HEALS_FIRST}. In there, its part's antimemetic field is on you: ${PART_FIELD.replace(/^E/, "e")} Then five turns of what comes through, each one ${HARDER_EACH}. ${LOST_THERE} Walk away, and the night is over.` }],
-  },
-  // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715). It
-  // comes in as T1 ends, so it opens on T2's (gate.ts `gateCleared`).
+  // Ruth at the terminal, from the end of the turn to prepare on (gate.ts `ruthComes`). Its moves are the turns after that, T3
+  // to T8, each turn's name the terminal's: a spinner verb on each fight turn (LN715).
   terminal: {
     name: "The Terminal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
-    moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still(LAST_TURN_SHOWN)],
+    moves: [still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still(LAST_TURN_SHOWN)],
     traits: [{ name: "Ruth's at the keyboard", says: "It does nothing to you, and nothing you play reaches it." }],
   },
   // The act's small fry (2026-12-24; act1/things.ts has the others). SCP-1661: 6, 6. It takes half of the bars his cards put up
   // while it flies (mechanics/cage/foes/scrap.ts).
   scrap: { name: "SCP-1661", role: "regular", nerve: 10, push: 6, cls: "euclid", moves: [move("Laser Cutter", "knife", 6), move("Pliers", "reach", 3, 2)], waits: "Circle the Lamp" },
+  // More of the wiki in the rooms (2026-12-24; act1/things.ts), six of them here. What each asks is in mechanics/cage/foes, a file
+  // each by its key. SCP-7566: 5, 8. The Mole Rat's numbers, so the Hard rooms he stood in cost what they did.
+  squid: { name: "SCP-7566", role: "regular", nerve: 16, push: 4, cls: "keter", moves: [move("Tongue", "reach", 5), move("Knock, Knock", "reach", 4, 2)], waits: "Three Polite Knocks" },
+  // SCP-3097: 5 once, then 12 and 11 in turn, and a push that grows each time it has fetched.
+  corgi: { name: "SCP-3097", role: "regular", nerve: 20, push: 3, cls: "safe", opener: [move("Jump Up", "fist", 5)], moves: [move("Wag, Wag", "club", 6, 2), move("Sit on You", "club", 11)], waits: "Front Down, Rear Up" },
+  // SCP-1175: 9, 13. Hammer Down's numbers.
+  goat: { name: "SCP-1175", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Horns Down", "club", 9), move("Sickle and Staff", "knife", 13)], waits: "Scrape the Ground" },
+  // SCP-3579: 7, 10. Three of them break together, so their pushes are one of 24.
+  gator: { name: "SCP-3579", role: "regular", nerve: 28, push: 8, cls: "euclid", moves: [move("Up Out of the Puddle", "bite", 7), move("Roll Over", "bite", 5, 2)], waits: "Sink Out of Sight", long: true },
+  // SCP-3899: 6, 10. The Angle Grinder's numbers.
+  truck: { name: "SCP-3899", role: "regular", nerve: 23, push: 10, cls: "keter", moves: [move("Full Beam", "reach", 6), move("Death of All Barriers", "club", 10)], waits: "Rev the Engine" },
+  // SCP-1568: 8, 12. Bigger than the Field Medic, whose rule it has, for it comes alone.
+  crab: { name: "SCP-1568", role: "regular", nerve: 30, push: 10, cls: "euclid", moves: [move("One Claw", "club", 8), move("Both Claws", "club", 4, 3)], waits: "Listen at the Bars" },
+  // Nine-Tailed Fox once more, whom he has met in the two acts before (2026-12-24): the same three at this act's size, each a kind of its
+  // own here (content/units.ts `firstOf`) with the rule he had. The Fox Shield: 8, 9. The Fox Breacher: 10, 13, and his ram as it was. The Fox
+  // Captain: 8, 12.
+  hands: { name: "Fox Shield", role: "regular", nerve: 17, push: 9, cls: "euclid", moves: [move("Two Shots", "gun", 4, 2), move("Shield Bash", "club", 9)], waits: "Brace the Shield" },
+  third_chair: { name: "Fox Breacher", role: "regular", nerve: 27, push: 11, cls: "euclid", moves: [move("Elbow, Elbow", "club", 5, 2), move("Swing the Ram", "club", 13)], waits: "Take a Run-up" },
+  captain: { name: "Fox Captain", role: "regular", nerve: 28, push: 9, cls: "euclid", moves: [move("Sidearm", "gun", 8), move("Open Fire", "gun", 4, 3)], waits: "Hand Up" },
   portal: {
     name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Tearing Open")],

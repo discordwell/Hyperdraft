@@ -88,7 +88,7 @@ const DONE = actOn("well_done", "coupled", "if").when.least ?? 1;
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the train ------------------------------------------------------------------------------------------------------
   "t:train": [
-    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No. Every fight starts with empty carriages, and the cards you coupled are back in your deck. Only ${card("carry_on")} keeps some of them coupled: a carriage that will stay wears a luggage label.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "what is the luggage label on my carriage", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
+    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: `No, except a ${card("carry_on")} and the card in a ${fit("first_class_berth")}: they start each fight coupled. A ${card("carry_on")} also couples the top card of your draw pile ahead of it. Every other carriage is empty, and the cards you coupled are back in your deck.`, also: ["do coupled cards come back after a fight", "can I keep a carriage for the next fight", "why are two cards coupled already as the fight starts", "do I lose the cards I couple when the fight ends", "does my train carry over between fights", "do my cards stay on the train next fight"] },
   ],
   "t:locomotive": [
     { id: "locomotive-hit", q: "Can a foe hit the locomotive?", a: "No. No foe can hit the locomotive or the caboose. A hit lands on a carriage or on you.", also: ["can the engine be destroyed", "can my engine take damage", "does the locomotive have health"] },
@@ -123,7 +123,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the pass and activating ----------------------------------------------------------------------------------------
   "t:pass": [
-    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
+    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your carriages are empty, so nothing happens unless you have a Berth or a Carry On.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
     { id: "pass-order", q: "Does the order of my carriages matter?", a: `Yes. They activate from front to back, so a ${card("coal_shovel")} ahead of a ${card("steam_hammer")} pays for its hit in the same pass. A ${card("coal_shovel")} behind the ${card("steam_hammer")} pays for its hit in the next pass.`, also: ["where should I put a carriage", "which carriage should go first", "should heat carriages go in front"] },
     { id: "pass-draw", q: "Can I use cards a carriage draws in the pass?", a: "Yes. The pass comes before you play anything, so they are in your hand this turn.", also: ["do carriages draw before my turn", "when does Mail Car draw"] },
   ],
@@ -231,7 +231,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn -------------------------------------------------------------------------------------------------------
   "t:start-of-turn": [
-    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No. Your hand goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
+    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No, unless something says you keep your hand, as a coupled ${card("baggage_car")} does. Otherwise it goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
   ],
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
@@ -245,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "later-whistle", q: `Do cards kept for next turn count for ${card("whistle_stop")}?`, a: `They count the turn your train draws them, not the turn you get them. So a ${card("whistle_stop")} behind a ${card("mail_car")} counts them in a Highball.`, also: ["does Whistle Stop work in a highball", "do kept cards count as extra cards"] },
   ],
   "t:energy": [
-    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No, unless something says you keep it, as a coupled ${card("carry_on")} does. Otherwise what you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
     { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes. In the pass it is yours to spend that turn, and energy it gives as you end your turn is there next turn.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
   ],
   // ---- hits -----------------------------------------------------------------------------------------------------------
@@ -361,6 +361,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "moon-out", q: "Why did the moon go dark in the middle of my turn?", a: "The Devil was down to half his health, and there he pulls the cord. The hit that takes him to half takes no more than that, and nothing more can hurt him until you have had one turn in the dark. Then the moon is half full, and then full. He still makes the move he shows. If it was the pass that opens your turn, that turn is the dark one, and otherwise it is your next. He does it once in a fight, so as soon as he is at half, save the energy and the cards you have left.", also: ["what does the Devil in the Moon do at half his health", "what does the moon on the Devil's health bar mean", "why did my hit on the Devil do less", "why does my damage stop at half his health", "why is it dark two turns in a row"] },
     { id: "moon-marks", q: "Can I put Flagged on him in the dark?", a: "Yes. Flagged and Rattled stick to him in the dark as they do on any other turn. Only damage does nothing.", also: ["does Rattled work while the moon is dark", "do statuses work on the Devil in the dark"] },
   ],
+  "e:hound": [
+    { id: "hound-more", q: `Why do the ${foe("hound")}s not get fewer?`, a: `On Hard ${numberWord(HARD.hound.data.behind!)} more wait behind those you see. As one falls, the next leaps into its place at once with all its health, and it bites with the others that same turn. The number beside the paw is how many still wait. Once none waits, each that falls leaves one fewer.`, also: ["what does the paw on a foe mean", "why did another hound come", "how many hounds are there", "what does more wait behind mean"] },
+  ],
+  "e:night_rider": [
+    { id: "rider-song", q: `Why won't a ${foe("night_rider")} fall?`, a: `On Hard it can't fall in the turn it first sings, and its song brings it back to ${HARD.night_rider.data.sings!.health} health if it has less. The sign for it is two notes. Bring it down to that much before the song, use the turn it sings in to couple cards and to Block, and fell it in the next.`, also: ["why did the Night Rider get his health back", "why does it stay at 1 health", "what do the two notes on a foe mean", "what does can't fall while it sings mean"] },
+  ],
   "e:vulture": [
     { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },
   ],
@@ -446,7 +452,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:shop": [{ id: "shop-remove", q: "How do I take a card out of my deck?", a: `Pay the shop: ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit. It also buys one card a visit, at half its price, but none you started with.`, also: ["how do I remove a card", "remove a card", "sell a card", "how do I get rid of a Headbutt", "how do I thin my deck", "can I sell a Headbutt"] }],
   "t:hard": [
-    { id: "hard-what", q: "What changes on Hard?", a: `On Hard every foe has more health, and each of its hits does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
+    { id: "hard-what", q: "What changes on Hard?", a: `On Hard the foes of a fight have more health between them, and nearly every hit does more. From Act 2 on some also have a rule of their own there, and a sign on the foe says it. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
   ],
   "u:train.cars": [
     { id: "carriage-when", q: "Do my carriages activate on the turn I couple them?", a: "Yes. A carriage activates once as you end the turn you couple it, then once at the start of every turn after, unless a foe stands on it or Drag holds it.", also: ["do my cars fire the turn I put them down", "does a new car fire right away", "when do my cars fire", "when do my cars go off"] },

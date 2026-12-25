@@ -5,7 +5,8 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { PICTURES } from "./painted.ts";
+import { pictured } from "./cutouts.ts";
+import { type Picture, PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
 import { HIS, pictureOf } from "./stand.ts";
 import { REST_MS } from "./room.tsx";
@@ -78,8 +79,14 @@ const HERO_ART = "santa";
 /** Which painted pose stands for a pose the stage asks of a foe; of him, stand.ts `HIS`. */
 const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit", recover: "hit", gone: "hit" };
 
-const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length)) : null);
-const posed = (key: string, pose: string) => PICTURES[`${whoOf(key)}.${(key === "hero" ? HIS : THEIRS)[pose] ?? pose}`];
+/** Whose picture a key asks for, and in which state (`enemy/globe+broken`, stand.ts `looksOf`). */
+const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length).split("+")[0]!) : null);
+const stateOf = (key: string): string | undefined => key.split("+")[1];
+/** The picture of a pose, where there is one; at rest whoever is in a state is drawn in it, and whoever has no painted picture is cut out of paper. */
+const posed = (key: string, pose: string): Picture | undefined => {
+  const p = (key === "hero" ? HIS : THEIRS)[pose] ?? pose;
+  return p === "rest" ? pictured(`${whoOf(key)}.${stateOf(key) ?? p}`) : stateOf(key) === undefined ? PICTURES[`${whoOf(key)}.${p}`] : undefined;
+};
 
 /** The room is drawn behind the stage (room.tsx), so the stage has no ground of its own. */
 const bare: Drawn = (size) => svg(size.w, size.h, "");

@@ -80,3 +80,35 @@ it("nothing flies with motion off or at Instant, and a skip to the end clears wh
   p.play(played(7, blow));
   expect(p.fx.active()).toEqual([]);
 });
+
+// Regression (filmed, 2026-12-23): the hand was laid out anew for each card that left, and those still to go grew and slid while they waited.
+it("a hand that is put away goes card by card, and each stands where it stood until it goes", () => {
+  const p = overPage(), HAND = [7, 8, 9], goes = new Map<number, number>();
+  HAND.forEach((uid, i) => p.page.set(inHand(uid), { ...PLACE, x: 400 + 130 * i }));
+  p.play(HAND.map((uid) => ({ e: "move", uid, from: "hand", to: "discard" })));
+  p.page.delete(inHand(7));
+  for (const uid of [8, 9]) p.page.set(inHand(uid), { x: 300, y: 680, w: 150, h: 210 });
+  for (let t = 0; p.r.busy(); p.clock.advance(4), t += 4) HAND.forEach((uid, i) => {
+    if (!goes.has(uid) && p.card(uid) !== 460 + 130 * i) goes.set(uid, t), expect(p.card(uid), `${uid} sets out from its place`).toBeGreaterThan(460 + 130 * i);
+  });
+  expect([...goes.keys()]).toEqual(HAND);
+  expect(new Set(goes.values()).size).toBe(3);
+});
+
+// Regression (filmed in Last Train's first lesson, 2026-12-23): a turn taken back changed one hand for the other in a single frame, and as most
+// cards look alike nobody saw it.
+it("a turn taken back takes its hand to the draw pile and brings the one it began with out of the discard pile", () => {
+  let hand = [7, 8];
+  const p = overPage({ drawn: () => hand });
+  p.page.set(inHand(8), { ...PLACE, x: 540 });
+  p.fx.handTurns(() => {
+    hand = [8, 21];
+    p.page.delete(inHand(7));
+    p.page.set(inHand(21), { ...PLACE, x: 260 });
+  }, 400);
+  expect([p.card(7), p.card(8), p.card(21)], "8 is in both").toEqual([460, null, 1330]);
+  let [gone, come] = [0, 0];
+  for (; p.fx.active().length > 0; p.clock.advance(4)) [gone, come] = [p.card(7) ?? gone, p.card(21) ?? come];
+  expect(gone).toBeCloseTo(50, -1);
+  expect(come).toBeCloseTo(320, -1);
+});

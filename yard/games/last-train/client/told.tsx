@@ -19,7 +19,7 @@ const WIDE = 430;
 const HAIR = "1px solid color-mix(in srgb, currentColor 34%, transparent)";
 
 /** The choices of a stop ahead, a row each, and what Ezra adds to whichever she takes. `hp`: her health now, which a price in it is said against. */
-export function WaysTold(props: { readonly at: StopAhead; readonly hp: number }) {
+function WaysTold(props: { readonly at: StopAhead; readonly hp: number }) {
   const phone = useForm() === "phone";
   const px = PX[phone ? "phone" : "desk"];
   // What his bill takes is the same of both his offers: it is said once, under them, as on his page.

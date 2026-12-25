@@ -98,7 +98,7 @@ export type Small = "found" | "not" | "comes" | "goes";
  * The small cards of the step the change ends on, from the first: one more for every `per` found since the last step. A
  * change that fills the step shows it full, with the card more in the hand's number.
  */
-export function smallCards(now: number, then: number, per: number): readonly Small[] {
+function smallCards(now: number, then: number, per: number): readonly Small[] {
   const from = Math.floor(Math.min(now, then) / per) * per;
   return Array.from({ length: per }, (_, i): Small => {
     const n = from + i;
@@ -107,7 +107,7 @@ export function smallCards(now: number, then: number, per: number): readonly Sma
 }
 
 /** The sign's words: the hand, and what it is made of. */
-export const foundWords = (f: { readonly found: number; readonly per: number; readonly hand: number }): { readonly title: string; readonly line: string } => ({
+const foundWords = (f: { readonly found: number; readonly per: number; readonly hand: number }): { readonly title: string; readonly line: string } => ({
   title: `You draw ${f.hand} cards a turn`,
   line: `You draw one more for every ${numberWord(f.per)} different cards you find. You've found ${f.found}.`,
 });

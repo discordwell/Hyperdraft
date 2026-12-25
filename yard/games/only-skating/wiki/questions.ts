@@ -675,7 +675,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "times-on-a-card",
       q: `What does +${spinAdds(2)}× on a card mean?`,
       a: "Play that card now and your multiplier goes up by that much. It changes as you play, because a new kind or a fourth spin brings more. Point at your multiplier and each card of the line says what it brought.",
-      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "What does the + and × on my card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
+      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
     },
     {
       id: "bigger-multiplier",
@@ -1358,9 +1358,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:trooper": [
     {
       id: "down-the-stairs",
-      q: `Is a ${foeName("trooper")} who fell down the stairs gone?`,
+      q: `Is a ${foeName("trooper")} who trips on the stairs gone?`,
       a: "No. He only misses that turn. On the next one he's back up and hits you as before. It works once in a fight.",
-      also: ["What happens when they fall down the stairs?", "They fell down the stairs and came back", "Do they get hurt when they fall down the stairs?", "What does falling down the stairs do?", "Can I throw them down the stairs again?"],
+      also: ["What happens when they trip on the stairs?", "What happens when they fall down the stairs?", "They fell down the stairs and came back", "Do they get hurt when they fall down the stairs?", "What does falling down the stairs do?", "Can I throw them down the stairs again?"],
     },
   ],
   "e:wright": [

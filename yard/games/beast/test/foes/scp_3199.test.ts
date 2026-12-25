@@ -112,7 +112,7 @@ describe("SCP-3199", () => {
     const hard = [0, 1, 2, 3, 4].map(onHard);
     expect(hard.map((f) => [row(f).length, row(f).filter((x) => x.egg).length])).toEqual([[2, 1], [4, 2], [8, 4], [8, 0], [8, 0]]);
     for (const f of hard) expect(new Set(row(f).map((x) => [x.breaks, x.push].join(" "))), `${row(f).length}`).toEqual(new Set([`${240 / row(f).length} ${40 / row(f).length}`]));
-    expect(hard.map((f) => asShown(f).lost)).toEqual([8, 16, 20, 40, 40]);
+    expect(hard.map((f) => asShown(f).lost)).toEqual([8, 18, 24, 48, 48]);
   });
 
   it("says of an egg what it does next", () => {

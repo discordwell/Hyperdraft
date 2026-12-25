@@ -9,14 +9,18 @@ import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.t
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { game } from "../content/index.ts";
+import { LINES, linesAfter } from "../content/levels.ts";
 import { Page, Snow, moves } from "./ink.tsx";
 import { painted } from "./painted.ts";
+import { nightsWon } from "./won.tsx";
 
 /** The picture's own size, and the panes of the windows at its right in it: they go out in this order. */
 const PICTURE = { w: 1672, h: 941 } as const;
@@ -35,7 +39,7 @@ const CSS = `
 @keyframes r-roll { from { top: 0; } to { top: 100%; } }
 @keyframes r-in { from { opacity: 0; } to { opacity: 1; } }
 .r-name { font-family: var(--font-display); text-transform: none; letter-spacing: -.01em; line-height: .88; color: var(--sheet); margin: 0; text-shadow: 3px 3px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 7px 8px 0 var(--k); }
-.i-page .r-starts button { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); text-transform: none; letter-spacing: .01em; font-size: var(--fs-xl); min-width: 0; padding: 7px 20px 8px; text-align: left; transition: transform 90ms, box-shadow 90ms; }
+.i-page .r-starts button { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); text-transform: none; letter-spacing: .01em; font-size: var(--fs-xl); min-width: min-content; padding: 7px 20px 8px; text-align: left; transition: transform 90ms, box-shadow 90ms; }
 .i-page .r-starts button[data-lit] { background: var(--coat); color: var(--sheet); }
 .i-page .r-starts button:hover:not(:disabled) { transform: translate(-1px, -2px); box-shadow: 6px 8px 0 var(--k); }
 .i-page .r-small button { background: none; border: none; color: var(--sheet); text-transform: none; letter-spacing: .02em; font-size: var(--fs-lg); padding: 6px 12px; min-width: 0; text-decoration: underline; text-decoration-color: var(--snow-1); text-underline-offset: 5px; }
@@ -59,7 +63,7 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("on" | 
 }
 
 export function TitlePage(props: { readonly box: DesignBox; readonly level: string }) {
-  const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save;
+  const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, won = nightsWon(store.past), starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save;
   const ways = [starts.onward, starts.regular, starts.hard, starts.tutorial].filter((x) => x !== null);
   return (
     <Page act={1} region="title">
@@ -69,7 +73,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * 0.56 }}>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
         {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? 380 : 560, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
-        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", flexWrap: phone ? "nowrap" : "wrap" }}>{ways.map((way) => <StartButton key={way.id} way={way} />)}</div>
+        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", flexWrap: phone ? "nowrap" : "wrap", ...(phone ? { width: w * 0.72 } : {}) }}>{ways.map((way) => <StartButton key={way.id} way={way} />)}</div>
       </div>
       <div className="r-small row" style={{ position: "absolute", left: w * 0.045 - 12, bottom: phone ? 4 : 18, gap: 4, justifyContent: "flex-start" }}>
         {starts.ending !== null && <StartButton way={starts.ending} />}
@@ -77,6 +81,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
         {words.terms !== undefined && <TipButton words={rules} data-control="rules" onClick={() => openWiki()}>{sentence(rulesWord(store.game))}</TipButton>}
         {(words.credits ?? []).length > 0 && <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>Credits</TipButton>}
       </div>
+      {won > 0 && <List lines={[...(game.content.intro?.lines ?? []).slice(0, phone ? 1 : 3), ...linesAfter(won).map((l) => l.line)]} runs={false} phone={phone} style={phone ? { left: w * 0.7, top: h * 0.19, width: 226 } : { left: w * 0.385, top: h * 0.47, width: 420 }} />}
       <div className="col" style={{ position: "absolute", right: 18, bottom: 14, gap: 2, alignItems: "flex-end", textAlign: "right", maxWidth: w * 0.45 }}>
         {store.past.last.length > 0 && <span data-region="past"><StreakLine /><LastRuns /></span>}
         {save.kind === "stale" && <SaveRefused save={save} />}
@@ -87,15 +92,24 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
 }
 const sentence = (x: ReactNode): ReactNode => (typeof x === "string" ? x.charAt(0) + x.slice(1).toLowerCase() : x);
 
+/** A line of his list; one that came with a night won says what it does (content/levels.ts). */
+function Won({ of }: { readonly of: (typeof LINES)[number] }) {
+  return <span {...useTip({ title: of.line.slice(3), line: of.says })}>{of.line}</span>;
+}
+function Line({ line, phone, long }: { readonly line: string; readonly phone: boolean; readonly long: boolean }) {
+  const more = LINES.find((x) => x.line === line);
+  return <p data-words="story" style={{ marginTop: phone ? (long ? 2 : 5) : long ? 7 : 11, fontSize: phone ? (long ? "var(--fs-md)" : "var(--fs-lg)") : long ? 21 : 24, lineHeight: long ? 1.2 : undefined, paddingLeft: "1.25em", textIndent: "-1.25em" }}>{more === undefined ? line : <Won of={more} />}</p>;
+}
+
 /** His list as it hangs over the roof. */
-function List(props: { readonly lines: readonly string[]; readonly runs: boolean; readonly phone: boolean; readonly children: ReactNode; readonly style: CSSProperties }) {
+function List(props: { readonly lines: readonly string[]; readonly runs: boolean; readonly phone: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
   const [head, ...rest] = props.lines, { runs, phone } = props;
   return (
     <div style={{ position: "absolute", transform: "rotate(-1.6deg)", ...props.style, ...(runs ? { animation: `r-list ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : {}) }}>
       <div className="r-list" style={{ padding: phone ? "10px 18px 18px" : "20px 32px 34px" }}>
         <p className="display" data-words="story" style={{ fontSize: phone ? 28 : 52, lineHeight: 0.95, fontFamily: "var(--font-display)", letterSpacing: ".03em" }}>{head}</p>
-        {rest.map((l) => <p key={l} data-words="story" style={{ marginTop: phone ? 5 : 11, fontSize: phone ? "var(--fs-lg)" : 24, paddingLeft: "1.25em", textIndent: "-1.25em" }}>{l}</p>)}
-        <div style={{ marginTop: phone ? 9 : 20 }}>{props.children}</div>
+        {rest.map((l) => <Line key={l} line={l} phone={phone} long={rest.length !== 2} />)}
+        {props.children !== undefined && <div style={{ marginTop: phone ? 9 : 20 }}>{props.children}</div>}
         <span aria-hidden="true" className="r-roll" style={runs ? { animation: `r-roll ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : undefined} />
       </div>
     </div>

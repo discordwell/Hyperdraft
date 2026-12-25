@@ -1,11 +1,15 @@
-// Where the trophies lie (after the first fight, a storeroom of low security; storeroom.tsx): a row of wire lockers standing
-// open in the corridor, the guard's stool beside them with nobody on it, his keys still in a door. As one
-// thing is taken the shutters of the others drop. On a phone the wall has no room for the stool: the cap lies on the
-// lockers. The picture says all of it; the sign is its only words.
+// Where the trophies lie (after the first fight, a storeroom of low security; storeroom.tsx): a row of small containment
+// cells in the corridor, a lamp in the top of each, the guard's stool beside them with nobody on it.
+//
+// The owner, 25 December 2026: "The lockers shouldn't have a random key inside of them, it should look more like electronic
+// controlled." So each has a lock on the pillar at its left, with a light, a tiny screen (its number, and whether it is
+// shut) and a cable into the wall; what shuts it is a grille on a motor in the housing over it, and, round an SCP that is
+// left, bars out of the floor. No key, no padlock, no hasp stands here. The picture says all of it; the sign is its only words.
 
 import type { ReactNode } from "react";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
+import { across, bar } from "./skin/cage.ts";
 import { Painted } from "./skin/painted.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -16,9 +20,9 @@ const TALL = 1.9;
 type Plan = {
   /** The measure everything thin is drawn in: 1 on a desk's full wall. */
   readonly u: number;
-  /** A locker's uprights, its open door seen from the side, and the housing its shutter is rolled up in. */
+  /** A locker's uprights, the pillar at its left with its lock on it, and the housing its grille is rolled up in. */
   readonly post: number;
-  readonly door: number;
+  readonly pillar: number;
   readonly box: number;
   readonly foot: number;
   readonly sign: Rect;
@@ -31,21 +35,21 @@ function plan(w: number, h: number, n: number): Plan {
   const small = h < 380;
   const u = small ? 0.5 : Math.max(0.6, Math.min(1, h / 800));
   const post = Math.round(small ? 7 : 16 * u);
-  const door = small ? Math.max(0, Math.min(26, Math.round((w - n * 176) / n - 2 * post))) : Math.round(58 * u);
+  const pillar = small ? Math.max(0, Math.min(26, Math.round((w - n * 176) / n - 2 * post))) : Math.round(58 * u);
   const signH = Math.round(small ? 25 : 74 * u);
   const box = Math.round(small ? 9 : 34 * u);
   const foot = Math.round(small ? 7 : 34 * u);
   const room = Math.round(small ? (w > 640 ? 76 : 0) : 178 * u);
   const top = signH + Math.round(small ? 2 : 10 * u) + box;
   const high = h - top - foot;
-  const each = Math.min((w - room - n * (door + 2 * post)) / n, high / 1.05);
-  const wide = n * (each + door + 2 * post) + room;
+  const each = Math.min((w - room - n * (pillar + 2 * post)) / n, high / 1.05);
+  const wide = n * (each + pillar + 2 * post) + room;
   const left = Math.max(0, (w - wide) / 2);
-  const inside = Array.from({ length: n }, (_, i): Rect => ({ x: Math.round(left + i * (each + door + 2 * post) + door + post), y: top, w: Math.floor(each), h: high }));
+  const inside = Array.from({ length: n }, (_, i): Rect => ({ x: Math.round(left + i * (each + pillar + 2 * post) + pillar + post), y: top, w: Math.floor(each), h: high }));
   const signW = Math.round(signH * 5.6);
-  const middle = left + door + (wide - room - door) / 2;
+  const middle = left + pillar + (wide - room - pillar) / 2;
   const stoolH = Math.min(high * 0.62, room * TALL);
-  return { u, post, door, box, foot, sign: { x: Math.round(middle - signW / 2), y: 0, w: signW, h: signH }, inside, stool: room === 0 ? null : { x: left + wide - room, y: h - foot * 0.5 - stoolH, w: room, h: stoolH } };
+  return { u, post, pillar, box, foot, sign: { x: Math.round(middle - signW / 2), y: 0, w: signW, h: signH }, inside, stool: room === 0 ? null : { x: left + wide - room, y: h - foot * 0.5 - stoolH, w: room, h: stoolH } };
 }
 
 /** The clear inside of each locker, from the wall's top left corner. */
@@ -53,54 +57,179 @@ export function lockersInside(w: number, h: number, n: number): readonly Rect[] 
   return plan(w, h, n).inside;
 }
 
-/** The wall of lockers under its sign, one for each child, each child inside its own. `taken`: whose thing he took, which shuts the others. */
-export function Lockers(props: { readonly sign: string; readonly w: number; readonly h: number; readonly taken: number | null; readonly children: readonly ReactNode[] }) {
-  const { w, h, taken } = props;
+/** The narrowest pillar a lock has room on; on a narrower one it is a light in the housing alone. */
+const LOCK_LEAST = 14;
+/** A lock's own box on the wall, and how far its light reaches past it. */
+const lockAt = ({ u, post, pillar, box }: Plan, r: Rect): Rect => {
+  if (pillar < LOCK_LEAST) return { x: r.x + r.w - 16, y: r.y - box, w: 14, h: box };
+  const w = pillar, h = Math.round(w * 2.2);
+  return { x: Math.round(r.x - post - pillar / 2 - w / 2), y: Math.round(r.y + r.h * 0.36 - h / 2), w, h };
+};
+const reachOf = (w: number): number => Math.round(Math.min(30, Math.max(12, w * 0.6)));
+
+/** How far a grille is wound up, 0 to 1, as its element's transform. */
+export const wound = (h: number, up: number): string => `translateY(${-(h + 2) * up}px)`;
+
+/** The lamp of the one he points at, and its lock's light, wake: the lamp catches as a tube does. Nothing wakes once he has chosen. */
+const WAKES = `
+[data-wakes] { opacity: 0; transition: opacity 180ms ease-out; }
+[data-rests] [data-locker]:focus-within [data-wakes] { opacity: 1; animation: beast-tube 170ms steps(1) 1; }
+@media (hover: hover) { [data-rests] [data-locker]:hover [data-wakes] { opacity: 1; animation: beast-tube 170ms steps(1) 1; } }
+@keyframes beast-tube { 0% { opacity: 0.55; } 22% { opacity: 0.1; } 44% { opacity: 0.8; } 66% { opacity: 0.4; } 100% { opacity: 1; } }`;
+
+/**
+ * The wall of lockers under its sign, one for each child, each child inside its own, open, its lock green. `scps`: which of
+ * them hold an SCP, and so have bars in their floor. `rests`: he has not chosen yet. What moves of it is moved by
+ * storeroom.tsx, which finds each part by its name here: `data-grille`, `data-bars`, `data-bar`, `data-lock`, `data-dark`, `data-alarm`.
+ */
+export function Lockers(props: { readonly sign: string; readonly w: number; readonly h: number; readonly rests: boolean; readonly scps: readonly boolean[]; readonly children: readonly ReactNode[] }) {
+  const { w, h } = props;
   const n = props.children.length;
   const p = plan(w, h, n);
   // Where the one painting has the row of them and the stool, for what looks for a free place beside them (in-picture.tsx).
-  const from = (p.inside[0]?.x ?? 0) - p.post - p.door, to = p.inside.reduce((x, r) => Math.max(x, r.x + r.w + p.post), 0);
+  const from = (p.inside[0]?.x ?? 0) - p.post - p.pillar, to = p.inside.reduce((x, r) => Math.max(x, r.x + r.w + p.post), 0);
   return (
-    <div data-lockers="" style={{ position: "relative", width: w, height: h, flex: "none" }}>
+    <div data-lockers="" {...(props.rests ? { "data-rests": "" } : {})} style={{ position: "relative", width: w, height: h, flex: "none" }}>
+      <style>{WAKES}</style>
       <Painted w={w} h={h} of={`lockers ${n} ${props.sign}`} draw={(b, pen) => wall(b, pen, p, h, props.sign)} />
       {[{ x: from, y: 0, w: to - from, h }, ...(p.stool === null ? [] : [p.stool])].map((r, i) => <i key={`drawn ${i}`} aria-hidden="true" data-drawn="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none" }} />)}
       {p.inside.map((r, i) => (
         <div key={i} data-locker={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
+          <span aria-hidden="true" data-wakes="" style={{ ...OVER, background: `radial-gradient(ellipse 62% 78% at 50% 0, ${light}70, ${light}24 55%, transparent), linear-gradient(#eaffff, #eaffff) 50% 0 / 66% ${Math.max(3, 7 * p.u)}px no-repeat` }} />
           {props.children[i]}
-          <Shutter w={r.w} h={r.h} u={p.u} down={taken !== null && taken !== i} />
+          <Lock at={lockAt(p, r)} from={r} u={p.u} n={i + 1} />
+          <span aria-hidden="true" data-dark="" style={{ ...OVER, opacity: 0, background: "linear-gradient(#020912d9, #020912a6)" }} />
+          <span aria-hidden="true" data-alarm="" style={{ ...OVER, opacity: 0, background: "radial-gradient(ellipse 70% 80% at 50% 0, #ff303088, #ff30301f 60%, transparent)" }} />
+          <span aria-hidden="true" data-grille="" style={{ ...OVER, overflow: "hidden" }}>
+            <span style={{ ...OVER, transform: wound(r.h, 1) }}>
+              <Painted w={r.w} h={r.h} of={`grille ${p.u}`} draw={(b) => grille(b, r.w, r.h, p.u)} />
+            </span>
+          </span>
+          {props.scps[i] === true && <Bars w={r.w} h={r.h} />}
         </div>
       ))}
     </div>
   );
 }
 
-function Shutter(props: { readonly w: number; readonly h: number; readonly u: number; readonly down: boolean }) {
-  const { w, h, u, down } = props;
+const OVER = { position: "absolute", inset: 0, pointerEvents: "none" } as const;
+
+/** What of a lock is lit, over the box painted on its pillar: shut in red and open in green, one of the two at a time. */
+function Lock(props: { readonly at: Rect; readonly from: Rect; readonly u: number; readonly n: number }) {
+  const { at, from, u, n } = props;
+  const reach = reachOf(at.w), w = at.w + 2 * reach, h = at.h + 2 * reach;
   return (
-    <div aria-hidden="true" data-shutter={down ? "down" : "up"} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      <div style={{ position: "absolute", inset: 0, transform: `translateY(${down ? 0 : -h - 2}px)` }}>
-        <Painted w={w} h={h} of={`shutter ${u}`} draw={(b) => shutter(b, w, h, u)} />
-      </div>
-    </div>
+    <span aria-hidden="true" data-lock={n} style={{ position: "absolute", left: at.x - from.x - reach, top: at.y - from.y - reach, width: w, height: h, pointerEvents: "none" }}>
+      {([["open", GREEN, 1], ["shut", RED, 0]] as const).map(([so, ink, there]) => (
+        <span key={so} data-lit={so} style={{ ...OVER, opacity: there }}>
+          <Painted w={w} h={h} of={`lock ${so} ${n} ${u}`} draw={(b) => lit(b, { x: reach, y: reach, w: at.w, h: at.h }, n, so === "shut", ink)} />
+        </span>
+      ))}
+      <span data-wakes="" style={{ ...OVER, background: `radial-gradient(circle at 50% ${reach + at.h * 0.16}px, ${GREEN}8c, transparent ${reach}px)` }} />
+    </span>
   );
 }
 
-function shutter(b: Brush, w: number, h: number, u: number): void {
-  const slat = 26 * u;
-  b.rect(0, 0, w, h, deep);
-  for (let y = h - 30 * u; y > -slat; y -= slat) {
-    b.rect(0, y - slat, w, slat, b.shade(y - slat, y, "#6f9bb0", "#3f7188", steel, "#0c2434"));
-    b.rect(0, y - 2 * u, w, 2 * u, "#020c18");
-  }
-  b.rect(0, 0, w, h, b.across(0, w, "#020b18aa", "#020b1800", "#9adfe814", "#020b1800", "#020b18aa"));
-  b.rect(0, 0, w, 60 * u, b.shade(0, 60 * u, "#020a14e0", "#020a1400"));
-  b.rect(0, h - 30 * u, w, 30 * u, b.shade(h - 30 * u, h, "#4d7d92", "#173a4e"));
-  b.caution(0, h - 21 * u, w, 12 * u);
-  b.round(w / 2 - 34 * u, h - 25 * u, 68 * u, 20 * u, 5 * u, "#0a1c2a");
-  b.round(w / 2 - 26 * u, h - 20 * u, 52 * u, 7 * u, 3 * u, "#9fc4d2");
+/** Where the bars of a cell stand, of its width: never one before the middle, so what is behind them is seen. */
+const STAND = { wide: [0.065, 0.235, 0.405, 0.595, 0.765, 0.935], narrow: [0.08, 0.36, 0.64, 0.92] } as const;
+
+/** The bars in the floor of a locker that holds an SCP: the steel of his cage (skin/cage.ts), each under the floor until it is sent up. */
+function Bars(props: { readonly w: number; readonly h: number }) {
+  const { w, h } = props;
+  const wide = Math.max(7, Math.min(17, w * 0.045)), at = w < 260 ? STAND.narrow : STAND.wide;
+  return (
+    <svg aria-hidden="true" data-bars="" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ ...OVER, overflow: "hidden", visibility: "hidden" }}>
+      {[0.07, 0.85].map((y) => (
+        <g key={y} data-rail="" dangerouslySetInnerHTML={{ __html: across([-4, h * y], [w + 4, h * y], wide * 0.8) }} />
+      ))}
+      {at.map((x) => (
+        <g key={x} data-bar={Math.abs(x - 0.5)} dangerouslySetInnerHTML={{ __html: bar(x * w, -6, h + 40, wide) }} />
+      ))}
+    </svg>
+  );
 }
 
 // ---- the paint ----------------------------------------------------------------------------------------------------------------
+
+const GREEN = "#6dff94", RED = "#ff4545";
+
+/** A digit as such a screen shows one: seven strokes, those that are lit. */
+const STROKES: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = (() => {
+  const a = [0, 0, 1, 0] as const, b = [1, 0, 1, 1] as const, c = [1, 1, 1, 2] as const, d = [0, 2, 1, 2] as const, e = [0, 1, 0, 2] as const, f = [0, 0, 0, 1] as const, g = [0, 1, 1, 1] as const;
+  return { "0": [a, b, c, d, e, f], "1": [b, c], "2": [a, b, g, e, d], "3": [a, b, g, c, d], "4": [f, g, b, c], "5": [a, f, g, c, d], "6": [a, f, g, e, d, c], "7": [a, b, c], "8": [a, b, c, d, e, f, g], "9": [a, b, c, d, f, g] };
+})();
+function digits(b: Brush, said: string, x: number, y: number, w: number, h: number, thick: number, ink: string): void {
+  const each = w / (said.length * 1.45 - 0.45);
+  for (const [i, k] of [...said].entries()) for (const [x0, y0, x1, y1] of STROKES[k] ?? []) b.stroke(ink, thick, [x + (i * 1.45 + x0) * each, y + (y0 * h) / 2], [x + (i * 1.45 + x1) * each, y + (y1 * h) / 2]);
+}
+
+/** The parts of a lock, in its own box: its light, its screen, and the slot a card goes in. */
+const parts = ({ x, y, w, h }: Rect) => ({ lamp: { x: x + w / 2, y: y + h * 0.16, r: w * 0.13 }, screen: { x: x + w * 0.15, y: y + h * 0.3, w: w * 0.7, h: h * 0.36 }, slot: { x: x + w * 0.2, y: y + h * 0.78, w: w * 0.6, h: Math.max(1.5, h * 0.028) } });
+
+/** What of it is lit: the light, the locker's number, and under it a cell with its bars down or with none. */
+function lit(b: Brush, r: Rect, n: number, shut: boolean, ink: string): void {
+  if (r.h < 20) {
+    b.glow(r.x + r.w / 2, r.y + r.h / 2, 13, 13, `${ink}99`);
+    return b.oval(r.x + r.w / 2, r.y + r.h / 2, 3, 3, ink);
+  }
+  const { lamp, screen } = parts(r);
+  b.glow(lamp.x, lamp.y, reachOf(r.w), reachOf(r.w), `${ink}8c`);
+  b.oval(lamp.x, lamp.y, lamp.r, lamp.r, ink);
+  b.oval(lamp.x - lamp.r * 0.25, lamp.y - lamp.r * 0.3, lamp.r * 0.45, lamp.r * 0.38, "#ffffffcc");
+  b.glow(screen.x + screen.w / 2, screen.y + screen.h / 2, screen.w * 0.8, screen.h * 0.8, `${ink}40`);
+  const thick = Math.max(1.4, r.w * 0.045);
+  digits(b, String(n).padStart(2, "0"), screen.x + screen.w * 0.24, screen.y + screen.h * 0.14, screen.w * 0.52, screen.h * 0.36, thick, ink);
+  const c = { x: screen.x + screen.w * 0.2, y: screen.y + screen.h * 0.66, w: screen.w * 0.6, h: screen.h * 0.22 }, fine = Math.max(1, thick * 0.7);
+  for (const y of [c.y, c.y + c.h]) b.stroke(ink, fine, [c.x, y], [c.x + c.w, y]);
+  for (const at of shut ? [0.08, 0.36, 0.64, 0.92] : [0.08, 0.92]) b.stroke(ink, fine, [c.x + c.w * at, c.y], [c.x + c.w * at, c.y + c.h]);
+}
+
+/** A lock on its pillar, dark: its box, screwed on, its screen of black glass, the slot, and its cable, which goes into the wall under it. */
+function lockBox(b: Brush, r: Rect, u: number): void {
+  if (r.h < 20) return;
+  const { x, y, w, h } = r, { lamp, screen, slot } = parts(r), e = Math.max(1, w * 0.035);
+  // The cable: out of its foot, a turn, and into a gland in the pillar; and the pipe that brings the grille's motor its own.
+  const gland = { x: x + w * 0.36, y: y + h * 1.5 }, from = x + w * 0.62;
+  const way: [number, number][] = Array.from({ length: 21 }, (_, i) => { const t = i / 20, k = 1 - t; return [k ** 3 * from + 3 * k * k * t * (from + w * 0.2) + 3 * k * t * t * (gland.x + w * 0.26) + t ** 3 * gland.x, k ** 3 * (y + h) + 3 * k * k * t * (y + h * 1.34) + 3 * k * t * t * (y + h * 1.36) + t ** 3 * gland.y]; });
+  b.round(gland.x - w * 0.16, gland.y - w * 0.1, w * 0.32, w * 0.3, w * 0.05, "#04101b");
+  b.round(gland.x - w * 0.13, gland.y - w * 0.07, w * 0.26, w * 0.24, w * 0.04, b.shade(gland.y - w * 0.07, gland.y + w * 0.17, "#7fa9b9", "#2c5569"));
+  for (const [ink, thick, off] of [["#01060c", 0.17, 0], ["#1c2b38", 0.12, -0.01], ["#5f8395", 0.03, -0.035]] as const) b.stroke(ink, w * thick, ...way.map(([px, py]): [number, number] => [px + w * off, py]));
+  b.oval(gland.x, gland.y - w * 0.01, w * 0.1, w * 0.06, "#01060c");
+  // The box.
+  b.round(x - e, y - e, w + 2 * e, h + 2.6 * e, w * 0.13, "#020912");
+  b.round(x, y, w, h, w * 0.11, b.shade(y, y + h, "#8fb6c5", "#4a7b90", "#2c566b", "#1c3f52"));
+  b.round(x + 1.6 * e, y + 1.6 * e, w - 3.2 * e, h - 3.2 * e, w * 0.08, b.shade(y, y + h, "#1d3f52", "#12293a", "#0c1f2d"));
+  for (const [sx, sy] of [[0.13, 0.065], [0.87, 0.065], [0.13, 0.935], [0.87, 0.935]] as const) { b.oval(x + w * sx, y + h * sy, w * 0.045, w * 0.045, "#7fa3b2"); b.stroke("#0a1c2a", Math.max(0.8, w * 0.018), [x + w * (sx - 0.03), y + h * sy - w * 0.02], [x + w * (sx + 0.03), y + h * sy + w * 0.02]); }
+  b.oval(lamp.x, lamp.y, lamp.r * 1.6, lamp.r * 1.6, "#040d16");
+  b.oval(lamp.x, lamp.y, lamp.r * 1.3, lamp.r * 1.3, b.shade(lamp.y - lamp.r, lamp.y + lamp.r, "#24475a", "#6d99ab"));
+  b.oval(lamp.x, lamp.y, lamp.r, lamp.r, "#0b1a22");
+  b.round(screen.x - e, screen.y - e, screen.w + 2 * e, screen.h + 2 * e, e * 1.6, "#5f8ea2");
+  b.round(screen.x, screen.y, screen.w, screen.h, e, "#020a0f");
+  b.shape("#ffffff12", [screen.x, screen.y], [screen.x + screen.w * 0.6, screen.y], [screen.x + screen.w * 0.25, screen.y + screen.h], [screen.x, screen.y + screen.h]);
+  b.round(slot.x - e, slot.y - 1.6 * e, slot.w + 2 * e, slot.h + 3.2 * e, e, "#3b6a7f");
+  b.rect(slot.x, slot.y, slot.w, slot.h, "#01060c");
+  if (u > 0.5) for (let k = 0; k < 4; k++) b.oval(x + w * (0.32 + k * 0.12), y + h * 0.875, w * 0.018, w * 0.018, "#01060c");
+}
+
+/** The grille a motor lets down over a locker's front: rods close together on three chains, and a heavy foot in warning paint. What is behind it is seen. */
+function grille(b: Brush, w: number, h: number, u: number): void {
+  const rows = Math.max(7, 15 * u), foot = 32 * u, thick = Math.max(1.6, 4.6 * u);
+  b.rect(0, 0, w, h, "#04101b66");
+  for (let y = h - foot - rows * 0.5; y > -rows; y -= rows) {
+    b.rect(0, y - thick * 0.5, w, thick * 1.5, "#020c18cc");
+    b.rect(0, y - thick * 0.6, w, thick, b.shade(y - thick * 0.6, y + thick * 0.4, "#a9cfdc", "#477c92", "#12303f"));
+  }
+  for (const at of [0.055, 0.5, 0.945]) {
+    const wide = 13 * u, x = w * at - wide / 2;
+    b.rect(x - 1.4 * u, 0, wide + 2.8 * u, h - foot, "#020c18cc");
+    b.rect(x, 0, wide, h - foot, b.across(x, x + wide, "#1a3b4d", "#7faabb", "#3d6c81", "#12293a"));
+    for (let y = h - foot - rows; y > -rows; y -= rows) { b.rect(x, y, wide, 1.6 * u, "#04101b"); b.oval(x + wide / 2, y + rows * 0.5, 2 * u, 2 * u, "#04101b"); }
+  }
+  b.rect(0, h - foot, w, foot, b.shade(h - foot, h, "#7fb0c2", "#2c5b70", "#0f2a3a"));
+  b.rect(0, h - foot, w, 2 * u, "#d6f6ff88");
+  b.caution(0, h - 21 * u, w, 13 * u);
+  b.rect(0, h - 2 * u, w, 2 * u, "#020c18");
+}
 
 /** Wire in diamonds, a mesh `gap` wide, over the box given. */
 function wire(b: Brush, box: Rect, gap: number, thick: number, dark: string, lit: string): void {
@@ -127,12 +256,32 @@ function wall(b: Brush, pen: Pen, p: Plan, h: number, words: string): void {
     pen.fillStyle = g; pen.fillRect(-1, -1, 2, 2);
     pen.restore();
   });
+  for (const r of p.inside) if (p.pillar > 0) pillar(b, p, r, floor);
   for (const r of p.inside) locker(b, p, r, floor);
-  if (p.door > 0) for (const [i, r] of p.inside.entries()) door(b, p, r, floor, i === p.inside.length - 1);
-  else keys(b, last.x - p.post * (p.inside.length > 1 ? 1 : 0.5), last.y + last.h * 0.12, 0.62);
+  for (const r of p.inside) lockBox(b, lockAt(p, r), u);
   sign(b, p.sign, first.y - p.box, words);
   if (p.stool !== null) stool(b, p.stool);
   else cap(b, right - 34, first.y - p.box - 1, 0.42);
+}
+
+/** The pillar between two lockers: a steel plate set back between their uprights, riveted, warning paint at its foot, and the pipe that goes up it from the lock into the housing. */
+function pillar(b: Brush, p: Plan, r: Rect, floor: number): void {
+  const { u, post, box } = p;
+  const x = r.x - post - p.pillar, y = r.y - box, w = p.pillar, at = lockAt(p, r);
+  b.rect(x - 2 * u, y + 5 * u, w + 4 * u, floor - y - 5 * u, "#030b15");
+  b.rect(x, y + 7 * u, w, floor - y - 7 * u, b.shade(y, floor, "#2a5469", "#1b3f53", "#143243", "#0a1f2e"));
+  b.rect(x, y + 7 * u, w, floor - y - 7 * u, b.across(x, x + w, "#020912b0", "#02091200", "#02091200", "#020912b0"));
+  b.rect(x, y + 7 * u, w, 2 * u, "#c6f4ff55");
+  const seam = r.y + r.h * 0.76;
+  b.rect(x, seam, w, 2.4 * u, "#030b15"); b.rect(x, seam + 2.4 * u, w, 1.4 * u, "#9ad4e644");
+  if (w < LOCK_LEAST) return;
+  for (const py of [y + 24 * u, seam - 14 * u, seam + 18 * u, floor - 40 * u]) for (const px of [x + 9 * u, x + w - 9 * u]) { b.oval(px, py + 1 * u, 3.4 * u, 3.4 * u, "#030b15"); b.oval(px, py, 2.8 * u, 2.8 * u, "#86b3c3"); }
+  b.caution(x, floor - 22 * u, w, 13 * u);
+  // The pipe.
+  const px = x + w * 0.5, wide = Math.max(3, 9 * u);
+  b.rect(px - wide / 2 - u, y + 7 * u, wide + 2 * u, at.y - y, "#030b15");
+  b.rect(px - wide / 2, y + 7 * u, wide, at.y - y, b.across(px - wide / 2, px + wide / 2, "#254c60", "#a9d3e0", "#4b8299", "#0f2a3a"));
+  for (const sy of [0.3, 0.72]) { const cy = y + (at.y - y) * sy; b.round(px - wide * 1.3, cy, wide * 2.6, 8 * u, 2 * u, "#04101b"); b.round(px - wide * 1.2, cy + u, wide * 2.4, 6 * u, 2 * u, "#5b93a9"); }
 }
 
 function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
@@ -156,7 +305,7 @@ function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
   // The lamp under the housing.
   b.rect(r.x + r.w * 0.18, r.y, r.w * 0.64, 5 * u, "#e9ffff");
   b.glow(r.x + r.w / 2, r.y + 3 * u, r.w * 0.5, 34 * u, light + "60");
-  // The uprights, the foot, and the housing with the shutter rolled up in it.
+  // The uprights, the foot, and the housing with the grille rolled up in it, its motor at the right.
   for (const px of [x, r.x + r.w]) {
     b.rect(px, y, post, floor - y, b.across(px, px + post, "#0b1f2e", "#4b8299", steel, "#081622"));
     b.rect(px + post * 0.24, y, 1.5 * u, floor - y, "#c6f4ff44");
@@ -167,6 +316,13 @@ function locker(b: Brush, p: Plan, r: Rect, floor: number): void {
   b.rect(x, y, w, 2 * u, "#d4f8ff66");
   b.rect(r.x, r.y - 4 * u, r.w, 4 * u, "#02070e");
   for (const px of [x + post, x + w - post]) b.oval(px, y + box * 0.42, 3 * u, 3 * u, "#a9d3e0");
+  if (box > 16) {
+    const mw = 62 * u, mx = x + w - post - 14 * u - mw, my = y + box * 0.2, mh = box * 0.52;
+    b.round(mx - 2 * u, my - 2 * u, mw + 4 * u, mh + 5 * u, 6 * u, "#030b15");
+    b.round(mx, my, mw, mh, 5 * u, b.shade(my, my + mh, "#9cc4d2", "#4b8299", "#173a4e"));
+    for (let k = 1; k < 7; k++) b.rect(mx + mw * 0.12 + k * 6.4 * u, my + 1.5 * u, 2 * u, mh - 3 * u, "#0a1c2a99");
+    b.round(mx - 9 * u, my + mh * 0.2, 9 * u, mh * 0.6, 2 * u, "#2c5569");
+  }
   worn(b, { x, y: r.y + r.h, w, h: floor - r.y - r.h }, u, x);
   worn(b, { x, y, w, h: box }, u, x + 7);
 }
@@ -177,65 +333,6 @@ export function worn(b: Brush, r: Rect, u: number, seed: number): void {
   for (let k = 0; k < r.w / (26 * u); k++) {
     const x = r.x + any() * r.w, y = r.y + r.h * (0.25 + any() * 0.6), long = (5 + any() * 16) * u;
     b.stroke(any() > 0.72 ? "#6b391f88" : "#d6f6ff33", 1.3 * u, [x, y], [Math.min(r.x + r.w, x + long), y + (any() - 0.5) * 4 * u]);
-  }
-}
-
-/** The door of a locker, swung wide: a frame of tube with wire in it, hung on the left upright, its far edge the nearer to him. */
-function door(b: Brush, p: Plan, r: Rect, floor: number, keyed: boolean): void {
-  const { u } = p;
-  const x1 = r.x - p.post * 0.6, x0 = x1 - p.door;
-  const y0 = r.y - p.box * 0.2, y1 = floor - 6 * u, out = 20 * u;
-  const edge = [[x1, y0], [x0, y0 - out], [x0, y1 + out * 0.45], [x1, y1]] as const;
-  const path = new Path2D();
-  for (const [i, [x, y]] of edge.entries()) if (i === 0) path.moveTo(x, y); else path.lineTo(x, y);
-  path.closePath();
-  b.within(path, () => {
-    b.rect(x0, y0 - out, p.door, y1 - y0 + 2 * out, "#0a1e2d99");
-    const gap = 30 * u, lean = p.door;
-    for (let y = y0 - 3 * out; y < y1 + 3 * out; y += gap) {
-      b.stroke("#7fb2c4aa", 1.8 * u, [x0, y], [x1, y + lean * 0.9]);
-      b.stroke("#7fb2c4aa", 1.8 * u, [x0, y + lean * 0.9], [x1, y]);
-    }
-  });
-  const tube = 7 * u;
-  const middle = (y0 + y1) / 2;
-  for (const [ink, wide] of [["#04101b", tube + 4 * u], ["#4b8299", tube], ["#b9e6f3", 1.6 * u]] as const) {
-    b.stroke(ink, wide, ...edge, edge[0]);
-    b.stroke(ink, wide, [x0, middle], [x1, middle]);
-  }
-  // Its lock; the keys were left in the last one.
-  b.round(x0 - 7 * u, middle - 30 * u, 24 * u, 60 * u, 4 * u, "#04101b");
-  b.round(x0 - 5 * u, middle - 28 * u, 20 * u, 56 * u, 3 * u, b.shade(middle - 28 * u, middle + 28 * u, "#86b3c3", "#2e5b70"));
-  b.oval(x0 + 5 * u, middle - 8 * u, 4 * u, 4 * u, "#04101b");
-  if (keyed) keys(b, x0 + 5 * u, middle - 8 * u, u);
-}
-
-const BRASS = ["#fff0b8", "#e7b04a", "#8a5a1c"] as const;
-
-function keys(b: Brush, x: number, y: number, u: number): void {
-  const k = Math.max(u, 0.55) * 1.25;
-  const dark = "#140c04", turned = "#7a4e16";
-  b.glow(x, y + 30 * k, 60 * k, 70 * k, "#ffc46b55");
-  for (const [ink, more] of [[turned, 1.4 * k], [BRASS[1], 0]] as const) {
-    b.stroke(ink, 6 * k + more, [x, y], [x + 1 * k, y + 13 * k]);
-    b.oval(x + 1 * k, y + 14 * k, 8 * k + more / 2, 7 * k + more / 2, ink);
-  }
-  b.oval(x + 1 * k, y + 14 * k, 3 * k, 2.5 * k, dark);
-  const ring: [number, number][] = Array.from({ length: 25 }, (_, i) => [x + 1 * k + Math.sin((i / 24) * Math.PI * 2) * 15 * k, y + 31 * k - Math.cos((i / 24) * Math.PI * 2) * 16 * k]);
-  b.stroke("#4c6975", 4.4 * k, ...ring);
-  b.stroke("#d9e6ea", 3 * k, ...ring);
-  for (const [a, long] of [[-0.42, 38], [-0.05, 44], [0.36, 36]] as const) {
-    const at = (d: number, side = 0): [number, number] => [x + 1 * k + Math.sin(a) * d * k + Math.cos(a) * side * k, y + 40 * k + Math.cos(a) * d * k - Math.sin(a) * side * k];
-    for (const [ink, more] of [[turned, 1.6 * k], [BRASS[1], 0]] as const) {
-      b.stroke(ink, 4.5 * k + more, at(6), at(long));
-      b.stroke(ink, 4 * k + more, at(long - 3), at(long - 3, 7));
-      b.stroke(ink, 4 * k + more, at(long - 11), at(long - 11, 6));
-      const [hx, hy] = at(6);
-      b.oval(hx, hy, 7.5 * k + more / 2, 7.5 * k + more / 2, ink);
-    }
-    const [hx, hy] = at(6);
-    b.oval(hx, hy, 2.6 * k, 2.6 * k, dark);
-    b.stroke(BRASS[0], 1.2 * k, at(15, -1), at(long - 5, -1));
   }
 }
 

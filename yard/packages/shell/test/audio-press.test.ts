@@ -26,7 +26,7 @@ async function struck(beats: readonly Beat[], o: { readonly speed?: Speed; reado
     o.then?.();
   }
   await p.go(4000);
-  const [blow] = p.when(SOUNDS.blow);
+  const [blow = from] = p.when(SOUNDS.blow);
   return (sound: keyof typeof SOUNDS) => p.when(SOUNDS[sound]).map((at) => Math.round(1000 * (at - blow!)));
 }
 
@@ -60,6 +60,12 @@ describe("a sound laid behind a blow", () => {
     const when = await struck([{ beat: "hold", ms: 1000, press: "ends" }, heard("puff", { after: 475 })], { world: new Slow(), press: 100, then: () => drawn() });
     expect(when("puff")).toEqual([]);
   });
+});
+
+// Delve!'s lead, 2026-12-23: a card that burned tore as well.
+it("a beat's own sound comes in the place of its event's where it says so", async () => {
+  const when = await struck([heard("puff", { instead: true })]);
+  expect([when("puff").length, when("blow").length]).toEqual([1, 0]);
 });
 
 it("what a press passes over is heard as one sound, its heaviest blow", async () => {

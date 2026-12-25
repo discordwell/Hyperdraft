@@ -17,18 +17,18 @@ import type { FightKept } from "../lookback/kept.ts";
 import { ASK, ASKS, FAILED, LOOKING, Looking } from "../lookback/WhyLost.tsx";
 import { DIFFICULTIES, DIFFICULTY_NAME, whenOf } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
-import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CardsBeside } from "../ui/CardsBeside.tsx";
 import { useHeldKey } from "../ui/click.ts";
 import { Card } from "../ui/card/Card.tsx";
 import { FoePicture } from "../ui/Foe.tsx";
-import { Glyph } from "../ui/Glyph.tsx";
+import { Glyph, MostGlyph } from "../ui/Glyph.tsx";
 import { ThingHeld } from "../ui/Offer.tsx";
-import { smallCard } from "../ui/Offered.tsx";
-import { RunMark } from "../ui/Past.tsx";
+import { smallCard, tallOf } from "../ui/Offered.tsx";
+import { OPEN, RunMark } from "../ui/Past.tsx";
 import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
+import { struck } from "../ui/struck-out.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useThing, useTip } from "../ui/Tip.tsx";
 import { Coming } from "./Layer.tsx";
@@ -158,7 +158,7 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
 
 function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; readonly at: number | "deck"; readonly pick: (to: number | "deck") => void; readonly phone: boolean }) {
   const tab = (to: number | "deck", word: string) => (
-    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ ...(at === to ? {} : QUIET), fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32 }}>
+    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32, ...(at === to ? OPEN : {}) }}>
       {word}
     </button>
   );
@@ -249,7 +249,7 @@ function Stop({ stop, story, map, phone, first }: { readonly first: boolean; rea
         {glyph !== null && game.glyphs[glyph] !== undefined && <Glyph name={glyph} size={22} />}
       </span>
       <div className="col" style={{ flex: "1 1 0", minWidth: 0, gap: phone ? 6 : 8 }}>
-        {name !== null && <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: "26px" }}>{name}</h3>}
+        {name !== null && <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: "26px" }}>{struck(name)}</h3>}
         {stop.parts.map((p, i) => (
           <Part key={i} part={p} story={story} phone={phone} />
         ))}
@@ -260,11 +260,11 @@ function Stop({ stop, story, map, phone, first }: { readonly first: boolean; rea
 
 function Part(props: { readonly part: PartTold; readonly story: KeptStory; readonly phone: boolean }) {
   const { part, story, phone } = props;
-  if (part.t === "fight") return <Fight fight={part} phone={phone} />;
+  if (part.t === "fight") return <Fight fight={part} story={story} phone={phone} />;
   if (part.t === "offer") return <Offer offer={part} story={story} phone={phone} />;
   return (
     <div style={ROW}>
-      <Deed name={part.name} of={part.of} />
+      {part.name !== "" && <Deed name={part.name} of={part.of} />}
       <Gains got={part.got} story={story} phone={phone} />
     </div>
   );
@@ -272,12 +272,12 @@ function Part(props: { readonly part: PartTold; readonly story: KeptStory; reado
 
 const ROW: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" };
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26, fontWeight: 700, whiteSpace: "nowrap" };
-const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : `+${n}`);
+const signed = (n: number): string => (n === 0 ? "0" : n < 0 ? `\u2212${-n}` : `+${n}`);
 
-/** What was done at a stop, by its button's word; pointed at, what else could have been. */
+/** What was done at a stop; pointed at, what else could have been. */
 function Deed({ name, of }: { readonly name: string; readonly of: readonly string[] }) {
   const tip = useTip({ title: name, line: of.length === 0 ? "" : `You could also have chosen: ${of.join(", ")}.` });
-  return <span {...tip}>{name}</span>;
+  return <span {...tip}>{struck(name)}</span>;
 }
 
 /** What health or gold is called in this game, by the name of its sign: a ship's is her hull. */
@@ -300,13 +300,16 @@ export function fightLine({ cost, from, took }: Pick<FightTold, "cost" | "from" 
 }
 const turnsOf = (n: number): string => `${n} ${n === 1 ? "turn" : "turns"}`;
 
-/** Health or money that came or went: the game's sign and the number, or the word where the game has no sign for it. */
-function Change({ of, n, line }: { readonly of: "health" | "gold"; readonly n: number; readonly line?: string }) {
-  const { glyphs } = useStore().game, sign = glyphs[of], word = wordOf(glyphs, of);
+/**
+ * Health or money that came or went, or the most health one can have: the game's sign and the number, or the word where the game has no sign for it.
+ * Regression (somebody new to such pages, 2026-12-25): the most had the sign of health itself, so "−25" beside a boss's prize read as 25 lost.
+ */
+function Change({ of, n, line }: { readonly of: "health" | "most" | "gold"; readonly n: number; readonly line?: string | undefined }) {
+  const { glyphs } = useStore().game, name = of === "most" ? "health" : of, sign = glyphs[name], word = of === "most" ? `Max ${within(wordOf(glyphs, name))}` : wordOf(glyphs, name);
   const tip = useTip({ title: word, line: line ?? (n < 0 ? `You lost ${-n}.` : `You got ${n}.`) });
   return (
     <span {...tip} data-kept-change={of} role="img" aria-label={`${word} ${signed(n)}`} style={CHIP}>
-      {sign === undefined ? <small>{word}</small> : <Glyph name={of} size={18} />}
+      {sign === undefined ? <small>{word}</small> : of === "most" ? <MostGlyph name={name} size={20} /> : <Glyph name={name} size={18} />}
       {signed(n)}
     </span>
   );
@@ -316,7 +319,7 @@ function Foe({ foe, name, n, px }: { readonly foe: string | null; readonly name:
   const tip = useThing(foe === null ? null : `e:${foe}`, { title: name, line: n > 1 ? `${n} of them.` : "" });
   return (
     <span {...tip} role="img" aria-label={n > 1 ? `${n} ${name}` : name} style={{ display: "inline-flex", alignItems: "flex-end", gap: 2 }}>
-      {foe === null ? name : <FoePicture foe={foe} px={px} />}
+      {foe === null ? struck(name) : <FoePicture foe={foe} px={px} />}
       {n > 1 && <b>×{n}</b>}
     </span>
   );
@@ -332,7 +335,7 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
   );
 }
 
-function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: boolean }) {
+function Fight({ fight, story, phone }: { readonly fight: FightTold; readonly story: KeptStory; readonly phone: boolean }) {
   const line = fightLine(fight, useStore().game.glyphs);
   return (
     <div data-kept-fight={fight.result ?? ""} className="col" style={{ gap: 6 }}>
@@ -342,6 +345,7 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
         ))}
         <Change of="health" n={-fight.cost} line={line} />
         {fight.turns.length === 0 && fight.took > 0 && <span>{turnsOf(fight.took)}</span>}
+        {fight.got !== undefined && fight.result !== "lost" && <Gains got={fight.got} story={story} phone={phone} ended />}
         {fight.result === "lost" && <b style={{ padding: "0 8px", background: "var(--hot)", color: "var(--on-hot)", borderRadius: "calc(var(--radius) / 2)" }}>LOST</b>}
       </div>
       {fight.turns.length > 0 && (
@@ -357,8 +361,8 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
 
 /** A card of a stop, by its picture, its cost and its name: pointed at, it says the rest. */
 function Face({ face, phone, taken }: { readonly face: CardFace | undefined; readonly phone: boolean; readonly taken?: boolean }) {
+  const { w, h } = smallCard(phone, tallOf(useStore().skin));
   if (face === undefined) return null;
-  const { w, h } = smallCard(phone);
   return (
     <span data-kept-card={taken === true ? "taken" : taken === false ? "left" : ""} style={{ position: "relative", display: "inline-flex", borderRadius: "var(--radius)", ...(taken === true ? { outline: "3px solid var(--focus)", outlineOffset: 1 } : {}), ...(taken === false ? { opacity: 0.5 } : {}) }}>
       <Card face={face} w={w} h={h} brief tips={false} />
@@ -372,8 +376,8 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
   </span>
 );
 
-/** What a step gave and took, but what `shown` says already. */
-function Gains({ got, story, phone, shown }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics"> }) {
+/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. */
+function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean }) {
   const size = phone ? 36 : 40;
   const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
@@ -386,8 +390,8 @@ function Gains({ got, story, phone, shown }: { readonly got: Got; readonly story
   return (
     <>
       {got.gold !== undefined && <Change of="gold" n={got.gold} />}
-      {got.hp !== undefined && <Change of="health" n={got.hp} />}
-      {got.most !== undefined && <Change of="health" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
+      {got.hp !== undefined && <Change of="health" n={got.hp} line={ended === true ? `You ${got.hp < 0 ? "lost" : "got"} ${Math.abs(got.hp)} as the fight ended.` : undefined} />}
+      {got.most !== undefined && <Change of="most" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {row("Better", got.better)}
       {row("Out", got.gone, got.lost)}

@@ -32,7 +32,7 @@
 
 import type { ArrivalView, EncounterView, IfClearedView, IntentView, PlanActor, StopView, TellView } from "@yard/core";
 import type { HTMLAttributes } from "react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Snapshot } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -61,6 +61,9 @@ export function pickChip(a: PlanActor, as?: string): Chip {
 /** The case's file and the tabs that hang from it, as the page draws them. */
 export const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
+/** The men's rows, in one line or two, and the sign the rule's slip folds into, as the page draws them. */
+const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
 
@@ -81,9 +84,15 @@ export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | n
   return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 
-/** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
-export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents: ReadonlyMap<string, IntentView | null>): IntentView | null {
-  return plan !== null ? plannedIntent(plan, sceneActor(plan.plan)) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
+/**
+ * The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. On your
+ * first turn a room that hurts you has none, and shows the one of the turn after as the people in it do (`justIn`).
+ */
+export function sceneMove(m: EncounterModel, plan: ScreenPlan | null, intents: ReadonlyMap<string, IntentView | null>): { readonly intent: IntentView | null; readonly justIn: boolean } {
+  const actor = plan === null ? null : sceneActor(plan.plan);
+  const now = actor !== null ? plannedIntent(plan!, actor) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
+  const next = actor !== null ? actor.next : m.enc.scene.next;
+  return now === null && next !== undefined ? { intent: next, justIn: true } : { intent: now, justIn: false };
 }
 
 /**
@@ -138,11 +147,11 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const { enc } = m;
   const rows: Row[] = [];
 
-  const intent = sceneIntent(m, plan, snap.intents);
+  const { intent, justIn } = sceneMove(m, plan, snap.intents);
   const scene = useSceneChips(m, intent);
   const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, justIn, row: { "aria-label": `${enc.scene.name}: ${justIn ? "next turn: " : ""}${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. It is hidden where a staged spend closes the case, and where the end of this turn
@@ -205,7 +214,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const now = JSON.stringify(fileDrawn());
     if (now !== "[]" && now !== file) setFile(now);
   });
-  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan));
+  // A man's row takes its two lines after this has drawn: read again as the next picture comes.
+  const [beside, setBeside] = useState("[]");
+  useEffect(() => {
+    const read = requestAnimationFrame(() => setBeside(JSON.stringify(drawnRows())));
+    return () => cancelAnimationFrame(read);
+  });
+  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan), JSON.parse(beside) as Rect[]);
   const inTheWay = (i: number): boolean =>
     phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
   const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));

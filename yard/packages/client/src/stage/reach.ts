@@ -15,7 +15,7 @@ export type Foot = { readonly off: number; readonly comes: boolean; readonly lig
 export type Walks = { readonly ms: number; readonly lands: readonly number[] };
 
 export type StageReach = {
-  readonly step: (uid: number) => number;
+  readonly step: (uid: number, on?: number) => number;
   readonly dash: (uid: number, after?: number) => number;
   /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
   readonly hand: () => { readonly x: number; readonly y: number } | null;

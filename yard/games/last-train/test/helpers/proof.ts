@@ -11,8 +11,7 @@ import type { CaseId, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, Me
 import { FOES } from "../../content/foes.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight } from "../../content/keys.ts";
-import { KINDS } from "../../mechanics/train/cards.ts";
-import type { Act, TrainRun } from "../../mechanics/types.ts";
+import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 
 /**

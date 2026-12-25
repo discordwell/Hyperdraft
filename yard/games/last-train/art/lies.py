@@ -28,7 +28,7 @@ BACK = 135
 TURN = {
     'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -104, 'sawyer': -70, 'slag_ladle': ROOF, 'turntable': 190, 'model_two': 165, 'town_model': 150, 'fence': ROOF, 'hound': 117,
     'coyote': 172, 'rustler': 160, 'devil': BACK, 'devil_rider': BACK, 'night_rider': 100, 'fence_rider': 0, 'repo_man': 96,
-    'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'ramrod': 0,
+    'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'outrider_white': 0, 'outrider_yellow': 0, 'ramrod': 0,
 }
 # The ground is seen from above, so one lying on it has an arm, a knee or a wheel nearer than the middle of it. Set down on its
 # lowest part it hangs over its own shadow by a boot or a hat (the look at the wagon, 2026-12-23: the Yard Bull).

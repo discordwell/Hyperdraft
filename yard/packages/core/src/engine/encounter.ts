@@ -39,7 +39,7 @@ import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
 import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
-import { ruleCited, wordsOf } from "../text/words.ts";
+import { ruleCited, sumSaid, sumShort, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
 export type EncounterStart = {
@@ -146,6 +146,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
 export function startEncounter(sim: Sim, start: EncounterStart): void {
   const { game, state, log } = sim;
   const run = state.run;
+  delete run.onward;
   const def = withMore(game, run, effectiveCase(game, run, start.caseId, start.soured), start.job);
   const key = encounterKey(start.caseId, start.street);
   const enc: EncounterState = {
@@ -216,12 +217,21 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (enc.outcome === null) startPlayerTurn(es);
 }
 
+/** The fight this one leads on to now that it is won, or null (content CaseDef `leadsOn`), where a module said it goes on (`leadOn`). */
+const onwardTo = ({ game, enc }: EncSim): CaseId | null => (enc.onward !== undefined && enc.outcome === "victory" ? (caseDef(game.content, enc.caseId).leadsOn ?? null) : null);
+
+/** A module's word that this fight, once it is won, goes on to the one its case leads on to: at once, or he is asked first, at the run's last fight (`RunState.onward`). */
+export function leadOn(es: EncSim, how: NonNullable<EncounterState["onward"]>): void {
+  if (caseDef(es.game.content, es.enc.caseId).leadsOn === undefined) throw new Error(`${es.enc.caseId} leads on to no fight`);
+  es.enc.onward = how;
+}
+
 /**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
  * leave the deck. Records `run.lastEncounter`. Each module's run state closes
- * on the fight either way. Victory -> run/rewards.ts closeCase; loss -> rule
- * 99, the `over` screen.
+ * on the fight either way. Victory -> run/rewards.ts closeCase, or the fight it leads on to at once (`leadOn`), which
+ * starts as any does; loss -> rule 99, the `over` screen.
  */
 export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
@@ -229,7 +239,8 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  const next = onwardTo(es);
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(next === null ? {} : { onward: next, ...(enc.onward === "asked" ? { asks: true as const } : {}) }) });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -251,6 +262,11 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (next !== null && enc.onward === "now") {
+      if (!run.closed.includes(enc.caseId)) run.closed.push(enc.caseId);
+      log.close();
+      return startEncounter(es, { caseId: next, soured: false, street: null });
+    }
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
@@ -295,7 +311,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${cost} gold and you have ${enc.player.energy}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, uid, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;

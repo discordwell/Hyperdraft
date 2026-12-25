@@ -10,7 +10,7 @@ import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, new
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -23,7 +23,7 @@ import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf,
 
 // ---- a fight ------------------------------------------------------------------------------------------------------------
 
-type Rest = Partial<Pick<ExampleSetup, "hp" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
+type Rest = Partial<Pick<ExampleSetup, "act" | "hp" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
 /** A room of the pack, its things labelled in the order they stand, those still to come after them. */
 const fight = (room: string, enemies: readonly string[], deck: readonly DeckEntry[], { relics = [], ...rest }: Rest = {}): ExampleSetup => ({
   case: pieceCaseId({ key: room }), difficulty: "regular", hp: HP, gold: 0, deck, relics: relics.map(trophyId), flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: Object.fromEntries(enemies.map((e, i) => [e, i + 1])), ...rest,
@@ -369,25 +369,25 @@ export const PROOFS: Proofs = {
   },
   "lift-extra-push": {
     says: "yes",
-    shows: "The chair in the Service Lift, brought in with no extra push, pushes 3, and the first sign asks for 4: nothing. Surprise! breaks it with 1 to spare: 4, and the sign's 10. With enough noise for all three signs and too few bars the cage bursts, and it pays nothing.",
+    shows: "SCP-3168 in the Service Lift, brought in with no extra push, pushes 3, for the first sign's 10. It and SCP-3198 push 5 between them and the second sign asks for 7: with 4 extra push they push 9, and it pays. With enough noise for all three signs and too few bars the cage bursts, and it pays nothing.",
     plays: [
-      { setup: fight("lift", ["Chair", "Moth", "Guard"], [c("Bump", "bump"), ...S(2), DUCK, c("Scream", "lights_out")]), script: [play("Bump"), now(...thing(0, { panic: 0, inCage: true }), push(3), seen("oneHand.rungs.0.push", 4)), end(), now(WON, gold(0))] },
-      { setup: fight("lift", ["Chair", "Moth", "Guard"], [c("Bump", "bump"), ...S(2), DUCK, c("Scream", "lights_out")]), script: [play("Surprise1", "Chair"), now(...thing(0, { panic: 1, inCage: true }), push(4), seen("oneHand.rungs.0.now", "held")), end(), now(WON, gold(10))] },
-      { setup: fight("lift", ["Chair", "Moth", "Guard"], [c("Bump", "bump"), ...S(2), DUCK, c("Scream", "lights_out")]), script: [play("Bump"), play("Scream"), now(push(14), seen("oneHand.rungs.2.push", 14), seen("door.press", "burst")), end(), now(WON, gold(0))] },
+      { setup: fight("lift", ["House", "Squad", "Gorilla"], [c("Bump", "bump"), ...S(2), DUCK, c("Scream", "lights_out")]), script: [play("Bump"), now(...thing(0, { panic: 0, inCage: true }), push(3), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.push", 7)), end(), now(WON, gold(10))] },
+      { setup: fight("lift", ["House", "Squad", "Gorilla"], [c("Bump", "bump"), ...S(1), c("Bars", "put_up_bars"), DUCK, c("Scream", "lights_out")]), script: [play("Bump"), play("Surprise1", "Squad"), play("Bars"), now(...thing(0, { panic: 1, push: 4 }), ...thing(1, { panic: 3, push: 5 }), push(9), seen("oneHand.rungs.1.now", "held")), end(), now(WON, gold(10))] },
+      { setup: fight("lift", ["House", "Squad", "Gorilla"], [c("Bump", "bump"), ...S(2), DUCK, c("Scream", "lights_out")]), script: [play("Bump"), play("Scream"), now(push(12), seen("oneHand.rungs.2.push", 11), seen("door.press", "burst")), end(), now(WON, gold(0))] },
     ],
   },
   // ---- the first things ---------------------------------------------------------------------------------------------------
   "hidden-hits": {
     says: "yes",
-    shows: "On turn two in the coats two moths show 16 and the chair hides. The page says 16+? under End Turn, and 21 go: the chair's 5 too. With Under the Bed aimed at it first, the page says 21.",
+    shows: "On turn one in the Radio Room the Fox Captain shows 8 and SCP-7566 hides. The page says 8+? under End Turn, and 13 go: its 5 too. With Under the Bed aimed at it first, the page says 13.",
     run: async () => {
-      const setup = fight("coat_rack", ["M1", "M2", "Chair"], [...S(4), DUCK, c("Bed", "under_bed"), ...many(4, "Next", "wait_for_it")]);
-      const two = after({ setup, script: [end()] });
-      const intents = observe(game, two).screen;
-      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, true, false]);
-      expect(costUnder(await draw(two), "press")).toBe("16+?");
-      expect(two.run.hp - take(two, (a) => a.t === "endTurn").run.hp).toBe(21);
-      expect(costUnder(await draw(after({ setup, script: [end(), play("Bed", "Chair")] })), "press")).toBe("21");
+      const setup = fight("a3_radio", ["Captain", "Door"], [c("Bed", "under_bed"), ...many(9, "Next", "wait_for_it")], { act: 3 });
+      const one = after({ setup, script: [] });
+      const intents = observe(game, one).screen;
+      expect(intents.view === "encounter" ? intents.enemies.map((e) => e.intent !== null) : []).toEqual([true, false]);
+      expect(costUnder(await draw(one), "press")).toBe("8+?");
+      expect(one.run.hp - take(one, (a) => a.t === "endTurn").run.hp).toBe(13);
+      expect(costUnder(await draw(after({ setup, script: [play("Bed", "Door")] })), "press")).toBe("13");
     },
   },
   // ---- the words ----------------------------------------------------------------------------------------------------------

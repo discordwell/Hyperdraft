@@ -5,7 +5,7 @@
 //
 // The counts are of runs a machine played on Hard, on builds of 22 and 23 December 2026: under the ways 202 of the strongest
 // player's, 93 won; under the mistakes 30 of its own and 30 of a player with a person's habits, from the same starts. A count
-// says what stood in the decks that won, not what won them. test/hints.test.ts holds every foe to a line and every id to the game.
+// says what stood in the decks that won, not what won them.
 
 import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";

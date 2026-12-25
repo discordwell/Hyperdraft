@@ -7,7 +7,7 @@
 // - A card says of a thing that it makes or does it, or that it wants it ("each time", "for each", "twice"): the first
 //   kind feeds the second, and a deck needs both.
 // - After a few cards there is a deck in mind. From then on what does not belong is left, however strong it looks alone,
-//   and a thin deck is better than a thick one.
+//   and a card has to do more than the deck's average card to be worth its place.
 //
 // It holds no measured number of any game. What a card looks like by itself (`looks`) comes from whoever lays a game on.
 // No import: a kit file goes to older builds, and Hold Fast and PONDEROUS have engines of their own.
@@ -135,16 +135,38 @@ export class Reading {
 /** The deck somebody means to have: one thing, and a second that a card of the deck ties to it. */
 export type Plan = { readonly themes: readonly Theme[] };
 /** How far the deck in mind has come: cards taken that belong to it, of all taken; those that want the thing and those that give it. */
-export type Whole = { readonly plan: string; readonly belong: number; readonly taken: number; readonly wants: number; readonly gives: number; /** 0 to 1: one that wants and three that give are a deck. */ readonly whole: number };
+export type Whole = { readonly plan: string; readonly belong: number; readonly taken: number; readonly wants: number; readonly gives: number; /** 0 to 1: the chance that by turn 3 one that wants it and one that gives it were in the same hand. 0.7 is a deck, 0.4 half of one, and below that it is pieces. */ readonly whole: number };
 
 /** So many cards taken or rewards seen before there is a deck in mind. */
 const MINDED = 3;
 /** Another thing has to promise this much more before the deck in mind changes. */
 const LOYAL = 1.5;
-/** What a card is worth that does not belong, as a share of how it looks, once there is a deck in mind. */
-const ASTRAY = 0.25;
-/** What a card more costs a deck, and more for each one taken beyond this many. */
-const THICK = 0.45, SLIM = 8, THICKER = 0.06;
+/** What a card is worth that does not belong, as a share of how it looks, once there is a deck in mind. At 0.5, 0.85 and 1 this player came as far in 200 first runs of Hold Fast; at 0.5 it passes about as many offers as people do (2026-12-25). */
+const ASTRAY = 0.5;
+
+/** What a hand of such games holds, and the turn by which the two halves of a deck should have met in one. */
+const HAND = 5, MET_BY = 3;
+const chances = new Map<string, number>();
+/** The chance that two halves meet in one hand by then: of `n` cards, `wants` only want the thing, `gives` only give it and `both` do both; a pile too small for a hand is shuffled whole again. */
+export function meets(wants: number, gives: number, both: number, n: number, hands = MET_BY): number {
+  const key = `${wants} ${gives} ${both} ${n} ${hands}`, had = chances.get(key);
+  if (had !== undefined) return had;
+  const apart = (w: number, g: number, b: number, left: number, more: number): number => {
+    if (more === 0) return 1;
+    if (left < HAND) return left === n || n < HAND ? (w > 0 && g > 0 || b > 0 && w + g + b > 1 ? 0 : 1) : apart(wants, gives, both, n, more);
+    let p = 0;
+    // One hand has none of the one half, or none of the other; or a single card that is both, and nothing it could meet.
+    const draw = (x: number, y: number, z: number): number => (choose(w, x) * choose(g, y) * choose(b, z) * choose(left - w - g - b, HAND - x - y - z)) / choose(left, HAND);
+    for (let x = 0; x <= Math.min(w, HAND); x++) p += draw(x, 0, 0) * apart(w - x, g, b, left - HAND, more - 1);
+    for (let y = 1; y <= Math.min(g, HAND); y++) p += draw(0, y, 0) * apart(w, g - y, b, left - HAND, more - 1);
+    if (b > 0) p += draw(0, 0, 1) * apart(w, g, b - 1, left - HAND, more - 1);
+    return p;
+  };
+  const met = 1 - apart(wants, gives, both, n, hands);
+  chances.set(key, met);
+  return met;
+}
+function choose(n: number, k: number): number { if (k < 0 || k > n) return 0; let c = 1; for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1); return c; }
 
 /** So many foes at once are many; a card that reaches them all says so; and what a card is worth more that answers what the boss will ask. */
 const MANY = 3, EVERY_FOE = /\b(?:all|every|each) (?:other )?(?:enem|foe|ship|monster|opponent)/i, ASKED = 0.4;
@@ -156,6 +178,7 @@ export class Mind {
   private rewards = 0;
   private plan: Plan = { themes: [] };
   private boss: { readonly themes: ReadonlySet<Theme>; readonly many: boolean } | null = null;
+  private readonly averages = new WeakMap<readonly Face[], { readonly plan: Plan; readonly does: number }>();
 
   constructor(reading: Reading) { this.reading = reading; }
 
@@ -166,8 +189,8 @@ export class Mind {
     if (this.passed.length > 12) this.passed.splice(0, this.passed.length - 12);
   }
 
-  /** The way ahead shows who waits at its end: what the page says of a boss, and how many stand there. */
-  faces(words: string, foes: number): void { const { wants, gives } = this.reading.of({ id: "boss", words, looks: 0 }); this.boss = { themes: new Set([...wants, ...gives]), many: foes >= MANY }; }
+  /** The way ahead shows who waits at its end: what the page says of a boss there, how many it says there are, and any signs it shows. No more than that: what a foe does is not known before it was met. */
+  faces(words: string, foes: number, tags: readonly string[] = []): void { const { wants, gives } = this.reading.of({ id: "boss", words, tags, looks: 0 }); this.boss = { themes: new Set([...wants, ...gives]), many: foes >= MANY }; }
 
   /** What each thing promises this deck: the cards in it that name it, less the starters, and a little for those seen. */
   private promise(t: Theme, deck: readonly Face[]): number {
@@ -195,11 +218,13 @@ export class Mind {
   belongs(f: Face): boolean { return this.plan.themes.some((t) => this.reading.names(f, t)); }
 
   /** What having this card is worth to a deck (`rest`: the deck without it), in ordinary cards of a first reward; below nothing, the deck is better without it. Weighing changes no plan. */
-  worth(f: Face, rest: readonly Face[]): number {
-    const { plan } = this, taken = rest.reduce((n, x) => n + (x.starter === true ? 0 : 1), 0);
-    const thick = THICK + THICKER * Math.max(0, taken - SLIM);
-    if (plan.themes.length === 0) return f.looks + 0.3 * this.ties(f, rest) - thick;
-    const belongs = this.belongs(f), r = this.reading.of(f);
+  worth(f: Face, rest: readonly Face[]): number { return this.does(f, rest) - this.average(rest); }
+
+  /** What a card does for a deck when it is drawn. */
+  private does(f: Face, rest: readonly Face[]): number {
+    const { plan } = this;
+    if (plan.themes.length === 0) return f.looks + 0.3 * this.ties(f, rest);
+    const r = this.reading.of(f);
     let fit = 0;
     for (const [i, t] of plan.themes.entries()) {
       let wants = 0, gives = 0;
@@ -210,7 +235,19 @@ export class Mind {
     // What the boss will ask: a card that has to do with what the page says of it, or that reaches them all where there are many.
     if (this.boss !== null) fit += (this.boss.many && EVERY_FOE.test(f.words) ? ASKED : 0) + ([...this.boss.themes].some((t) => this.reading.names(f, t)) ? ASKED / 2 : 0);
     const again = 0.15 * rest.filter((x) => x.id === f.id).length;
-    return f.looks * (belongs || f.starter === true ? 1 : f.looks < 0 ? 1 : ASTRAY) + fit - again - thick;
+    return f.looks * (this.belongs(f) || f.starter === true || f.looks < 0 ? 1 : ASTRAY) + fit - again;
+  }
+  /**
+   * What the average card of a deck does when it is drawn. A card more is drawn in place of one of these, so the better the
+   * deck, the fewer are worth a place. This matters: in 200 first runs of Hold Fast on Hard this player won 6.8 fights a
+   * run with a fixed price for a place and 7.7 with this one, on the same starts (2026-12-25).
+   */
+  private average(deck: readonly Face[]): number {
+    const had = this.averages.get(deck);
+    if (had?.plan === this.plan) return had.does;
+    const does = deck.length === 0 ? 0 : deck.reduce((n, f, i) => n + this.does(f, deck.filter((_, j) => j !== i)), 0) / deck.length;
+    this.averages.set(deck, { plan: this.plan, does });
+    return does;
   }
   /** How many cards of the deck, starters aside, share something with it: all there is to go by before there is a deck in mind. */
   private ties(f: Face, rest: readonly Face[]): number {
@@ -221,7 +258,7 @@ export class Mind {
   /** How whole the deck in mind is. */
   whole(deck: readonly Face[]): Whole {
     const { plan } = this, taken = deck.filter((f) => f.starter !== true), [t] = plan.themes;
-    const of = deck.map((f) => this.reading.of(f)), wants = t === undefined ? 0 : of.filter((r) => r.wants.has(t)).length, gives = t === undefined ? 0 : of.filter((r) => r.gives.has(t)).length;
-    return { plan: plan.themes.map((x) => x.name).join(" + "), belong: taken.filter((f) => this.belongs(f)).length, taken: taken.length, wants, gives, whole: (Math.min(1, wants) + Math.min(3, gives)) / 4 };
+    const of = t === undefined ? [] : deck.map((f) => this.reading.of(f)), wants = of.filter((r) => r.wants.has(t!)).length, gives = of.filter((r) => r.gives.has(t!)).length, both = of.filter((r) => r.wants.has(t!) && r.gives.has(t!)).length;
+    return { plan: plan.themes.map((x) => x.name).join(" + "), belong: taken.filter((f) => this.belongs(f)).length, taken: taken.length, wants, gives, whole: meets(wants - both, gives - both, both, deck.length) };
   }
 }

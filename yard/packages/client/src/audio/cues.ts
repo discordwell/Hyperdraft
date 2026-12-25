@@ -7,7 +7,7 @@ import type { BlockKind, CardId, Content, GameEvent, GameEventKind, HowDone, Uni
 import type { Actor, EventOf, Flash, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
-import { goesOn } from "../shared/timeline/blows.ts";
+import { goesOn, weighs } from "../shared/timeline/blows.ts";
 import { BOSS, CLOSED_AT, DARK_EVERY, FLASH_EVERY, HAND_OUT_EVERY, QUIET, SHIELD_FLIGHT, STAMP } from "../shared/timeline/durations.ts";
 import { BOSS_LANDS_MS, FALL_LANDS_MS, KNEE_MS, STAGGER_AT, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
@@ -194,7 +194,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   cardUpgraded: "silent",
   favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
   hit: hitSounds,
-  hp: (e, c) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" && !(c.gone === true && e.unit.unit === "player") ? one("heal", { note: 0 }) : none),
+  // What a boss sinks to is heard as the last blow it is.
+  hp: (e, c) => (e.cause === "bleeding" ? [...one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }), ...(c.blow === undefined ? none : hitSounds({ e: "hit", target: e.unit, amount: weighs(e), absorbed: 0, attack: false }, { ...c, within: [], card: null }))] : e.cause === "heal" && !(c.gone === true && e.unit.unit === "player") ? one("heal", { note: 0 }) : none),
   // One that comes from somebody else is heard as it lands.
   block: (e, c) => (e.delta > 0 ? climbs(c.row ?? 0, one("block.gain", { ...(e.from === undefined ? {} : { delay: SHIELD_FLIGHT }), db: Math.min(5, 3 * Math.log2(Math.max(2, e.delta) / 6)), detune: Math.max(-300, -60 * Math.log2(Math.max(2, e.delta) / 6)) })) : none),
   status: (e, c) => {

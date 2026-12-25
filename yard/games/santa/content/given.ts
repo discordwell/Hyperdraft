@@ -15,7 +15,7 @@ export const GIVEN: readonly CardDef[] = [
   given("parcel", "You Have Won", ...both({ cost: 0, keywords: ["exhaust"], effect: [{ op: "damage", amount: 24, times: 1, target: { sel: "chosen" } }, limit("minutes", 6)] }), "attack"),
   // Out of the drawer: it stays until a vending machine takes it.
   { type: "junk", id: cardId("later"), name: "Later", rarity: "special", leaves: "shop" },
-  given("notest", "Take Out the Test", skip(), skip({ op: "draw", n: 1 })),
+  { ...given("notest", "Take Out the Test", skip(), skip({ op: "draw", n: 1 })), mech: { limit: { says: ["A foe does nothing this turn. Next turn it does both moves.", "A foe does nothing this turn. Next turn it does both moves. Draw 1 card."] } as never } },
 ];
 
 /** Putri's: every rare card once more, as one that stays as it is and stays in the deck. */

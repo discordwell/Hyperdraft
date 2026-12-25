@@ -45,7 +45,7 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boole
 }
 
 function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly phone: boolean }) {
-  const { choice, phone } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x) => <Thing key={JSON.stringify(x)} of={x} gets={gets} phone={phone} />)}</span>;
+  const { choice, phone } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x, i) => <Thing key={i} of={x} gets={gets} phone={phone} />)}</span>;
   return (
     <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." className="i-bare p-half" style={{ position: "relative", display: "block", width: "100%" }}>
       <span className="i-note" style={{ display: "block", padding: phone ? "6px 14px 8px" : "16px 24px 18px" }}>

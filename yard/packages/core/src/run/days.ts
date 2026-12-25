@@ -32,7 +32,7 @@ import {
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { doorOpens } from "./door.ts";
-import { healRun, panelsOf } from "./rewards.ts";
+import { healRun, panelsOf, winRun } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
@@ -361,11 +361,14 @@ export function boardAction(sim: Sim, action: Action): void {
       const atStop = here !== null && here.id === action.id && stopOffers(sim.game, sim.state.run, here).some((o) => o.payload === action.payload);
       // One of the choices of the stop stood on (mechanic.ts `HubOffer.instead`) ends its day, as its rest does.
       const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
+      const asked = sim.state.run.onward !== undefined;
       applyHub(sim, action.id, action.payload);
       if (atStop) markActed(sim.state.run.map!, here.stop);
       // A fight the act starts (mechanic.ts `HubActs.starts`).
       const fight = sim.state.screen.screen === "board" ? hubStarts(sim.game, sim.state.run) : null;
       if (fight !== null) return playCase(sim, fight, false, { byDay: true });
+      // He does not go on to the fight his last one leads on to (state.ts `RunState.onward`): the run is won.
+      if (asked && sim.state.run.onward === undefined) return winRun(sim);
       return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":

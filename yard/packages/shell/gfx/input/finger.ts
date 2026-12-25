@@ -153,8 +153,13 @@ export async function centre(page: Page, selector: string): Promise<Point> {
   return r;
 }
 
-/** The page opened with its test hooks, ready, with no motion (or as `query` says). */
-export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<void> {
+/** How a page is opened: with its test hooks and no motion, on the game's own stage. */
+export const DEEP = "hooks=1&motion=off";
+/** The same with its fights drawn flat: a scripted fight in 3D takes a machine with no graphics up to a minute, and a press is the same. */
+const FLAT = `${DEEP}&nowebgl=1`;
+
+/** The page opened as `query` says, and ready. */
+export async function opened(page: Page, query = FLAT): Promise<void> {
   await page.goto(`index.html?${query}`);
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
@@ -163,13 +168,13 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
 /**
  * Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take
  * a press by then. Those with a tag that begins with `first` come before the others. `never` says of a fight without it
- * that no other will have it either, and ends the search: a game may script a hundred, each drawn in seconds on a slow machine.
+ * that no other will have it either, and ends the search. A game may script a hundred: forty are looked at.
  */
 export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean, first?: string): Promise<T> {
   const saves = await page.evaluate((first) => {
     const fights = (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t)));
     const wanted = (f: (typeof fights)[number]) => first !== undefined && f.tags.some((t) => t.startsWith(first));
-    return [...fights.filter(wanted), ...fights.filter((f) => !wanted(f))].map((f) => f.save);
+    return [...fights.filter(wanted), ...fights.filter((f) => !wanted(f))].slice(0, 40).map((f) => f.save);
   }, first);
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
@@ -254,3 +259,6 @@ export const cardsUp = (page: Page): Promise<string[]> =>
 
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);
+
+/** What shuts the wiki by a press: its own mark, or in a game with the corner's signs the wiki's sign there. */
+export const SHUTS_WIKI = '[data-wk-shut], [data-wiki-close], [data-region="corner"] [data-control="rules"][aria-expanded="true"]';

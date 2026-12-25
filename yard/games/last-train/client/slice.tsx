@@ -14,7 +14,7 @@ import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
@@ -22,7 +22,7 @@ import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. The shop's opened deck shuts itself (the shell's `TakeOut`). */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /** Every event of a log, blocks opened, in order. */
 function events(log: Log<LtEvent>): LtEvent[] {
@@ -61,14 +61,16 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
       if (h.unit.unit === "player" && h.cause === "heal") heal += h.delta;
     }
   }
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before, after) }) };
+  // One it paid just now gives from the next fight on.
+  const pays = (after.pays ?? []).filter((p) => !after.inner.run.relics.some((r) => r.name === p.name && fittings.includes(r.relic)));
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
 }
 
-/** What rode on each carriage of a fight, cards laid for the turn's end too, and whether it starts the next one coupled. */
-function rode(o: Shape["obs"], after: Shape["obs"]): Won["train"] & {} {
+/** What rode on each carriage of a fight, cards laid for the turn's end too. */
+function rode(o: Shape["obs"]): Won["train"] & {} {
   return o.fight!.train.flatcars.map((f) => {
     const uid = f.card?.uid ?? o.lays.find((l) => l.flatcar === f.flatcar)?.card;
-    return uid === undefined ? { kind: null, billed: false } : { kind: cardKind(o.inner, uid), billed: o.billed?.includes(uid) === true, ...(after.labelled?.some((l) => l.card === uid && l.stands) === true ? { stays: true } : {}) };
+    return uid === undefined ? { kind: null, billed: false } : { kind: cardKind(o.inner, uid), billed: o.billed?.includes(uid) === true };
   });
 }
 
@@ -86,7 +88,7 @@ export function pickedBy(shown: Log<LtEvent>): number | null {
  * The cars a step took off the train, with the foe that did it (early slice, verifier r1 finding 7: a boarded or hooked
  * car went with no cause on screen, only in the screen reader's log).
  */
-export function lostBy(shown: Log<LtEvent>): Lost[] {
+function lostBy(shown: Log<LtEvent>): Lost[] {
   const out: Lost[] = [];
   const walk = (xs: readonly LogEntry<LtEvent>[], by: string | null): void => {
     for (const x of xs) {
@@ -177,7 +179,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
  * Regression (a player's look, 2026-12-22): the two Cinders drawn as a fight ended were never in the hand, which showed
  * the other cards alone: they were in neither the deck nor any hand the page had been given.
  */
-export function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): Made {
+function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): Made {
   const gained = events(shown).flatMap((e) => (e.e === "cardGained" ? [e as Extract<GameEvent, { e: "cardGained" }>] : []));
   return { ...(before.inner.screen.view === "encounter" ? kept : {}), ...Object.fromEntries(gained.map((e) => [String(e.card), { card: String(e.def), tier: e.tier }])) };
 }
@@ -252,7 +254,7 @@ const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefin
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.rung === undefined ? {} : { rung: i.local.rung }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -336,6 +338,10 @@ export const slice: Slice<Shape> = {
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
     if (e.e === "words") return { ...local, saying: { by: e.by, text: e.text } };
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "works") {
+      const key = fittingOf(local.before, e.n);
+      return key === null ? local : { ...local, rung: { ...local.rung, [key]: `${d.replay}/${d.seq}` } };
+    }
     // What a foe says as it falls goes with it, but where it goes under that.
     const { saying: _said, ...quiet } = local;
     return endsOn(e.e === "defeated" && !fallsSaying(local, e.enemy as unknown as number) ? quiet : local, e, view);

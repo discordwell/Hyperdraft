@@ -27,9 +27,14 @@ import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
+import { STORY_STARTS } from "./story-starts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import { POOL_STARTS } from "./try-pool.ts";
+import { outOfTheOneFight } from "./older.ts";
 import { ROOM_STARTS, TRY_STARTS } from "./try-cards.ts";
+import { LOCKER_STARTS } from "./try-lockers.ts";
+import { MEET_STARTS } from "./meet.ts";
+import { TROPHY_STARTS } from "./try-trophies.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
 import { byName, turnFrom, withNone } from "./turn.tsx";
@@ -278,9 +283,11 @@ export function foesNext(o: BeastObs | null): readonly string[] {
  * A run an earlier build saved, on this build's content under its own deal, or null where this build cannot play it on
  * (core's `continueRetired`). Core fills in what the cage did not keep yet; what a family of its card words did not, one
  * level down, is filled in here. Regression (the harness's reader, 2026-12-22): every new build refused the run its player
- * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's.
+ * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's. One saved while the last
+ * three fights were one goes on in the one it stood in (older.ts).
  */
-export function goesOn(state: GameState): GameState | null {
+export function goesOn(saved: GameState): GameState | null {
+  const state = outOfTheOneFight(saved);
   const s = state.screen;
   const cage = s.screen === "encounter" ? (s.enc.mech?.[CAGE] as unknown as CageState | undefined) : undefined;
   if (s.screen !== "encounter" || cage?.fam === undefined) return continueRetired(game, state);
@@ -320,7 +327,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: { ...GATE_STARTS, ...POOL_STARTS, ...TRY_STARTS, ...ROOM_STARTS },
+  starts: { ...STORY_STARTS, ...GATE_STARTS, ...POOL_STARTS, ...TRY_STARTS, ...ROOM_STARTS, ...TROPHY_STARTS, ...MEET_STARTS, ...LOCKER_STARTS },
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {

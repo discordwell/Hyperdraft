@@ -16,6 +16,7 @@ import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { GOES, paceOf, useGoesBy } from "./going.ts";
 import { Say } from "./kit.tsx";
+import { LEAF_CSS } from "./leaf.ts";
 import { nearOf } from "./near.ts";
 import { textW } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
@@ -32,7 +33,7 @@ import { DRAWN_PX } from "./text.ts";
  */
 type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly grows?: "left" | "right"; readonly most?: number; readonly unseen?: true };
 /** Who speaks in each painting, by the bible's cast; for one who speaks again after an answer, each of his plates in turn. */
-export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
+const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
   // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
@@ -203,8 +204,7 @@ function Spoken(props: { readonly picture: StoryPicture; readonly area: Size; re
   );
 }
 
-const PAN = "cubic-bezier(.45, .05, .35, 1)";
-const KEYFRAMES = "@keyframes lt-pan-in { from { translate: 100% 0 } } @keyframes lt-pan-out { to { translate: -100% 0 } } @keyframes lt-said { from { scale: .7; opacity: 0 } }";
+const KEYFRAMES = `${LEAF_CSS} @keyframes lt-said { from { scale: .7; opacity: 0 } }`;
 
 /** Picture `n` of `pictures` over the page, and CONTINUE (`onGo`). */
 export function WholeScene(props: { readonly model: Model; readonly box: DesignBox; readonly pictures: readonly StoryPicture[]; readonly n: number; readonly onGo: () => void }) {
@@ -222,7 +222,7 @@ export function WholeScene(props: { readonly model: Model; readonly box: DesignB
     const p = pictures[i]!;
     const goes = i !== n;
     return (
-      <div key={i} {...(goes ? { "aria-hidden": true } : { "data-region": "scene-picture" })} style={{ position: "absolute", inset: 0, overflow: "hidden", ...(ms === 0 ? {} : { animation: `${goes ? "lt-pan-out" : "lt-pan-in"} ${ms}ms ${PAN} both` }) }}>
+      <div key={i} {...(goes ? { "aria-hidden": true } : { "data-region": "scene-picture" })} style={{ position: "absolute", inset: 0, overflow: "hidden", ...(ms === 0 ? {} : { animation: `${goes ? "lt-pan-out" : "lt-pan-in"} ${ms}ms linear both` }) }}>
         {p.front ?? (p.picture === null ? null : <Front s={{ ...painted(p.picture), ...(p.low === undefined ? {} : { low: p.low }) }} />)}
         {!goes && <Spoken picture={p} area={area} phone={phone} s={s} ms={ms} />}
       </div>

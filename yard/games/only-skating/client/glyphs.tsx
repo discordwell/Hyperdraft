@@ -114,7 +114,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   act: { svg: cut("M12 7l5 5-5 5-5-5ZM10.2.8h3.6v4.7h-3.6ZM10.2 18.5h3.6v4.7h-3.6ZM.8 10.2h4.7v3.6H.8ZM18.5 10.2h4.7v3.6h-4.7Z"), title: "Acts" },
   upgrade: { svg: cut("M22.3 6.2l-4.6 4.3-3.2-.9-.9-3.2L18 1.7C14.5.6 10.9 2.3 9.6 5.5c-.5 1.3-.5 2.6-.2 3.9L1.8 17v5.2H7l7.6-7.6c1.3.4 2.7.3 3.9-.2 3.2-1.3 4.9-4.7 3.8-8.2Z"), title: "Fix a card" },
   rest: { svg: STOP_SIGNS.rest, title: "Rest" },
-  prize: { svg: cut("M1.5 7h9v4.5h-9ZM13.5 7h9v4.5h-9ZM3 13h7.5v9.5H3ZM13.5 13H21v9.5h-7.5ZM11.5 5.8L4 5.5 6.5 1ZM12.5 5.8l7.5-.3L17.5 1Z"), title: "Prize" },
+  // One sign for one thing: a card, and a present on it. (Somebody new, 2026-12-25, read a card, a present and +1 as two prizes.)
+  prize: { svg: cut("M4.3.2H19.7A2 2 0 0 1 21.7 2.2V21.8A2 2 0 0 1 19.7 23.8H4.3A2 2 0 0 1 2.3 21.8V2.2A2 2 0 0 1 4.3.2ZM5.1 8.8L11 8.8L11 11.8L5.1 11.8ZM13 8.8L18.9 8.8L18.9 11.8L13 11.8ZM6.1 12.8L11 12.8L11 19.1L6.1 19.1ZM13 12.8L17.9 12.8L17.9 19.1L13 19.1ZM11.7 8L6.7 7.8L8.4 4.9ZM12.3 8L17.3 7.8L15.6 4.9Z"), title: "A rare card" },
   last: { svg: cut("M2.5 1.5h4v21h-4ZM8 2.5h15l-4.5 5.5 4.5 5.5H8Z"), title: "Last fight" },
   unknown: { svg: UNKNOWN, title: "Unknown" },
   elite: { svg: STOP_SIGNS.hard, title: "Hard fight" },
