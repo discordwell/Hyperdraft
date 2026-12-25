@@ -46,7 +46,8 @@ const act2 = {
   }, { // escorts
     grip: { foes: [[0, K, 10, 2], [1, C, -8, 2, 0], [3, C, -8, -2, 0]], rubble: [...rock(5, -5), ...rock(9, -6)], drift: 'starboard', // eight at once, while Chasers sit behind her: the Breaker cannot be crushed. The rubble comes across between them
       hard: { foes: [shell(0, K, 10, 2), shell(0, C, -8, -3, 0), shell(2, C, -8, 2, 0), shell(4, C, -4, 0, 0)] } }, // eight has to lie beside her in the turn the Breaker strikes, and the Chasers behind her ask for the same ships
-    column: { foes: [[0, F, 9, -6], [0, F, 9, 6], [3, G, 6, -5], [3, G, 6, 4], [3, G, 1, -6], [3, G, 1, 5], [3, G, 9, 0]], rubble: [...rock(6, -7), ...rock(10, 4)], drift: 'starboard' }, // they all come in turn 3, and the places are told in turn 1: what does she lay before anybody is there?
+    column: { foes: [[0, F, 9, -6], [0, F, 9, 6], [3, G, 6, -5], [3, G, 6, 4], [3, G, 1, -6], [3, G, 1, 5], [3, G, 9, 0]], rubble: [...rock(6, -7), ...rock(10, 4)], drift: 'starboard', // they all come in turn 3, and the places are told in turn 1: what does she lay before anybody is there?
+      hard: { foes: [[0, S, 9, 0], shell(1, G, 8, 4), shell(1, G, 4, 5), shell(1, G, 0, 5), shell(2, G, 8, -5), shell(2, G, 4, -6), shell(2, G, 0, -6)] } }, // three of one side open together, a turn later three of the other: which, and does she still lie where the others aim?
   }, { // ordnance
     barrage: { foes: [[0, R, 9, -8], [0, F, 9, 6], [1, R, 9, 7], [3, G, 9, 4]], rubble: [...rock(2, -6), ...rock(6, -5), ...rock(9, 5)], drift: 'along' }, // a line is told in turn 1 and another in turn 2: where is she when they fire? The rubble goes the way she goes, at half her pace, and stops them
   }],
