@@ -302,6 +302,7 @@ export const slice: Slice<Shape> = {
     lost: i.local.lost ?? null,
     plans: i.local.plans ?? [],
     script: i.local.script ?? null,
+    after: i.local.after ?? null,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -317,6 +318,8 @@ export const slice: Slice<Shape> = {
         return local.told === null || (local.told.film === undefined) === msg.on ? local : { ...local, told: msg.on ? filmed(local.told) : { ...local.told, film: "off" } };
       case "named":
         return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
+      case "after":
+        return local.after === "hum" ? local : { ...local, after: msg.part };
       case "counted":
         return local.won === undefined ? local : { ...local, won: { ...local.won, counted: true } };
       case "closes":
@@ -361,7 +364,7 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ends: _ends, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ends: _ends, after: _after, ...kept } = local;
     const won = wonAfter(step, before), lost = lostIn(step);
     const script = scriptTurn(step.after);
     return {

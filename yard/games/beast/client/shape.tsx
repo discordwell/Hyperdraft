@@ -390,7 +390,9 @@ export type WasCut = { readonly card: number; readonly n: number };
  * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
  * back, higher the faster it runs, and halts (rewind.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | AfterHeard | ScriptHeard; readonly step?: number };
+/** What is heard in the scene after the Doorman as it is seen (after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks. */
+export type AfterHeard = "doorsGo" | "doorsMeet" | "redLamp" | "sparks";
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -408,6 +410,8 @@ export type Local = {
   readonly aim: number | null;
   /** The newest of what the page itself makes heard. */
   readonly heard?: Heard | null;
+  /** How far the music is gone in the scene after the Doorman (after.tsx): cut off, with nothing to hear; then the room's hum. Absent: it plays. */
+  readonly after?: "cut" | "hum";
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
   readonly over?: Over | null;
   /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
@@ -574,6 +578,8 @@ export type Msg =
   | { readonly t: "named" }
   /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
   | { readonly t: "counted" }
+  /** The music of the scene after the Doorman is cut off, or the room's hum is there (after.tsx). */
+  | { readonly t: "after"; readonly part: "cut" | "hum" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -640,6 +646,8 @@ export type Model = {
   readonly lost?: LostRoom | null;
   /** The plans of the acts the run has left (`Local.plans`). */
   readonly plans?: readonly KeptPlan[];
+  /** `Local.after`. */
+  readonly after?: "cut" | "hum" | null;
   /** The script's turn that came up on this page (`Local.script`), or null. */
   readonly script?: number | null;
 };

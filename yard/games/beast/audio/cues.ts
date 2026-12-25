@@ -24,7 +24,7 @@ import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageEvent, SignKind, GateWay } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import type { ScriptHeard } from "../client/shape.tsx";
+import type { AfterHeard, ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
@@ -70,7 +70,10 @@ export const SOUNDS = [
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left",
+  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks
+  "front.goes", "front.meets", "lamp.red", "cable.sparks",
+  "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -276,6 +279,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 
 /** What is heard of the last room's lines (client/script-stage.tsx). */
 export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
+
+/** What is heard in the scene after the Doorman as it is seen (client/after.tsx). */
+export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red", sparks: "cable.sparks" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,

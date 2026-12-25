@@ -16,7 +16,7 @@ import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
 import { inQuiet } from "./quiet.ts";
 import { refuse, refusedBy } from "./skin/no.ts";
-import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
+import { AFTER_SOUND, PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -33,7 +33,7 @@ import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
 import { chapterAct } from "./seam.ts";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
-import { cameTo, overOf } from "./views.tsx";
+import { atTheScene, cameTo, overOf } from "./views.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
@@ -71,7 +71,9 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
  * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
  * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene">): BedAt {
+export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs">): BedAt {
+  // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
+  if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
   const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
   const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate : undefined;
@@ -80,7 +82,7 @@ export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene">): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", winds: "tape.winds", halts: "tape.halts", ...AFTER_SOUND, ...SCRIPT_SOUND };
 
 /** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
 const theyThin = (m: Model): boolean => {
@@ -179,6 +181,28 @@ const FIELD_BED: AudioBed = {
   },
 };
 
+/** The two beds of the scene after the Doorman (after.tsx): the run's ending's own music, and the hall's hum once that is cut off. */
+const WON_MUSIC = "won music", HALL = "hall";
+/** What an empty hall of concrete has to say: its mains, an octave over it, and air a long way off. Each goes a whole number of times into the loop. */
+const HALL_BED: AudioBed = {
+  seconds: 10,
+  rate: 24_000,
+  draw: (ctx) => {
+    for (const [f, level, slow] of [[50, 0.036, 1], [100, 0.026, 2], [100.3, 0.015, 3], [150, 0.007, 1], [200.1, 0.008, 4], [300.2, 0.003, 3], [74.9, 0.011, 1]] as const) {
+      const [tone, gain, wave, deep] = [ctx.createOscillator(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
+      tone.type = f < 120 ? "triangle" : "sine";
+      tone.frequency.value = f;
+      gain.gain.value = level;
+      wave.frequency.value = slow / 10;
+      deep.gain.value = level * 0.35;
+      wave.connect(deep).connect(gain.gain);
+      tone.connect(gain).connect(ctx.destination);
+      tone.start(0);
+      wave.start(0);
+    }
+  },
+};
+
 /** The beds of a floor, not of his cell or the ending. */
 const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
 
@@ -195,7 +219,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
   let act: number | null = null;
   return {
     sounds: SOUND_TABLE,
-    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [FEAR]: FEAR_BED },
+    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [FEAR]: FEAR_BED, [HALL]: HALL_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => {
@@ -211,6 +235,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     blow: { sound: "hit.beast" },
     at: bedAt,
     bed: (page, where) => {
+      if (where.who === HALL) return HALL;
+      if (where.who === WON_MUSIC) return beds.ending === undefined ? null : "ending";
       const id = bedFor(page, where);
       const own = beds[id] === undefined ? [] : [id];
       if (page === "fight" && (where.who === FIELD || where.who === FEAR)) return [...own, where.who];
@@ -251,6 +277,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // 2026-12-23: "the hall's hum is cut off as a paused video is, and comes back as he goes on").
     hush: (page, _obs, m) => {
       if (m === null) return 0;
+      if (atTheScene(m)) return m.after === "cut" ? 80 : 0;
       if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m) || m.told?.palm !== undefined || hisHush(m)))) return 80;
       if (page === "fight" && (runIsWon(m) || inForGood(m) === "still")) return 80;
       // Regression (filmed, 2026-12-23): it stayed quiet for as long as the won fight's picture stood there, till a card was taken.

@@ -78,6 +78,9 @@ import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "./boss-says.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
+import { AfterTheDoorman } from "./after.tsx";
+import { AFTER_FLAG } from "./after-start.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
@@ -1934,6 +1937,18 @@ function SceneOver(props: Dressed) {
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
 }
 
+/**
+ * Whether the scene after the Doorman stands over the page (after.tsx): he is shut in for good, and the run waits for one of
+ * its two ways. Until the fight ends there by itself it is told on a run that set out at its own address alone (after-start.ts).
+ */
+export const atTheScene = (m: Pick<Model, "obs">): boolean => m.obs?.screen.view === "encounter" && m.obs.run.flags.includes(AFTER_FLAG) && (m.obs.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate?.stage === "door";
+
+function AfterOver(props: Dressed) {
+  const m = props.model, o = m.obs!;
+  const key = (payload: string) => m.legal.find((l) => l.key === `endTurn:${payload}`)?.key ?? null;
+  return <AfterTheDoorman box={props.box} n={m.scene} facts={{ hp: o.run.hp, maxHp: o.run.maxHp, cards: o.run.deck.length, enter: key("enter"), leave: key("press") }} send={props.send} />;
+}
+
 // ---- the pages ----------------------------------------------------------------------------------------------------------
 
 /** Ruth's page for one piece of work: the next one's is a page of its own, and holds nothing of this one's places, count or card taken up. */
@@ -2063,6 +2078,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
+  const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
   return {
@@ -2100,6 +2116,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
+      if (atTheScene(m)) return { name: `after:${Math.min(4, m.scene + 1)}`, view: afterView, holds: true };
       const what = overOf(m);
       const holds = cameTo(m) ? { holds: true as const } : {};
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;

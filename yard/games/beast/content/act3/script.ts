@@ -120,3 +120,24 @@ export const ON_LAST_TURN = `On the turn the terminal shows ${LAST_TURN_SHOWN}, 
  * the start of each fight turn.
  */
 export const SPIDERS = FIGHT_TURNS.length;
+
+/**
+ * What comes after the Doorman (2026-12-25, the owner's own scene, BRIEF 5.169): the two of them shut the front door of the
+ * Site, and one cell is not contained. Four pictures, a line to each (client/after.tsx); on the last stand its two ways on.
+ * `beside`: who says it is not in the picture, and the words come from its edge.
+ */
+export const AFTER_THE_DOORMAN: readonly { readonly picture: string; readonly line: ScriptLine; readonly beside?: true }[] = [
+  // 2026-12-25, the owner's exact words: "We did it!"
+  { picture: "a3-front-door", line: { by: "keeper", text: "We did it!" } },
+  // 2026-12-25, the owner's exact words: "Wait. Something isn't right here. This one isn't contained."
+  { picture: "a3-not-this-one", line: { by: "player", text: "Wait. Something isn't right here. This one isn't contained." } },
+  // 2026-12-25, the owner's exact words, "from the side": "It's a double door design. The airlock is broken but the inner door is still sealed."
+  { picture: "a3-cell-3125", line: { by: "keeper", text: "It's a double door design. The airlock is broken but the inner door is still sealed." }, beside: true },
+  // 2026-12-25, the owner's exact words: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+  { picture: "a3-the-log", line: { by: "keeper", text: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then." } },
+];
+
+/** Its two ways on: into the first fight with SCP-3125, or out, the run won. */
+// 2026-12-25, the owner's words: "then you get the option to enter with Ruth or Take the W (exit)"
+export const ENTER_WITH_RUTH = "Enter with Ruth";
+export const TAKE_THE_W = "Take the W";

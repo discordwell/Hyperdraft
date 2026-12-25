@@ -90,6 +90,10 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The story's pages painted whole (whole.ts). */
 const WHOLES = wholesIn(FINALS);
 
+/** A page's painting as a file, and how far away each point of it is (film/shots.ts), for a page that draws it itself; null where it is not there. */
+export const paintingOf = (key: string): string | null => WHOLES[key] ?? null;
+export const deepOf = (key: string): string | null => FINALS[`deep.${key.replaceAll("/", ".")}`] ?? null;
+
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
