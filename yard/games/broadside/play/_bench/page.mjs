@@ -1,0 +1,51 @@
+// The built page in a browser, for the checks that go in where a player does (../grid/**/*.check.mjs): a desk with a mouse, a phone with a finger, and the same words for both.
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { browserPath } from './hand.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
+export const DESK = { width: 1280, height: 720 }, PHONE = { width: 844, height: 390 }
+
+/** Without a graphics card a picture takes up to a second, and a hand waits for two of them after every press. Nobody looks at the picture here: everything is reckoned, laid out and asked as ever, and only the card is given nothing to paint. */
+const unpainted = () => { for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'blitFramebuffer', 'generateMipmap', 'readPixels', 'finish']) WebGL2RenderingContext.prototype[f] = () => {} }
+
+/** A page of its own, in a browser of its own. finger: a phone. calm: nothing moves by itself. painted: the picture is really drawn. at: what stands behind the page's name, a grey block in her place unless it says else. */
+export async function opened({ finger = false, calm = true, painted = false, at = '?ship=block#fight', size = finger ? PHONE : DESK } = {}) {
+  const browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] })
+  const page = await (await browser.newContext({ viewport: size, reducedMotion: calm ? 'reduce' : 'no-preference', ...(finger && { hasTouch: true, isMobile: true }) })).newPage(), errors = []
+  page.setDefaultTimeout(60000); page.on('pageerror', (e) => errors.push(e.stack.slice(0, 400))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
+  const cdp = await page.context().newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] })
+  const down = (p) => (finger ? touch('touchStart', p) : page.mouse.move(...p).then(() => page.mouse.down())), move = (p) => (finger ? touch('touchMove', p) : page.mouse.move(...p)), up = () => (finger ? touch('touchEnd') : page.mouse.up())
+  const hand = {
+    page, errors, finger, down, move, up,
+    /** A press, and what the page answers. */
+    press: async (p) => { await (finger ? page.touchscreen.tap(...p) : page.mouse.click(...p)); await hand.drawn() },
+    /** Taken up at one place and carried to another, and still held there. */
+    carry: async (from, to) => { await down(from); const on = (f) => [0, 1].map((i) => from[i] + (to[i] - from[i]) * f); await move(on(0.2)); await move(on(0.5)); await hand.drawn()
+      const by = finger ? await page.evaluate(() => { const g = document.querySelector('.tb-ghost.on'), r = g?.getBoundingClientRect(); return r && [r.x + parseFloat(g.style.getPropertyValue('--gx')), r.y + parseFloat(g.style.getPropertyValue('--gy'))] }) : null // a card hangs over the finger, and one looks at the card
+      await move(by ? to.map((v, i) => v + on(0.5)[i] - by[i]) : to); await hand.drawn() },
+    /** Two pictures later: what was pressed has been answered. */
+    drawn: () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())))),
+    /** The fight stands, and it is the player's turn. */
+    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }),
+    /** This fight lies on the board. */
+    begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
+    state: () => page.evaluate(() => JSON.stringify(window.table.state)),
+    /** Where these spaces and things lie on the glass. */
+    at: (...cells) => page.evaluate((cells) => { const { scene: sc, seen: V } = window.table; return cells.map((c) => (typeof c === 'string' ? sc.px(sc.flat([...V.ships, ...V.foes].find((q) => q.id === c)?.cell ?? V.foes.find((q) => q.id === c).at)) : sc.px(sc.flat(c), c[2] ? sc.UP : 0))) }, cells),
+    close: () => browser.close(),
+  }
+  if (!painted) await page.addInitScript(unpainted)
+  await page.goto(`file://${join(here, '../grid/shadow/index.html')}${at}`); await page.waitForFunction(() => window.table?.road, null, { polling: 30 }); return hand
+}
+
+/** Every case with a page of its own, four at a time; it says what holds and fails when one does not. cases: { name: [how the page is opened, what is done there] }; a case gives true, or what is wrong. */
+export async function holds(cases, only = '') {
+  const left = Object.entries(cases).filter(([name]) => name.includes(only)); if (!left.length) throw new Error(`no case is called "${only}"`); let bad = 0
+  await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) {
+    const [name, [how, does]] = left.shift(), t = Date.now(); let hand, r
+    try { hand = await opened(how); r = await does(hand); if (r === true && hand.errors.length) r = hand.errors[0] } catch (e) { r = e.stack.split('\n').slice(0, 3).join(' ') } finally { await hand?.close() }
+    if (r !== true) bad++; console.log(`${r === true ? 'holds' : 'FAILS'}  ${name}${r === true ? '' : `: ${r}`} (${((Date.now() - t) / 1000).toFixed(1)} s)`)
+  } })); process.exitCode = bad ? 1 : 0
+}
