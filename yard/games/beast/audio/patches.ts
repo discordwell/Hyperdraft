@@ -1652,7 +1652,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
 
 /**
  * How many throws of its dice a sound leaves out before it is drawn, so that its takes are as loud as each other within
- * 1.5 dB (2026-12-23, as asked; audio.test.ts holds it). Written by `node tools/audio/takes.ts --game beast`: to be run
+ * 1.5 dB (2026-12-23, as asked). Measured and written by `node tools/audio/takes.ts --game beast`: to be run
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {

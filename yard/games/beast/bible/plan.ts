@@ -20,9 +20,8 @@
 //
 // Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
 // wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
-// things and encounters are the acts' A4 wrote (21, "What a check counts"). test/plan.test.ts holds the
-// pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
-// kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
+// things and encounters are the acts' A4 wrote (21, "What a check counts"). The
+// probe's 53 kinds and 15 trophies are the floor, not the game's pool (LN246, LN247). The harness's content plan is the target `content.counts`
 // in `yard/harness/targets.ts`, and no number of a target is copied here.
 //
 // A3 r1's fixer (2026-12-17; the run's results/A3/r1/p0/fixer.md, the referee's F6): three cards and four trophies of

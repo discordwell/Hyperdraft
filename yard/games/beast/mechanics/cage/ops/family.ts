@@ -1,8 +1,8 @@
 // The pool's families (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): what each family's file
 // gives the cage so the pool's parts write side by side and share no file. A family is the pool's new card words of one
 // kind (types.ts `POOL_WORDS`) with their acts, words, worth, counts and what they grow with, the state they keep, the
-// points of the cage's rules they act at, and the trophies whose rule acts on their state. Each family's file is one
-// part's (`FAMILY_PART`); this file and ops/index.ts are the contract's, and no part writes them.
+// points of the cage's rules they act at, and the trophies whose rule acts on their state. This file and
+// ops/index.ts join them.
 //
 // How a family reaches each reader (the contract wired each call; the part fills the family):
 //   - a card's word: rules.ts `applyCardEv` hands every pool word to its family's `apply`, with the cage's own rules as
@@ -26,21 +26,6 @@ import type { Said, Who } from "../words.ts";
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
 export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims" | "P-picks" | "P-foes";
 export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims", "P-picks", "P-foes"];
-
-/** Who builds each family of words. */
-export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
-  marks: "P-marks",
-  show: "P-show",
-  volume: "P-volume",
-  dread: "P-dread",
-  crowd: "P-crowd",
-  clean: "P-clean",
-  build: "P-build",
-  giveaway: "P-giveaway",
-  turn: "P-turn",
-  aims: "P-aims",
-  picks: "P-picks",
-};
 
 /** A family's id: a word family, or the trophies' (P-trophies), the dares' cage side (P-dares) and the things' own rules (cage/foes), which build no word. */
 export type FamilyName = FamilyId | "trophies" | "plain" | "dares" | "foes";
@@ -348,7 +333,7 @@ export type Family = {
   /** Its state's worth at a search's leaf, in health (value.ts `cageValue`): its powers down, its stacks still to land. */
   readonly value: (es: EncSim, s: CageState, ctx: RuleCtx) => number;
   readonly at: Points;
-  /** The trophies whose rule it builds (content/pool/skeleton.ts names each one's builder). */
+  /** The trophies whose rule it builds. */
   readonly trophies: Partial<Readonly<Record<TrophyKey, TrophyRule>>>;
   // A3 r1's parts asked for these four (their reports); each is read through the registry (`poolRefusal`, `poolShown`,
   // `poolMarkNames`, `poolMarksOn`, `poolMarkTip`, `poolHypeWorth`), and the readers' calls in index.ts, words.ts, rules.ts and value.ts

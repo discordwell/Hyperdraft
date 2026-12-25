@@ -93,7 +93,7 @@ export const NOBODY_COMES = {
 const GUEST = "counting as 2 in the cage";
 
 /** Special Guest on a thing (0: none), read without writing: the view's chip and One More Thing read it here. */
-export const guestsOf = (s: CageState, uid: number): number => s.fam?.crowd?.guests[key(uid)] ?? 0;
+const guestsOf = (s: CageState, uid: number): number => s.fam?.crowd?.guests[key(uid)] ?? 0;
 
 /** Stampede: the percent of the cage's push that a burst this turn frightens everything with; 0 with none down. */
 export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0;
@@ -102,7 +102,7 @@ export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0
  * The Crowd's trophies' numbers (synthesis 6; the fixer's F1), draft numbers read by each trophy's rule and its words
  * alike, so the words cannot part from the rule (TT-0.3). The relics are content/relics.ts's (P-trophies).
  */
-export const CROWD_TROPHIES = {
+const CROWD_TROPHIES = {
   /** Velvet Rope: a Special Guest pushes this share of its push, in percent. */
   velvetRope: 50,
   /** Lord Blackwood: the heads each Special Guest counts (one without it). */

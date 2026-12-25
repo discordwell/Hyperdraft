@@ -3,7 +3,7 @@
 // (content/act1/index.ts `ACT_ONE`), so the pack's shared files join the three acts the same way: `ACT_THREE.cases`,
 // `.enemies` (act3/things.ts), `.people`, `.act` and `.leads`, `.flags` and `.passed` (its Hard rooms walked past), and
 // `.scenes`, `.caseRows`, `.follows` and `.kinds` for the plan (content/map.ts `PLAN`). `ACT_THREE_ROOMS` gives each case
-// the bible's scene it plays (the fight's captions, client/dress.tsx), `ACT_THREE_CAST` the art plan's list, and
+// the bible's scene it plays (the fight's captions, client/dress.tsx), and
 // act3/steps.ts the rooms' optional steps as data for the cage to judge.
 //
 // The front gate (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711; mechanics/cage/gate.ts). The
@@ -31,7 +31,7 @@
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import { pagesOf, rowScene } from "../pages.ts";
@@ -327,9 +327,6 @@ const letsIn = (way: GateWay): boolean => way === "queue";
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
 
-/** What comes in at the gate beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!])];
-
 /** SCP-3125's two fights, behind the Doorman's (2026-12-25, as asked: "two separate fights so your deck & properties are reset after each one"). */
 const LAST = { first: caseId(`${PREFIX}a3_last`), again: caseId(`${PREFIX}a3_last_again`) } as const;
 
@@ -608,21 +605,3 @@ export const ACT_THREE: {
   endingFlags: { won: WON, kept: KEPT, out: OUT },
 };
 
-/** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), at the gate his second form, and in SCP-3125's second fight Ruth's terminal and its limbs. */
-function roomCalls(c: CaseDef): readonly EnemyId[] {
-  if (c.id === LAST.again) return [foeId("terminal"), foeId("spider")];
-  const piece = ACT_THREE_PIECES.find((p) => pieceCaseId(p) === c.id);
-  return [...(piece?.calls ?? []).map(foeId), ...(piece?.comes === undefined ? [] : gateChainKinds(piece.comes))];
-}
-
-/** For the art plan: every thing and person the act shows, with the rooms it is in (`ACT_THREE.enemies` are all new kinds). */
-export const ACT_THREE_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...ACT_THREE_ENEMIES.map((e) => ({
-    id: e.id as string,
-    name: e.name,
-    kind: "thing" as const,
-    // A thing a room's boss or elite calls in, or the gate's chain brings, is in that room too.
-    rooms: ACT_THREE_CASES.filter((c) => caseSlots(c).some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_THREE_CASES.filter((c) => c.people.some((x) => x.who === p.id)).map((c) => c.name) })),
-];

@@ -7,7 +7,7 @@ import { rule } from './ends/index.mjs'
 import { LOOT, fallsOf, sizeOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { most } from './later.mjs'
-import { PARTS_OF, awaits, comes, fits, goesOf, guards, himAt, holder, homes, hauled, hullOf, inTube, laneOf, lanes, loot, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, serves, shipOf, shotFrom, shutBy, sid, sidesOf, stopper, target, unbolted, wards, things, towed, tracks, ways, worksOn } from './ships.mjs'
+import { PARTS_OF, awaits, comes, dear as dearOf, fits, goesOf, guards, himAt, holder, homes, hauled, hullOf, inTube, laneOf, lanes, loot, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, serves, shipOf, shotFrom, shutBy, sid, sidesOf, stopper, target, unbolted, wards, things, towed, tracks, ways, worksOn } from './ships.mjs'
 import { alone, also, calling, cone, open as unsealed, overs, sealed, them, turned, turning, veiled, whole } from './duel.mjs'
 import { captain } from '../players/captain.mjs' // ./captain.mjs is the dull one
 
@@ -113,21 +113,23 @@ export function closed(s, key) {
   if (what === 'ring') return s.rung ? 'Once a turn' : (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
   return what === 'fire' ? silent(s) : null
 }
+/** The same of a ship of hers and an empty place: { why, is, n }, or null where somebody stands in its way. */
+export function dear(s, id, [x, y]) { const out = s.ships.find((q) => sid(q) === id), now = out?.back ? recalled(s, out) : s, p = now.ships.find((q) => sid(q) === id); return p ? dearOf(now, p, [[x - s.ox, y - s.oy]]) : null }
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id, along) { // along: the thing a Hauler that was picked up is to take with it
   const list = [], out1 = s.ships.find((q) => sid(q) === id); if (out1?.back) s = recalled(s, out1)
   const p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, ...(why.why ? why : { why }) }) }
   if (p) {
     // `is` and `n`: the same reason as a sign and its number (../board/icons.js); far: so many spaces are missing. (The lead's letter 53, 2026-12-24.)
-    const to = ways(s, p), stuck = p.held ? { why: 'it is held', is: 'held' } : hauled(s, p) ? { why: 'A Hauler has it', is: 'held' } : null, home = homes(s, p, to), g = grid(s)
+    const to = ways(s, p), hauls = hauled(s, p) ? { why: 'A Hauler has it', is: 'held' } : null, stuck = p.held ? { why: 'it is held', is: 'held' } : hauls, home = homes(s, p, to), g = grid(s)
     // Why a place cannot be reached, in two words where one lets go, the lead's of 2026-12-23 (a stranger dragged a ship to a foe four times and was told nothing): no free place beside it, too many spaces, or somebody in the way
-    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); const near = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go), own = !near.some(([x, y]) => free.some((c) => c[0] === x && c[1] === y)) && near.map(([x, y]) => s.ships[g[y * W + x] - 40]).find((q) => q && q !== p) /* the one space from which it could be done is taken by one of hers (a fresh player, 2026-12-23: "too far", and it was not) */; const off = Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) - p.go; return own ? { why: `${lieth(own.card)} there`, is: 'full' } : !free.length ? { why: 'no room', is: 'full' } : off > 0 ? { why: `Out of reach: goes ${p.go}`, is: 'far', n: off } : { why: 'way blocked', is: 'blocked' } }
+    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); const near = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go), own = !near.some(([x, y]) => free.some((c) => c[0] === x && c[1] === y)) && near.map(([x, y]) => s.ships[g[y * W + x] - 40]).find((q) => q && q !== p) /* the one space from which it could be done is taken by one of hers (a fresh player, 2026-12-23: "too far", and it was not) */; const off = Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) - p.go; return own ? { why: `${lieth(own.card)} there`, is: 'full' } : !free.length ? { why: 'no room', is: 'full' } : off > 0 ? { why: `Out of reach: goes ${p.go}`, is: 'far', n: off } : dearOf(s, p, free) ?? { why: 'way blocked', is: 'blocked' } }
     const shut = (cells, why = because(cells)) => { for (const at of cells) list.push({ to: { cell: at }, ...(stuck ?? why) }) }
     /** Nothing for ship p to do at f, whoever could get there: a Burglar where there is nothing to steal. */
     const poor = (f) => (serves(s, p, f) ? undefined : f.id === 'him' ? (sleeps(s.him, f.at) ? { why: 'That bay sleeps', is: 'shut' } : { why: 'Nothing lies there', is: 'idle' }) : LOOT[f.kind] && !f.card ? { why: 'It aims at nobody this turn', is: 'idle' } : { why: 'it can do nothing there', is: 'idle' })
     const near = things(s, p), t = near.find((q) => q.id === along && !q.why), both = t && tracks(s, p, t); for (const q of near) if (q.why) list.push({ to: { cell: [q.x, q.y] }, why: q.why, is: 'held' })
     if (both) { for (let c = 0; c < W * H; c++) { const x = c % W, y = Math.floor(c / W), off = Math.abs(x - t.x) + Math.abs(y - t.y) - p.go; if (!both.has(c) && off < 4) list.push({ to: { cell: [x, y] }, ...(off > 0 ? { why: `Out of reach: goes ${p.go}`, is: 'far', n: off } : { why: 'No room for both', is: 'full' }) }) } return told(s, list) }
-    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : (full(s, b) ? { why: full(s, b), is: 'full' } : SHUT[shutBy(s, b)] ? { why: SHUT[shutBy(s, b)], is: 'shut' } : because(outer(s, b)))))
+    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, (CARDS[p.card].fly ? hauls /* a flight that is held comes aboard all the same */ : stuck) ?? (CARDS[p.card].stays ? 'Drones never come back' : (full(s, b) ? { why: full(s, b), is: 'full' } : SHUT[shutBy(s, b)] ? { why: SHUT[shutBy(s, b)], is: 'shut' } : because(outer(s, b)))))
     for (const f of s.foes) if (stuck || !comes(s, p, { f, good: reaches(p, f) }, to)) shut(cellsOf(f), poor(f))
     for (const q of s.torps) if (!q.mine) { const takes = CARDS[p.card].clears && q.kind === 'torpedo'; if (stuck || !takes || ![...to.keys()].some((c) => Math.abs((c % W) - q.x) + Math.abs(Math.floor(c / W) - q.y) <= 1)) shut([[q.x, q.y]], takes ? undefined : { why: 'it can do nothing there', is: 'idle' }) }
     if (s.him) {

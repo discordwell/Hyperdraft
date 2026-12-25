@@ -137,7 +137,7 @@ export function Shop(props: Props) {
               })}
               {L.purse !== null && <Balance r={L.purse} money={gold} />}
               {removal !== null ? (
-                <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} onOpen={() => props.send(OPEN_REMOVAL)}>
+                <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good. She takes one a visit." }} onOpen={() => props.send(OPEN_REMOVAL)}>
                   <span>REMOVE A CARD</span>
                   <PriceTag n={removal.price} can style={tag} {...costs(removal.price, removal.keys)} />
                 </Opens>

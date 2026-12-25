@@ -379,7 +379,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "holy-twice", q: `Can I play ${card("holy_cow")} twice in a fight?`, a: "Yes, but hits land as usual the second time: it stops them once a fight. A second copy stops them once more.", also: ["does Holy Cow work every turn", "how often does Holy Cow work", "why did Holy Cow do nothing"] },
   ],
   "c:dining_car": [
-    { id: "dining-opening", q: `Do the ${draws} cards I start the turn with count for ${card("dining_car")}?`, a: "Yes. It counts every card you draw this turn, so as a carriage it gives you 1 energy at the start of each turn, unless it sits out.", also: ["does the opening draw count for Dining Car", "when does Dining Car give energy"] },
+    { id: "dining-opening", q: `Do the ${draws} cards I start the turn with count for ${card("dining_car")}?`, a: "Yes. It counts every card you draw this turn, so as a carriage it gives you 1 energy at the start of each turn, even while Drag holds it. A foe standing on it stops it.", also: ["does the opening draw count for Dining Car", "when does Dining Car give energy"] },
     { id: "dining-once", q: `Can ${card("dining_car")} give energy more than once a turn?`, a: "No. Only your third card of the turn does it.", also: ["does Dining Car trigger on the sixth card"] },
   ],
   "c:double_shift": [

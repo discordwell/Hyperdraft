@@ -58,16 +58,10 @@ import { foePage, thingAttr } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { nameAndUnit } from "../content/units.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
-import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
-import { LOST_SIGHT } from "../mechanics/cage/foes/hider.ts";
-import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
-import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
-import { NOBODY_LOOSE } from "../mechanics/cage/ops/build.ts";
-import { NOBODY_COMES } from "../mechanics/cage/ops/crowd.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
-import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { HIM, bodies, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
@@ -857,10 +851,11 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
 }
 
 /**
- * Why a hand card cannot be played now, in a player's words: a junk card never can; a card that is aimed has nothing loose
- * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)), and so
- * does a second aimed card in a row before SCP-9404; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
- * can't be played", though it only lacked a loose thing that turn.
+ * Why a hand card cannot be played now, in a player's words: a junk card never can; else the reason the rules give, whichever
+ * card it is. Only the engine's general words are put another way here: a card that is aimed has nothing loose to aim at.
+ * Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card can't be played",
+ * though it only lacked a loose thing that turn. Regression (2026-12-24, 2026-12-25): the page kept a list of the reasons it knew,
+ * and each card whose reason was not on it (eight of them, Squeeze In and The Big Reveal among them) said only NOT_NOW.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
   if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
@@ -868,21 +863,16 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
-  // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = OWN_WHY.find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  if (why === "" || THE_MOMENT.test(why)) return { never: false, line: NOT_NOW };
+  if (/^it (needs a target|targets an enemy)/.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
+  if (/^you have played \d+ cards? this turn/.test(why)) return { never: false, line: "You can't play another card this turn." };
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
-  if (own !== undefined) return { never: false, line: sentence(own) };
-  if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
-  if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
-  return { never: false, line: NOT_NOW };
+  return { never: false, line: sentence(why) };
 }
 const NOT_NOW = "You can't play it right now.";
-/** The reasons a card has of its own, each with nothing more to ask. */
-const OWN_WHY: readonly string[] = [
-  REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), LOST_SIGHT, NOT_TWICE, NOBODY_TO_SWAP, HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(),
-  NOBODY_SHUT_IN, ...Object.values(REFUSED.noHouse), REFUSED.staysHome(), REFUSED.lastStays(), ...Object.values(NOBODY_COMES),
-];
+/** The engine's reasons that say nothing of the card (packages/core/src/engine/encounter.ts `cannotPlay`): it is not his turn, or a choice is open. */
+const THE_MOMENT = /^(it is not your turn|finish the |take one of the cards you look at|it is not in your hand|it cannot be played)/;
 
 /**
  * Whether a refused card's Why has anything to add: only where its line gives no reason. Regression (a first fight by

@@ -62,7 +62,7 @@ export function marksOf(s: CageState): MarksState {
 const asLoose = (s: CageState, uid: number): number => (s.inCage.includes(uid) ? 0 : (s.fam?.marks?.loose ?? 0));
 
 /** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, One More Thing) and the view's chip shows. */
-export const jitteryOn = (s: CageState, uid: number): number => Math.max(0, (s.fam?.marks?.jittery[key(uid)] ?? 0) + asLoose(s, uid));
+const jitteryOn = (s: CageState, uid: number): number => Math.max(0, (s.fam?.marks?.jittery[key(uid)] ?? 0) + asLoose(s, uid));
 
 /** The points the card being played took off its thing's hits, each hit softer by them (Lose Count's reader, ops/aims.ts). */
 export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;

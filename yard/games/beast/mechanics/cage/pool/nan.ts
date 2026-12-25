@@ -5,8 +5,7 @@
 //
 // Each joins two of the six routes that no card of the pool joined yet, out of the routes' own words, so there is no
 // new mechanic and each card's words are the cage's (words.ts): the Dread and the Show, the Dread and the Crowd, the
-// Giveaway and the Volume, the Volume and the Crowd. Each is written at the shape its skeleton entry names
-// (content/pool/skeleton.ts, `fenceOnly`), its group the first route's. Every number is a draft number: the measuring
+// Giveaway and the Volume, the Volume and the Crowd. Each one's group is the first route's. Every number is a draft number: the measuring
 // players read no worth for them until the tuning stage fits one (A6); none is fitted here.
 
 import type { Kind } from "../kind.ts";

@@ -893,7 +893,7 @@ export type TrainCard = {
 export const isDark = (c: Pick<TrainCard, "sits" | "unstopped">): boolean => c.sits !== null && c.unstopped !== true;
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
-export type StaysFor = "counted" | "foe";
+export type StaysFor = "counted" | "foe" | "full";
 /** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal, what it `stays` for where it has none, and the energy it `paid`, which a lift gives back). */
 export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null; readonly paid: number }) | null };
 
@@ -927,7 +927,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined);
     const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const there = views[0]!.find((x) => x.flatcar === f);
-    const stays: StaysFor | null = there?.laid?.stays !== true ? null : there.boarded ? "foe" : "counted";
+    const stays: StaysFor | null = there?.laid?.stays !== true ? (there?.laid?.noRoom === true ? "full" : null) : there.boarded ? "foe" : "counted";
     const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
     return { flatcar: f, coupled, marked };
   });

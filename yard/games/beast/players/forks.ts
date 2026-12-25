@@ -167,7 +167,7 @@ export const FIGHTS: readonly CaseId[] = FIGHT_KEYS.map(fightId);
 export const PLAIN_FIGHTS: readonly CaseId[] = FIGHT_KEYS.filter((k) => FIGHT_TIERS[k] === "normal").map(fightId);
 
 /** An act in order (sim.py `ACT`): six fights, then a rest before the boss. The Hall Monitor's fight is not in it. */
-export const ACT_ORDER: readonly FightKey[] = ["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"];
+const ACT_ORDER: readonly FightKey[] = ["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"];
 
 const fightUnits = (seeds: readonly number[], decks: readonly DeckName[], size: ActNo, players: readonly PlayerName[], cases: readonly string[]): Unit[] =>
   seeds.flatMap((seed) => decks.flatMap((deck) => cases.flatMap((caseId) => players.map((player): Unit => ({ kind: "fight", size, caseId, deck, player, seed })))));
@@ -276,7 +276,7 @@ export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
  * (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed). A forfeit owed from the fight
  * before lands as the next one starts and can take his last health there: that fight is lost before its first turn.
  */
-export function playAct(seat: Seat, deck: readonly DeckEntry[], meta: FightMeta, seedOf: (caseId: CaseId) => number): ActRecord {
+function playAct(seat: Seat, deck: readonly DeckEntry[], meta: FightMeta, seedOf: (caseId: CaseId) => number): ActRecord {
   const { game } = seat;
   const maxHp = maxHpOf(game);
   const fights: FightRecord[] = [];
