@@ -44,6 +44,14 @@ export const HIS_LAMP = {
   chestnut: (red: string): string => `mix(${LAMP.chestnut.toFixed(2)}, 1., smoothstep(.16, .42, ${red}))`,
 } as const;
 
+/** The same in plain numbers, for the wiki's plate, which has no shaders (../plain/plate.ts): which way the lamp is from the one who looks, and what a colour gives back of it whose surface faces it so far, -1 to 1. */
+export const LAMP_FROM: readonly [number, number, number] = LAMP.way;
+export function inPlain(own: readonly [number, number, number], facing: number): readonly [number, number, number] {
+  const smooth = (from: number, to: number, v: number): number => THREE.MathUtils.smoothstep(v, from, to), faces = Math.max(0, (facing + LAMP.round) / (1 + LAMP.round)) ** 2;
+  const much = LAMP.power * faces * (1 - (1 - LAMP.cloth) * smooth(0.02, 0.12, own[1] - own[0])) * (LAMP.chestnut + (1 - LAMP.chestnut) * smooth(0.16, 0.42, own[0]));
+  return [own[0] * LAMP.color[0] * much, own[1] * LAMP.color[1] * much, own[2] * LAMP.color[2] * much];
+}
+
 /** A surface's share of his lamp, laid over what the stage's own gave it. What is bright already gets less, so his teeth and his shoes stay white and keep their folds. */
 const ON_SKIN = `{ float hisFaces = clamp((dot(normal, normalize(${vec(LAMP.way)})) + ${LAMP.round.toFixed(3)}) / ${(1 + LAMP.round).toFixed(3)}, 0., 1.);
 	vec3 hisLight = diffuseColor.rgb * ${vec(LAMP.color.map((c) => c * LAMP.power))} * hisFaces * hisFaces * mix(1., ${LAMP.cloth.toFixed(3)}, hisCloth) * ${HIS_LAMP.chestnut("diffuseColor.r")};

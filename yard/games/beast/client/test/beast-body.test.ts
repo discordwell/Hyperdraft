@@ -24,7 +24,7 @@ import { printOf } from "../skin/body/print.ts";
 import { stanced } from "../skin/foe-acts.ts";
 import { MOTIONS, type MotionName } from "../skin/motions.ts";
 import { WIDE } from "../skin/paint.ts";
-import { DULL, markOf, plainBody, type Paint } from "../skin/plain/body.ts";
+import { DULL, markOf, plainBody, plainFiles, type Paint } from "../skin/plain/body.ts";
 import { plateOf } from "../skin/plain/plate.ts";
 import { HANDS, handSteps } from "../skin/hands.ts";
 import { buildScenery, isHeld, type SceneryName } from "../skin/scenery.ts";
@@ -422,6 +422,27 @@ describe("his paws by themselves on the cards", () => {
     const shape = (steps: boolean): readonly number[] => { bodyIs(body(), makeOne, paws); if (steps) for (const step of handSteps("wave")) step(); const all: number[] = []; held("wave").traverse((n) => { if (n instanceof THREE.SkinnedMesh) all.push(...n.geometry.getAttribute("position").array); }); return all; };
     expect(handSteps("shut_door")).toEqual([]);
     expect(shape(true)).toEqual(shape(false));
+  });
+});
+
+describe("his fur as flat blades, for a page that draws no strands", () => {
+  it("has each blade go with the limb it lies on", async () => {
+    // Regression (seen on the wiki's cards, 2026-12-24): those under his hem had the bones of his arms, and stood out of him like brooms as he raised them.
+    const files = await plainFiles();
+    if (files === null) return;
+    const file = await plainBody(files), tufts = file.scene.getObjectByName("tufts") as THREE.SkinnedMesh | undefined;
+    expect(tufts).toBeDefined();
+    const { position, skinIndex, skinWeight } = tufts!.geometry.attributes, names = tufts!.skeleton.bones.map((bone) => bone.name), hips = names.findIndex((name) => name === "leg1"), at = new THREE.Vector3();
+    file.scene.updateMatrixWorld(true);
+    const thigh = Math.abs(tufts!.skeleton.bones[hips]!.getWorldPosition(new THREE.Vector3()).x);
+    let odd = 0;
+    for (let k = 0; k < position!.count; k++) {
+      // Under his hips and no further out than his own legs is no arm of his as he stands in his file.
+      at.fromBufferAttribute(position!, k);
+      if (at.y > 0.9 || Math.abs(at.x) > 1.6 * thigh) continue;
+      for (let c = 0; c < 4; c++) if (skinWeight!.getComponent(k, c) > 0.05 && /^(sleeve|fore|fist|curl|thumb)/.test(names[skinIndex!.getComponent(k, c)]!)) odd++;
+    }
+    expect(odd).toBe(0);
   });
 });
 
