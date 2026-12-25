@@ -54,7 +54,8 @@ function sayActs(k: FoeKind, acts: readonly Shown[], share: number, name: (id: s
     }
   };
   const said = new Map<string, number>();
-  for (const a of acts) said.set(one(a), (said.get(one(a)) ?? 0) + 1);
+  // An act that has no words of its own is said by the ship's rule, not here.
+  for (const x of acts.map(one).filter((x) => x !== "")) said.set(x, (said.get(x) ?? 0) + 1);
   const lines = [...said].map(([x, times]) => (times > 1 ? FOE_SAYS.acts.times(times, x) : x));
   // What takes two sentences stands by itself; the rest is one sentence.
   const rest = lines.filter((x) => !x.includes(". ")).map((x, i) => (i === 0 ? x : lower(x))).join(", ");
@@ -121,7 +122,7 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
     if (had) had.slots.push(slot + 1);
     else rounds.set(keyOf(turns), { turns, slots: [slot + 1] });
   }
-  const low = turnsOf(0, 1);
+  const low = turnsOf(0, Math.floor(k.hull / 2));
   const every = [...low, ...[...rounds.values()].flatMap((r) => r.turns)];
   const fired = every.flatMap((t) => t.fired), sizes = fired.flat();
   const fires = sizes.length === 0 ? null : { how: every.some((t) => t.once) ? "blast" as const : "shot" as const, least: Math.min(...sizes), most: Math.max(...sizes), atOnce: Math.max(...fired.map((x) => x.length)) };
