@@ -10,10 +10,11 @@ export const APART = 58;
 /** Two houses a step of this height apart have their streets apart, for one turns off before the other comes in. */
 const STEP = 46, CLEAR = 58;
 
-/** What the ways of one gap cost, `a` and `b` being the heights at its two sides, in u. `straight`: a place whose streets are level or steep, and not a little of each. */
-function crowd(a: readonly number[], b: readonly number[], ways: readonly Way[], linked: readonly (readonly boolean[])[], straight: boolean): number {
+/** What the ways of one gap cost, `a` and `b` being the heights at its two sides, in u; no longer counted once it is over `most`. `straight`: a place whose streets are level or steep, and not a little of each. */
+function crowd(a: readonly number[], b: readonly number[], ways: readonly Way[], linked: readonly (readonly boolean[])[], straight: boolean, most = Infinity): number {
   let bad = 0;
   for (let n = 0; n < ways.length; n++) {
+    if (bad > most) return bad;
     const [i, k] = ways[n]!, d = Math.abs(a[i]! - b[k]!), up = a[i]! > b[k]!;
     bad += (d / STEP) ** 2 * 0.9 + Math.max(0, d - 190) * 0.12 + (straight ? (d < 1 ? 0 : 1.4 + (d < 44 ? 4 : 0)) : 0);
     // Two that share no door, both up or both down: the lower one's turn comes under the upper one's.
@@ -55,7 +56,7 @@ export function heightsOf(columns: readonly Column[], ways: readonly (readonly W
   for (let c = 1; c < columns.length; c++) {
     const back: number[] = [], order = best.map((_, i) => i).sort((i, k) => best[i]! - best[k]!), now = choices[c]!.map((y, k) => {
       let least = Infinity;
-      for (const i of order) { if (best[i]! >= least) break; const bad = best[i]! + crowd(choices[c - 1]![i]!, y, ways[c - 1]!, linked[c - 1]!, straight); if (bad < least) { least = bad; back[k] = i; } }
+      for (const i of order) { if (best[i]! >= least) break; const bad = best[i]! + crowd(choices[c - 1]![i]!, y, ways[c - 1]!, linked[c - 1]!, straight, least - best[i]!); if (bad < least) { least = bad; back[k] = i; } }
       return least + alone(c, y);
     });
     from.push(back);

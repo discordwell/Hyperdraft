@@ -60,7 +60,7 @@ function courses(area: Area, [a, b]: readonly [Door, Door], { left, right }: Gap
   const take = (x1: number, x2: number, bad: number): void => {
     const corners: readonly Pt[] = d < 1 ? [[a.x, a.y], [b.x, b.y]] : [[a.x, a.y], [x1, a.y], [x2, b.y], [b.x, b.y]], { points, curves } = round(corners, r, 11 * u);
     // Between a house and a street there is a hand of snow.
-    for (const p of points) for (const w of near) bad += Math.max(0, wide * 0.5 + 4.5 * u - off(p, w)) ** 2 * (0.5 / u ** 2);
+    for (const p of points) if (bad < 600) for (const w of near) bad += Math.max(0, wide * 0.5 + 4.5 * u - off(p, w)) ** 2 * (0.5 / u ** 2);
     out.push({ corners, points, rough: [corners[0]!, ...curves.flatMap(([p, q, s]) => [p, on(on(p, q, 0.5), on(q, s, 0.5), 0.5), s]), corners.at(-1)!], high: Math.min(a.y, b.y), low: Math.max(a.y, b.y), bad });
   };
   if (d < 1) { take(a.x, b.x, 0); return out; }
@@ -78,9 +78,9 @@ function courses(area: Area, [a, b]: readonly [Door, Door], { left, right }: Gap
 }
 
 /** How much two streets are in one another's way, `kin` if they begin or end at the same door: those lie on one another or part, and any others keep a street's width of snow between them. */
-function meets(p: Course, q: Course, kin: boolean, u: number): number {
+function meets(p: Course, q: Course, kin: boolean, u: number, most: number): number {
   let bad = 0;
-  for (const at of p.points) { if (at[1] < q.high - APART * u || at[1] > q.low + APART * u) continue; const d = from(at, q.rough) / u; if (d < APART) bad += kin ? (d < 4 ? 0 : 0.8 + (1 - d / APART) * 2.4) : 1.5 + (1 - d / APART) ** 2 * 60; }
+  for (const at of p.points) { if (at[1] < q.high - APART * u || at[1] > q.low + APART * u) continue; const d = from(at, q.rough) / u; if (d < APART) bad += kin ? (d < 4 ? 0 : 0.8 + (1 - d / APART) * 2.4) : 1.5 + (1 - d / APART) ** 2 * 60; if (bad > most) break; }
   return bad;
 }
 
@@ -97,7 +97,7 @@ function layGap(area: Area, gap: Gap, walls: readonly Box[], wide: number, u: nu
       for (const c of all[n]!) {
         if (c.bad >= least) break;
         let bad = c.bad;
-        for (const m of by[n]!) { bad += meets(c, now[m]!, kin(n, m), u); if (bad >= least) break; }
+        for (const m of by[n]!) { bad += meets(c, now[m]!, kin(n, m), u, least - bad); if (bad >= least) break; }
         if (bad < least) { least = bad; best = c; }
       }
       if (best !== now[n]) { now[n] = best; moved = true; }

@@ -47,7 +47,7 @@ export function yardsOf({ area, size: { w, h }, u, wide, seed, snow, few, small,
   const onStreet = (b: Box): boolean => { for (let cx = Math.max(0, Math.round(b.x / cell)); cx <= Math.min(wideC - 1, Math.round((b.x + b.w) / cell)); cx++) for (let cy = Math.max(0, Math.round(b.y / cell)); cy <= Math.min(highC, Math.round((b.y + b.h) / cell)); cy++) if (streetC[cy * wideC + cx] === 1) return true; return false; };
   const free = (b: Box, room: number): boolean => b.x > -b.w * 0.4 && b.x + b.w < w + b.w * 0.4 && b.y > snow - b.h * 0.72 && b.y + b.h < h + b.h * 0.3 && !taken.some((o) => meet(b, o, 2 * u)) && !onStreet(grown(b, room));
   const stand = (lot: Lot & { readonly idle?: true }): void => { const b = boxOf(lot); things.push(lot); taken.push({ x: b.x + b.w * 0.06, y: b.y + b.h * 0.16, w: b.w * 0.88, h: b.h * 0.8 }); };
-  const dice = (n: number, k: number): number => rnd(`${seed}about${n}`, k);
+  const own = `${rnd(seed)}`, dice = (n: number, k: number): number => rnd(`${own}${n}`, k);
 
   // The foot of the picture: the next street's roofs, cut off by its edge, as high as the snow before them is free.
   if (!few && !small) for (let n = 0, x = -20 * u; x < w + 60 * u; n++) {

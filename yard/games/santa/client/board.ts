@@ -70,7 +70,7 @@ export function boardOf(map: MapFacts, act: number, size: Size, bar: number): Bo
   return known;
 }
 function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
-  const area = areaOf(act), seed = `${area}${map.paths.join("|")}`, u = Math.min(w / 1440, (h - bar) / 740), wide = WIDE * u, front = wide / 2 + 6 * u, small = h < SMALL;
+  const area = areaOf(act), seed = `${rnd(`${area}${map.paths.join("|")}`)}`, u = Math.min(w / 1440, (h - bar) / 740), wide = WIDE * u, front = wide / 2 + 6 * u, small = h < SMALL;
   const high_ = Math.max(h - bar, (w * 941) / 1672 / 1.27), ground = { top: bar, h: high_, snow: bar + high_ * (area === "village" ? 0.17 : 0.16) }, { snow } = ground;
   const last = map.stops.find((s) => s.kind === LAST_STOP), rows = Math.max(0, ...map.stops.filter((s) => s !== last).map((s) => s.row ?? 0));
   const columns = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r && s !== last).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
