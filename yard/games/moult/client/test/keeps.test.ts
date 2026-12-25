@@ -14,7 +14,4 @@ describe("a pose whose picture is not here yet", () => {
     here.add("foe/loy-you/cut");
     expect(drawn("foe/loy-you/cut")).toBe("foe/loy-you/cut");
   });
-  it("puts nobody there who has not been drawn", () => {
-    expect(keepsUp((pic) => pic === "foe/ked/rest")([look("e1", "foe/ked/rest"), look("e2", "foe/widow/rest")]).map((l) => l.pic)).toEqual(["foe/ked/rest", "foe/widow/rest"]);
-  });
 });

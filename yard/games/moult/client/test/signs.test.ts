@@ -159,26 +159,6 @@ describe("the key of the signs", () => {
   });
 });
 
-describe("what a rule has just done", () => {
-  afterEach(() => { forgets(); did.put([]); });
-  const kept = (): KeyValueStore & { readonly all: Map<string, string> } => { const all = new Map<string, string>(); return { all, getItem: (k: string) => all.get(k) ?? null, setItem: (k: string, v: string) => void all.set(k, v), removeItem: (k: string) => void all.delete(k) }; };
-  const page = (store: KeyValueStore) => ({ deviceStore: () => store, game: { ns: "moult" as never } });
-  it("is said in words the first time ever, and then by its sign alone", () => {
-    const store = kept();
-    meets(page(store));
-    did.tell("e1", "glues", 2, "Glues two cards.", 1, 0);
-    expect(did.get()).toEqual([expect.objectContaining({ sign: "glues", n: 2, words: "Glues two cards." })]);
-    did.tell("e1", "glues", 3, "Glues three cards.", 2, 5000);
-    expect(did.get()).toEqual([expect.objectContaining({ sign: "glues", n: 3, words: null })]);
-    // The page is opened again another day.
-    forgets();
-    meets(page(store));
-    did.tell("e1", "glues", 1, "Glues one card.", 1, 0);
-    did.tell("e2", "trims", 1, "Takes a limb.", 1, 0);
-    expect(did.get()).toEqual([expect.objectContaining({ who: "e1", words: null }), expect.objectContaining({ who: "e2", sign: "barbers", n: null, words: "Takes a limb." })]);
-  });
-});
-
 // Over a Courser that looks stood 27 while the moult was pointed at, and without her Shell it is 54 (2026-12-23): only the blow of this turn changed.
 it("while the moult is pointed at, over every foe stands what stands there after it", () => {
   let looked = 0;

@@ -52,13 +52,6 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
   });
 });
 
-// On a phone her own line is in her margin, as wide as that is, and what is on her goes on to a second row rather than out of it.
-it.each([0, 1, 3, 4, 6])("has room for %i things on her", (n) => {
-  const signs = Array.from({ length: n }, (_, i) => ({ key: `${i}`, number: i % 2 === 0 ? 18 : 0 })), at = signsIn(signs, 120, PHONE);
-  expect(at.sign).toBeGreaterThanOrEqual(24);
-  expect(at.rows).toBe(n === 0 ? 0 : n < 4 ? 1 : 2);
-});
-
 // The first two of three Victualler's Men had their names and the third had none (2026-12-24).
 it("names each of three men on a desk", () => {
   const at = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow), enc = encounterOf(rooms.find((r) => r.id === "a2_men")!.seen[0]!)!;

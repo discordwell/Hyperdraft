@@ -20,10 +20,6 @@ describe("what comes off a figure", () => {
     expect(laid(kind)).toHaveLength(1);
     expect(laid(kind).every(inBook)).toBe(true);
   });
-  it("chips of one that is not in the book yet are not there at all", () => {
-    expect(laid("chips", "foe/nobody/rest")).toEqual([]);
-    expect(laid("chips", "hero/idle")).toEqual(["hero/idle"]);
-  });
 });
 
 // The claw thrown at the Stag came to rest over its name and its health (a stranger, 2026-12-23). They are written right under

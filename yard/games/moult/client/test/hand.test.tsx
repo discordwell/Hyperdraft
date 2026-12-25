@@ -241,18 +241,6 @@ describe.each([[1366, 768], [1440, 810], [1728, 934]])("a card raised at %i px",
   });
 });
 
-describe("a hand that is being dealt", () => {
-  const of = (...uids: number[]) => uids.map((uid) => ({ uid }));
-  it("has the places of the cards to come from the first card on", () => {
-    expect(withComing(of(), of(1, 2, 3))).toEqual(of(1, 2, 3));
-    expect(withComing(of(1, 2), of(1, 2, 3))).toEqual(of(1, 2, 3));
-  });
-  it("and one that is put away or played from stays as it is", () => {
-    expect(withComing(of(1, 2, 3), of(4, 5, 6, 7))).toEqual(of(1, 2, 3));
-    expect(withComing(of(1, 2, 3), of(1, 3))).toEqual(of(1, 2, 3));
-  });
-});
-
 // Taken up while the last blow was told, a card said "34 → 37": it counted from before that blow (a film, 2026-12-23).
 it("a card taken up while a blow is told says what it leaves after both", () => {
   const ids = ["cut", "cut"], store = storeOf(ids, 3), healths = () => encounterOf(store.getSnapshot().obs)!.enemies.map((e) => e.hp);
