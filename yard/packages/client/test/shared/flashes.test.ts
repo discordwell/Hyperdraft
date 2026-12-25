@@ -76,10 +76,13 @@ describe("a turn's end and a turn's start", () => {
 });
 
 describe("the last press of a run", () => {
-  // Regression (2026-12-25): the paper with the ending lay on the desk 300 ms after CASE CLOSED had come down on the last case.
-  it("lets the stamp stand before the ending is told", () => {
+  // Regression (2026-12-25): two men came down the stairs after the last boss had fallen, only to have their lamps put out, and
+  // the paper with the ending lay over CASE CLOSED as soon as that had come down.
+  it("brings nobody in any more after its last blow, and lets the stamp stand before the ending is told", () => {
     const won = ev({ e: "encounterEnded", result: "victory", way: "cracked", turn: 6 });
-    const { cues } = laid([deed("play", ...struck(one!)), deed("encounterEnd", won, deed("reward"), ev({ e: "ending", panels: [] }))]);
+    const comes = [ev({ e: "waveIn", wave: 0, why: "again", from: null }), ev({ e: "arrived", enemy: 77, def: "goon", name: "Goon", hp: 9, cast: null, from: null })];
+    const { cues } = laid([deed("play", ...struck(one!), ...comes), deed("encounterEnd", won, deed("reward"), ev({ e: "ending", panels: [] }))]);
+    expect([...of(cues, "waveIn"), ...of(cues, "arrived")]).toEqual([]);
     expect(of(cues, "ending")[0]!.at - of(cues, "encounterEnded")[0]!.at).toBeGreaterThanOrEqual(CLOSED_AT + CLOSED_HOLD);
   });
 });

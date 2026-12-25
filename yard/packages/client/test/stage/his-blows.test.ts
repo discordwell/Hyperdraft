@@ -33,7 +33,7 @@ const has = (state: GameState, enc: EncounterState, card: string, pile: "hand" |
 
 type Struck = { readonly on: number; readonly t: number; readonly by: unknown; readonly pose: string; readonly thing: string | null; readonly far: number };
 
-/** Plays out what has been pressed: every blow on a foe, whose it was and how far from him he stood; and his widest step in a frame between them. */
+/** Plays out what has been pressed: every blow on a foe, whose it was and how far from him he stood; and his widest step from one picture to the next between them, as a share of the row he goes along. */
 function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step: number } {
   const d = m.driver()!.director;
   const from = m.cues.length;
@@ -53,7 +53,8 @@ function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step
     if (was !== null && !hit) step = Math.max(step, Math.abs(a.x - was));
     was = a.x;
   }
-  return { blows, step };
+  const at = [...d.rigs.values()].flatMap((r) => (r.kind === "fighter" ? [r.slot.final()] : []));
+  return { blows, step: step / (Math.max(...at) - Math.min(...at)) };
 }
 
 const THREE = "the_back_room_at_dunphys";
@@ -74,7 +75,7 @@ describe("his own blows", () => {
       expect(["boot", "other"]).toContain(b.pose);
       expect(b.far).toBeLessThan(1);
     }
-    expect(step).toBeLessThan(130);
+    expect(step).toBeLessThan(0.25);
   });
 
   it("go from man to man in a play too, and round again for a second row of them, never in one jump", () => {
@@ -92,7 +93,7 @@ describe("his own blows", () => {
     expect(blows.length).toBeGreaterThanOrEqual(2 * men.length);
     expect(new Set(blows.map((b) => b.by))).toEqual(new Set(["augie"]));
     for (const b of blows) expect(b.far).toBeLessThan(1);
-    expect(step).toBeLessThan(230);
+    expect(step).toBeLessThan(0.25);
   });
 
   // Regression (2026-12-25): Throw the Book at Him asks which cards; the book was gone from his hand while he was asked, and
@@ -112,7 +113,7 @@ describe("his own blows", () => {
     };
     press("play", (l) => (l.action as { readonly card?: number }).card === card);
     m.run(1000);
-    expect(m.driver()!.director.rigs.get("augie")!.holds?.thing).toBe("book");
+    expect(m.look("augie", m.now())!.holds?.thing).toBe("book");
     press("chooseCard");
     press("chooseCard");
     expect(m.store.press(legalOf(m.store.getSnapshot().obs, "doneChoosing")[0]!.key)).toBeNull();
@@ -120,7 +121,7 @@ describe("his own blows", () => {
     expect(blows.length).toBeGreaterThanOrEqual(2);
     expect(new Set(blows.map((b) => b.thing))).toEqual(new Set(["book"]));
     for (const b of blows) expect(b.far).toBeLessThan(1.2);
-    expect(step).toBeLessThan(230);
+    expect(step).toBeLessThan(0.25);
   });
 
   it("land with the cue he called it with when the card's blow falls a turn later", () => {
