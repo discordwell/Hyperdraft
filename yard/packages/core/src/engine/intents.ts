@@ -298,17 +298,22 @@ export const aboutToAttack = (es: EncSim, e: EnemyState): boolean => hitsYou(es,
 
 /**
  * The next blow at you in this enemy's own order, as the swaps in force and the room have it: what he swings with when he
- * drops whatever he was about (`goad`). Null where he has none. No pick is rolled for it: of moves he picks among it is
- * the likeliest. Changes nothing.
+ * drops whatever he was about (`goad`). A move that has a second one beside it (content ActionDef.second: what he does if you
+ * hit him) counts with both, so one who only digs swings the shovel he shows. Null where he has none. No pick is rolled for
+ * it: of moves he picks among it is the likeliest. Changes nothing.
  */
 export function nextBlow(es: EncSim, e: EnemyState): ActionId | null {
   const { pattern } = enemyDef(es.game.content, e.enemy);
   const { then } = pattern;
   const at = Math.max(0, e.cursor.taken - pattern.opener.length);
   const round = then.kind === "cycle" ? then.order.map((_, i) => then.order[(at + i) % then.order.length]!) : [...then.options].sort((a, b) => b.weight - a.weight).map((o) => o.action);
+  const def = (id: ActionId): ActionDef => actionDef(pattern, id, es.run.difficulty);
+  const blowOf = (move: ActionId): ActionId | null => [move, def(move).second?.to].find((id) => id !== undefined && hitsYou(es, def(id).effect)) ?? null;
+  const shown = e.intent === null ? null : blowOf(e.intent.action);
+  if (shown !== null) return shown;
   for (const id of [...(e.cursor.first ?? []), ...pattern.opener.slice(e.cursor.taken), ...round]) {
-    const move = mechFoeMove(es, e.uid, effectiveAction(es, { actor: "enemy", uid: e.uid }, id));
-    if (hitsYou(es, actionDef(pattern, move, es.run.difficulty).effect)) return move;
+    const blow = blowOf(mechFoeMove(es, e.uid, effectiveAction(es, { actor: "enemy", uid: e.uid }, id)));
+    if (blow !== null) return blow;
   }
   return null;
 }

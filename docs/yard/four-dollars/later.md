@@ -15,3 +15,5 @@ player stumbles over it. One line each, the most-met first.
 - The stoker has no body of his own.
 - In Down Number Nine, laying the cards that fill two steps shows the two men who will come, and the cage's tile still asks
   what it asks now: a pencil on it with how many more.
+- Sleep on It, the plain one, gives nothing by itself: it could double all that goes on the case (a Fill, a Hunch) and the better
+  one keep the hand as well.
