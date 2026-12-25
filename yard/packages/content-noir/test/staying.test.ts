@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { progressSteps } from "@yard/core";
 import { LESSON, noir } from "../src/index.ts";
-import { edit, enc, end, setHand, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two cards that fill every step that is one symbol short, spent together, and two others that do as well. */
 const ONE = [1, 2], OTHER = [3, 4];
@@ -21,11 +21,22 @@ type Room = {
   /** How he closes it after that, where it is not with two other cards. */
   readonly then?: (s: GameState) => GameState;
 };
+/** Over the Side, which that room gives him every turn, on the first two cards beside it. */
+function throwsTwo(s: GameState): GameState {
+  const { hand } = enc(s).piles;
+  const it = hand.find((h) => s.run.deck[h.uid]!.card === "over_the_side")!;
+  return hand.filter((h) => h !== it).slice(0, 2).reduce((t, h) => act(noir, t, { t: "chooseCard", card: h.uid }).state, play(noir, s, it.uid));
+}
+
 const rooms: readonly Room[] = [
   // The last card laid was made better: he waited for his best.
   { case: "nobody_touches_him", as: (s) => { (enc(s) as { job?: unknown }).job = { id: LESSON, since: s.run.day }; } },
   // The fire took a poor card out of the deck for nothing, one a turn. He keeps his hand, so that it burns a card and no book.
   { case: "the_reading_room" },
+  // A better blow had a better prize: he went through his deck for the biggest, the last symbol in his hand.
+  { case: "ring_the_bell", then: (s) => play(noir, edit(setHand(s, [10]), (c) => { enc(c).player.statuses.grit = 40; }), 10, enc(s).enemies[0]!.uid) },
+  // A boat light enough had somebody owe him one: every turn he stayed he threw two cards more over the side.
+  { case: "too_heavy", as: (s) => { const { piles } = enc(s); piles.exhausted.push(...piles.unseen.splice(-6)); }, stays: throwsTwo },
 ];
 
 /** The room with every step one symbol short. */
