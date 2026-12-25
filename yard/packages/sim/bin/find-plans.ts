@@ -10,7 +10,7 @@
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6)
-//   --beside=FLAGS   beside the sets, the player with these flags of play-build on the same starts (--beside="--draft trials")
+//   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
 //   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
 //   --only-round N   stop after round N, to look; the same command goes on from there
 //   --write          put the best three into players/plans/GAME.json
@@ -18,7 +18,7 @@
 // A set is judged by how far its runs came (plans.ts `cameTo`): a few starts tell too little by wins alone. Rows stay in DIR,
 // one file for every four starts of a set, so the same command goes on where it was stopped.
 
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -26,12 +26,13 @@ import { parseArgs } from "node:util";
 import type { CardId, Game } from "@yard/core";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
 import { capacity } from "../../lock/src/index.ts";
+import { atEnd } from "../../tmp/src/index.ts";
 import type { Faces } from "../src/faces.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { layKit } from "../src/kit.ts";
 import type { Plan, Plans, Proven } from "../src/plans.ts";
-import { alike, cameTo, forcing } from "../src/plans.ts";
+import { PLANS_DIR, alike, cameTo, forcing } from "../src/plans.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -39,7 +40,10 @@ const PLAY = join(YARD, "packages/sim/bin/play-build.ts");
 /** Starts in one file of rows, and one process. */
 const EACH = 4;
 
+/** A flag and its value as one word, for a value that begins with a dash itself ("--player" "--bot t2", "--beside" "--draft trials"). */
+const joined = (argv: readonly string[]): string[] => argv.flatMap((x, i) => (["--player", "--beside"].includes(argv[i - 1] ?? "") ? [] : ["--player", "--beside"].includes(x) ? [`${x}=${argv[i + 1] ?? ""}`] : [x]));
 const { values: v } = parseArgs({
+  args: joined(process.argv.slice(2)),
   options: {
     game: { type: "string" }, commit: { type: "string" }, tree: { type: "boolean" }, player: { type: "string" }, route: { type: "string" }, habits: { type: "string" },
     sets: { type: "string" }, rows: { type: "string" }, made: { type: "string", default: "6" }, runs: { type: "string", default: "6,16,40" }, keep: { type: "string", default: "14,6" },
@@ -137,15 +141,21 @@ function judged(set: Set_, runs: number): Judged {
   return { set, runs: rows.length, won: rows.filter((r) => r.result === "won").length, acts: mean(rows.map(cameTo)), deck: mean(rows.map((r) => r.deck.length)), seconds: mean(rows.map((r) => r.seconds)) };
 }
 
+/** They end with this command: one stopped halfway and begun again would else play each run twice, side by side (2026-12-25). */
+const playing = new Set<ChildProcess>();
+atEnd(() => { for (const c of playing) c.kill(); });
+
 /** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
 function playOne(set: Set_, at: number, n: number): Promise<void> {
   const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
     ...(set.by === "beside" ? v.beside!.split(/\s+/) : ["--turned", forcing(set)]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
   return new Promise((done) => {
     const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
+    playing.add(child);
     let said = "";
     for (const s of [child.stdout, child.stderr]) s.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-2000)));
     child.on("exit", (code) => {
+      playing.delete(child);
       if (code !== 0) console.error(`${set.name} from ${at}: ${said.trim().split("\n").slice(-2).join(" ")}`);
       done();
     });
@@ -185,7 +195,7 @@ for (const [i, runs] of rounds.entries()) {
 const best: Judged[] = [];
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(r);
 const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
-const file = v.write === true ? join(YARD, "packages/sim/players/plans", `${id}.json`) : join(out, "plans.json");
+const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
 console.log(`the best three that differ are in ${file}`);

@@ -19,12 +19,16 @@ export type Plan = {
 /** What the runs with a plan forced on them came to. `acts`: acts come through on the mean, a win counted once more (`cameTo`). */
 export type Proven = Plan & { readonly build: string; readonly player: string; readonly runs: number; readonly won: number; readonly acts: number };
 
+/** Where a game's plans lie, from the yard folder. */
+export const PLANS_DIR = "packages/sim/players/plans";
+
 export type Plans = { readonly v: 1; readonly game: string; readonly plans: readonly Proven[] };
 
-export function readPlans(text: string, game: string): Plans {
+/** `game`: whose plans they have to be. */
+export function readPlans(text: string, game?: string): Plans {
   const its = JSON.parse(text) as Plans;
   if (its.v !== 1 || !Array.isArray(its.plans) || its.plans.length === 0) throw new Error("it holds no plans");
-  if (its.game !== game) throw new Error(`its plans are ${its.game}'s, and the game is ${game}`);
+  if (game !== undefined && its.game !== game) throw new Error(`its plans are ${its.game}'s, and the game is ${game}`);
   return its;
 }
 
@@ -35,16 +39,15 @@ export function onBuild<P extends Plan>(p: P, game: Game): P | null {
   return Object.keys(cards).length < 2 ? null : { ...p, cards, out: p.out.filter(has), better: p.better.filter(has) };
 }
 
-/** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others, the cards to make better and to put out wherever that is open. */
-export function forcing(p: Plan): string {
+/** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others unless `others` says so, the cards to make better and to put out wherever that is open. */
+export function forcing(p: Plan, others = false): string {
   const often = (n: number): string => (n === 1 ? "once" : "twice");
   const its = Object.entries(p.cards);
   return [
     ...["take", "buy"].flatMap((how) => its.map(([id, n]) => `${often(n)} ${how} card:${id}`)),
     ...p.better.map((id) => `always better card:${id}`),
     ...p.out.map((id) => `always remove card:${id}`),
-    "never take card:",
-    "never buy card:",
+    ...(others ? [] : ["never take card:", "never buy card:"]),
   ].join("; ");
 }
 

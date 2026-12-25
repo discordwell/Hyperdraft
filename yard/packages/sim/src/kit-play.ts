@@ -30,17 +30,24 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--plans FILE`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly plans?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
 
-/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), and by trial fights with the card to be made better chosen by how the deck reads (`raise`). */
-const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
+/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), by trial fights with the card to be made better chosen by how the deck reads (`raise`), and by plans found beforehand (plan-draft.ts), a card outside them passed or, by `plans-trials`, chosen by trial fights. */
+const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions, laid: Laid) => Promise<Bot>>> = {
   trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
   deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
   weigh: async (game, inner, o) => new (await import("./weigh-draft.ts")).WeighDraftBot(game, inner, o),
-  raise: async (game, inner, o) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o), o, RAISE_BY_READING); },
+  plans: (game, inner, _o, laid) => byPlans(game, inner, laid, false),
+  "plans-trials": async (game, inner, o, laid) => byPlans(game, await BY_TRIALS["trials"]!(game, inner, o, laid), laid, true),
+  raise: async (game, inner, o, laid) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o, laid), o, RAISE_BY_READING); },
   genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),
 };
+async function byPlans(game: Game, inner: Bot, { plans }: Laid, others: boolean): Promise<Bot> {
+  if (plans === undefined) throw new NoSuchPlayer("--draft plans needs the file of the plans");
+  const [{ PlanDraftBot }, { readPlans }] = [await import("./plan-draft.ts"), await import("./plans.ts")];
+  return new PlanDraftBot(game, inner, readPlans(readFileSync(plans, "utf8")).plans, others);
+}
 const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
 
 /** A player as it is asked for: "strongest", "expert", "habits", "genre", "blind" or flags of the build's sim, or a name and more flags after it. */
@@ -111,7 +118,7 @@ const LAYS: readonly Lay[] = [
   {
     // The ways to draft that are the kit's: the others are flags of the build's own sim (`playerOf`).
     flag: "draft",
-    on: (game, inner, how, { options }) => BY_TRIALS[how]!(game, inner, options(game)),
+    on: (game, inner, how, { options, laid }) => BY_TRIALS[how]!(game, inner, options(game), laid),
   },
   {
     flag: "route",
@@ -262,7 +269,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   if (Blind !== null && others.overlooks !== undefined) throw new NoSuchPlayer("the blind player thinks nothing through, so there is nothing for it to overlook");
   const its: Laid = name === "genre" ? genreOf(base) : name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
   const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
-  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks", "look"]);
+  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "plans", "overlooks", "look"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   let config = parse(ask.game, flags);
@@ -374,6 +381,13 @@ function inMindOf(bot: Bot): NonNullable<PlayedRow["mind"]> | null {
   return null;
 }
 
+/** The plans a player went for (plan-draft.ts), under whatever is laid on it; null for any other player. */
+function wentOf(bot: Bot): NonNullable<PlayedRow["went"]> | null {
+  type Laid = { readonly went?: PlayedRow["went"]; readonly inner?: Laid };
+  for (let b: Laid | undefined = bot as Laid; b !== undefined; b = b.inner) if (b.went !== undefined) return b.went;
+  return null;
+}
+
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
   const { log, position, at, toAct } = start;
   const difficulty = start.difficulty as Difficulty;
@@ -425,7 +439,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const { result, act, day, ...rest } = record.finish(state);
   const told = turns?.finish();
   const { stays } = bot as { readonly stays?: PlayedRow["stays"] };
-  const mind = inMindOf(bot);
+  const mind = inMindOf(bot), went = wentOf(bot);
   // The turn a position is left at has begun and is nobody's.
   const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
@@ -446,6 +460,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...(toAct === undefined ? {} : { turned }),
     ...(stays === undefined ? {} : { stays }),
     ...(mind === null ? {} : { mind }),
+    ...(went === null ? {} : { went }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };
