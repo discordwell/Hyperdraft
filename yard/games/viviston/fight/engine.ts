@@ -79,11 +79,6 @@ export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.
 /** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
 export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
 
-const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
-  const out = { id, ...d, alone: [] as Def[] };
-  out.alone.push(out);
-  return out;
-};
 /** Questions whose fourth argument is what the answer before was. */
 const CARRIED: readonly string[] = ["counts", "power", "lend", "pull", "hurts", "aimed", "bleeds", "closes", "wounds", "tire", "tireOther", "places", "placesOther", "room"];
 /** A part that has grown both ways: what each changes, and where both change the same hook, both, its own first. */
@@ -97,8 +92,18 @@ const joined = (base: Any, own: Any, metal: Any): Any => {
   }
   return out as Any;
 };
+/** Every hook that any of these has, with nothing under it. A record laid over that is of one shape with all the others, and an engine that asks many of them for the same hook finds it at once, or finds that it is not there. */
+const blank = (all: readonly (object | undefined)[]): object => Object.fromEntries(all.flatMap((on) => Object.keys(on ?? {})).map((h) => [h, undefined]));
 /** The book, made ready once. */
 export function know(book: FightBook): Known {
+  const rows = [...Object.values(book.people), ...Object.values(book.places)];
+  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
+  const still = blank(Object.values(book.foes).flatMap((f) => [f.on, onHard(f).on]));
+  const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
+    const out = { id, ...d, on: { ...none, ...d.on } as Any, alone: [] as Def[] };
+    out.alone.push(out);
+    return out;
+  };
   const kit = (p: Part): Kit => {
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
@@ -119,7 +124,7 @@ export function know(book: FightBook): Known {
       const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined });
       return [[id, { ...d(r.on), text: r.text, asks: r.asks ? { text: r.asks.text, d: d(r.asks.on) } : null }]];
     }));
-  const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => { const kind = as(f); return [id, { ...kind, hooks: kind.on ?? {} }]; }));
+  const ships = (as: (f: FoeKind) => FoeKind): Map<string, Kind> => new Map(Object.entries(book.foes).map(([id, f]) => { const kind = as(f); return [id, { ...kind, hooks: { ...still, ...kind.on } as FoeHooks<any> }]; }));
   return {
     book, parts: new Map(Object.values(book.parts).map((p) => [p.id, kit(p)])), people: rules(book.people), places: rules(book.places),
     foes: ships((f) => f), hard: ships(onHard),
