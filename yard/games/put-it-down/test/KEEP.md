@@ -53,5 +53,5 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | A press bought a key nobody had asked for, twice over | `client/pages` |
 | The runs before said nothing, and people pressed the words | `client/pages` |
 | The two on the map were back on the floor they had come from; a kept run's page was empty; 4.75 s without music after a fight | `client/whole-run` |
-| Somebody sprang to another place or size, or stood still as he was hit | `client/meets` |
+| Somebody sprang to another place or size, or stood still as he was hit; the knees of the two sprang straight, and under a piano that comes down still on the 25th | `client/meets` |
 | Two of the players by whom runs are counted played wrong, and every count was too low | `players` |

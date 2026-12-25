@@ -325,7 +325,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   const knee = (e: End, t: number): number => {
     let k = 0;
     if (ev?.t === "tip" && !down.includes(e)) k = ev.to[e] > ev.from[e] ? 0.9 * smooth(part(t, 0, wind)) * (1 - soft(part(t, wind, at))) : ev.to[e] < ev.from[e] ? 0.45 * give(t, at, w8.ms - at, 2) : 0;
-    if (down.includes(e)) k = 1;
+    if (down.includes(e)) k = smooth(part(t, 0, wind));
     // Nobody left who wants it put down: the two take a breath, she a little after him.
     if (sets !== null) k = now.cage === undefined ? 0.5 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420)) : 0.5 * Math.abs(Math.sin(rolls(t).by[e] / 34));
     if (down.length > 0 && !down.includes(e)) k = Math.max(0, 0.8 * ring(t, at, 420));

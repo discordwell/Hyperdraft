@@ -3,23 +3,13 @@
 import { expect, test } from "vitest";
 import { type Shown, isThing } from "../../fight/beam.ts";
 import { type Pose, type Two, goesHome, lain, layIn, meets, movesOf } from "../../fight/moves.ts";
-import { game } from "../../content/index.ts";
-import { crew } from "../../players/run.ts";
+import { door } from "../../fight/door.ts";
+import { played } from "../../test/played.ts";
 import { gripOf } from "../moving.ts";
 
-type Step = { readonly key: string; readonly log: readonly Shown[]; readonly was: Shown["fight"] };
-function* fought(seed: number): Generator<Step> {
-  const play = crew.near(seed);
-  let s = game.rules.newRun({ seed, difficulty: "hard" });
-  for (let i = 0; i < 80 && (s.place.at !== "fight" || s.path.length < 9); i++) {
-    const key = play(s), r = game.rules.step(s, key);
-    if (!r.ok) throw new Error(key);
-    if (s.place.at === "fight") {
-      const log = (r.events as readonly { readonly e: string; readonly event?: Shown }[]).flatMap((e) => (e.e === "fight" ? [e.event!] : []));
-      yield { key, log, was: s.place.fight as Shown["fight"] };
-    }
-    s = r.state;
-  }
+type Step = { readonly says: string; readonly log: readonly Shown[]; readonly was: Shown["fight"] };
+function* fought(): Generator<Step> {
+  for (const { says, f, next } of played(2)) if (next !== null) yield { says, log: door.step(f, door.read(f, next)!).events as unknown as readonly Shown[], was: f };
 }
 const l = layIn({ x: 16, y: 48, w: 1408, h: 454 }), FRAME = 1000 / 60;
 
@@ -30,13 +20,13 @@ test("nobody jumps a place, springs to another size, or stands still as he is hi
   // A key that has all of them sit elsewhere had them there at once; whoever went home of a blow was back on his place first; the knees of the two sprang straight; and who hung from an end took a blow without a sign (12-24).
   const faults: string[] = [];
   let moments = 0, hits = 0;
-  for (let seed = 1; seed <= 4; seed++) for (const { key, log, was } of fought(seed)) {
+  for (const { says: at, log, was } of fought()) {
     let before = was, h: Two = was.h, slid: ReadonlyMap<string, number> = new Map(), left: ReadonlyMap<string, Pose> = new Map(), two: readonly number[] | null = null;
     for (const [i, m] of log.entries()) {
       const { ev } = m;
       if (ev === null) { before = m.fight; h = m.fight.h; continue; }
       moments++;
-      const moves = movesOf(l, before, h, m, gripOf, slid), says = `${seed} ${key} ${i} ${ev.t}${"does" in ev ? ` ${ev.does}` : ""}`, now = new Map<string, Pose>();
+      const moves = movesOf(l, before, h, m, gripOf, slid), says = `${at} ${i} ${ev.t}${"does" in ev ? ` ${ev.does}` : ""}`, now = new Map<string, Pose>();
       // How high the ends hang and how far the two give, in px.
       const bears = (t: number): readonly number[] => [...moves.h(t).map((x) => x * l.u), 60 * moves.knee(0, t), 60 * moves.knee(1, t)];
       bears(0).forEach((x, k) => { if (two !== null && Math.abs(x - two[k]!) > 14) faults.push(`${says}: ${["his end", "her end", "his knees", "her knees"][k]}`); });
