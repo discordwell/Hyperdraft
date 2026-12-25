@@ -185,7 +185,7 @@ export const PROOFS: Proofs = {
   },
   "grow-once": {
     says: "fact",
-    shows: "the Pack Squid's strikes have grown 1 from turn 2 to the first turn of its frenzy and 1 more each turn after; the Tiger Shark's grow by what it eats; most hunters Grow 1 on turn 1",
+    shows: "the Pack Squid's strikes have grown 1 from turn 2 to the first turn of its frenzy and 1 more each turn after; the Tiger Shark's grow by what it eats; most hunters Grow 1 on turn 1; the Hooded Seal has grown 2, 4 and 6 after three turns asleep",
     run: () => {
       const w = new Water({ hunt: "a1-first-stragglers", first: "set" });
       const { frenzies } = foeOf(game, idOf(hunterOf("a1-first-stragglers")) as EnemyId)!.stages!;
@@ -193,6 +193,8 @@ export const PROOFS: Proofs = {
       expect(grown).toEqual([0, ...Array(frenzies - 1).fill(1), 2, 3, 4]);
       const fed = new Water({ hunt: "a1-tiger", food: 4 });
       expect([grownOf(fed), grownOf(fed.end())]).toEqual([1, 3]);
+      const sleeper = new Water({ hunt: "a2-seal", first: "set" });
+      expect([1, 2, 3].map(() => grownOf(rested(sleeper).end()))).toEqual([2, 4, 6]);
       const all = Object.values(HUNTER_SPECS);
       const once = all.filter((h) => h.turns[0].some((m) => m.does === "grow" && m.n === 1));
       expect(once.length).toBeGreaterThan((2 * all.length) / 3);

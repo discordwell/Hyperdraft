@@ -113,10 +113,16 @@ function dish(r: Raster, x: number, y: number, is: Find["is"]) {
     r.box(x + 2, t, -5, 20, 2, 10, I.iron, "steel", 2, 1);
     for (const [a, b] of [[4, 2], [9, 2], [14, 2], [6, 5], [12, 5], [9, 8]] as const) r.box(x + a, t + b, -5, 5, 3, 5, b === 5 ? I.iron : I.crown, "steel", 2, a + b);
   } else if (is === "dish") {
+    // A cloth lies over it, its corners down over the plate (2026-12-24, as asked: no lid with a knob).
     r.box(x + 2, t, -5, 20, 2, 10, I.iron, "steel", 1, 1);
-    r.box(x + 4, t + 2, -4, 16, 6, 9, I.iron, "steel", 3, 2);
-    r.box(x + 7, t + 8, -3, 10, 3, 7, I.iron, "steel", 5, 3);
-    r.box(x + 10, t + 11, -3, 4, 2, 4, I.crown, "steel", 3, 4);
+    r.box(x + 4, t + 2, -4, 16, 3, 9, I.paper, "weave", -1, 2);
+    r.box(x + 6, t + 5, -3, 12, 3, 7, I.paper, "weave", 1, 3);
+    r.box(x + 8, t + 8, -2, 7, 1, 5, I.paper, "weave", 2, 5);
+    for (const [i, w] of [14, 10, 6, 2].entries()) {
+      r.box(x + 12 - w / 2, t + 4 - i * 2, -6, w, 2, 1, I.paper, "weave", 1, i);
+      if (i < 3) for (const a of [-w / 2, w / 2 - 2]) r.box(x + 12 + a, t + 4 - i * 2, -7, 2, 2, 1, I.azure, "weave", 1, i);
+    }
+    r.box(x + 11, t - 2, -7, 2, 2, 1, I.azure, "weave", 1, 6);
   } else if (is === "knife") {
     r.box(x + 9, t, -4, 6, 6, 5, I.oak, "grain", 1, 1);
     r.box(x + 7, t + 5, -5, 10, 2, 6, I.brass, "steel", 2, 2);

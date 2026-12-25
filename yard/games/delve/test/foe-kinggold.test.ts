@@ -112,6 +112,16 @@ describe("the King in gold", () => {
     expect(lost).toEqual([0, n(1), n(2), 2 * n(3)]);
   });
 
+  // As asked, 2026-12-24: "A first plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard".
+  it("on Hard strikes for 72 past her walls on turn three, less each small hit, and on Regular for 24", () => {
+    const third = (hard: boolean, rows: readonly Parameters<typeof nextTurn>[2][]) => {
+      let f = foeFight([{ key: "kinggold" }], rows[0]!, { len: 6, hard, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) }), lost = 0;
+      for (const [i, row] of rows.entries()) { if (i > 0) f = nextTurn(f, f.s, row); const turn = asShown(f); lost = turn.lost; f = { ...f, s: turn.next }; }
+      return lost;
+    };
+    expect([third(true, [[], [], []]), third(true, [[], [], ["pick", "pick"]]), third(false, [[], [], []])]).toEqual([72, 62, 24]);
+  });
+
   it("what would give him Rise puts as much on his number, so that his blow is never another", () => {
     const was = fight([], { before: (es) => void (es.enc.enemies[0]!.statuses[RISE] = 3) }), f = nextTurn(was, asShown(was).next, []);
     const number = 20 + EACH + 3;
