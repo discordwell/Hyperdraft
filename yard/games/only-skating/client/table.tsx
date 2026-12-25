@@ -41,6 +41,7 @@ import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts"
 import { deedMarks } from "./deeds.ts";
 import { signsPinned } from "./signs.tsx";
 import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
+import { ONCE_DONE } from "../mechanics/line/effects.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
@@ -932,7 +933,8 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
   });
   const inPlay = (v?.habits ?? []).flatMap((uid) => {
     const f = faces.get(uid as unknown as number);
-    return f === undefined ? [] : [counting(faceOf(f), mechOf(m.shown ?? m.obs)?.line.tricksThisTurn ?? 0)];
+    const line = mechOf(m.shown ?? m.obs)?.line;
+    return f === undefined ? [] : [onceDone(counting(faceOf(f), line?.tricksThisTurn ?? 0), line?.onceDone ?? [])];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
@@ -950,6 +952,9 @@ function counting(f: CardFace, tricks: number): CardFace {
   const far = def === undefined ? null : toThird(cardFxOf(def)?.fx.flat() ?? [], tricks);
   return far === null ? f : { ...f, title: `${faceTitle(f)} ${far.has}/${far.asks}`, upgraded: false };
 }
+
+/** A Style in play that has done what it does once a fight (Whiplash Claim) lies there faint, and says so. */
+const onceDone = (f: CardFace, done: readonly number[]): CardFace => (done.includes(f.uid as unknown as number) ? { ...f, idle: [f.text], text: `${f.text} ${ONCE_DONE}` } : f);
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */
 function lineOf(def: Parameters<typeof cardLineOf>[1]): ReturnType<typeof cardLineOf> {

@@ -64,7 +64,7 @@ kind that stands there already, so no picture is new.
 
 | Where | Picture and number | Words |
 |---|---|---|
-| NEXT, before the first head | `1 left`, as large as the numbers there; in the colour of a loss while she points at an end that lets them in so | |
+| NEXT, before the first head | `at 1 left`, as large as the numbers there; in the colour of a loss while she points at an end that lets them in so | |
 | NEXT, on their heads | the splash with 15, as it is, and the third lot after the line | |
 | NEXT, under the pointer | | "With only one of them left, or none, the next steps in as your turn ends. Nothing of a landing carries on to them. They hit you for 15 as they come." and on as now |
 | LAND and RIDE ON that leave one | what it takes off her, the 15 in it | "One is left: the next steps in and hits you for 15." |
@@ -92,7 +92,7 @@ in The Long Trench and at The Floating Man.
   strong decks, 3.4 for 3.5 with middling ones.
 - *A deck without a card of Block* pays 15 twice. Of the fourteen decks counted one of each kind lost 10 more a fight, the
   other twelve 1 to 7. Of 100 turns 4 had no end that cost less than 10 health, 3 before.
-- *Somebody new to the game.* Nothing has to be known beforehand: `1 left` and 15 are there from turn 1, and LAND says it
+- *Somebody new to the game.* Nothing has to be known beforehand: `at 1 left` and 15 are there from turn 1, and LAND says it
   before she presses. On turn 1 nobody steps in unless she fells somebody.
 - *Scouts, The Teeming, More Licences, Acquired, The Flyover, The Field Kitchen and The Crater* don't have the rule. NEXT
   there says nothing of one who is left.
@@ -133,12 +133,12 @@ the lot that is still to come.
 5. `mechanics/line/observe.ts`: `slotsOf` becomes core's `waveSlots(es, i)`. LAND and RIDE ON say the sentence when their copy
    has heard `LINE_EV.beside`, with the hit from `nextIn`, and carry `beside: true`; not once Bail Money has caught her, as
    with "Who steps in". The view gets `nextAtOne`.
-6. `client/next-in.tsx`: `1 left` and its width in `nextWide`. `client/turn.tsx` and `shape.tsx` hand on `beside`, and
+6. `client/next-in.tsx`: `at 1 left` and its width in `nextWide`. `client/turn.tsx` and `shape.tsx` hand on `beside`, and
    `client/fight.tsx` lights NEXT for it as it does for `arrives`.
 7. Look at it in a film on a desk and on a phone: Gravy, felling one of two, then riding with one left.
 8. The words elsewhere. `wiki/questions.ts`, "Do the new ones hit me as soon as they come in?", gets: "On Hard, where NEXT
-   says 1 left, they come as soon as only one still stands, and hit for 15." `wiki/hints.ts`, "You clear the room with no
-   Block left", gets: "On Hard, where it says 1 left, they come while one still stands." The wiki's page of each of the seven
+   says “at 1 left”, they come as soon as only one still stands, and hit for 15." `wiki/hints.ts`, "You clear the room with no
+   Block left", gets: "On Hard, where it says “at 1 left”, they come while one still stands." The wiki's page of each of the seven
    rooms gets one line from the row's `beside`. [spots.md](spots.md) names the third man at each, and
    [level.md](level.md#what-stands) has this in its rules 1 and 2.
 

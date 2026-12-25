@@ -5,10 +5,9 @@
 // - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every line starts
 //   with the symbols of its last three meals on the bar. A fourth pushes the oldest out, so it has to be fed well to stay
 //   as good as it is, and a poor card costs her a good one;
-// - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
-//   the fight she plays it in. From then on it is back in her hand every turn of that fight, at what it costs, and goes off once
-//   more for every turn it waited, five at most. This fight, or the next one with more of it, and what else that turn's energy
-//   is for;
+// - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn of a fight until she plays it. From then
+//   on it is back in her hand every turn of that fight, at what it costs, and goes off once more for every turn it waited, five
+//   at most; coin, health and a Fix it gives once. It lets go with the fight, so nobody winds a card up in one that is won for the next;
 // - the Stamp of Approval (the Inspector) makes over the line of a fight's first turn as that turn ends, whether she lands it
 //   or rides on with it: its first two cards are copies of its last trick from then on, in her next hand, and the last five he
 //   made are free. A deck of the same size, more and more of it the one trick, so the cards to begin on are the ones to be rid
@@ -94,14 +93,13 @@ export function holdsFor(es: EncSim, s: LineState): Waits | null {
 export function takesNow(es: EncSim, s: LineState): CardUid | null {
   if (!holds(es, "finders_keepers")) return null;
   const has = holdsFor(es, s);
-  // One that is out is let go with the fight, and the next is taken from what is left.
-  if (has !== null && !(has.out === true && es.enc.outcome === "victory")) return has.uid as CardUid;
+  if (has !== null) return has.uid as CardUid;
   const left = es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.lifetime === "run" && !["junk", "habit"].includes(defOf(es.game, es.run, h.uid).type)).map((h) => ({ uid: h.uid, cost: faceOf(es.game, es.run, h.uid)?.cost ?? 0 }));
   return left.reduce<{ uid: CardUid; cost: number } | null>((a, h) => (a === null || h.cost >= a.cost ? h : a), null)?.uid ?? null;
 }
 
 /**
- * Her turn has ended, or the fight with it: the card it holds has waited one more. In her hand it stays there (`ride.ts`
+ * Her turn has ended and the fight goes on: the card it holds has waited one more. In her hand it stays there (`ride.ts`
  * `lineKeepsHand`); played, or thrown away by a card of hers, it is back in the next one.
  */
 export function takesLeft(es: EncSim, s: LineState): void {
@@ -119,11 +117,13 @@ export function takesLeft(es: EncSim, s: LineState): void {
   if (turns !== same?.turns) partDid(es, "finders_keepers", turns);
 }
 
-/** What a card does as it is played: all of it once more for each turn it waited. A Bailiff it calls is called once. */
+/** The word a card joins the line by for each turn it waited. */
+export const WAITED = "waited";
+/** What a card does as it is played: all of it once more for each turn it waited. A Bailiff it calls is called once, and it joins the line as one that waited (`LineCard.waited`), which gives no coin, health or Fix again: a card wound up in a won fight paid as many times over for nothing. */
 export function waited(s: LineState, card: CardUid, effect: Effect): Effect {
   const w = s.company.waits ?? null;
   if (w === null || w.uid !== (card as number)) return effect;
-  const more = effect.filter((op) => !(op.op === "mech" && op.id === DEBT));
+  const more = effect.filter((op) => !(op.op === "mech" && op.id === DEBT)).map((op) => (op.op === "mech" && op.ev === "trick" ? { ...op, ev: WAITED } : op));
   return [...effect, ...Array.from({ length: w.turns }, () => more).flat()];
 }
 
@@ -132,15 +132,10 @@ export function wormsStart(es: EncSim, s: LineState): void {
   if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(lineStarts(s.company)));
 }
 
-/** A fight opens with whoever came up with her: the worms, the card that waits, and what the Inspector has just had made out, are there. */
+/** A fight opens with whoever came up with her: the worms, and what the Inspector has just had made out, are there. */
 export function companyOpens(es: EncSim, s: LineState): void {
   wormsStart(es, s);
   for (const u of s.company.fresh ?? []) if (es.run.deck[u as CardUid] !== undefined) toHandOrDiscard(es, u as CardUid);
-  const w = s.company.waits ?? null;
-  if (w === null) return;
-  // One that left her deck since (sold, eaten, taken out) waits no longer.
-  if (es.run.deck[w.uid as CardUid] === undefined) s.company = { ...s.company, waits: null };
-  else toHandOrDiscard(es, w.uid as CardUid);
 }
 
 /** Whether the card that waits goes off no oftener for waiting longer. */

@@ -97,13 +97,6 @@ function allItRises(es: EncSim, s: LineState | null, enemy: EnemyId, max: number
   return (s === null ? null : spotRises(es, s, enemy))?.whole ?? secondPart(es.game, es.run.act, enemy, max);
 }
 
-/** The health of the whole fight: every foe the case set out with as it came, one that gets back up both times, and whoever has come since and stands. */
-export function wholeFight(es: EncSim): number {
-  const own = ownFoes(es);
-  const came = es.enc.enemies.filter((e) => !own.some((o) => o.uid === (e.uid as number)));
-  return Math.max(1, own.reduce((n, o) => n + o.max + o.back, 0) + came.reduce((n, e) => n + e.maxHp, 0));
-}
-
 /** Whether what the line fells as it stands stays down; `e`: whether this one does, who may have more of him to come all the same. */
 export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => (e === undefined || partsYet(es, s, e).length === 0) && !isEncore(es.game) && kindsOn(barCounted(es, s.bar)).length >= KEEPS_DOWN;
 
