@@ -20,6 +20,8 @@ import { lostBeforeAnUpdate, lostOnPurpose } from "../../../../packages/lookback
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
+import type { FoePut } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { Climbs, isClimbWhole, useClimb, useEndingAhead } from "../climb.tsx";
 import { engine } from "../engine.tsx";
 import { besideHer } from "../frame/herself.tsx";
@@ -74,6 +76,12 @@ describe("the page after a run", () => {
     }
     expect(wrong).toEqual([]);
     expect(named.size).toBeGreaterThan(15);
+    // Of two, the one who strikes, wherever he stands.
+    const two: readonly FoePut[] = [{ key: "stone", move: "Settle" }, { key: "wolf", move: "Bite" }];
+    for (const foes of [two, [...two].reverse()]) {
+      const { s } = foeFight(foes, [null], { lit: true }), r = engine.step({ inner: { ...s, run: { ...s.run, hp: 1 } }, row: [] }, KEY.work);
+      expect(r.ok && r.state.took?.enemy, foes[0]!.key).toBe("delve_wolf");
+    }
     for (const [i, took] of [...named.values()].entries()) {
       const tags = [...draw({ ...frame("ending-lost"), took: took! }, FORMS[i % 2]!).matchAll(/<[^>]* data-took="([^"]*)"[^>]*>/g)];
       expect(tags.map((t) => t[1])).toEqual([took!.enemy]);

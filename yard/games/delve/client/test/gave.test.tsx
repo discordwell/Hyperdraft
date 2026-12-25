@@ -19,6 +19,7 @@ import { forgeOffers } from "../views.tsx";
 import { payOf } from "../won.tsx";
 import { goodsOf } from "./control-of.ts";
 import { FORMS, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
+import type { Form } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
 import { lastWork, walked } from "./walked.ts";
 
@@ -148,6 +149,8 @@ describe("the trader", () => {
 
   it("has four cards for one of hers, two of her own and three keepsakes, and what is bought or traded is gone from the shelf at the price it said", () => {
     const store = storeAt(at), o0 = store.obs()!, fence = o0.inner.screen.view === "fence" ? o0.inner.screen : null;
+    const empty = (form: Form): number => pageOf(store, form).split(' data-empty=""').length - 1;
+    let sold = 0;
     expect([fence!.cards.length, fence!.secondShelf!.length, fence!.relics.length]).toEqual([4, 2, 3]);
     for (const [t, n] of [["buyRelic", 3], ["buyCard", 2]] as const) for (let i = 0; i < n; i++) {
       const o = store.obs()!, sale = typed(o, t)[0]!, was = o.inner.run, price = [...fence!.secondShelf!.map((c) => [c.card.card, c.price] as const), ...fence!.relics.map((r) => [r.relic, r.price] as const)].find(([id]) => id === (sale.a.relic ?? sale.a.card))![1];
@@ -156,6 +159,9 @@ describe("the trader", () => {
       const is = runOf(store);
       expect([was.gold - is.gold, is.relics.length + is.deck.length], sale.key).toEqual([price, was.relics.length + was.deck.length + 1]);
       expect(typed(store.obs()!, t).some((x) => x.key === sale.key), sale.key).toBe(false);
+      // 2026-12-12: it stood there still, faded as one the gold did not reach.
+      expect(FORMS.map(empty), sale.key).toEqual(FORMS.map(() => sold + 1));
+      sold++;
       for (const form of FORMS) expect(pageOf(store, form), `${sale.key}, ${form}`).not.toContain(goodsOf(sale.key));
     }
   });
@@ -170,7 +176,7 @@ describe("the trader", () => {
       const rarity = (c: { readonly card: string }) => game.content.cards[c.card as keyof typeof game.content.cards]!.rarity;
       // A starting card pays for a common, with gold beside it.
       expect(rarity(gone[0]!) === rarity(come[0]!) || (rarity(gone[0]!) === "starter" && was.gold > is.gold), key).toBe(true);
-      expect(pageOf(store), key).toContain('data-stock="sold"');
+      for (const says of ['data-stock="sold"', ' data-empty=""']) expect(pageOf(store), key).toContain(says);
       trades++;
     }
     expect(trades).toBeGreaterThan(1);

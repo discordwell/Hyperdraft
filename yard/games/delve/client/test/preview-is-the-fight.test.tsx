@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, EncounterView, GameEvent, GameState, LogEntry, Observation, RelicId } from "../../../../packages/core/src/index.ts";
-import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import { createLog, legalActions, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
@@ -240,6 +240,32 @@ describe("in every fight on Hard", () => {
     expect(wrong.slice(0, 12), `${wrong.length} wrong of ${reach.rows}`).toEqual([]);
     expect(Object.entries(reach).filter(([, n]) => n === 0), "what these fights reach").toEqual([]);
   });
+});
+
+// 2026-12-12, 12-22, 12-24: a second wave walked in and "nothing had said the fight has one".
+it("whoever comes in later stands on the page the turn before, by his kind and his health, and nobody is told who does not come", () => {
+  const wrong: string[] = [], reach = { wave: 0, second: 0, noise: 0 }, deck = STARTER.map((k) => ({ k, tier: 1 }));
+  /** The fight of a boss to whom a wolf has gone on ahead. */
+  const waited = (caseId: string): GameState => {
+    const was = fight(caseId, deck, [], 5), s: GameState = { ...was, run: { ...was.run, mech: { ...was.run.mech, [NOISE]: { act: was.run.act, count: 0, waits: { kind: "delve_wolf", level: 2 } } } }, screen: { screen: "board" } };
+    startEncounter({ game, state: s, log: createLog(false) }, { caseId: caseId as CaseId, soured: false, street: null });
+    return s;
+  };
+  for (const [where, first] of [...CASES.map((c) => [c.id, fight(c.id, deck, [], 5)] as const), ...CASES.filter((c) => c.tier === "boss").map((c) => [`${c.id} and a wolf`, waited(c.id)] as const)]) {
+    let s = first;
+    for (let t = 1; t <= 4 && waits(s); t++) {
+      const seen = observe(game, s), { turn, enemies } = seen.screen as EncounterView, x = told(`${where} turn ${t}`, s, seen, "");
+      const due = waitingOf({ obs: { ...x.o, row: [] }, shown: null, view: null } as never).filter((w) => (w.second === undefined ? w.from === "wave" || (w.from === "noise" && w.turns <= 1) : w.second.turn === turn + 1));
+      for (const w of due) reach[w.second === undefined ? (w.from as "wave" | "noise") : "second"]++;
+      // Whom a foe calls in, his own move says.
+      const calls = enemies.flatMap((e) => (e.intent?.hesitate === true ? [] : (e.intent?.parts ?? []).flatMap((p) => (p.part === "arrives" ? p.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a.enemy as string)) : []))));
+      const came = [...x.work, ...x.then].flatMap((e) => (e.e === "arrived" && !((i) => i >= 0 && calls.splice(i, 1).length > 0)(calls.indexOf(e.def)) ? [`${e.def} ${e.hp}`] : []));
+      if (due.map((w) => `${w.enemy} ${w.hp}`).sort().join() !== came.sort().join()) wrong.push(`${x.where}: told ${due.map((w) => `${w.enemy} ${w.hp}`)}, came ${came}`);
+      s = x.end;
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(Object.entries(reach).filter(([, n]) => n === 0)).toEqual([]);
 });
 
 // LN87, LN106, LN167 (2026-12-10): "Light the Room seemed kind of broken. It didn't disappear sometimes."

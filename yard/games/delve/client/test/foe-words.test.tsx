@@ -32,13 +32,14 @@ describe("what a foe does next", () => {
   // 2026-12-12 (LN37, LN53, LN94), 12-22 and 12-23: a Snatch that passed three walls said nothing of it; a move's number over
   // his head was another than in his words. As asked, 2026-12-23: two sentences and the row of his moves, never over 45 words.
   it("the sign over his head and his words give one number, his row has every move of his order, one of them next, and no more than 45 words say it", () => {
-    let blows = 0, past = 0;
+    let blows = 0, past = 0, often = 0;
     for (const key of FOE_KEYS) for (const hard of [false, true]) for (const a of movesOf(key)) {
       const { o, e, f } = on(key, a.name, hard), where = `${key}${hard ? " on Hard" : ""}, ${a.name}`, intent = bothSides(e.intent, courseOf(o));
       const line = intentLine(intent, false) ?? "", chips = (figuresOf(o)[1]!.intent?.chips ?? []).filter((c) => ["hit", "reach", "behind"].includes(c.glyph) && c.n !== null);
       for (const c of chips) {
         blows++;
         expect(line, where).toMatch(c.n === 0 ? /\b0\b|do nothing now/ : new RegExp(`\\b${c.n}\\b`));
+        if (c.times > 1 && ++often) expect(line, where).toContain(`${c.times} times `);
       }
       if (chips.some((c) => c.glyph === "reach") && ++past) expect(line, where).toContain("past your walls");
       const m = e.moves as MovesView, at = m.then.kind === "pick" ? -1 : [...m.opener, ...m.then.order].lastIndexOf(a.name);
@@ -51,7 +52,7 @@ describe("what a foe does next", () => {
         expect(said, where).not.toMatch(/undefined|NaN/);
       }
     }
-    expect([blows > 50, past > 3]).toEqual([true, true]);
+    expect([blows > 50, past > 3, often > 3]).toEqual([true, true, true]);
   });
 });
 
