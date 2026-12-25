@@ -4,6 +4,7 @@
 import { expect } from "vitest";
 import type { ActNo, GameState, MapState, RunState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, cardLabel, cardTextAt, contentHash, initialRun, makeMap, newRun, seed, tierMark } from "../../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../../packages/wiki/src/heals.ts";
 import { comesTo } from "../../client/bill.ts";
 import { ACT1_ROOMS } from "../../content/act1.ts";
 import { PEBBLE, game } from "../../content/index.ts";
@@ -587,7 +588,11 @@ export const PROOFS: Proofs = {
       const costly = spotKeys().filter((k) => rowOf(k)!.landCosts !== undefined);
       expect(costly.length).toBeGreaterThan(5);
       expect(costly.filter((k) => FIGHTS[k]!.act === 1)).toEqual([]);
-      for (const k of costly) expect(spotSign(k, true)!.figure.marks.map((m) => m.does), k).toContain("costs");
+      for (const k of costly) {
+        // By the button, or hung beside what stands there.
+        const { marks, tags = [] } = spotSign(k, true)!.figure;
+        expect([...marks, ...tags.map((t) => t.mark)].map((m) => m.does), k).toContain("costs");
+      }
       const s = at("a2-seal", STARTER, { act: 2, keep: true }), [him, other] = ["privateer", "front_trooper"].map((k) => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe(k as FoeKey))) as [number, number];
       // What a landing on the trooper costs by the place alone: with the place's rule, less without it.
       const price = (x: GameState): number => loses(x, lands(lined(x, 1), other)) - loses(x, lands(lined(bare(x), 1), other));
@@ -777,7 +782,7 @@ export const PROOFS: Proofs = {
   },
   "easier-on-regular": {
     says: "fact",
-    shows: "every fight of the first three acts on both settings: the health standing there and all the hits of their first two turns; and Hard's deck has the one card more",
+    shows: "every fight of the first three acts on both settings: the health standing there and all the hits of their first two turns; the share of her lost health each act's end gives back; and Hard's deck has the one card more",
     run: (a) => {
       const all = (difficulty: "regular" | "hard") => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act < 4).map((k) => {
         const s = edit(game, fightOf(game, fight(k), STARTER, { difficulty, act: FIGHTS[k]!.act }), (es) => void (es.run.hp = es.run.maxHp = 9000));
@@ -791,6 +796,7 @@ export const PROOFS: Proofs = {
       expect(a).toContain("about half as hard");
       expect(share(1)).toBeGreaterThan(0.42);
       expect(share(1)).toBeLessThan(0.58);
+      for (const { into, share } of healsBetween(game)) expect(share.regular, `into Act ${into}`).toBeGreaterThan(share.hard);
       const pebbles = (difficulty: "regular" | "hard"): number => Object.values(newRun(game, { seed: seed(1), difficulty, profile: NEW_PROFILE }).run.deck).filter((c) => c.card === PEBBLE.id).length;
       expect([pebbles("regular"), pebbles("hard")]).toEqual([0, 1]);
     },

@@ -14,7 +14,9 @@ import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 
 /** A run on an act with a deck, as the order reads one. */
-const runOn = (act: number, deck: readonly string[], relics: readonly string[] = []) => ({ run: { act, relics, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
+const runOn = (act: number, deck: readonly string[], relics: readonly string[] = []) => ({ screen: { view: "board" }, run: { act, relics, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
+/** What the client asks for before it draws a page, with no page drawn yet. */
+const asks = (page: string, obs: SkateObs) => client.needs!(page, obs, { model: {} as never, box: null });
 const at = (list: readonly (string | null)[], key: string): number => {
   const url = art.picture(key);
   expect(url, key).not.toBeNull();
@@ -81,7 +83,7 @@ describe("the pictures that come next", () => {
     const list = nextPictures(runOn(1, ["ollie"])), heads = CUT_OUTS.filter((n) => n.startsWith("sign/")).map((h) => at(list, h));
     const won = ["thing/her_board", "thing/wall", "person/wheels/home", "thing/bolt", ...game.content.firstChoice!.relics!.map((r) => ART.part(String(r)))].map((k) => at(list, k));
     expect(Math.max(...won)).toBeLessThan(Math.min(...["thing/map_print1", "thing/dome", "person/player"].map((k) => at(list, k))));
-    const holds = { run: { act: 1, relics: [], deck: [], map: { stops: [{ kind: "fight", holds: "finders_keepers" }] } } } as unknown as SkateObs;
+    const holds = { screen: { view: "board" }, run: { act: 1, relics: [], deck: [], map: { stops: [{ kind: "fight", holds: "finders_keepers" }] } } } as unknown as SkateObs;
     for (const [on, who] of [[list, "person/player"], [nextPictures(holds), "char/lost/idle"]] as const) expect(at(on, who), who).toBeLessThan(at(on, "scene.a1-home"));
     expect(at(list, "scene.a1-close")).toBeLessThan(Math.min(...heads));
     // Whoever has a part has had the first ones offered.
@@ -91,11 +93,11 @@ describe("the pictures that come next", () => {
   // Regression (130 KB a second and 350 ms away, 2026-12-24): the first Rest stood in blurs for three seconds, its pictures
   // behind 45 heads, a megabyte of cards and three acts of scenes.
   it("on the map: her ride and the pages of the stops she may ride to next, behind the map's own pictures and before the act's scenes", () => {
-    const run = runOn(1, []), stops = [{ id: "2a", kind: "rest" }, { id: "2b", kind: "fight" }, { id: "3a", kind: "stash" }];
-    const list = (map: object) => nextPictures({ run: { ...run.run, map: { stops, paths: [], kinds: {}, at: "1a", next: [], ...map } } } as unknown as SkateObs);
+    const run = runOn(1, []), stops = [{ id: "2a", kind: "rest" }, { id: "2b", kind: "shop" }, { id: "3a", kind: "stash" }];
+    const list = (map: object) => nextPictures({ screen: { view: "board" }, run: { ...run.run, map: { stops, paths: [], kinds: {}, at: "1a", next: [], ...map } } } as unknown as SkateObs);
     for (const open of [{ next: ["2a", "2b"] }, { after: ["2a", "2b"] }]) {
       const pictures = list(open), scene = at(pictures, "scene.a1-home");
-      for (const key of ["char/player/grind", "thing/rest", "thing/hang_rest", "thing/hang_upgrade", "char/villain/sit"]) {
+      for (const key of ["char/player/grind", "thing/rest", "thing/hang_rest", "thing/hang_upgrade", "char/villain/sit", "person/wheels/shop"]) {
         expect(at(pictures, key), key).toBeLessThan(scene);
         expect(at(pictures, key), key).toBeGreaterThan(at(pictures, "thing/dome"));
       }
@@ -103,8 +105,29 @@ describe("the pictures that come next", () => {
     }
   });
 
+  // Regression (75 KB a second and 350 ms away, 2026-12-24): the cards a won fight offers come lying on their faces, so the page
+  // that was to come whole said that nothing was lacking, and they turned over blurred.
+  it("as a fight is won: the cards it offers before anything else, and the page they lie on waits for them", () => {
+    const options = ["body_varial", "hang_on", "mixtape"].map((card) => ({ card })), pictures = options.map((c) => art.picture(ART.card(c.card)));
+    const won = { ...runOn(1, ["ollie"]), screen: { view: "reward", choice: { choice: "card", options } } } as unknown as SkateObs;
+    expect(nextPictures(won).slice(0, 3)).toEqual(pictures);
+    expect(asks("reward", won)).toEqual(expect.arrayContaining(pictures));
+    // With what the page stands on: asked for only once its script was here, the wall came a second and a half after everything else.
+    expect(asks("reward", won)).toEqual(expect.arrayContaining([art.picture("thing/wall"), art.picture("thing/her_board")]));
+  });
+
+  // Regression (75 KB a second, 2026-12-24): from a reward to the map and into the shop the page she left stood for five seconds
+  // as a still picture, on which what she had pressed could not fill.
+  it("the map and the shop: what each is drawn with is named, so the page she leaves stays alive for it", () => {
+    const run = runOn(1, ["ollie"]).run, map = { stops: [{ id: "1a", kind: "fight", case: "a1_open", been: "taken" }, { id: "2a", kind: "shop" }], paths: [], kinds: {}, at: "1a", next: ["2a"] };
+    const at = (page: string, screen: object) => asks(page, { screen, run: { ...run, map } } as unknown as SkateObs);
+    expect(at("run", { view: "board" })).toEqual(expect.arrayContaining(["thing/wall", "thing/paper", "thing/dome", "person/mentor", "thing/hang_roped", "person/player"].map((key) => art.picture(key))));
+    const shop = { view: "fence", cards: [{ card: { card: "hang_on" } }], relics: [{ relic: "stencil" }] };
+    expect(at("service:fence", shop)).toEqual(expect.arrayContaining([ART.card("hang_on"), ART.part("stencil"), "person/wheels/shop", "thing/hide_remove"].map((key) => art.picture(key))));
+  });
+
   it("fetches no scene of a boss who was dealt to another run among her own act's", () => {
-    const waits = (kase: string) => ({ run: { act: 2, relics: [], deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
+    const waits = (kase: string) => ({ screen: { view: "board" }, run: { act: 2, relics: [], deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
     const his = nextPictures(waits("a2_boss")), other = nextPictures(waits("a2_another"));
     const home = (list: readonly (string | null)[]) => at(list, "scene.a3-open");
     expect(at(his, "scene.a2-mid")).toBeLessThan(home(his));

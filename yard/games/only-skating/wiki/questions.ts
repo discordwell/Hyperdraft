@@ -15,12 +15,13 @@
 //   what is asked on them with them.
 
 import { dealsOf, goldRange, opsIn } from "../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe, wayOf } from "../content/keys.ts";
-import { MAP, SEAM_HEAL, STASH } from "../content/map.ts";
+import { MAP, STASH } from "../content/map.ts";
 import { PARTS } from "../content/parts.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -34,6 +35,7 @@ import { KEEPS_DOWN, getsUpTrait } from "../mechanics/line/habits.ts";
 import { KIND_WORD, shareWord } from "../mechanics/line/say.ts";
 import { gateOf } from "../mechanics/line/spot-verbs.ts";
 import { heldAt } from "../mechanics/line/spots2.ts";
+import { KEPT_FROM, keptAt } from "../mechanics/line/spots3.ts";
 import { COLLECTION, LORD, POT, plateOf } from "../mechanics/line/spots-bosses.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -115,8 +117,11 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 const stashCoin = STASH.of.flatMap((x) => (x.gives === "gold" ? [x.n] : []))[0]!;
 const stashOut = STASH.of.flatMap((x) => (x.gives === "deck" && x.does === "remove" ? [x.n] : []))[0]!;
 const restHeals = Math.floor((eco.maxHp * eco.restHeal) / 10000);
-/** What a share of the health she has lost is, in words, by the setting: all of it, or so many tenths. */
-const share = (bps: number): string => (bps === 10000 ? "all" : `${numberWord(bps / 1000)} tenths`);
+/** What an act's end gives back of the health she has lost, in words, by the act it leads into and the setting. */
+const back = (into: number, on: "regular" | "hard"): string => {
+  const bps = healsBetween(game).find((h) => h.into === into)!.share[on];
+  return bps === 10000 ? "all" : shareWord(bps / 10000);
+};
 /** The undercity's road: how many rows of the street it stands beside, to the first way up and to its end, and the row it leaves from. */
 const [under] = MAP.detours!;
 const beside = [under!.ways![0]! + 1, under!.road.length] as const;
@@ -204,7 +209,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-hard-changes",
       q: "What does Hard change?",
-      a: "Foes have half as much health again, and most of their hits are twice as hard. You heal a little less between acts, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      a: "Foes have half as much health again, and most of their hits are twice as hard. An act's boss gives you back less of the health you've lost, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
       also: [
         "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
         "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
@@ -240,7 +245,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "easier-on-regular",
       q: "What is easier on Regular?",
-      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. And there's no Pebble in your deck.",
+      a: "Foes have about two thirds of the health they have on Hard and hit about half as hard. You get back more health when an act ends, and there's no Pebble in your deck.",
       also: ["Do they have less health on Regular?", "Should a beginner play Hard?", "Is Regular easier?", "Should I start on Regular or Hard?"],
     },
     {
@@ -496,7 +501,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "heal",
       q: "How do I heal?",
-      a: `At a Rest. It gives back three tenths of your most health, ${restHeals} as you start. Beating an act's boss heals you too, and by more. Winning any other fight heals nothing.`,
+      a: `At a Rest. It gives back three tenths of your most health, ${restHeals} as you start. Beating an act's boss gives you back some of the health you've lost: how much stands under him on the map. Winning any other fight heals nothing.`,
       also: [
         "How do I get health back?", "How do I get more health?", "How do I get my health back?", "How do I restore health?", "How do I recover health?", "How do I regain health?", "How do I gain health?", "Where do I heal?", "Where can I heal?", "Can I heal?", "Do I heal after a fight?", "Do I heal between fights?", "Do I get health back after a fight?",
         "Do I heal after a boss?", "Does winning a fight heal me?", "When do I heal?", "How much do I heal?", "How much does a Rest heal?", "How can I heal?",
@@ -664,6 +669,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What does the ×2 mean?",
       a: "It's the multiplier. As you land, the points of your tricks count that many times. Damage goes on after it as it is.",
       also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
+    },
+    {
+      id: "times-on-a-card",
+      q: `What does +${spinAdds(2)}× on a card mean?`,
+      a: "Play that card now and your multiplier goes up by that much. It changes as you play, because a new kind or a fourth spin brings more. Point at your multiplier and each card of the line says what it brought.",
+      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "What does the + and × on my card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
     },
     {
       id: "bigger-multiplier",
@@ -1053,10 +1064,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:crumple_zone": [
     {
-      id: "what-comes-off",
-      q: `What do I lose when ${card("crumple_zone")} takes a hit?`,
-      a: `Points, and nothing else. Your Block goes first, then the points of your line, and only what is left hits you. The cards and their symbols stay, so the multiplier stays too. It works while you ride on, not after a landing.`,
-      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone lower my multiplier?"],
+      id: "one-ride",
+      q: `How long does ${card("crumple_zone")} keep hits off me?`,
+      a: `For one ride. No hit reaches you on it, even when your line has no points left. What gets past your Block comes off the line's points. The other tricks and their symbols stay. Then the card leaves the line, with its own points and its symbol. With two in the line, the second is there for the next ride. It doesn't help you when you land.`,
+      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone work for more than one ride?"],
     },
   ],
   "c:one_of_these_days": [
@@ -1069,18 +1080,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:on_the_nose": [
     {
-      id: "to-spare",
-      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
-      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
-      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+      id: "who-stays-out",
+      q: `When does ${card("on_the_nose")} keep somebody out?`,
+      a: `When you land and everybody goes down, and without this card, its points and its symbol, somebody would still stand. LAND shows it before you press. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Why did the next ones come in with On the Nose in my line?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
     },
   ],
   "c:high_five": [
     {
-      id: "when-the-hand-comes",
-      q: `When does ${card("high_five")} fix a trick?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
-      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+      id: "what-it-fixes",
+      q: `What does ${card("high_five")} fix?`,
+      a: `The trick before it in the line. It is Fixed as you land, for this fight too. If it is Fixed already, it gets 4 more points for good. Then ${card("high_five")} is gone from your deck. With no trick before it, it fixes nothing and you keep it.`,
+      also: ["Do I lose High Five?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?", "Does High Five need a long line?"],
     },
   ],
   "c:doing_great": [
@@ -1452,13 +1463,25 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `Then you can't land on it. It takes one landing of its heat or more, and it gets ${POT.grows[0]} hotter each turn it hangs there, ${POT.grows[1]} on Hard.`,
       also: ["Can I land on the pot with less than its heat?", "Why can't I tip the pot over?", "Can I hit the pot twice?", "Can I wear the pot down?", "Why can't I land on the pot?"],
     },
+    {
+      id: "dipped",
+      q: "Why did I lose health at the end of my turn with my Block up?",
+      a: `You rode on while a pot hung, and he dipped you in it: ${POT.dip[0]} health for each 100 of its heat, ${POT.dip[1]} on Hard, and Block doesn't stop it. Tip a pot that turn and nobody is dipped.`,
+      also: ["He dipped me in the pot", "Why did the pot hurt me?", "Does Block stop the pot?", "How do I not get dipped?", "What does it cost to ride on under the pot?"],
+    },
+    {
+      id: "more-than-the-pots",
+      q: "What happens to a landing that is bigger than all his pots?",
+      a: "What is over after the last pot goes on into him. What isn't enough for the next pot is lost.",
+      also: ["Is the rest of my landing wasted?", "Can I kill him with one landing?", "Do I hit him when the last pot goes over?", "Can one landing tip all the pots?"],
+    },
   ],
   "e:deep_attendant": [
     {
-      id: "thrown-out",
-      q: "Why is a card missing from my deck after a fight?",
-      a: `At ${place("a3-seen")}, whoever steps into a room you cleared throws the last trick of that landing out of your deck for the rest of the run. A Fixed card stays and only loses its Fix.`,
-      also: ["He threw my card out of my deck", "Can they take a card for good?", "How do I stop them throwing out my card?", "My card isn't fixed any more", "Where did my card go after the fight?"],
+      id: "tricks-kept",
+      q: `At ${place("a3-first-brooms")}, why do I lose health as my turn ends?`,
+      a: `Every trick still in your hand as your turn ends stays there for your next one, and from turn ${KEPT_FROM} on each of them costs you ${keptAt(true)} health on Hard and ${keptAt(false)} on Regular. Block doesn't stop it. The landing that wins the fight costs nothing.`,
+      also: ["Why did my cards stay in my hand?", "I had Block and still lost health", "Do I keep the tricks I don't play?", "How do I stop paying for the cards in my hand?", "Why is my hand so full?"],
     },
   ],
   "e:lord": [
@@ -1555,7 +1578,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "new-act-keeps",
       q: "What do I keep when a new act starts?",
-      a: `Your cards, your parts, your coin, your blessings and your debts. Going into Acts 2 and 3 you also get back ${share(SEAM_HEAL.regular)} the health you have lost, ${share(SEAM_HEAL.hard)} of it on Hard.`,
+      a: `Your cards, your parts, your coin, your blessings and your debts. You also get back ${back(2, "regular")} the health you've lost, but only ${back(4, "regular")} of it before the Last Park. On Hard it's ${back(2, "hard")} going into Act 2, ${back(3, "hard")} into Act 3 and ${back(4, "hard")} before the Last Park.`,
       also: ["Do I lose my coin after the boss?", "Am I back at full health in the next act?", "Do my cards and parts come with me?", "Should I spend my coin before the boss?", "Do I heal when a new act starts?"],
     },
   ],

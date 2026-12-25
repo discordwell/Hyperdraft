@@ -14,8 +14,8 @@ import { useTip } from "./Tip.tsx";
 
 /** What a list is read by, whether it scrolls down or, a row of cards, across. */
 const AXES = {
-  down: { from: "top", to: "bottom", at: "scrollTop", room: "clientHeight", holds: "scrollHeight", tall: "offsetHeight", long: "height", edge: "clientTop", margin: "scrollMarginTop", inset: (a: number, z: number) => `inset(${a}px 0 ${z}px)`, snap: "y mandatory", way: "M6 9l6 6 6-6" },
-  across: { from: "left", to: "right", at: "scrollLeft", room: "clientWidth", holds: "scrollWidth", tall: "offsetWidth", long: "width", edge: "clientLeft", margin: "scrollMarginLeft", inset: (a: number, z: number) => `inset(0 ${z}px 0 ${a}px)`, snap: "x mandatory", way: "M9 6l6 6-6 6" },
+  down: { from: "top", to: "bottom", at: "scrollTop", room: "clientHeight", holds: "scrollHeight", tall: "offsetHeight", long: "height", edge: "clientTop", margin: "scrollMarginTop", snap: "y mandatory", way: "M6 9l6 6 6-6" },
+  across: { from: "left", to: "right", at: "scrollLeft", room: "clientWidth", holds: "scrollWidth", tall: "offsetWidth", long: "width", edge: "clientLeft", margin: "scrollMarginLeft", snap: "x mandatory", way: "M9 6l6 6-6 6" },
 } as const;
 type Axis = (typeof AXES)[keyof typeof AXES];
 
@@ -169,14 +169,22 @@ function piecesIn(el: HTMLElement, pieces: string | null, ax: Axis): readonly (L
 /** How long after its last move a list is at rest, in ms. */
 const RESTS = 140;
 
-/** The list `el` as it stands at rest: no piece of it cut at either end, and wherever it is let go it stops at the start of one. */
+/**
+ * The list `el` as it stands at rest: no piece of it cut at either end, and wherever it is let go it stops at the start of one.
+ * What is left empty there is still the list's: masked and not clipped, and the pieces under it take no press. Regression (a
+ * shop by thumb, 2026-12-25): four strokes from the empty ground over the last row moved nothing, since a clip is no ground to touch.
+ */
 function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
-  const rows = piecesIn(el, pieces, ax), { top, foot } = seenWhole(rows, el[ax.at], el[ax.room]);
+  const at = el[ax.at], room = el[ax.room], rows = piecesIn(el, pieces, ax), { top, foot } = seenWhole(rows, at, room);
   el.style.scrollSnapType = ax.snap;
   // What stands over the first piece is in sight with it.
-  for (const [i, row] of rows.entries()) for (const e of row.of) Object.assign(e.style, { scrollSnapAlign: "start", [ax.margin]: i === 0 ? `${Math.max(0, row.top)}px` : "" });
+  for (const [i, row] of rows.entries()) {
+    const unseen = (top > 0 && row.top < at + top - 1) || (foot > 0 && row.foot > at + room - foot + 1);
+    for (const e of row.of) Object.assign(e.style, { scrollSnapAlign: "start", [ax.margin]: i === 0 ? `${Math.max(0, row.top)}px` : "", pointerEvents: unseen ? "none" : "" });
+  }
   // A hair more, since a place that is no whole number left a line of the piece in sight.
-  el.style.clipPath = top + foot > 0 ? ax.inset(top > 0 ? top + 1 : 0, foot > 0 ? foot + 1 : 0) : "";
+  const from = top > 0 ? top + 1 : 0, to = `calc(100% - ${foot > 0 ? foot + 1 : 0}px)`;
+  el.style.maskImage = top + foot > 0 ? `linear-gradient(to ${ax.to}, transparent ${from}px, #000 ${from}px, #000 ${to}, transparent ${to})` : "";
 }
 
 /** Between a list's top and the row of cards a press brings there: what hangs over a card's edge, and how far askew it may lie, stands in it. */
@@ -274,7 +282,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     };
     const onScroll = () => {
       latest.current.read(el);
-      if (pieces !== undefined) el.style.clipPath = "";
+      if (pieces !== undefined) el.style.maskImage = "";
       if (moves.current !== null) clearTimeout(moves.current);
       moves.current = setTimeout(() => {
         // Not every phone's browser says that a scroll is over.

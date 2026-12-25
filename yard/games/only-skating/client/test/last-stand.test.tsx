@@ -86,6 +86,8 @@ async function rides(s: GameState, box: DesignBox, how: { readonly speed: "norma
   store.setSettings({ motion: how.motion });
   const driver: StageDriver = new StageDriver(clock, replayer, { ...tableEnv(client.stage), strikes: () => true, answers: () => true, gait: (who) => (legs(who) ? { stride: 90, jolt: 4 } : null), falls: (who) => (legs(who) ? [{ at: 320, hard: 1 }] : null) });
   const { director } = driver;
+  // As the stage has it for a game that stands on more pages than the fight (cinema/stage.tsx).
+  director.dips = (client.stage.pages ?? []).length === 0;
   replayer.subscribe((d) => driver.onCue(d));
   replayer.setReach((who, at) => director.reachMs(who, at));
   replayer.setGoing((who, go, kill) => director.goingMs(who, go, kill));
@@ -183,6 +185,35 @@ describe("whoever ends a run", () => {
         await x.run(2000, 100);
         out.push(...wrong(kind, name, x, box));
       }
+    }
+    expect(out).toEqual([]);
+  }, 60000);
+
+  // Regression (the owner's watcher's film, 2026-12-24): Suet struck from so far off that he was halfway to her as the page
+  // turned, and from one picture to the next he was twice as large, across the picture, and she gone from it for half a second.
+  it.each([["desk", DESK], ["phone", PHONE]] as const)("is where he was in the picture the page opens on, and she too, and it comes nearer from there: on a %s", async (_name, box) => {
+    const out: string[] = [];
+    for (const [kind, s] of all) {
+      const p = await rides(s, box, PLAIN), { director, time } = p.driver, model = (): Model => p.store.getSnapshot().model as unknown as Model;
+      const whose = (e: Model["ends"]): readonly FigureId[] => (e?.how === "lost" && e.by !== null ? [e.by] : []);
+      const both = (): readonly (readonly [FigureId, number, number])[] => [FIG.hero, ...whose(model().ends)].map((who) => {
+        const r = director.rigs.get(who), t = time.now();
+        return [who, r === undefined || r.leaveAt !== null ? Number.NaN : (r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t))) / r.height, r?.alpha.at(t) ?? 0] as const;
+      });
+      let was = both();
+      for (; !over(p); await p.run(40)) was = both();
+      const { shot, figures } = client.views.stage(model(), box, "ending")!, { her, him, part } = laidEnd(model(), "lost", box);
+      if (shot!.over === undefined || shot!.over === 0) out.push(`${kind}: it is cut to`);
+      if (figures[0]!.id !== FIG.hero) out.push(`${kind}: she is another figure there`);
+      for (let t = 0; t < 1200; t += 40) {
+        const now = both();
+        for (const [i, [who, x, seen]] of now.entries()) if (!(Math.abs(x - was[i]![1]) < 0.4 && seen === 1)) out.push(`${kind}, ${t} ms: ${who} is ${(x - was[i]![1]).toFixed(2)} of a height off, ${seen} of them seen`);
+        was = now;
+        await p.run(40);
+      }
+      // And once it is there both are in it, she to the crown of her head; the hand she has flung out may lie at its edge.
+      if (her.feet.x - 0.8 * her.height < part.x || her.feet.x > part.x + part.w) out.push(`${kind}: she is out of the picture`);
+      if (him !== null && (him.feet.x < part.x || him.feet.x > part.x + part.w)) out.push(`${kind}: he is out of the picture`);
     }
     expect(out).toEqual([]);
   }, 60000);

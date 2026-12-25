@@ -13,7 +13,7 @@ import type { End, GlyphName } from "./shape.tsx";
 import { u } from "./unit.ts";
 
 /** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). A rope with no kind yet is on none of the four. */
-const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "no-trick", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed", throw: "deck" };
+const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "no-trick", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed" };
 /** The sign of what he does. */
 export const deedGlyph = (d: Pick<SpotArrival, "does" | "kind">): GlyphName => (d.kind === undefined ? DEED_GLYPH[d.does] : `no-${d.kind}`);
 

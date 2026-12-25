@@ -47,7 +47,7 @@ for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
 // Those who lie on the page after their fight as they fell, each cut out in a window of his own; the picture there has him so before his own place.
-const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon': 'pay_wagon', 'felled.giant': 'giant' };
+const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon.cut': 'pay_wagon', 'felled.giant.cut': 'giant' };
 for (const [id, key] of Object.entries(FELLED)) { const { width, height } = portraitWindow(key, ['defeat'], id); add(id, 'figure', width, height); }
 // The undercity's.
 for (const id of BELOW_IDS) portraits(id, ['idle','attack','hit']);
@@ -65,7 +65,7 @@ add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.heigh
 add('thing.dome','figure',1200,480);
 // The Two Brothers on the two ends of their plank, as one: the map's, the wiki's and the sign's (render/wiki.ts).
 add('thing.brothers','figure',1600,1100);
-add('felled.brother','figure',1600,1100);
+add('felled.brother.cut','figure',1600,1100);
 // The act a composed fight is of, by its screen's number (4, 5 and 10 are no fight).
 const ACT: Record<string, number> = { '1':1, '2':2, '3':3, '6':1, '7':2, '8':3, '9':4, '11':4 };
 for(const [w,h] of SCREEN_SIZES) {
@@ -115,7 +115,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
-  else if (id === 'thing.brothers' || id === 'felled.brother') brothers(s, id === 'felled.brother');
+  else if (id === 'thing.brothers' || id === 'felled.brother.cut') brothers(s, id === 'felled.brother.cut');
   else if (id in FELLED) portrait(s, FELLED[id]!, 'defeat', id);
   else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {

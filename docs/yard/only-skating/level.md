@@ -6,8 +6,9 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 
 ## Wanted, on Hard
 
-- Of 100 whole runs a careful player wins 35 to 50, a person's habits (every gift, nearly every hard fight) no more than
-  that, and cards taken at random under 20.
+- Of 100 whole runs [the strongest test player wins 20 to 30](../../../yard/playtests/readings/hard.md), the one with a
+  person's habits (every gift, nearly every hard fight) 10 to 20. A clever newcomer's first run ends in Act 2 or 3 more
+  often than not.
 - An ordinary fight of Act 3 costs a good deck 5 to 10 health and lasts three to five turns. A hard fight costs 10 to 20.
   An act's last fight costs 15 to 30 and lasts five turns or more.
 - Runs end seldom in Act 1, more often in Act 2, most often in Act 3 and at the Last Park. Hardly one ends from 60 health
@@ -41,6 +42,9 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+9. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+   Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
+   ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
 
@@ -52,8 +56,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 The Prizefighter's health is Suet's kind of number (680 before the level, 3,400 on Hard, and less than the others' share of it on Regular) and his blow is `PUNCH` (8, and 1 more for
 each 70 he has lost or has waiting in her line). The Two Brothers have 240 each before the level, 1,200 on Hard, and hit by `PLANK` (12, and 1 more for each 40 between them). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
-the Deep End are `DEEP`, his health, his own blow and what a piece hits for in The Collection `COLLECTION`, Suet's pots are `POT` (a landing
-of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
+the Deep End are `DEEP`, his health, his own blow and what a piece costs her in The Collection, with Block and past it, `COLLECTION`, Suet's pots are `POT` (a landing
+of 150 for the first, 70 more for each next one, 25 more for each turn over the fire, and 5 health for each 100 of it from whoever rides on under one), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
