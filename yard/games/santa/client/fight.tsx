@@ -41,6 +41,8 @@ import { wholeIn } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { setNight, setTall } from "./told.ts";
 import { LimitRow } from "./limit.tsx";
+import { lastIn } from "./last.ts";
+import { LastClock, LastParts } from "./last.tsx";
 import { sleeperAt } from "./room.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
@@ -207,6 +209,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const [had, setHad] = useState<number | null>(null), inSack = had === sack ? sack - 1 : sack;
   useEffect(() => setHad(null), [sack]);
   useEffect(() => setAsked(null), [enc.turn, rule?.holds]);
+  const last = lastIn(o);
   const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
   useLayoutEffect(() => setNight({ left: left ?? 10, night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
@@ -228,6 +231,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      {last !== null && <LastParts o={o} l={l} enemies={enemies} mech={choice === null ? mech : () => null} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
       {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line="Asleep, with the limit at nothing." rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
@@ -236,7 +240,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
+            {dealt && <Forecast figure={plate.figure} now={plate.intent} then={only ? [] : laterOf(e.uid)} whole={only || last !== null ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
             {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) ?? (f.whole === undefined ? null : /, (.*)/.exec(e.name)?.[1]) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
@@ -260,7 +264,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : waysUp[0]?.is === "gives" ? "Whose present?" : null} />
       {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} />
+        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={l.limit.h} clock={last === null ? undefined : <LastClock last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} />} />
       </div>
       <AwayBeside away={away} phone={phone} style={phone ? { left: l.window.x + 8, top: l.window.y + 4, height: 58 } : { left: l.window.x + BESIDE.from, top: l.hand.y, width: BESIDE.w, height: l.hand.h - 6 }} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}

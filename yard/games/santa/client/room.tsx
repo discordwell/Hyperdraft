@@ -137,7 +137,7 @@ export const REST_MS = 125;
  * What lies over everybody. The cone is written on each of the page's frames, past React: it comes from his forehead wherever he is drawn, and
  * goes to a new width in a few hard steps. `lamp`: read on each frame; `still`: a page that is held, which is written once.
  */
-export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean }) {
+export function Dark(props: { readonly w: number; readonly h: number; readonly lamp: () => Lamp; readonly moves: () => boolean; readonly left: number; readonly of: number; readonly out: number; readonly still: boolean; /** How bright it makes what it falls on, where that is white already. */ readonly lit?: string }) {
   const { w, h, still } = props, dark = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null), out = useRef<HTMLSpanElement>(null), now = useRef({ share: -1, at: 0, from: 0, to: 0 }), latest = useRef(props);
   latest.current = props;
   useLayoutEffect(() => {
@@ -168,7 +168,7 @@ export function Dark(props: { readonly w: number; readonly h: number; readonly l
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
       <div ref={dark} style={{ position: "absolute", inset: 0, background: INK.ink }} />
-      <div ref={lit} style={{ position: "absolute", inset: 0, background: LIT, mixBlendMode: "color-dodge" }} />
+      <div ref={lit} style={{ position: "absolute", inset: 0, background: props.lit ?? LIT, mixBlendMode: "color-dodge" }} />
       <span ref={out} style={{ position: "absolute", width: props.out * 2, height: props.out * 2.2, borderRadius: "50%", background: INK.grey, boxShadow: `inset -3px -3px 0 ${INK.night}`, opacity: 0 }} />
     </div>
   );

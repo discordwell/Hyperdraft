@@ -66,6 +66,9 @@ const DRAWN: GlyphSet = {
   firstfree: { svg: line("M9 3h11v16H9zM4 6v15h11") + line("M14.500 7a2.500 4 0 1 0 .01 0"), title: "The first costs 0" },
   alarm: { svg: line("M12 6a7.500 7.500 0 1 0 .01 0ZM12 9.500V14l3 2M4 6l3-3M20 6l-3-3"), title: "The alarm" },
   lightson: { svg: fill("M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2Z") + line("M9 20h6"), title: "Block stays" },
+  reads: { svg: line("M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21ZM8.500 8h7M8.500 12h5"), title: "Reads out names" },
+  takes: { svg: line("M4 10h16l-2 11H6ZM4 10c2-3 14-3 16 0M12 2v5M9.500 5L12 7.500 14.500 5"), title: "Takes a card" },
+  links: { svg: line("M9.500 14.500L14.500 9.500M10.500 6.500L13 4a4.950 4.950 0 0 1 7 7l-2.500 2.500M13.500 17.500L11 20a4.950 4.950 0 0 1-7-7l2.500-2.500"), title: "More links" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
 };
 

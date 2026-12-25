@@ -14,6 +14,7 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import { gaveBack } from "./last.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -73,7 +74,7 @@ const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) 
 /** How long each draws back before a blow, ms at Normal: a foe's is seen coming, his own follows the card at once. */
 const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
 /** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room. */
-const BUILT_IN = /^(firewall|captcha|legacy|spam)/;
+const BUILT_IN = /^(firewall|captcha|legacy|spam|krampus|basket)/;
 /** Those whose picture of a blow is what they do besides: he throws snow on the fire, the letters fly. */
 const DOES = /^(daemon|spam)$/;
 /** From this much on a blow is one that was built up to: the stage stops and shakes for it, wholly at so much more. */
@@ -82,6 +83,8 @@ const GREAT = { from: 14, more: 16 } as const;
 const WHOLE = { lights: 5, ms: 460 } as const;
 /** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the limit comes on. */
 const OPENS_MS = 620;
+/** And how long a light runs over the roofs to him (lastroof.tsx). */
+const RUNS_MS = 640;
 
 const foeAt = (who: FigureId, at: At): string => [at.before, at.obs].flatMap((o) => (o?.screen.view === "encounter" ? o.screen.enemies.filter((x) => enemyId(x.uid) === who) : []))[0]?.enemy ?? "";
 
@@ -113,6 +116,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "energy":
       return [...(e.after > 0 && e.after === e.delta ? lit : []), ...(e.delta >= WHOLE.lights && at.level !== "off" ? [{ beat: "hold", ms: WHOLE.ms } as const] : [])];
     case "mech":
+      if (e.by === "limit" && e.ev === "opened" && gaveBack(at.before, at.obs) !== null) return [...lit, { beat: "own", move: "runs", who: HERO, n: gaveBack(at.before, at.obs)!, ms: at.level === "off" ? 0 : RUNS_MS }];
       return e.by === "limit" && e.ev === "opened" ? [{ beat: "pose", who: HERO, pose: "open", as: "play", quick: true }, { beat: "own", move: "opens", who: HERO, ms: at.level === "off" ? 0 : OPENS_MS }] : [];
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];

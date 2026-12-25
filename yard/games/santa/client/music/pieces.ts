@@ -7,7 +7,7 @@ import { mulberry32 } from "../../../../packages/shell/src/audio/synth.ts";
 import { FOUR, JINGLE, PLUM, REST_YE, SHCHEDRYK, SILENT, keyOf, played } from "./tunes.ts";
 
 /** What the music follows. `dark`: windows of the first page. `desk`: which one of the night it is. `turn`: full, middle, dry. `foes`: they are at it. `wide`: a present was opened, and the clock has not come round since. */
-export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, desk: 0 };
+export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, desk: 0, wakes: false };
 
 const n = (on: Name, at: number, key: string | number, hard: number, held?: number): Note => ({ on, at, key: typeof key === "number" ? key : keyOf(key), hard, ...(held === undefined ? {} : { held }) });
 const nth = <T>(of: readonly T[], i: number): T => of[((i % of.length) + of.length) % of.length]!;
@@ -245,7 +245,10 @@ export const DAWN: Piece = {
 /** Everybody has theirs: the same four notes, and the ground under them is major at last. */
 export const HOME: Piece = {
   bpm: 88, beats: 3, room: 2.2,
-  bar: ({ bar }) => {
+  bar: (at) => {
+    // Nothing but the dawn's one note till the light is on at the last desk (won.tsx).
+    if (!tonight.wakes) return DAWN.bar(at);
+    const { bar } = at;
     const [low, a, b, c] = nth([["Eb2", "G3", "Bb3", "Eb4"], ["Bb1", "F3", "Bb3", "D4"], ["F2", "A3", "C4", "F4"], ["Bb1", "F3", "Bb3", "D4"]] as const, bar), out: Note[] = [...played(FOUR, "box", { up: 12, hard: 0.7 }), n("bass", 0, low, 0.7, 2.6), n("piano", 0, a, 0.5, 2.8), n("piano", 0.5, b, 0.42, 2.3), n("piano", 1, c, 0.46, 1.8)];
     if (bar % 8 >= 4) out.push(...played(SHCHEDRYK.answers, "celesta", { up: 12, hard: 0.5 }));
     if (bar % 4 === 0) out.push(n("bell", 0, "Bb3", 0.6));
