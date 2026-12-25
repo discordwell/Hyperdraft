@@ -20,7 +20,7 @@ export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn 
 const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0);
 /** The whole bar. */
 export const fullOf = (run: Pick<RunState, "relics">): number => LIMIT + more(run);
-export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "index") ? 2 : 0);
+export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "cardindex") ? 2 : 0);
 /** Turns from this reset by the clock to the next. */
 export const windowOf = (es: EncSim): number => (es.enc.turn === 1 && has(es.run, "timer") ? WINDOW - 1 : WINDOW);
 /** Turns gone since the clock's last reset, on the fight's `turn`th. */

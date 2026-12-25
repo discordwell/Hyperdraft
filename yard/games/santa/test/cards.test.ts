@@ -167,7 +167,7 @@ describe("an artifact", () => {
   });
 
   it("deals more cards at a reset alone", () => {
-    const plain = into("clock"), s = into("clock", undefined, ["index"]), more = (...a: readonly Action[]): number => hand(after(s, ...a)).length - hand(after(plain, ...a)).length;
+    const plain = into("clock"), s = into("clock", undefined, ["cardindex"]), more = (...a: readonly Action[]): number => hand(after(s, ...a)).length - hand(after(plain, ...a)).length;
     expect(more()).toBe(more(OPEN));
     expect(more()).toBeGreaterThan(0);
     expect(more(END)).toBe(0);
