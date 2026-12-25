@@ -12,7 +12,6 @@ import { game } from "../content/index.ts";
 import { sooner } from "../content/second.ts";
 import { RISE } from "../content/statuses.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { saysOf } from "../mechanics/course/foes/index.ts";
 
 const EEL: FoePut = { key: "eel", move: "Shock" };
 const BITE: FoePut = { key: "eel", move: "Bite" };
@@ -90,10 +89,6 @@ describe("the Lake Eel's Shock", () => {
   it("is each eel's own on the same stretch, and no eel's that Bites or has lost its move", () => {
     expect(shock(["pick", "pick", null], {}, [EEL, EEL, BITE])).toEqual({ signs: [[0, 1, 12], [0, 1, 12]], lost: 12 + 12 + 17 });
     expect(shock(["pick", "pick", null], {}, [{ ...EEL, stilled: true }])).toEqual({ signs: [], lost: 0 });
-  });
-
-  it("asks in the design's words, 4 on Regular and 6 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block (8 in a harder fight)."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {

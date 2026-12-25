@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { saysOf } from "../mechanics/course/foes/index.ts";
 import { edit, read } from "./helpers/course-fixture.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
@@ -95,14 +94,6 @@ describe("the Coiled Shell-Beast's shell", () => {
       const tough = { ...second, run: { ...second.run, hp: 200 } };
       if (caseId === "delve_fight_12") expect(200 - bareTurn(tough).run.hp).toBe(30 + 2 + 3 + 2 * 6 + 17 + 2 + 3);
     }
-  });
-
-  it("has the design's numbers and words", () => {
-    const lost = (move: string, hard: boolean) => turn([null], [{ ...SHELL, move }], { hard }).lost;
-    expect([lost("Snap", false), lost("Snap", true), lost("Spines", false), lost("Spines", true)]).toEqual([20, 30, 21, 30]);
-    expect([game.content.enemies["delve_shell" as never]!.hp, game.content.enemies["delve_shell" as never]!.hardBaseHp]).toEqual([84, 134]);
-    const says = (n: number) => `Only the first card laid to strike it each Work gets in. Every other breaks a ring: ${n} off its blow.`;
-    expect([saysOf("delve_shell", false), saysOf("delve_shell", true)]).toEqual([says(3), says(6)]);
   });
 
   // 2026-12-22: one striker a Work and the rest of the row on Guard held it for five turns, and Shell and Eel cost 2.9

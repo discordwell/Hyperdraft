@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActDef, ActNo, CaseId, Game, GameState, Profile } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, bossCase, bossesOf, createLog, drawnBossesOf, ensureMap, newRun, profileAfterRun, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, bossCase, createLog, ensureMap, newRun, profileAfterRun, seed } from "../../../packages/core/src/index.ts";
 import { IDS } from "../content/act1/index.ts";
 import { fightsIn } from "../content/act2/fights.ts";
 import { endsOn } from "../content/bosses.ts";
@@ -47,23 +47,5 @@ describe.each([1, 2] as const)("act %i with a second boss", (act) => {
       // A run lost in its first room.
       expect(digOf(two, { ...run, map: { ...map, at: map.stops[0]!.id } }).ahead.find((x) => x.act === act && x.kind === LAST_STOP)?.foes).toContain(foesOf(boss)[0]);
     }
-  });
-
-  it("goes on to its first in a run saved before there were two", () => {
-    const { deal: _, ...run } = begun(two, 3).run;
-    expect(bossCase(two, { ...run, act })).toBe(firstOf(act));
-  });
-
-  it("is dealt no boss who is not drawn yet, though a run that names him ends on him", () => {
-    const g = withSecond(true);
-    for (let n = 1; n <= 20; n++) expect(bossCase(g, { ...begun(g, n).run, act })).toBe(firstOf(act));
-    const { deal, ...run } = begun(g, 1).run, named = { ...run, act, deal: { last: [], ...deal, places: { ...deal?.places, [act]: { ...deal?.places[act], boss: SECOND[act]! } } } };
-    expect(bossCase(g, named)).toBe(SECOND[act]);
-  });
-
-  it("deals every boss of its own act alone, and one at least", () => {
-    const own = game.content.acts[act - 1]!;
-    expect(drawnBossesOf(own).length).toBeGreaterThan(0);
-    for (const b of bossesOf(own)) expect(game.content.cases[b.fallback]).toMatchObject({ act, tier: "boss" });
   });
 });

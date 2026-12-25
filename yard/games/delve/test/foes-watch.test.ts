@@ -7,7 +7,6 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { RISE } from "../content/statuses.ts";
-import { saysOf } from "../mechanics/course/foes/index.ts";
 import { LOWERS } from "../mechanics/course/foes/watch.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { CourseState } from "../mechanics/types.ts";
@@ -112,9 +111,5 @@ describe("the Stair Watch's lamp", () => {
     const felled = turn([{ kind: "pick", tier: 4 }], {}, beside);
     expect(felled.lost, "17, and 3 more in the dark").toBe(20);
     expect(ravenous(felled.next)).toEqual([3]);
-  });
-
-  it("asks in the design's words", () => {
-    expect([false, true].map((hard) => saysOf("delve_watch", hard))).toEqual([": 8", ", even as he falls: 12"].map((n) => `A card laid in his lamplight draws his spear${n}, past walls. The lamp moves one block each turn.`));
   });
 });

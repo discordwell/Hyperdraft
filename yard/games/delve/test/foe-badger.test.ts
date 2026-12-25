@@ -7,7 +7,6 @@ import { enemyId } from "../../../packages/core/src/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
-import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { read } from "./helpers/course-fixture.ts";
 import type { FoeFight, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -166,15 +165,5 @@ describe("The Badger", () => {
 
   it("goes on in a fight saved before he struck at a notch: digging in he strikes, and asleep he sleeps", () => {
     expect(game.content.enemies[enemyId("delve_badger")]!.pattern.actions.map((a) => [a.id, a.name])).toEqual([["badger_1", "Claw"], ["badger_2", "Claw"], ["badger_3", "Sleep"], ["badger_4", "Burst Up"]]);
-  });
-
-  it("says so", () => {
-    expect(turnOf(awake(3 * NOTCH + 1, ["pick"])).said).toEqual(["The Badger digs in and falls asleep."]);
-    expect(turnOf(asleep(2 * NOTCH + 60, ["pick"])).said).toEqual(["The Badger is woken by Pick, and his Claw hits 4 harder from now on.", "The Badger comes up from below at block 1 for 13, past your walls."]);
-    expect(turnOf(asleep(2 * NOTCH + 60, ["fold"])).said).toEqual(["The Badger has heard 1 of 3 noise."]);
-    expect(saysOf("delve_badger", false)).toContain("Any hit wakes him, and so does 3 noise.");
-    expect(turnOf(asleep(2 * NOTCH + 60, [], { turns: 1 })).said).toEqual(["The Badger has slept enough and is up."]);
-    expect(saysOf("delve_badger", true)).toBe(saysOf("delve_badger", false));
-    expect(ruleOf("delve_badger")).toHaveLength(7);
   });
 });

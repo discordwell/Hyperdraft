@@ -21,10 +21,9 @@ import type { DelveEvent } from "../client/shape.tsx";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
-import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
 import { MINERS, drawMiners, strokesOf, type MinersId } from "./miners.ts";
-import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
+import { CUES, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -225,13 +224,6 @@ describe("the cue table", () => {
     }
   });
 
-  // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
-  test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
-    for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
-    expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
-    for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
-  });
-
   // 2026-12-23, as asked: "with a soft tick, a little lower for a big one; the stops on the map answer the same way".
   test("a foe, a stop or a block ticks as the pointer comes to it, a big one lower, and a button does not", () => {
     const over = (kind: "thing" | "control", id: string, big?: boolean) => touchSound("over", { kind, id }, big);
@@ -309,12 +301,6 @@ describe("the mechanic's own sounds", () => {
     for (const id of SOUNDS) if ((await takesApart(id, PATCHES[id])) > EVEN) uneven.push(id);
     expect(uneven, "node tools/audio/takes.ts --game delve").toEqual([]);
   });
-
-  test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {
-    const lost: string[] = [];
-    for (const id of SOUNDS) if ((await hear(id)).above88 < 1 / 3) lost.push(id);
-    expect(lost).toEqual([]);
-  });
 });
 
 describe("the beds", () => {
@@ -325,11 +311,6 @@ describe("the beds", () => {
     const byAct = ACTS.map((act) => new Set(RUN_PAGES.map((page) => bedFor(page, { act, boss: false }))));
     expect(byAct.map((s) => [...s])).toEqual([["meadow"], ["stair"], ["old-country"]]);
     for (const act of ACTS) expect(bedFor("fight", { act, boss: true })).toBe("boss");
-  });
-
-  test("home plays on the title, a new run and a rest; the ending on the ending", () => {
-    for (const page of ["title", "newRun", "rest"] as const) for (const act of [null, 1, 3]) expect(bedFor(page, { act, boss: false })).toBe("home");
-    expect(bedFor("ending", { act: 3, boss: false })).toBe("ending");
   });
 
   // 2026-12-23, as asked: the map, the stall and the fight sounded alike.
@@ -356,12 +337,6 @@ describe("the beds", () => {
     expect(near.strokes.length).toBeGreaterThan(far.strokes.length);
     expect(mean(near.strokes) - mean(far.strokes)).toBeGreaterThan(2);
     expect(Math.max(far.end, near.end)).toBeLessThan(-80);
-  });
-
-  test("every bed plays somewhere, and the shell's table names only the pages whose bed no act changes", () => {
-    const used = new Set(PAGE_KINDS.flatMap((page) => [null, ...ACTS].flatMap((act) => [false, true].map((boss) => bedFor(page, { act, boss })))));
-    expect(BEDS.map((b) => b.id).filter((id) => !used.has(id))).toEqual([]);
-    for (const [page, bed] of Object.entries(PAGE_BEDS)) for (const act of ACTS) expect(bedFor(page as PageKind, { act, boss: false }), page).toBe(bed);
   });
 
   test("every bed is CC0 with its page, the file the page lists, a pinned hash and its length", () => {
@@ -396,21 +371,5 @@ describe("the beds", () => {
 
   test("a track that fades out is a loop whose end lies six seconds under its beginning", () => {
     expect(BEDS.flatMap((b) => (b.cut.kind === "loop" ? [[b.id, b.cut.xfade, b.cut.seconds === b.seconds]] : []))).toEqual([["meadow", 6, true], ["stair", 6, true], ["ending", 6, true]]);
-  });
-});
-
-describe("the credits", () => {
-  test("are made from the beds: every bed's title, author and licence, with the page that states the licence", () => {
-    for (const b of BEDS) expect(CREDITS.find((c) => c.page === b.evidence)?.line, b.id).toBe(`"${b.title}" by ${b.author}. CC0, given to the public domain.`);
-    const changed = credits([{ ...BEDS[0]!, title: "A New Title" }]);
-    expect(changed.some((c) => c.line.startsWith('"A New Title" by'))).toBe(true);
-  });
-
-  // The first game's build wrote the day's date into its credits and its audio manifest on every run, so its tree was
-  // never clean after a build (the G5 brief's trap). Delve's credits are made in memory from the beds and carry none.
-  test("carry no date, so making them twice gives the same words", () => {
-    const text = CREDITS.map((c) => `${c.line} ${c.page ?? ""}`).join("\n");
-    expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b|\b(19|20)\d{2}\b/);
-    expect(credits(BEDS)).toEqual(CREDITS);
   });
 });

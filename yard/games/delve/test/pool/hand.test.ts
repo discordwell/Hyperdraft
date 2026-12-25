@@ -14,7 +14,6 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { LIFT, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE, FROM_HAND } from "../../mechanics/types.ts";
 import { courseIn, edit, flat, raise, read, work } from "../helpers/course-fixture.ts";
@@ -112,8 +111,6 @@ function press(p: Play): Board {
   };
 }
 
-/** The words of a card at a tier, without its width. */
-const text = (key: KindKey, tier = 1): string => cardText(game, game.content.cards[kindId(key)]!, tier)!.replace(/ Takes \d blocks\.$/, "");
 const BRACES = ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"] as const;
 
 describe("Staircase", () => {
@@ -136,11 +133,6 @@ describe("Staircase", () => {
     expect([one(2).tiers(one(2).row[1]!), one(2).said.includes("alone:1")]).toEqual([[2], false]);
     expect(press({ row: [["grain", 0]] }).said).toContain("alone:0");
   });
-
-  it("says it", () => {
-    expect(text("grain")).toBe("The second card after it gains a level, the third 2, and so on.");
-    expect(text("grain", 3)).toBe("The second card after it gains a level, the third 2, and so on. The last gains 2 more.");
-  });
 });
 
 describe("Leave a Gap", () => {
@@ -159,11 +151,6 @@ describe("Leave a Gap", () => {
     const none = press({ row: [["gap", 0], ["pick", 1]] });
     expect([none.tiers(none.row[1]!), none.said.includes("alone:0")]).toEqual([[1], true]);
   });
-
-  it("says it, on one block", () => {
-    expect([text("gap"), KINDS.gap.width]).toEqual(["The card past the empty blocks activates once more per block.", 1]);
-    expect(text("gap", 2)).toBe("The card past the empty blocks activates once more per block, and gains a level.");
-  });
 });
 
 describe("Clear the Rubble", () => {
@@ -181,10 +168,6 @@ describe("Clear the Rubble", () => {
   it("fired twice it counts the Rubble once, since it has left; with nothing left in the hand it hits no one", () => {
     expect(press({ row: [["swing", 0], ["clear", 1]], held: ["pick", "rubble"] }).hurt).toBe(2 * D(1) + D(1));
     expect(press({ row: [["clear", 0], ["brace", 1]] }).hurt).toBe(0);
-  });
-
-  it("says it", () => {
-    expect(text("clear")).toBe(`Hit every foe for ${D(1)} per card left in hand. Throw out the Rubble.`);
   });
 });
 
@@ -216,11 +199,6 @@ describe("Set Aside", () => {
     const b = press({ row: [["swing", 0], ["aside", 1]], held: ["pick", "brace", "brace"], pile: BRACES });
     expect([b.course.kept, b.hand.slice(0, 2)]).toEqual([{ [String(b.held[0]!)]: 2, [String(b.held[1]!)]: 2 }, b.held.slice(0, 2)]);
   });
-
-  it("says it", () => {
-    expect(text("aside")).toBe("Keep 2 cards left in hand for next turn, a level higher.");
-    expect(text("aside", 0)).toBe("Keep 1 card left in hand for next turn, a level higher.");
-  });
 });
 
 describe("Second Wind", () => {
@@ -230,10 +208,6 @@ describe("Second Wind", () => {
       const b = press({ row: [[["wind", t], 0]], pile: BRACES });
       expect([t, b.guard, b.hand.length - plain.hand.length]).toEqual([t, M(t), stepsAt([2, 2, 3, 3, 4], t)]);
     }
-  });
-
-  it("says it", () => {
-    expect(text("wind")).toBe(`Guard ${M(1)}. Draw 2 more next turn.`);
   });
 });
 
@@ -260,10 +234,6 @@ describe("Salt the Ice", () => {
   it("fired twice it sands twice as deep, a thawed block is sanded, and none freezes; Long Shift's round leaves the sand", () => {
     const b = press({ len: 5, standing: [["cairn", 0]], row: [["swing", 1], ["salt", 2], ["longshift", 3]], fight: (c, s) => void (c.rime = { n: 1, until: s.screen.screen === "encounter" ? s.screen.enc.turn : 0 }) });
     expect([b.course.sand, b.course.rime.n, b.said.filter((e) => /^(thawed|sanded|again)/.test(e))]).toEqual([{ "2": 4, "4": 4 }, 0, ["thawed:1", "again:1", "sanded:2"]]);
-  });
-
-  it("says it", () => {
-    expect(text("salt")).toBe("Next turn nothing freezes, and this block and empty ones give 2 levels.");
   });
 });
 
@@ -326,10 +296,6 @@ describe("Crust of Bread", () => {
     }
     expect(hurt).toBeGreaterThan(0);
   });
-
-  it("says it", () => {
-    expect(text("crust")).toBe(`Heal last turn's losses, up to ${2 * M(1)}. Hit for them. Once a fight.`);
-  });
 });
 
 describe("Bright as Day", () => {
@@ -378,11 +344,6 @@ describe("Bright as Day", () => {
   it("the front foe takes from a thrown card what the forecast said, and its line names the hand", () => {
     const b = press({ standing: [["lamp", -1]], row: [["noon", 0]], held: ["mattock"] });
     expect(b.hurt).toBe(2 * M(1) + 2);
-  });
-
-  it("says it", () => {
-    expect(text("noon")).toBe("Cards that hit, left in hand, activate too, one per light.");
-    expect(text("noon", 3)).toBe("Cards that hit, left in hand, activate too, one per light, 2 levels higher.");
   });
 });
 

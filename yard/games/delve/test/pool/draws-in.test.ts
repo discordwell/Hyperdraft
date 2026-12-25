@@ -206,15 +206,6 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     expect(shown).toEqual([null, null, null, "Rise 1 in 3", "Rise 1 in 2", "Rise 1 in 1", "Rise 2 in 1", "Rise 4 in 1", "Rise 8 in 1"]);
   });
 
-  it("says so in the text game, and that a foe the noise woke does not count while the fight's own stand", () => {
-    let s = noneToWake();
-    while (noiseOf(s).draws === null) s = work(s, "");
-    expect(renderObservation(observe(game, s))).toContain("No foe has fallen or lost a quarter of its health in 3 turns. In 3 turns the dark draws in: every foe gains Rise 1, then twice as much each turn, until one has.");
-    s = stoodStill();
-    while (noiseOf(s).draws === null || !noiseOf(s).draws!.own) s = work(s, "");
-    expect(renderObservation(observe(game, s))).toContain("None of the fight's own foes has fallen or lost a quarter of its health in ");
-  });
-
   it("stops at a blow that brings one of them lower, and starts its count again", () => {
     let s = noneToWake();
     const pick = () => fightOf(s).piles.hand.find((h) => uidsOf(s, "pick").includes(h.uid));

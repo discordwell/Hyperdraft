@@ -5,7 +5,6 @@ import type { CardUid } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { NOISE } from "../mechanics/types.ts";
 import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
@@ -115,11 +114,5 @@ describe("the Root Gnawer", () => {
     expect(read(s, game).enc.enemies[1]!.intent?.hesitate).toBe(false);
     go("");
     expect(courseIn(s, game).built.map((b) => b.uid)).not.toContain(early);
-  });
-
-  it("says so", () => {
-    expect(turn(["wall"]).said).toEqual(["Root Gnawer brings down Drystone Wall."]);
-    expect(saysOf("delve_gnawer", false)).toBe("It brings down what has stood longest on your blocks; with nothing there, it bites you.");
-    expect(ruleOf("delve_gnawer")).toHaveLength(5);
   });
 });

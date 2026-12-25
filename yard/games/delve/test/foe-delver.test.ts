@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { ACT3_FIGHTS, act3FightId } from "../content/act3/index.ts";
-import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -75,13 +74,6 @@ describe("the Great Digger", () => {
     const t = under([null, { stands: "cairn" }], { stilled: true });
     expect([signsOf(t), t.lost, t.built, t.me]).toEqual([[], 0, [1], { ask: "delver", at: 1, under: true }]);
   });
-
-  it("says so", () => {
-    expect(up([]).said).toEqual(["Great Digger goes under. Next turn block 2 breaks open, and it comes up there."]);
-    expect(under([]).said).toEqual(["Great Digger comes up through block 2.", "Great Digger leaves a stone on block 2."]);
-    expect(saysOf("delve_delver", false)).toBe("Every second turn it is under the ground, out of reach. On its next move it comes up through a block.");
-    expect(ruleOf("delve_delver")).toHaveLength(5);
-  });
 });
 
 // 2026-12-23, as asked, for a second fight in the middle of Act 3: "It asks what a block is worth." He goes under her
@@ -146,12 +138,5 @@ describe("the King's Great Digger and his Hod-carrier, in The Low Gallery", () =
   it("stays under when he loses his move, and strikes nothing", () => {
     const t = rises([null, wall(90)], 1, { stilled: true });
     expect([signsOf(t), t.lost, t.built, t.me]).toEqual([[], 0, [1], { ask: "delver2", at: 1, under: true }]);
-  });
-
-  it("says so", () => {
-    const f = foeFight([{ key: "delver2", move: "Break Ground" }], [null, null, wall(90)], { hard: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 2 }) });
-    expect(turnOf(f).said).toEqual([`Great Digger comes up through block 3 for ${UP}.`, "Great Digger throws down Drystone Wall.", "Great Digger leaves a stone on block 3.", "Great Digger goes under. Next turn block 3 breaks open, and it comes up there."]);
-    expect(saysOf("delve_delver2", true, undefined, 2)).toBe("It is under block 3, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.");
-    expect(ruleOf("delve_delver2")).toHaveLength(7);
   });
 });

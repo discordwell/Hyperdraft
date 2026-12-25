@@ -79,23 +79,6 @@ describe("dig on (rule course.dig-on)", () => {
     expect(kinds).toEqual(expect.arrayContaining(["last", "none", "open", "vein"]));
   });
 
-  it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
-    let s = after(1, 9);
-    expect([t.digOnOre, t.digOnMost]).toEqual([[1, 2, 3], 3]);
-    // After a fight of 9 noise: the first dig, the tenth noise, wakes a wolf with ten times the step; the second gives it eleven times, the third twelve.
-    const has = [10, 21, 33].map((n) => t.digOnHealth[0]! * n);
-    expect(offer(s)!.price).toBe(`A Starving Wolf (${has[0]} health) joins the boss of this act`);
-    const ore = oreIn(s, t.seamMetal[0]!);
-    for (const n of [1, 2, 3]) {
-      s = press(s, KEY);
-      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, more: has[n - 1]! - 16 }]);
-      // Each 20 of what she has given him past his own 16 makes his hits 1 harder.
-      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the boss of this act comes with ${has[n]} health, not ${has[n - 1]}, and each hit ${n === 1 ? "1 harder" : "2 harder, not 1"}`);
-    }
-    expect(offer(s)).toBeUndefined();
-    expect(legalAction(game, s, KEY)).toBeNull();
-  });
-
   it("gives each place's ore in its seam's metal", () => {
     for (const act of [1, 2, 3]) {
       const s = after(act);

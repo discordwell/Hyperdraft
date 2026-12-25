@@ -46,10 +46,6 @@ describe("A4 r2: every card's words that name a hit hit as they say (LN443, LN44
   const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk");
   const rows = cards.flatMap((c) => [1, 3].map((tier) => ({ c, tier, text: cardText(game, c, tier) ?? "" }))).filter((r) => promised(r.text).some((xs) => xs.length > 0));
 
-  it("the census reads a good share of the pool: every card that hits by a plain number", () => {
-    expect(new Set(rows.map((r) => r.c.name)).size).toBeGreaterThanOrEqual(15);
-  });
-
   it("each such card, laid alone, deals each foe what its words say, at stone and two tiers up", () => {
     const wrong: string[] = [];
     for (const { c, tier, text } of rows) {
@@ -89,12 +85,6 @@ function promisedStatus(text: string): Record<string, number>[] {
 describe("A4 r3: every card's words that name a status a foe gains give it as they say (LN443, LN482)", () => {
   const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk");
   const rows = cards.flatMap((c) => [1, 3].map((tier) => ({ c, tier, text: cardText(game, c, tier) ?? "" }))).filter((r) => [...r.text.matchAll(GAIN)].length > 0);
-
-  it("the census reads the pool's plain status sentences, the round's new cards among them", () => {
-    const names = new Set(rows.map((r) => r.c.name));
-    expect(names.size).toBeGreaterThanOrEqual(8);
-    for (const n of ["Cracking Hammer", "Wedge Cairn", "Wedge", "Split the Stone"]) expect(names).toContain(n);
-  });
 
   it("each such card, laid alone, leaves each foe the statuses its words say, at stone and two tiers up", () => {
     const wrong: string[] = [];

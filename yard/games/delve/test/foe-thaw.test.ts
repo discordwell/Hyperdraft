@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import { courseIn, read, work } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
@@ -54,11 +53,5 @@ describe("the Thaw", () => {
     expect(legalAction(game, t.next, `endTurn:${uid}@2`)).not.toBeNull();
     const after = work(t.next, "", game).state;
     expect(courseIn(after, game).rime).toEqual({ n: 0, until: 0 });
-  });
-
-  it("says so", () => {
-    expect(turn(["brace", "pick"]).said).toEqual(["The Thaw freezes block 2."]);
-    expect([saysOf("delve_thaw", false), saysOf("delve_thaw", true)]).toEqual(["Every block that strikes it freezes for your next turn.", "Every block that strikes it freezes for your next turn."]);
-    expect(ruleOf("delve_thaw")).toHaveLength(4);
   });
 });

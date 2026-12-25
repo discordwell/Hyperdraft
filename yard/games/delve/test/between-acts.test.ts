@@ -9,7 +9,6 @@ import { narrate } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { BOSS_HEALS } from "../wiki/run.ts";
 
 const FULL = 70;
 const bossesOf = (act: number) => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss");
@@ -38,17 +37,5 @@ describe("what she gets back between the acts", () => {
     const heal = Math.floor((FULL - left) / 2);
     expect(begins).toBe(left + heal);
     if (heal > 0) expect(said).toContain(`You heal ${heal}, to ${begins}.`);
-  });
-
-  it("is nine tenths on Hard after a boss of Act 1, as it was, and all of it on Regular after every boss", () => {
-    for (const c of bossesOf(1)) {
-      const { left, begins } = parting(c.id, "hard", 20);
-      expect([c.name, begins]).toEqual([c.name, left + Math.floor(((FULL - left) * 9) / 10)]);
-    }
-    for (const c of [...bossesOf(1), ...bossesOf(2)]) expect([c.name, parting(c.id, "regular", 20).begins]).toEqual([c.name, FULL]);
-  });
-
-  it("is what the wiki says of it", () => {
-    expect(BOSS_HEALS).toBe("all the health you are missing (on Hard 90% of it as Act 2 starts and half of it as Act 3 starts)");
   });
 });

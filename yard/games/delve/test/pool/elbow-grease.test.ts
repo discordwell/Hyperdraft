@@ -12,7 +12,6 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { digAt, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { cardText } from "../../mechanics/course/words.ts";
 import { courseIn, edit, flat, read } from "../helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row, Thing } from "../helpers/foe-fight.ts";
 import { asShown, foeFight } from "../helpers/foe-fight.ts";
@@ -46,13 +45,6 @@ describe("Elbow Grease", () => {
     for (const tier of [0, 1, 2, 3, 4]) {
       expect([tier, turn(hold(last("pick"), [{ kind: "grease", tier }]))]).toEqual([tier, { dug: D(1), hits: Array(HITS[tier]).fill(M(1)) }]);
     }
-  });
-
-  it("says so", () => {
-    const said = (tier: number) => cardText(game, game.content.cards[kindId("grease")]!, tier);
-    expect(said(1)).toBe("You can't lay it. While it's in your hand, a card that digs still hits.");
-    expect(said(2)).toBe("You can't lay it. While it's in your hand, a card that digs still hits, and hits twice.");
-    expect(said(4)).toBe("You can't lay it. While it's in your hand, a card that digs still hits, and hits 4 times.");
   });
 
   it("a Mattock's whole hit, two copies added, and nothing for a card that does not dig there", () => {

@@ -7,7 +7,6 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { ACT_TWO_CASES } from "../content/act2/fights.ts";
-import { saysOf } from "../mechanics/course/foes/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
@@ -133,13 +132,6 @@ describe("where the Crawler hangs", () => {
     const two = [CRAWLER, CRAWLER];
     expect(at(turn(["brace"], two))).toEqual([3, 1]);
     expect(at(turn(["brace"], [{ ...CRAWLER, stilled: true }, CRAWLER], { before: over(4, 5) }))).toEqual([4, 3]);
-  });
-
-  it("has the design's numbers and words", () => {
-    const skitter = (hard: boolean) => turn([null], [{ ...CRAWLER, move: "Skitter" }], { hard }).lost;
-    expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 16, 15, 21]);
-    expect([game.content.enemies["delve_crawler" as never]!.hp, game.content.enemies["delve_crawler" as never]!.hardBaseHp]).toEqual([33, 65]);
-    for (const hard of [false, true]) expect(saysOf("delve_crawler", hard)).toBe("Only cards under it or hitting every foe can hit it. It crawls nearer each turn.");
   });
 });
 

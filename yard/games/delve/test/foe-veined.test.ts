@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, enemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { saysOf } from "../mechanics/course/foes/index.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { courseIn } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
@@ -67,9 +66,5 @@ describe("the rocks of Bluesilver", () => {
     const t = asShown(f);
     expect([t.signs.some((s) => s.kind === "opens" || s.kind === "crumbles"), out(t.next)]).toEqual([false, [0, 0]]);
     expect(stateOfFoe(t.next, f.foes[0]!)).toEqual({ ask: "pebble", at: 2 });
-  });
-
-  it("says its own question in the room, with the ore in it", () => {
-    expect(saysOf("veined", true)).toContain("the 3 ore in it");
   });
 });

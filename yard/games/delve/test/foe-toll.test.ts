@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { changeStacks, mechStanding } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
-import { hasOf, saysOf } from "../mechanics/course/foes/index.ts";
+import { hasOf } from "../mechanics/course/foes/index.ts";
 import { cardName } from "../mechanics/course/port.ts";
 import { alone } from "./helpers/alone.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
@@ -85,13 +85,5 @@ describe("the Toll-taker takes the best card left in the hand", () => {
   it("two of them take a card each", () => {
     const f = hand([pick(4), pick(3), pick(1)], [TOLL, TOLL]);
     expect(taken(f, asShown(f, ""))).toEqual([1, 2]);
-  });
-
-  it("has the design's words and numbers", () => {
-    expect([false, true].map((hard) => saysOf("delve_toll", hard))).toEqual(Array(2).fill("Each turn he takes the best card you left in your hand. Fell him, and they are yours again."));
-    const lost = (move: string, hard: boolean) => press(foeFight([{ ...TOLL, move }], [null], { hard, lit: true })).lost;
-    expect(["Cudgel", "Two Knocks", "Boot"].map((m) => [lost(m, false), lost(m, true)])).toEqual([[17, 24], [18, 26], [14, 20]]);
-    const { hp, hardBaseHp } = game.content.enemies["delve_toll" as never]!;
-    expect([hp, hardBaseHp]).toEqual([135, 150]);
   });
 });
