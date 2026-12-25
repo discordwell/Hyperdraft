@@ -8,6 +8,7 @@ import type { PersonRun } from "../src/exam.ts";
 import { winsOf } from "../src/exam.ts";
 import type { Sat } from "../src/exam-plan.ts";
 import { planOf, startId, toSend } from "../src/exam-plan.ts";
+import { page } from "../src/exam-page.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 type Offer = KitRow["cards"][number];
@@ -50,6 +51,19 @@ describe("what an exam plays", () => {
     const rolls = (arm: string) => [...new Set(plan.jobs.filter((j) => j.rows.endsWith(arm) && !j.starts.endsWith(".fresh")).flatMap((j) => plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => `${s.runId}/${salt}`))))].sort();
     expect(rolls(".plain")).toHaveLength(40);
     for (const arm of [".random", ".told", ".set"]) expect(rolls(arm), arm).toEqual(rolls(".plain"));
+  });
+
+  // 2026-12-22: a build whose player won all and one whose player lost all were added up to "as often as the person".
+  it("judges builds that had another strongest player apart", () => {
+    const [a, b] = ["a", "b"].map((c) => c.repeat(40));
+    const both = [a!, b!].flatMap((commit) => many(8, (i) => sat(i, i < 4, { commit })));
+    const plan = planOf(both, { players: ["strongest"], deckRuns: 40 });
+    const told = (plays: (commit: string) => string): string => {
+      const rows = new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => ({ ...row(s.runId, j.commit === a, salt), plays: plays(j.commit) })))]));
+      return page({ sat: both, short: [], none: 0, unread: { runs: 0, won: 0 }, titles: {}, names: {}, players: ["strongest"], plan, rows, tried: {}, cannot: {}, lost: {}, done: { played: 1, of: 1 } }).short;
+    };
+    expect(told((commit) => (commit === a ? "--new" : "--old"))).toMatch(/on aaaaaaaa: PASSED[^]*on bbbbbbbb: FAILED/);
+    expect(told(() => "--same")).not.toMatch(/: (PASSED|FAILED)/);
   });
 
   // A person's play is private: another machine gets seeds, and a checkout, which is public, gets nothing.

@@ -28,6 +28,9 @@ const COMMANDS: readonly (readonly [string, readonly string[], RegExp?])[] = [
   ["sim-cases", ["--bot", "greedy", "--boards", o("boards.json"), "--shuffles", "1", "--max", "1"]],
   ["fit", ["--census-runs", "1", "--census-only", "--dir", o("fit")]],
   ["loops", ["--seconds", "1"]],
+  ["forks-search", ["--runs", "1", "--out", o("forks.json")]],
+  ["tune-eval", ["harvest", "--runs", "2", "--file", o("states.json")]],
+  ["tune-eval", ["score", "--file", o("states.json")]],
   ["build-value", ["--relics", o("relics.json"), "--runs", "1", "--skills", "greedy", "--out", o("build-value.json")], /probe has no STAND-IN bench/],
 ];
 

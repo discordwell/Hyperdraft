@@ -39,6 +39,13 @@ describe("what a page says", () => {
     expect(l[1]).toContain("won 15 of 30 runs");
   });
 
+  // The page goes where everybody can read it.
+  it("says why a run stopped with no folder of this machine in it", () => {
+    const l = lines(read(plain("strongest", 5, 5), { failed: [{ arm: PLAIN, seed: 1, why: "cannot open /home/someone/yard/x.ts: gone" }] }));
+    expect(l[0]).toMatch(/^BROKEN: .*x\.ts: gone/);
+    expect(l.join("\n")).not.toContain("someone");
+  });
+
   // 2026-12-22: runs a machine gave up on were told as broken, and the long ones, most of them wins, were missing from the count unsaid.
   it("runs given up for the time they took are never called broken, and are owned up to beside the wins once they are more than one in twenty", () => {
     const slowWins = plain("strongest", 10, 30).map((p) => ({ ...p, row: { ...p.row, seconds: p.row.result === "won" ? 90 : 10 } }));

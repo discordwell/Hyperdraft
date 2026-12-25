@@ -4,7 +4,10 @@
 import { expect, it } from "vitest";
 import { noir } from "./fixtures/first-game.ts";
 import type { FightRow, FightRunRow } from "../src/index.ts";
-import { FightLog, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { FightLog, makeBot, newStats, pairFights, playCensusRuns, playMeasuredRun, seedsOf } from "../src/index.ts";
+import type { Game } from "@yard/core";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { bothBlock } from "./plants/both-block.ts";
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 
@@ -38,5 +41,13 @@ it("pairs two arms by seed and gives the second less the first, only of fights b
   expect(of("sal")).toMatchObject({ hpLost: { mean: 2, n: 2 }, turns: { mean: -1, n: 2 } });
   expect(of("peacoat")).toMatchObject({ hpLost: { mean: 62, n: 1 }, died: { mean: 1 } });
   expect(p.won.mean).toBeCloseTo(-1 / 3, 10);
+  // 2026-12-03: one pair was told with an interval, as if it were sure.
+  expect(of("peacoat").hpLost.lo).toBeNaN();
   expect(() => pairFights([run(1)], [run(2)])).toThrow(/seeds 1 and 2/);
+});
+
+// 2026-12-11: the damage census counted a fight that was cut off as one that ended.
+it("leaves a fight that was cut off out of the damage census, as out of the fight log", () => {
+  const [run] = playCensusRuns(bothBlock(scaffold as unknown as Game), { bot: "greedy" }, [1001], "regular");
+  expect(run).toMatchObject({ fightRun: { result: "stalled", fights: [] }, fights: [] });
 });

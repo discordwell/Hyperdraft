@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { EndTurnPayloads, EnemyDef, Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { walkPlan, walkRun } from "../bin/walk-run.ts";
+import { hangWatch, walkPlan, walkRun } from "../bin/walk-run.ts";
 import type { WalkRun } from "../bin/walk-run.ts";
 import { cappedKind } from "../bin/census-problem.ts";
 import { bothBlock } from "./plants/both-block.ts";
@@ -70,6 +70,20 @@ describe("a walk", () => {
     const acts = stub.content.acts.map((a) => ({ ...a, coldOpens: ["nowhere"] })) as unknown as Game["content"]["acts"];
     expect(walkRun({ ...stub, content: { ...stub.content, acts } }, run()).finding).toMatchObject({ kind: "no-start", where: "a new run" });
   });
+});
+
+// The same promise where a rule never comes back, so that the walk cannot say it: told by the work done, not by the clock,
+// since a loaded machine is no rule that hangs, and never while a player judges a fight.
+it("a rule that never comes back is seen by the work it has done", () => {
+  const ticks = new Int32Array(new SharedArrayBuffer(8));
+  let cpu = 0;
+  const hung = hangWatch(ticks, 60, () => ({ user: cpu * 1e6, system: 0 }));
+  const after = (s: number, calls: number, judging: number): boolean => {
+    cpu += s;
+    ticks.set([calls, judging]);
+    return hung();
+  };
+  expect([after(50, 0, 0), after(50, 1, 0), after(500, 1, 1), after(50, 1, 0), after(20, 1, 0)]).toEqual([false, false, false, false, true]);
 });
 
 // 2026-12-22: a long run was told as one that cannot end.

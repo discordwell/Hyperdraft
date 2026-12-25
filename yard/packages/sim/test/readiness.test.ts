@@ -7,7 +7,9 @@ import { expect, it } from "vitest";
 import type { Ended, Stood, Tested } from "../src/readiness.ts";
 import { rule } from "../src/readiness.ts";
 import { tempDir } from "../../tmp/src/index.ts";
+import { COMMITTED } from "./committed.ts";
 
+const command = (...args: string[]): string => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", resolve(import.meta.dirname, "../bin/readiness.ts"), ...args], { encoding: "utf8", stdio: "pipe" });
 /** The run's own luck in its trials, the same size for every way. */
 const luck = (s: number): number => ((s * 13) % 11) / 100;
 /** Sixty runs drafted one way: `wins` of them won, each with its loss of health in the trials. */
@@ -31,7 +33,7 @@ it("says yes to a score that orders the ways and the runs of one way, and no to 
 // 2026-12-22: a verdict was told from files in which rows were missing, and a row written twice counted twice.
 it("gives no verdict where rows are missing, takes a row that is there twice once, and refuses rows of two makings", () => {
   const dir = tempDir("readiness-");
-  const judge = (...games: string[]): string => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", resolve(import.meta.dirname, "../bin/readiness.ts"), "judge", "--drafter", "own", ...games.map((g) => `${g}=${join(dir, g)}`)], { encoding: "utf8", stdio: "pipe" });
+  const judge = (...games: string[]): string => command("judge", "--drafter", "own", ...games.map((g) => `${g}=${join(dir, g)}`));
   const t = good("g");
   for (const name of ["g", "h"]) {
     mkdirSync(join(dir, name));
@@ -50,4 +52,11 @@ it("gives no verdict where rows are missing, takes a row that is there twice onc
   expect(judge("g", "h")).toContain("No verdict, rows are missing: g, a: kept starts with no score: 6");
   appendFileSync(join(dir, "h", "none.ready.jsonl"), `${JSON.stringify({ way: "none", commit: "abc", plays: "--draft own", samples: 8, seed: 70, act: 2, maxHp: 100, fights: [] })}\n`);
   expect(() => judge("h")).toThrow(/samples is "8", not "1"/);
+});
+
+// 2026-12-22: runs of another build were scored with this one's cards and foes.
+it.skipIf(!COMMITTED)("scores no run of another build", () => {
+  const dir = tempDir("readiness-");
+  writeFileSync(join(dir, "own.runs.jsonl"), `${JSON.stringify({ way: "own", commit: "abc", plays: "", seed: 1, result: "lost", starts: [{ act: 2, state: "" }] })}\n`);
+  expect(() => command("score", "--dir", dir, "--k", "1", "--workers", "1", "--game", "stub-map")).toThrow(/commit is "abc", not "/);
 });

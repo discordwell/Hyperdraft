@@ -2,8 +2,8 @@
 // is called by, and the table says of it what the rows hold.
 
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "@yard/core";
-import { actionKey, legalActions, newRun, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState } from "@yard/core";
+import { actionKey, legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
 import { askedOf, fightOf, fightsFor, thingsOf } from "../src/given.ts";
 import { unreadable, worthOf } from "../src/given-read.ts";
 import { RunRecord } from "../src/kit-record.ts";
@@ -13,8 +13,10 @@ import { actsGame } from "./acts-game.ts";
 import { onMap } from "./small-map.ts";
 
 // 2026-12-23: in a game whose run opens in its first fight, every fight asked for was the next one.
-it("a fight begun anew is the one its row says, in a run that opens in a fight", () => {
-  const game = actsGame({ rules: true });
+it("a fight begun anew is the one its row says, in a run that opens in a fight, and has the thing it was given", () => {
+  const plain = actsGame({ rules: true });
+  const cup = plain.content.relics[relicId("a_cup")]!;
+  const game: Game = { ...plain, content: { ...plain.content, relics: { ...plain.content.relics, a_liver: { ...cup, id: relicId("a_liver"), maxHp: 8 } } } };
   const start = newRun(game, { seed: seed(5), difficulty: "regular" });
   expect(start.screen.screen).toBe("encounter");
   start.run.hp = start.run.maxHp = 500;
@@ -31,9 +33,12 @@ it("a fight begun anew is the one its row says, in a run that opens in a fight",
     keys.push(actionKey(action));
     state = next.state;
   }
-  record.finish(state).fights.forEach((is, fight) => {
+  const { fights } = record.finish(state);
+  fights.forEach((is, fight) => {
     expect(fightOf(game, start, keys, { id: "it", fight, is }).state).toMatchObject({ run: { act: is.act, day: is.day, hp: is.hpIn }, screen: { enc: { caseId: is.case } } });
   });
+  const liver = fightOf(game, start, keys, { id: "it", fight: 1, is: fights[1]!, given: { id: "liver", relics: ["a_liver"] } });
+  expect(liver).toMatchObject({ gave: 8, state: { run: { relics: ["a_liver"], maxHp: start.run.maxHp + 8, hp: fights[1]!.hpIn + 8 } } });
 });
 
 // 2026-12-24: The Beast's third boss of Act 1 went out, and no run played before it could be gone through to its boss.
