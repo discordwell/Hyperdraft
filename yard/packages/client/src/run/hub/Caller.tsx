@@ -45,7 +45,7 @@ const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.g
 
 function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null }) {
   const w = props.way;
-  const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null } : favorTip(w.owes));
+  const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null } : { ...favorTip(w.owes), page: props.page });
   return (
     <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
       <b>{w.label}</b>
