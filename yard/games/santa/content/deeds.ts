@@ -132,7 +132,9 @@ export function moved(es: EncSim, before: number, after: number): void {
   if (after < before && es.enc.piles.resolving !== null) put(es, { spent: before - after });
   if (after === 0 && before > 0) fireHook(es, { on: "mech", id: "limit", ev: "empty" });
 }
+/** So much more of it, over a whole one as well; what comes back is no more than what is gone. */
 const gains = (es: EncSim, n: number): void => { if (n > 0) changeEnergy(es, n); };
+const comesBack = (es: EncSim, n: number): void => gains(es, Math.min(n, gone(es)));
 
 // ---- what a card may be played at ----------------------------------------------------------------------------------------
 
@@ -262,8 +264,8 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
       put(es, { late: [...its(es).late, e.uid] });
     }
   },
-  back: (es, n) => gains(es, n),
-  pays: (es, n) => { if (its(es).felled.length > 0) gains(es, n); },
+  back: comesBack,
+  pays: (es, n) => { if (its(es).felled.length > 0) comesBack(es, n); },
   stash: (es, n, { card }) => { put(es, { thrown: n }); beginModuleChoice(es, { id: BY, ev: "stash" }, 1, true, handOf(es, card)); },
   triage: (es, n, { card }) => { put(es, { thrown: 0 }); pushEffect(es, [limit("redraw", 0)], by(es, card), null); beginModuleChoice(es, { id: BY, ev: "triage" }, n); },
   redraw: (es, _, { card }) => { const n = its(es).thrown; put(es, { thrown: 0 }); if (n > 0) pushEffect(es, [{ op: "draw", n }], by(es, card), null); },
