@@ -49,9 +49,12 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
   const wrong: string[] = [], met: Record<string, number> = { cards: 0, struck: 0, moults: 0, looked: 0, turns: 0, less: 0 };
   const meets = (what: string): void => void (met[what] = (met[what] ?? 0) + 1);
   for (const [i, room] of ROOMS.filter((r) => r.startsWith(`a${act}`)).entries()) {
-    const relics = some(RELICS, 2, 3 * i + act), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
+    // The Gunner shoots her old shell too, and his note does not know of the two relics that have it first.
+    const relics = some(RELICS, 2, 3 * i + act).filter((r) => !(/embrasure|battery/.test(room) && ["kettle", "lodger"].includes(r))), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
     // Low enough that some fall, climb out or change on the way.
     for (const e of encOf(state).enemies) e.hp = Math.ceil(e.maxHp / 2);
+    // And with some Shell to moult out of, also where a relic lets her come with none.
+    encOf(state).player.block ||= 12;
     const store = open(state);
     for (let n = 0; n < 9 && fighting(store) !== null; n++) {
       const { legal, obs } = store.getSnapshot(), was = obs as Tried, enc = encounterOf(was)!, every = legal.filter((l) => l.action.t === "play"), tells = every.filter((l) => was.heeds?.[l.key] !== undefined || (was.hers?.[l.key]?.health ?? 0) > 0), plays = n % 2 === 0 && tells.length > 0 ? tells : every, can = (key: string) => legal.find((l) => l.key.startsWith(key))?.key;
@@ -91,8 +94,8 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         meets("moults");
         said("Might", now.gets, then.might - now.might);
         said("over the foes", plates(enc, was.climb!), plates(next, null));
-        // What the note of one that smells a moult says it does then. The Gunner shoots her old shell too, unless a relic of hers has it first.
-        for (const e of relics.some((r) => r === "kettle" || r === "lodger") ? [] : enc.enemies) {
+        // What the note of one that smells a moult says it does then.
+        for (const e of enc.enemies) {
           const tells = /: [^:]*?(\d+)(?:, (\d+) times)?\.$/.exec(e.traits?.find((t) => t.id === "smells_moult")?.says ?? ""), hits = next.enemies.find((x) => x.uid === e.uid)?.intent?.parts.flatMap((p) => (p.part === "hit" ? [`${p.perHit} x${p.hits}`] : [])) ?? [];
           if (tells !== null && viewOf(enc)!.moult.smells.includes(e.uid)) { meets("smelt"); said(`${e.name} then hits for`, [`${tells[1]} x${tells[2] ?? 1}`], hits); }
         }

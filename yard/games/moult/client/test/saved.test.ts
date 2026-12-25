@@ -28,6 +28,14 @@ it("a fight goes on with every number, whichever thing it did not keep yet, and 
   expect(opened(at).screen).toEqual(at.screen);
 });
 
+// For a day the Stag threw her old shell at her (2026-12-24), a move it has no more.
+it("a fight saved in the turn of a move that is gone goes on", () => {
+  const at = fight("a1_stag");
+  Object.assign(encOf(at).enemies[0]!.intent!, { action: "tosses" });
+  const now = opened(at), r = engine.step(now, engine.legal(engine.observe(now)).find((l) => l.action.t === "endTurn")!.key);
+  expect([encOf(now).enemies[0]!.intent!.action, r.ok]).toEqual(["throws", true]);
+});
+
 // It opened as a blank page: the promise of a cast had got its name of today (2026-12-23).
 it("a run still says what an event had promised it", () => {
   const owes = (what: string) => ({ what, n: 25, lasts: 3, from: "A Penny to Guess the Weight" }), at = fresh();

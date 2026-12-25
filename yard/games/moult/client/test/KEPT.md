@@ -70,3 +70,20 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 24 | Loy was gone from the leaf while his picture was unpacked | built |
 | 23 | Loy's bar ran down from 242 to 54 while he still ran to her old shell, and it read as a great wound | telling |
 | 23 | A shell hung on the nail was shown going to pieces | telling |
+
+## Faults put in to see the tests go red
+
+Each stood alone in the game's code on 2026-12-25 and was taken out again. Every file here went red at least once.
+
+| Fault | Went red |
+|---|---|
+| End turn says nothing (`ends` left out of the page's observation) | foretold |
+| The Shell she wakes with is not said | foretold |
+| What strikes her at once is not said on the card | foretold |
+| With Moult pointed at, a foe shows the blow it had before it | foretold, ahead |
+| A foe's health rises and no rule is named | telling |
+| Loy's bar runs down as he still runs to her old shell | telling |
+| The rest of a card strikes whoever climbs out of the shell | telling |
+| UNDO is grey after a foe turns to come for her | undo |
+| What an older save did not keep is not filled in | saved |
+| The last page of a run counts nothing | ending |
