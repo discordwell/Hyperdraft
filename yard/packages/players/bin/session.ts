@@ -303,8 +303,8 @@ async function cmdLook(a: Args, p: Played): Promise<void> {
       return parsed.legal.key;
     });
   };
-  const looks = a.rest.length === 0 ? findLines(door, state, { deals: 16 }) : lookAhead(door, state, a.rest.map(keysOf));
-  out("Nothing has changed. Health in the middle of the deals, and from the tenth lowest to the tenth highest of a hundred. What a win itself heals is counted; what else it leaves you (money, a lit lantern) is not:");
+  const looks = a.rest.length === 0 ? findLines(door, state) : lookAhead(door, state, a.rest.map(keysOf));
+  out("Nothing has changed. Each line was played on the same deals of what the page hides, and on from there by a quick, plain player, so trust how they compare and not the numbers alone. Health in the middle of the deals (from the tenth lowest to the tenth highest of a hundred):");
   // In the words a player types, for the next command.
   const typed = (at: GameState, key: string): string => actionNames(observe(game, at)).find((n) => n.legal.key === key)?.name ?? door.says(at, key);
   for (const l of tellLook(door, state, looks, typed)) out(l);
