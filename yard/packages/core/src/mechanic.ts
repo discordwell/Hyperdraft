@@ -166,8 +166,9 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
+ * `stops`: the most of it Block stops, where some of it gets past any Block; Block that meets none of it is kept.
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly stops?: number; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -1823,6 +1824,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let block = true;
   let { amount } = hit;
   let gold = 0;
+  let stops = Infinity;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
@@ -1832,8 +1834,9 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
     amount = a.amount ?? amount;
     gold += a.gold ?? 0;
+    stops = Math.min(stops, a.stops ?? Infinity);
   }
-  return { pass, block, amount, ...(gold === 0 ? {} : { gold }) };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }), ...(stops === Infinity ? {} : { stops }) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */

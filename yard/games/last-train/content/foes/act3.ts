@@ -142,9 +142,12 @@ export const ACT3_FOES = {
   // More of him stands on the train than on the horse, and he hits for less there than he did, so the fight is won or lost
   // over turns that show it: with 500 and 480 health and hits of 46 and 40, then 39 and 25 twice, half the fights were over
   // by turn 6 and most of what he took went in his first two turns or in one blow aboard (72 such runs, 2026-12-23).
+  // On Hard his Strength gets past Block, all three ways he fights: a train that Blocked all he did outlasted him, and more
+  // health or harder hits only made that fight longer, or stopped the trains that build and hit (17 trains kept as they
+  // reached him, 2026-12-25).
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 440, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 670, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 440, data: { at: "alongside", past: true, role: "devil", twice: true, then: { foe: "devil_aboard", hp: 670, strength: 6 } },
     cycle: [
       move("Ride", "reach", [hit(42)], 3),
       move("Hand on the Brake", null, [drag(1)]),
@@ -157,7 +160,7 @@ export const ACT3_FOES = {
   // carriage: a train of one carriage was dead the turn after his horse fell, of the brake and a hit together. Its health is
   // the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 670, data: { at: "aboard", twice: true },
+    name: "The Devil, Aboard", role: "boss", hp: 670, data: { at: "aboard", past: true, twice: true },
     first: move("Foot in the Door", "club", [hit(34)], 4),
     cycle: [
       move("Take a Seat", null, [block(20)]),
@@ -171,7 +174,7 @@ export const ACT3_FOES = {
   // she comes up for his other two moves and falls back for the first, and what hits belongs at the front. At half his health
   // he drops back along the whole of hers in place of a move: a long train has its day, and his next dinner is three turns off.
   devil_table: {
-    name: "The Devil Himself", role: "boss", hp: 1100, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
+    name: "The Devil Himself", role: "boss", hp: 1100, data: { at: "alongside", past: true, beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
     cycle: [move("Dinner Is Served", null, [word("serve", 20)], 3), move("I'll Have That One", "hook", [onCar(50, "car:beside")], 3), move("Spill the Gravy", "club", [hit(40)], 3)],
   },
   // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
@@ -182,7 +185,7 @@ export const ACT3_FOES = {
   // good train took it all in the first full moon. Then 22, 40, 54 and nothing for the cards: a full hand was only good,
   // so a big deck stood behind ten cards and lost next to nothing
   devil_moon: {
-    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2], kept: 4 } }, stands: { tall: 1.5, on: "sky" },
+    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", past: true, moon: { counts: [0, 1, 2], kept: 4 } }, stands: { tall: 1.5, on: "sky" },
     cycle: [move("Sleep Tight", "bite", [onCar(14, "car:rear")], 3), move("Shadow Play", "bite", [hit(24)], 3), move("High Moon", "bite", [hit(36)], 3)],
   },
 } as const satisfies FoeRows;

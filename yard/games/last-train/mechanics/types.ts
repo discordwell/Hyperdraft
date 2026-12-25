@@ -194,6 +194,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `behind`: so many more of its kind wait behind those in the room as the fight starts. As one falls the next comes in at
  *   once, where it stood, whole, with the move that one was to make (foe-words/behind.ts; the Hounds). On a page: how many
  *   wait still, and none of this once nobody does.
+ * - `past`: what its Strength adds to a hit gets past Block (hits.ts `carHit`). So a train that Blocks all it is shown pays
+ *   for every turn it lets the foe grow.
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -226,6 +228,7 @@ export type FoeData = {
   readonly parting?: true;
   readonly sings?: { readonly move: number; readonly health: number };
   readonly behind?: number;
+  readonly past?: true;
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -887,6 +890,8 @@ export type TrainPort = {
   readonly emptyPan: () => void;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
+  /** The Strength a foe has. */
+  readonly strengthOf: (foe: number) => number;
   /** The foe gains Block. */
   readonly guard: (foe: number, n: number) => void;
   /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
