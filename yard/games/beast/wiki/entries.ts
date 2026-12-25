@@ -270,6 +270,13 @@ export const entries: OwnEntries = {
       return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
     }),
   ),
+  // The trophies that are SCPs (2026-12-25): the one line said of each, and its page there.
+  relics: Object.fromEntries(
+    Object.values(relics).flatMap((r) => {
+      const from = FROM_THE_WIKI[r.id];
+      return r.line === undefined ? [] : [[r.id, { told: [r.line], ...(from === undefined ? {} : { source: { says: from.says, page: from.page } }) }]];
+    }),
+  ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
   fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines))),
   // Nobody falls here: who waits for an empty room comes in as the last one there is shut in.

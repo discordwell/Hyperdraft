@@ -237,12 +237,12 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(s, "duck"));
   }),
-  // Feedback Loop's price: a card lands its noise once more on what is in the cage.
+  // The Loud Hawk's price: a card lands its noise once more on what is in the cage.
   "trophy:feedback_loop": trophy("feedback_loop", (tr) => {
     const s = at(fight(["house", "duck"], tr), (es, c, [a]) => cageIt(es, c, a!));
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
-  // Feedback Loop: the turn's Loud lands again as the next starts.
+  // The Loud Hawk: the turn's Loud lands again as the next starts.
   "trophy:feedback_loop:loud": trophy("feedback_loop", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(endTurn(play(s, "house", thingsOf(s)[2]!), "press").next);

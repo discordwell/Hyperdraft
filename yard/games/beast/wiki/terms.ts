@@ -616,6 +616,16 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a3_gator": ["SCP 3579", "3579", "alligator", "alligators", "crocodile"],
   "e:beast_a3_truck": ["SCP 3899", "3899", "truck", "lorry"],
   "e:beast_a3_crab": ["SCP 1568", "1568", "crab", "boat", "fishing boat"],
+  // The trophies that are SCPs, by number and by what one sees.
+  "r:beast_biscuit": ["SCP 999", "999", "slime", "orange slime", "jelly", "blob"],
+  "r:beast_clipboard": ["SCP 131", "131", "eyes on wheels", "teardrops", "pods"],
+  "r:beast_creepy_doll": ["SCP 529", "529", "josie", "half a cat", "cat"],
+  "r:beast_feedback_loop": ["SCP 4384", "4384", "hawk trophy", "thunder", "loudspeaker"],
+  "r:beast_snack_bag": ["SCP 458", "458", "pizza", "pizza box"],
+  "r:beast_sticky_note": ["SCP 662", "662", "bell", "butler", "mr deeds"],
+  "r:beast_collector_shelf": ["SCP 1867", "1867", "sea slug", "slug", "gentleman", "fish tank"],
+  "r:beast_boombox": ["SCP 066", "066", "ball of yarn", "yarn", "beethoven"],
+  "r:beast_gift_bag": ["SCP 2295", "2295", "teddy", "teddy bear", "bear trophy"],
 };
 
 export const terms: GameTerms = {

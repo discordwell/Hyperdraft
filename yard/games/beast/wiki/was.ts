@@ -37,6 +37,16 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, string>>> = {
   name_tags: "Name Tags",
   spare_key: "Spare Key",
   late_checkout: "Late Checkout",
+  // SCPs since 2026-12-25.
+  biscuit: "Biscuit Tin",
+  clipboard: "Clipboard",
+  creepy_doll: "Creepy Doll",
+  feedback_loop: "Feedback Loop",
+  snack_bag: "Snack Bag",
+  sticky_note: "Sticky Note",
+  collector_shelf: "Collector's Shelf",
+  boombox: "Old Boombox",
+  gift_bag: "Gift Bag",
 };
 const byId = (names: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(names).map(([key, name]) => [`${PREFIX}${key}`, name]));
 

@@ -361,7 +361,7 @@ describe("P-dread: the landing (synthesis 9.1)", () => {
 describe("P-dread: its trophies", () => {
   const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [BIG, BIG]): Room => fakeRoom(specs, { ctx: ctxOf({}, held) });
 
-  it("Creepy Doll: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
+  it("Josie the Half-Cat: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
     const r = room(["creepy_doll"]);
     at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [] });
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
