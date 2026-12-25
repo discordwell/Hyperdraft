@@ -21,6 +21,7 @@ import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
 import { Sym } from "./Sym.tsx";
+import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { photoOnPhone } from "./photo.ts";
 import LEAF from "./his/leaf.webp";
@@ -134,13 +135,16 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
   );
 }
 
-/** What asking a favor does, and what it is worth on a case: in the office as in a fight. */
-export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or spend the favor on the case: ${symbols.length} ${symbols[0] ?? ""}.`;
+/** What asking a favor does, and what it is worth on a case: at the door, in the office and in a fight. */
+export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0] ?? ""}.`;
+
+/** The words of a tip on whoever owes you one, or will. */
+export const favorTip = (f: FavorView): TipWords => ({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
 
 /** Somebody who owes you one: his calling card, half under the leaf. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
+  const tip = useTip(favorTip(f));
   return (
     <span {...tip} className="leaf-card display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`}>
       {f.name.toUpperCase()}

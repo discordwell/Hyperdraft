@@ -49,7 +49,7 @@ import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./par
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
-import { Clip } from "../shared/ui/His.tsx";
+import { Clip, favorTip } from "../shared/ui/His.tsx";
 import FILE from "../shared/ui/his/file.webp";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
@@ -159,6 +159,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   const favors = game.content.favors ?? {};
+  const rack = useSnap().obs?.run.favors ?? [];
   const edge = useBeforeTabs();
   return (
     <div ref={edge} data-region="receipt" className="receipt">
@@ -195,7 +196,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: ActNo; /
       {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
           {(r.favors ?? []).map((f) => (
-            <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
+            <Fact key={f} sym="owed" tip={rack.some((x) => x.favor === f) ? favorTip(rack.find((x) => x.favor === f)!) : { page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
               <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"}</span>
             </Fact>
           ))}

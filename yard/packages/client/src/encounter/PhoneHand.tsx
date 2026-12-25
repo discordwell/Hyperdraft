@@ -37,6 +37,7 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { nowKey } from "./places.ts";
+import { SpendPress } from "./SpendPress.tsx";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
@@ -346,9 +347,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         )}
         {!aiming && props.spendable && (
           <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
-            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-              SPEND ▸
-            </UiButton>
+            <SpendPress m={m} uid={uid} />
           </span>
         )}
       </div>

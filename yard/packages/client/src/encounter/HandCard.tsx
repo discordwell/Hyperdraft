@@ -32,6 +32,7 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
+import { SpendPress } from "./SpendPress.tsx";
 import { aimOf, playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
 
@@ -193,9 +194,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
             </UiButton>
           )}
           {props.spendable && (
-            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-              SPEND ▸
-            </UiButton>
+            <SpendPress m={m} uid={uid} />
           )}
         </div>
       )}

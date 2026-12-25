@@ -18,7 +18,7 @@ import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
-import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
+import type { CallerGift, CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
 import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -375,7 +375,7 @@ function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
   const tc = { game, combat: null };
-  return { favor, name: def.name, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, []) };
+  return { favor, name: def.name, text: cardTextAt(tc, card, 0), card: faceViewOf(tc, card, 0, card.type === "junk" ? [] : card.symbols) };
 }
 
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
@@ -748,7 +748,7 @@ export type ReadyView = {
   readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
-export type DoorView = { readonly name: string; readonly by: string; readonly says?: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"] };
+export type DoorView = { readonly name: string; readonly by: string; readonly says?: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView>; /** What he sells as a picture, where it is neither. */ readonly shows?: DoorDef["shows"]; /** Who owes you one for it: what he does is told before it is paid for. */ readonly owes?: FavorView };
 
 /** What a won fight heals, and the share of max HP a Rest does. */
 export type HealsView = { readonly afterCase: number; readonly rest: Bps };
@@ -787,7 +787,7 @@ export type BoardView = {
    */
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
-  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; /** Who owes you one for it. */ readonly owes?: FavorView; readonly key: ActionKey | null }[] };
   /**
    * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
    * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
@@ -2183,6 +2183,12 @@ function hubView(game: Game, state: GameState): { readonly hub?: readonly HubVie
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 
+/** Who will owe you one for such gifts, as a field to spread, where it is certain who. */
+function owingView(game: Game, run: RunState, gifts: readonly CallerGift[]): { readonly owes?: FavorView } {
+  const who = gifts.flatMap((g) => ("favors" in g && g.favors.length === 1 ? g.favors : []))[0];
+  return who === undefined ? {} : { owes: favorView(game, run, who) };
+}
+
 /** Who is in the office this morning, as a field to spread: none when nobody is. */
 function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   const c = callerNow(game, run);
@@ -2190,7 +2196,7 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   const offers = hubOffers(game, run);
   const ways = c.ways.map((w) => {
     const act = offers.find((h) => h.offer.payload === callerAct(c, w))?.action;
-    return { label: w.label, ...wayWords(game, run, w), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
+    return { label: w.label, ...wayWords(game, run, w), ...owingView(game, run, w.gets), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
   });
   return { caller: { name: c.name, by: c.by, ...(c.at === undefined ? {} : { at: c.at }), ...(c.says === undefined ? {} : { says: c.says }), ways } };
 }
@@ -2209,6 +2215,7 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
       ...("relic" in gift ? { relic: relicView(game, gift.relic, run) } : {}),
       ...(who.shows === undefined ? {} : { shows: who.shows }),
+      ...owingView(game, run, [gift]),
     },
   };
 }
