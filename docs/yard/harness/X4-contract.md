@@ -529,7 +529,7 @@ Each is absent on the first game's modules, so its play and words are unchanged;
   every turn's end by rule, which `fights.every-fight-ends` never reads as work undone
   (`packages/sim/test/lost-not-locked.test.ts`).
 - **`CountMove` `"pays"` and `"charges"`** (ask beast T5-count-money): the run's money a step pays or takes, read only
-  where both steps end the fight alike (`yard/harness/test/counts-reading.test.ts`).
+  where both steps end the fight alike.
 - **Core verbs** `loseBlock`, `moveEnemy` and `loseForRun` (asks delve A3-block-strip, A3-move-foe, last-train
   T3-lose-for-run).
 - **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
@@ -560,7 +560,7 @@ Each is absent on the modules built before it, so their play and their readings 
   as made through the rest of that turn and `lands` turns more, stopping where the copy refuses a play or a turn's end,
   and reads every later step for what that step itself did, each move at the gate where its own reading parts, a foe
   one foe in both fights by its origin (rule 129, not its uid), a foe only one of the two fights holds read by what it
-  does (`yard/harness/test/counts-reading.test.ts`). The stand-ins of `content.count-twice` still compare the one step,
+  does. The stand-ins of `content.count-twice` still compare the one step,
   and are tried only for the moves the one step shows.
 
 ## What the measures read of a board game (`measures`)
