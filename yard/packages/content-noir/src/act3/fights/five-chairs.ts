@@ -77,7 +77,7 @@ const RULE: CaseRules = { says: { line: "One of these is Ashworth. Every turn th
 export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
-    mech: saysOnHard(RULE, { ...RULE, rule: { ...DATA, spares: { who: CARROW, less: SPARES } } }),
+    mech: saysOnHard(RULE, { rule: { ...DATA, spares: { who: CARROW, less: SPARES } } }),
     place: { plate: "bg/case/five_chairs", mirror: false, ways: [] },
     opening: null,
     people: [],
