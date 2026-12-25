@@ -36,7 +36,7 @@ const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
 /** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
 const LINE = `max(${asText(18)}, calc(${asText(13)} / var(--k, 1)))`;
-const LAST = `${TITLE} [data-region="last-runs"]`, WAIT = `${TITLE} [data-region="boards-wait"]`;
+const LAST = `${TITLE} [data-region="last-runs"]`, STREAK = `${TITLE} [data-region="streak"]`, WAIT = `${TITLE} [data-region="boards-wait"]`;
 const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
 
 /**
@@ -73,6 +73,7 @@ ${LAST} > [data-past-run] { display: inline-flex; align-items: center; gap: 10px
 ${LAST} > [data-past-run] > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
 /* The run he kept: its frame stands clear of the mark, which stays where it was, and all of it takes the press, a finger's height on a phone. */
 ${LAST} > button { position: relative; flex: none; min-width: 0; min-height: 0; margin: 0; padding: 0; ${OUTLINE}; background: none; box-shadow: none; }
+${STREAK}:has(+ [data-region="last-runs"] > button) { margin-bottom: 8px !important; }
 ${LAST} > button::before { content: ""; position: absolute; inset: -7px -10px; border: 2px solid var(--game-bone-dim); border-radius: 6px; }
 @media (hover: hover) { ${LAST} > button:hover::before { border-color: var(--game-bone); } }
 ${LAST} > button:focus-visible { outline: none; }
@@ -107,7 +108,9 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${LAST} > span { gap: 7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
 [data-form="phone"] ${LAST} b { font-size: ${gothic(24)}; }
-[data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+[data-form="phone"] ${STREAK} { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+/* With "+3" between them there is no room for it in one line: THE STORY ends where it would begin. */
+[data-form="phone"] ${STREAK}:has(+ [data-region="last-runs"] > button) { max-width: 96px !important; margin: 0 8px 0 0 !important; }
 /* A phone has the line of the story over HARD's edge: there they stand on its plate, beside the word. */
 [data-form="phone"] ${WAIT} { inset: 7px 4px 0 auto; width: 36px; height: auto; }
 [data-form="phone"] ${WAYS} button:has([data-region="boards-wait"]) { padding-right: 28px; }
@@ -336,7 +339,7 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
 ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); transition: bottom var(--short) var(--ride-ease); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }

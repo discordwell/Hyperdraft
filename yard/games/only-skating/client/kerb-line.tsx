@@ -104,7 +104,7 @@ export type LineChip = {
   /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
   readonly asks?: { readonly of: "tricks" | "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it, were it landed. */
-  readonly loses?: { readonly glyph: GlyphName; readonly n?: string | undefined; readonly says: string };
+  readonly loses?: { readonly glyph: GlyphName; readonly says: string };
 };
 
 /** The card that would go on the line next: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
@@ -272,7 +272,6 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
       {t.loses !== undefined && (
         <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
           <Glyph name={t.loses.glyph} size={13} />
-          {t.loses.n}
         </span>
       )}
     </span>
@@ -519,11 +518,14 @@ function Brought(props: { readonly from: number; readonly cards: readonly (Piece
   const stands = (x: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(props.high + 4), transform: `translateX(${u(x)})`, zIndex: 60, pointerEvents: "none" });
   return (
     <span aria-hidden="true" data-brought="">
+      <style>{COIN_WAITS}</style>
       <TimesPlate says={says} px={first} attrs={{ "data-brought-from": props.from }} style={stands(-groundWide(says) * first - 4)} />
-      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} bare={bare} px={px} attrs={{ "data-brought-by": c.adds }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, [], bare).w * px) / 2)} />)}
+      {props.cards.map((c, i) => c !== undefined && <PieceMark key={i} adds={c.adds} bare={bare} px={px} attrs={{ "data-brought-by": c.adds, "data-tip-clear": "" }} style={stands(props.at(i) + (props.wide(i) - pieceBox(c.adds, [], bare).w * px) / 2)} />)}
     </span>
   );
 }
+/** Her coin lies on the iron just there, and has nothing to do with it. */
+const COIN_WAITS = `:root:has([data-brought]) [data-region="kerb"] [data-region="run-bar"] { opacity: 0 }`;
 /** The pieces of several cards as one. */
 const together = (cards: readonly LineChip[]): Piece | undefined => {
   const adds = Number(cards.reduce((n, c) => n + (c.brings?.adds ?? 0), 0).toFixed(2));
