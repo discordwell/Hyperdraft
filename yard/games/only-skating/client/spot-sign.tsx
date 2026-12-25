@@ -208,7 +208,7 @@ function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size
       <Glyph name={markGlyph(m)} style={square(z.mark)} />
       <Fig now={m.n} then={props.then == null ? undefined : (props.then.marks[m.does] ?? undefined)} px={z.markN} />
     </span>
-  )), ...(nets === null ? [] : [<span key="nets" data-mark="nets" data-nets={nets} style={{ ...inRow(0), ...FAINT, ...(nets === now ? {} : NOT_YET) }}><Glyph name={`net-${nets}`} style={square(z.mark)} /></span>])];
+  )), ...(nets === null ? [] : [<span key="nets" data-mark="nets" data-nets={nets} style={{ ...inRow(0), opacity: 0.6, ...(nets === now ? {} : NOT_YET) }}><Glyph name={`net-${nets}`} style={square(z.mark)} /></span>])];
 }
 /** So much of a mark's number as a price is. */
 export const costOf = (marks: readonly SpotMark[]): number | null => {
