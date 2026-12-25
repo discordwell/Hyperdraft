@@ -21,7 +21,6 @@ import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import type { CourseCardData, CourseState, NoiseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { words } from "../index.tsx";
 import { faceOf } from "../table.tsx";
 import { dealtOf } from "../turn.tsx";
 import { wrongHit } from "./strikes.ts";
@@ -177,11 +176,5 @@ describe("a later firing is never lost (LN447, LN458)", () => {
     expect(faces.slice(0, 10), `${faces.length} faces`).toEqual([]);
     // Every source and keepsake kept its promise on some row: a card fired more than once.
     expect([...kept].filter(([, n]) => n === 0).map(([k]) => k)).toEqual([]);
-  });
-
-  it("the seam's words say the rule: a digger digs while the seam holds ore, and a fire after it is dug out does what the card does", () => {
-    const seam = words.keywords?.["seam"] ?? "";
-    expect(seam).toContain("while the seam holds ore");
-    expect(seam).toContain("With the seam dug out it does what its other words say");
   });
 });

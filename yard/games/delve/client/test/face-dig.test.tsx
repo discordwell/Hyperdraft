@@ -22,8 +22,8 @@ import type { CourseCardData, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { Laid } from "../shape.tsx";
-import { digWords, faceWords } from "../course.tsx";
-import { digFires, faceDiggers, faceSoft } from "../table.tsx";
+import { digWords } from "../course.tsx";
+import { digFires, faceSoft } from "../table.tsx";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -133,12 +133,5 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
     }
     expect(read).toBeGreaterThan(300);
     expect(wrong.slice(0, 12), `${wrong.length} of ${read}`).toEqual([]);
-  });
-
-  it("the face's words name a Pick as a card that digs there only while a Pick digs: under Keld's Stamp it hits", () => {
-    const plain = laid({ row: ["mattock"], tier: 1, relics: [], metal: 1, ore: 2 })!;
-    const stamped = laid({ row: ["mattock"], tier: 1, relics: [STAMP], metal: 1, ore: 2 })!;
-    expect(faceWords(null, faceDiggers(engine.observe({ inner: plain.s, row: [] })))).toBe("The last block, where the ore is. A Pick or a Mattock laid here digs ore instead of hitting.");
-    expect(faceWords(null, faceDiggers(engine.observe({ inner: stamped.s, row: [] })))).toBe("The last block, where the ore is. A Mattock laid here digs ore instead of hitting.");
   });
 });

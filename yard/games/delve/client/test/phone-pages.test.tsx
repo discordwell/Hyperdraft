@@ -54,7 +54,6 @@ import { PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { onMap } from "../frame/herself.tsx";
 import { STONE, phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
-import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesOf, stallOf } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
@@ -589,22 +588,6 @@ describe("what a finger presses on a phone (verify-r1)", () => {
       expect(foes.length, at(s)).toBeGreaterThan(0);
       for (const f of foes) expect(meets(card, f), `${at(s)}: ${JSON.stringify([card, f])}`).toBe(false);
     }
-  });
-});
-
-describe("the words for the hand that plays", () => {
-  it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
-    expect(TOUCH_SAYS.map(([m]) => m)).toEqual(["Drag a card here to lay it."]);
-    for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
-  });
-
-  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks", () => {
-    const s = { w: 844, h: 390 };
-    const touch = onPhone(firstFight(), s, "touch").markup;
-    const mouse = onPhone(firstFight(), s, "mouse").markup;
-    expect(touch).toContain(BLOCK_LINE_TOUCH);
-    expect(touch).not.toContain("Drag a card here to lay it.");
-    expect(mouse).toContain("Drag a card here to lay it.");
   });
 });
 

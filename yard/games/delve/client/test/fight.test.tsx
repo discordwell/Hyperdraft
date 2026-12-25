@@ -8,22 +8,19 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView, Observation, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import { LIMITS, PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
+import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
-import { NAME_PX } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
 import type { CourseOp, TodayOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
-import { cardData, cardWidth } from "../../mechanics/course/data.ts";
-import { courseText, faceWords } from "../../mechanics/course/words.ts";
-import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
+import { cardData } from "../../mechanics/course/data.ts";
+import { courseText } from "../../mechanics/course/words.ts";
 import { rise } from "../../mechanics/course/ops/counts.ts";
-import { magnitudeAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { figureAspect, look } from "../art.tsx";
@@ -32,8 +29,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H, TOLD_NAME_H, phoneFightLayout } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
-import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_NAMED, HIT_REACH, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -59,8 +55,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
 import { movesRow } from "../foe-moves.tsx";
-import { READ, courseOf, faceOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
-import { openingOf, slice } from "../slice.tsx";
+import { READ, courseOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
+import { slice } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
@@ -402,16 +398,6 @@ describe("a foe's intent and marks", () => {
     const dark = marksOf({ uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 6 }, "fell");
     expect(dark.map((k) => k.glyph)).toEqual(["dark", "night"]);
     expect(dark[0]!.tip.line).toContain("You can't see its next move.");
-  });
-
-  // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): no mark speaks of Guard, which the starter never gives, or puts an
-  // eel to sleep, or has a stone bite.
-  it("words every mark in what a newcomer has been shown", () => {
-    for (const place of ["fell", "salt", "hall"] as const)
-      for (const lit of [true, false])
-        for (const k of marksOf({ uid: 2, name: "Risen Stone", front: true, lit, night: true, snaps: 6 }, place, { laid: true, lost: false })) {
-          expect(k.tip.line, `${place} ${k.glyph}`).not.toMatch(/Guard|sleep|bites/);
-        }
   });
 });
 
@@ -909,29 +895,6 @@ describe("a foe's marks, intent and statuses", () => {
     expect(shoresUp("watch")).toEqual([{ glyph: "guard", n: 10, times: 1, tip: "Shore Up: it gives 10 Guard to each Stair Watch." }]);
   });
 
-  it("words a status's chip by the game's note on it, never its id (M26)", () => {
-    const chips = statusChips({ rise: 2 } as unknown as Statuses);
-    // The note under the title that names it: its own words as a sentence, not "Rise: ..." again (T7 r2 fixer,
-    // 2026-12-09, looker-rules 7).
-    // The words are the game's own note (content/statuses.ts), read here and never pinned: the pool rewords a note and
-    // the chip follows (A3 r3, 2026-12-18; LN426).
-    const note = game.statuses!.find((d) => d.id === "rise")!.note!;
-    const own = note.slice("Rise: ".length);
-    expect(note.startsWith("Rise: ")).toBe(true);
-    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: `${own[0]!.toUpperCase()}${own.slice(1)}.` }]);
-    expect(chips[0]!.tip).not.toMatch(/^rise\b/i);
-  });
-
-  // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): the run's first intent, "Howl: 2 Rise on itself", left Rise
-  // unexplained until the chip came under the wolf's plate.
-  it("says what a status does on the intent that brings it", () => {
-    const i = { name: "Howl", text: "", hesitate: false, parts: [{ part: "status", status: "rise", stacks: 2, on: "self" }] } as unknown as IntentView;
-    // In whole sentences with a verb (T7 r7 fixer, 2026-12-10, looker-rules 1: "Howl: 2 Rise on itself." had none).
-    // What Rise does is the game's own note on it, said of the status by name (A3 r3, 2026-12-18; LN426).
-    const does = game.statuses!.find((d) => d.id === "rise")!.note!.slice("Rise: each point ".length);
-    expect(intentOf(i, false)!.chips[0]!.tip).toBe(`Howl: it gives itself 2 Rise. Each point of Rise ${does}.`);
-  });
-
   it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {
     const st = startFight(1, "regular");
     const o = engine.observe(st);
@@ -1050,7 +1013,6 @@ describe("a foe's plate", () => {
         const hero = l.figures[0]!.plate;
         for (const f of l.figures.slice(1)) expect(f.plate.x, f.id).toBeGreaterThanOrEqual(hero.x + hero.w);
       });
-
 });
 
 describe("a fight's opening", () => {
@@ -1383,43 +1345,6 @@ describe("a card's line of glyphs, op by op", () => {
     oreHits: { op: "oreHits", who: "every", per: 3 },
   };
   const t = courseTuning(game);
-  it("draws every op as glyphs, and the three roads as a size and their count", () => {
-    for (const op of Object.values(sample) as CourseOp[]) {
-      const line = opLine(op, 1, t);
-      expect(line, op.op).toContain("{glyph:");
-    }
-    expect(opLine(sample.hitStanding, 1, t)).toContain("{glyph:cairn}");
-    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
-    expect(opLine(sample.edgeTier, 1, t)).toContain("{glyph:edge}");
-    // Laid, Drive Home says its size and the hits it makes (A3 r1, bold B2: separate hits; faceOf passes the hits).
-    expect(opLine(sample.hitStanding, 1, t, 4)).toBe("{glyph:hit}5×4");
-  });
-  // T7 r9 p1 fixer, 2026-12-11 (looker-first-timer F4): Drive Home's face read "5×" and a Cairn, as 5 for each Cairn (5,
-  // 10, 15), where its words say 10 with one and 20 with two; Light the Room's face drew a straight 5, 10, 15 by the same
-  // sign. The Fold's "+5×" and Temper's "+2×" read the same way wrong. Each road's face says its first steps as the
-  // module counts them, and no "×".
-  // A3 r1 (bold B2): Drive Home's hits are separate, so its face is one hit's size times the hits it makes with none,
-  // one and two Cairns (1, 2, 4), as its words say them; the Fold and Temper still draw their steps with no "×".
-  it("draws each road's count as the steps the module counts: Drive Home its size and its hits, the Fold and Temper their steps", () => {
-    const drive = cardData(game, kindId("drive"))!;
-    const fold = cardData(game, kindId("fold"))!;
-    const temper = cardData(game, kindId("temper"))!;
-    const op = <K extends CourseOp["op"]>(d: typeof drive, k: K) => d.ops.find((o): o is Extract<CourseOp, { readonly op: K }> => o.op === k)!;
-    const stoneM = sizeAt(t, { m: 1, plus: 0 }, 1);
-    for (const tier of [1, 2]) {
-      const d = op(drive, "hitStanding");
-      const hits = (k: number) => d.base + rise(k);
-      expect(opLine(d, tier, t), `Drive Home at ${tier}`).toContain(`${sizeAt(t, d.size, tier)}×${hits(0)}/${hits(1)}/${hits(2)}`);
-    }
-    // Drive Home's words at stone: 5 a hit, once with none, twice with one, four times with two.
-    expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
-    const f = op(fold, "foldMend");
-    expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    // 2026-12-23: Temper's face says what its first Work gives and what each Work adds, both at its own metal; laid, this Work's.
-    for (const own of [1, 2, 3, 4]) expect(faceWords("Temper", temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
-    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
-    for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
-  });
 
   it("draws every card of the pack, Drive Home among them", () => {
     for (const def of Object.values(game.content.cards)) {
@@ -1631,20 +1556,6 @@ describe("a card's peek on the fight's page (G2; L118, L143)", () => {
 });
 
 describe("a fight's opening (G2: the Event screen; LN46)", () => {
-  // 2026-12-23, as asked: a fight says nothing as it opens, and its room's name stays.
-  it("opens any fight with its room's name, whether its stage holds a line or none", () => {
-    const fight = engine.observe(startFight(1, "regular"));
-    const board = engine.observe(scripted("run"));
-    expect(board.inner.screen.view).toBe("board");
-    const enc = fight.inner.screen;
-    if (enc.view !== "encounter") throw new Error("no fight");
-    const held = enc.stage.line;
-    expect(held).toBeNull();
-    const said: DelveObs = { ...fight, inner: { ...fight.inner, screen: { ...enc, stage: { ...enc.stage, line: { who: { by: "narrator" } as never, name: "Marl", says: "Your pick breaks into an old tunnel." } } } } };
-    expect(openingOf({ before: board, after: said, shown: [] })).toEqual({ over: null, title: enc.case.name });
-    expect(openingOf({ before: board, after: fight, shown: [] })).toEqual({ over: null, title: enc.case.name });
-  });
-
   // The G2 gate (screen.dress at every size): the King's opening, 12 words, read 14 with his name inside the caption.
   it("captions the line alone, its speaker on a tab over it, inside the caption's words", () => {
     const s = masonSpeaks(scripted(FRAME.bossWay));

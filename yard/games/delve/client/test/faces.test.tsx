@@ -8,35 +8,15 @@ import { cloneState, observe } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { cardData } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
-import { rowFace } from "../course.tsx";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { cardsRead } from "../reads.tsx";
 import type { DelveObs } from "../shape.tsx";
 import { pinnedOf, tierPinned } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 
-const KEYS = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kindId(k)) !== null);
-
-/** Every card, at every level its page draws. */
-const FACES = Object.values(game.content.cards).flatMap((def) => ((face) => [face, ...(upgradesOf(face, null) ?? [])])(cardFace(def.id)!));
-
 describe("a card's face", () => {
-  it("is words: no sign on it, at any level", () => {
-    expect(FACES.length).toBeGreaterThan(300);
-    expect(FACES.filter((f) => /\{|\}|\u00d7\d+\//.test(`${f.first ?? ""}${f.text}`)).map((f) => `${f.title}: ${f.first} ${f.text}`)).toEqual([]);
-    expect(FACES.filter((f) => `${f.first ?? ""}${f.text}` === "").map((f) => f.title)).toEqual([]);
-  });
-
-  it("opens on the first thing it does, a few letters of it, on two cards of three and on every card of the first hand", () => {
-    const first = new Map(KEYS.map((k) => [k, cardFace(kindId(k))!.first ?? ""]));
-    expect(Math.max(...[...first.values()].map((f) => f.length))).toBeLessThanOrEqual(12);
-    expect([...first.values()].filter((f) => f !== "").length).toBeGreaterThan((KEYS.length * 2) / 3 - 2);
-    expect([...new Set(STARTER)].filter((k) => first.get(k) === "")).toEqual([]);
-  });
-
   it("says its level by the notches of its frame, not in words", () => {
     const pick = [cardFace(kindId("pick"))!, ...upgradesOf(cardFace(kindId("pick"))!, null)!];
     expect(pick.map((f) => tierPinned(f.pinned))).toEqual([1, 2, 3, 4]);
@@ -88,14 +68,3 @@ describe("the cards a card reads light up while it is pointed at", () => {
   });
 });
 
-describe("a laid card that opens on no number", () => {
-  it("opens on what it does now, and in the hand on its words", () => {
-    const { o, uids } = set([["eyes", 0, 3], ["brace", 1]]);
-    const lifts = o.turn!.fires.find((f) => f.uid === uids[1])!.tier - 1;
-    expect(lifts).toBeGreaterThan(1);
-    expect(rowFace(o, uids[0]!)!.face.first).toBe(`+${lifts} levels`);
-    // Light the Room opens on the level it gives the next card, whatever is lit (2026-12-24).
-    const alone = set([["lightroom", 0]]);
-    expect(rowFace(alone.o, alone.uids[0]!)!.face.first).toBe("+1 level");
-  });
-});

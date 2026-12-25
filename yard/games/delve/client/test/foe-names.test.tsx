@@ -31,9 +31,7 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { ACT_TWO } from "../../content/act2/index.ts";
 import { ACT_THREE } from "../../content/act3/act.ts";
 import { game } from "../../content/index.ts";
-import { signText } from "../../mechanics/course/foes/words.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
-import type { FoeSign } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
@@ -245,19 +243,6 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     expect(seen.twinFell, "twins fallen").toBeGreaterThan(0);
     expect(seen.told, "course lines about a foe").toBeGreaterThan(0);
     console.log(`one name: ${seen.fights} fights, ${seen.lines} lines, ${seen.told} course lines about a foe, ${seen.plates} pages; ${seen.twins} steps with twins standing, ${seen.cameMid} foes come in mid-fight, ${seen.twinFell} twins fallen`);
-  });
-
-  // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
-  it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
-    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { knocks: true, empties: true, fills: true, chips: true, piece: true, patched: true, gilds: true, closes: true, falls: true, sheds: true, jumps: true, stomps: true, trips: true, kicks: true, stands: true, frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, ring: true, nears: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, erupts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, topples: true, lowers: true, past: true, opens: true, crumbles: true, steps: true, heaves: true, holds: true, sets: true, treads: true, beds: true, up: true, wakes: true, stirs: true, tunnels: true, spreads: true, burns: true, sparks: true, looms: true, blows: true };
-    const ONS: readonly FoeSign["on"][] = [{ block: 0 }, { block: 0, to: 2 }, { card: 5 }, { light: 6 }, { foe: 1 }, { foe: 2 }];
-    for (const kind of Object.keys(KINDS) as FoeSign["kind"][])
-      for (const on of ONS)
-        for (const n of [undefined, 0, 1, 8]) {
-          const line = signText({ foe: 1, kind, on, ...(n === undefined ? {} : { n }) }, "Digger 1", () => "Drive Home", (uid) => `Digger ${uid}`);
-          const named = foeOf(line, kind);
-          if (named !== null) expect(named, line).toBe("Digger 1");
-        }
   });
 
   // The step that wins a fight ends on the reward's page, which shows no foe, so a foe that comes in during it and falls

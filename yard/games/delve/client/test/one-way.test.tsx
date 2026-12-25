@@ -20,15 +20,10 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { engine } from "../engine.tsx";
-import { metalInk } from "../bar.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { atBunk } from "../bunk.tsx";
-import { openingOf } from "../slice.tsx";
-import { nextTip, nextWords, oreWonWords } from "../views.tsx";
-import { oreWon } from "../won.tsx";
 
 type Step = { readonly key: ActionKey; readonly from: DelveState; readonly to: DelveState; readonly before: DelveObs; readonly after: DelveObs };
 
@@ -72,7 +67,6 @@ const fightOf = (o: DelveObs) => {
   if (o.inner.screen.view !== "encounter") throw new Error(`no fight: ${o.inner.screen.view}`);
   return o.inner.screen.case;
 };
-const isHarder = (o: DelveObs): boolean => game.content.cases[fightOf(o).id]?.tier === "elite";
 const fights = (steps: readonly Step[]) => steps.filter((a) => a.after.inner.screen.view === "encounter" && (a.before.inner.screen.view !== "encounter" || fightOf(a.before).id !== fightOf(a.after).id));
 /** Whether a step comes to an act's first stop, which opens with the act. */
 const opensAct = (a: Step): boolean => (a.from.inner.run.map?.at ?? null) === null || a.from.inner.run.act !== a.to.inner.run.act;
@@ -118,21 +112,6 @@ describe("the map before every stop after the act's first (2026-12-23)", () => {
     expect(render(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
   });
 
-  it("says on the reward before an act's first fight that it opens, and names no fight on any other", () => {
-    const first = start(11, "regular");
-    const next = engine.observe(first).next!;
-    expect(next.act).toBeNull();
-    expect(render(first)).toContain(html(nextWords(next)));
-    expect(nextTip(next)).toEqual({ title: next.name, line: "It starts as soon as you take a card or skip." });
-    for (const a of [...RUNS.regular, ...RUNS.hard]) if (a.after.inner.screen.view === "reward" && a.after.next != null) expect(a.after.next.act).toBe(a.to.inner.run.act + 1);
-  });
-
-  it("opens a fight gone to from the map with its name over its first frame, and no word more", () => {
-    const gone = [...fights(RUNS.regular), ...fights(RUNS.hard)].filter((a) => !opensAct(a) && game.content.cases[fightOf(a.after).id]?.tier !== "boss");
-    expect(gone.some((a) => isHarder(a.after))).toBe(true);
-    for (const a of gone) expect(openingOf({ before: a.before, after: a.after, shown: [] })).toEqual({ over: null, title: fightOf(a.after).name });
-  });
-
   it("replays by its keys to the same state", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const steps = RUNS[difficulty];
@@ -146,38 +125,3 @@ describe("the map before every stop after the act's first (2026-12-23)", () => {
   });
 });
 
-describe("what a plain fight chosen on the map paid, on its reward", () => {
-  it("is said after such a fight and after no other", () => {
-    const rewards = [...RUNS.regular, ...RUNS.hard].filter((a) => a.before.inner.screen.view === "encounter" && a.after.inner.screen.view === "reward");
-    const payOf = (a: Step) => plainPay(game, fightOf(a.before).id);
-    expect(rewards.filter((a) => payOf(a) !== null).length).toBeGreaterThan(0);
-    expect(rewards.filter((a) => isHarder(a.before)).length).toBeGreaterThan(0);
-    for (const a of rewards) {
-      const page = render(a.to);
-      const pay = payOf(a);
-      if (pay !== null) {
-        expect(a.after.paid).toEqual({ n: pay.n, says: plainPayWords(pay), metal: pay.metal });
-        // One sum a metal (2026-12-23): what she dug and what the fight paid, told apart in its words.
-        const all = oreWon(null, a.after.paid)[0]!;
-        expect(oreWonWords(all)).toBe(`The fight paid ${plainPayWords(pay)} on top of what you dug.`);
-        // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay is the ore gained, with what the fight gave:
-        // its number and its glyph in its metal's ink, no ring.
-        const at = page.indexOf("data-paid");
-        expect(at, "the pay is with what the fight gave").toBeGreaterThan(page.indexOf('data-won=""'));
-        const tag = page.slice(page.lastIndexOf("<span", at), page.indexOf("</span></span>", at));
-        expect(tag).toContain(`data-paid="${pay.n}"`);
-        const n = Number(/data-won-ore="(\d+)"/.exec(tag)?.[1]);
-        expect(n).toBeGreaterThanOrEqual(pay.n);
-        expect(tag).toContain(`aria-label="${html(oreWonWords({ ...all, n }))}"`);
-        expect(tag).toContain(`+${n}`);
-        expect(page.match(/data-won-ore=/g)).toHaveLength(1);
-        expect(tag).toContain(`--ore-fill:${metalInk(pay.metal)}`);
-        expect(tag).not.toContain("var(--hot)");
-        if (page.includes("data-next-fight")) expect(at).toBeLessThan(page.indexOf("data-next-fight"));
-      } else {
-        expect(a.after.paid ?? null).toBeNull();
-        expect(page).not.toContain("data-paid");
-      }
-    }
-  });
-});

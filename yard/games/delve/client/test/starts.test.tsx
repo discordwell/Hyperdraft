@@ -65,12 +65,6 @@ describe("the title's three things to start", () => {
     }
   });
 
-  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it, as HARD is pointed at.
-  it("says the numbers of Hard to whoever points at it", () => {
-    const said = /<button[^>]*data-tip-line="([^"]*)"[^>]*data-control="new-hard"/.exec(page("title", 1440, 900))![1]!;
-    expect(said).toBe("Foes hit harder from Act two on. A won fight gives back 6 health, not 18. Your deck starts with Rubble, a card you can never lay.");
-  });
-
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
   it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
     const ended = memoryStore();

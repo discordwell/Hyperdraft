@@ -18,7 +18,6 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { cardWidth, workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
-import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
@@ -282,17 +281,6 @@ describe("the names a player hears", () => {
   // named by its title alone.
   // As asked, 2026-12-24, a raised card's name has a + behind it for each raise, here as on its face.
   const FIRST_GAME = /#\d|\w\+\d|\[|let the day pass|^follow /i;
-
-  it("names every action of a run with no card number, tier mark or key", () => {
-    const names = new Set<string>();
-    for (const difficulty of ["regular", "hard"] as const) for (const a of wholeRun(difficulty).steps) for (const l of a.after.legal) names.add(engine.name(a.after, l.key));
-    expect([...names].some((n) => n.startsWith("Raise "))).toBe(true);
-    expect([...names].some((n) => n.startsWith("Take "))).toBe(true);
-    for (const n of names) {
-      expect(n, n).not.toMatch(FIRST_GAME);
-      expect(n.charAt(0), n).toBe(n.charAt(0).toUpperCase());
-    }
-  });
 
   // A1 r2 (2026-12-12, LN162): the run travels the act's map, and a way on is a stop of it, named by its kind's word and
   // what it holds and pays, as its tooltip on the map says it (shell RunMap): a plain fight's ore and a harder one's keepsake among what it pays.

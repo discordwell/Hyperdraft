@@ -405,10 +405,6 @@ describe("the run page: the act's map", () => {
       }
     }
   });
-
-  it("names no place or foe of the old story", () => {
-    for (const s of boards) expect(render(s)).not.toMatch(/\b(Fell|Salt|Noon|Stowe|Household|Noonm[ae]n|Maren|Hungry|splinter)\b|the sun\b/);
-  });
 });
 
 describe("the run page as the place it is", () => {

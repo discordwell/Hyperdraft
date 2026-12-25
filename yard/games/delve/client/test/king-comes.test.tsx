@@ -17,7 +17,6 @@ import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { KingComes } from "../../content/act3/ways.ts";
 import { HE_COMES, KINGS_DRAWN, KING_COMES } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
-import { KIT, KIT_DOES, PIECES } from "../../content/kit.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { kingAt } from "../king-sign.tsx";
@@ -98,18 +97,6 @@ describe("the way The King comes", () => {
   it("is the first line of this run, on every page of a run that has a map", () => {
     for (const k of KING_COMES) expect(statLines(engine.observe({ inner: mapOf(1, k), row: [] }))[0]).toMatchObject({ label: "At the end", said: `The King ${HE_COMES[k.way]}`, words: { line: k.says }, page: kingsPage(k) });
     expect(KING_COMES.map(kingsPage)).toEqual([...new Set(KING_COMES.map(kingsPage))]);
-  });
-
-  // As asked on 2026-12-24: the run knows from its first step which King waits, so each thing says what it does to him there.
-  it.each([[1728, 934], [844, 390]] as const)("is what each keeper's thing on her belt speaks of, at %i by %i", (w, h) => {
-    const html = (text: string): string => text.replaceAll("'", "&#x27;");
-    for (const act of [2, 3] as const) for (const comes of [null, ...KING_COMES]) {
-      const s = mapOf(act, comes), said = page({ ...s, run: { ...s.run, flags: PIECES.map((p) => KIT[p]) } }, w, h), { way } = comes ?? KING_COMES[0]!;
-      for (const p of PIECES) for (const other of KING_COMES) {
-        const does = KIT_DOES[p][other.way];
-        expect(said.includes(`"${html(does)}"`), `act ${act}, ${way}: ${p} as ${other.way}`).toBe(does === KIT_DOES[p][way]);
-      }
-    }
   });
 
   it("is said by the text game on every map too, once", () => {

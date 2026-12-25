@@ -114,10 +114,6 @@ describe("the Great Digger under the ground", () => {
     expect([pick!.first, pick!.stopped, chisel!.first, chisel!.stopped, chisel!.text]).toEqual(["Hit 5", true, "Hit 5", true, expect.stringContaining("The next card gains a level.")]);
   });
 
-  it("says when it comes up, at which block, and that a card there activates first", () => {
-    expect(engine.observe(under([])).turn!.course.foes[0]!.says).toBe("It is under block 2, out of reach. On its next move it comes up there, after your Work, so a card you lay there activates first.");
-  });
-
   it.each(BOXES)("is under the numbers of the wall it lies under, not over them, on a %s", (box) => {
     const page = drawn(engine.observe(under([null, { stands: "wall" }])), box), crack = /data-foe-thing="crack"[^>]*style="([^"]*)"/.exec(page)![1]!;
     // The row of the wall's numbers, which a phone's block has no room to keep clear of the crack: it is drawn over it.

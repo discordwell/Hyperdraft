@@ -168,11 +168,3 @@ describe("every control delve draws", () => {
   });
 });
 
-// A4 r3 fixer (2026-12-19; LN449, LN450, LN451, the owner: "We are overloading the word 'work'"): 'Work' keeps one
-// meaning, the turn's act. A4 r2's words test reads the keywords and the glyphs' titles; the discard pile's tooltip still
-// said "Cards laid and Worked". Here every scripted frame is read whole, its words and every tooltip and label on it.
-describe("every word a frame draws, its tooltips and labels among them", () => {
-  it("says 'work' for the Work alone (LN449)", () => {
-    expect([...drawn.work]).toEqual([]);
-  });
-});

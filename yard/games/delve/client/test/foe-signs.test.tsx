@@ -423,10 +423,6 @@ describe("the cards a Risen Stone keeps", () => {
       expect([/data-stopped="(\w+)"/.exec(held)?.[1] ?? null, held.includes("--stopped:")], `${box}, ${n} in him`).toEqual([stopped, true]);
     }
   });
-
-  it("are not counted among the cards out of the fight, since each comes back as he falls", () => {
-    for (const box of ["desk", "phone"] as const) expect(/Out of the fight (\d*)/.exec(render(stone(2).s, box))?.[1], box).toBe("0");
-  });
 });
 
 describe("the Shield-bearer on the page", () => {

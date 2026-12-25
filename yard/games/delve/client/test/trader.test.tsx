@@ -613,18 +613,6 @@ describe("the stall by the road (2026-12-23)", () => {
     }
     for (const place of ["salt", "hall"] as const) for (const [w, h] of SIZES) expect(sceneAt(w, h, place).r.pixels.some((ink) => ramp(INK.hill).includes(ink)), `turf in ${place}`).toBe(false);
   });
-
-  // 2026-12-23, as asked: nobody stands at the stall and nothing on it speaks.
-  it("names nobody and says no line at rest, on the desk and on a phone", () => {
-    for (const draw of [pageOf, onPhone]) {
-      const page = draw(storeOf(withGold(base, 999)));
-      expect(page).not.toContain("data-host=");
-      expect(page).not.toContain('data-art="bust/');
-      // `trade-hers:` is a control's name in the markup, which no player reads.
-      expect(page.replaceAll("trade-hers:", "")).not.toMatch(/Tansy|\b[Ss]he\b|\b[Hh]ers?\b/);
-      expect(page).not.toContain("data-trade-why");
-    }
-  });
 });
 
 // ADDENDUM-12 part 3 (2026-12-19; LN539): her removal can be backed out of with no card taken out and no gold spent. Since

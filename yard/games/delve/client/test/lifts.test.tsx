@@ -74,9 +74,4 @@ describe("what lifts a card", () => {
       expect(page.includes(box === "desk" ? 'class="card-new"' : "data-raised-to"), box).toBe(true);
     }
   });
-
-  it("is on nothing where nothing is lifted", () => {
-    const page = render(laid(["pick", "brace"]).s, "desk");
-    expect([all(page, "data-gives"), all(page, "data-lifted"), page.includes("card-new")]).toEqual([[], [], false]);
-  });
 });

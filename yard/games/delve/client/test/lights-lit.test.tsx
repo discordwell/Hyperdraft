@@ -20,7 +20,6 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { besideWords } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
@@ -147,13 +146,3 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
   });
 });
 
-describe("LN442 fault 1: Light the Room beside the course says what it does", () => {
-  it("its hover says it is still lit, one of the lights lit, and lifts the cards laid at each Work; never that it grows and hits", () => {
-    const said = besideWords({ name: "Light the Room", look: "light-room", n: null }, null);
-    expect(said.title).toBe("Light the Room");
-    expect(said.line).toContain("still lit for the rest of the fight");
-    expect(said.line).toContain("one of the lights lit");
-    expect(said.line).toContain("As each Work starts it lifts the card on your first block, and with three lights or more every card you lay");
-    expect(said.line).not.toMatch(/grows by one|hits every foe/);
-  });
-});

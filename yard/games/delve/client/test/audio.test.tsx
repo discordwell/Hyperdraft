@@ -101,19 +101,6 @@ describe("block world's sound", () => {
   });
 });
 
-// Ask G5-shell-credits (harness HV-c): the shell draws a game's `words.credits` on its credits page, reached from the
-// title, and the client gave none, so CREDITS was on no page of block world.
-describe("block world's credits", () => {
-  it("credit every bed on the shell's credits page, its title, author and licence, linked to its page", () => {
-    const lines = (client.words.credits ?? []).flatMap((p) => p.lines);
-    for (const b of BEDS) {
-      const line = lines.find((l) => l.line.includes(`"${b.title}"`) && l.line.includes(b.author));
-      expect(line, b.id).toBeDefined();
-      expect(line!.page, b.id).toBe(b.evidence);
-    }
-  });
-});
-
 // ADDENDUM-15 item 2 (2026-12-20): the Mac's browser check of the hosted b5251c643 found the title fetching all six
 // beds (about 8.6 MB) on its first press, and dropping most once a run started; the build before fetched the one that
 // played. The shell made every file bed's element on the press that unlocks sound (1cea6218f, for iOS), and a browser

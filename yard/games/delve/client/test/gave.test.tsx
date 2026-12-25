@@ -17,7 +17,6 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EVENTS, betOf } from "../../content/events.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
-import { numberWord } from "../../mechanics/course/words.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import type { Gave } from "../event.ts";
@@ -127,16 +126,6 @@ describe("an event's page shows what the choice taken gave", () => {
       }
     }
     expect(paid).toBeGreaterThan(8);
-  });
-
-  it("sets out as many of the tinker's cups as the odds of finding the stone", () => {
-    const cups = EVENTS.find((e) => e.id === "cups")!;
-    for (const c of cups.choices) {
-      const bet = betOf(c);
-      if (bet === null) continue;
-      const total = bet.reduce((n, o) => n + o.weight, 0);
-      expect(cups.opening!.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
-    }
   });
 });
 

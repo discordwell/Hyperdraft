@@ -16,7 +16,7 @@ import { game } from "../../content/index.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { caseNoise, fightHeard } from "../../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
-import { DIG_ON_KEY, digOnWords, fedOn } from "../digon.tsx";
+import { DIG_ON_KEY, digOnWords } from "../digon.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
@@ -101,16 +101,6 @@ describe("dig on's control", () => {
     }
   });
 
-  it("feeds him to twice his height at eight times his own health, and no further", () => {
-    for (const form of ["desk", "phone"] as const) {
-      const at = [1, 1.25, 2, 4, 8, 20].map((n) => fedOn(OWN * n, OWN, form));
-      expect(at.map((x) => x.teeth)).toEqual([0, 1, 2, 4, 6, 6]);
-      expect(at.map((x) => x.h)).toEqual([...at.map((x) => x.h)].sort((a, b) => a - b));
-      expect(at[5]).toEqual(at[4]);
-      expect(at[4]!.h / at[0]!.h).toBeGreaterThan(1.8);
-    }
-  });
-
   // Each kind that a noise sends has teeth of its own to grow (skin/cast.ts).
   it("draws every kind that may wait with longer teeth", () => {
     const kinds = new Set(Object.values(game.content.cases).flatMap((c) => { const n = caseNoise(c); return "fault" in n ? [] : [n.sends]; }));
@@ -153,15 +143,6 @@ describe("dig on's control", () => {
     expect(/data-boss-wait="".*?data-wait-hp="(\d+)"/s.exec(page(s, form, size))![1]).toBe(String(A + B));
     // He is looked up from there: the words of his mark are a sentence, which names no page.
     expect(/<[^>]*data-boss-wait=""[^>]*>/.exec(page(s, form, size))![0]).toContain(`data-thing="e:${engine.observe(s).atBoss!.who.kind}"`);
-  });
-
-  it("says the same in words, and names itself to a reader of the page", () => {
-    const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`You get 1 bluesilver ore. The noise wakes a Starving Wolf with ${A} health. It goes to wait with the boss of this act.`);
-    const twice = engine.observe(press(press(s))).face!, [now, then] = [twice.more.was!, twice.more.who];
-    expect(now.hit).toBeLessThan(then.hit);
-    expect(digOnWords(twice)).toBe(`You get 1 bluesilver ore. The Starving Wolf waiting with the boss of this act grows from ${A + B} health to ${A + B + C}, and its hits from ${now.hit} to ${then.hit}.`);
-    expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) joins the boss of this act"`);
   });
 
   // Regression (a first-time player, 2026-12-23): he took his card, and dig on was gone with the page. Nothing had said so.

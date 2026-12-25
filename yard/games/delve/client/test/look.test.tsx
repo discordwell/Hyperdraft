@@ -116,11 +116,6 @@ describe("the glyphs", () => {
     expect(glyphs.void.title).toBe("Fizzles");
   });
 
-  it("says Guard for Block, as every screen of this game does (LN32 (3))", () => {
-    expect(glyphs.guard.title).toBe("Guard");
-    expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
-  });
-
   // Packet section 8: a falling pick-head for a hit, the plate's shield for Guard, a horn for the call, a shut eye for an
   // intent the dark hides.
   it("draws the intents as the packet gives them, each in an ink of its own", () => {

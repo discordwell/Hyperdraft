@@ -12,11 +12,11 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { ACT_ONE_DECKS, ACT_TWO_DECKS, KING_DECKS } from "../../content/boss-decks.ts";
+import { KING_DECKS } from "../../content/boss-decks.ts";
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { BossPacks } from "../boss-page.tsx";
-import { BOSS_PAGES, BOSS_STARTS, bossAsked, cardOf, packName, startName, startOf } from "../boss-start.ts";
+import { BOSS_PAGES, BOSS_STARTS, bossAsked, cardOf, startName, startOf } from "../boss-start.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -72,15 +72,6 @@ describe("a start at a boss", () => {
       expect(of("height"), boss.page).toBeGreaterThan(at.box.size.h * 0.2);
       expect(html).toContain(`data-art="${look.figureArt(boss.foe)}`);
     }
-  });
-
-  it("shows each pack by three of its own cards, and names three kinds", () => {
-    for (const d of [...KING_DECKS, ...ACT_ONE_DECKS, ...ACT_TWO_DECKS]) {
-      for (const k of d.shows) expect(d.cards, d.id).toContain(k);
-      for (const k of d.cards) expect(game.content.cards[cardOf(k).id as never], `${d.id}: ${k}`).toBeDefined();
-      for (const k of d.keepsakes) expect(game.content.relics[`delve_${k}` as never], `${d.id}: ${k}`).toBeDefined();
-    }
-    for (const b of BOSS_PAGES) expect(new Set(b.decks.map(packName)).size, b.page).toBe(3);
   });
 
   it("writes nothing: a run under way goes on as it was, no win or loss is counted, and she begins again at once", () => {

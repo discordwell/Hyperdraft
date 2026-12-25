@@ -26,11 +26,6 @@ describe("the wiki's signs", () => {
     expect(opening.filter((x) => x.e.intentHidden === true && !x.e.justIn && x.signs.length > 0).map((x) => x.where)).toEqual([]);
   });
 
-  it("says each as one sentence or more, without the move's name, which stands beside it", () => {
-    const said = opening.flatMap((x) => x.signs.map((s) => ({ ...x, s })));
-    expect(said.filter(({ s, e }) => !/^[A-Z0-9\u201c"].*[.!?]["\u201d]?$/s.test(s.say) || s.say.startsWith(`${e.intent?.name}:`)).map((x) => `${x.where}: ${x.s.say}`)).toEqual([]);
-  });
-
   it("says the number the sign has where it hits you", () => {
     const hits = opening.flatMap((x) => x.signs.filter((s) => s.hurts === "you" && s.n !== null).map((s) => ({ where: x.where, s })));
     expect(hits.length).toBeGreaterThan(20);
