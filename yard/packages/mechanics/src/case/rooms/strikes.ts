@@ -2,13 +2,17 @@
 // one of Benny's people (act2/bought.ts), a bill at the undertaker's (act3/boxed.ts). It is an act of the room's own, told,
 // seen and heard as one, and Block stops it. The cards in your hand it would do it for now carry what gets past your Block.
 
-import type { CardUid, EncSim, EventBlock } from "@yard/core";
-import { SCREEN_SEED, canPlayCard, cloneState, createLog, dealHit, drive, encSim, faceNow, isFavor, needsTarget, playNow, redrawPiles, targetsOf } from "@yard/core";
+import type { CardUid, EncSim, EnemyState, EventBlock } from "@yard/core";
+import { SCREEN_SEED, canPlayCard, cloneState, computeHit, createLog, dealHit, drive, encSim, faceNow, hitFactors, isFavor, needsTarget, playNow, redrawPiles, statusTableOf, targetsOf } from "@yard/core";
 
 /** What a card brings down on you: what it hits you for, and what of that your Block does not take. */
 export type Strike = { readonly hits: number; readonly lost: number };
 /** The cards of your hand the room strikes you for as things stand (the client's Holds.tsx hangs it on them). */
 export type Strikes = readonly (Strike & { readonly card: CardUid })[];
+
+/** What a blow of the room's own comes to on you, or on `him`, before Block: as every swing is told, and as `hitFromRoom` lands it. */
+export const roomBlow = (es: EncSim, hits: number, him: EnemyState | undefined = undefined): number =>
+  computeHit(hits, null, (him ?? es.enc.player).statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
 
 /** Somebody or something in the room hits you: `who`, as the page and the end of a run name it. */
 export function hitFromRoom(es: EncSim, who: string, hits: number): void {

@@ -10,6 +10,7 @@ import type { CardUid, EncSim, EnemyId, EnemyState, Json } from "@yard/core";
 import { cardSaid, dealHit, defOf, emitMech, faceOf, toExhausted } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { Left, RoomRule } from "../rule.ts";
+import { roomBlow } from "../strikes.ts";
 
 /** Who feeds it, how many books there are, and what it hits you for with each other card you keep, where it does. */
 type Data = { readonly who: EnemyId; readonly books: number; readonly heat?: number };
@@ -62,6 +63,6 @@ export const fireRule: RoomRule = {
     const by = feeder(es);
     const n = booksOf(es, s);
     const left: Left = { n, of: dataOf(es).books, says: `${n} ${n === 1 ? "book" : "books"} left` };
-    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", hits: dataOf(es).heat ?? 0 } };
+    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", hits: roomBlow(es, dataOf(es).heat ?? 0) } };
   },
 };

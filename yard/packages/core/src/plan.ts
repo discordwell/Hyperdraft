@@ -223,9 +223,9 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
 }
 
-/** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
-export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
-  const intent = enemyByUid(es, uid)?.intent ?? null;
+/** The move an enemy on the board shows, or `move` where it is another of his that is asked for, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
+export function intentNow(es: EncSim, uid: EnemyUid, move?: ActionId): IntentView | null {
+  const intent = move === undefined ? (enemyByUid(es, uid)?.intent ?? null) : { action: move, hesitate: false };
   return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
 }
 
