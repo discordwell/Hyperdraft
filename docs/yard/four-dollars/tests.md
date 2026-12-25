@@ -263,6 +263,9 @@ On 25 December, while this was written. All of it is a fault somebody met; new f
   - What a move takes off a step read as so much less to pay. B21, `client/encounter/chips`.
   - The Night Exchange's receipt said +12 and the purse had risen by 56. B18, `client/run/receipt-optional`.
   - A Rest heals 45 in 100, and from Act 2 on a closed case heals nothing: the act's card, the cot and the title say so. R34, `client/run/seam`, `client/run/title`.
+  - Found by the new tests of the page, and mended the same day: the grey number for the turn after counted this turn's cards at Yes or No, a Drunk that wears off at the Judge's, and left out the Exhausted cards that come back in the Dead Letter Office; two men came in at once with no sign as Kid Donnelly climbed out. B5, B11, `client/truth/foretold`.
+  - With Smoked Glasses on "At least −15" stood on the button, and nothing came off. B9, `client/truth/least`.
+  - Where one card felled several men the last to go lay flat and slid 200 to 430 px along the floor, and guests who ran back into their looking glass ran backwards. `client/stage/film`.
 - After 08:12, the rules' half. Each is a fault met in play or by the players' reading, and the test beside it stays:
   - Five cases gave more to whoever stayed in them once they were won: The Pot ($10 a turn), Dunphy's back room, The Funhouse, Around the Block, Five Chairs. With them a Quiet Job, whose whole fee came back once the man put down had got up again, and Down Number Nine, whose last men brought more health up with them. R8, `noir/staying`.
   - Kick Him When He's Down lost its two further hits when the first felled the man (R7), and a relic's damage was Soldier Dace's one hit of the turn, for a hit is an attack's in every fight. `noir/verify/break`.
@@ -283,6 +286,16 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 | **All** | **337** | **6,716** | **60,129** | **20** |
 
 The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
+
+The page's half after the cleaning, 25 December, 17:38, on a worker that stood idle, six files at a time: `client/` 139 files, 729 tests, 10,986 lines, 58 seconds, none red. 1,050 lines of helpers stand beside them. Twelve files took five seconds or more. Five of these (`run/corner`, `run/page-keys`, `run/holds-say`, `run/first-of-two`, `run/on-offer`) wait for the same recorded pages, which the first of them makes in about 19 seconds; `shared/controls` presses every control of every page and takes 26.
+
+Its browser specs were counted in none of this. They were 53 files with 10,845 lines, and are 16 with 2,098. What went is asked of every page by the page's own round (`loops/page-run.ts`, `loops/resize.ts`), or shown without a browser by the tests above. What stays needs a browser to be seen:
+
+- `gfx/input`: a real finger on a phone held sideways (`phone.touch`, `hold.touch`, `beside.touch`), a scry's card dragged (`scry`), a right click and a list that keeps its place (`peek`), the frame a blow is drawn on (`motion`), a window dragged on a 5K screen (`resize`), the ways to the wiki, a new session's stage, and a page without WebGL (`seams`).
+- `gfx/drawn`: the words of every card and every lead at every size they are drawn, as they are and at their largest (`faces`, `largest`).
+- `e2e`: the hand under a mouse, P6 (`hand`), a list of cards read at once, R41 (`lists`), sound that starts on the first press (`audio`). `act1`, `acts` and `site` are tools.
+
+`YARD_FLAT=1` opens each without the drawn stage where that is not what it asks about. Without it a machine with no graphics card takes minutes over one.
 
 Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 
