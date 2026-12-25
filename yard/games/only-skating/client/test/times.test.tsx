@@ -1,13 +1,9 @@
 // What the multiplier is made of, over the line's sum and under the pointer: a card or part of hers that gives some of it is
-// told by its name, and the one that gives the most by its picture.
-//
+// told by its name.
 // Regression (2026-12-23, a person on Hard): with seven Styles in play the multiplier stood at 27 before a card was played;
 // 14 of it were Steeze's, with a small card sign beside them.
-//
-// From yard/:
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/times.test.tsx
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { TimesPart } from "../../mechanics/types.ts";
 import { partsSaid } from "../sum.tsx";
 
@@ -18,8 +14,6 @@ const PARTS: readonly TimesPart[] = [
   { what: "cards", n: 4, adds: 4, from: [{ key: "let_it_ride", name: "Let It Ride", adds: 3 }] },
 ];
 
-describe("what the multiplier is made of", () => {
-  it("is said with the name of each card that gives some of it", () => {
-    expect(partsSaid(PARTS)).toBe("1, two tricks +0.5, two spins +0.5, Blur +3, Steeze +14, cards +1, Let It Ride +3");
-  });
+it("what the multiplier is made of is said with the name of each card that gives some of it", () => {
+  expect(partsSaid(PARTS)).toBe("1, two tricks +0.5, two spins +0.5, Blur +3, Steeze +14, cards +1, Let It Ride +3");
 });
