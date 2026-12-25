@@ -75,7 +75,7 @@ export function handReads(l: Pick<FightLayout, "hand" | "card">, blocks: number)
 /** A card of a turn's hand, and how many blocks it takes. */
 export type Dealt = { readonly face: CardFace; readonly takes: number };
 /** What a turn's hand is read at: its cards in the row; and, at the normal size of the text, what one that comes up goes by for a player who has it `larger`. */
-export type HandRead = { readonly row: Reads; readonly normal: Reads; readonly larger: number };
+type HandRead = { readonly row: Reads; readonly normal: Reads; readonly larger: number };
 /**
  * The same for a player who has the text `larger`, over the cards `dealt` this turn (as asked, 2026-12-25): one size for all, as large as the
  * wordiest of them lets it be (reckon.ts `grown`). Each is reckoned as it stands among others of one block.

@@ -358,7 +358,7 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
 }
 
 /** The uids her first shelf's cards are drawn under. */
-export const WARE_UID = 3000;
+const WARE_UID = 3000;
 /** What her own two for gold are drawn by. */
 export const OWN_UID = 3100;
 

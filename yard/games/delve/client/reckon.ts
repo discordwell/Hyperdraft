@@ -91,7 +91,7 @@ export function shared(c: Printed, size: Size, short?: "first" | "sentences", re
 export type OnFace = Pick<FaceAhead, "w" | "h" | "short" | "wordsClear"> & { readonly face: Pick<CardFace, "title" | "upgraded" | "plus" | "rarity" | "first" | "text" | "pinned"> };
 
 /** What a face says, to be reckoned with. */
-export const printedOf = (face: OnFace["face"]): Printed => ({ title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") });
+const printedOf = (face: OnFace["face"]): Printed => ({ title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") });
 
 /** How far the words of a phone's face stand clear of what is pinned on it (pins.ts `clearOf`), its letters at `reads`. */
 export function pinsClear(on: OnFace, reads: Reads = readsAt(on.w, on.h)): OnFace["wordsClear"] {
@@ -109,7 +109,7 @@ const half = (px: number): number => Math.floor(2 * px + 1e-6) / 2;
 export const largerBy = (reads: Reads, by: Grown): Reads => ({ ...reads, row: reads.row ?? reads.name, words: half(reads.words * by.words), first: firstAt(half(reads.words * by.words)), name: half(reads.name * by.name) });
 
 /** A face, and what it has its letters at, at the normal size of the text. */
-export type AtNormal = { readonly on: OnFace; readonly reads: Reads };
+type AtNormal = { readonly on: OnFace; readonly reads: Reads };
 /**
  * How much larger the letters of cards that are read together stand for a player who has the text `larger` than normal (as
  * asked, 2026-12-25): their words as much as he asks for, as long as each card says all that it said at normal and its
