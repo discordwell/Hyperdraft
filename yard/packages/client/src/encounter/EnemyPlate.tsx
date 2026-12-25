@@ -189,9 +189,11 @@ const HP_LEAST = 84;
 
 /** How many symbols more put him down, as his tile has it, among his marks: any symbol, and the number. */
 function LaidSign(props: { readonly laid: Laid; readonly u: number; readonly reduced: boolean }) {
-  const { toGo, then, worth } = props.laid;
+  const { hp, placed, toGo, then, worth } = props.laid;
   const after = then !== null && then.toGo !== toGo ? then.toGo : null;
-  const tip = { title: `${toGo} ${toGo === 1 ? "symbol" : "symbols"} to go`, line: `Every ${worth} health you take off him is one less.` };
+  // Regression (a newcomer on Hard, 2026-12-25): his bar said 73 health where 2 symbols were to go, and it was read as a mistake.
+  const on = placed === 0 ? "" : `${placed === 1 ? "The symbol" : `The ${placed} symbols`} on him ${placed === 1 ? "counts" : "count"} for ${Math.min(hp, placed * worth)} of his ${hp} health, the white of his bar. `;
+  const tip = { title: `${toGo} ${toGo === 1 ? "symbol" : "symbols"} to go`, line: `${on}Every ${worth} health you take off him is one less.` };
   return (
     <RowChip sym="wild" n={toGo} kind="board" tip={tip} u={props.u} reduced={props.reduced} attrs={{ "data-laid-sign": toGo }}>
       {after !== null && <span data-preview="true" data-laid-sign-then={after} className="num" style={{ outline: "none", fontSize: 17 * props.u, marginLeft: 3 * props.u }}>→ {after}</span>}
