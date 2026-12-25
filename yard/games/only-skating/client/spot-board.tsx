@@ -19,7 +19,7 @@ import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { DIPPED, HAULS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import type { SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { FALLS_MS } from "./hour-at.ts";
@@ -117,7 +117,9 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 // ---- whether it would be done ------------------------------------------------------------------------------------------------
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
-export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
+export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined && !onlyCosts(e.trick.mark)) === true;
+/** What is no doing of it: an end that only costs her here, as riding on under the Cook's pot does. */
+const onlyCosts = (mark: SpotMark | undefined): boolean => mark?.does === "costs" && mark.most !== true;
 /** How much of the trick a landing does as the line lies: the same on whomever she lands. */
 export const trickIn = (turn: LineTurn | null): number | null => turn?.ends.find((e) => e.trick !== undefined)?.trick?.n ?? null;
 /** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */

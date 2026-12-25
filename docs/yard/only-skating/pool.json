@@ -4661,8 +4661,8 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Win after turn 1: your bar starts the next fight.",
-  "job": "The last landing of a fight pays the next, unless the first turn won it.",
+  "text": "Win after turn 1: the bar of your first line that could win starts the next fight.",
+  "job": "The first line that can win a fight pays the next, unless the first turn won it.",
   "enables": [
    "kept trick"
   ],

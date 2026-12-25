@@ -319,9 +319,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick", "spot"],
   },
   long_ride_home: {
-    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it.
+    // For who mixes, and for who rides: what she began a fight with is only hers for the next if she rides on with it till her line can win.
     suits: (c) => mixes(c.card) || rides(c.card),
-    says: () => "Win after turn 1: your bar starts the next fight.",
+    says: () => "Win after turn 1: the bar of your first line that could win starts the next fight.",
     did: (n) => `${n} on the bar`,
     worth: (w) => 4 * w.symbol("spin"),
     reads: ["bar"],
