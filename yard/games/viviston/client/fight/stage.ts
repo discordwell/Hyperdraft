@@ -3671,7 +3671,7 @@ export class Stage {
     else if (q.kind === "shell") { g.rotate(this.slants(q)); this.shell(g, 96 * z, !held, q); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
-    /* the containers that are tied to a wreck hang under it (asked for so, 2026-12-25) */ if (q.kind === "wreck" && this.trial && held && boxesIn(q) > 0) { g.translate(0, this.tiedAt()); this.stacks(g, q, boxesIn(q), this.crate(), this.deep(), 0, 0); }
+    /* the containers that are tied to a wreck hang under it (asked for so, 2026-12-25) */ if (q.kind === "wreck" && this.trial && (held || flies || this.unspent.has(q.id)) && boxesIn(q) > 0) { g.translate(0, this.tiedAt()); this.stacks(g, q, boxesIn(q), this.crate(), this.deep(), 0, 0); }
     g.restore();
     if (hers && other !== null && home > 0) gold(g, other, light, this.o.calm);
     if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
