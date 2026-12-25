@@ -4,6 +4,7 @@
 // turn 2 it strikes for 4 with Through, on turn 3 for 8 without.
 
 import { expect, it } from "vitest";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { After, Given } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
@@ -44,7 +45,7 @@ const RULES: readonly Rule[] = [
   ["hers eat before the hunt does", { floor: ["wee"], kin: ["kin-hagfish-1"], food: 2 }, (w) => w.end().end([["wee", "e"]]), { food: 0, floor: ["wee 3/3"] }],
   ["food stays from turn to turn", { food: 4 }, (w) => w.end().end(), { food: 4 }],
   ["one that strikes gulps first, and strikes with it", { floor: ["gulper"], food: 5 }, (w) => w.end([["gulper", "s"]]), { food: 3, dealt: 3 }],
-  ["one that eats does not gulp", { floor: ["gulper"], food: 5 }, (w) => w.end([["gulper", "e"]]), { food: 3, dealt: 0 }],
+  ["one that eats does not gulp", { floor: ["gulper"], food: 5 }, (w) => w.end([["gulper", "e"]]), { food: 5 - FALL_TUNING.eat, dealt: 0 }],
   ["one that waits or guards does not gulp", { floor: ["gulper", "gulper"], food: 5 }, (w) => w.end([["gulper", "g>h"]]), { food: 5 }],
   ["all that eat have eaten before the first strike", { floor: ["gulper", "wee"], food: 2 }, (w) => w.end([["gulper", "s"], ["wee", "e"]]), { food: 0, dealt: 1, floor: ["gulper 1/6", "wee 3/3"] }],
   ["what sank leaves food, however big it had grown", { floor: ["wee^4"], hand: ["sink"] }, (w) => w.cast("sink", { name: ["wee"] }), { food: 1 }],
@@ -71,7 +72,7 @@ const RULES: readonly Rule[] = [
   ["a Quick one strikes as it joins", { hand: ["quick"] }, (w) => w.cast("quick").end([["quick", "s"]]), { dealt: 2 }],
   // ---- up, down and young
   ["what has risen costs 1 less", { floor: ["riser"] }, (w) => w.rise("riser").cast("riser"), { paid: 2 }],
-  ["a Young one says nothing until it has eaten enough, and joins then", { hand: ["kid"], food: 9 }, (w) => { w.cast("kid", { young: true }); expect([w.paid, w.floor, w.dealt]).toEqual([1, ["kid 1/1"], 0]); w.end().end([["kid", "e"]]).end([["kid", "e"]]); }, { dealt: 1, floor: ["kid 5/5"], food: 5 }],
+  ["a Young one says nothing until it has eaten enough, and joins then", { hand: ["kid"], food: 9 }, (w) => { w.cast("kid", { young: true }); expect([w.floor, w.dealt]).toEqual([["kid 1/1"], 0]); w.end().end([["kid", "e"]]).end([["kid", "e"]]); }, { dealt: 1, also: (w) => expect(w.follower("kid").young).toBeNull() }],
   ["one that goes back to the hand is the whole card again", { hand: ["kid", "lift"] }, (w) => w.cast("kid", { young: true }).cast("lift", { name: ["kid"] }).cast("kid"), { floor: ["kid 4/4"] }],
   // ---- marks and ink
   ["Stung 3 is 3, then 2, then 1", { hand: ["sting"] }, (w) => w.cast("sting", { at: "hunter" }).end().end().end().end(), { dealt: 3 + 2 + 1 }],

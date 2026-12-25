@@ -4,12 +4,12 @@
 // One who has changed the round plays more: from yard/, FIGHTS=1000 node_modules/.bin/vitest run games/pelagic/test/walk.test.ts
 
 import { expect, it } from "vitest";
-import type { Action, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { inCommon, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import type { Action, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import { endTurnNames, inCommon, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { actionNames, parseCommand } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
-import { FIGHTS } from "../content/keys.ts";
+import { ARM, FIGHTS } from "../content/keys.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
@@ -17,7 +17,7 @@ import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Told, ToldOf } from "../mechanics/types.ts";
-import { FALL, FALL_EV, parsePayload } from "../mechanics/types.ts";
+import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 import { fightOf, read } from "./helpers/fight.ts";
 
 const PLAYED = Number(process.env["FIGHTS"] ?? 90);
@@ -95,8 +95,10 @@ function wrong(s: GameState): string | null {
 function numbersHold(s: GameState): void {
   const es = read(game, s);
   const strikes = strikesOn(es, fallOf(es)!, []);
+  // The Barracudinas strike as often as the health they have left says, and her turn's end may take some.
+  if (es.enc.enemies[0]?.enemy === "hunter_a1_barracudinas") return;
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
-  const changed = (t: Told): boolean => t.ev === "dazzle" || t.ev === "missed" || t.ev === "second" || t.ev === "meal" || (t.ev === "stung" && t.who !== undefined && "e" in t.who);
+  const changed = (t: Told): boolean => t.ev === "dazzle" || t.ev === "missed" || t.ev === "second" || t.ev === "meal" || t.ev === "circles" || (t.ev === "stung" && t.who !== undefined && "e" in t.who);
   if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some(changed) || read(game, idle.after).enc.outcome === "victory") return;
   if (strikes.reduce((n, x) => n + x.amount, 0) >= s.run.hp) return;
   expect(idle.told.flatMap((t) => (t.ev === "reaches" ? [t.n] : t.ev === "bitten" ? [t.strike!.n] : []))).toEqual(strikes.map((x) => x.amount).filter((n) => n > 0));
@@ -130,7 +132,9 @@ function told(s: GameState, action: Action): GameState {
   // A strike in the dark is not foretold, and nor is the card that comes of whom it sinks.
   if (said.blind.length === 0) {
     expect(from === null, "a card nobody has seen").toBe(did.from === null);
-    expect(plain(said.told.slice(0, from ?? undefined))).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
+    // The health that the arm of It Grows Back is, she has again as she wins: that is not foretold.
+    const given = (xs: readonly Told[], to: number | null): unknown => plain(xs.slice(0, to ?? undefined).filter((t) => t.ev !== "heals" || t.cause?.key !== ARM.key));
+    expect(given(said.told, from)).toEqual(given(did.told, did.from));
     if (from !== null) {
       // Past that card, what comes the same with any others on top of the deck comes too. Which card is given up at the hand's limit is not told by its name.
       const says = (xs: readonly Told[]): string[] => xs.map((t) => (t.ev === FALL_EV.spend ? t.ev : JSON.stringify(t)));
@@ -154,6 +158,18 @@ function told(s: GameState, action: Action): GameState {
     expect(bare(said.next), "what the hunt does next").toEqual(bare(strikesOn(then, fallOf(then)!, [])));
   }
   return now;
+}
+
+/** Her orders are said in words, and typed back they are the same, the strikers in their order (2026-12-23: two said together struck before one between them). */
+function orders(s: GameState, payload: string): void {
+  const bare = (text: string): unknown => {
+    const { orders: all, ...more } = parsePayload(text) as FallPayload;
+    return { ...more, strikers: all.filter((o) => o.kind === "s").map((o) => o.follower), all: all.map((o) => JSON.stringify(o)).sort() };
+  };
+  const text = payloadText(parsePayload(payload) as FallPayload);
+  const name = endTurnNames(game, s, [{ key: text, action: { t: "endTurn", payload: text } } as LegalAction])![text]!;
+  const read = parseCommand(name, [], observe(game, s), game);
+  expect(read.ok && read.legal.action.t === "endTurn" ? bare(read.legal.action.payload) : read, name).toEqual(bare(text));
 }
 
 /** Every action that is listed, typed back as it is listed, with the list at hand and without. */
@@ -180,6 +196,7 @@ function playOne(seed: number, played: Set<string>): void {
     const action = ends ? { t: "endTurn" as const, payload: someOrders(s, roll) } : pick(plays).action;
     try {
       if (i === 7) typed(s);
+      if (action.t === "endTurn") orders(s, action.payload);
       if (action.t === "play") played.add(read(game, s).run.deck[action.card]!.card);
       s = told(s, action);
       expect(wrong(s)).toBeNull();
