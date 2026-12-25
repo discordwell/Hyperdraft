@@ -22,6 +22,8 @@ export type Fits = {
   readonly slides?: true;
   /** What he holds, by how far along it from the bone `weapon` and how broad it is there, both in his heights: none of these places goes under the floor. */
   readonly ends?: readonly (readonly [along: number, broad: number])[];
+  /** How much of the cool light along everybody's edge (worn.ts `skins`) is on it, 1 all of it: in many deep folds it drew a line along each. */
+  readonly edge?: number;
   /** How it stands in the picture that is there until its body is (foe-still.ts), where no fight begins with it as it was built. */
   readonly shown?: Stance;
 };
@@ -37,7 +39,7 @@ export const FOES = {
   a2_security: { unit: 0.018012 },
   // The big ones (2026-12-24): each rests as its own builder says (big/), with measures of its own.
   scp_096: { unit: 0.018, shown: "sobs" },
-  director: { unit: 0.018101 },
+  director: { unit: 0.018101, edge: 0.4 },
   a2_scp_106: { unit: 0.018 },
   a3_gate_one: { unit: 0.018 },
   a3_scp_035: { unit: 0.018 },

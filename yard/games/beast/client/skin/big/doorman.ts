@@ -56,8 +56,6 @@ function steps(p: Pose, phase: number, k: number): Pose {
 }
 
 const UP = new THREE.Vector3(0, 1, 0), IN = new THREE.Matrix4(), OFF = new THREE.Matrix4(), TIP = new THREE.Matrix4();
-/** How far the stage tips one who sleeps (foe-acts.ts `sleeps`). */
-const SLEEPS = .34;
 /** With the chains: he bends to the next lock on the rail, his free glove at it. */
 const LOCKS = like(STANDS, { hips: [-1.6, 53.4, .6], pelvis: [.16, -.20, .06], chest: [.18, -.24, .08], head: [.06, -.20, .05], hands: [[-37.4, 17, 6, -.96, .1, .2, .1, -1, .3], [-9.5, .5, 24.5, -.86, -.12, .50, -.10, -.95, -.1]], elbows: [[-.15, -1, -.25], [.9, -.9, .1]] });
 /** Something under his livery pushes: his chest comes up, his chin goes back, both arms stand off him. */
@@ -91,7 +89,7 @@ export const doorman: Build = kit => {
     const braced = kit.stands('braced', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - down), strikes = max(0, attack), draws = max(0, -attack), still = (1 - strikes) * (1 - down) * (1 - sleeps), breath = sin(time * 1.3);
     // He breathes, and now and then looks from you into his coat and back.
     const looks = still * (1 - max(bows, flaps, winds, bends)) * max(0, sin(time * .47 - .6)) ** 8;
-    let p = like(STANDS, { hips: [0, 54.3 + .14 * breath, 0], chest: [.012 * breath, 0, 0], head: [-.008 * breath + .05 * looks, -.34 * looks, .04 * looks], hands: [[-36.8 - .25 * breath, 14.3 + .35 * breath, 7.5 + .6 * sin(time * .8), -.955, .18, .23, .1, -1, .35], HANGS] });
+    let p = like(STANDS, { hips: [0, 54.3 + .14 * breath, 0], chest: [.017 * breath, 0, 0], head: [-.010 * breath + .05 * looks, -.34 * looks, .04 * looks], hands: [[-36.8 - .25 * breath, 14.3 + .35 * breath, 7.5 + .6 * sin(time * .8), -.955, .18, .23, .1, -1, .35], HANGS] });
     p = toward(p, OFFERS, bows * (1 - strikes * .4)); p = toward(p, AJAR, max(flaps, braced, min(1, 2.5 * draws)) * (1 - strikes)); p = toward(p, LOCKS, bends * (1 - max(strikes, min(1, 2.5 * draws)))); p = toward(p, WIDE, winds * (1 - strikes));
     if (strikes > 0) p = toward(p, winds > .4 ? SHUT : bows > .4 ? like(OFFERS, { pelvis: [.31, .03, 0], chest: [.24, .08, 0], hands: [[-38.4, 18, 4, -.97, .1, .2, .1, -1, .3], [-10.4, 4.6, 19.5, -.95, .04, .3, -.12, .97, -.1]] }) : SWINGS, min(1.08, strikes));
     p = toward(p, STRUCK, hit);
@@ -122,13 +120,13 @@ export const doorman: Build = kit => {
     }
     him.fists[1] = max(down, flees !== 0 ? .35 : 0, throws === null ? 0 : .7); him.fists[0] = 0;
     him.stand(p, [null, null], flees !== 0 ? .30 : -.62 * over);
-    // The stage tips, lifts and moves whoever stands ready so (foe-acts.ts `bows`, `flaps`, `winds`, `reaches`, `sleeps`). He bows and draws himself up on his own feet: he is set back on them.
-    const ready = kit.stands('bows', time), swings = kit.stands('flaps', time), drawn = kit.stands('winds', time), bent = kit.stands('reaches', time), tips = .06 * ready + .05 * swings - .17 * drawn + .13 * bent + SLEEPS * sleeps;
+    // The stage tips, lifts and moves whoever stands ready so (foe-acts.ts `bows`, `flaps`, `winds`, `reaches`). He bows and draws himself up on his own feet: he is set back on them.
+    const ready = kit.stands('bows', time), swings = kit.stands('flaps', time), drawn = kit.stands('winds', time), bent = kit.stands('reaches', time), tips = .06 * ready + .05 * swings - .17 * drawn + .13 * bent;
     him.stage.position.set(0, 0, 0);
     if (tips !== 0) {
       const { body } = kit, rig = body.parent!, { stage } = him;
       rig.updateMatrix(); body.updateMatrix(); stage.updateMatrix();
-      stage.matrix.premultiply(IN.multiplyMatrices(rig.matrix, body.matrix)).premultiply(OFF.makeTranslation(-.09 * drawn + .05 * bent, .02 * ready - .045 * drawn + .13 * sleeps, 0)).premultiply(TIP.makeRotationZ(-tips)).premultiply(IN.invert());
+      stage.matrix.premultiply(IN.multiplyMatrices(rig.matrix, body.matrix)).premultiply(OFF.makeTranslation(-.09 * drawn + .05 * bent, .02 * ready - .045 * drawn, 0)).premultiply(TIP.makeRotationZ(-tips)).premultiply(IN.invert());
       stage.matrix.decompose(stage.position, stage.quaternion, stage.scale);
     }
     // What of him no pose moves: the cap that jumps, how far out his coat swings, its lights, and its doors: one stands open for each card you have at work (mechanics/cage/ring.ts), and all of them as he bursts.

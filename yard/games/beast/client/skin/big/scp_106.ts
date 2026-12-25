@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { Build, Point } from '../kit.ts';
 import { TAR } from '../body/slick.ts';
-import { DEEP as HIGH, inPoolIs } from '../in-pool.ts';
+import { WAY } from '../chains-now.ts';
+import { inPoolIs } from '../in-pool.ts';
 import { cloth, man, rod, toward, type Bones, type Hold, type Man, type Pose } from '../man.ts';
-import { victimOf } from './victim.ts';
+import { placeOf, victimOf } from './victim.ts';
 
 // SCP-106, the Old Man, for the body out of his painting (figures/foes/a2_scp_106.glb). He has no legs: a pillar of tar in a
 // round pool, and he goes down through it and comes up out of it (body/slick.ts). He never walks: for a blow he sinks, the
@@ -70,7 +71,7 @@ const SHOVES = hands(leans(.14, .02, .30, 0, [-.30, .10]), [[-33, 66, 26], [-.2,
 const DOZES = hands(leans(.05, .12, .10, 0, [-.62, .62, .10]), [[-28, 58, 16], [-.80, -.45, .40], [-.2, -.95, -.1], [-.6, -.5, -.4]]);
 
 /** How far his hips go down till no hair of him is out of the tar. */
-const DEEP = 100 * HIGH;
+const DEEP = 112;
 /** A blow that is told as far as this has landed (scp_035.ts says what the stage tells of one that strikes from its place). */
 const LANDS = .13;
 /** A blow, in seconds: on its way so long; there so long after the last hit; and home again so long. */
@@ -97,7 +98,7 @@ export const oldMan: Build = kit => {
   him.stand(RESTS);
   kit.reaches(FAR);
   // The stage's own time jumps as it goes from one of his poses to the next, so his blow, his pool and his way down go by a clock of their own.
-  let clock = 0, last = 0, deep = 0, first = true, creeps = 0, down = 0, up = 9, floor: number | null = null, over = OVER;
+  let clock = 0, last = 0, deep = 0, first = true, creeps = 0, down = 0, up = 9, chestAt: readonly [number, number] | null = null, floor: number | null = null, over = OVER;
   // What strikes from its place is told little of its blow (scp_035.ts).
   let blow: { readonly began: number; readonly kind: Kind; readonly near: boolean; landed: number | null; /** It has landed once before. */ again: boolean } | null = null, was = 0;
   /** How high the stage has him, and how large a hundredth of him is there. */
@@ -166,8 +167,6 @@ export const oldMan: Build = kit => {
 
     // ---- the tar
     it.lift = still ? 0 : max(0, (y - floor) / one);
-    // On the stage, where somebody stands to be struck, the page goes by it.
-    if (you !== null) inPoolIs({ across: over * goes / 100, sunk });
     it.time = time; it.sunk = sunk; it.across = over * goes; kit.body.parent!.getWorldQuaternion(it.level).multiply(Q1.setFromEuler(turn.set(0, kit.body.rotation.y, 0))).invert(); it.wall = wall * (1 - max(busy, soft(deep))) * (1 - behind);
     const swells = kind === 'pocket' && blow !== null && blow.landed !== null ? .55 * soft((time - blow.landed) / .14) * (1 - soft((time - blow.landed - STAYS) / .3)) : 0;
     it.wide = (1 + .30 * opens * (1 - out) + swells + .07 * hit) * (1 - .30 * soft(runs) * soft(deep)) * (1 - .22 * behind) * (1 - .16 * sin(PI * min(1, goes)));
@@ -177,5 +176,13 @@ export const oldMan: Build = kit => {
     // His claw opens and shuts slowly round nothing; the other hand hangs loose.
     him.fists[0] = still ? 0 : (.10 + .34 * gropes) * calm * (1 - max(draws, opens, strokes, wall)) + .85 * behind - .10 * max(draws, busy); him.fists[1] = still ? 0 : .12 * (1 + sin(time * .55 - .6)) * (1 - busy) + .25 * behind;
     him.stand(p, [null, null], 0);
+    // Where his chest is by now, for the page to draw what he holds in it (../in-wall.tsx): on the stage, from where it is as he stands at his place.
+    const on = still ? null : placeOf(kit);
+    if (on === null) return;
+    him.chest.updateWorldMatrix(true, false);
+    at.setFromMatrixPosition(him.chest.matrixWorld);
+    const x = (at.x - on.position.x) / on.scale.x, h = at.y / on.scale.x;
+    if (chestAt === null || (goes === 0 && sunk < .02 && attack === 0 && taken === 0)) chestAt = [x, h];
+    inPoolIs({ across: (x - chestAt[0]) * WAY, down: (chestAt[1] - h) * WAY, sunk });
   });
 };

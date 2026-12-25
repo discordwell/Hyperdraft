@@ -3,13 +3,12 @@
 // The page draws what he holds in his chest by it (../in-wall.tsx). No three, so that the page may import it.
 
 export type InPool = {
-  /** How far across from his place his pool is, in his own heights. */
+  /** How far his chest is from where it is at his place, across and down, in the heights the page gives him. */
   readonly across: number;
+  readonly down: number;
   /** How far down in it he is, 0 to 1: with half of it his chest is under. */
   readonly sunk: number;
 };
-/** How far down his body goes for all of it, in his own heights. */
-export const DEEP = 1.12;
 
 let is: InPool | null = null;
 export const inPoolIs = (now: InPool | null): void => {

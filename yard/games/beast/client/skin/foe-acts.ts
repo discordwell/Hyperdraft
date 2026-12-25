@@ -325,7 +325,7 @@ const commands = commandsAt(false), commandsAll = commandsAt(true);
 
 /**
  * The Doorman strikes him with his door (2026-12-24): he pulls it to and leans away behind it, walks it over, and throws it
- * open at him; from one blow to the next he pulls it to again. His legs and the door are doorman.ts's. Regression (filmed,
+ * open at him; from one blow to the next he pulls it to again. His legs and the door are big/doorman.ts's. Regression (filmed,
  * 2026-12-24): one held pose slid over the floor and back, with nothing drawn back and nothing swung; and (2026-12-25) the door
  * opened beside the Beast's new body, against the end of his arm.
  */
@@ -475,7 +475,7 @@ export const STANCES = {
   // Dr. Gears has one hand up, flat, while he can aim no card (staff.ts).
   order: ofItsBody,
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
-  // moves (its leg and its arms are elites1.ts's).
+  // moves (its leg and its arms are big/scp_173.ts's).
   watched: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 60), across: -0.06 * ease(t, 0, 60) }),
   // SCP-035 once somebody has run in (2026-12-22): the mask lies on the floor with its face up, and the man it wore hangs as if his
   // strings were cut (big/scp_035.ts, `HIS_OWN`).
@@ -483,8 +483,8 @@ export const STANCES = {
   // SCP-049 while he writes a full slip down (2026-12-23): bowed over it, his hand going along the lines (doctor.ts).
   writes: (t: number): FoePose => ({ tip: 0.07 * ease(t, 0, 320), tall: 1 - 0.05 * ease(t, 0, 320) }),
   // SCP-096 (2026-12-22): it sits with its back to him and its face in its hands, and shakes, until he aims a card at it; then
-  // it is up and turned to him, a step nearer, its mouth open (its legs, its arms and its jaw are elites1.ts's).
-  sobs: (t: number): FoePose => ({ spin: 2.35 * ease(t, 0, 300), across: 0.05 * ease(t, 0, 300), tall: 1 + 0.012 * sin(t / 260) }),
+  // it is up and turned to him, its hands still on its face (big/scp_096.ts).
+  sobs: (t: number): FoePose => ({ spin: 2.35 * ease(t, 0, 300) }),
   seen: (t: number): FoePose => ({ across: 0.08 * ease(t, 0, 200) }),
   // SCP-914 on 1:1 (2026-12-22): its right door stands open a crack; once he has aimed at it, wide, for the copy. It shuts as the dial turns on (big/scp_914.ts).
   ajar: ofItsBody, gapes: ofItsBody,
@@ -561,7 +561,7 @@ export const STANCES = {
   shut_2: ofItsBody,
   shut_3: ofItsBody,
 
-  // ---- each key hung on the Doorman's ring, and each he has turned (2026-12-22; mechanics/cage/ring.ts): doorman.ts and big/gate_two.ts draw them, and he stands as he stood.
+  // ---- each door that stands open in the Doorman's coat, and each he has reached through (2026-12-22; mechanics/cage/ring.ts): body/leaf.ts and big/gate_two.ts show them, and he stands as he stood.
   key_1: ofItsBody, key_2: ofItsBody, key_3: ofItsBody, key_4: ofItsBody, key_5: ofItsBody, key_6: ofItsBody, key_7: ofItsBody,
   lit_1: ofItsBody, lit_2: ofItsBody, lit_3: ofItsBody, lit_4: ofItsBody, lit_5: ofItsBody, lit_6: ofItsBody, lit_7: ofItsBody,
 
@@ -593,7 +593,7 @@ export const STANCES = {
   // How long SCP-058's sting is by now, and D-9341 with his back to him until tomorrow (numbers2.ts).
   sting_2: ofItsBody, sting_3: ofItsBody, sting_4: ofItsBody, back_turned: ofItsBody,
 
-  // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (elites2.ts).
+  // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (big/scp_106.ts).
   in_wall: ofItsBody,
   // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
   let_in: ofItsBody,
@@ -620,11 +620,11 @@ export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).inclu
 export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
-/** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
+/** The doors there are in the Doorman's corridor, in the order they open. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
+/** Whether a stance is a number drawn on a body, a door open in a coat, a tooth of a lever, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
 export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|tooth|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
-/** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
+/** The doors open in his coat now, and those he has reached through, as the words of his art key; none for a thing with no such coat. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
 /** The teeth of O5's lever there is a stance for, and those it is down, for what her hits are harder by now, `step` for each. */

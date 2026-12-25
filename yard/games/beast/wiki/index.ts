@@ -22,7 +22,6 @@ import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
 import { svg } from "../client/lines.ts";
-import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
@@ -95,11 +94,13 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
+  // The Doorman with the chains and with the fire is the same man.
+  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_one/idle",
+  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_one/idle",
 };
 
-/** The people no final is painted of, on their own pages as the game's story draws them (2026-12-22). */
+/** The Grey Man, of whom no final is painted, on his own page as the game's story draws him (2026-12-22). */
 const DRAWINGS: Readonly<Record<string, string>> = {
-  "char/beast_a3_gate_one/idle": svg({ w: 400, h: 424 }, DOORMAN_DRAWN.body, DOORMAN_DRAWN.box),
   "char/beast_grey/idle": svg({ w: 320, h: 568 }, GREY_MAN_DRAWN.body, GREY_MAN_DRAWN.box),
 };
 

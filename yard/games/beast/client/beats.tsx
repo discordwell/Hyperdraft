@@ -166,7 +166,7 @@ function placeOf(cue: EventCue): { readonly list: readonly BeastEvent[]; readonl
 }
 
 /**
- * The Doorman Unlocked's own little door, open on his front (skin/doorman.ts): everything that comes in while he stands
+ * The Doorman Unlocked's own little door, open on his front (skin/big/gate_two.ts): everything that comes in while he stands
  * there comes in through it (the coordinator, 2026-12-22: "let each step out through it, blink, and take its place").
  */
 const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };

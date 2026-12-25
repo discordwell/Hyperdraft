@@ -16,8 +16,8 @@ const SKIN = join(import.meta.dirname, "../client/skin");
 const HIGH = 640, MOST = 34_000;
 /** How wide one of the fallen is taken, pixels. */
 const LAID = 720;
-/** The wiki shows the art run's finals: of those of them no final is painted of, it has this picture without the room round him, by the name its art key asks for. */
-const WIKI = join(import.meta.dirname, "../../../../art-runs/yard-beast/final/gloss/wiki"), UNPAINTED: Readonly<Record<string, string>> = { ...Object.fromEntries(["chair", "third_chair", "captain", "a2_security", "scp_096", "director", "a2_scp_106", "a3_scp_035"].map((name) => [name, `beast_${name}`])), a3_gate_one: "villain" };
+/** The wiki shows the art run's finals: of those of them no final is painted of, it has this picture without the room round him, by its id. */
+const WIKI = join(import.meta.dirname, "../../../../art-runs/yard-beast/final/gloss/wiki"), UNPAINTED: Readonly<Record<string, string>> = { ...Object.fromEntries(["chair", "third_chair", "captain", "a2_security", "scp_096", "a2_scp_106", "a3_scp_035", "a3_gate_one"].map((name) => [name, `beast_${name}`])), director: "beast_a2_director" };
 /** How much of nothing is left round him there, pixels. */
 const ROUND = 14;
 

@@ -860,7 +860,7 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
- * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
+ * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/big/o5.ts;
  * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };

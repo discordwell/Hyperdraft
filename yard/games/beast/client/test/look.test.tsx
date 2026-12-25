@@ -35,7 +35,6 @@ import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
 import { WRITES, writeTable } from "./write-table.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
-import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
 function fileOf(url: string): string {
@@ -357,9 +356,7 @@ describe("the drawings made in code", () => {
       draw(look.tally(12), 120, 40),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
-    // The Doorman is drawn in the paintings' own inks, to stand among the painted.
-    const his = new Set(coloursIn(DOORMAN_DRAWN.body));
-    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c) && !his.has(c));
+    const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
     expect(strays).toEqual([]);
   });
 

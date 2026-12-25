@@ -9,7 +9,7 @@ import type { Rect, StageProbe } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { run, useMoves } from "./door.tsx";
-import { DEEP, inPool, type InPool } from "./skin/in-pool.ts";
+import { inPool, type InPool } from "./skin/in-pool.ts";
 import { PALETTE } from "./skin.tsx";
 
 /** His rot, by the card he is behind, in his chest and on the wall. */
@@ -31,7 +31,7 @@ const AWAY = 0.2;
 export function bodyAt(it: StageProbe["figures"][number] | undefined, now: InPool | null, home: number, tall: number): BodyAt {
   if (it === undefined) return AT_HOME;
   const across = (it.x - home) / tall + (now?.across ?? 0), sunk = Math.max(0, now?.sunk ?? 0);
-  return Math.abs(across) < 0.02 && sunk < 0.02 ? AT_HOME : { across, down: sunk * DEEP, deep: Math.min(1, sunk / UNDER) };
+  return Math.abs(across) < 0.02 && sunk < 0.02 ? AT_HOME : { across, down: now?.down ?? 0, deep: Math.min(1, sunk / UNDER) };
 }
 /** Whether he is gone from his place, and not only down in his pool there. On his way to a new place he is not: the stage walks him there. */
 export const isGone = (now: InPool | null): boolean => Math.abs(now?.across ?? 0) > AWAY;
@@ -56,7 +56,8 @@ export function useInWall(figure: string, home: number, tall: number): { readonl
       const { home, tall } = now.current;
       if (store.replayer.progress() === null && was === AT_HOME && still === home) return true;
       const pool = inPool(), at = bodyAt(store.stageApi?.probe()?.figures.find((f) => f.id === figure), pool, home, tall), gone = isGone(pool);
-      if (at !== was && chest.current !== null) Object.assign(chest.current.style, chestStyle(at, tall));
+      // At the Beast he is drawn over all of the page's signs, and its edge stood out behind his back.
+      if (at !== was && chest.current !== null) Object.assign(chest.current.style, chestStyle(at, tall), gone ? { opacity: "0" } : {});
       was = at;
       still = at === AT_HOME ? home : null;
       if (gone !== away) setGone((away = gone));

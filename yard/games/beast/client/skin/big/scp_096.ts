@@ -99,6 +99,10 @@ function round(p: Pose, by: number): Pose {
   const c = cos(by), s = sin(by), go = (x: number, z: number): [number, number] => [x * c + z * s, z * c - x * s], foot = (f: Foot): Foot => { const [x, z] = go(f[0], f[1]); return [x, z, f[2], f[3] + by, f[4]]; }, knee = (k: Point): Point => { const [x, z] = go(k[0], k[2]); return [x, k[1], z]; }, [x, z] = go(p.hips[0], p.hips[2]);
   return like(p, { hips: [x, p.hips[1], z], pelvis: [p.pelvis[0], p.pelvis[1] + by, p.pelvis[2]], feet: [foot(p.feet[0]), foot(p.feet[1])], knees: [knee(p.knees[0]), knee(p.knees[1])] });
 }
+/** How far round it sits: its back to the Beast, its side to us, and the turn the stage has in that (foe-acts.ts `sobs`). */
+const BACK = .58, SPUN = 2.35;
+/** How far the middle of it is from its hips then, to the right. */
+const ASIDE = 15;
 /** How a sob goes through it, -1 to 1: three short ones and a long breath. */
 const sobbing = (t: number): number => { const r = (t % 3.4) / 3.4; return r < .62 ? sin(r / .62 * 6 * PI) * (1 - r) : -.5 * sin((r - .62) / .38 * PI); };
 
@@ -144,16 +148,18 @@ export const starved: Build = kit => {
     if (blind) p = steps(BLIND, phase, 1);
     if (shoves > .01) p = toward(p, hides(like(BLIND, { hips: [0, 50, 6 + 2 * sin(time * 5)], chest: [.8 + .06 * sin(time * 5), 0, 0], feet: BENT.feet })), shoves);
     // Its sob hits from where it sits: only its shoulders go. The stage turns whoever strikes to him (foe-acts.ts `sobs`): it stays as it was, its back to him.
-    if (sobs > .001) p = toward(p, round(sits(sobbing(time) + 3.2 * max(0, attack) - 1.6 * max(0, -attack), .16 * hit), 1.15 + 2.35 * (1 - kit.stands('sobs', time) / sobs)), sobs);
-    if (sleeps > .001) p = toward(p, round(sits(.35 * breath, .12), 3.5), sleeps);
-    // In the cage, its door open or shut: down in the corner, its back to us.
+    if (sobs > .001) p = toward(p, round(sits(sobbing(time) + 3.2 * max(0, attack) - 1.6 * max(0, -attack), .16 * hit), BACK + SPUN * (1 - kit.stands('sobs', time) / sobs)), sobs);
+    if (sleeps > .001) p = toward(p, round(sits(.35 * breath, .12), BACK + SPUN), sleeps);
+    // In the cage, its door open or shut: down in the corner, its back to him.
     const goesDown = kit.stands('huddles', time) * (blind ? 0 : 1);
     slides = dt === 0 ? goesDown : slides + max(-dt / .3, min(dt / .38, goesDown - slides));
     const corner = max(down, slides);
-    if (corner > .001) p = toward(p, round(sits(sobbing(time) + 2 * hit, .16 * hit), 3.6), corner);
+    if (corner > .001) p = toward(p, round(sits(sobbing(time) + 2 * hit, .16 * hit), BACK + SPUN), corner);
     him.fists[1] = -.55 * max(0, max(attack, -attack * .8, goes < 0 ? pace * .8 : 0)) * (1 - sobs); him.fists[0] = 0;
     // The stage turns everybody it is asked to look at to us (cast.ts `lens`). Not this one: it stays as it stands.
     const runs = blind ? -Math.sign(flees) : -.35 * pace * (1 - sobs), away = (-TURNED - kit.body.rotation.y) * (1 - abs(runs));
     him.stand(abs(away) > .002 ? round(p, away) : p, [null, null], runs);
+    // On the floor all of it is before its hips: it is moved back over its place, or its number stands over nobody.
+    him.stage.position.set(-ASIDE * max(sobs, sleeps, corner), 0, 0).applyAxisAngle(UP, -SPUN * kit.stands('sobs', time)).applyQuaternion(Q1.copy(kit.body.quaternion).invert());
   });
 };

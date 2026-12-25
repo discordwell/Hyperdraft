@@ -56,6 +56,7 @@ const STEEL = hard(0x8b929b, .34, .10), RUNG = hard(0x454b54, .24, .08), RUBBER 
 /** The three of them, out of the picture until she has them down: the one that lands on him, and the ones to his left and his right, which come down to the floor behind him and only with it (foe-acts.ts `COMMANDS`, `COMMANDS_ALL`). */
 function shutters(kit: Kit): (all: boolean) => void {
   // Hung from what holds her and not from her: they are the room's, and nothing of them goes with how she stands, nor is measured with her.
+  const away = (blind: Piece): void => { shown(blind, false); blind.position.y = 50; };
   const rig = kit.body.parent as THREE.Group, { wide, high, slat, lands, off } = SHUTTER;
   const blinds = [0, -1.06, 1.06].map((across) => {
     const blind = kit.joint(rig), points: number[] = [], index: number[] = [], rows = Math.round(high / slat) * 4;
@@ -68,7 +69,7 @@ function shutters(kit: Kit): (all: boolean) => void {
     // Its foot: a bar with a lip of rubber, striped as whatever moves by itself on the Site is.
     blind.box(RUNG, 0, 3.4, 1, wide + 2, 5.4, 6); blind.box(RUBBER, 0, -.1, 1, wide + 1, 2, 5);
     for (let k = 0; k < 9; k++) blind.box(STRIPE, (k - 4) * wide / 9, 3.4, 4.1, 5.4, 4.2, .3, -.5);
-    shown(blind, false);
+    away(blind);
     return { blind, across };
   });
   return (all) => {
@@ -76,7 +77,8 @@ function shutters(kit: Kit): (all: boolean) => void {
     blinds.forEach(({ blind, across }, n) => {
       // One lands on him blow after blow: it goes up as the arm of the last blow does and comes with the next one's.
       const down = grasps === null ? 0 : all ? grasps.arms[n] ?? 0 : n === 0 ? max(...grasps.arms) : 0;
-      if (!shown(blind, down > .002) || grasps === null) return;
+      if (down <= .002 || grasps === null) return away(blind);
+      shown(blind, true);
       const { to } = grasps, one = rig.scale.x, foot = n === 0 ? lands : .02;
       blind.scale.setScalar(to.tall);
       blind.position.set((to.across + across * wide / 100 * to.tall - rig.position.x) / one, (to.up + (foot + (off - foot) * (1 - down)) * to.tall - .5 - rig.position.y) / one, n === 0 ? 6 : -46);

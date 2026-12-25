@@ -115,7 +115,7 @@ export const actor: Build = kit => {
   kit.reaches(-it.far);
   kit.move((time, attack, hit) => {
     const you = time === 0 || attack !== 0 ? null : victimOf(kit);
-    if (you !== null) { it.far = -(you.across + .10 * you.tall); it.high = .64 * you.tall; kit.reaches(-it.far + LEFT); }
+    if (you !== null) { it.far = -(you.across - .04 * you.tall); it.high = .64 * you.tall; kit.reaches(-it.far + LEFT); }
     const { flees } = kit.mood, down = max(kit.mood.down, kit.stands('penned', time)), dt = max(0, min(.1, time - last)), wears = (so: 'braced' | 'braced_2' | 'braced_3' | 'sheds'): number => kit.wears(so, time);
     last = time;
     const softly = wears('braced'), offers = wears('braced_2'), loud = wears('braced_3'), sheds = wears('sheds'), cut = kit.wears('fell', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - down);

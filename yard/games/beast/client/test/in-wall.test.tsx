@@ -11,7 +11,7 @@ import type { InPool } from "../skin/in-pool.ts";
 const HOME = 1168, TALL = 280;
 const said = (x: number) => ({ id: "e1", pose: "idle", x, y: 512, skew: 0, rotation: 0, rise: 0, flash: false, alpha: 1, box: null });
 /** Where his body has him in his pool as a turn ends: down with the card he takes, over to him under the floor, up there, down again, and home. */
-const TURN: readonly InPool[] = [[0, 0], [0, 0.4], [0, 1], [-1.2, 0.93], [-2.4, 0.93], [-2.4, 0.28], [-2.4, 0.1], [-2.4, 0.9], [-1, 0.93], [0, 0.93], [0, 0.4], [0, 0]].map(([across, sunk]) => ({ across: across!, sunk: sunk! }));
+const TURN: readonly InPool[] = [[0, 0], [0, 0.4], [0, 1], [-1.2, 0.93], [-2.4, 0.93], [-2.4, 0.28], [-2.4, 0.1], [-2.4, 0.9], [-1, 0.93], [0, 0.93], [0, 0.4], [0, 0]].map(([across, sunk]) => ({ across: across!, down: sunk!, sunk: sunk! }));
 
 // Regression (filmed 2026-12-23, and again 2026-12-25 on his new body): the cards in his chest hung in the air over nobody
 // while he was at the Beast, and his plate and his next move stood there with them.
@@ -27,7 +27,7 @@ it("nothing of his stands where he is not, from the end of a turn until he is ho
 });
 
 it("is in no wall as he walks into the cage, or as a blow knocks him", () => {
-  for (const x of [900, 700, 480]) expect([isGone({ across: 0, sunk: 0 }), bodyAt(said(x), { across: 0, sunk: 0 }, HOME, TALL).deep]).toEqual([false, 0]);
+  for (const x of [900, 700, 480]) expect([isGone({ across: 0, down: 0, sunk: 0 }), bodyAt(said(x), { across: 0, down: 0, sunk: 0 }, HOME, TALL).deep]).toEqual([false, 0]);
 });
 
 it("leaves a sign where he went in: his plate is gone, and what he does stands over it", () => {

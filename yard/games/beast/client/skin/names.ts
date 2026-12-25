@@ -4,10 +4,10 @@
 /** The art key SCP-3125 stands as, on the 2D stage and in the cast. */
 export const SMUDGE = "enemy/scp_3125";
 
-/** The art key the Director stands as (client/art.tsx draws her in code; o5.ts builds her). */
+/** The art key the Director stands as (client/art.tsx draws her in code; big/o5.ts has how she stands). */
 export const DIRECTOR = "enemy/beast_director";
 
-/** The Doorman at the front gate keeps the Porter's art key (doorman.ts). */
+/** The Doorman at the front gate keeps the Porter's art key (big/doorman.ts). */
 export const PORTER = "enemy/villain";
 
 /** The door of SCP-3125's room (../room-door.ts; scp_3125.ts builds it), open; with the stance `closed`, shut. */

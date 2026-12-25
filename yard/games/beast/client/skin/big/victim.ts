@@ -9,9 +9,14 @@ export type Victim = { readonly across: number; readonly tall: number };
 /** What a figure stands in on the stage (cinema/scene.tsx): moved to its place, and as large as it is there. */
 const placed = (o: THREE.Object3D): boolean => o.scale.x > 1.01;
 
-export function victimOf(kit: Kit): Victim | null {
+/** What a figure itself stands in there, or null off the stage. */
+export function placeOf(kit: Kit): THREE.Object3D | null {
   let me: THREE.Object3D | null = null;
   for (let q: THREE.Object3D | null = kit.body; q !== null; q = q.parent) if (Math.abs(q.position.x) > .3 && placed(q)) me = q;
+  return me;
+}
+export function victimOf(kit: Kit): Victim | null {
+  const me = placeOf(kit);
   if (me === null) return null;
   // He is the one furthest to the left.
   let him: THREE.Object3D | null = null;

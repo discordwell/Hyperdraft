@@ -164,7 +164,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_bear": 0.62,
   "enemy/beast_captain": 0.25,
   "enemy/beast_chair": 0.19,
-  "enemy/beast_director": 0.5,
+  "enemy/beast_director": 0.28,
   "enemy/beast_eyes": 0.35,
   "enemy/beast_gold": 0.46,
   "enemy/beast_gorilla": 0.81,

@@ -70,7 +70,7 @@ const SLIDES = 0.7;
 export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   const { unit } = fits, own = `man${who + 1}`;
   const model = copyOf(figure, { without: Array.from({ length: fits.men ?? 0 }, (_, k) => `man${k + 1}`).filter((name) => name !== own) });
-  const uniforms = skins(model);
+  const uniforms = skins(model, fits.edge ?? 1);
   settle(model);
   const bones = new Map<string, THREE.Bone>();
   for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh) {
@@ -254,7 +254,7 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
 // ---- what the game does to his skin and his cloth -------------------------------------------------------------------------
 
 /** Has every surface of him go white in a blow, shine by itself no brighter than the light he stands in, but for a blow of his, and have a cool light along his edge as whoever is drawn in code has (kit.ts `gloss`): dark cloth before a dark wall is seen by that. */
-function skins(model: THREE.Object3D) {
+function skins(model: THREE.Object3D, edge: number) {
   const uniforms = { skinPale: { value: 0 }, skinCharge: { value: 0 } };
   for (const material of new Set(meshesOf(model).flatMap((mesh) => mesh.material))) {
     const before = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -263,9 +263,9 @@ function skins(model: THREE.Object3D) {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = `uniform float skinPale, skinCharge;\n${shader.fragmentShader
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuse * (1. + .5 * skinCharge);")
-        .replace("#include <opaque_fragment>", "float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * (.26 + .22 * normal.y);\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>")}`;
+        .replace("#include <opaque_fragment>", `float skinEdge = pow(1. - saturate(dot(normal, geometryViewDir)), 2.5);\n\toutgoingLight += diffuse * vec3(.30, .62, .68) * skinEdge * ${edge.toFixed(2)} * (.26 + .22 * normal.y);\n\toutgoingLight = mix(outgoingLight, vec3(1.3, 1.26, 1.15) * diffuse, skinPale);\n\t#include <opaque_fragment>`)}`;
     };
-    material.customProgramCacheKey = () => `${key} soldier`;
+    material.customProgramCacheKey = () => `${key} soldier ${edge}`;
   }
   return uniforms;
 }
