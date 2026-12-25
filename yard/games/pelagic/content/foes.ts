@@ -163,68 +163,75 @@ const RIBBONS: Turn = [light(10), light(9, "beckon"), heavy(7), heavy(9, "gape")
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
+/**
+ * A hunt of Act 1 goes round its last two turns once more before it frenzies. One who knows the game ends it by turn 6 and
+ * never sees them; more than half of the health a beginner paid here went on turn 9 and later, to a frenzy from turn 8 on
+ * (forty runs on Hard, 2026-12-25).
+ */
+const again = (turns: readonly [Turn, ...Turn[]]): readonly [Turn, ...Turn[]] => [...turns, ...turns.slice(-2)];
+
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue. Turn 2 is soft, for one who has never played; the bite is from turn 3 on, one strike more than a new
-  // floor has guards for, and the frenzy waits until turn 8, a hard hunt's until 9. A new player guards more than it strikes
+  // floor has guards for, and the frenzy waits until turn 10, a hard hunt's until 11. A new player guards more than it strikes
   // and dies of frenzied turns; one who knows ends the hunt before them, and pays on the turns with three strikes.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(4)], [light(5), light(4), light(3)], [heavy(8), light(4), light(3)], [light(5), light(4), light(3)], [heavy(8), light(4)]],
+    turns: again([[grow(1)], [light(2), light(2)], [heavy(7), light(4)], [light(5), light(4), light(3)], [heavy(8), light(4), light(3)], [light(5), light(4), light(3)], [heavy(8), light(4)]]),
     frenzy: [[light(6), heavy(9)]] },
   // One strong striker: many small ones are stung.
   "a1-first-threads": { name: "Jelly", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3)]],
+    turns: again([[grow(1)], [light(2), light(2)], [heavy(7), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3)]]),
     frenzy: [[light(5), heavy(9)]] },
   // Who is to go down its throat, and who is to strike it out again: one big bite a turn, which any body stops.
   "a1-first-fangs": { name: "Lancetfish", health: 24,
     own: { word: "keeps", each: 6, most: 3, says: "It swallows whole what it sinks, and every 6 damage frees one." },
-    turns: [[grow(1)], [light(5)], [heavy(8), light(5)], [light(8), light(6), light(4)], [heavy(11), light(6), light(4)], [light(9), light(6)], [heavy(11), light(6)]],
+    turns: again([[grow(1)], [light(5)], [heavy(8), light(4)], [light(7), light(5), light(3)], [heavy(10), light(5), light(3)], [light(8), light(5)], [heavy(10), light(5)]]),
     frenzy: [[light(9), heavy(12)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", several: true, health: 24,
     own: { word: "fewer", each: 4, says: "They strike once for every 4 health left, or part of 4." },
-    turns: [[rest("Circle")], [light(1)], [light(2)], [light(3)], [light(3)], [light(4)], [light(4)]],
+    turns: again([[rest("Circle")], [light(1)], [light(2)], [light(3)], [light(3)], [light(4)], [light(4)]]),
     frenzy: [[light(4)]] },
-  // Whose the food is: fed, it is gone sooner and strikes harder, so it never strikes three times. It needs a floor that can
-  // spare food (content/map.ts).
+  // Whose the food is: fed, it is gone sooner and strikes harder, so it never strikes three times. A beginner is in here for
+  // eight turns, so its own strikes hardly grow: what it has eaten does that. It needs a floor that can spare food (content/map.ts).
   "a1-tiger": { name: "Tiger Shark", health: 34,
-    own: { word: "leaves", at: 9, says: "When it has eaten 9 food, it swims away and you win." },
-    turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(8), light(3)], [eat(2), light(5), light(4), light(2)], [eat(2), heavy(9), light(4), light(2)], [eat(2), light(7), light(5), light(3)], [eat(2), heavy(11), light(5)]],
-    frenzy: [[eat(2), light(7), heavy(10)]] },
+    own: { word: "leaves", at: 7, says: "When it has eaten 7 food, it swims away and you win." },
+    turns: again([[grow(1)], [eat(2), light(3)], [eat(2), heavy(7), light(3)], [eat(2), light(5), light(3)], [eat(2), heavy(7), light(3)], [eat(2), light(6), light(4)], [eat(2), heavy(8), light(4)]]),
+    frenzy: [[eat(2), light(6), heavy(8)]] },
   // Guards with a bite: a bird a turn, and each dies of whatever it meets. One not met is there again the turn after, beside the next.
   "a1-gannets": { name: "Gannets", several: true, health: 22,
     own: { word: "told", says: "A gannet dives in every turn." },
-    turns: [[grow(1)], [light(1)], [light(4), light(3)], [light(6), light(4)], [light(6), light(4), light(3)], [light(7), light(5), light(3)], [light(7), light(5)]],
+    turns: again([[grow(1)], [light(1)], [light(4), light(3)], [light(5), light(4)], [light(5), light(4), light(3)], [light(6), light(4), light(3)], [light(6), light(5)]]),
     frenzy: [[light(7), heavy(9)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
   "a1-mackerel": { name: "Snake Mackerel", health: 30,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
-    turns: [[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(14), light(6), light(5), light(5)], [rest("Dive")], [heavy(16), light(7), light(6), light(5)], [rest("Dive")]],
+    turns: again([[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(14), light(6), light(5), light(5)], [rest("Dive")], [heavy(16), light(7), light(6), light(5)], [rest("Dive")]]),
     frenzy: [[heavy(16), light(7), light(6), light(6)], [rest("Dive")]] },
   // A way past guards that sting.
-  "a1-long": { name: "The Long One", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(10), light(4), light(3)], [light(7, "sting"), light(5), light(4)], [heavy(12), light(5), light(4), light(3)], [light(8, "sting"), light(6), light(5)], [heavy(13), light(6), light(4)], [light(9, "sting"), light(6), light(5)]],
-    frenzy: [[light(8, "sting"), heavy(12), light(5)]] },
+  "a1-long": { name: "The Long One", health: 30, how: "reach",
+    turns: again([[grow(1)], [light(2, "sting"), light(1)], [heavy(9), light(3), light(2)], [light(6, "sting"), light(4), light(3)], [heavy(11), light(4), light(3), light(2)], [light(7, "sting"), light(5), light(4)], [heavy(12), light(5), light(3)], [light(8, "sting"), light(5), light(4)]]),
+    frenzy: [[light(7, "sting"), heavy(11), light(4)]] },
   // Eat the food before it does.
-  "a1-shark": { name: "Blue Shark", health: 36,
+  "a1-shark": { name: "Blue Shark", health: 32,
     own: { word: "told", says: "It eats 2 food on turn 4, and strikes harder for each." },
-    turns: [[grow(1)], [light(4), light(2)], [heavy(11), light(5), light(3)], [eat(2), light(6), light(5), light(4)], [heavy(13), light(6), light(4), light(3)], [light(9), light(6), light(5)], [heavy(14), light(6), light(5)], [light(10), light(7), light(5)]],
-    frenzy: [[light(9), heavy(13), light(5)]] },
+    turns: again([[grow(1)], [light(3), light(1)], [heavy(10), light(4), light(2)], [eat(2), light(5), light(4), light(3)], [heavy(12), light(5), light(3), light(2)], [light(8), light(5), light(4)], [heavy(13), light(5), light(4)], [light(9), light(6), light(4)]]),
+    frenzy: [[light(8), heavy(12), light(4)]] },
   // An answer to a full pack.
-  "a1-biggest": { name: "Carmine's Biggest", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3), light(2)], [heavy(12), light(6), light(4)], [light(8), light(6), light(5)], [heavy(14), light(6), light(5), light(4)], [light(9), heavy(10), light(6)], [heavy(15), light(7), light(6)], [light(10), heavy(11), light(6)]],
-    frenzy: [[light(10), heavy(14), light(6)]] },
+  "a1-biggest": { name: "Carmine's Biggest", health: 30, how: "reach",
+    turns: again([[grow(1)], [light(2), light(1)], [heavy(10), light(4), light(3)], [light(6), light(5), light(4)], [heavy(12), light(5), light(4)], [light(7), heavy(8), light(5)], [heavy(13), light(5), light(4)], [light(8), heavy(9), light(5)]]),
+    frenzy: [[light(9), heavy(13), light(5)]] },
   // Who strikes under its tail strikes nothing and guards nothing in the turn of its worst bite: everyone home while it is up, everyone out while it is not.
-  "a1-thresher": { name: "Thresher", health: 34,
+  "a1-thresher": { name: "Thresher", health: 30,
     own: { word: "told", says: "When its tail is up, your strikers stay tired next turn." },
-    turns: [[grow(1)], [heavy(6)], [tail, light(9), light(5)], [heavy(13), light(7), light(5)], [tail, light(10), light(6), light(4)], [heavy(15), light(7), light(6)], [tail, light(11), light(7), light(5)], [heavy(15), light(8), light(5)]],
-    frenzy: [[tail, light(10), heavy(13), light(5)]] },
+    turns: again([[grow(1)], [heavy(5)], [tail, light(8), light(4)], [heavy(12), light(6), light(4)], [tail, light(9), light(5), light(3)], [heavy(14), light(6), light(5)], [tail, light(10), light(6), light(4)], [heavy(14), light(7), light(4)]]),
+    frenzy: [[tail, light(9), heavy(12), light(4)]] },
   // A few bodies worth most, fed: one too many sinks the smallest.
-  "a1-humpback": { name: "Humpback", health: 30,
+  "a1-humpback": { name: "Humpback", health: 26,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [heavy(5)], [heavy(10), light(6)], [heavy(10), heavy(9), light(4)], [heavy(11), heavy(9), light(5)], [heavy(11), heavy(8), light(5)], [heavy(11), light(7), light(5)], [heavy(12), light(7)]],
-    frenzy: [[heavy(12), light(8), light(7)]] },
+    turns: again([[grow(1)], [heavy(4)], [heavy(9), light(5)], [heavy(9), heavy(8), light(3)], [heavy(10), heavy(8), light(4)], [heavy(10), heavy(7), light(4)], [heavy(10), light(6), light(4)], [heavy(11), light(6)]]),
+    frenzy: [[heavy(11), light(7), light(6)]] },
   // Which guard is to live through his sword, and on which turn: it is 3 heavier each turn, and so is what the guard gets, so
   // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
   "boss-1": { name: "Broadbill", health: 70,
@@ -448,14 +455,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
 export type Easier = { readonly health: number; readonly strike: number };
 export const EASIER = { health: 85, strike: 1 } as const satisfies Easier;
 /**
- * The hunts where a newcomer meets more strikes a turn than ever before: the hard ones of Act 1 and the plain ones of Act 2.
- * With what the others give, a hard one of Act 1 took 33 of a beginner's 88 health and a plain one 7; with this 18. After
- * that a plain one of Act 2 took 18, three times as much as one of Act 1 (twenty runs on Regular each, 2026-12-24).
+ * The plain ones of Act 2, where a newcomer meets more strikes a turn than ever before: with what the others give, one took
+ * 18 of a beginner's 88 health, three times as much as one of Act 1 (twenty runs on Regular, 2026-12-24).
  */
 export const STEPS_UP = { health: 75, strike: 2 } as const satisfies Easier;
 export const easierOf = (key: FightKey): Easier => {
   const { act, tier } = FIGHTS.find((f) => f.key === key)!;
-  return HUNTER_SPECS[key]?.easier ?? ((act === 1 && tier === "elite") || (act === 2 && tier === "normal") ? STEPS_UP : EASIER);
+  return HUNTER_SPECS[key]?.easier ?? (act === 2 && tier === "normal" ? STEPS_UP : EASIER);
 };
 
 const opOf = (m: Move, less: number): Op =>

@@ -16,7 +16,7 @@ export const HELPS: Readonly<Partial<Record<FightKey, string>>> = {
   "a1-first-threads": "Its Threads step in front of small strikers and leave them Stung. Strike with your biggest, or give Maren Heat ink first, which sinks every Thread.",
   "a1-first-fangs": "It swallows what it sinks, and gives one back for every 6 damage. Its heaviest strike stops at any guard, so let it swallow your smallest there and strike with the others until that one comes back out.",
   "a1-barracudinas": "They strike once for every 4 health they have left, and your followers strike first. So strike with all you have, for each 4 damage is one strike that never comes.",
-  "a1-tiger": "You can win in two ways. Leave it the food: it eats 2 a turn, strikes harder for each, and swims away once it has had 9. Or let your followers eat the food first, so that it stays weak, and sink it.",
+  "a1-tiger": "You can win in two ways. Leave it the food: it eats 2 a turn, strikes harder for each, and swims away once it has had 7. Or let your followers eat the food first, so that it stays weak, and sink it.",
   "a1-gannets": "A new gannet comes every turn, and each strikes again every turn until you sink it. They have only 1 toughness, so any guard with some power sinks one. Give every bird a guard. A ghost has no power, so it only stops one.",
   "a1-mackerel": "On every odd turn it dives and nothing strikes you, so send everybody to strike. On the even turns it strikes hard and often, so keep everybody at home to guard.",
   "a1-long": "On every even turn one of its strikes leaves the guard Stung. Put somebody there whom you can spare. The Threads that come to it sting too, and Heat ink sinks them all.",
