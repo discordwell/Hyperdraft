@@ -2,10 +2,10 @@
 // give (client/engine.tsx `Told`). Whatever comes to pay for cards later has to be in there too, or the page says a price nobody pays (a reader, 25 December 2026).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
-import { type Told, engine } from "../client/engine.tsx";
-import { END, OPEN, after, enc, game, into, left } from "./fight.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { type Told, engine } from "../engine.tsx";
+import { END, OPEN, after, enc, game, into, left } from "../../test/fight.ts";
 
 const told = (s: GameState): Told => (engine.observe(s) as { readonly told?: Told }).told!;
 const DECK = ["friday", "fix", "refactor", "check", "borrow", "samefix", "context", "crunch", "review", "fix", "check", "alarm", "merge", "ticket"];
