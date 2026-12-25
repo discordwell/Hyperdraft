@@ -115,7 +115,8 @@ function wordsOf(p: StopProps, word: string): { readonly title: string; readonly
   const { stop: s, who, place } = p, home = HOMES.includes(place), nobody = home && place !== "boss" && who === null ? "Nobody is here tonight." : "";
   if (s.been === "passed") return { title: who?.name ?? s.name ?? word, line: who === null ? nobody || "You went another way." : "You went another way. Nobody came by here." };
   if (s.been === "taken" && who !== null) return { title: who.name, line: `${who.did} ${p.lit ? "Got a reset." : p.after === null ? "You left nothing here." : "You left nothing here, and then Krampus came."}` };
-  const says = stopSays(s).replace(/^heal (\d+) at most/, "$1 minutes back at most").replace(/make (\d+ cards?) better/, "improve $1"), fight = home;
+  // What an act's last house has in its drawer is one more that pulls.
+  const says = (place === "boss" ? stopSays(s).replace("an artifact", "a reindeer") : stopSays(s)).replace(/^heal (\d+) at most/, "$1 minutes back at most").replace(/make (\d+ cards?) better/, "improve $1"), fight = home;
   const what = says === "" ? "" : fight ? `${place === "hard" ? "A hard fight" : place === "boss" ? "The act's last fight" : "A fight"} for ${says}.` : `${says[0]!.toUpperCase()}${says.slice(1).replace(/\.$/, "")}.`;
   // Whose house it is stands first, and what is won there before what a present brings.
   const did = who === null ? nobody : who.did, gives = who === null ? "" : `For a present you get this: ${who.gets}`, only = p.only === null ? "" : `Only one way leads on from here, to ${p.only}.`;
