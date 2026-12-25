@@ -1,0 +1,161 @@
+// The sounds of the game, each drawn in the page: what the lights, the parcels and the cards do, and the things that strike, by what they are
+// made of. `strikes`: it hits him. `struck`: he hits it. Three takes of all that is heard often.
+
+import { type Patch, fx } from "../../../packages/shell/src/audio/patches.ts";
+import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
+import { type Name, noteOf } from "../client/music/instruments.ts";
+
+/** A note of the music's own instruments, let go after `held` s. */
+function note(s: Synth, on: Name, key: number, at: number, hard: number, held?: number): void {
+  const { buffer, rate } = noteOf(s.ctx, on, key), src = s.ctx.createBufferSource(), g = s.ctx.createGain();
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  g.gain.setValueAtTime(hard, 0);
+  if (held !== undefined) g.gain.setTargetAtTime(0, at + held, 0.03);
+  s.chain(src, g);
+  src.start(at);
+}
+/** A body that takes a blow: low, and gone. */
+const thump = (s: Synth, at: number, from: number, to: number, dur: number, peak = 1): void => {
+  s.tone({ type: "sine", freq: s.vary(from, 0.05), to, at, dur, peak, attack: 0.002 });
+  s.burst({ at, dur: dur * 0.4, type: "lowpass", freq: 520, q: 0.7, attack: 0.001, peak: peak * 0.6 });
+};
+/** A box of wood, knocked on. */
+const wood = (s: Synth, at: number, f: number, peak = 1, dur = 0.12): void => {
+  const p = s.vary(f, 0.05);
+  s.modal(at, [{ f: p, decay: dur, amp: peak }, { f: p * 1.63, decay: dur * 0.6, amp: peak * 0.5 }, { f: p * 2.71, decay: dur * 0.35, amp: peak * 0.3 }]);
+  s.burst({ at, dur: 0.016, type: "bandpass", freq: p * 6, q: 0.8, attack: 0.0006, peak: peak * 0.45 });
+};
+/** Wood that sticks and slips. */
+const creak = (s: Synth, at: number, dur: number, from: number, to: number, slips: number, peak = 1): void => {
+  for (let i = 0; i < slips; i++) {
+    const u = i / slips, f = s.vary(from * (to / from) ** u, 0.05);
+    s.modal(at + dur * (u + (s.rng() * 0.4) / slips), [{ f, decay: 0.045, amp: peak * (0.4 + 0.6 * Math.sin(u * Math.PI)) }, { f: f * 2.32, decay: 0.03, amp: peak * 0.4 }, { f: f * 3.9, decay: 0.016, amp: peak * 0.2 }]);
+  }
+};
+/** Iron, thick or thin. */
+const iron = (s: Synth, at: number, f: number, peak = 1, dur = 0.5): void => {
+  const p = s.vary(f, 0.03);
+  s.modal(at, ([[1, 1, 1], [1.47, 0.7, 0.8], [2.09, 0.55, 0.62], [2.96, 0.45, 0.45], [4.21, 0.3, 0.3], [5.93, 0.18, 0.2]] as const).map(([r, a, d]) => ({ f: p * r, amp: peak * a * 0.5, decay: dur * d })));
+  s.burst({ at, dur: 0.02, type: "bandpass", freq: p * 7, q: 0.7, attack: 0.0006, peak: peak * 0.5 });
+};
+/** A wire that was wound and is let go: it shivers. */
+const sproing = (s: Synth, at: number, f: number, dur: number, peak = 1): void => {
+  for (const [r, a] of [[1, 0.6], [2.76, 0.4], [5.4, 0.2]] as const) {
+    const o = s.osc("sine", f * r, at, dur, f * r * 0.82), w = s.osc("sine", s.vary(27, 0.1), at, dur), d = s.ctx.createGain();
+    d.gain.value = f * r * 0.045;
+    w.connect(d).connect(o.frequency);
+    s.chain(o, s.env(at, 0.002, dur, peak * a));
+  }
+};
+const paper = (s: Synth, at: number, span: number, count: number, peak = -6, high = 5200): void => s.grains({ at, span, count, dur: [0.006, 0.022], freq: [1400, high], q: 1.6, db: [peak - 11, peak] });
+/** Air that is cold: it is drawn in, and is thin. */
+const cold = (s: Synth, at: number, dur: number, peak = 1): void => {
+  s.burst({ at, dur, type: "bandpass", freq: s.vary(2100, 0.06), to: 640, q: 2.2, attack: dur * 0.3, peak });
+  s.burst({ at, dur: dur * 0.8, type: "bandpass", freq: s.vary(4300, 0.05), to: 2300, q: 5, attack: dur * 0.36, peak: peak * 0.4 });
+};
+const snow = (s: Synth, at: number, peak = 1): void => {
+  s.burst({ at, dur: 0.12, type: "lowpass", freq: s.vary(900, 0.1), to: 260, q: 0.8, attack: 0.004, peak });
+  s.grains({ at: at + 0.02, span: 0.16, count: 14, dur: [0.008, 0.024], freq: [700, 2600], q: 1.4, db: [-16, -6], accel: 1.3 });
+};
+const ice = (s: Synth, at: number, peak = 1): void => {
+  s.burst({ at, dur: 0.012, type: "highpass", freq: 2600, attack: 0.0004, peak });
+  for (let i = 0; i < 9; i++) s.modal(at + (i === 0 ? 0 : s.rng() ** 1.6 * 0.22), [{ f: s.between(1900, 5200), decay: s.between(0.03, 0.12), amp: peak * (0.5 - i * 0.04) }]);
+};
+
+export const PATCHES = {
+  // The limit. One of ten lights goes out: a filament, and its note, shorter than one wants. It comes on: the same note, open. Drawn as the fourth of them.
+  "light.off": fx(420, -5, (s) => { note(s, "celesta", 72, 0, 0.8, 0.1); s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(3400, 0.08), q: 1.2, attack: 0.0005, peak: 0.35 }); s.tone({ type: "sine", freq: 523.25, to: 470, at: 0.09, dur: 0.14, peak: 0.16, attack: 0.01 }); }),
+  "light.on": fx(900, -6, (s) => { note(s, "box", 72, 0, 0.75); note(s, "celesta", 84, 0.004, 0.25); s.burst({ at: 0, dur: 0.006, type: "highpass", freq: 3000, attack: 0.0004, peak: 0.2 }); }, 2),
+  // A parcel taken out of the sack, and put back; the big red button, down and up again; and the paper, all of it.
+  "parcel.up": fx(330, -8, (s) => { paper(s, 0, 0.16, 12, -8, 3600); thump(s, 0.1, 150, 96, 0.09, 0.5); }),
+  "parcel.back": fx(260, -11, (s) => { thump(s, 0, 128, 84, 0.1, 0.6); paper(s, 0.02, 0.1, 7, -10, 3000); }),
+  button: fx(300, -1, (s) => {
+    s.modal(0, [{ f: s.vary(410, 0.03), decay: 0.05, amp: 0.9 }, { f: 1130, decay: 0.026, amp: 0.6 }, { f: 2740, decay: 0.014, amp: 0.4 }]);
+    s.burst({ at: 0, dur: 0.014, type: "bandpass", freq: 2300, q: 0.8, attack: 0.0004, peak: 0.9 });
+    s.tone({ type: "sine", freq: 118, to: 74, at: 0, dur: 0.1, peak: 0.9, attack: 0.001 });
+    s.modal(0.115, [{ f: s.vary(560, 0.03), decay: 0.035, amp: 0.4 }, { f: 1510, decay: 0.02, amp: 0.3 }]);
+    s.burst({ at: 0.115, dur: 0.01, type: "bandpass", freq: 3000, q: 0.8, attack: 0.0004, peak: 0.4 });
+  }, 2),
+  "paper.opens": fx(900, -4, (s) => { s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 1500, to: 4200, q: 0.9, attack: 0.05, peak: 0.6 }); paper(s, 0, 0.5, 34, -2, 6200); s.burst({ at: 0.12, dur: 0.6, type: "bandpass", freq: 700, to: 2100, q: 0.8, attack: 0.3, peak: 0.3 }); }, 2),
+  "clock.hand": fx(240, -9, (s) => { note(s, "tock", 53, 0, 0.9); wood(s, 0.004, 190, 0.5, 0.07); note(s, "tick", 57, 0.09, 0.35); }),
+
+  // The hand on the page. A card is a note off somebody's screen.
+  "card.lift": fx(110, -16, (s) => s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(2600, 0.08), to: 3700, q: 1, attack: 0.02 })),
+  "card.back": fx(110, -18, (s) => s.burst({ at: 0, dur: 0.08, type: "bandpass", freq: s.vary(2000, 0.08), to: 1200, q: 1, attack: 0.02 })),
+  "card.draw": fx(150, -10, (s) => { s.burst({ at: 0, dur: 0.09, type: "bandpass", freq: s.vary(3100, 0.07), to: 1500, q: 1.1, attack: 0.02 }); s.tone({ type: "sine", freq: 210, to: 160, at: 0.07, dur: 0.04, peak: 0.25, attack: 0.002 }); }),
+  "card.play": fx(190, -6, (s) => { s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(3600, 0.07), to: 5200, q: 1.3, attack: 0.012, peak: 0.6 }); s.burst({ at: 0.05, dur: 0.03, type: "bandpass", freq: s.vary(1500, 0.06), q: 0.9, attack: 0.0008, peak: 0.9 }); s.tone({ type: "sine", freq: s.vary(172, 0.04), to: 120, at: 0.05, dur: 0.07, peak: 0.6, attack: 0.001 }); }),
+  "card.away": fx(150, -14, (s) => s.burst({ at: 0, dur: 0.11, type: "bandpass", freq: s.vary(1700, 0.08), to: 900, q: 0.9, attack: 0.03 })),
+  over: fx(50, -25, (s) => s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.4, attack: 0.001 })),
+  press: fx(100, -13, (s) => { wood(s, 0, 420, 0.7, 0.045); s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2600, q: 1, attack: 0.0005, peak: 0.4 }); }),
+  refused: fx(150, -13, (s) => { wood(s, 0, 150, 0.7, 0.06); wood(s, 0.07, 138, 0.5, 0.06); }, 2),
+  cookies: fx(320, -11, (s) => { s.grains({ at: 0, span: 0.2, count: 11, dur: [0.008, 0.02], freq: [900, 3400], q: 2.2, db: [-12, -2] }); wood(s, 0.02, 880, 0.2, 0.05); }),
+  vends: fx(900, -6, (s) => { const f = s.vary(96, 0.02); s.chain(s.osc("sawtooth", f, 0, 0.5, f * 1.05), s.filter("bandpass", 620, 1.2), s.swell(0, 0.04, 0.4, 0.05, 0.5)); thump(s, 0.62, 140, 70, 0.12, 1); iron(s, 0.62, 310, 0.35, 0.12); }, 1),
+
+  // What he does. He is heavy and careful, and what he swings is a sack.
+  "he.hits": fx(260, 0, (s) => { thump(s, 0, 142, 58, 0.14, 1); s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: s.vary(1500, 0.08), q: 0.7, attack: 0.001, peak: 0.8 }); }),
+  "door.shuts": fx(330, -5, (s) => { wood(s, 0, 132, 1, 0.11); thump(s, 0, 104, 66, 0.12, 0.7); s.modal(0.075, [{ f: s.vary(1240, 0.04), decay: 0.04, amp: 0.3 }, { f: 2210, decay: 0.022, amp: 0.2 }]); }),
+  "door.holds": fx(380, -2, (s) => { wood(s, 0, 118, 1.1, 0.13); thump(s, 0, 98, 52, 0.15, 1); s.grains({ at: 0.03, span: 0.18, count: 7, dur: [0.006, 0.014], freq: [1100, 2500], q: 5, db: [-14, -6], accel: 0.8 }); creak(s, 0.1, 0.16, 240, 180, 5, 0.3); }),
+  cold: fx(620, -8, (s) => cold(s, 0, s.vary(0.5, 0.08), 1)),
+  "night.back": fx(700, -8, (s) => { for (let i = 0; i < 9; i++) note(s, i % 2 === 0 ? "tick" : "tock", 55 + i, i * 0.052, 0.5); note(s, "spring", 74, 0.46, 0.4, 0.2); }, 1),
+  mark: fx(240, -11, (s) => { s.tone({ type: "sine", freq: s.vary(392, 0.02), to: 294, at: 0, dur: 0.16, peak: 0.7, attack: 0.004 }); s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1400, q: 1, attack: 0.002, peak: 0.4 }); }),
+  falls: fx(620, -1, (s) => { thump(s, 0, 116, 42, 0.26, 1); wood(s, 0.012, 96, 0.6, 0.16); creak(s, 0.16, 0.3, 210, 130, 8, 0.35); }),
+
+  // Wood and a spring: the cuckoo clock on its cones.
+  "flaky.strikes": fx(620, 0, (s) => { wood(s, 0, 285, 1, 0.12); thump(s, 0, 150, 72, 0.1, 0.7); sproing(s, 0.012, s.vary(330, 0.04), 0.5, 0.75); note(s, "tick", 64, 0, 0.6); }),
+  "flaky.struck": fx(420, -1, (s) => { wood(s, 0, 340, 1, 0.1); thump(s, 0, 140, 70, 0.1, 0.8); sproing(s, 0.02, s.vary(520, 0.06), 0.28, 0.35); }),
+  // The tall clock: a door of oak and everything that hangs behind it.
+  "cron.strikes": fx(2200, 2, (s) => { thump(s, 0, 104, 38, 0.3, 1.1); wood(s, 0, 108, 0.9, 0.2); note(s, "spring", 50, 0, 1); note(s, "bell", 43, 0.004, 0.75); }, 2),
+  "cron.struck": fx(800, 0, (s) => { wood(s, 0, 146, 1, 0.16); thump(s, 0, 128, 56, 0.14, 0.9); note(s, "spring", 57, 0.015, 0.3); }),
+  // Iron and water: the radiator.
+  "leak.strikes": fx(720, 0, (s) => { iron(s, 0, 176, 0.9, 0.42); thump(s, 0, 120, 58, 0.12, 0.7); s.burst({ at: 0.03, dur: 0.34, type: "bandpass", freq: 900, to: 2600, q: 0.8, attack: 0.04, peak: 0.5 }); for (let i = 0; i < 5; i++) s.tone({ type: "sine", freq: s.between(620, 1300), to: 1900, at: 0.16 + i * 0.06 + s.rng() * 0.03, dur: 0.035, peak: 0.2, attack: 0.002 }); }),
+  "leak.struck": fx(620, -1, (s) => { iron(s, 0, 214, 1, 0.5); thump(s, 0, 136, 66, 0.1, 0.8); for (let i = 0; i < 3; i++) s.tone({ type: "sine", freq: s.between(700, 1100), to: 1700, at: 0.12 + i * 0.09, dur: 0.03, peak: 0.16, attack: 0.002 }); }),
+  // Wet snow.
+  "zombie.strikes": fx(420, 0, (s) => { snow(s, 0, 1.1); thump(s, 0, 112, 50, 0.16, 1); }),
+  "zombie.struck": fx(360, -1, (s) => { snow(s, 0, 1); thump(s, 0, 134, 62, 0.11, 0.8); }),
+  // A heavy cloth, wet at the hem.
+  "banner.strikes": fx(420, 0, (s) => { s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 420, to: 1500, q: 0.7, attack: 0.09, peak: 0.6 }); s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: s.vary(1250, 0.08), q: 0.6, attack: 0.0008, peak: 1 }); thump(s, 0.13, 128, 64, 0.12, 0.8); }),
+  "banner.struck": fx(300, -2, (s) => { s.burst({ at: 0, dur: 0.14, type: "lowpass", freq: s.vary(1100, 0.08), to: 300, q: 0.7, attack: 0.003, peak: 1 }); thump(s, 0, 118, 66, 0.1, 0.7); }),
+  // A goose, which is a thing with a hinge in it.
+  "goose.strikes": fx(520, 0, (s) => {
+    for (const [at, f, d] of [[0, 392, 0.16], [0.13, 330, 0.2]] as const) { const p = s.vary(f, 0.04), o = s.osc("sawtooth", p, at, d, p * 0.8); for (const [hz, q, a] of [[860, 6, 1.6], [1740, 7, 1.1], [2900, 8, 0.5]] as const) s.chain(o, s.filter("bandpass", hz, q), s.swell(at, 0.012, d * 0.4, d * 0.5, a)); }
+    thump(s, 0.02, 160, 80, 0.09, 0.8); s.burst({ at: 0.02, dur: 0.02, type: "bandpass", freq: 2100, q: 0.8, attack: 0.0006, peak: 0.7 });
+  }),
+  "goose.struck": fx(340, -1, (s) => { thump(s, 0, 150, 74, 0.11, 1); s.burst({ at: 0.01, dur: 0.2, type: "bandpass", freq: 900, to: 2400, q: 0.7, attack: 0.03, peak: 0.45 }); const p = s.vary(470, 0.05); s.chain(s.osc("sawtooth", p, 0.03, 0.09, p * 0.72), s.filter("bandpass", 1100, 5), s.swell(0.03, 0.01, 0.03, 0.05, 0.9)); }),
+  // Ice that breaks.
+  "icicle.strikes": fx(560, 0, (s) => { ice(s, 0, 1); thump(s, 0, 150, 70, 0.1, 0.8); s.grains({ at: 0.06, span: 0.36, count: 12, dur: [0.006, 0.02], freq: [2600, 7000], q: 6, db: [-18, -6], accel: 0.8 }); }),
+  "icicle.struck": fx(420, -2, (s) => { ice(s, 0, 0.9); thump(s, 0, 160, 90, 0.07, 0.6); }),
+  // Letters through a slot, and its flap.
+  "spam.strikes": fx(480, 0, (s) => { iron(s, 0, 520, 0.7, 0.14); iron(s, 0.055, 480, 0.4, 0.1); thump(s, 0, 140, 72, 0.09, 0.7); paper(s, 0.05, 0.28, 18, -3, 4600); }),
+  "spam.struck": fx(360, -1, (s) => { iron(s, 0, 430, 0.8, 0.18); thump(s, 0, 138, 70, 0.1, 0.8); paper(s, 0.04, 0.14, 8, -8); }),
+  // Eight dry legs.
+  "heisenbug.strikes": fx(420, 0, (s) => { for (let i = 0; i < 6; i++) wood(s, i * 0.024 + s.rng() * 0.008, 760 + i * 60, 0.32 + i * 0.05, 0.035); thump(s, 0.15, 150, 66, 0.12, 1); s.burst({ at: 0.15, dur: 0.03, type: "bandpass", freq: 1800, q: 0.7, attack: 0.0008, peak: 0.8 }); }),
+  "heisenbug.struck": fx(300, -1, (s) => { wood(s, 0, 610, 0.8, 0.05); wood(s, 0.02, 820, 0.5, 0.04); thump(s, 0, 134, 68, 0.1, 0.8); }),
+  // A dog's teeth, and what it says before.
+  "watchdog.strikes": fx(480, 0, (s) => { const f = s.vary(88, 0.05), o = s.osc("sawtooth", f, 0, 0.26, f * 1.5); s.chain(o, s.filter("bandpass", 540, 2.2, { to: 980, at: 0, until: 0.2 }), s.swell(0, 0.03, 0.12, 0.08, 1.5)); wood(s, 0.2, 940, 0.8, 0.03); thump(s, 0.2, 138, 64, 0.11, 0.9); }),
+  "watchdog.struck": fx(320, -1, (s) => { thump(s, 0, 130, 62, 0.12, 1); s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 900, attack: 0.002, peak: 0.7 }); iron(s, 0.02, 1900, 0.16, 0.14); }),
+  // Soot: something small in the boiler.
+  "daemon.strikes": fx(420, 0, (s) => { s.burst({ at: 0, dur: 0.24, type: "lowpass", freq: 500, to: 1600, q: 0.8, attack: 0.05, peak: 1 }); thump(s, 0.05, 104, 52, 0.18, 0.9); }),
+  "daemon.struck": fx(320, -2, (s) => { s.burst({ at: 0, dur: 0.15, type: "lowpass", freq: 800, to: 260, attack: 0.004, peak: 0.9 }); iron(s, 0, 250, 0.3, 0.2); }),
+  // Iron doors with a fire behind them.
+  "firewall.strikes": fx(1100, 1, (s) => { iron(s, 0, 98, 1, 0.7); thump(s, 0, 96, 38, 0.26, 1); s.burst({ at: 0.03, dur: 0.6, type: "lowpass", freq: 300, to: 1300, q: 0.8, attack: 0.14, peak: 0.9 }); s.grains({ at: 0.1, span: 0.6, count: 13, dur: [0.004, 0.012], freq: [1300, 4200], q: 2, db: [-16, -5] }); }),
+  "firewall.struck": fx(800, 0, (s) => { iron(s, 0, 122, 1, 0.7); thump(s, 0, 124, 54, 0.14, 0.9); }),
+  // Panes in a frame of lead.
+  "captcha.strikes": fx(700, 1, (s) => { ice(s, 0, 0.9); wood(s, 0, 176, 0.9, 0.14); thump(s, 0, 112, 48, 0.18, 1); s.modal(0.01, [{ f: s.vary(1480, 0.03), decay: 0.4, amp: 0.3 }, { f: 2330, decay: 0.3, amp: 0.2 }]); }),
+  "captcha.struck": fx(460, -1, (s) => { s.modal(0, [{ f: s.vary(1240, 0.05), decay: 0.24, amp: 0.7 }, { f: 1990, decay: 0.16, amp: 0.4 }, { f: 3110, decay: 0.09, amp: 0.25 }]); thump(s, 0, 140, 70, 0.1, 0.8); wood(s, 0, 210, 0.5, 0.08); }),
+  // A cupboard as high as the house. Something falls over in it, somewhere else.
+  "legacy.strikes": fx(1200, 1, (s) => { thump(s, 0, 88, 34, 0.32, 1.1); wood(s, 0, 92, 1, 0.24); creak(s, 0.12, 0.5, 170, 96, 10, 0.5); wood(s, 0.52, 240, 0.4, 0.1); wood(s, 0.61, 310, 0.28, 0.07); iron(s, 0.7, 900, 0.12, 0.12); }),
+  "legacy.struck": fx(760, 0, (s) => { wood(s, 0, 128, 1, 0.18); thump(s, 0, 116, 50, 0.15, 0.9); wood(s, 0.29, 270, 0.32, 0.08); iron(s, 0.37, 760, 0.1, 0.1); }),
+
+  // Ends. Won: the four notes, and this time home. Lost: the lights are out and it is getting light.
+  won: fx(3400, -3, (s) => { for (const [k, at] of [[82, 0], [81, 0.25], [82, 0.375], [79, 0.5], [83, 0.86]] as const) note(s, "box", k, at, at === 0.86 ? 0.95 : 0.8); note(s, "bell", 55, 0.86, 0.5); note(s, "piano", 43, 0.86, 0.6); }, 1),
+  lost: fx(3600, -3, (s) => { note(s, "bell", 38, 0, 0.9); cold(s, 0.1, 2.4, 0.6); note(s, "box", 79, 1.5, 0.4); }, 1),
+  // A key of the piano at the desk, and what lies under it: the last note of what was played there (client/music/pieces.ts `lastNote`).
+  "desk.last": fx(3000, -4, (s) => note(s, "piano", 65, 0, 1), 1),
+  "desk.low": fx(3000, -7, (s) => note(s, "piano", 46, 0, 1), 1),
+  // A window goes dark, and comes on.
+  "window.dark": fx(520, -7, (s) => { note(s, "relay", 56, 0, 0.6); s.tone({ type: "sine", freq: 196, to: 98, at: 0.01, dur: 0.4, peak: 0.5, attack: 0.006 }); s.burst({ at: 0.03, dur: 0.34, type: "bandpass", freq: 700, to: 260, q: 1.4, attack: 0.08, peak: 0.3 }); }),
+  "window.lit": fx(1500, -7, (s) => { note(s, "relay", 63, 0, 0.5); note(s, "box", 74, 0.03, 0.6); note(s, "celesta", 79, 0.05, 0.5); note(s, "celesta", 83, 0.09, 0.4); }, 1),
+  chain: fx(2300, -14, (s) => note(s, "chain", 60 + s.between(-3, 3), 0, 1)),
+} as const satisfies Readonly<Record<string, Patch>>;
+export type SantaSound = keyof typeof PATCHES;
