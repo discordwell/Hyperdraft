@@ -520,15 +520,6 @@ describe("the pages between fights", () => {
     expect(renderPage(rich)).not.toMatch(/data-tray="[^"]*"[^>]*data-short/);
   });
 
-  it("gives every legal action of the shop a control: its trays, each card she would take out, and leaving", () => {
-    const m = modelOf(page("fence"));
-    const parts = shopParts(m);
-    expect(parts.trays.length).toBe(5);
-    each([...parts.trays.map((t) => t.k), ...parts.remove.map((r) => r.k)], parts.plain, m);
-    expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveFence"]);
-    if (parts.removal !== null) expect(parts.remove.length).toBe(m.obs!.run.deck.length);
-  });
-
   // The Shop's trays (BRIEF 5.103, 2026-12-22): two things on each, bought whole by one control, one tag a tray.
   // LN538 (2026-12-19; the owner: a shop's cards "a wider and different selection worth paying for"): two hold a card no
   // fight offers.

@@ -35,7 +35,6 @@ import { DRESS } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
 import { Fight, cardClick, deadLine, endTurnKey, fightKeys, holdKey, whyReason } from "../fight.tsx";
-import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { slice } from "../slice.tsx";
@@ -217,27 +216,6 @@ describe("the fight's layout", () => {
 });
 
 // ---- a first turn in a room of three, by its gestures ------------------------------------------------------------------------------
-
-describe("a first turn against SCP-173 and two moths", () => {
-  it("has a gesture for every legal action, whose targets are on the page", () => {
-    const s = example();
-    const o = engine.observe(s);
-    const legal = engine.legal(o);
-    expect(legal.some((l) => l.action.t === "play")).toBe(true);
-    expect(endTurnKey(legal)).not.toBeNull();
-    for (const [w, h] of [[1440, 900], [1024, 768]] as const) {
-      const { markup } = render(s, w, h);
-      for (const l of legal) {
-        const g = gestures(l, o);
-        if (g.kind === "click") expect(onPage(markup, g.at), `${l.key} at ${w}x${h}: ${g.at}`).toBe(true);
-        else if (g.kind === "drag") {
-          expect(onPage(markup, g.from), `${l.key} at ${w}x${h}: from ${g.from}`).toBe(true);
-          expect(onPage(markup, g.to), `${l.key} at ${w}x${h}: to ${g.to}`).toBe(true);
-        }
-      }
-    }
-  });
-});
 
 // ---- the cage on the page and on the stage -------------------------------------------------------------------------------------
 

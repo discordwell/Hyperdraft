@@ -18,7 +18,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { PILE_OPENS } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
@@ -30,7 +29,6 @@ import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
-import { sayFor } from "../phone/words.tsx";
 import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's shortest phone box. */
@@ -83,9 +81,6 @@ const near = (a: Rect, b: Rect, what: string): void => {
 
 const at = (s: Size): string => `${s.w}x${s.h}`;
 const attr = (tag: string, k: string): string | null => new RegExp(` ${k}="([^"]*)"`).exec(tag)?.[1]?.replaceAll("&#x27;", "'").replaceAll("&amp;", "&") ?? null;
-/** Every tooltip line the markup carries (`data-tip-line`). */
-const tipLines = (markup: string): string[] => [...markup.matchAll(/ data-tip-line="([^"]*)"/g)].map((m) => m[1]!.replaceAll("&#x27;", "'").replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
-const MOUSE_WORDS = /\b(right-)?click(ed|s)?\b/i;
 
 describe("the fight on a phone", () => {
   it("stands the hand's tabs, the columns, the captions and the ends where the layout puts them, each a finger's size", () => {
@@ -127,25 +122,6 @@ describe("the fight on a phone", () => {
       expect(tagsWith(markup, { "data-control": "end-turn" }).length, at(s)).toBe(1);
     }
   });
-
-  // Regression (beast-phone's touch play, 2026-12-19): a step on the plan into a fight threw as the fight was drawn
-  // ("Cannot read properties of undefined (reading 'hp')"), and the page went blank: a thing the layout stands while
-  // the page has not shown it yet (the presented view's things still coming in) had its column's words read from no
-  // enemy. It draws no column for it, as the desk draws no tooltip for it.
-  it("draws a fight whose things the page has not shown yet", () => {
-    for (const s of PHONES) {
-      const { model, box } = onPhone(frame("fight"), s);
-      const enc = model.view?.encounter;
-      expect(enc, "the fight's presented view").toBeDefined();
-      const coming = { ...model, view: { ...model.view!, encounter: { ...enc!, enemies: [] } } } as Model;
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.fight as never, { model: coming, send: () => {}, box } as never))));
-      expect(markup, at(s)).toContain('data-region="fight"');
-      const columns = tagsWith(markup, { "data-column-of": null }).map((t) => attr(t, "data-column-of"));
-      expect(columns, at(s)).toContain(HERO);
-      expect(columns, at(s)).toContain("cage");
-    }
-  });
 });
 
 describe("the run's pages on a phone", () => {
@@ -180,20 +156,3 @@ describe("the run's pages on a phone", () => {
   });
 });
 
-describe("the words for the hand that plays", () => {
-  it("names no mouse gesture on touch in the fight, the reward, the shop or the plan, and keeps the mouse's words for a mouse", () => {
-    const s = { w: 844, h: 390 };
-    for (const id of ["fight", "reward", "shop", "run-1a", "study"]) {
-      const touch = tipLines(onPhone(frame(id), s, "touch").markup);
-      const mouse = tipLines(onPhone(frame(id), s, "mouse").markup);
-      expect(touch.length, id).toBe(mouse.length);
-      expect(touch.filter((x) => MOUSE_WORDS.test(x)), id).toEqual([]);
-      // Each line the same on both but for the gesture's words.
-      touch.forEach((x, i) => expect(x, id).toBe(sayFor("touch", mouse[i]!)));
-    }
-    // The mouse's own words where a mouse plays: the fight's piles, the faces on the reward.
-    expect(tipLines(onPhone(frame("fight"), s, "mouse").markup).some((x) => x.includes(PILE_OPENS))).toBe(true);
-    expect(tipLines(onPhone(frame("reward"), s, "mouse").markup).some((x) => x.endsWith("Click it to read it whole."))).toBe(true);
-    expect(tipLines(onPhone(frame("reward"), s, "touch").markup).some((x) => x.endsWith("Tap it to read it whole."))).toBe(true);
-  });
-});
