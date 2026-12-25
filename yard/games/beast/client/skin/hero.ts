@@ -515,6 +515,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       const behind = act.to === null ? door : clamp(act.to.across + .5 * act.to.tall + .35, door, max(door, left.x));
       spot.x = mix(behind, 0, walks);
       spot.z = mix(left.z, mix(left.z, BACK, there), over(0, .06, t)) * (1 - over(.92, 1, t));
+      // Further back on the floor than those in the cage stand, so nobody sees him pass between them and its bars.
+      spot.up = .12 * there * over(.42, .57, t) * (1 - over(.81, .95, t));
       s = blend(s, mirrored(s), there * over(0, .05, t) * (1 - over(.88, .96, t)));
       const run = left.x - door < .06 ? 0 : (left.x - behind) / (left.x - door), legs = over(.01, .08, run) * (1 - over(.9, 1, run));
       if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - behind) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);

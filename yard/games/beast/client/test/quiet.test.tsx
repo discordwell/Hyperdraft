@@ -30,7 +30,7 @@ describe("the quiet before a boss", () => {
       expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound, ...(q.door === true ? ["door.opens"] : [])]);
       // A press is over it at once; and the tape is laid from its end, so a faster replay plays none of it over his name.
       expect(beats.filter((b) => b.beat === "hold").map((b) => [b.ms, b.press])).toEqual([[q.tape + q.still, "over"]]);
-      expect(beats.filter((b) => b.beat === "sound" && b.sound === q.sound).map((b) => b.lands)).toEqual([q.tape + q.still]);
+      expect(beats.flatMap((b) => (b.beat === "sound" && b.sound === q.sound ? [b.lands] : []))).toEqual([q.tape + q.still]);
       expect(Math.abs(PATCHES[q.sound].ms - q.tape), "it stops as the name comes").toBeLessThan(60);
     }
     const stills = [...new Map(Object.values(QUIETS).map((q) => [q.name, q.still])).values()];
