@@ -6,9 +6,9 @@ import * as ALL from "./foes/index.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
 /**
- * One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least, and three of them can be the very
- * first fight of a run: there an ordinary beginner (`FAIR` in fight/players.ts) loses on Hard one time in twelve, where it was one in six, and who knows the game pays no
- * less (asked for so, 2026-12-24).
+ * One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 three of them can be the very first fight of a run: an ordinary beginner (`FAIR` in
+ * fight/players.ts) seldom loses those on Hard (asked for so, 2026-12-24), and they leave whoever wins with containers, parts and wrecks for the prison ship that may come
+ * next (asked for so, 2026-12-25). players/firstfight.ts counts both.
  */
 const soft = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", soft: true, foes });
 const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "hard", foes });
@@ -39,7 +39,7 @@ const DEALT: Readonly<Record<string, Group>> = {
   // The Greaser's wreck is always loose, and the Wrecker is waiting for it.
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
-  lanesFinders: fight(1, "bailiff", "fireship", "wrecker"),
+  lanesFinders: soft(1, "bailiff", "fireship", "wrecker"),
   // It takes hands to free a hand, and one gun or the other fires every turn.
   lanesShortHanded: fight(1, "limpet", "picket", "picket"),
   // Throwing needs hands and the Limpet has the best one.
@@ -47,8 +47,9 @@ const DEALT: Readonly<Record<string, Group>> = {
   lanesButterfingers: { ...fight(1, "limpet", "greaser", "greaser"), late: 2 },
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: later(soft(1, "bumboat", "picket", "tagalong"), 2, 3),
-  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all: it comes when the other two have been met. With the Picket as the late one it was lost most of the four (2026-12-24).
-  lanesInventory: later(soft(1, "bailiff", "picket", "greaser"), 2, 4),
+  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all. Never the first: with the Picket late a beginner loses it, and with the
+  // Greaser late it cost little blood and most of her containers, and the prison ship after it killed whoever knew the game (asked for so, 2026-12-25).
+  lanesInventory: { ...later(soft(1, "bailiff", "greaser", "picket"), 2, 3), late: 1 },
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),
