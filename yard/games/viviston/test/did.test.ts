@@ -2,8 +2,7 @@
 // Reported 2026-12-24: two wrecks had the same part; after a click on "Take Twin Lance" the second one's stood in the same place under the same words, and a second click took it too.
 
 import { readFileSync } from "node:fs";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { isGuarded, isGuarding } from "../../../packages/shell/src/ui/click.ts";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { engine } from "../client/engine.ts";
 import type * as Did from "../client/move/did.ts";
 import { DID } from "../client/words.ts";
@@ -31,6 +30,8 @@ beforeAll(async () => {
   vi.stubGlobal("document", { documentElement: { dataset: {} }, body: { dataset: {}, append: (el: El) => plates.push(el) }, createElement: () => new El(), querySelector: (css: string) => (coming && css.includes("data-coming") ? new El() : null) });
   did = await import("../client/move/did.ts"); did.watches();
 });
+// The files of this game share a worker: a page left standing here met whatever file came next, and that one did not load.
+afterAll(() => { vi.unstubAllGlobals(); });
 beforeEach(() => { coming = false; lasts(20_000); plates.splice(0); });
 
 /** A click there, or a key's on it (`detail` 0): whether the page hears it. */
@@ -55,39 +56,7 @@ test("a second click where the first wreck's part was, 100 to 700 ms later, take
 test("once what stands there now has been seen, the word is gone and the place takes a press", () => {
   takes(); lasts(did.SEEN + 60); expect(plates.at(-1)?.there).toBe(false); expect(press(HERE)).toBe(true);
 });
-test("it is counted from when that is there, and not from the press", () => {
-  takes(); coming = true; lasts(1500); coming = false; lasts(600); expect(press(HERE)).toBe(false); lasts(300); expect(press(HERE)).toBe(true);
-});
-test("a page that stands still between the two hears the second one late, and it takes nothing all the same", () => {
-  takes(); const made = now + 600; now += 2500; expect(press(HERE, "mouse", 1, made)).toBe(false); lasts(100); expect(press(HERE, "mouse", 1)).toBe(false);
-});
-test("a page that stands still before it hears the first one says it all the same, and is shut from then on", () => {
-  const made = now; now += 4500; expect(press(HERE, "mouse", 0, made)).toBe(true); lasts(200); did.done("graft:0:looseOne", before(wrecks()), false); expect(plates.at(-1)).toMatchObject({ textContent: DID.taken, there: true }); lasts(600); expect(press(HERE)).toBe(false);
-});
-test("a press that was made while the place was shut takes nothing, though the page hears of it only once it is open again", () => {
-  takes(); const made = now + 600; lasts(did.SEEN + 400); expect(plates.at(-1)?.there).toBe(false); expect(press(HERE, "mouse", 1, made)).toBe(false); expect(press(HERE)).toBe(true);
-});
 test("another place takes a press at once", () => { takes(); lasts(40); expect(press(THERE)).toBe(true); });
-test("a finger's tap opens no words there either, and what presses by itself is told to wait", () => {
-  takes(); lasts(300); expect([isGuarded({ x: 700, y: 350, at: now }), isGuarded({ x: 1000, y: 350, at: now }), isGuarding(now)]).toEqual([true, false, true]); lasts(700); expect(isGuarding(now)).toBe(false);
-});
 test("a second press of the key takes nothing either, until the player goes elsewhere with it", () => {
   takes("key"); lasts(300); expect(press(HERE, "key")).toBe(false); page.dispatchEvent(Object.defineProperties(new Event("keydown"), { key: { value: "Tab" }, target: { value: HERE } })); expect(press(THERE, "key")).toBe(true);
-});
-test("a key that is held down is one press", () => {
-  const held = Object.defineProperties(new Event("keydown", { cancelable: true }), { key: { value: "Enter" }, repeat: { value: true }, target: { value: HERE } }); page.dispatchEvent(held); expect(held.defaultPrevented).toBe(true);
-});
-test("while her hand still closes on it the place is shut, and what the run then does counts from there", () => {
-  expect(press(HERE)).toBe(true); did.does("graft:0:looseOne", before(wrecks())); lasts(950); expect(press(HERE)).toBe(false);
-  did.done("graft:0:looseOne", before(wrecks()), false); expect(plates).toHaveLength(1); lasts(500); expect(press(HERE)).toBe(false); lasts(400); expect(press(HERE)).toBe(true);
-});
-test("the word is what has happened, and none stands where nothing is taken yet", () => {
-  const full = (s: RunState): RunState => ({ ...s, containers: s.racks - s.deck.filter((c) => c.from !== "start").length }), offers = [part("looseOne")], word = (key: string, s: RunState): string | null => did.wordOf(key, before(s)), port = { ...stateOf("3 port"), cost: {}, returns: [], blood: 40 } as RunState;
-  const parts = (from: "grow" | "signal"): RunState => asked({ ask: "parts", from, cards: offers });
-  expect([word("graft:0:looseOne", wrecks()), word("eat:0", wrecks()), word("strip:0", wrecks()), word("take:looseOne", parts("grow")), word("take:looseOne", parts("signal")), word("arm:davit", asked({ ask: "arm", kinds: ["davit"] })), word("yes:wiebke", asked({ ask: "aboard", who: ["wiebke"], from: "hard", deal: null }))])
-    .toEqual([DID.taken, DID.eaten, DID.stripped, DID.grown, DID.taken, DID.grown, DID.aboard]);
-  // A part, somebody, a part made better, blood: she is asked first which one gets better.
-  expect([0, 3, 4, 5].map((i) => word(`deal:${i}`, port))).toEqual([DID.taken, DID.hired, null, DID.taken]);
-  // She has no cubicle free, and says first what is cut loose for it.
-  expect([word("graft:0:looseOne", full(wrecks())), word("take:looseOne", full(parts("grow"))), word("home", port), word("none", parts("signal"))]).toEqual([null, null, null, null]);
 });

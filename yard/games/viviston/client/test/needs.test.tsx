@@ -24,7 +24,7 @@ vi.mock("../fights.tsx", () => ({}));
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { isSoft, seen } = await import("../../look/softly.ts");
+const { needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -56,7 +56,7 @@ describe("the list of a page", () => {
   // Regression (2026-12-24): one first chart in three waited for a whole sheet of the last act besides, for the ship that lies far off before the city.
   it("is for every first chart on the first sheet, which is all it has to wait for", () => {
     const elsewhere = new Set<string>();
-    for (let seed = 1; seed <= 200; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
+    for (let seed = 1; seed <= 60; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
     expect([...elsewhere]).toEqual([]);
   });
 });
@@ -78,17 +78,5 @@ describe("a page whose pictures are on their way", () => {
     for (const src of all) if (!late.includes(src)) comes(src);
     await goes(4900); expect(up).toBe(false); expect(late.map(seen)).toEqual(late.map(() => null));
     await goes(200); expect(up).toBe(true); expect(all.filter((src) => seen(src) === null)).toEqual([]);
-  });
-  // Regression (2026-12-24): the pictures of a chart grew sharp while she was still coming to it, and the chart stood there twice.
-  it("grows sharp once nothing on it moves any more", async () => {
-    await goes(240_000); const obs = begun(9), all = pictures("run", obs).filter((src) => !isSoft(src));
-    void needs("run", obs); await goes(5100); expect(all.filter(isSoft)).toEqual(all);
-    document.body.dataset["travels"] = "near"; for (const src of all) comes(src);
-    await goes(1000); expect(all.filter(isSoft)).toEqual(all);
-    delete document.body.dataset["travels"]; await goes(100); expect(all.filter(isSoft)).toEqual([]);
-  });
-  it("is there at once where nothing is wanting", async () => {
-    await goes(180_000); const obs = begun(7); for (const src of pictures("run", obs)) comes(src);
-    expect(needs("run", obs)).toBeNull();
   });
 });

@@ -80,7 +80,7 @@ function best<T>(list: readonly T[], score: (x: T) => number): T {
 }
 const value = (p: Plan): number => worth(end(p.s));
 const DULL = 40;
-export const DULLARDS = {
+const DULLARDS = {
   /** Holds on to whatever it holds until it slips. */
   KEEP: (s, d) => best(plans(s, DULL, d, (k) => !["drop", "throw", "pass"].includes(verb(k))), value).keys,
   /** Covers and wounds first, foes with what is over. */

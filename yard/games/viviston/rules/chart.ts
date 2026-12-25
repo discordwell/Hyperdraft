@@ -259,9 +259,6 @@ export function faults(chart: Chart, groups: Book["groups"], act: number): strin
   return [...waterFaults(days), ...kindFaults(chart, days, groups, act)];
 }
 
-/** The days it takes to see every stop of a chart and end at the boss: very nearly the least there is, which the tests hold it against. */
-export const daysForAll = (chart: Chart): number => roundTrip(daysOver(chart));
-
 /** Each stop is put where it lengthens the way least, and then pieces of the way are moved and turned while that shortens it. */
 function roundTrip(days: Days): number {
   const n = days.length;

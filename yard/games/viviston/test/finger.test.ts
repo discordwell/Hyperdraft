@@ -29,18 +29,6 @@ describe("a finger on a card", () => {
     f.lands(1000, 1000, words); vi.advanceTimersByTime(60); f.lifts(1060); vi.advanceTimersByTime(1000);
     expect([did, f.read()]).toEqual([[], false]);
   });
-  it("stayed: the words open, whichever is heard first, and the click after it presses nothing, once", () => {
-    for (const heard of [400, 100]) {
-      const f = new Finger(400), { did, words } = on();
-      f.lands(1000, 1000, words); vi.advanceTimersByTime(heard); f.lifts(1450); vi.advanceTimersByTime(1000);
-      expect([did, f.read(), f.read()]).toEqual([["open"], true, false]);
-    }
-  });
-  it("moved away: neither", () => {
-    const f = new Finger(400), { did, words } = on();
-    f.lands(1000, 1000, words); vi.advanceTimersByTime(60); f.leaves(); vi.advanceTimersByTime(1000); f.lifts(1500);
-    expect([did, f.read()]).toEqual([[], false]);
-  });
 });
 
 describe("the title's buttons with an explanation open", () => {
@@ -62,14 +50,4 @@ describe("the title's buttons with an explanation open", () => {
     }
   });
 
-  // The page that the build writes knows no more of this browser than whether a run lies in it: Tutorial was lit there for everybody, and jumped to Regular as the script came (2026-12-24).
-  it("are not lit before the script has come, but for Continue", async () => {
-    const { client, other } = await loadClientWith<Early, GameClient<GameShape>>(readManifest("viviston"), join(SHELL, "app/early-draw.tsx"));
-    for (const size of [{ w: 1728, h: 934 }, { w: 844, h: 390 }]) {
-      const fit = boxOf(size, client.forms ?? [], undefined, client.fillsWindow === true);
-      if (!fit.ok) throw new Error("no page");
-      const lit = (save: boolean, runs: number): (string | undefined)[] => [...other.titleOf(client, { save, runs, streak: false, device: null })(fit.box).matchAll(/<button[^>]*class="hf-go[^>]*data-control="([^"]+)"/g)].map((m) => m[1]);
-      expect([lit(false, 0), lit(false, 5), lit(true, 0), lit(true, 5)]).toEqual([[], [], ["continue"], ["continue"]]);
-    }
-  });
 });

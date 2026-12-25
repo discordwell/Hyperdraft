@@ -1,7 +1,7 @@
 // The run's dice: one seed, and a stream of its own for each kind of roll, so that a part taken or a port passed
 // never changes what the chart, the signals or the next fight would have rolled.
 
-export const STREAMS = ["chart", "wrecks", "people", "port", "quiet", "graveyard", "fight", "signals"] as const;
+const STREAMS = ["chart", "wrecks", "people", "port", "quiet", "graveyard", "fight", "signals"] as const;
 export type Stream = (typeof STREAMS)[number];
 
 /** The seed, and how many times each stream has been rolled. */

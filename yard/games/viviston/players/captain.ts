@@ -73,7 +73,7 @@ function leastMissed(s: RunState, h: Habits): { key: string; worth: number } {
   return [...(s.containers > 0 ? [{ key: "over:container", worth: boxWorth(s, s.containers - 1, h) }] : []), ...parts].sort((a, b) => a.worth - b.worth)[0] as { key: string; worth: number };
 }
 /** What a part on offer is worth to her, less what goes overboard for it. */
-export const partWorth = (s: RunState, c: CardOffer, h: Habits): number => having(s, c, h) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth);
+const partWorth = (s: RunState, c: CardOffer, h: Habits): number => having(s, c, h) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth);
 const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: CardOffer; worth: number } | null =>
   cards.map((card) => ({ card, worth: partWorth(s, card, h) })).sort((a, b) => b.worth - a.worth)[0] ?? null;
 
@@ -93,7 +93,7 @@ function grownWorth(s: RunState, h: Habits): number {
 /** Whether somebody aboard gives a second one of each part that grows further. */
 const twins = (s: RunState): boolean => s.people.some((p) => book.people[p.id]?.run?.when?.some((w) => w.on === "furthered" && w.does.some((u) => u.v === "twin")));
 /** The part that gains most by growing further, and which way. A second one that comes of it is a part like any other: a good one is a gift, a poor one is in the way. */
-export function bestFurther(s: RunState, h: Habits, among: readonly CardInDeck[] = furtherable(book, s)): { uid: string; way: Way; worth: number } | null {
+function bestFurther(s: RunState, h: Habits, among: readonly CardInDeck[] = furtherable(book, s)): { uid: string; way: Way; worth: number } | null {
   const again = twins(s);
   // A Paired Palm for every two she has: one more finds no other for it.
   const palms = s.deck.filter((c) => c.id === "palm"), full = palms.filter(isPaired).length >= Math.floor(palms.length / 2);

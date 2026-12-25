@@ -88,6 +88,27 @@ test("while her hands still change places after a turn a press takes the hand th
   expect(moved, "they do change places").toBeGreaterThan(40); stage.dispose();
 });
 
+// Found 2026-12-25: a hand on a wreck, and two on one wound, went from one side to the other with every picture.
+const held = (one: number, on: Readonly<Record<string, string>>): State => board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["picket"], wounds: { 4: 9 }, things: [{ kind: "wreck", in: `a${one}` }], on, turn: 2 });
+const PAIRS = [0, 1, 2, 3, 4].flatMap((a) => [0, 1, 2, 3, 4].filter((b) => b > a).map((b) => [a, b] as const));
+/** What hops while nothing moves, and what is taken where a hand is seen. */
+async function hops(boards: readonly State[], phone: boolean): Promise<readonly string[]> {
+  const said: string[] = [];
+  for (const s of boards) {
+    const { stage } = await page(s, { phone }), busy = s.arms.filter((a) => a.on !== null), where = busy.map((a) => `${a.id} on ${a.on}`).join(", ");
+    for (let i = 0, was = busy.map((a) => spot(stage.p(a.id))); i < 5; i++) { draw(); const now = busy.map((a) => spot(stage.p(a.id))); for (const [n, a] of busy.entries()) if (far(now[n]!, was[n]!) > 1) said.push(`${where}: ${a.id} goes ${Math.round(far(now[n]!, was[n]!))}`); was = now; }
+    for (const a of busy) { const palm = stage.drawn.get(a.id)?.palm; if (palm === undefined) continue; stage.down(spot(palm)); if (stage.grab !== null && stage.grab.by !== a.id) said.push(`${where}: a press where ${a.id} is seen takes ${stage.grab.by}`); stage.cancel(); draw(3); }
+    stage.dispose();
+  }
+  return [...new Set(said)];
+}
+test.each(phones)("while nothing moves a hand stays where it holds, and a press there takes that hand, on %s", async (_, phone) => {
+  expect(await hops([0, 1, 2, 3, 4].map((n) => { const [one, two] = [0, 1, 2, 3, 4].filter((i) => i !== n); return held(n, { [`a${one}`]: "w4", [`a${two}`]: "w4" }); }), phone)).toEqual([]);
+});
+test.each(phones)("and so do two hands that hold one wreck, on %s", async (_, phone) => {
+  expect(await hops(PAIRS.map(([a, b]) => { const s = held(a, {}), wreck = s.arms[a]!.on; return { ...s, arms: s.arms.map((q, i) => (i === b ? { ...q, on: wreck } : q)) }; }), phone)).toEqual([]);
+});
+
 // Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand."
 test.each(phones)("what is pulled is what goes: a caught ship is thrown, and the hand on it, pulled by its arm, goes alone, on %s", async (_, phone) => {
   const s = tamed({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", "muster", "muster"], crates: 4, on: { a0: "f1" }, turn: 2 }), { stage, done, shows } = await page(s, { phone });

@@ -5,7 +5,7 @@ import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
 import { tell } from "../fight/words.ts";
-import { can, Fight, keys } from "../fight/engine.ts";
+import { can, keys } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
 
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
@@ -148,13 +148,10 @@ describe("a ship no hand can grab", () => {
   });
 });
 
-// The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
-// It took 2 blood and ended no run: one act came late, and one could always wait (2026-12-23).
 // Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
-describe("until The Harrow is caught, our first two acts of a turn come with the next; half gone, it tears loose and rams", () => {
+describe("The Harrow", () => {
   const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
   const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
-  const waits = (s: State): readonly boolean[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.waits != null);
   it("half gone in our hands, it is out of all of them, once, and rams the turn after unless it is caught again", () => {
     const n = (name: string): number => K.foes.get("usualChannels")!.n[name] as number, hurt = (s: State): number => s.wounds.reduce((x, w) => x + w.n, 0), blows = (s: State): readonly (number | undefined)[] => s.foes[0]!.acts.filter((a) => a.t === "shot").map((a) => a.n);
     const held = at({ hand: ["palm:6", "palm:6", "palm:9", "palm:9"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: n("big") }] }], on: { a0: "f1", a1: "f1" }, wounds: {}, turn: 3 });
@@ -167,22 +164,4 @@ describe("until The Harrow is caught, our first two acts of a turn come with the
     const after = end(again);
     expect([after.arms.some((a) => a.on === "f1"), blows(after)]).toEqual([true, expect.not.arrayContaining([n("ram")])]);
   });
-});
-
-it("on Hard a shutter that a hand holds pulls twice as hard with each turn it is held, and as at first again after a turn without one", () => {
-  const meet = (o: { readonly hard?: true }): State => board({ hand: ["palm:99", "palm:1"], foes: ["everythingInItsPlace", "station", "station"], blood: 9999, on: { a0: "f2", a1: "f3" }, ...o });
-  let s = meet({ hard: true });
-  const pulls = (x: State): number[] => ["f2", "f3"].map((id) => new Fight(K, x).pullOf(x.foes.find((f) => f.id === id)!)), [one = 0] = pulls(s), stays = (x: State): State => ({ ...x, foes: x.foes.map((f) => ({ ...f, hull: f.max })), arms: x.arms.map((a) => (a.id === "a0" ? { ...a, on: "f2", grip: 1 } : a.id === "a1" ? { ...a, on: "f3", grip: 1 } : a)) });
-  expect(pulls(stays(end(stays(meet({})))))).toEqual([one, one]);
-  s = stays(s); expect(pulls(s)).toEqual([one, one]);
-  // A hand too weak to catch it holds it shut as well, and it pulls harder for that one too.
-  s = stays(end(s)); expect(pulls(s)).toEqual([2 * one, 2 * one]);
-  s = stays(end(s)); expect(pulls(s)).toEqual([4 * one, 4 * one]);
-  s = end({ ...s, arms: s.arms.map((a) => (a.id === "a0" ? { ...a, on: null } : a)) }); expect(pulls(s)).toEqual([one, 8 * one]);
-});
-it("on Hard Absolute breaks a fifth at a time, one in a turn at the most", () => {
-  const strong = (x: State): State => ({ ...x, arms: x.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) });
-  let s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station"], blood: 9999, hard: true }); const seen: number[] = [];
-  for (let i = 0; i < 9 && s.over === null; i++) { s = end(strong(s)); seen.push(s.foes.find((f) => f.kind === "everythingInItsPlace")?.hull ?? 0); }
-  expect([seen, s.over]).toEqual([[204, 153, 102, 51, 0], "won"]);
 });

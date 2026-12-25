@@ -95,6 +95,6 @@ export async function page(s: State, { phone = false, calm = true, ...more }: { 
   } as unknown as ConstructorParameters<typeof Stage>[1]) as unknown as Board;
   stage.size(w, h, phone ? 34 : 54 * (w / 1728), phone); stage.finger = phone;
   const shows: Page["shows"] = (at, more = {}) => stage.show({ see: seen(at), next: seen(at), played: null, clock: () => null, legal: new Set(keysOf(at)), ...more });
-  shows(s); for (let i = 0; i < 100 && (stage.busy || i < 3); i++) { draw(); await new Promise((r) => setTimeout(r, 0)); } draw(30); expect(stage.busy).toBe(false);
+  shows(s); for (let i = 0; i < 100 && (stage.busy || i < 3); i++) { draw(); await new Promise((r) => setTimeout(r, 0)); } draw(calm ? 8 : 30); expect(stage.busy).toBe(false);
   return { stage, done, shows, written: () => written, told: () => told, plays(at, key) { const { state, events } = step(K, at, key), played = { n: ++n, key, events: events as readonly Ev[] }; shows(at, { next: seen(state), played, clock: () => 0, legal: new Set() }); return { state, played }; } };
 }

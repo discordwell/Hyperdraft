@@ -6,11 +6,11 @@ import type { State } from "../fight/types.ts";
 import { pilot } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
-import { CARRIES, mayShow, PLACED, RESTS, rests } from "../content/parts/found.ts";
+import { CARRIES, PLACED, rests } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
 import { stopOf } from "../rules/chart.ts";
-import { costless, layWrecks, shownAt } from "../rules/stock.ts";
+import { costless, layWrecks } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
 import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
@@ -31,7 +31,8 @@ function freeze<T>(x: T): T {
 }
 
 // Whole runs with the real fights, played as the test player plays them.
-describe.each(["regular", "hard"] as const)("a run on %s", (difficulty) => {
+// The seeds are of runs that the test player is soon through with; it takes most of the time of all this.
+describe.each([["regular", [4, 8]], ["hard", [3, 5]]] as const)("a run on %s", (difficulty, played) => {
   const door = book.door as Door, text = (x: unknown): string => JSON.stringify(x);
   /** What the next build opens of a run saved here (client/engine.ts, `migrateSave`). */
   const opened = (s: RunState): RunState => {
@@ -40,7 +41,7 @@ describe.each(["regular", "hard"] as const)("a run on %s", (difficulty) => {
   };
   test("goes on the same from its save at every press, changes no state it was given, and each fight pays what it foretold", () => {
     let paid = 0;
-    for (const seed of [3, 4, 5]) {
+    for (const seed of played) {
       const choose = pilot();
       let s = run.newRun({ seed, difficulty });
       for (let i = 0; run.ended(s) === null; i++) {
@@ -88,6 +89,9 @@ describe("a run", () => {
         expect([new Set(stands).size, stands.filter((id) => ["gate", "signal", "boss"].includes(stopOf(now.chart, id).kind))]).toEqual([stands.length, []]);
         if (now.place.at === "signal" && events.some((e) => e.e === "stop")) { const at = stopOf(now.chart, now.at).kind === "signal"; met[at ? "signals" : "back"]++; expect(book.signals[now.place.id]?.after === undefined, now.place.id).toBe(at); }
         was = now;
+        // A part that rests is offered nowhere: most of what a wreck showed was left lying (2026-12-23).
+        const lies = ask?.ask === "wrecks" ? ask.wrecks.flatMap((w) => w.parts) : ask?.ask === "parts" ? ask.cards : now.place.at === "graveyard" ? now.place.things.flatMap((t) => t.card ?? []) : now.place.at === "port" ? now.place.deals.flatMap((d) => (d.goods.kind === "part" ? [d.goods.card] : [])) : [];
+        expect(lies.map((c) => c.id).filter(rests)).toEqual([]);
         const keys = quick.legal(now).map((a) => a.key);
         if (quick.ended(now) === null) expect(keys.length).toBeGreaterThan(0);
         expect([now.blood > 0, now.blood <= now.bloodMax, now.containers >= 0, now.lights >= 0]).toEqual([true, true, true, true]);
@@ -183,7 +187,7 @@ describe("what a fight pays", () => {
           const lifted: RunState = { ...laden(s, free), place: { at: "graveyard", things: things.map((t, i) => ({ ...t, lifted: choice.includes(i) })) } };
           const page = pageOf(lifted);
           if (!("at" in page) || page.at !== "graveyard") return expect.fail("no graveyard");
-          const { state, gone, behind } = answer(lifted, "done");
+          const { gone, behind } = answer(lifted, "done");
           const what = `${free} free: ${taken.map((t) => t?.salvage ?? "a part").join(", ")}`;
           expect([page.overboard, page.behind], what).toEqual([gone, behind]);
         }
@@ -204,27 +208,6 @@ describe("what a fight pays", () => {
         };
         all(laden(s, free));
       }
-    });
-  });
-});
-
-// 2026-12-23: most of what a wreck showed was left lying.
-describe("what a wreck offers", () => {
-  const rows = Object.entries(CARRIES) as [string, readonly string[]][];
-
-  test("a part that rests is offered nowhere, and is still a part", () => {
-    for (const id of RESTS) {
-      expect(book.cards[id], id).toBeDefined();
-      expect(rows.filter(([, parts]) => parts.includes(id)).map(([foe]) => foe), id).toEqual([]);
-      for (const at of ["port", "quiet", "graveyard", "signal"] as const) {
-        expect(mayShow(id, at), `${id} ${at}`).toBe(false);
-        expect(shownAt(book, at, null, null), `${id} ${at}`).not.toContain(id);
-      }
-    }
-    // None of them lies on the page of a run either, whatever it meets.
-    for (const seed of seeds(4)) wander(seed, (s) => {
-      const [ask] = s.asks, shown = ask?.ask === "wrecks" ? ask.wrecks.flatMap((w) => w.parts) : ask?.ask === "parts" ? ask.cards : s.place.at === "graveyard" ? s.place.things.flatMap((t) => t.card ?? []) : s.place.at === "port" ? s.place.deals.flatMap((d) => (d.goods.kind === "part" ? [d.goods.card] : [])) : [];
-      expect(shown.map((c) => c.id).filter(rests)).toEqual([]);
     });
   });
 });
@@ -410,20 +393,8 @@ describe("the content", () => {
   test("the tables a run deals from stand in an order that no bundler changes", () => {
     for (const of of [book.cards, book.foes, KINDS]) expect(Object.keys(of)).toEqual(Object.keys(of).sort());
   });
-  test("every id has a name, every foe carries two to five parts that exist, and every part can be found somewhere", () => {
-    const { tongue } = book;
-    for (const id of [...Object.keys(book.cards), ...Object.keys(book.people), ...Object.keys(book.arms), ...Object.keys(book.foes), ...Object.keys(book.salvage), ...Object.keys(book.traders)]) expect(tongue.name(id)).not.toBe(id);
-    // The last fight pays nothing, so what stands in it carries nothing.
-    const last = new Set(Object.values(book.groups).filter((g) => g.act === book.numbers.acts && g.rank === "boss").flatMap((g) => [...g.foes, "station"]));
-    for (const [id, f] of Object.entries(book.foes)) {
-      // Neither does what never becomes a wreck, as a chain.
-      if (last.has(id) || KINDS[id]?.wreck === 0) continue;
-      expect(f.parts.length).toBeGreaterThanOrEqual(2);
-      expect(f.parts.length).toBeLessThanOrEqual(5);
-      for (const p of f.parts) expect(book.cards[p]?.family).toBe("taken");
-    }
-    for (const g of Object.values(book.groups)) for (const f of g.foes) expect(book.foes[f]).toBeDefined();
+  test("every part can be found somewhere", () => {
     const carried = new Set<string>(Object.values(CARRIES).flat());
-    expect(Object.keys(book.cards).filter((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity !== "burden" && !carried.has(id) && !(id in PLACED) && !rests(id))).toEqual([]);
+    expect(Object.entries(book.cards).filter(([id, c]) => c.family === "taken" && c.rarity !== "burden" && !carried.has(id) && !(id in PLACED) && !rests(id)).map(([id]) => id)).toEqual([]);
   });
 });

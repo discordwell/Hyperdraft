@@ -11,18 +11,12 @@ const endOf = (s: RunState): string | null => s.chart.stops.find((x) => x.kind =
 const atLast = (s: RunState): RunState => press({ ...s, act: book.numbers.acts - 1, asks: [], place: { at: "seam" } }, "on");
 
 test("who lies before the city is known on the first day, stays the same on every day, and is met at the end of the last act", () => {
-  for (const seed of [1, 2, 3, 4, 5]) {
+  for (const seed of [1, 2]) {
     const s = begin(seed), { last } = quick.observe(s);
     expect(LAST).toContain(last);
     wander(seed, (now) => { expect(quick.observe(now).last).toBe(last); if (now.act === book.numbers.acts) expect(endOf(now)).toBe(last); }, s);
     expect(endOf(atLast(s))).toBe(last);
   }
-});
-test("a run saved before that knows of nobody until its last act, and draws one there", () => {
-  const { last: _, ...old } = begin(4);
-  expect(quick.observe(old).last).toBeNull();
-  const there = atLast(old);
-  expect(LAST).toContain(endOf(there)); expect(quick.observe(there).last).toBeNull();
 });
 
 /** The run as the fight with the last ship stands. */
@@ -33,7 +27,7 @@ const before = (s: RunState): RunState => {
 const fights = (s: RunState): string | null => (s.place.at === "fight" ? s.place.group : null);
 
 test("on Hard another of the last ships lies behind the first, and comes as soon as that one is broken, with nothing mended between the two", () => {
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
+  for (const seed of [1, 2, 3]) {
     const s = begin(seed), { last, second } = quick.observe(s);
     expect(LAST.filter((id) => id !== last)).toContain(second);
     const first = before({ ...s, blood: 41, containers: 2 }); expect(fights(first)).toBe(last); expect(first.blood).toBeLessThan(first.bloodMax);

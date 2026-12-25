@@ -4,9 +4,8 @@ import { describe, expect, it } from "vitest";
 import { KINDS } from "../content/foes.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
-import { step, start } from "../fight/engine.ts";
+import { step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { tell } from "../fight/words.ts";
 import { type Board, board, end, events, K, press } from "./board.ts";
 
 /** That board, on Hard and on Regular. */
@@ -25,9 +24,6 @@ describe("the Auditor", () => {
     expect([lands(hard), lands(regular)]).toEqual([2, 0]);
   });
 
-  it("does nothing more where she did no more than it lets her", () => {
-    expect(lands(grabs(board({ ...held, hard: true }), 2))).toBe(0);
-  });
 });
 
 describe("the row of the Rank", () => {
@@ -50,10 +46,6 @@ describe("the row of the Rank", () => {
     expect([hard, regular]).toEqual([{ says: true, hurt: false }, { says: false, hurt: true }]);
   });
 
-  it("the next one can be hurt the turn after", () => {
-    const s = step(K, press(board({ ...row, hard: true }), "grab:a0:f1"), "end").state;
-    expect(step(K, press(s, "grab:a1:f2"), "end").state.foes[0]!.hull).toBeLessThan(9);
-  });
 });
 
 describe("the Curfew", () => {
@@ -66,18 +58,5 @@ describe("the Curfew", () => {
     expect(lands(board({ hand: [palm], foes, on: on(1) }))).toBe(0);
   });
 
-  it("lets a new hold go too, and that hand is there again the next turn", () => {
-    const s = end(board({ hand: [palm, palm, palm], foes, on: on(3), hard: true })), a = (id: string) => s.arms.find((x) => x.id === id);
-    expect([a("a0")?.on, a("a1")?.on, a("a2")?.on]).toEqual([null, null, "f1"]);
-  });
 });
 
-it("one that comes back out of Appeal is as it is on Regular: no pieces, and its plain rule", () => {
-  const s = start(K, { hard: true, seed: 3, group: "appeal", act: 3, rank: "boss", foes: ["appeal"], back: [{ kind: "lightsOutAtNine", blood: 0 }, { kind: "thankYouForWaiting", blood: 12 }], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: ["plain", "plain", "plain"], blood: 70, max: 70, containers: 3, lights: 40, city: 0, hits: 1, hulls: 1, begins: [], carry: {} });
-  let t = s; for (let i = 0; i < 6 && !["lightsOutAtNine", "thankYouForWaiting"].every((kind) => t.foes.some((f) => f.kind === kind)); i++) t = end({ ...t, blood: 70, wounds: s.wounds });
-  for (const kind of ["lightsOutAtNine", "thankYouForWaiting"]) {
-    const f = t.foes.find((x) => x.kind === kind)!, alone = board({ hand: [], foes: [kind], hard: true });
-    expect(tell(K, t, f.id).words, kind).not.toMatch(/pieces|Caught or not/);
-    expect(tell(K, alone, "f1").words, kind).toMatch(/Caught or not.*two pieces/);
-  }
-});

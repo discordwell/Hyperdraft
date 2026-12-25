@@ -155,6 +155,9 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
 
 ## Testing one
 
+A new part, person, place or ship needs no test of its own. `test/fight.test.ts` plays every one of them in random fights, in each of its ways, saved and opened between any two acts, and holds what the page foretold against what
+came; it says which hook never ran and which number of a text nothing read. A board like this one is for a fault that was met, or a rule that the owner made (`docs/yard/TESTS.md` on `yard-trunk`), and it goes to the file of its kind, with its date.
+
 ```ts
 import { board, press, end, night, ask, events, allowed } from "./board.ts";
 const shot = { t: "shot", rib: 2, n: 6 };
