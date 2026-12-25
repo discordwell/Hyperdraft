@@ -457,6 +457,8 @@ export const PROOFS: Proofs = {
     expect(hits("a2_men", twice) - hits("a2_men")).toBe(0);
     const byTurn = both.map((hard) => { let s = fight("a3_loy", "", { hard, hp: 9000 }); return Array.from({ length: 6 }, () => { const parts = page(s).enemies[0]!.intent!.parts.map((x) => (x.part === "hit" && x.flags === undefined ? x.hits : 0)); s = end(s); return sum(parts); }); }), more = byTurn[1]!.map((n, i) => n - byTurn[0]![i]!);
     expect([more.slice(0, HITS_MORE.loy + 1).every((n, turn) => n === 0 || n === turn), Math.max(...more)], `${JSON.stringify(byTurn)}`).toEqual([true, HITS_MORE.loy]);
+    const [light, heavy] = both.map((hard) => page(fight("a3_loy_squire", "", { hard })).enemies[0]!.intent!.parts.flatMap((x) => (x.part === "hit" ? [x.perHit] : []))[0]!);
+    expect(heavy).toBeGreaterThan(light!);
     const slips = end(end(fight("a3_loy_you", "", { hard: true, stop: 15, hp: 9000 }))), [blow] = page(slips).enemies[0]!.intent!.parts;
     her(slips).slip = 9;
     expect(costs(slips)).toBe(FINDS.hard * (blow?.part === "hit" ? blow.perHit : 0));
