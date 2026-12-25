@@ -5,9 +5,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardSymbol, Effect, EnemyDef, GameState, HabitFace, Op } from "@yard/core";
-import { actionId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
+import { actionId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, spendAction, stepKey, takesBack, triggerFeedsItself, upgradeText } from "@yard/core";
 import { bruiserCards } from "../src/cards/bruiser.ts";
 import { grifterCards } from "../src/cards/grifter.ts";
+import { noir } from "../src/index.ts";
 import { accepted, act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -202,6 +203,36 @@ describe("Crack Wise", () => {
     const after = play(G, s, 1);
     expect(me(after).energy).toBe(3 - 1 + 2);
     expect(me(play(G, after, 2)).energy).toBe(4 - 1);
+  });
+
+  // Regression (played on Hard, 2026-12-24): it did nothing to the men whose blow stands written beside them, whom it suits best.
+  it.each([
+    ["box_forty_one", "earth_on_the_lid", "the_shovel"],
+    ["both_sides_of_the_street", "axe_handle_", "comes_for_you"],
+    ["everybody_sit_down", "sits", null],
+  ])("in %s whoever shows what he does if you hit him does that", (kase, about, blow) => {
+    const s = end(noir, start(noir, { case: kase, deck: Array<string>(20).fill("crack_wise"), hp: 70 }), []);
+    const turned = enc(s).enemies.filter((e) => !e.justIn && e.intent!.action.startsWith(about)).map((e) => e.uid);
+    expect(turned.length).toBeGreaterThan(1);
+    const after = play(noir, s, enc(s).piles.hand[0]!.uid as number);
+    const swings = observe(noir, after).screen;
+    if (swings.view !== "encounter") throw new Error("the fight is over");
+    for (const e of swings.enemies.filter((x) => turned.includes(x.uid))) {
+      expect(e.intent!.parts.some((x) => x.part === "hit"), `${e.name}: ${e.intent!.text}`).toBe(true);
+      if (blow !== null) expect(e.intent!.action).toBe(blow);
+    }
+  });
+
+  // Regression (played on Hard, 2026-12-24): UNDO refused it as something new, though the held card had shown the blow.
+  it("can be taken back on Hard with whoever it turned, unless their moves are hidden", () => {
+    const back = (card: string, relics: string[] = []) => {
+      const s = end(noir, start(noir, { case: "box_forty_one", deck: Array<string>(20).fill(card), difficulty: "hard", relics }), []);
+      const action = { t: "play", card: enc(s).piles.hand[0]!.uid, target: card === "jab" ? enc(s).enemies[0]!.uid : null } as const;
+      const r = act(noir, s, action);
+      expect(flatEvents(r.events).some((e) => e.e === "intent" && e["hesitate"] === false)).toBe(true);
+      return takesBack(noir, s, action, r.events);
+    };
+    expect([back("crack_wise"), back("jab"), back("crack_wise", ["smoked_glasses"])]).toEqual([true, true, false]);
   });
 
   it("a blow he was asked for holds no closing case open", () => {

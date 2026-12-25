@@ -6,7 +6,7 @@
 import { expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
-import { caseFacts, flagFacts } from "../src/cases.ts";
+import { caseFacts, flagFacts, paysText } from "../src/cases.ts";
 import { checkExamples, checkOnFill } from "../src/checks.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { slugOf } from "../src/glossary.ts";
@@ -85,4 +85,11 @@ it("says how a fight is reached, and what a flag is set by and changes, a move o
   const its = { ...goon, pattern: { ...goon.pattern, actions: [...goon.pattern.actions, reads("one", "Look Away"), reads("old", "Look Away"), reads("two", "Stand Aside")] } };
   const told = flagFacts({ ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [goon.id]: its } } } as unknown as typeof noir).find((f) => f.id === "joe_named")!.changes.filter((l) => l.says.includes("Look Away"));
   expect(told.map((l) => l.says)).toEqual([expect.stringContaining("in “Look Away” and “Stand Aside”")]);
+});
+
+// Bug (2026-12-25): a case that also gives a card made better, one thrown out or a pick of cards had its money alone on its page.
+it("says all that a way of ending a case gives, not its money alone", () => {
+  const giving = Object.values(noir.content.cases).filter((c) => c.pays?.some((w) => w.gives?.some((g) => g.grant !== "more")));
+  expect(giving.length).toBeGreaterThan(0);
+  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) }));
 });

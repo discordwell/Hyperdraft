@@ -1,6 +1,5 @@
-// The points a card in the hand names are the points it brings: each is read off its face, then played on a copy, and the line
-// is looked at. In every fight, with every part, with every blessing and on every board Wheels lends, as the turn's first trick and later.
-// What is not known yet is not named, and a card that says how often it happens brings that many times its number.
+// The points a card in the hand names are the points it brings, where a place, a part or a sign makes more or less of them: each
+// is read off its face, then played on a copy, and the line is looked at. Every card, in fights of every kind: truth.test.tsx.
 //
 // Regression (played at Lord Alabaster's, 2026-12-24): once a kind counted double its tricks said +39 in the hand and lay in the
 // line for 78; the Shrine Nose, the Cracked Deck, the Twin Tail and the third trick at the Long Masks' were said nowhere on a card either.
@@ -8,11 +7,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { dealsOf, gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
+import { gameForRun, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { CARD_KEYS, FIGHT_KEYS, FIGHTS, PART_KEYS, fight } from "../../content/keys.ts";
+import { FIGHTS, fight } from "../../content/keys.ts";
 import { COLLECTION, DOWN } from "../../mechanics/line/spots-bosses.ts";
-import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
+import { KINDS } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
@@ -35,47 +34,6 @@ function after(s: GameState, n: number): GameState {
   }
   return s;
 }
-const early = (s: GameState, where: string): string[] => [0, 2].flatMap((n) => wrong(after(s, n), `${where}, after ${n}`));
-
-describe("the points a card in the hand names are the points it brings", () => {
-  it("every card, as it is and fixed", () => {
-    const out: string[] = [];
-    for (const up of [false, true]) for (let i = 0; i < CARD_KEYS.length; i += 9) {
-      const hand = CARD_KEYS.slice(i, i + 9), s = dealt(PLAIN, hand, { fixed: up ? hand.map((_, k) => k) : [] });
-      out.push(...wrong(s, "first"), ...wrong(after(s, 2), "third"));
-    }
-    expect(out).toEqual([]);
-  }, 120_000);
-  it("in every fight", () => {
-    expect(FIGHT_KEYS.flatMap((k) => early(dealt(k, SOME), k))).toEqual([]);
-  }, 240_000);
-  it("with every part", () => {
-    const debt: FightOpts["debt"] = (r) => ({ ...r, blessings: [{ id: "callus", god: "grind", act: 1, debt: 1 }, { id: "foresight", god: "hands", act: 1, debt: 2 }], nextId: 3 });
-    expect(PART_KEYS.flatMap((k) => early(dealt(PLAIN, SOME, { parts: [k], debt }), k))).toEqual([]);
-  }, 240_000);
-  it("with every Style in play", () => {
-    const styles = CARD_KEYS.filter((k) => game.content.cards[k as keyof typeof game.content.cards]?.type === "habit");
-    expect(styles.length).toBeGreaterThan(10);
-    const wearing = (k: string): GameState => edit(game, dealt(PLAIN, [...SOME, k]), (es) => {
-      const piles = es.enc.piles, style = piles.hand.pop()!;
-      piles.habits.push(style.uid);
-    });
-    expect(styles.filter((k) => k !== "no_pads").flatMap((k) => early(wearing(k), k))).toEqual([]);
-    // Under No Pads a card says its Block as ever, and the Style what becomes of it.
-    expect(named(wearing("no_pads")).filter((c) => c.says !== null && c.brings !== c.says + 2 * Number(/(\d+) Block/.exec(c.text)?.[1] ?? 0)).map((c) => `${c.card}: ${c.brings} (${c.text})`)).toEqual([]);
-  }, 240_000);
-  it("on every board Wheels lends", () => {
-    const boards = dealsOf(game).map((d) => d.tuning);
-    expect(boards.length).toBeGreaterThan(5);
-    expect(boards.flatMap((tuning) => {
-      const g = gameForRun(game, { tuning }), s = dealt(PLAIN, SOME, {}, g);
-      return early({ ...s, run: { ...s.run, tuning } }, String(tuning));
-    })).toEqual([]);
-  }, 240_000);
-  it("with every blessing", () => {
-    expect(BLESSINGS.flatMap((id) => early(dealt(PLAIN, SOME, { debt: (r) => ({ ...r, blessings: [{ id, god: "spin", act: 1, debt: 1 }], nextId: 2 }) }), id))).toEqual([]);
-  }, 120_000);
-});
 
 describe("where the points are raised", () => {
   /** Lord Alabaster's pool with all four pieces in it. */
@@ -109,9 +67,9 @@ describe("where the points are raised", () => {
     });
     const parts: FightOpts = { parts: ["finders_keepers"] };
     const [twice] = named(waited(dealt(PLAIN, ["kickflip", "deja_vu"], parts), 5, "deja_vu")), [drops] = named(waited(dealt("a3-collection", ["kickflip"], parts), 1));
-    expect([twice!.says, twice!.note]).toEqual([twice!.brings, "It has waited in your hand: it goes off 7 times."]);
+    expect([twice!.says, twice!.note]).toEqual([twice!.brings, "It has waited in your hand: it goes off seven times, and its numbers are for all seven."]);
     // The first flip there brings the ramp down, and that is on its stamp.
-    expect(drops!.note).toMatch(/ramp.* It has waited in your hand: it goes off 2 times\./);
+    expect(drops!.note).toMatch(/ramp.* It has waited in your hand: it goes off twice, and its numbers are for both\./);
     expect(drops!.says).toBe(drops!.brings);
   });
   it("the Masks' third trick is its own fourth where it happens twice, and one that ends as the third has half", () => {
@@ -119,10 +77,15 @@ describe("where the points are raised", () => {
     const [plain] = named(dealt(PLAIN, ["white_knuckles"]));
     for (const [before, times, note] of [[2, 1.5, "counts twice once there is a fourth"], [1, 0.5, "scores nothing until you play a fourth"]] as const) {
       const [c] = named(edit(game, dealt("a3-masks", ["white_knuckles"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).tricksThisTurn = before)));
-      expect([c!.own, c!.says]).toEqual([plain!.own * times, plain!.own * times * 2]);
-      expect(c!.note).toContain("It costs you nothing, so it happens twice.");
+      expect([c!.own, c!.brings]).toEqual([plain!.own * times * 2, plain!.own * times * 2]);
+      expect(c!.note).toContain("It costs you nothing, so it happens twice, and its numbers are for both.");
       expect(c!.note).toContain(note);
     }
+  });
+  // Regression (dealt, 2026-12-24): the third trick there, a Double Take does the one before it as the turn's fourth, so it counts itself; it was stamped with nothing.
+  it("and a third trick that does another as the fourth counts", () => {
+    const s = after(dealt("a3-masks", ["kickflip", "ollie_180", "double_take"], { parts: ["heavy_wheels"] }), 2), [c] = named(s);
+    expect([c!.card, c!.says, c!.brings > 0]).toEqual(["double_take", c!.brings, true]);
   });
   it("a trick done twice is hushed once: its card says which time, and brings the other", () => {
     for (const [before, note] of [[2, "The first time scores nothing."], [1, "The second time scores nothing."]] as const) {

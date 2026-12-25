@@ -217,6 +217,11 @@ export class DragStore {
     this.pressed = undefined;
   }
 
+  /** Whether a pointer is down on a card of the hand, or carries one: it is being lifted, sorted or taken somewhere, and nothing is shown meanwhile that is not about it. */
+  busy(): boolean {
+    return this.pressed !== undefined || this.state !== null;
+  }
+
   /**
    * Whether a click on the card `uid` is meant for it. Regression (played through on a loaded machine, 2026-12-23, "Rye
    * for Low Blow"): the hand closed up between the press and the release, or a card slid in under the pointer, and the

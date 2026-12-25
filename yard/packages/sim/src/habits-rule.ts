@@ -51,12 +51,14 @@ const FULL = {
 /**
  * The players `--habits` names. `giftless` is the whole person who walks past every gift. `newcomer` goes on somebody new,
  * who plays one card at a time (`--bot greedy --draft random`): such a player never sees what a source of mana pays.
+ * `genre` is somebody who knows such games and not this one (genre.ts): rests when hurt, takes the hard fight when well.
  */
 export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
   full: FULL,
   giftless: { ...FULL, gift: [[Infinity, 1]] },
   newcomer: { everywhere: true, meets: true, lays: true },
+  genre: { rest: 0.5, hard: 0.6, everywhere: true, meets: true },
 } as const satisfies Record<string, Habits>;
 
 /** One of `HABITS`, and after it the habits to leave out: "full-gift", "full-pass-meets". It shows what a habit costs. */

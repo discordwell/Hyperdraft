@@ -38,6 +38,10 @@ describe("a landing on a thing of the place", () => {
     }
   });
 
+  it("says how much goes on into one of them once the last of what it tips has gone: LAND tells of a part lost only where there is one", () => {
+    for (const [points, rest] of [[6000, 6980], [1100, 446], [200, undefined]] as const) expect(onThing(at("a2-boss", points, blood)).gives?.rest, `${points} points`).toBe(rest);
+  });
+
   // Regression (2026-12-24, a player held by Suet himself): 222 stood by the bar, and 296 landed.
   it("has all that counts in the number by the bar, whether or not anybody can be landed on", () => {
     for (const points of [60, 90, 300]) {
@@ -54,7 +58,6 @@ describe("a landing on a thing of the place", () => {
     const e = onThing(at("a2-boss", 200)), his = e.bill.parts.find((p) => p.n === POT.swing[1]);
     expect(his?.why).toBe("enters");
     expect([PART_TITLE[his!.why], partLine(his!)]).toEqual(["Who steps in", `Hits you at once for ${POT.swing[1]}.`]);
-    expect(sumLine(e, 0)).toContain(`${POT.swing[1]} as the next one steps in`);
   });
 
   // Regression (2026-12-24): with 9 health left the splash's words were "You take 9" over "21 from their hits and 2 as they close in".

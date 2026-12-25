@@ -11,7 +11,9 @@ export const HUB_CSS = `
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
-.hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+.hot:hover, .hot:focus-visible, .hot[data-down] { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+/* Pressed, with the page it leads to still on its way, it fills with light from the left: of its own it has a frame only, and that shows no filling (the shell's press-fill.ts). */
+.hot[data-press-fills] { background: color-mix(in srgb, var(--spot) 24%, transparent); }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
 /* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
 :is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }
@@ -268,6 +270,8 @@ export const HUB_CSS = `
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
+/* A press beside what lies open puts it away: the shade is as large as the page, and no button to be ringed. */
+.pop-shade:hover:enabled { outline: none; }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }

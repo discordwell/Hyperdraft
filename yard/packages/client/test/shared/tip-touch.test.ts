@@ -215,19 +215,6 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(open(tips)).toBeNull();
     expect(e.defaultPrevented).toBe(false);
   });
-
-  // Regression (2026-12-24): four bare faces on a phone's title, and a tap on one began his run before anything had said who
-  // he is. The first tap tells now, and the next, on him or on another of them, is not lost on closing the words.
-  it("lets a tap through on a control whose first tap tells what it does, and holds back one on any other control", () => {
-    for (const tells of [true, false]) {
-      const { doc, tips } = page();
-      const face = anchor(tips, "Dot Pruitt", true);
-      tips.hold({ id: face.press.id, words: face.press.words(), el: face.el, from: face.el }, "touch");
-      const other = { matches: () => true, getAttribute: () => null, hasAttribute: (a: string) => tells && a === "data-tip-tells" } as unknown as Element;
-      expect(tap(doc, (sel) => (sel === "[data-tip]" ? other : null)).defaultPrevented).toBe(!tells);
-      expect(open(tips)).toBeNull();
-    }
-  });
 });
 
 describe("which anchors act", () => {

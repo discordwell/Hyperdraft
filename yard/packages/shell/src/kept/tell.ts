@@ -6,7 +6,7 @@
 // goes on while a long run is told.
 
 import type { RunLog, RunLogAction, RunSummary } from "@yard/protocol";
-import type { ActionKey, CardFace, Difficulty, GameClient, GameShape, KeptOwn, ObsOf, StateOf } from "../game.ts";
+import type { ActionKey, CardFace, Difficulty, Engine, GameClient, GameShape, KeptOwn, ObsOf, Profiles, StateOf } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { FightsKept } from "../lookback/kept.ts";
@@ -15,10 +15,15 @@ import { seenIn } from "../session/seen.ts";
 import type { SortCardView } from "../ui/sort.ts";
 import { chassisOf, plainFace } from "../ui/sort.ts";
 import type { CardLook, FoeLook, RelicLook, RunLook } from "./look.ts";
-import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
+import type { ActTold, CardKey, DeedTold, FightTold, FoeTold, Got, KeptStory, OfferTold, PartTold, StopSaid, StopTold, TurnTold } from "./story.ts";
 import { gave } from "./story.ts";
 
-type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "engine" | "sort" | "wiki" | "upgradesOf" | "kept">;
+/** What a run is told by: what is read here of a game's client, or the same of a client of a game's own. */
+export type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "sort" | "wiki" | "upgradesOf" | "kept"> & {
+  readonly engine: Pick<Engine<G>, "schema" | "contentHash" | "newRun" | "observe" | "legal" | "step" | "name" | "marks" | "opening" | "ended"> & { readonly profiles: Pick<Profiles<G>, "parse"> };
+  /** The state a run of this header began in, for a client that begins one from more than its seed, its difficulty and its tuning. */
+  readonly begins?: (head: RunLog["header"]) => StateOf<G>;
+};
 
 /** The parts of the chassis's observation that are read here. */
 type CardSeen = CardLook & { readonly uid: number; readonly upgraded?: boolean };
@@ -103,7 +108,7 @@ class Teller<G extends GameShape> {
   private readonly faces: Record<CardKey, CardFace> = {};
   private readonly relics: Record<string, { name: string; text: string }> = {};
   private readonly acts = new Map<number, MapFacts>();
-  private readonly stops: { act: number; day: number | undefined; at: string | null; kind: string | null; name: string | null; parts: PartTold[] }[] = [];
+  private readonly stops: { act: number; day: number | undefined; at: string | null; kind: string | null; name: string | null; parts: PartTold[]; said?: StopSaid }[] = [];
   private fight: { id: string | null; name: string; foes: readonly FoeTold[]; from: number; turns: Map<number, { did: { name: string; card?: string }[]; cost: number }> } | null = null;
   /** The page of things to take that stands open, by what lies on it. */
   private offer: { readonly sig: string; readonly part: OfferTold } | null = null;
@@ -166,6 +171,15 @@ class Teller<G extends GameShape> {
     return next;
   }
 
+  /** What the game itself says of a stop (`GameClient.kept.stop`): as he comes to it only where nothing is said of it yet. Whether it said it of this step. */
+  private says(stop: (typeof this.stops)[number], obs: ObsOf<G>, key: ActionKey | null): boolean {
+    if (this.game.kept?.stop === undefined || (key === null && stop.said !== undefined)) return false;
+    const said = this.game.kept.stop(obs, key);
+    if (said === null) return false;
+    stop.said = { ...stop.said, ...said };
+    return true;
+  }
+
   /** A stop for a game that says nothing of its way: all that is told stands at one. */
   private anywhere(): PartTold[] {
     if (this.stops.length === 0) this.stops.push({ act: 1, day: 0, at: null, kind: null, name: null, parts: [] });
@@ -177,10 +191,10 @@ class Teller<G extends GameShape> {
     if (opens !== null) this.begins(opens, seen);
   }
 
-  /** The run stands at the stop this state shows. */
+  /** The run stands at the stop this state shows, and what the game says of that. */
   stands(at: ObsOf<G>): RunLook | null {
     const seen = lookOf(this.game, at);
-    if (seen !== null) this.stopAt(seen);
+    if (seen !== null) this.says(this.stopAt(seen), at, null);
     return seen;
   }
 
@@ -192,19 +206,20 @@ class Teller<G extends GameShape> {
     return counted((seen?.fight?.foes ?? []).map(({ foe, name }: FoeLook) => ({ foe, name })), (e) => `${e.foe}:${e.name}`);
   }
 
-  /** `took`: how many turns it was, where no state of them was shown. */
-  private ends(result: FightTold["result"], hp: number, parts: PartTold[], took = 0): void {
+  /** `got`: what the end itself gave beside health. `took`: how many turns it was, where no state of them was shown. */
+  private ends(result: FightTold["result"], hp: number, parts: PartTold[], got: Got = {}, took = 0): void {
     const f = this.fight;
     if (f === null) return;
     this.fight = null;
     const turns = [...f.turns].map(([n, t]): TurnTold => ({ n, did: counted(t.did, (d) => d.name), cost: t.cost }));
-    parts.push({ t: "fight", id: f.id, name: f.name, foes: f.foes, from: f.from, cost: f.from - hp, took: turns.length === 0 ? took : turns.length, result, turns });
+    parts.push({ t: "fight", id: f.id, name: f.name, foes: f.foes, from: f.from, cost: f.from - hp, took: turns.length === 0 ? took : turns.length, result, turns, ...(gave(got) ? { got } : {}) });
   }
 
   step(key: ActionKey, before: ObsOf<G>, after: ObsOf<G>, marks: ReturnType<NonNullable<GameClient<G>["engine"]["marks"]>>): void {
     const { game } = this;
     const a = lookOf(game, before), b = lookOf(game, after);
-    const inFight = this.fight, parts = a === null ? this.anywhere() : this.stopAt(a).parts;
+    const inFight = this.fight, stop = a === null ? null : this.stopAt(a), parts = stop?.parts ?? this.anywhere();
+    const named = inFight === null && stop !== null && this.says(stop, before, key);
     // Regression (one game's lead, 2026-12-24): a game that shows none of its states had one empty box, "1", for a fight of many turns.
     if (inFight !== null && a?.fight !== undefined) {
       const { turn: n } = a.fight, turn = inFight.turns.get(n) ?? { did: [], cost: 0 };
@@ -214,16 +229,18 @@ class Teller<G extends GameShape> {
       if (inFight.foes.length === 0) inFight.foes = this.foesIn(a);
     }
     for (const m of marks) {
-      if (m.t === "fought") this.ends(m.result, m.hp, parts, m.turns);
-      else if (m.t === "fight") this.begins(m, b);
+      if (m.t === "fought") {
+        const { hp: _, ...got } = a === null || b === null ? {} : this.got(a, b, after);
+        this.ends(m.result, m.hp, parts, got, m.turns);
+      } else if (m.t === "fight") this.begins(m, b);
     }
     if (a === null || b === null) return;
-    if (inFight === null) this.between(key, a, b, before, after, parts);
-    this.stopAt(b);
+    if (inFight === null) this.between(key, a, b, before, after, parts, named);
+    this.says(this.stopAt(b), after, null);
   }
 
-  /** A step of a page between fights. */
-  private between(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[]): void {
+  /** A step of a page between fights. `named`: the stop is named by it already. */
+  private between(key: ActionKey, a: RunLook, b: RunLook, before: ObsOf<G>, after: ObsOf<G>, parts: PartTold[], named: boolean): void {
     const { offers, act, map, day } = a, got = this.got(a, b, after);
     if (offers !== undefined) {
       const { shop, cards, relics } = offers, sig = `${act}:${map?.at ?? day}:${shop ? "shop" : [...cards.map(keyOf), ...relics.map((r) => r.relic)].join()}`;
@@ -236,12 +253,14 @@ class Teller<G extends GameShape> {
       if (gave(got) && at >= 0) this.offer = { sig, part: (parts[at] = { ...this.offer.part, got: added(this.offer.part.got, got) }) as OfferTold };
       return;
     }
-    if (!gave(got)) return;
     // A step onto the next stop is the way itself, and no choice of the stop it left.
     const goes = map === undefined ? day !== b.day : map.at !== b.map?.at || act !== b.act;
+    // Where the stops are days, one that a step gave away with nothing else to tell of it is told by that step.
+    const spent = this.game.kept?.stop !== undefined && goes && !named && parts.length === 0;
+    if (!gave(got) && !spent) return;
     const { engine } = this.game;
-    const others = goes ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
-    const deed: DeedTold = { t: "deed", name: engine.name(before, key), of: [...new Set(others)].slice(0, 6), got };
+    const others = goes || named ? [] : engine.legal(before).filter((l) => l.key !== key).map((l) => engine.name(before, l.key));
+    const deed: DeedTold = { t: "deed", name: named ? "" : engine.name(before, key), of: [...new Set(others)].slice(0, 6), got };
     parts.push(deed);
   }
 
@@ -250,7 +269,7 @@ class Teller<G extends GameShape> {
     if (this.fight !== null) this.ends(null, run?.hp ?? this.fight.from, run === null ? this.anywhere() : this.stopAt(run).parts);
     const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
     const acts = [...this.acts].map(([act, map]): ActTold => ({ act, map: mapKept(map) }));
-    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null).map(({ day: _, ...s }): StopTold => s);
+    const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day, said, ...s }): StopTold => ({ ...s, ...(this.game.kept?.stop === undefined || day === undefined ? {} : { day }), ...said }));
     return { v: 1, acts, stops, faces: this.faces, relics: this.relics, end, whole };
   }
 }
@@ -298,7 +317,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
 }
 
 /** Whether this build is the one that played the run, and can step it again. */
-export const sameBuild = <G extends GameShape>(game: Pick<GameClient<G>, "id" | "engine">, { game: of, build, setup }: RunLog["header"]): boolean =>
+export const sameBuild = <G extends GameShape>(game: Pick<Told<G>, "id" | "engine">, { game: of, build, setup }: RunLog["header"]): boolean =>
   of === game.id && build.schema === game.engine.schema && build.contentHash === game.engine.contentHash((setup as { readonly tuning?: string }).tuning ?? null);
 
 /** What stepping a run again comes to: its story, and the fight it was lost in, for "Why did I lose?"; null where this build cannot begin it. */
@@ -316,7 +335,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
   if (!sameBuild(game, header)) return null;
   let state: StateOf<G>;
   try {
-    state = engine.newRun({ seed: setup.seed, difficulty: setup.difficulty, variant }, engine.profiles.parse(setup.profile ?? null));
+    state = game.begins?.(header) ?? engine.newRun({ seed: setup.seed, difficulty: setup.difficulty, variant }, engine.profiles.parse(setup.profile ?? null));
   } catch {
     return null;
   }
@@ -342,7 +361,7 @@ export function* tellRun<G extends GameShape>(game: Told<G>, log: RunLog, model:
   return { story: teller?.story(obs, whole) ?? { v: 1, acts: [], stops: [], faces: {}, relics: {}, end: null, whole, own: owns!.story(obs) }, fights };
 }
 
-function stepped<G extends GameShape>(engine: GameClient<G>["engine"], state: StateOf<G>, act: RunLogAction) {
+function stepped<G extends GameShape>(engine: Told<G>["engine"], state: StateOf<G>, act: RunLogAction) {
   try {
     const r = engine.step(state, act.key as ActionKey);
     return r.ok && (act.hash === undefined || stateHash(r.state) === act.hash) ? r : null;

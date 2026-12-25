@@ -32,6 +32,7 @@ import {
   orList,
   relicText,
   relicWord,
+  restOn,
   rewardCards,
   seed,
   shopOnlyCards,
@@ -710,8 +711,9 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
 
 /** The heal of a rest: a share of the most health she has. */
 const restWords = (game: Game): string => {
-  const { restHeal, maxHp } = game.content.economy;
-  return `${shareWords(restHeal)} of your full health (${mulBps(maxHp, restHeal)} as you start)`;
+  const { economy } = game.content;
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => restOn(economy, on));
+  return `${shareWords(regular!)} of your full health (${mulBps(economy.maxHp, regular!)} as you start)${hard === regular ? "" : `, or ${shareWords(hard!)} on Hard (${mulBps(economy.maxHp, hard!)})`}`;
 };
 const studyWords = (game: Game): string => {
   const n = game.content.economy.studyUpgrades;

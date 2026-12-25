@@ -20,7 +20,7 @@
 // earlier feats. The settlement is the most places it fills with nothing missing; the counter's shortage is the fewest
 // missing for one place more. No count is kept: the shortage is worked out from the bar each time.
 
-import type { Bar, BarRead, Kind, Seen } from "./types.ts";
+import type { Bar, BarRead, Kind, Near, Seen } from "./types.ts";
 import { KINDS, barSize, emptyBar, kindsOn } from "./types.ts";
 
 export type Feat = "ultimate" | "hatTrick" | "fourByFour" | "groove";
@@ -262,6 +262,21 @@ export function settle(i: SettleIn): Settlement {
   const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!, first) ? one[0]! : null;
   return { letGo, seen, missing, short, kind };
 }
+
+// ---- how near she has come ---------------------------------------------------------------------------------------------
+
+/** The lines the gods ask for from Act 2 on, by the name the run remembers the nearest landing to each under. */
+const FAR: readonly (readonly [name: keyof Near, needs: BarRead])[] = [...FORMS.fourByFour.map((f) => [f.kind!, f.uses] as const), ["groove", FORMS.groove[0]!.uses]];
+
+/** What the run remembers once a landing of `bar` is made: for each of those lines the bar with the fewest symbols missing, and the later of two. */
+export const nearer = (was: Near | undefined, bar: BarRead): Near =>
+  Object.fromEntries(FAR.map(([name, needs]) => {
+    const had = was?.[name];
+    return [name, had !== undefined && shortOf(had, needs, 0) < shortOf(bar, needs, 0) ? had : { ...bar }];
+  }));
+
+/** The landing that came nearest to what a debt to this god asks in an act, or null: before her first one, and in Act 1, whose feats are a landing's own. */
+export const nearestTo = (near: Near | undefined, god: Kind, act: number): BarRead | null => (act < 2 ? null : near?.[act === 2 ? god : "groove"] ?? null);
 
 // ---- the counter's words -------------------------------------------------------------------------------------------
 

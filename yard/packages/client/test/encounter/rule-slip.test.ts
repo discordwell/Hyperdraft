@@ -1,15 +1,17 @@
 import { createElement } from "react";
 import { beforeAll, expect, it, vi } from "vitest";
-import type { CardUid, CaseId } from "@yard/core";
-import type { CaseRoom } from "@yard/mechanics";
-import { noir } from "@yard/content-noir";
+import type { Action, CardUid, CaseId, EncounterView, TuningName } from "@yard/core";
+import type { CaseRoom, CaseView } from "@yard/mechanics";
+import { WITNESSES, noir } from "@yard/content-noir";
 import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
 import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
+import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { ruleWords } from "../../src/encounter/RuleSign.tsx";
 import { onHimNow, slipAt, slipRect, UnderFile } from "../../src/encounter/Says.tsx";
 import { nameSize, namesAt } from "../../src/encounter/Standers.tsx";
+import { tellerWords } from "../../src/encounter/telling.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
 import { bareOf, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
@@ -189,6 +191,7 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
 // The owner, 2026-12-24: at Settings' largest words nothing lies over a number.
+const OPENS = ["somebodys_been_in_her_room", "night_court", "fulton_street_at_dawn", "box_forty_one"];
 it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it, its words %s", (text) => {
   // Big Sal's row and his Goon's fill the strip.
   const nowhere = new Set(["desk big_sals_back_office"]);
@@ -198,11 +201,12 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
     store.setSettings({ text });
     store.load(firstTurnSession(noir, id, {}));
     clock.advance(400);
-    const line = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line;
-    if (line === undefined) continue;
+    const rule = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line;
+    // What is different in a run somebody else tells lies there first in the cases a run opens on.
+    const said = [...(rule === undefined ? [] : [rule]), ...(OPENS.includes(id) ? Object.values(WITNESSES).flatMap((w) => (w.first === undefined ? [] : [tellerWords(w.first)])) : [])];
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 353, 82], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const line of said) for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 353, 82], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
       const [sizes, top] = form === "phone" ? [sizesDown(SLIP.phone, textPx(SLIP.phone, text)), PAYS.tabs * u] : [sizesDown(SLIP.size, textPx(SLIP.size, text)).map((px) => px * u), 1.6 * PAYS.bare * u];
@@ -214,7 +218,7 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
       // A room that acts at no place of its own has its sign in the lane: the clock in the Ragman's Vault.
       const { scene } = m.enc, lane = m.layout.scene;
       const sign = scene.at === null && scene.intent !== null ? [{ x: lane.x + lane.w / 2 - 20 * u, y: lane.y + lane.h - 30 * u, w: 40 * u, h: 30 * u }] : [];
-      if (rowsAt(m).some((r) => overlaps(slip, r)) || [...ways, ...sign].some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
+      if (rowsAt(m, { x: band.x, y: band.y, w, h }).some((r) => overlaps(slip, r)) || [...ways, ...sign].some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
@@ -420,4 +424,67 @@ it("the press that takes the opening's black page away leaves the odd rule out; 
   expect(out()).toBe(true);
   await press();
   expect(out()).toBe(false);
+});
+
+// Regression (a stranger with a phone, 2026-12-24): whoever begins a run as Dot tells it learned in the fourth turn that a
+// beaten man gets up. What is different with the cards in one's hand is said in the run's first fight, before its own odd rule.
+it("a run somebody else tells says first what is different with the cards, and the case's own rule after it, one at a time", async () => {
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("KeyboardEvent", class {});
+  const says = async (id: keyof typeof WITNESSES) => {
+    const { store, clock } = testStore();
+    store.newRun("hard", { seed: 1, coldOpen: "night_court", tuning: `deal-${id}` as TuningName });
+    store.markTaught("step");
+    clock.advance(1000);
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    clock.advance(2000);
+    const File = () => {
+      useSnap();
+      return createElement(UnderFile, { m: encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!, tabs: false, fit: 1, reduced: true });
+    };
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(File)));
+    const at = () => page.of("div").filter((d) => d["data-region"] === "says" || d["data-region"] === "rule-sign").map((d) => (d["data-region"] === "rule-sign" ? "sign" : d["data-out"] === "true" ? d["data-words"] : "goes")).join(" ");
+    const seen = [at()];
+    for (let i = 0; i < 2; i++) {
+      await page.tells("pointerdown", { button: 0, target: null });
+      await page.after(() => new Promise((r) => setTimeout(r, 160)));
+      seen.push(at());
+    }
+    await page.away();
+    return seen;
+  };
+  expect(await says("dot")).toEqual(["telling", "rule", "sign"]);
+  // Nothing is different with the Judge's own cards.
+  expect(await says("judge-birdsall")).toEqual(["rule", "sign", "sign"]);
+});
+
+// Regression (2026-12-25): with a case's odd rule out on its first turn, UNDO held and the line of an earlier case that has no
+// such rule pressed, the slip went back into the file saying a rule that room does not have, and the whole page was blank.
+it("the way back from a case with an odd rule into one that has none leaves the page standing, and so does the way on again", async () => {
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("KeyboardEvent", class {});
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "somebodys_been_in_her_room", { oneBlow: true }));
+  const now = () => store.getSnapshot().obs!;
+  const oddRule = (id: CaseId): boolean => (noir.content.cases[id]!.mech?.["case"] as CaseRoom | undefined)?.says !== undefined;
+  const ruled = () => now().screen.view === "encounter" && oddRule((now().screen as EncounterView).case.id);
+  const press = (is: (a: Action) => boolean) => (clock.advance(1000), store.press(now().legal.find((l) => is(l.action))!.key));
+  expect(ruled()).toBe(false);
+  press((a) => a.t === "play");
+  press((a) => a.t === "takeCard");
+  press((a) => a.t === "follow" && ((target) => target.kind === "case" && oddRule(target.case))(noir.content.leads[a.lead]!.target));
+  clock.advance(1000);
+  expect(ruled()).toBe(true);
+  const Fight = () => (useSnap(), createElement(CaseBand, { m: encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!, preview: null }));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(Fight)));
+  const slip = () => page.of("div").some((d) => d["data-region"] === "says");
+  expect(slip()).toBe(true);
+  await page.after(async () => store.openWay(true));
+  const on = store.way()!.lines.find((l) => l.where === "here")!.at;
+  for (const at of [0, on, 0]) {
+    await page.after(async () => (store.goTo(at), clock.advance(1000)));
+    expect([ruled(), slip()]).toEqual([at === on, at === on]);
+  }
+  await page.away();
 });
