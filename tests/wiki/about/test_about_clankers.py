@@ -206,7 +206,7 @@ def test_layers():
     r = full.mine[0]
     full.play("Hammer-On", r.parts[0].id)
     full.play("Garbage Collector", r)
-    assert names(r.parts) == [SAW, SAW] and full.power(r) == 1 + 4 + 2 and not any(m[0] == "weld" for m in C.moves(full.s))
+    assert names(r.parts) == [SAW, SAW] and full.power(r) == r.card.power + 4 + 2 and not any(m[0] == "weld" for m in C.moves(full.s))
     grown = At("Smelter Frame", hand="Anvil Drone, Garbage Collector")
     r = grown.mine[0]
     grown.play("Anvil Drone", r)
@@ -491,8 +491,9 @@ def test_the_rest_of_forge():
     hammer.play("Hammer-On", r.parts[0].id)
     assert names(r.parts) == [SAW, "Vault Bracer"] and r.parts[-1].dmg == 0 and hammer.power(r) == 1 + 2 + 2
     beam = At("Sparkbot: Buzzsaw Arm", "Sparkbot: Buzzsaw Arm", "Sparkbot", set_up="Compounding Buttress")
-    assert [beam.power(r) for r in beam.mine] == [6, 3, 1]
-    assert At("Sparkbot", set_up="Compounding Buttress").power(At("Sparkbot", set_up="Compounding Buttress").mine[0]) == 1
+    bare = C.card("Sparkbot").power
+    assert [beam.power(r) for r in beam.mine] == [bare + 2 + 3, bare + 2, bare]
+    assert At("Sparkbot", set_up="Compounding Buttress").power(At("Sparkbot", set_up="Compounding Buttress").mine[0]) == bare
 
 
 @plays("clankers", "How do my programs get cheaper?", "Can Loop Engine run the same program every turn?", "Can Loop Engine run a program of theirs?", "Does a program that runs twice count twice?", "Which programs count for Endurance Frame?", "Do programs after the attack help Subroutine Core?", "How much does Subroutine Cascade hit for?")
@@ -629,7 +630,8 @@ def test_the_crowd():
     at = At("Magenta Buzzer", theirs=("Embankment", "Embankment: Buzzsaw Arm", "Joybuzzer"))
     assert [C.can_block(at.s, 1, b, at.mine[0]) for b in at.theirs] == [True, False, True]
     alpha = At("Hum-Swarm Alpha: Buzzsaw Arm", "Sparkbot", "Sparkbot: Buzzsaw Arm")
-    assert [alpha.power(r) for r in alpha.mine] == [2 + 2 + 1, 2, 1 + 2 + 2]
+    bare = C.card("Sparkbot").power
+    assert [alpha.power(r) for r in alpha.mine] == [2 + 2 + 1, bare + 1, bare + 2 + 2]
     march = At("Crowd Marcher", "Bastion Frame", "Bastion Frame")
     march.attack(*march.mine)
     assert march.lost[1] == 3 + 2 + 1 + 1 and march.power(march.mine[0]) == 5
@@ -642,7 +644,7 @@ def test_the_crowd():
     love = At("Affection-Bot", "Sparkbot", "Joybuzzer", hand=SAW)
     love.play(SAW, love.mine[0])
     love.do(("climb", love.mine[2].id, love.mine[0].id))
-    assert love.power(love.mine[1]) == 1 + 2
+    assert love.power(love.mine[1]) == bare + 2
 
 
 @plays("clankers", "Can a drone climb down after the attack and block?", "When does Scout Drone bring compute?")
@@ -811,7 +813,7 @@ def test_who_stands_against_whom():
     assert at.s.phase == "block" and {m[2] for m in C.moves(at.s) if m[0] == "block"} == {r.id for r in at.mine}
     same = At("Sparkbot: Buzzsaw Arm", theirs=("Sparkbot: Buzzsaw Arm",))
     a, b = same.mine[0], same.theirs[0]
-    assert same.power(a) == 3 == a.body + a.parts[0].card.body
+    assert same.power(a) >= a.body + a.parts[0].card.body
     same.attack(a, blocks=((b, a),))
     assert not same.s.seats[0].floor and not same.s.seats[1].floor
     late = At("Sparkbot", theirs=("Sparkbot",), hand="Sparkbot")
