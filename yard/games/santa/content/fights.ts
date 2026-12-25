@@ -14,7 +14,7 @@ const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
 export const FIGHTS: readonly CaseDef[] = [
   // The easy ones, for the first two houses.
   fight("first", "The Flat over the Bakery", "normal", ["flaky", 60]),
-  fight("clock", "The Hall Clock", "normal", ["cron", 80]),
+  fight("clock", "The Hall Clock", "normal", ["cron", 62]),
 
   fight("puddle", "The Bathroom Floor", "normal", "leak"),
   fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
@@ -31,10 +31,10 @@ export const FIGHTS: readonly CaseDef[] = [
   // He strikes his own neighbours: whatever still hangs there on the dry turn he breaks off over his own head.
   fight("landing", "The Landing", "normal", "cron", ...GUTTER),
   // Letters on the dry turn, and a hit on every other.
-  fight("mat", "The Doormat", "normal", ["spam", 48], ["flaky", 34]),
+  fight("mat", "The Doormat", "normal", ["spam", 44], ["flaky", 32]),
   // The clock ends the one on the floor, if it lies there when it strikes.
   fight("hall", "The Long Hall", "normal", "zombie", ["cron", 42]),
-  fight("attic", "The Loft", "normal", ["flaky", 40], ["flaky", 40]),
+  fight("attic", "The Loft", "normal", ["flaky", 36], ["flaky", 36]),
 
   fight("web", "The Desk by the Wall", "elite", "heisenbug"),
   // Nothing to spare for an icicle when only the first hit lands.
@@ -43,7 +43,7 @@ export const FIGHTS: readonly CaseDef[] = [
   // Letters are something one can feed to a dog.
   fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 64]),
   // Whoever kills the one at the boiler first has fewer tokens at the clock reset; whoever does not has a test that fails harder each time.
-  fight("boiler", "The Boiler Room", "elite", ["flaky", 56], "daemon"),
+  fight("boiler", "The Boiler Room", "elite", ["flaky", 52], "daemon"),
 
   fight("fireplace", "The Fireplace", "boss", "firewall"),
   fight("window", "The Big Window", "boss", "captcha"),

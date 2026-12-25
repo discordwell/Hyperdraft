@@ -31,16 +31,16 @@ export const FOES: readonly EnemyDef[] = [
   head("merge", move("nip", "Nips", "bite", strikes(7)), move("bite", "Bites", "bite", strikes(10)), move("tear", "Bites hard", "bite", strikes(15))),
   head("merge2", move("gulp", "Drinks", null, limit("eats", 4)), move("drink", "Drinks", null, limit("eats", 3)), idle("lick", "Licks the glass")),
   icicle("timeout_small", 6, 10, 1), icicle("timeout", 9, 14, 2), icicle("timeout_big", 14, 22, 5),
-  byTheClock("spam", "Spam", "regular", 56, [], move("push", "Pushes one through", "bite", strikes(3), limit("letters", 1)), move("more", "Pushes two through", "bite", strikes(4), limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(5, 4, "letter in your hand")))),
+  byTheClock("spam", "Spam", "regular", 48, [], move("push", "Pushes one through", "bite", strikes(3), limit("letters", 1)), move("more", "Pushes two through", "bite", strikes(4), limit("letters", 2)), move("snap", "The flap snaps", "bite", strikes(each(5, 4, "letter in your hand")))),
 
-  byTheClock("heisenbug", "Heisenbug", "elite", 66, [trait("look", "Gone as soon as you look", "You can hit it only once each turn. Every further hit does nothing.")], move("near", "Brushes past you", "reach", strikes(4)), move("pull", "Pulls at you", "reach", strikes(7)), move("bite", "Bites", "bite", strikes(21))),
+  byTheClock("heisenbug", "Heisenbug", "elite", 62, [trait("look", "Gone as soon as you look", "You can hit it only once each turn. Every further hit does nothing.")], move("near", "Brushes past you", "reach", strikes(4)), move("pull", "Pulls at you", "reach", strikes(7)), move("bite", "Bites", "bite", strikes(21))),
   // (the owner, 2026-12-25: "Maybe he hits like a truck but every time you use it it takes another card") The same bite on every turn, too much to block; the words are the owner's side's.
-  byTheClock("watchdog", "Watchdog", "elite", 130, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
+  byTheClock("watchdog", "Watchdog", "elite", 122, [trait("fed", "Wants feeding", "Give it 1 card and it does nothing this turn. Each time you feed it, it wants 1 more. When the clock resets, you get the cards back.")], move("growl", "Bites", "bite", strikes(24)), move("snarl", "Bites", "bite", strikes(24)), move("chain", "Bites", "bite", strikes(24))),
   // It had three moves, for the first, the last and all of the others: they keep their ids for the fights saved with it.
   aside(foe("daemon", "Daemon", "elite", 40, [trait("cold", "At the boiler", "It never hits you. If you kill it, the next clock reset gives you 3 fewer tokens.")], warm("one")), warm("other"), warm("both")),
 
   byTheClock("firewall", "Firewall", "boss", 110, [], move("glow", "Singes you", "flame", strikes(5)), move("burn", "Burns", "flame", strikes(9)), move("flare", "Flares up", "flame", strikes(18))),
-  byTheClock("captcha", "Captcha", "boss", 210, [], move("peer", "Nine new pictures", "reach", strikes(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
+  byTheClock("captcha", "Captcha", "boss", 190, [], move("peer", "Nine new pictures", "reach", strikes(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
   aside(byTheClock("legacy", "Legacy Code", "boss", 44, [trait("cords", "Do not remove", "Each drawer has a cord that your first hit each turn pulls. When the clock resets, the cords change places.")], move("creak", "A drawer slides out", "club", strikes(6)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(11, 3, "reset so far")))), idle("shut", "Shut", "does nothing, but you can hit it")),
 ];
 
