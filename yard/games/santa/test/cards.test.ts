@@ -93,6 +93,15 @@ describe("the limit", () => {
   });
 });
 
+// A door went by what is printed on a card, and says what goes through it by what a card uses (found in reading, 25 December 2026).
+it("a card that uses nothing now goes through the small door, whatever it uses otherwise", () => {
+  let s = into("fireplace", fill(5, "friday", "refactor"));
+  while (fightOf(s)!.doors![0] !== "small") s = after(s, END);
+  const free = play(s, "friday");
+  expect(health(play(free, "refactor"))).toBeLessThan(health(free));
+  expect(health(play(s, "refactor"))).toBe(health(s));
+});
+
 describe("a hand", () => {
   it("holds a card that stays as one of its five", () => {
     const s = until(into("legacy", fill(15, "workaround")), "workaround"), next = after(s, END);
