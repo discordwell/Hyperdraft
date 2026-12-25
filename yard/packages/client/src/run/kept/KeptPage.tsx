@@ -266,10 +266,12 @@ function Day(props: { readonly nth: number; readonly stop: StopTold; readonly st
         {stop.day ?? nth + 1}
       </span>
       <div className="kept-told">
-        <h3>
-          {name}
-          <small>{[kind, place].filter((x) => x != null).join(", ")}</small>
-        </h3>
+        {name !== "" && (
+          <h3>
+            {name}
+            <small>{[kind, place].filter((x) => x != null).join(", ")}</small>
+          </h3>
+        )}
         {(stop.of?.length ?? 0) > 0 && <Else of={stop.of!} />}
         {fight !== undefined && stop.name !== null && fight.name !== stop.name && <p className="kept-case">{fight.name}</p>}
         {stop.parts.map((p, i) => (

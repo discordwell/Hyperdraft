@@ -56,7 +56,7 @@ import { ClipFace, StruckSym } from "./ClipFace.tsx";
 import type { Shown, Struck } from "./waste.ts";
 import { besides, earnsOn, struckOn, summed } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
-import { COSTS_TOMORROW, sleptWords, wakesHim } from "./twice.ts";
+import { COSTS_TOMORROW, todayWords, tomorrowWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
 import { PennantArt } from "./pulp.tsx";
 
@@ -390,7 +390,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
   const { near, wasted } = saidOf(store, m, spent, f);
-  const slept = sleptWords(enc, spent.length > 0);
+  // The card held out says so already.
+  const sleeps = enc.sleepsOn ?? after?.sleepsOn;
   const wakes = wakesHim(enc, staged);
   const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
@@ -505,9 +506,15 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             <Sym name="next" size={sym} />
           </Part>
         )}
-        {slept !== null && (
-          <Part key="slept" tip={slept} reduced={reduced} family={enc.sleepsOn !== undefined && spent.length > 0 ? "hurt" : "case"} u={u} attrs={{ "data-slept": enc.sleepsOn === undefined ? "today" : spent.length > 0 ? "lost" : "tomorrow" }}>
-            <TwiceSign size={sym} lost={enc.sleepsOn !== undefined && spent.length > 0} />
+        {enc.twice !== undefined && (
+          <Part key="today" tip={todayWords(enc.twice)} reduced={reduced} family="case" u={u} attrs={{ "data-slept": "today" }}>
+            <TwiceSign size={sym} today />
+          </Part>
+        )}
+        {sleeps !== undefined && (
+          <Part key="tomorrow" tip={tomorrowWords(sleeps, spent.length > 0)} reduced={reduced} family={spent.length > 0 ? "hurt" : "board"} u={u} attrs={{ "data-slept": spent.length > 0 ? "lost" : "tomorrow" }} style={{ outline: "1.5px dashed currentColor", outlineOffset: -3 }}>
+            <TwiceSign size={sym} lost={spent.length > 0} />
+            <Sym name="chevron" size={sym} />
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (

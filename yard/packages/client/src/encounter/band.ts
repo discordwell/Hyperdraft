@@ -27,7 +27,7 @@ import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
-  | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
+  | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number; /** Promised on top of these: what whoever you have pinned it on puts there as he falls. */ readonly owed: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Any symbol on the man himself (laid.ts): how many more put him down, no circles, and `then` with what is in hand let go; `toGo` null until he takes any, where that hand opens it. */
   | { readonly way: "laid"; readonly toGo: number | null; readonly then: number | null }
@@ -113,6 +113,8 @@ export type BandInputs = {
   readonly given?: ReadonlySet<StepKey> | undefined;
   /** How many symbols lie on a step once the card in hand is played where it is held (targeting.ts `putOn`): penciled in as a spend's are. */
   readonly put?: ReadonlyMap<StepKey, number>;
+  /** How many more a step gets once whoever you have pinned it on is down (session `pinsOwe`): promised, and not there yet. */
+  readonly owes?: ReadonlyMap<StepKey, number>;
   /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
   readonly meterNext?: number | null;
   /** The next press closes the case with its optional step not filled (targeting.ts `leftBehind`). */
@@ -248,14 +250,14 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
   return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
-    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
+    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost, owed: Math.max(0, Math.min(owes, g.count - placed - ghost)) };
   }), ...his];
 }
 
@@ -271,7 +273,7 @@ const LAST_SWINGS: Readonly<Record<NonNullable<EncounterView["lastSwings"]>, str
   stop: "Closing this case stops every swing.",
 };
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number): TipWords {
   if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
@@ -299,6 +301,7 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
+  if (owed > 0) lines.push(`${owed} more go${owed === 1 ? "es" : ""} here when whoever you pinned it on falls.`);
   if (last && state !== "done" && enc.lastSwings !== undefined) lines.push(LAST_SWINGS[enc.lastSwings]);
   return { page: pageOfStep(enc.case.id, s.key), title: opened !== null ? `${s.name} · ${opened.toGo} to go` : twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
@@ -345,7 +348,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
-  const here = inp.laid !== undefined ? inp.laid : laidOf(enc, { beats: progress, enemies: enc.enemies }, (uid) => enc.enemies.find((e) => e.uid === uid)?.enemy ?? null, inp.landing, { landing: inp.preview, cuts: new Map(), put: new Map() });
+  const here = inp.laid !== undefined ? inp.laid : laidOf(enc, { beats: progress, enemies: enc.enemies }, (uid) => enc.enemies.find((e) => e.uid === uid)?.enemy ?? null, inp.landing, { landing: inp.preview, cuts: new Map(), put: new Map(), owes: new Map() });
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open && b.nextTurn !== true ? "open" : "locked";
     const waits = b.nextTurn === true ? (enc.beats[bi - 1]?.steps.at(-1)?.name ?? null) : null;
@@ -357,7 +360,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
       const played = inp.put?.get(s.key);
-      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key));
       const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
@@ -380,7 +383,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0)),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });

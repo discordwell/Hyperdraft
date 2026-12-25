@@ -49,15 +49,13 @@ import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerS
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
-import { AHEAD, payRect } from "./ways.ts";
+import { AHEAD, APART, payRect } from "./ways.ts";
 
 /** The chips' gap in a row, at u = 1. */
 const GAP = 6;
 /** The smallest a row is drawn to fit its stretch: a move's number is 12 px high then on a phone. The first man's one line stops at `SPILLS`: past that it runs out over the clear stage before him. */
 const MIN_FIT = 0.45;
 export const SPILLS = 0.6;
-/** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
-const APART = 24;
 
 /** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), how high it is in one line, and how high the two stand over one another. `loose`: nothing follows, and the tail is the last of what he does now. */
 export type RowSize = { readonly own: number; readonly tail: number; readonly line: number; readonly high: number; readonly loose?: boolean };

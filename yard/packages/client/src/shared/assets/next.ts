@@ -60,7 +60,7 @@ export type Next = { readonly story?: readonly string[]; readonly now: readonly 
 const FACE = "face/";
 
 /** What a person's face is shown from: their bust's small copy, else the face cut from their figure. */
-function face(who: string): string[] {
+export function face(who: string): string[] {
   const bust = `bust/${who}`;
   if (catalogRow(bust) !== null && isReal(bust)) return [`small/${bust}`];
   const from = faceFigure(who);
@@ -137,8 +137,18 @@ const cards = (ids: readonly string[]): string[] => [...new Set(ids)].map((c) =>
 /** The same at the size the hand draws them (small-copy.ts). */
 export const inHand = (ids: readonly string[]): string[] => cards(ids).map((k) => `small/${k}`);
 
+/** A card by its small copy, which stands under its painting until that has come (small-copy.ts); anything else as it is. */
+export const smallCard = (key: string): string => (key.startsWith("card/") ? `small/${key}` : key);
+
+/** What the office and the map stand on before their paintings, a megabyte each, are here: the small copies (small-copy.ts). */
+export const homeAt = (act: ActNo): { readonly office: readonly string[]; readonly map: readonly string[] } => ({
+  office: [noirCity.office.picture, noirCity.acts[act].office.window, "office/prop/blotter", WAY_OUT].map((k) => `small/${k}`),
+  map: [noirCity.map, noirCity.acts[act].lights].map((k) => `small/${k}`),
+});
 /** Home between cases: the office and its window, then the map and its lights. */
-const home = (act: ActNo): string[] => [noirCity.office.picture, noirCity.acts[act].office.window, noirCity.map, noirCity.acts[act].lights];
+const home = (act: ActNo): string[] => [...homeAt(act).office, ...homeAt(act).map, noirCity.office.picture, noirCity.acts[act].office.window, noirCity.map, noirCity.acts[act].lights];
+/** The shop's room and whoever keeps it. */
+export const shopAt = (act: ActNo): readonly [string, string] => (act === 1 ? ["shop/pawnshop", "bust/sorkin"] : ["shop/gilded_bell", "bust/rosa"]);
 
 /** A lead as the board shows it, and the cases it leads to. */
 function leadKeys(content: Content, id: string): { readonly card: readonly string[]; readonly cases: readonly string[] } {
@@ -242,9 +252,11 @@ export function nextFrom(game: Game, here: Here): Next {
     };
   }
   const evening = here.tomorrow === undefined ? [] : [here.tomorrow];
+  /** His page is waited for with its small copy (app/page-needs.ts), which comes while he still chooses what the fight pays. */
+  const met = evening.map((k) => `small/${k}`);
   const stock = here.stock ?? [];
   /** A shelf stands whole: the small copies of its cards come first (small-copy.ts), and go before any fight's paintings. */
-  const shelf = stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k));
+  const shelf = stock.map(smallCard);
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
     const story = here.prologue === null ? [] : opening(shownPanels(here));
@@ -258,19 +270,19 @@ export function nextFrom(game: Game, here: Here): Next {
     const head = receiptHead(here.encounter.case.id);
     const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id), WAY_OUT];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
-    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
-    return { story, now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
+    if (here.offered.length > 0) return { now: [], near: [...here.offered.map(smallCard), ...met, ...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
+    return { story, now: who, near: [...inHand(here.deck), ...light], soon: [...close, ...homeAt(here.act).office, ...homeAt(here.act).map], far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
   const scenes = [...leads].sort((a, b) => Number(b.id === here.reading) - Number(a.id === here.reading)).flatMap((l) => l.cases.map((c) => sceneKeys(content, c)));
-  const shop = here.act === 1 ? ["shop/pawnshop", "bust/sorkin"] : ["shop/gilded_bell", "bust/rosa"];
+  const shop = shopAt(here.act);
   return {
     now: [],
-    near: [...here.seam, ...here.offered, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
+    near: [...here.seam, ...here.offered, ...met, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
     // The card he has just taken may be dealt in the very next fight: 12 KB, and no picture of a day off goes before it.
     soon: [...shelf, ...scenes.slice(0, 1).flatMap((s) => s.opens), ...inHand(here.deck), ...scenes.slice(1).flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
-    far: [...evening, ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
+    far: [...evening, ...[...shop, "duty/study"].map((k) => `small/${k}`), ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
   };
 }
 

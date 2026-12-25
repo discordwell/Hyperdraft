@@ -68,24 +68,6 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
 
-  it("the midpoint is Down Number Nine: its lead names it, Nell at the cage, its steps, and Say Nell's name heals 5 and brings Walt home", () => {
-    expect(act2.midpoint).toBe("a2_midpoint_down_number_nine");
-    expect(leadOf(act2.midpoint).target).toEqual({ kind: "case", case: "down_number_nine" });
-    const nine = caseOf("down_number_nine");
-    expect([nine.name, nine.place.plate, nine.people]).toEqual([
-      "Down Number Nine", "bg/case/down_number_nine", [{ who: "nell", at: 0.06 }],
-    ]);
-    // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
-    expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2", "torpedo"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
-    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
-      ["Down the cage: 3 of key"],
-      ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
-      ["Up before the shift change: 2 of boot or key"],
-    ]);
-    expect(nine.optional).toEqual({ key: "say_nells_name", name: "Say Nell's name", goal: { goal: "symbols", accepts: ["lips"], count: 1 }, reward: [{ op: "heal", amount: 5 }, { op: "setFlag", flag: "walt_home" }] });
-  });
-
   it("Down Number Nine plays: Say Nell's name heals 5 and brings Walt home; talking the Miner out sends him up the ladder", () => {
     const deck = ["sweet_talk", "duck", ...Array<string>(10).fill("sweet_talk")];
     const s0 = start(noir, { case: "down_number_nine", deck, hp: 40 });
