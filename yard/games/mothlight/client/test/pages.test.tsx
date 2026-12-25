@@ -81,7 +81,7 @@ it.each(FORMS)("has every action of every page under a finger on a %s, and on a 
 it("lets every size of its own sheets follow the player's size of the words", () => {
   const css = new Set([...sheets(), ...stops.flatMap(({ state }) => FORMS.flatMap((on) => [...onPage(state).html(on).matchAll(/<style>(.*?)<\/style>/gs)].map((m) => m[1]!)))]);
   const sizes = [...css].flatMap((one) => [...one.replace(/\/\*.*?\*\//gs, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)]).flatMap(([, on, says]) => [...says!.matchAll(/font-size: ?([^;]+)/g)].map(([, size]) => ({ on: on!.trim(), size: size! })));
-  const follow = sizes.filter(({ size }) => /--text-more|--fs-|em\b|%|inherit/.test(size)), still = sizes.filter((x) => !follow.includes(x) && !/card|\.ph-(cost|name)|\.lights-n|\.quay-n|\.string|\.lamp-says|data-fx|\.tip /.test(x.on));
+  const follow = sizes.filter(({ size }) => /--text-more|--fs-|em\b|%|inherit/.test(size)), still = sizes.filter((x) => !follow.includes(x) && !/card|\.ph-(cost|name)|\.lights-n|\.quay-n|data-fx|\.tip /.test(x.on));
   expect(still).toEqual([]);
   expect(follow.length).toBeGreaterThan(sizes.length / 2);
 });

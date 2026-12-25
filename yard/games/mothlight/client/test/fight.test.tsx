@@ -41,12 +41,12 @@ function done(state: GameState, key: string) {
   const r = step(game, state, legalAction(game, state, key)!.action);
   if (!r.ok) throw new Error(`${key} is refused`);
   const events: readonly GameEvent[] = flat(r.events), unseen = events.findIndex((e) => e.e === "cardMoved" && e.from === "unseen"), ends = events.findIndex((e) => e.e === "encounterEnded");
-  return { after: r.state, log: r.events, unsure: unseen >= 0 && (ends < 0 || unseen < ends), healed: (uid: number) => events.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === uid && e.delta > 0 ? e.delta : 0), 0) };
+  return { after: r.state, log: r.events, unsure: unseen >= 0 && (ends < 0 || unseen < ends) };
 }
 
 /** Where the page with this card held says something else than playing it does. */
 function heldAgainstPlayed(on: On, state: GameState, key: string, rest: string): { readonly wrong: readonly string[]; readonly after: GameState; readonly page: string; readonly known: boolean } {
-  const [, uid, at = "stage"] = key.split(":"), was = page(state), { after, unsure, healed } = done(state, key), won = after.screen.screen !== "encounter", held = onPage(state).held(Number(uid), at, on), html = won ? "" : onPage(after).html(on);
+  const [, uid, at = "stage"] = key.split(":"), was = page(state), { after, unsure } = done(state, key), won = after.screen.screen !== "encounter", held = onPage(state).held(Number(uid), at, on), html = won ? "" : onPage(after).html(on);
   const wrong: string[] = [], check = (what: string, says: unknown, does: unknown) => { if (says !== does) wrong.push(`${what}: says ${says}, does ${does}`); };
   if (unsure) return { wrong, after, page: html, known: false };
   if (won) {
@@ -62,8 +62,7 @@ function heldAgainstPlayed(on: On, state: GameState, key: string, rest: string):
     check(`${e.name} falls`, says.falls || says.up !== null, left === undefined);
     if (says.up !== null) check(`${e.name} gets up again`, is.enemies.some((x) => x.hp === says.up), true);
     if (left === undefined) continue;
-    // The Lamprey heals by a card that costs nothing: its plate says so, and the card does not.
-    check(`${e.name} loses`, says.lost - healed(e.uid), e.hp - left.hp);
+    check(`${e.name}'s health`, says.gets("health") - says.lost, left.hp - e.hp);
     if (says.block !== null || !(says.lost > 0 && left.block === 0)) check(`${e.name}'s Block`, says.block ?? e.block + says.gets("guard"), left.block);
     for (const mark of ["bleeding", "exposed", "shaken"] as const) check(`${e.name}'s ${mark}`, says.gets(mark), Math.max(0, (left.statuses[mark] ?? 0) - (e.statuses[mark] ?? 0)));
     check(`${e.name}'s sign`, signOver(held, `e${e.uid}`), signOver(html, `e${e.uid}`));
