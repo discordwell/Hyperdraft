@@ -13,7 +13,7 @@ import type { ChipperView, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { holds } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
+import { answerFirst } from "./tolls.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -24,7 +24,8 @@ const feedOf = (payload: string): CardUid | null => (/^feed:\d+$/.test(payload) 
 function refuses(es: EncSim, s: LineState, uid: CardUid): string | null {
   if (!holds(es, "wood_chipper")) return "There is no chipper here.";
   if (s.fed === true) return "It has had its card for this fight.";
-  if (crowdAsks(es, s)) return ANSWER_FIRST;
+  const first = answerFirst(es, s);
+  if (first !== null) return first;
   if (!es.enc.piles.hand.some((h) => h.uid === uid)) return "That card isn't in your hand.";
   const card = es.run.deck[uid]!;
   if (card.lifetime !== "run") return "It only eats cards that are yours to keep.";

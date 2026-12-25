@@ -10,7 +10,7 @@ export const fileOf = (file: string): Buffer => readFileSync(join(import.meta.di
 /** The same without its pictures, which only a browser reads. */
 export const readBare = (file: string): Promise<Figure> => bareOf(fileOf(file));
 /** A body out of the bytes of a file, without its pictures. */
-export function bareOf(glb: Buffer): Promise<Figure> {
+function bareOf(glb: Buffer): Promise<Figure> {
   const long = glb.readUInt32LE(12), has = JSON.parse(glb.toString("utf8", 20, 20 + long)) as { materials: object[]; images?: unknown; textures?: unknown };
   delete has.images;
   delete has.textures;

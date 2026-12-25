@@ -86,7 +86,7 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
   // Regression (2026-12-23, a stranger's first runs): the short way was struck, and gone in the next fight, and nothing said why.
   // Regression (2026-12-24, somebody's whole evening): with two owed, a line of four of every kind had the price of both and paid
   // one, and nothing said that it would.
-  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Then the debt is gone, and its Bailiff with it.")}` }, { focusable: false });
+  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Once it is paid, its Bailiff is gone for good.")}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
     <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>

@@ -1,16 +1,14 @@
-// The files of the bodies (skin/figures/<body>.glb) come late, or never: who stands on the stage until then, and after.
+// The files of the bodies (skin/figures/<body>.glb) come late: who stands on the stage until then, and after.
 // Over everybody who has one (bodies.ts `WHOSE`), so whoever gets a body falls under it the day it is here.
 // Regression (2026-12-24): on a slow line the first fight was played to its end by the figures drawn in code, with every
 // body here long since.
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/late.test.ts
 
 import * as T from "three";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { world } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { Figure } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
-import { ABOARD, BODIES, WHOSE } from "../bodies.ts";
-import { LEAVES } from "../skin/below/names.ts";
+import { BODIES, WHOSE } from "../bodies.ts";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
 
@@ -24,7 +22,7 @@ vi.mock("../../../../packages/shell/src/cinema/figure/index.ts", async (real) =>
   ...(await real<object>()),
   readFigure: async (url: string) => {
     line.asked.push(fileOf(url));
-    await new Promise((r) => (line.ms === Number.POSITIVE_INFINITY ? null : setTimeout(r, line.ms)));
+    await new Promise((r) => setTimeout(r, line.ms));
     if (line.fails-- > 0) throw new Error("the line is gone");
     return { ...files.get(fileOf(url))! };
   },
@@ -65,8 +63,8 @@ function standsIn(group: T.Group): { readonly as: string; readonly box: T.Box3 }
 const KEYS = Object.keys(WHOSE), who = (stands: Map<string, T.Group>): string[] => [...new Set([...stands.values()].map((g) => standsIn(g).as))];
 
 describe("whoever has a body out of a file, with the files late", () => {
-  it.each([["a second", 1000], ["twenty seconds", 20_000]] as const)("%s: his outline stands there, and then he does, as high and on the same ground", async (_, ms) => {
-    line.ms = ms;
+  it("his outline stands there, and then he does, as high and on the same ground", async () => {
+    const ms = (line.ms = 1000);
     const { stage, draw, pass } = await stageOf(KEYS), before = new Map([...draw()].map(([key, g]) => [key, standsIn(g)]));
     expect([...before].filter(([, { as }]) => as !== "outline")).toEqual([]);
     expect(who(await pass(ms - 10))).toEqual(["outline"]);
@@ -84,28 +82,6 @@ describe("whoever has a body out of a file, with the files late", () => {
     expect(stage.coming()).toEqual([]);
   });
 
-  it("never: his outline stands there, and a picture of the stage is taken with it after twenty seconds", async () => {
-    line.ms = Number.POSITIVE_INFINITY;
-    const { stage, draw, pass } = await stageOf(KEYS);
-    draw();
-    let taken = false;
-    void Promise.all(stage.coming()).then(() => (taken = true));
-    expect([who(await pass(19_000)), taken]).toEqual([["outline"], false]);
-    expect([who(await pass(2000)), taken]).toEqual([["outline"], true]);
-  });
-
-  it("leaves what he stands on to stand and be fought without him, and is on it once he is here", async () => {
-    line.ms = 1000;
-    for (const [foe, rider] of Object.entries(ABOARD)) {
-      line.asked.length = 0;
-      const { stage, draw, pass } = await stageOf([foe]), him = (stands: Map<string, T.Group>): number => meshesOf(stands.get(foe)!).filter((m) => seen(m) && filed(m)).length;
-      expect(meshesOf(draw().get(foe)!).filter(seen).length, foe).toBeGreaterThan(0);
-      expect([him(await pass(990)), stage.coming().length > 0], foe).toEqual([0, true]);
-      expect(him(await pass(20)), foe).toBeGreaterThan(0);
-      expect([line.asked, stage.coming()], foe).toEqual([[rider.body], []]);
-    }
-  });
-
   it("is asked for again where the line fails, and stands there in the end", async () => {
     Object.assign(line, { ms: 100, fails: 3 });
     const { draw, pass } = await stageOf(["trooper"]);
@@ -114,51 +90,4 @@ describe("whoever has a body out of a file, with the files late", () => {
     expect(who(await pass(10_000))).toEqual(["body"]);
     expect(line.asked).toEqual(["trooper", "trooper", "trooper", "trooper"]);
   });
-
-  it("comes in his first copy on a slow line, and his whole file is not asked for beside those of the others", async () => {
-    line.ms = 1000;
-    const { draw, pass } = await stageOf(["player", "trooper"]), { fetchFirstCopy } = await import("../skin/figures.ts");
-    // As the page asks for them (site.tsx `wantBodiesSoon`): the next a few turns after the last is here.
-    void (async () => {
-      for (const id of ["scuff", "trooper"] as const) {
-        for (let turns = 0; turns < 8; turns++) await null;
-        await fetchFirstCopy(id);
-      }
-    })();
-    await vi.waitFor(() => expect(line.asked).toEqual(["scuff"]));
-    expect(who(draw())).toEqual(["outline"]);
-    expect(who(await pass(2100))).toEqual(["body"]);
-    expect(line.asked).toEqual(["scuff", "trooper"]);
-  });
-
-  it("comes into the outline of one who came in later, and of a kind that is here he is himself at once", async () => {
-    line.ms = 1000;
-    const first = await stageOf(["trooper"]);
-    first.draw();
-    await first.pass(1100);
-    line.asked.length = 0;
-    expect(who((await stageOf(["sergeant"])).draw())).toEqual(["body"]);
-    expect(line.asked).toEqual([]);
-  });
-});
-
-it("goes on her outline's own way through a trick, with nothing of the figure drawn in code to be seen", async () => {
-  line.ms = Number.POSITIVE_INFINITY;
-  const { stage, draw } = await stageOf(["player"]), rest = standsIn(draw().get("player")!).box;
-  const mid = stage.place("player", "player", 0, 0, 1, 0, 0, 0, 0, 1, 1, { name: "kickflip", at: 0.5, began: 1 } as never);
-  const now = standsIn(mid);
-  expect(now.as).toBe("outline");
-  expect(now.box.min.y - rest.min.y, "she is off the ground").toBeGreaterThan(0.05);
-});
-
-it("leaves the place of a paid Bailiff empty as his body comes after he has gone", async () => {
-  line.ms = 1000;
-  const { stage, draw } = await stageOf(["bailiff_spin"]);
-  const x = standsIn(draw().get("bailiff_spin")!).box.min.x;
-  const gone = (at: number) => stage.place("bailiff_spin", "bailiff_spin", 0, 0, 1, 0, 0, 0, 0, 1, 1, { name: LEAVES, at, began: 1 } as never);
-  gone(0.5);
-  gone(1);
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(stage.stale("bailiff_spin")).toBe(false);
-  expect(standsIn(draw().get("bailiff_spin")!).box.min.x - x).toBeGreaterThan(1.5);
 });

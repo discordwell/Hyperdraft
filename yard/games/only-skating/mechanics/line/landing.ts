@@ -22,7 +22,7 @@ import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { GODS, keepers, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
-import { heldUp, partsLeft, wouldTake } from "./park.ts";
+import { cardsOut, heldUp, partsLeft } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
@@ -266,7 +266,7 @@ function comesTo(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nu
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));
-    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for the mark` });
+    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for Off Balance` });
   }
   if (s.sand > 0) {
     const n = Math.min(deals, s.sand);
@@ -308,7 +308,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     heldLands: endsFight ? 0 : s.held,
     ...(on === null ? {} : { comes }),
     ...(falls === null ? {} : { pours: falls.pours, ...(falls.rest === undefined ? {} : { rest: falls.rest }) }),
-    ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
+    ...(carry.putsDown ? { keeps: ((out) => ({ n: out.takes.length, hand: out.held }))(cardsOut(es, s.cards)) } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
 }

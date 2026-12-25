@@ -74,7 +74,7 @@ function Zine(props: { readonly w: number; readonly h: number }) {
 
 /** A look at the draw pile (the shell's Sort.tsx) stands at a phone's top, up to `LOOK_SIDE` from its right edge, and its PEEK and DONE at the right of its first row: they end before the signs, which stand over it. */
 const LOOK_SIDE = 12;
-export const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
+const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
 
 /** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
