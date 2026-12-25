@@ -496,7 +496,7 @@ export function told(then: unknown, comes: unknown, at = ""): { readonly at: str
 }
 
 /** The numbers that stand on the page as costs and as what each foe is left with, against each end's own. */
-function pageAdds({ g, s, o, out }: Look): void {
+function pageAdds({ s, o, out }: Look, did: ReadonlyMap<string, Did>): void {
   const turn = o.turn, enc = encOf(s)!;
   if (turn === null || o.screen.view !== "encounter") return;
   const costs = costsOf(turn, null, null, { hp: s.run.hp, block: enc.player.block }, null);
@@ -512,7 +512,7 @@ function pageAdds({ g, s, o, out }: Look): void {
     }
     if (e.wins) continue;
     // Pointed at, it is on the bar of everybody it takes health from, and on nobody's else.
-    const lefts = leftsOf(turn, null, e.key, foes), d = does(g, s, e.key), after = healthAfterOwn(s, d);
+    const lefts = leftsOf(turn, null, e.key, foes), d = did.get(e.key)!, after = healthAfterOwn(s, d);
     for (const f of foes) {
       const left = lefts.get(f.uid), t = e.took.find((x) => x.uid === f.uid), hp = after.get(f.uid) ?? 0;
       if (left !== undefined && t !== undefined && t.up === undefined && t.goes !== true && left.leaves !== Math.max(0, left.hp - hitOf(t))) out("page/left", `${e.key} leaves ${f.uid} ${left.leaves}`);
@@ -584,10 +584,11 @@ function signsHold(l: Look): void {
 
 /** Every end of the turn that is open: what is said of it, and what comes. */
 export function endsHold(l: Look): void {
-  pageAdds(l);
+  const did = new Map((l.o.turn?.ends ?? []).map((e) => [e.key as string, does(l.g, l.s, e.key)]));
+  pageAdds(l, did);
   signsHold(l);
   for (const e of l.o.turn?.ends ?? []) {
-    const d = does(l.g, l.s, e.key), out: Out = (of, says) => l.out(of, `${e.key}: ${says}`);
+    const d = did.get(e.key)!, out: Out = (of, says) => l.out(of, `${e.key}: ${says}`);
     const at = { ...l, out };
     endAdds(at, e, d);
     nextComes(at, e, d);
