@@ -637,8 +637,10 @@ export class Store {
     let fresh = false;
     for (const o of obs)
       if (o.screen.view === "encounter") {
+        // A fight the page is opened on half way: who fell before was somebody, and who stands keeps the figure and the coat he came in as.
+        const fell = this.enemies.size > 0 ? [] : (this.session?.fallen() ?? []).map((k) => ({ ...k, name: this.game.content.enemies[k.enemy]?.name ?? k.enemy, maxHp: 0 }));
         // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
-        for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
+        for (const e of [...o.screen.enemies, ...fell].sort((a, b) => a.uid - b.uid)) {
           const had = this.enemies.get(e.uid);
           if (had !== undefined && had.maxHp === e.maxHp) continue;
           const seen = had ?? this.seen(e.uid, e.enemy, e.cast, o.screen.enemies.map((x) => x.uid));

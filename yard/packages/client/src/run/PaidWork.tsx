@@ -14,6 +14,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { LeavePiece } from "./LeavePiece.tsx";
+import { PaidFacts } from "./Reward.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
@@ -70,6 +71,9 @@ function DeckWork(props: { readonly frame: Frame }) {
   const phone = props.frame.form === "phone";
   const { k: faceK, floor } = listFace(phone);
   const done = keyOf(obs, "finishStudy");
+  // What the case paid beside this work, which no other page tells where the work is all there is to pick; work somebody gives him at the office comes on a day with no case closed yet.
+  const closed = snap.journal.findLast((e) => e.closeHeal !== undefined);
+  const paid = closed?.act === act && closed.day === obs.run.day ? snap.receipt : null;
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
     <RunScreen region="study" room={room}>
@@ -78,6 +82,7 @@ function DeckWork(props: { readonly frame: Frame }) {
           <h1 style={{ margin: 0 }}>
             <CountPips sym={words.sym} on={s.left} of={s.left} tip={{ title: words.head(s.left, s.held === true), line: `Press a card to see it large. A second press: ${words.does}.` }} data={{ left: s.left }} />
           </h1>
+          {paid !== null && <PaidFacts r={paid} act={act} />}
           <span style={{ flex: 1 }} />
           {done !== null && (
             <ActionButton actionKey={done} className="btn-big" moveOn="done">
