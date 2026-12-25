@@ -6,7 +6,6 @@ import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.t
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 import { FOOT, NOTCHES, blocksPinned, showsBlocks, strapOf, tierPinned } from "./pins.ts";
 import { readsAt } from "./reads.ts";
-import { largerOn, pinsClear } from "./reckon.ts";
 import { FAMILIES, loadType } from "./typefaces.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
@@ -189,8 +188,8 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  // `reads`: a card the shell draws stands by itself. Delve's own say theirs (card.tsx).
-  card: { frame: "game", reads: (face, w, h, larger, at) => (larger > 1 ? largerOn({ face, w, h }, [], larger, at?.form === "phone") : readsAt(w, h)), clear: (face, w, h, at, reads) => (at.form === "phone" ? pinsClear({ face, w, h }, { ...readsAt(w, h), ...reads }) : undefined), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
+  // How it is read by a player who has the text larger, and what its words keep clear of, the page adds (index.tsx).
+  card: { frame: "game", reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
 };
 
 /**

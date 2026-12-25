@@ -4,7 +4,7 @@
 // together have their letters at where the player has the text larger than normal (`grown`).
 
 import type { Rarity } from "../../../packages/core/src/index.ts";
-import type { CardFace } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardSlots } from "../../../packages/shell/src/game.ts";
 import type { Settable } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { WORDED, WORDS_PAST_FIT, padOf, pictureMost, shareFace } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
@@ -152,3 +152,13 @@ export function largerOn(on: OnFace, row: readonly OnFace[], larger: number, pho
   const by = rows.of(`${larger}|${phone}|${key}`, () => grown((JSON.parse(`[${key}]`) as OnFace[]).map((x) => ({ on: x, reads: readsAt(x.w, x.h) })), larger, phone));
   return largerBy(readsAt(on.w, on.h), by);
 }
+
+/**
+ * What a card the shell draws by itself is read at, and what its words keep clear of. Delve's own cards say theirs (card.tsx).
+ * The page alone adds it to the skin (index.tsx). Regression (measured, 2026-12-25): skin.tsx loaded this file, and with it the
+ * worker that draws the cards' pictures loaded the shell's whole card, more than twice what it has to fetch before the first one.
+ */
+export const cardRead: Pick<CardSlots, "reads" | "clear"> = {
+  reads: (face, w, h, larger, at) => (larger > 1 ? largerOn({ face, w, h }, [], larger, at?.form === "phone") : readsAt(w, h)),
+  clear: (face, w, h, at, reads) => (at.form === "phone" ? pinsClear({ face, w, h }, { ...readsAt(w, h), ...reads }) : undefined),
+};
