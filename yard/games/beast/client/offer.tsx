@@ -119,6 +119,12 @@ export function cellRow(n: number, w: number, tall: number, post: number): { rea
   return { size, bars: [...bars, w - post] };
 }
 
+/**
+ * How many of its kind were shut in before it, so that several of one kind are as many pictures as there were things in the room. Regression (played,
+ * 2026-12-24): a tiger, an elephant and a seal of balloons were shut in, and the page showed the seal three times.
+ */
+export const nthOfKind = (shut: readonly (readonly string[])[], cell: number, i: number): number => [...shut.slice(0, cell).flat(), ...shut[cell]!.slice(0, i)].filter((k) => k === shut[cell]![i]).length;
+
 /** Between two of the fight's cells. */
 const CELL_GAP = 6;
 
@@ -144,7 +150,7 @@ export function CardsCell(props: { readonly shut: readonly (readonly string[])[]
         <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: LIT_WALL, borderRadius: 3, boxShadow: "0 0 0 2px #04101b, 0 6px 14px #00000080" }}>
           <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
             {props.shut[k]!.map((kind, i) => (
-              <ThingPicture key={i} enemy={kind} size={c.size} />
+              <ThingPicture key={i} enemy={kind} who={nthOfKind(props.shut, k, i)} size={c.size} />
             ))}
           </span>
           {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: "linear-gradient(90deg, #16384c, #a5d2e0 32%, #4b8299 56%, #0b1f2e)" }, i))}

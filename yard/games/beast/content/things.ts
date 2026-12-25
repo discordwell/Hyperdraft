@@ -59,7 +59,7 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 
 /** sim.py `FOES`, round 5: nerve and push at Act 1's size, the hits in order (16.1). */
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
-  moth: { name: "D-Class", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Shove", "fist", 4), move("Wild Swing", "fist", 6)], winds: ["Look for the Exit", "Rush You"] },
+  moth: { name: "D-Class", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Shove", "fist", 4), move("Wild Swing", "fist", 6)], winds: ["Look for the Exit", "Rush You"], long: true },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
   chair: { name: "Researcher", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Throw the Files", "club", 5), move("Swing a Binder", "club", 5)], winds: ["Find the Right Page", "The Whole Armful"], waits: true },
   guard: { name: "Site Security", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Shake Out the Net", "Baton and Net"], long: true },
@@ -106,7 +106,8 @@ export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "time
 
 /** The moves a kind that winds up has beside its order: none for one that does not. */
 export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" | "moves">): readonly ActionDef[] {
-  const [first, second] = t.moves;
+  // One that makes the same move every turn winds up for two of it (a pin of SCP-6409's).
+  const [first, second = first] = t.moves;
   const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds", name: string = t.winds![0]): ActionDef => ({ id, name, effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
   if (typeof t.waits === "string" && first !== undefined) return [winds(waitIds(key)[0]!, hitOf(first), "winds", t.waits)];
   if (t.winds === undefined || first === undefined || second === undefined) return [];

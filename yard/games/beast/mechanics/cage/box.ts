@@ -1,4 +1,4 @@
-// Cardboard Box's box, and Wait For It's (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
+// Wait For It's box (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
 // his next turn starts, before the deal. Core keeps every card of a fight in one of its zones, so a boxed card lies in the
 // exhausted pile and the cage's state names it (ops/turn.ts `TurnState.box`): the screens are told by the module's
 // `standing`, and whatever counts the cards used up asks `usedUp`. A fight that ends with a card in the box ends as any

@@ -9,7 +9,7 @@ import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Copies } from "./fight.tsx";
-import { Card } from "./pictured.tsx";
+import { Card, Together } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -62,34 +62,37 @@ export function DrawerList(props: { readonly groups: Groups; readonly o: Observa
   const said = fight === null ? 0 : 4 + wrap(fight.line, SAID_PX, lay.side).lines * lineH(SAID_PX);
   const tall = room.h - LIST.apart.y * (raised === null ? 1 : 2) - said - 8;
   const w = Math.min(lay.large.w, Math.floor(tall / (raised === null ? 1 : 2) / ASPECT)), h = Math.round(w * ASPECT);
+  const upOf = (c: Groups[number]["card"]) => (props.better === true ? raisedOf(c, c.uid, o) : null), shown = (c: Groups[number]["card"]) => upOf(c)?.face ?? faceOf(c, c.uid, o);
+  const large = [faceOf(on, on.uid, o), ...(raised === null ? [] : [raised.face])];
   return (
     <div data-drawer-list="" style={{ display: "flex", justifyContent: "center", gap: LIST.aside, height: room.h }}>
-      <CardList
-        items={groups}
-        keyOf={(g) => String(g.card.uid)}
-        draw={({ card: c, n }) => {
-          const now = faceOf(c, c.uid, o), up = props.better === true ? raisedOf(c, c.uid, o) : null, here = forThisFight(o, c.uid);
-          const face = up?.face ?? now;
-          return (
-            <span role="img" tabIndex={0} aria-label={[`${titleOf(face)}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
-              <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />
-            </span>
-          );
-        }}
-        lay={lay}
-        sizes={sizes}
-        tall={room.h}
-        name="cards"
-        point={(g) => g !== null && point(g.card.uid)}
-        holds
-        rows={{ "data-zone": props.zone }}
-      />
+      <Together cards={groups.map((g) => shown(g.card))}>
+        <CardList
+          items={groups}
+          keyOf={(g) => String(g.card.uid)}
+          draw={({ card: c, n }) => {
+            const up = upOf(c), here = forThisFight(o, c.uid), face = shown(c);
+            return (
+              <span role="img" tabIndex={0} aria-label={[`${titleOf(face)}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
+                <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />
+              </span>
+            );
+          }}
+          lay={lay}
+          sizes={sizes}
+          tall={room.h}
+          name="cards"
+          point={(g) => g !== null && point(g.card.uid)}
+          holds
+          rows={{ "data-zone": props.zone }}
+        />
+      </Together>
       <div data-drawer-large={on.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <Card face={faceOf(on, on.uid, o)} w={w} h={h} zone="now" tips read />
+        <Card face={large[0]!} among={large} w={w} h={h} zone="now" tips read />
         {fight !== null && <span style={{ height: said - 4, paddingTop: 4, fontSize: SAID_PX, lineHeight: `${lineH(SAID_PX)}px`, textAlign: "center" }}>{fight.line}</span>}
         {raised !== null && (
           <span data-drawer-better="" style={{ position: "relative", display: "block", marginTop: LIST.apart.y }}>
-            <Card face={raised.face} w={w} h={h} zone="then" tips read />
+            <Card face={raised.face} among={large} w={w} h={h} zone="then" tips read />
             <Glyph name="raised" size={LIST.apart.y - 2} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%) rotate(180deg)" }} />
           </span>
         )}

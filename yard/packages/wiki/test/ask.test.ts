@@ -12,7 +12,10 @@ import { testDir } from "../../tmp/src/test.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import type { AskFile } from "../src/ask.ts";
 import { shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import type { OwnEntries } from "../src/entries-own.ts";
 import { loadSource } from "../src/game.ts";
+import { cardsOf } from "../src/made/cards.ts";
+import type { Marker } from "../src/made/mark.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
 import { OTHER_WORDS, pagesAt } from "../src/registry.ts";
 import { moveDoes } from "../src/said.ts";
@@ -37,12 +40,14 @@ it("tells each card, foe, term and rule once, and links only pages it has", asyn
   expect(lines(file(pack, block("Stops a hit.", "Stops a hit.")), "t:block").filter((l) => l === "Stops a hit.")).toHaveLength(1);
 });
 
-// Delve!, 2026-12-23: each card's page began at level 0, where no card of a run ever is. Pelagic, 2026-12-22: a card said
-// neither its cost nor its body.
+// Delve!, 2026-12-23: each card's page began at level 0, where no card of a run ever is, and 2026-12-25 the wiki in the game
+// said "Hit 3" of each card whose face beside it said "Hit 5". Pelagic, 2026-12-22: a card said neither its cost nor its body.
 it("tells a card from the tier a run starts at, and its cost as the game's module says it", () => {
   const { mechanics } = pack.rules, cardHead = (_: unknown, def: { readonly name: string }, tier: number) => (def.name === "Scaffold Guard" ? `${2 - tier} Glow` : null);
   const from1 = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, starterTier: 1 } } }, headed = { ...pack, rules: { ...pack.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, cardHead } } } };
   expect(lines(file(from1), "c:scaffold_guard").filter((l) => l.startsWith("Scaffold Guard"))).toEqual([expect.stringContaining("Gain 8 Block.")]);
+  const tiers = cardsOf(from1, {} as OwnEntries, { mark: (s: string) => s, words: () => [] } as unknown as Marker).find((c) => c.id === "scaffold_guard")!.tiers;
+  expect(tiers.map((t) => t.text.map((s) => s.text))).toEqual([["Gain 8 Block."]]);
   expect(lines(file(headed), "c:scaffold_guard")).toEqual(["Scaffold Guard (2 Glow): Gain 5 Block.", "Scaffold Guard+ (1 Glow): Gain 8 Block."]);
 });
 

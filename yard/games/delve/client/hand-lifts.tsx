@@ -13,7 +13,7 @@ import { rowFace } from "./course.tsx";
 import { isReckoned, whatIf } from "./engine.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { KEY } from "./shape.tsx";
-import { tierPinned } from "./skin.tsx";
+import { tierPinned } from "./pins.ts";
 import { encounterOf, faceOf } from "./table.tsx";
 
 /** A card of the hand as a free place would have it, and how many levels more than by itself. */
