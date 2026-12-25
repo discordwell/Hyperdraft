@@ -318,26 +318,29 @@ describe("a foe that is struck", () => {
     }
   });
 
-  // Regression (films, 2026-12-24): the Heeler, thrown on his back with his legs in the air, was on them again from one frame
-  // to the next.
-  it("rolls over onto its feet where it is painted struck on its back", () => {
+  // Regression (films, 2026-12-24 and 25): the Heeler, thrown on his back with his legs in the air, was on them again from
+  // one frame to the next; and then he turned back onto them like a playing card, through a single line, and nobody heard him land.
+  it("curls up and springs onto its feet where it is painted struck on its back, never flat nor upside down, and comes down once", () => {
     const f: StageFigure = { id: "e1", art: "enemy/heeler", faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "small", kind: "fighter", dark: false };
+    expect(onBack(f.art)).not.toBeNull();
     const bearing = new Bearing();
-    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0);
-    const back = onBack(f.art)! * f.height;
-    const seen: { tall: number; body: number }[] = [];
-    for (let t = 0; t < 700; t += 8) {
+    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0, { strides: true });
+    const seen: { t: number; tall: number; up: number }[] = [], down: number[] = [];
+    for (let t = 0; t < 900; t += 8) {
       const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
-      const tall = c.tall ?? 1;
-      seen.push({ tall, body: tall * back - c.dy });
+      seen.push({ t, tall: c.tall ?? 1, up: -c.dy });
+      if (bearing.comesDown(f, 0, t, true)) down.push(t);
     }
-    // On its back, over in more than one frame of a film, and on its feet to stay.
     expect(seen[0]!.tall).toBe(1);
-    expect(seen.filter((s) => s.tall < 0.8).length * 8).toBeGreaterThan(60);
-    expect(Math.min(...seen.map((s) => s.tall))).toBeLessThan(-0.4);
-    expect(seen.at(-1)).toEqual({ tall: 1, body: back });
-    // It turns about its body, which only goes up and comes down.
-    expect(Math.min(...seen.map((s) => s.body))).toBeGreaterThan(back * 0.75);
+    expect(Math.min(...seen.map((s) => s.tall)), "no thinner than a dog on its side").toBeGreaterThan(0.6);
+    expect(seen.filter((s) => s.tall < 0.9).length * 8, "it is seen to").toBeGreaterThan(50);
+    const high = seen.reduce((a, b) => (b.up > a.up ? b : a));
+    expect(high.up).toBeGreaterThan(40);
+    expect(down).toHaveLength(1);
+    expect(down[0]).toBeGreaterThan(high.t);
+    expect(seen.find((s) => s.t === down[0])!.up).toBeLessThan(6);
+    expect(seen.at(-1)!.tall).toBe(1);
+    expect(Math.abs(seen.at(-1)!.up)).toBe(0);
   });
 
   // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15

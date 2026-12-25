@@ -18,19 +18,29 @@ import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
 import { saltOf } from "./parts.ts";
 import { DOGS, gaitOf, onBack, onRails, stumblerOf } from "./ride.ts";
+import type { Foot } from "./strides.ts";
 import { toSlip } from "./strides.ts";
-import type { Comes, Slip } from "./stumble.ts";
+import type { Comes } from "./stumble.ts";
 import { Steps, Stumbles } from "./stumble.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
 const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
-/** One painted on its back rolls over as it goes up, out of that picture upside down, and comes down on its feet: ms from when its drawing changes, how high that is, and how high up it goes, by its height. */
-const ROLLS: { readonly tall: Track; readonly high: Track; readonly before: number; readonly after: number } = {
-  before: 115,
-  after: 230,
-  tall: [[-115, 1], [0, -0.6], [0, 0.82], [100, 1.04, "out"], [140, 0.9, "in"], [230, 1, "out"]],
-  high: [[-115, 0], [0, 0.2, "out"], [115, 0, "in"]],
+/**
+ * One painted on its back rolls over onto its feet (2026-12-25, as asked: it "turns back onto his feet like a flat playing
+ * card through a single line ... and lands unheard"): it curls up where it lies, and the boot comes down to its jaw with
+ * that; its drawing changes as it is smallest, into the one with its legs gathered under it and the boot caught; and it
+ * unrolls nose first out of that, up and on, and comes down on its forefeet. Never thinner than a dog is on its side. Ms
+ * from when its drawing changes: how `tall` it is, how `high` up it goes and how `far` behind its place it is, shares of
+ * its height, and how far its nose is up. `lands`: when it is down.
+ */
+const ROLLS: { readonly tall: Track; readonly high: Track; readonly far: Track; readonly nose: Track; readonly lands: number; readonly after: number } = {
+  lands: 210,
+  after: 340,
+  tall: [[-140, 1], [-90, 1.03, "out"], [0, 0.66, "in"], [0, 0.72], [80, 1.05, "out"], [210, 1], [255, 0.93, "out"], [340, 1]],
+  high: [[-140, 0], [0, 0.02], [0, 0.1], [85, 0.27, "out"], [210, 0, "in"]],
+  far: [[-140, 0], [0, 0], [0, 0.42], [260, 0, "out"]],
+  nose: [[-140, 0], [-60, -4 * DEG], [0, 8 * DEG], [0, 15 * DEG], [90, 9 * DEG], [210, -7 * DEG], [300, 0, "out"]],
 };
 /** A machine's fall back on its rail: so far tipped, down in so long, and up again twice, each so long and so much of it. */
 const ROCKS = { turn: 4 * DEG, drops: 90, back: [{ ms: 130, share: 0.4 }, { ms: 90, share: 0.15 }] } as const;
@@ -89,8 +99,10 @@ export class Bearing {
   private readonly round = new Map<FigureId, number>();
   private readonly stumbles = new Stumbles();
   private readonly steps = new Steps();
-  /** Those who are yet to lose their footing, and the clock their legs go by, as of this frame. */
-  private readonly slips = new Map<FigureId, Slip>();
+  /** Those whose legs are yet to be brought to another place in their stride: when, and which; and the clock they all go by, as of this frame. */
+  private readonly slips = new Map<FigureId, { readonly at: number; readonly foot: Foot }>();
+  /** Those who are to come down off their back, onto their feet, and when. */
+  private readonly rolls = new Map<FigureId, number>();
   private stride = 0;
   /** How far a scratch has each of them drawn off its place this frame, px. */
   private readonly back = new Map<FigureId, number>();
@@ -101,22 +113,27 @@ export class Bearing {
     if (b.light === true) {
       const slip = this.stumbles.hit(f, b.amount, t, comes);
       if (slip === null) return null;
-      if (strides) this.slips.set(b.who, slip);
+      if (strides) this.slips.set(b.who, { at: slip.at, foot: slip.hind ? "hind" : "fore" });
       this.slip(t);
       return slip.at;
     }
     this.stumbles.harder(b.who, t);
     this.slips.delete(b.who);
-    if (painted(f.art) || gaitOf(f.art) === "wheels") this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
+    if (!painted(f.art) && gaitOf(f.art) !== "wheels") return null;
+    const up = t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold);
+    this.ups.set(b.who, up);
+    if (onBack(f.art) === null) return null;
+    this.rolls.set(b.who, up + ROLLS.lands);
+    if (strides) this.slips.set(b.who, { at: up, foot: "gathered" });
     return null;
   }
 
-  /** Those who slip by `t` are on the foot they slip on. */
+  /** Those whose time it is by `t` have their legs there. */
   private slip(t: number): void {
-    for (const [who, { at, hind }] of this.slips) {
+    for (const [who, { at, foot }] of this.slips) {
       if (at > t) continue;
       this.slips.delete(who);
-      this.steps.skips(who, toSlip(this.stride + this.steps.of(who), saltOf(who), hind ? "hind" : "fore"));
+      this.steps.skips(who, toSlip(this.stride + this.steps.of(who), saltOf(who), foot));
     }
   }
 
@@ -131,8 +148,16 @@ export class Bearing {
     return this.lanes.get(who) ?? 0;
   }
 
-  /** `f` is drawn with his feet `lift` px over the ground he goes on, once a frame: whether he has come down on it just now, out of his leap at her. `strides`: he runs in painted drawings of his stride. */
+  /** `f` is drawn with his feet `lift` px over the ground he goes on, once a frame: whether he has come down on it just now, out of his leap at her or off his back. `strides`: he runs in painted drawings of his stride. */
   comesDown(f: StageFigure, lift: number, t: number, strides: boolean): boolean {
+    const rolls = this.rolls.get(f.id);
+    if (!(rolls !== undefined && t >= rolls ? this.rolls.delete(f.id) : this.leapsDown(f, lift, t))) return false;
+    if (strides) this.steps.skips(f.id, toSlip(this.stride + this.steps.of(f.id), saltOf(f.id), "fore"));
+    if (DOGS.has(f.art)) this.landed.set(f.id, t);
+    return true;
+  }
+
+  private leapsDown(f: StageFigure, lift: number, t: number): boolean {
     const l = this.leapt.get(f.id);
     if (l === undefined || t <= l.t) return false;
     const goes = (lift - l.lift) / ((t - l.t) * f.height * NOSES.at);
@@ -142,8 +167,6 @@ export class Bearing {
     if (lift > LEAPT.off * f.height) l.off = true;
     if (!l.off || lift > LEAPT.down * f.height) return false;
     l.off = false;
-    if (strides) this.steps.skips(f.id, toSlip(this.stride + this.steps.of(f.id), saltOf(f.id), "fore"));
-    if (DOGS.has(f.art)) this.landed.set(f.id, t);
     return true;
   }
 
@@ -186,6 +209,7 @@ export class Bearing {
     this.rears.delete(who);
     this.due.delete(who);
     this.leapt.delete(who);
+    this.rolls.delete(who);
   }
 
   gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number, heard: () => void): void {
@@ -236,6 +260,7 @@ export class Bearing {
     this.due.clear();
     this.leapt.clear();
     this.landed.clear();
+    this.rolls.clear();
     this.lanes.clear();
     this.drawn.clear();
     this.round.clear();
@@ -247,10 +272,9 @@ export class Bearing {
 
   /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand; `railed`: it is on its rail, and goes round nobody. */
   carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[], railed = false): Carry {
-    let { dy, turn } = base;
+    let { dx, dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
     const rolls = gaitOf(f.art) === "wheels";
-    const lies = onBack(f.art);
     let tall = 1;
     /** Tipped back on its hind wheels, `by` radians: they stay on the rail. */
     const tips = (by: number): void => {
@@ -263,10 +287,12 @@ export class Bearing {
       const tipped = t < up ? (painted(f.art) ? 0 : 1) : rocks(t - up);
       if (tipped === null) this.ups.delete(f.id);
       else tips(ROCKS.turn * tipped);
-    } else if (up !== undefined && lies !== null) {
+    } else if (up !== undefined && onBack(f.art) !== null) {
       tall = valueAt(ROLLS.tall, t - up);
-      // Over about the middle of its body, and then on its feet.
-      dy -= f.height * (valueAt(ROLLS.high, t - up) + (t < up ? lies * (1 - tall) : 0));
+      // All of them run her way, to the left: what lies there is behind.
+      dx += f.height * valueAt(ROLLS.far, t - up);
+      dy -= f.height * valueAt(ROLLS.high, t - up);
+      turn += back * valueAt(ROLLS.nose, t - up);
       if (t > up + ROLLS.after) this.ups.delete(f.id);
     } else if (up !== undefined) {
       const u = t < up ? over(t, up - UP.before, UP.before) : 1 - over(t, up, UP.after);
@@ -301,7 +327,7 @@ export class Bearing {
     this.round.set(f.id, goes);
     this.lanes.set(f.id, lane);
     dy += goes;
-    return { ...base, dx: base.dx + (far?.dx ?? 0), dy, turn, ...(tall === 1 ? {} : { tall }) };
+    return { ...base, dx: dx + (far?.dx ?? 0), dy, turn, ...(tall === 1 ? {} : { tall }) };
   }
 
   /** What a scratch still has him do at `t`, on the ground or on a carriage; null for nothing. */

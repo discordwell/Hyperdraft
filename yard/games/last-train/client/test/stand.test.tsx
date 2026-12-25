@@ -452,12 +452,12 @@ describe("the first foe on the line, struck", () => {
     for (const kind of AHEAD.filter((k) => gaitOf(`enemy/${k}`) !== null)) expect(filmed(kind, SIZES_SEEN[0], [], 1600, 200).at(-1)!.to, kind).toBeLessThan(0);
   });
 
-  // His standing picture upside down would be worse than one that jumps up.
-  it("rolls off its back in the picture of it there, never in the one it stands in", () => {
+  it("gets up off its back where its drawing changes, as small in the one as in the other", () => {
     for (const amount of [2, 8, 25, 60]) {
-      const over = filmed("heeler", SIZES_SEEN[0], [struck(amount)], 1200).filter((s) => (s.sample.tall ?? 1) < 0);
-      expect(over.length, `struck for ${amount}`).toBeGreaterThan(3);
-      expect(new Set(over.map((s) => s.pose))).toEqual(new Set(["hit"]));
+      const seen = filmed("heeler", SIZES_SEEN[0], [struck(amount)], 1200), up = seen.findIndex((s, i) => i > 0 && seen[i - 1]!.pose === "hit" && s.pose !== "hit");
+      expect(up, `struck for ${amount}`).toBeGreaterThan(0);
+      const [lies, stands] = [seen[up - 1]!.sample.tall ?? 1, seen[up]!.sample.tall ?? 1];
+      expect([lies, stands].every((v) => v > 0.6 && v < 0.85), `struck for ${amount}: ${lies}, ${stands}`).toBe(true);
     }
   });
 
