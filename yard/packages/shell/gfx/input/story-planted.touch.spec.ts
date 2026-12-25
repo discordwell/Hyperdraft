@@ -125,13 +125,14 @@ test("the script takes it over on the page he is on: its moves go on, the keyboa
   await tap(page, CONTINUE);
   await expect.poll(() => glass(page)).toMatchObject({ on: 2, by: "the page" });
   await page.waitForTimeout(1500);
-  const sways = () => page.evaluate(() => ({ at: performance.now(), move: Number(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "story-sways").at(-1)?.currentTime) }));
+  // By the clock the moves go by: a machine under load draws some frames late.
+  const sways = () => page.evaluate(() => ({ at: Number(document.timeline.currentTime), move: Number(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "story-sways").at(-1)?.currentTime) }));
   const was = await sways();
   lets("game.js");
   await expect.poll(() => glass(page)).toEqual({ on: 2, picture: "two.webp", kept: null, by: "the script" });
   const is = await sways();
-  // It has gone on by as long as has gone by, give or take a few frames.
-  expect(Math.abs(is.move - was.move - (is.at - was.at))).toBeLessThan(120);
+  // It has gone on by as long as has gone by. Regression (2026-12-25): on a busy machine it went back by a sixth of a second, as long as the script's page took to be painted.
+  expect(Math.abs(is.move - was.move - (is.at - was.at))).toBeLessThan(5);
   expect(await page.evaluate(() => document.activeElement?.getAttribute("data-control"))).toBe("intro-continue");
   await tap(page, CONTINUE);
   await expect.poll(() => glass(page)).toMatchObject({ on: 3, by: "the script" });

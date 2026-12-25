@@ -370,6 +370,8 @@ function standsOver(root: HTMLElement): Over {
 
 /** How far a thing may lie from where the page before the script has it, px: no eye sees it. */
 const NEAR_PX = 0.5;
+/** In how many frames more it is looked for where it is not at once. */
+const LOOKS_AGAIN = 3;
 /** Whether everything one sees of the story's page lies where the one before the script has it, and what is laid in it by an address too. What nobody sees may be there or not: a game had its next picture ready in it, unseen (2026-12-25). */
 function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
   const [a, b] = [mine, its].map((page) =>
@@ -388,9 +390,14 @@ function liesAs(mine: HTMLElement, its: HTMLElement): boolean {
  * the script's page (early-story.ts), and what that brings is another page.
  */
 function offUnseen(root: HTMLElement, over: Over): void {
-  if (document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page)) return over.off();
-  const heard = new AbortController();
-  for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, () => (heard.abort(), over.off()), { signal: heard.signal });
+  const unseen = (): boolean => document.documentElement.dataset["input"] === "keys" || liesAs(root, over.page);
+  if (unseen()) return over.off();
+  const heard = new AbortController(), off = () => (heard.abort(), over.off());
+  for (const kind of ["click", "keydown", "resize"]) addEventListener(kind, off, { signal: heard.signal });
+  // What moves a browser may have where it painted it last, and it has not painted the script's yet (WebKit, 2026-12-25): painted together the two lie alike.
+  let looks = LOOKS_AGAIN;
+  const again = (): unknown => (heard.signal.aborted || looks-- === 0 ? undefined : unseen() ? off() : requestAnimationFrame(again));
+  requestAnimationFrame(again);
 }
 
 /**
@@ -563,9 +570,19 @@ export function nameOf(el: Element | null): string | null {
 export const moving = (page: Element): readonly (readonly [string, CSSAnimation])[] =>
   (document.getAnimations?.() ?? []).flatMap((a) => ("animationName" in a && page.contains((a.effect as KeyframeEffect).target) ? [[a.animationName as string, a as CSSAnimation] as const] : []));
 
-/** Has a page's moves go on from where those of that name had got: it was drawn anew, and looks the same. */
+/**
+ * Has a page's moves go on from where those of that name had got: it was drawn anew, and looks the same. They are told when
+ * they began, not how far they are: one told that stands there until its page is painted first, and as the script took a
+ * story over what sways went back by as long as that frame took, a sixth of a second on a busy machine (seen 2026-12-25).
+ */
 export function goOnMoving(page: Element, from: ReadonlyMap<string, number>): void {
-  for (const [name, a] of moving(page)) if (from.has(name)) a.currentTime = from.get(name)!;
+  const now = document.timeline.currentTime;
+  for (const [name, a] of moving(page)) {
+    const at = from.get(name);
+    if (at === undefined) continue;
+    if (now === null || a.playState === "paused") a.currentTime = at;
+    else a.startTime = Number(now) - at;
+  }
 }
 
 /** The button the keyboard is on, on that page. */
