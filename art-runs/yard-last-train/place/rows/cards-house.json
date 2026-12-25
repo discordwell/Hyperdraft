@@ -52,7 +52,7 @@
   "high": 1.5,
   "long": "two thirds",
   "painted": "The canvas sling and its straps are {paint}.",
-  "work": "the arm has jerked up steeply, and the sling has swung out high toward screen-left, pulled tight and full as if it had just scooped somebody up, its straps as straight as bars, with one short lemon-white flash at the arm's end; the winch's crank has flown half round"
+  "work": "the arm has jerked up, and the sling has gone up with it toward screen-left, open and round as if it had just scooped somebody up, its straps as straight as bars, with one short lemon-white flash at the arm's end; the winch's crank has flown half round"
  },
  {
   "kind": "card",
@@ -298,12 +298,12 @@
   "card": "The whole right half and more, from the top edge to the foot and out of the picture at the side, is thick glossy folds of {colour} iron that was a tall upright boiler a minute ago: it has slumped like wax, fold over fold, with fat smooth drips running down over a pale steel rivet that has come along. From high up, out of the topmost fold, its long funnel has gone soft and hangs down before us into the middle of the picture, limp, with one last blue drop at its end. Left of it, large, seen from in front, stands Clinker, the small soot-black stoker, and holds up his shovel between us and himself: its blade has gone soft too and hangs from the handle like a wet leaf, just as the funnel does. He looks from the one to the other. Nobody else is in the picture.",
   "small": "big shiny blue folds, a drooping pipe, and a black imp with a drooping shovel.",
   "light": "The boiler is lit from within. Out of every split between the folds and out of the hole where its door was stands a light so white that nothing can be seen in it, in broad hard rays; the iron round the splits is pale, and farther off it is full deep blue. It throws Clinker's shadow, long and thin, away to the left over the deck, and behind him is the bottle-green night, empty. The heat makes the air tremble.",
-  "car": "A furnace car: a flatcar carrying one boiler that has melted and set again: it was tall and upright, and has slumped over toward screen-right like a thing of wax, broad and low, in three thick, smooth, glossy folds, with a few fat drips over its foot; its long funnel has gone soft, bends over in one arch and hangs down behind it, toward screen-right, almost to the planks. In the middle of its near side is one round fire door, hanging a little crooked, with lemon-white light in the crack round it.",
+  "car": "A furnace car: a flatcar carrying one boiler that has melted and set again: it was tall and upright, and has slumped down on itself like a thing of wax, broad and low, in sharp smooth glossy folds under a riveted lid that has slipped aslant, its foot run out flat over the deck; on the middle of the lid, aslant as the lid is, still stands its locomotive's funnel, straight and short, narrow at the foot and flared wide at the top. In the middle of its near side is one round fire door, with lemon-white light in the crack round it.",
   "foot": "boiler",
   "high": 1,
   "long": "two thirds",
   "painted": "The boiler, its folds, its drips and its funnel are freshly painted {paint}, glossy as enamel; the fire door is slate iron.",
-  "work": "the fire door has burst off and flies toward screen-left, and after it out of the hole stands one blinding broad tongue of lemon-white fire with pale blue tips; every fold of the boiler has split open and shines lemon-white, and its funnel has blown up straight and stiff"
+  "work": "the fire door has burst off and flies toward screen-left, and after it out of the hole stands one blinding broad tongue of lemon-white fire with pale blue tips; the folds of the boiler have split open and shine lemon-white, and its funnel has blown off the lid and flies up toward screen-right"
  },
  {
   "kind": "card",
@@ -410,7 +410,7 @@
   "high": 1.5,
   "long": "two thirds",
   "painted": "The big hood is freshly painted {paint}; the pipe and the coil are pale steel.",
-  "work": "three curls of white steam are being sucked in under the hood from below, the whole coil glows lemon-white from its top to its lip, and one huge round lemon-white drop falls from it into the pan with a splash of light"
+  "work": "three curls of white steam stand under the hood and are being sucked in from below, the whole coil glows lemon-white from its top to its lip, and what runs out of the lip falls into the pan with a splash of light"
  },
  {
   "kind": "card",

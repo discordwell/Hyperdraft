@@ -1,0 +1,38 @@
+[
+ {
+  "kind": "foe",
+  "id": "outrider",
+  "name": "The Blue Outrider",
+  "like": "horseman",
+  "who": "one of the Devil's own riders, sent ahead of him to rope the blue carriages of a stolen train",
+  "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his shirt sleeves bone white, the rope pale bone grey; the pony is bone white with a cocoa-brown neck, mane and tail and slate hooves; both kerchiefs, the saddle blanket, the band round his hat and his short waistcoat are all one colour, a strong, clear blue like enamel paint, the brightest thing in the picture.",
+  "parts": "hat, horns, ears, kerchief over the nose, waistcoat, loop of rope, the pony's kerchief and brown neck",
+  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat",
+  "attack": "the throw: the pony flat out, its neck stretched long, the rider standing in his stirrups and bent far over its head, his rope arm flung straight out toward screen-left; from his fist the thick rope runs ahead in one straight line, and at its end the loop, wide open and upright like a hoop, drops with a sharp lemon-white flash at its front edge; both kerchiefs stream straight back",
+  "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
+ },
+ {
+  "kind": "foe",
+  "id": "outrider_white",
+  "name": "The White Outrider",
+  "like": "horseman",
+  "who": "one of the Devil's own riders, sent ahead of him to rope the white carriages of a stolen train",
+  "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his shirt sleeves bone white, the rope pale bone grey; the pony is deep slate grey all over, its mane, tail and hooves a shade darker, with a bone-white blaze down its face; both kerchiefs, the saddle blanket, the band round his hat and his short waistcoat are all one colour, clean bone white with cool grey shade in the folds, the brightest thing in the picture.",
+  "parts": "hat, horns, ears, kerchief over the nose, waistcoat, loop of rope, the pony's kerchief and brown neck",
+  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat",
+  "attack": "the throw: the pony flat out, its neck stretched long, the rider standing in his stirrups and bent far over its head, his rope arm flung straight out toward screen-left; from his fist the thick rope runs ahead in one straight line, and at its end the loop, wide open and upright like a hoop, drops with a sharp lemon-white flash at its front edge; both kerchiefs stream straight back",
+  "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
+ },
+ {
+  "kind": "foe",
+  "id": "outrider_yellow",
+  "name": "The Yellow Outrider",
+  "like": "horseman",
+  "who": "one of the Devil's own riders, sent ahead of him to rope the yellow carriages of a stolen train",
+  "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his shirt sleeves bone white, the rope pale bone grey; the pony is cocoa brown all over, with a bone-white mane, a bone-white tail and slate hooves; both kerchiefs, the saddle blanket, the band round his hat and his short waistcoat are all one colour, a sharp, cold lemon yellow, the brightest thing in the picture.",
+  "parts": "hat, horns, ears, kerchief over the nose, waistcoat, loop of rope, the pony's kerchief and brown neck",
+  "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat",
+  "attack": "the throw: the pony flat out, its neck stretched long, the rider standing in his stirrups and bent far over its head, his rope arm flung straight out toward screen-left; from his fist the thick rope runs ahead in one straight line, and at its end the loop, wide open and upright like a hoop, drops with a sharp lemon-white flash at its front edge; both kerchiefs stream straight back",
+  "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
+ }
+]

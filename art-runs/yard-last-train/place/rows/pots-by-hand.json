@@ -1,0 +1,35 @@
+[
+ {
+  "kind": "foe",
+  "id": "milk_train",
+  "name": "The Milk Train",
+  "like": "train",
+  "who": "the Devil's own milk express, which stops for nobody",
+  "look": "A short, tall locomotive, about twice as long as it is high, whose boiler is one giant milk can laid on its side: a fat round body, its upper edge smooth and level from end to end, with sloping shoulders, a short wide neck, and for the engine's front its broad domed lid, clamped shut with two clamps, plain and smooth. It has a short straight stack, a slanted cowcatcher and three big spoked driving wheels. Behind the can, on an open footplate, sits the driver, a small imp in a wide hat on a three-legged stool, his cheek laid on the can's flat end fast asleep; two pale steel pump levers with round knobs stick out of it, and he works them in his sleep. No face anywhere on the engine. It is read by its silhouette: a milk can lying on wheels, and somebody asleep at its back. The can is glossy pale steel with a bone-white lid, frame and stack are slate; the driver's skin is grey-green, his apron white; the driving wheels and one broad hoop round the can are deep raspberry pink, a cool bluish pink and never scarlet.",
+  "idle": "side-on and level on its wheels, the lid toward screen-right and shut tight, the driver with a pump lever in each hand and his eyes peacefully closed",
+  "attack": "the delivery: the lid flung up on its clamp and one great splash of smooth white milk bursting out of the can's open neck toward screen-right, as out of a bucket, spread wide in five or six fat round fingers, up, out and down, with a few drops flying ahead of them; it makes no pool. The driver pulls both pump levers as far as they go, leaning right back on his stool with a grin",
+  "hit": "the whole engine jolted back, the lid jumped open and one big slop of white milk thrown up out of the neck and back over the stack and the smooth top of the can, the driver tumbling backward off the footplate with both arms up and the three-legged stool in the air beside him. No milk falls below the wheels"
+ },
+ {
+  "kind": "rider",
+  "id": "nell",
+  "name": "Nell",
+  "like": "cow",
+  "wide": true,
+  "who": "a very low cow from the steelworks who greases the axles, and has spent her life underneath trains",
+  "look": "A little cow built like a dachshund: a long, low body like a loaf on four very short sturdy legs, her belly hardly off the ground, just the height to walk in under a railway carriage and out at the other side. She has a big, broad, cheerful, kind face, round dark eyes, wide ears, two snub little horns and a flat cloth cap pushed back between them. In her teeth, held level by its middle like a bone, she has a greaser's brush: a straight flat stick as long as her head with a broad flat brush of short pale bristles at its front end, heavy with thick dark grease, of which one fat drop hangs. One thick smear of grease crosses her nose, and another runs all along the top of her back, where the axles are. She is plainly a real animal drawn in a painted style, on four legs, with no tag and no hands. It is read by its silhouette: a long low loaf with a broad brush before it. Her coat is a plain creamy white all over, so that every smear shows; the grease is dark slate, the cap jade green, the brush's stick and band pale steel",
+  "idle": "standing foursquare and very low, her head up, the brush held out in front of her in her teeth, looking up, ready to start on the next one"
+ },
+ {
+  "kind": "panel",
+  "id": "a3_camp",
+  "name": "The riders' camp",
+  "refs": [
+   "sheet.player.png",
+   "char.stoker.idle.png",
+   "char.engine.idle.png"
+  ],
+  "people": "the first shows Daisy, a brown-and-white dairy cow, the second shows Clinker, a small soot-black imp with a shovel, the third shows the locomotive",
+  "scene": "A riders' camp on the dark range, just left, with nobody in it: a small neat fire in a ring of stones, burned down to a bed of lemon-white embers, four tin cups standing in it on the hot stones, full of something black, each with a white thread of steam going up out of it, and a fifth cup knocked over on the grass and still rolling, five bedrolls thrown open, five pairs of tall boots standing in a row. Three black saddle horses are tied to a rail behind and look at the empty boots. Far off on the skyline five tiny figures in long white underwear are running for the hills. At the right edge of the picture the open footplate of a long slate-blue steam locomotive with raspberry-pink driving wheels rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: a brown-and-white dairy cow with a lemon-yellow ear tag looks down at the camp, and beside her a small round-bellied soot-black imp with a jade-green neckerchief is already holding out a mug. Over the Moon at night: high dark-green range under a deep bottle-green sky with thin green smoke, and far off at the left one low bright line of lemon first light, the rim. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs."
+ }
+]

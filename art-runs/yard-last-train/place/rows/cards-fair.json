@@ -192,7 +192,7 @@
   "high": 1.5,
   "long": "three quarters",
   "painted": "The stall, its door and the rail are freshly painted {paint}; the floor of the ramp is bare ash-grey planks and the roof is slate.",
-  "work": "the heavy door has been burst open from inside and lies flat on the ramp, and out of the dark stall a thick rolling bank of pale dust, full of lemon-white sparks, thunders down the whole ramp toward screen-left; the rail is bent outward and the stall leans forward after it. No animal is to be seen"
+  "work": "the door has been burst open from inside and lies flat on the ramp, and out of the dark stall long flat streaks of pale dust with a few lemon-white sparks race down the whole ramp toward screen-left; the rail is bent outward and the stall leans back from it. No animal is to be seen"
  },
  {
   "kind": "card",
@@ -212,12 +212,12 @@
   "card": "The moon is enormous, a pale lime disc on the horizon, wider than a third of the picture, just right of the middle; the rails and the roofs of two sheds run black-green along its foot. In front of it stands her train, small and level, and on its last car a breakdown crane, {colour}, with a round squat body and one thick bent arm that goes up to the left across the whole disc. From the tip of the arm, on one pale steel hook, hooked by its middle, hangs a whole flatcar, wheels and all, right in the bright middle of the moon, slanting, its nose down to the left: it has been swung out like a hammer and is on its way down. Below it, on the ground at the left, running out of the light, are three little imps with their arms up, their shadows longer than they are. Nobody else is in the picture.",
   "small": "a huge moon, and before it a blue arm with a whole carriage hanging from its hook.",
   "light": "All the light comes from behind, out of the moon. It is so near the ground that it shines through between the wheels, and every edge of crane and carriage has a rim of pale lime, while the blue of the iron is still to be seen in the shade, deep and soft. Over it the sky goes up from lime to a dark bottle green without a cloud. A long stretch of flat empty ground lie before us, with the long shadow of the arm on it.",
-  "car": "A crane car: a flatcar carrying a short stout breakdown crane: in the middle of the deck, on a low round slate base, a squat round iron body like a big drum, with one heavy square slate counterweight sticking out behind it, toward screen-right, and from its front one thick arm of solid iron plate that slants up steeply toward screen-left. From the tip of the arm, on one heavy pale steel hook, hangs what is left of a carriage: one short slate iron truck with two pale steel wheels, hooked by its middle, clear of the deck.",
+  "car": "A crane car: a flatcar carrying a short stout breakdown crane: in the middle of the deck, on a low round slate base, a square iron cab with a flat slate roof, rows of rivets and one square window lit lemon, with one heavy square slate counterweight sticking out behind it, toward screen-right, and from its front one thick arm of solid iron plate that slants up toward screen-left. From the tip of the arm, on one heavy pale steel hook, hangs what is left of a carriage: one short slate iron truck with two pale steel wheels, hooked by its middle, clear of the deck.",
   "foot": "round base",
   "high": 1.5,
   "long": "two thirds",
   "painted": "The body and the whole arm are freshly painted {paint}; the hook is pale steel.",
-  "work": "the arm has swung down and forward and smashed the hanging truck onto the front of the deck toward screen-left, with a wide lemon-white burst under it; one of the truck's two wheels has broken off and flies up, and the crane's body is tipped forward after its arm, the counterweight high in the air behind"
+  "work": "the arm has swung down and forward and smashed the hanging truck onto the front of the deck toward screen-left, with a wide lemon burst under it; one of the truck's two wheels has broken off and flies up, and the crane's cab is tipped forward after its arm, the counterweight high in the air behind"
  },
  {
   "kind": "card",

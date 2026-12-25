@@ -135,12 +135,15 @@
   ],
   "place": "the bare slope of the high range and one far ridge",
   "card": "On the deck of a carriage, right of the middle, Daisy stands braced on four spread legs, and between her teeth she has the pale steel nozzle of a thick {colour} hose, which comes in one fat curve from a small round boiler of the same blue close behind her. Out of the nozzle roars live steam: one broad white jet, lemon-white at its root, that widens to the left like a fan and sweeps the whole deck clean. At its far end the three imps who had climbed aboard all go over the edge at once, tumbling backwards, boots in the air, hats flying, small beside her. Her ears are blown back, her jaw is clamped tight, her look is level. The brown-and-white cow at the right and the great white fan at the left make one bold wedge, four fifths of the picture's height.",
-  "car": "A steam-hose car: a flatcar carrying one very thick hose and nothing else: it lies on the back half of the deck, toward screen-right, in three flat turns, one on the other, like a coiled snake; from the uppermost turn it rears up toward screen-left in one strong curve, as a snake lifts its neck, and at its end, level, pointing forward to screen-left, sits its head: one long straight pale steel nozzle, narrow at the mouth, with two short grips at its sides. A pale steel ring holds the hose at each turn. The coil lies on one low square slate iron plate.",
-  "foot": "iron plate",
+  "car": "A steam-hose car: a flatcar carrying one very thick ribbed fireman's hose: it lies on the back half of the deck, toward screen-right, in three long flat turns, one on the other, on one low slate iron plate; from the uppermost turn it dips and comes up toward screen-left to a pale steel nozzle, a long blunt cone, narrow at the mouth, with a crossbar to turn it off behind; and the nozzle lies level, pointing forward to screen-left, in a fork on top of one short square iron post.",
+  "foot": [
+   "post",
+   "iron plate"
+  ],
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The whole hose is freshly painted {paint}; the nozzle, its grips and the rings are pale steel.",
-  "work": "one broad jet of thick white steam, lemon-white at its root, blasts out of the nozzle toward screen-left and fans out over the front of the deck; the reared neck of the hose has bucked up and back with the force of it, and the turns have swollen and jumped apart"
+  "painted": "The whole hose is freshly painted {paint}; the nozzle and its crossbar are pale steel, the post and the plate slate iron.",
+  "work": "white steam, lemon-white at its root, blasts out of the nozzle toward screen-left in one flat fan of five long pointed blades; the nozzle has kicked up in its fork, and the turns of the hose have swollen and jumped apart"
  },
  {
   "kind": "card",
@@ -445,7 +448,7 @@
   "high": 1.5,
   "long": "three quarters",
   "painted": "The rim and the spokes of the wheel are freshly painted {paint}; the block is slate iron.",
-  "work": "the slide has shot forward in its slot, a short burst of lemon-white sparks behind it, and the wheel spins: its spokes run together into one pale shining disc, short lemon-white sparks fly off its rim all the way round, and it has climbed a little way up out of its cradle and strains forward toward screen-left"
+  "work": "the slide has been flung to the back end of its slot, a short burst of lemon-white sparks behind it, and the wheel spins: its spokes run together into one pale shining disc, and short lemon-white sparks fly off its rim all the way round"
  },
  {
   "kind": "card",
