@@ -283,7 +283,7 @@ describe("RIDE ON's number", () => {
     expect(face(s).price).toBe(`−${lost}`);
     expect([...face(s).parts].sort()).toEqual([`closes ${of("closes")}`, "energy 2", `falls ${of("falls")}`]);
     expect(sumLine(ride, 0)).toBe(`${hits} from their hits, ${of("closes")} as they close in and ${of("falls")} for the wipe-out.`);
-    expect(afterLine(ride, s.run.hp)).toBe(`You take ${lost}, wipe out and begin your next turn with 2 energy.`);
+    expect(afterLine(ride, s.run.hp)).toBe(`You take ${lost}, wipe out and have 2 energy next turn.`);
   });
 
   // Regression (2026-12-24, a player's reading of the page): a sign of a man with an arrow and 4 stood on the button, and the
@@ -312,7 +312,7 @@ describe("RIDE ON's number", () => {
       expect(energy(s)).toBeLessThan(stays);
       expect(face(s).parts).toEqual(expect.arrayContaining([`falls ${falls.n}`, `energy ${energy(s)}`]));
       expect(sumLine(ride, 0)).toContain(`${falls.n} for the wipe-out`);
-      expect(afterLine(ride, s.run.hp)).toContain(`begin your next turn with ${energy(s)} energy`);
+      expect(afterLine(ride, s.run.hp)).toContain(`have ${energy(s)} energy next turn`);
       expect(partLine(ride.bill.parts.find((p) => p.why === "energy")!)).toBe(`Your next turn begins with ${energy(s)} energy instead of ${stays}.`);
     }
     expect(rideLine(rideOf(at(1, true))!, String, 60)).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");

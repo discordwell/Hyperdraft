@@ -1394,6 +1394,12 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number, move: s
 /** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
 const banOf = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">) => (enc.mech as Partial<FightMech> | undefined)?.line?.management.bans.find((b) => b.uid === (e.uid as number));
 
+/** What one who gets himself ready does the turn after (a Greedygut with his bib on), said after what he does now; "" for anybody else. */
+const readyFor = (e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): string => {
+  const r = (enc.mech as Partial<FightMech> | undefined)?.line?.readied?.find((x) => x.uid === (e.uid as number));
+  return r === undefined ? "" : ` The turn after: ${r.move}, ${r.n} damage${r.times === 1 ? "" : r.times === 2 ? ", twice" : `, ${r.times} times`}.`;
+};
+
 /** A call for people who are all here already: nobody comes, so it has no sign. */
 const callsNobody = (p: PartView): boolean => (p.part === "arrives" || p.part === "call") && p.arrivals.every((a) => a.count === 0);
 
@@ -1431,7 +1437,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   // The first sign has the name of his move, and the rest of them only what they are.
   const names = e.justIn ? -1 : does.findIndex((p) => !callsNobody(p));
   const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [stilledBy(e, enc) ?? LOST_CHIP] : []), ...does.flatMap((p, k) => {
-    const his = callsNobody(p) ? [] : [blow(chipOf(p, i, e, over, spare, k === names))].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
+    const his = callsNobody(p) ? [] : [blow(chipOf(p, i, e, over, spare, k === names))].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })).map((c) => (k === Math.max(names, 0) ? { ...c, tip: c.tip + readyFor(e, enc) } : c)), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
     return next === null ? his : grows!.soon ? [...his, next] : his.map((c) => ({ ...c, tip: `${c.tip} ${next.tip}` }));
   })];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
@@ -1467,7 +1473,9 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
   if (o.screen.view !== "encounter" || e === undefined) return null;
   const name = e.intent?.name ?? "", rules = ` ${traitWords(e)}`;
   const stands = (tip: string): boolean => (e.traits ?? []).some((t) => tip.startsWith(`${t.name}. `));
-  return meantOf(intentOf(e, o.screen)?.chips ?? [], name, ({ glyph, n, times, tip }) => {
+  // The turn after is the table's next row.
+  const ready = readyFor(e, o.screen);
+  return meantOf((intentOf(e, o.screen)?.chips ?? []).map((c) => (ready === "" ? c : { ...c, tip: c.tip.replace(ready, "") })), name, ({ glyph, n, times, tip }) => {
     if (glyph === "spares") return e.intent?.hesitate === true ? { n: null, say: "Does nothing this turn." } : { n: null };
     if (stands(tip)) return null;
     if (glyph === "mend") return { tone: "quiet", ...mendsBy(e, name) };
@@ -1563,7 +1571,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
-  const next = back !== undefined ? ` Land on him and ${back}.` : e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
+  const next = back !== undefined ? ` Land on him and ${back}.` : e.intent === null || banOf(e, enc) !== undefined || holdsBlows(e) ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.${readyFor(e, enc)}` : ` Next: ${moveSays(e.intent, over)}${readyFor(e, enc)}`;
   // A landing that fells him has no blow of his after it: his two are not said beside it.
   const falls = left?.falls === true;
   const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !(falls && HOLDS_BLOWS.has(x.id)) && (!SIGNED.has(x.id) || STANDS[x.id] === "health" || STANDS[x.id] === "unreached") && !(back !== undefined && SIZES.has(x.id))) });

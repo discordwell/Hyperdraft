@@ -3,7 +3,7 @@
 
 import { expect } from "vitest";
 import type { ActNo, GameState, MapState, RunState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, cardLabel, cardTextAt, contentHash, initialRun, makeMap, newRun, seed, tierMark } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, cardLabel, cardTextAt, contentHash, initialRun, makeMap, newRun, opsIn, seed, tierMark } from "../../../../packages/core/src/index.ts";
 import { healsBetween } from "../../../../packages/wiki/src/heals.ts";
 import { comesTo } from "../../client/bill.ts";
 import { ACT1_ROOMS } from "../../content/act1.ts";
@@ -589,9 +589,9 @@ export const PROOFS: Proofs = {
       expect(costly.length).toBeGreaterThan(5);
       expect(costly.filter((k) => FIGHTS[k]!.act === 1)).toEqual([]);
       for (const k of costly) {
-        // By the button, or hung beside what stands there.
-        const { marks, tags = [] } = spotSign(k, true)!.figure;
-        expect([...marks, ...tags.map((t) => t.mark)].map((m) => m.does), k).toContain("costs");
+        // By the button, or hung beside what stands there: tags of the place's own, or the room's price tag.
+        const { marks, tags = [], priced } = spotSign(k, true)!.figure;
+        expect([...marks, ...tags.map((t) => t.mark), ...(priced === undefined ? [] : [{ does: "costs" }])].map((m) => m.does), k).toContain("costs");
       }
       const s = at("a2-seal", STARTER, { act: 2, keep: true }), [him, other] = ["privateer", "front_trooper"].map((k) => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe(k as FoeKey))) as [number, number];
       // What a landing on the trooper costs by the place alone: with the place's rule, less without it.
@@ -784,18 +784,23 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "every fight of the first three acts on both settings: the health standing there and all the hits of their first two turns; the share of her lost health each act's end gives back; and Hard's deck has the one card more",
     run: (a) => {
-      const all = (difficulty: "regular" | "hard") => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act < 4).map((k) => {
+      const all = (difficulty: "regular" | "hard", acts: readonly number[]) => FIGHT_KEYS.filter((k) => acts.includes(FIGHTS[k]!.act)).map((k) => {
         const s = edit(game, fightOf(game, fight(k), STARTER, { difficulty, act: FIGHTS[k]!.act }), (es) => void (es.run.hp = es.run.maxHp = 9000));
         const foesHit = (x: GameState): number => sum(hitsOn(x).slice(1));
         return [sum(foeHp(s)), foesHit(bare(s)) + foesHit(bare(rides(s)))] as const;
       });
-      const [soft, hard] = [all("regular"), all("hard")], share = (i: 0 | 1): number => sum(soft.map((x) => x[i])) / sum(hard.map((x) => x[i]));
+      const share = (i: 0 | 1, ...acts: readonly number[]): number => sum(all("regular", acts).map((x) => x[i])) / sum(all("hard", acts).map((x) => x[i]));
       expect(a).toContain("about two thirds of the health");
-      expect(share(0)).toBeGreaterThan(0.6);
-      expect(share(0)).toBeLessThan(0.7);
-      expect(a).toContain("about half as hard");
-      expect(share(1)).toBeGreaterThan(0.42);
-      expect(share(1)).toBeLessThan(0.58);
+      expect(share(0, 1, 2, 3)).toBeGreaterThan(0.6);
+      expect(share(0, 1, 2, 3)).toBeLessThan(0.7);
+      expect(a).toContain("in Act 1 they hit about half as hard");
+      expect(share(1, 1)).toBeGreaterThan(0.42);
+      expect(share(1, 1)).toBeLessThan(0.58);
+      expect(a).toContain("In Acts 2 and 3 their own hits are as hard as there");
+      const theirs = Object.values(game.content.cases).filter((c) => c.act === 2 || c.act === 3).flatMap((c) => [c, ...c.waves].flatMap((w) => w.enemies.map((x) => game.content.enemies[x.enemy]!)));
+      expect(theirs.length).toBeGreaterThan(60);
+      const attacks = (e: Parameters<typeof opsIn>[0]) => [...opsIn(e)].filter((o) => o.op === "attack");
+      for (const e of theirs) for (const m of e.pattern.actions) expect(attacks(m.effect), `${e.id}: ${m.name}`).toEqual(attacks(m.hardEffect ?? m.effect));
       for (const { into, share } of healsBetween(game)) expect(share.regular, `into Act ${into}`).toBeGreaterThan(share.hard);
       const pebbles = (difficulty: "regular" | "hard"): number => Object.values(newRun(game, { seed: seed(1), difficulty, profile: NEW_PROFILE }).run.deck).filter((c) => c.card === PEBBLE.id).length;
       expect([pebbles("regular"), pebbles("hard")]).toEqual([0, 1]);

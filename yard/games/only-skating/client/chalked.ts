@@ -1,8 +1,11 @@
 // The rule's own numbers a place has chalked on it, and where on the page each stands. They are how its rule is read: nothing
 // of the page lies on one, on any form (test/chalked.test.tsx), so whatever stands near one asks here first.
 
+import type { RefObject } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { underCorner } from "./margins.ts";
 import type { FightLayout, FightPlace, Share } from "./shape.tsx";
 import { BLOW_H, DRAWN_SHARE, FEET_DROP } from "./shape.tsx";
@@ -66,3 +69,33 @@ export function chalkedRects(key: string, l: Laid, form: DesignBox["form"]): rea
 /** How far to the right something that begins at `from` may go between `top` and `foot` before one of these numbers. */
 export const clearOfChalk = (numbers: readonly Rect[], from: number, top: number, foot: number): number =>
   Math.min(Infinity, ...numbers.filter((r) => r.x + r.w > from && r.y < foot && r.y + r.h > top).map((r) => r.x)) - PHONE.gap;
+
+// ---- what lies on them for a while ---------------------------------------------------------------------------------------------
+
+/** Where each of those that come over the stage for a while lies now, by its name. */
+let lying: ReadonlyMap<string, Rect> = new Map();
+const hears = new Set<() => void>();
+const heard = (f: () => void): (() => void) => {
+  hears.add(f);
+  return () => hears.delete(f);
+};
+function lies(name: string, at: Rect | null): void {
+  const was = lying.get(name) ?? null;
+  if (was === at || (was !== null && at !== null && was.x === at.x && was.y === at.y && was.w === at.w && was.h === at.h)) return;
+  const next = new Map(lying);
+  if (at === null) next.delete(name);
+  else next.set(name, at);
+  lying = next;
+  for (const f of hears) f();
+}
+/**
+ * Said by what may come over the stage for a while, as wide as it is drawn: a number that would show from under it is not
+ * there for as long (spot-board.tsx). Regression (2026-12-25, yard playable): the 60 and the 80 of the Gap stood half under
+ * what is told of a small sign, and the 9 of the Oath under who is next in.
+ */
+export function useLiesOnChalk(name: string, el: RefObject<HTMLElement | null>): void {
+  // After every drawing: what it says, and so how large it is, may be another.
+  useLayoutEffect(() => lies(name, el.current === null ? null : designRect(el.current)));
+  useLayoutEffect(() => () => lies(name, null), [name]);
+}
+export const useLyingOnChalk = (): readonly Rect[] => [...useSyncExternalStore(heard, () => lying, () => lying).values()];

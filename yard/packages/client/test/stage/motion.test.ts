@@ -392,14 +392,17 @@ describe("an attack", () => {
     expect(Math.min(...[20, 40, 60, 80].map((t) => rig(d, 1).lunge.at(t)))).toBeLessThan(-20);
   });
 
-  it("winds up through the act's lead by class: drawn back, still moving, then the travel in its last 40 ms", () => {
+  /** The last moment he is drawn back, before he comes at his man for the blow at `t`: a boss is seen on his way. */
+  const coiled = (r: Rig, t: number): number => t - (r.weight === "boss" ? 150 : 40) - 1;
+
+  it("winds up through the act's lead by class: drawn back, still moving, then the travel at the last", () => {
     for (const c of [CLASSES[1]!, CLASSES[2]!, CLASSES[3]!]) {
       const { d, r, t, slot } = blow(c);
       const back = COIL[r.weight].pull * own(r, 12);
-      expect(look(d, c.uid, t - 41).x - slot, c.id).toBeCloseTo(back, 0);
-      expect(look(d, c.uid, t - 41).pose, c.id).toBe("idle");
+      expect(look(d, c.uid, coiled(r, t)).x - slot, c.id).toBeCloseTo(back, 0);
+      expect(look(d, c.uid, coiled(r, t)).pose, c.id).toBe("idle");
       // Never held still before the blow (defect 5: the Peacoat stood 230 ms drawn back): it creeps the last of the way.
-      for (let u = 17; u < t - 40; u += 17) expect(Math.abs(look(d, c.uid, u).x - look(d, c.uid, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.05);
+      for (let u = 17; u < coiled(r, t); u += 17) expect(Math.abs(look(d, c.uid, u).x - look(d, c.uid, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.05);
     }
     expect(blockTiming("enemyAct", { weight: "heavy", points: 6 }).lead).toBe(240);
     expect(blockTiming("enemyAct", { weight: "boss", points: 6 }).lead).toBe(300);
@@ -408,7 +411,7 @@ describe("an attack", () => {
   it("rises up, draws back and trembles before a heavy or a boss blow: more than a man, and never a pause", () => {
     for (const c of [CLASSES[2]!, CLASSES[3]!]) {
       const { d, r, t, slot } = blow(c);
-      const top = look(d, c.uid, t - 41);
+      const top = look(d, c.uid, coiled(r, t));
       expect(top.x - slot, c.id).toBeGreaterThan(40);
       expect(r.feetY - top.y, c.id).toBeGreaterThan(12);
       expect(Math.abs(top.skew), c.id).toBeGreaterThan(6 * DEG);
@@ -461,8 +464,8 @@ describe("an attack", () => {
   // through the wind-up, drawn back and leaning away. It blows as the Ragman does: its idle through the wind-up.
   it("winds Ashworth's Reflection up in its idle and shows its attack painting on the blow, as the Ragman", () => {
     for (const id of ["ashworths_reflection", "ragman"]) {
-      const { d, t } = blow({ uid: 1, id, role: "boss" }, { how: "club" });
-      expect(look(d, 1, t - 41).pose, id).toBe("idle");
+      const { d, r, t } = blow({ uid: 1, id, role: "boss" }, { how: "club" });
+      expect(look(d, 1, coiled(r, t)).pose, id).toBe("idle");
       expect(look(d, 1, t).pose, id).toBe("attack1");
     }
   });
@@ -483,7 +486,7 @@ describe("an attack", () => {
     expect(look(d, 1, 300).pose).toBe("idle");
     expect(look(d, 1, 700 - RAISE_MS - 1).pose).toBe("idle");
     expect(look(d, 1, 700 - RAISE_MS).pose).toMatch(/^attack/);
-    expect(look(d, 1, 659).x - slot).toBeGreaterThan(30);
+    expect(look(d, 1, coiled(r, 700)).x - slot).toBeGreaterThan(30);
     d.hit("augie", 19, 2, 1, 700, 360);
     expect(slot - look(d, 1, 700).x).toBeCloseTo(reachOf(r), 0);
   });

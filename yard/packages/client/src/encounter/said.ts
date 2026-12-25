@@ -4,6 +4,9 @@
 // its turn yet is still said after that action. The log has them all.
 
 import type { StageView } from "@yard/core";
+import { SPEAKS_FROM } from "../assets/cast.ts";
+import type { Snapshot } from "../shared/app/store.ts";
+import { stageOf } from "../shared/app/stage.ts";
 
 export type Said = NonNullable<StageView["line"]>;
 
@@ -31,6 +34,14 @@ export function talk(was: Talk, said: readonly Said[], now: number): Talk {
   return on === undefined ? { ...SILENCE, heard: keys } : { on, until: now + readingTime(on.says), shared: rest.length > 0 || was.waiting.length > 0, waiting: rest, heard: keys };
 }
 
+/** The talk while nobody may speak: who had not had his time yet has it afterwards, before those who have come since. */
+export function hushed(was: Talk, said: readonly Said[], now: number): Talk {
+  const keys = said.map(keyOf);
+  const more = was.heard.length <= keys.length && was.heard.every((k, i) => k === keys[i]);
+  const cut = was.on !== null && was.shared && now < was.until ? [was.on] : [];
+  return { ...SILENCE, waiting: [...cut, ...was.waiting, ...(more ? said.slice(was.heard.length) : said)], heard: keys };
+}
+
 /** `said` while somebody else has the picture for as long as he likes: each comes once he is done. */
 export const waits = (said: readonly Said[]): Talk => ({ ...SILENCE, waiting: said, heard: said.map(keyOf) });
 
@@ -39,3 +50,15 @@ const turns = (t: Talk, now: number): boolean => (t.on === null ? t.waiting.leng
 
 /** How long until the picture is somebody else's, in ms, or null while nobody waits for it. */
 export const turnsIn = (t: Talk, now: number): number | null => (t.on !== null && t.shared && (t.waiting.length > 0 || !t.heard.includes(keyOf(t.on))) ? Math.max(0, t.until - now) : null);
+
+/**
+ * The page with whoever has the picture for `line` in the place the room has for him (cast.ts `SPEAKS_FROM`), where he
+ * stands nowhere in it himself: whoever is sworn is seen in the witness stand for as long as his oath is up.
+ */
+export function onTheStand(snap: Snapshot, line: Said | null): Snapshot {
+  const stage = snap.stage ?? stageOf(snap.obs);
+  const at = snap.obs?.screen.view === "encounter" ? SPEAKS_FROM[snap.obs.screen.case.id] : undefined;
+  if (at === undefined || stage === null || line?.who.by !== "person") return snap;
+  const who = line.who.person;
+  return stage.people.some((p) => p.who === who) ? snap : { ...snap, stage: { ...stage, people: [...stage.people, { who, name: line.name, at }] } };
+}

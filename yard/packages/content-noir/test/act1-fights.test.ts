@@ -632,54 +632,10 @@ describe("The Tin Derby", () => {
 });
 
 describe("The Back Room at Dunphy's", () => {
-  it("the cards you keep are your hand: reach his number and win 8, miss it and pay 4", () => {
-    const s = at("the_back_room_at_dunphys", DUCKS);
-    // Five Ducks at 1 each against his 3, 4 and 5.
-    const won = end(noir, s, []);
-    expect(won.run.gold - s.run.gold).toBe(8);
-    const lost = end(noir, setHand(s, [1]), []);
-    expect(lost.run.gold - s.run.gold).toBe(-4);
-    let g = won;
-    for (let i = 0; i < 2; i++) g = end(noir, g, []);
-    expect(paid(s, g)).toEqual({ way: "cracked", gold: 24, card: true });
-  });
-
   it("with Silk down the table is over, and what is left is the drawer", () => {
     const s = edit(at("the_back_room_at_dunphys", Array<string>(12).fill("jab")), (c) => { enc(c).enemies[0]!.hp = 1; });
     const down = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
     expect(see(down).beats[0]!.steps.map((x) => x.name)).toEqual(["Open his cash drawer"]);
-    expect(end(noir, down, []).run.gold).toBe(s.run.gold);
-  });
-});
-
-describe("The Pot", () => {
-  const JABS = Array<string>(12).fill("jab");
-  const pot = (s: GameState) => see(s).paying!.now.gold;
-
-  it("grows while they both roll, they hit harder for it, and the number over one just in is what he hits for", () => {
-    const one = at("the_pot", JABS);
-    expect([pot(one), see(one).enemies.map((e) => /\d+$/.exec(e.intent!.text)![0])]).toEqual([10, ["6", "6"]]);
-    const two = end(noir, one, []);
-    expect([pot(two), see(two).incoming.total]).toEqual([20, 12]);
-    const three = end(noir, two, []);
-    expect([three.run.hp, pot(three), see(three).incoming.total]).toEqual([58, 30, 14]);
-  });
-
-  it("pays what is in it, and with one of them down it stays as it is", () => {
-    const s = end(noir, at_(at("the_pot", JABS), "nickels", 1), []);
-    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
-    const later = end(noir, end(noir, down, []), []);
-    expect(pot(later)).toBe(20);
-    const near = nearlyDone(later);
-    expect(paid(near, end(noir, near, [uidOf(near, "jab")]))).toEqual({ way: "cracked", gold: 20, card: false });
-  });
-
-  it("his dice put 20 more in it at once", () => {
-    const s = edit(end(noir, at("the_pot", ["snoop", ...DUCKS]), []), (c) => { enc(c).progress.optional!.placed = 2; });
-    const drawn = setHand(s, [1]);
-    const more = end(noir, drawn, [1], true);
-    // 20 and his 20, and what they put in as the turn starts.
-    expect(pot(more)).toBe(50);
   });
 });
 

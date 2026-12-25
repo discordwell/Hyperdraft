@@ -117,7 +117,7 @@ export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black"
 };
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
-export type BeatPanel = { readonly panel: string };
+export type BeatPanel = { readonly panel: string; /** Until when in the running replay it stands. */ readonly till?: number };
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
@@ -1485,6 +1485,8 @@ export class Store {
   private onCue(d: Delivered): void {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
+    // Nothing of the turn is told behind a beat's painting: it is gone as the next thing comes.
+    if (this.beatPanel?.till !== undefined && d.at >= this.beatPanel.till) this.beatPanel = null;
     // His turn begins: what he takes up is his while the hand is dealt under it. A press meant for the foes' turn still
     // finds the buttons shut, and END TURN ends nothing until the hand lies.
     if (this.lastKind === "other" && !d.snap && this.timeline.kind() === "own") {
@@ -1523,9 +1525,7 @@ export class Store {
         this.actCard = { act: e.act };
         this.still = null;
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
-        this.beatPanel = { panel: e.panel };
-      } else if (e.e === "turnStarted" || e.e === "encounterEnded") {
-        this.beatPanel = null;
+        this.beatPanel = { panel: e.panel, till: d.at + d.dur };
       } else if (e.e === "ending" && obs !== null) {
         // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
         this.cutscene = endingScene(obs);
@@ -1627,8 +1627,15 @@ export class Store {
     this.emit();
   }
 
-  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
+  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. Under a beat's painting it takes that away, and the turn goes on. */
   skip(): void {
+    const till = this.beatPanel?.till;
+    if (till !== undefined) {
+      this.beatPanel = null;
+      this.timeline.passes(till);
+      this.emit();
+      return;
+    }
     this.timeline.skip();
     this.emit();
   }

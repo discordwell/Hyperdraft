@@ -503,6 +503,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .door-good { padding: 4px 0; }
 [data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
 /* A phone's door is narrow: the price stands under the thing. */
+/* 74: AtTheDoor.tsx TAG_TAP, by which the way on under the tag begins where it ends. */
 [data-form="phone"] .door-tag { min-height: 74px; min-width: 88px; flex-direction: column; gap: 2px; padding: 4px; }
 [data-form="phone"] .door-tag .door-thing { height: auto; width: 100%; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
 [data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }

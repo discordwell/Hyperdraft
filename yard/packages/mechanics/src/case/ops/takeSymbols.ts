@@ -2,10 +2,12 @@
 // Execute: pauses for any number of symbols off the open steps, one at a time (tear.ts); the `torn` count reads how many, of
 // this blow alone where the card's words are done twice. A card that will hit nobody takes none, nor one with nobody left to hit,
 // and with nothing on the open steps nothing is asked.
-// Text: take any number of symbols off the open steps; while any symbol goes on a man himself (lays.ts): , but not off Captain Royce
+// Text: take any number of symbols off the open steps, but not off a person; in a case where any symbol goes on somebody
+// himself in the end (lays.ts): , but not off Captain Royce; in any other: nothing more. Regression (a first player,
+// 2026-12-25): only the card held over the Ragman said it, and two turns of symbols laid on him for it were lost.
 
 import type { OpModule } from "@yard/core";
-import { beginStepChoice, enemyDef, hitsNobody, midSentence, onHimself, openSteps } from "@yard/core";
+import { beginStepChoice, enemyDef, hitsNobody, midSentence, progressSteps } from "@yard/core";
 import { TEAR, torable } from "../tear.ts";
 
 export const takeSymbols: OpModule<"takeSymbols"> = {
@@ -16,8 +18,8 @@ export const takeSymbols: OpModule<"takeSymbols"> = {
   },
   text(_op, tc) {
     const es = tc.combat?.es;
-    const him = es === undefined ? undefined : openSteps(es.enc.progress).find((s) => onHimself(s.def) !== null)?.def.goals[0];
-    const kept = him?.goal !== "defeat" || typeof him.enemy !== "string" ? "" : `, but not off ${midSentence(enemyDef(tc.game.content, him.enemy).name)}`;
-    return `take any number of symbols off the open steps${kept}`;
+    const his = es === undefined ? [] : progressSteps(es.enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals)).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined && typeof g.enemy === "string" ? [g.enemy] : []));
+    const who = es === undefined ? "a person" : his[0] === undefined ? null : midSentence(enemyDef(tc.game.content, his[0]).name);
+    return `take any number of symbols off the open steps${who === null ? "" : `, but not off ${who}`}`;
   },
 };

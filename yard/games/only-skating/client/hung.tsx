@@ -2,14 +2,16 @@
 // itself: a label with its kind and all it will cost her while it hangs, the same in red once it has come loose over
 // her, and that its kind's points count double where it stands. And the stamp on a card that would bring one down.
 
+import { useRef } from "react";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { COLLECTION, DOWN, HAULS, LOOSE, PAST, PIECE, UP, bringsDown, doublesAll, falls, pieceHits, piecePast } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { PIECES, STANDS, STANDS_TALL, TALL, besideHim, overHer, pieceIs } from "./hung-at.ts";
+import { PIECES, STANDS_TALL, TALL, WIDE, besideHim, overHer, overScale, pieceIs } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
@@ -77,17 +79,23 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 
 function Label(props: { readonly kind: Kind; readonly n: number; readonly past: number; readonly now: number; readonly comes: boolean; readonly l: Pick<FightLayout, "stage" | "foes">; readonly named: boolean; readonly phone: boolean }) {
   const { kind, n, now, comes, l, phone: p } = props, { stage } = l, is = pieceIs(kind, stage.w / stage.h, +besideHim(l));
-  const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - (STANDS_TALL / STANDS) * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
+  const to = now === UP ? footOf(kind, l) : now === DOWN ? { x: is.stands, y: is.floor - STANDS_TALL * is.stood } : { x: PIECES[kind].over, y: overHer(stage.w / stage.h) };
   const many = PIECE[kind].endsWith("s"), words = now === UP ? `Your first ${KIND_NAME[kind].one} brings ${many ? "them" : "it"} down on you ${falls(n, props.past, kind)}` : now === DOWN ? `${capitalize(doublesAll(kind))}.` : `${many ? "They come" : "It comes"} down on you ${falls(n, props.past, kind)}`;
-  const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
+  const label = useRef<HTMLSpanElement>(null), says = { title: `The ${PIECE[kind]}`, line: words };
+  const tip = useTip(says, { focusable: false }), itself = useTip(says, { focusable: false, anchor: () => label.current });
+  // Where the piece itself is drawn: over its label, or under it once it stands in the pool. It says what the label says.
+  const size = now === UP ? is.size : now === DOWN ? is.stood : overScale(stage.w / stage.h), high = (now === DOWN ? STANDS_TALL : TALL) * size;
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
   const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;
   return (
-    <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : down ? "down" : "loose"} style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${down ? "-100%" : "0"})`, display: "inline-flex", zIndex: "var(--z-live)", pointerEvents: "auto", animation: comes ? wouldCome().animation : now !== UP ? ARRIVES : props.named ? NAMED : undefined }}>
+    <>
+    <span {...itself} data-hung-piece={kind} style={at({ x: Math.round(stage.x + to.x * stage.w - (WIDE * size * stage.h) / 2), y: Math.round(stage.y + (now === DOWN ? to.y : to.y - high) * stage.h), w: Math.round(WIDE * size * stage.h), h: Math.round(high * stage.h) }, { pointerEvents: "auto" })} />
+    <span ref={label} {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : down ? "down" : "loose"} style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${down ? "-100%" : "0"})`, display: "inline-flex", zIndex: "var(--z-live)", pointerEvents: "auto", animation: comes ? wouldCome().animation : now !== UP ? ARRIVES : props.named ? NAMED : undefined }}>
       <Deed h={p ? LABEL.phone : LABEL.desk} {...(red ? { on: COSTS.theirs } : down ? { rim: COSTS.times } : {})}>
         <Glyph name={kind} style={{ width: "1em", height: "1em", color: red ? undefined : KIND_INK[kind] }} />
         {down ? `×${COLLECTION.counts}` : n}
       </Deed>
     </span>
+    </>
   );
 }

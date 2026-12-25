@@ -92,7 +92,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
   { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the shop instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
-  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP, or 45% on Hard.", rules: [110] },
+  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 45% of your max HP.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Hard cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },

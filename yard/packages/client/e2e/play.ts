@@ -174,7 +174,9 @@ async function toCaseFile(page: Page, calls: boolean): Promise<void> {
   const caller = page.locator("[data-region=caller]");
   // Somebody who has his answer goes out of the door for a moment yet.
   if (!calls) await expect(caller).toHaveCount(0);
-  for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
+  // The walk home ends by itself, and a touch meant to end it may land in the office a moment late and open the map there:
+  // then it is one place more to go back from.
+  for (let i = 0; i < 8 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
     await goBack(page);
     await waitIdle(page);
   }

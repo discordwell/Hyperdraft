@@ -121,14 +121,15 @@ describe("the title", () => {
     const store = open(storage);
     pressTitle(store, "deal-dot");
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
-    const said = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: store.getSnapshot().prologue! })));
+    // Its words, whatever picture stands before them.
+    const said = () => /data-region="hook-run">(.*?)<\/h2>/.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: store.getSnapshot().prologue! }))))?.[1]!.replace(/<[^>]*>/g, "");
     store.advancePrologue(true);
-    expect(said()).toMatch(/data-region="hook-run">Hard, as Dot Pruitt tells it</);
+    expect(said()).toBe("Hard, as Dot Pruitt tells it");
     store.toTitle();
     pressTitle(store, "hard");
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "as-told" } });
     store.advancePrologue(true);
-    expect(said()).toMatch(/data-region="hook-run">Hard</);
+    expect(said()).toBe("Hard");
   });
 });
 

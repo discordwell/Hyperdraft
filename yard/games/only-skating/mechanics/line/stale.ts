@@ -127,7 +127,7 @@ export function wornOps(effect: Effect, share: number): Effect {
 const some = (op: Op, n: number): Op[] => (n > 0 ? [op] : []);
 
 /**
- * The same as a card of her hand says it: with the cards and the energy of all its times, and all the Block it brings, that of the place and of her
+ * The same as a card of her hand says it: with the cards it draws and Snaps and the energy of all its times, and all the Block it brings, that of the place and of her
  * parts too; where it gives none by itself, that Block stands after what it puts on the bar.
  */
 export function oftenOps(effect: Effect, share: number, often?: Often): Effect {
@@ -136,7 +136,7 @@ export function oftenOps(effect: Effect, share: number, often?: Often): Effect {
   const { goes, now } = often, more = now.block, own = ops.findIndex((op) => op.op === "block" && typeof op.amount === "number");
   const said = ops.flatMap((op, i): Op[] => {
     if (op.op === "block" && typeof op.amount === "number") return some({ ...op, amount: op.amount * goes + (i === own ? more : 0) }, op.amount * goes + (i === own ? more : 0));
-    if ((op.op === "draw" || op.op === "gainEnergy") && typeof op.n === "number") return [{ ...op, n: op.n * goes }];
+    if ((op.op === "draw" || op.op === "gainEnergy" || op.op === "exhaustFromHand") && typeof op.n === "number") return [{ ...op, n: op.n * goes }];
     return [op];
   });
   if (own >= 0 || more <= 0) return said;
