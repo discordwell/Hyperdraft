@@ -387,7 +387,7 @@ export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: 
     node: (
       <span data-sign-means="" style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", marginTop: 6 }}>
         {rows.map((r, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, ...(r.whole === undefined ? { whiteSpace: "nowrap" } : {}) }}>
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             {either && r.pays && rows[i - 1]?.pays === true && <Or h={14} />}
             {r.glyphs.map((g) => (g === "health" ? <Plaster key={g} h={20} /> : <Glyph key={g} name={g} size={18} />))}
             {r.whole ?? `${r.n} ${r.says}`.trim()}

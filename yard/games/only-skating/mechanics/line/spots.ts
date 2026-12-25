@@ -487,7 +487,7 @@ export function leftAt(kase: Pick<CaseDef, "tier" | "enemies" | "waves" | "hardW
   const men = kase.tier === "boss" ? homeTrait(of.home ?? 0, hard) : null;
   return [
     ...(men !== null && (of.home ?? 0) > 0 ? [{ mark: "home" as const, n: men.name, says: told(men) }] : []),
-    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: `Here there's ${payOf({ pays: "tip" }).short!}.` }] : []),
+    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: "Here there's one more part to pick from." }] : []),
     ...((of.licence ?? 0) > 0 && any(caseSlots(kase as CaseDef), "privateer") ? [{ mark: "licence" as const, n: "", says: told(LICENCE_TRAIT) }] : []),
     ...((of.unseen ?? 0) > 0 && any(kase.enemies, "provost", "marshal") ? [{ mark: "unseen" as const, n: "", says: `${rowOf("a1-poster")!.name}: every Provost loses his first move.` }] : []),
   ];
