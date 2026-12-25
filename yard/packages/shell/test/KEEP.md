@@ -41,7 +41,6 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - In a game that keeps places, a card gone leaves its place empty (a stranger, 2026-12-24): hand-places
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
-- A card that is up lies under nothing that ends the turn (2026-12-24): gfx/hand-raised
 
 ## By finger (DESIGN 1.1)
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
@@ -93,7 +92,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 
 ## Runs, pages and layers
 - Regular, Hard and the Tutorial are one press from every title (owner, 2026-12-24), in his words (asked, 2026-12-24): starts, tutorial, gfx/guide, gfx/title-fits
-- A run begins on the newest build (the owner's evening, 2026-12-23): newest
+- A run begins on the newest build (the owner's evening, 2026-12-23): newest, gfx/newest
 - The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - A won run's ending is reached again (G2-won-reload): won-reload
@@ -115,7 +114,20 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The whole screen is left by one Escape; a volume is set where it is let go: screen, settings, gfx/settings
 - The question a game has answered gets its author's answer (2026-12-22): questions
 
+## A slow line (the owner's, 60 to 90 KB a second)
+- What comes next is fetched nearest first, a few at a time, and never while the page waits for its own; a line that dropped goes on where it was (2026-12-22 to 24): art-ahead
+- The story's pictures come before all else, and none is fetched twice (2026-12-24): art-ahead
+- A picture on its way shows its drawing or its small copy, never an empty box, and is there in the first frame once it is here (2026-12-22, 23): art-coming
+- A drawing's own pictures are files beside the script, and one that did not come is asked for again (2026-12-22, 23): art-held
+- The wiki and the stage come behind the title and the story, and whoever gets there first is told so (2026-12-22 to 24): later
+- The home screen's icon waits for the page's own files (2026-12-24): home-screen
+
+## Round the page
+- An icon stands inside the circle a launcher cuts (2026-12-20); a game's own picture is its icon, and the letter stands where there is none; a link shows name, line and picture: home-screen
+- The dev server serves the page again once a game that threw is mended (2026-12-23): home-screen
+
 ## Only a browser shows it
+- A press still down as the page changes does nothing to the page that comes (2026-12-24): gfx/page-change
 - A whole run played from the title by the page's own controls, on a desk and by a finger alone (LN472): gfx/phone-play, and `yard playable`
 - Nothing pops in at a fight's start (5.13, 5.16), nor while the window is resized (5.13): gfx/start, gfx/resize
 - Every page uses the width of his window (owner, 2026-12-22): gfx/wide
