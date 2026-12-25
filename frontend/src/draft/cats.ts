@@ -25,7 +25,7 @@ export const CATS: DraftGame = {
 /**
  * One sentence per Cats term: what each icon or number the board draws (games/cats.tsx) names, and the
  * words the introduction marks. Each links to its entry in the Cats wiki glossary, which says the same
- * (src/wiki/cats.py; tests/cards/cats/test_cats_cards_wiki.py holds the two equal). It lives here, in the
+ * (src/wiki/cats.py). It lives here, in the
  * Draft page's light file, so that the introduction's content does not pull the board into the page.
  */
 export const CATS_GLOSSARY: Readonly<Record<string, string>> = {
