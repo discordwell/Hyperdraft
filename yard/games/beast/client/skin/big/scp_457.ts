@@ -39,7 +39,7 @@ export const FIRE: Recipe = {
     } else { m.c = vec3(.46, .27, .09) * (.5 + .8 * fine); m.metal = .9; m.rough = .36; m.rim = .4; }
     // The light he throws on it, and what lies burning on its floor.
     vec3 to = vec3(${HEART.map(x => x.toFixed(1)).join()}) + vec3(6. * sin(clock_ * 7.), 5. * sin(clock_ * 9.3), 0.) - p; float far = length(to), low = exp(-max(0., p.y - 6.) * .022) * step(p.z, 6.);
-    float falls = max(0., dot(faces, to / far)) / (1. + far * far * .00042), hot = kind == ${BRICK} ? (.10 + .62 * smoothstep(128., 24., length(to.xy))) : 3.0;
+    float falls = max(0., dot(faces, to / far)) / (1. + far * far * .00042), hot = kind == ${BRICK} ? (.10 + .62 * smoothstep(128., 24., length(to.xy))) : 1.8;
     m.lit = (m.c * 1.1 + vec3(.017, .0036, .0005)) * vec3(6.4, 1.45, .16) * fire.y * (falls * 1.25 + low * .9 * step(p.z, 0.)) * hot * (.9 + .1 * sin(clock_ * 11.));
   } else if (kind == ${CHAR} || kind == ${SHOE}) {
     // Charcoal: split along and across, and fire in the splits as far as he has any.
