@@ -7,10 +7,13 @@ import { PICTURES } from "./painted.ts";
 export type Body = { readonly uid: number; readonly enemy: string };
 
 /** The figures' feet, height and the plates' places, in the design box. `intent`: the middle of the foot of its signs. `width`: of what is seen. */
-export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number };
+export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number; /** The middle of the thing it is a part of. */ readonly whole?: number };
 
-/** How high each is, against one of the common size, and whether it hangs from above. */
-const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: true }>> = {
+/** How high each is, against one of the common size, and whether it hangs from above, or how far over the floor, in its own height. */
+const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: true; readonly over?: number }>> = {
+  // Act 3, by the ids its pictures are ordered under.
+  race: { tall: 0.4 }, printer: { tall: 1.06 }, turnstile: { tall: 0.62 }, balancer: { tall: 1.1 }, update: { tall: 0.96 }, meeting: { tall: 0.62 }, pointer: { tall: 0.7 }, regression: { tall: 1 }, pager: { tall: 0.36, over: 0.9 }, deadline: { tall: 1.12 },
+  mock: { tall: 1.14 }, parcel: { tall: 0.3 }, debt: { tall: 1 }, bottleneck: { tall: 1.06 }, car: { tall: 0.34 }, consensus: { tall: 1.14 },
   cron: { tall: 1.14 }, leak: { tall: 0.56 }, zombie: { tall: 0.64 }, body: { tall: 0.34 }, cookie: { tall: 0.84 }, spam: { tall: 1.02 }, heisenbug: { tall: 0.74 }, watchdog: { tall: 0.74 }, daemon: { tall: 0.6 },
   timeout_small: { tall: 0.4, hangs: true }, timeout: { tall: 0.54, hangs: true }, timeout_big: { tall: 0.68, hangs: true }, firewall: { tall: 1.14 }, captcha: { tall: 1.14 },
   phish: { tall: 0.46 }, creep: { tall: 0.96 }, shoot: { tall: 0.5 }, garbage: { tall: 0.62 }, deadlock: { tall: 0.5 }, recursion: { tall: 0.62 }, recursion_mid: { tall: 0.48 }, recursion_small: { tall: 0.36 }, recursion_last: { tall: 0.26 }, rollback: { tall: 1.06 }, fork: { tall: 0.36 }, stairs: { tall: 0.8 },
@@ -34,8 +37,8 @@ export const WHOLES: Readonly<Record<string, Whole>> = {
 };
 export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy.startsWith("lights_") ? "lights" : enemy in WHOLES ? enemy : null);
 
-/** Which painted pose stands for a pose the stage asks of him: his two blows by turns. */
-export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", open: "open", dry: "dry" };
+/** Which painted pose stands for a pose the stage asks of him: his two blows by turns. The way back out of a hit is the hit once more, or it is over before it is seen. */
+export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry" };
 export const hisPose = (pose: string): string => `santa.${HIS[pose] ?? "rest"}`;
 
 const COMMON = 310, GAP = 14;
@@ -61,12 +64,12 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
     const h = s.h * k, w = s.w * k, room = s.room * k, mid = x + room / 2, left = mid - w / 2;
     x += room + gap;
     if (s.whole === null) {
-      const b = s.of[0]!, plate = Math.min(PLATE, room + gap - 6), hangs = SIZE[b.enemy]?.hangs === true, over = hangs ? on.floor - on.ceiling - h : 0;
-      return [{ id: `e${b.uid}`, art: `enemy/${b.enemy}`, feet: { x: left + w * s.foot, y: on.floor }, height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(hangs ? { lift: over / h } : {}) }];
+      const b = s.of[0]!, plate = Math.min(PLATE, room + gap - 6), hangs = SIZE[b.enemy]?.hangs === true, over = hangs ? on.floor - on.ceiling - h : (SIZE[b.enemy]?.over ?? 0) * h;
+      return [{ id: `e${b.uid}`, art: `enemy/${b.enemy}`, feet: { x: left + w * s.foot, y: on.floor }, height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
     }
     const def = WHOLES[s.whole]!;
     return s.of.map((b, i): Placed => {
-      const at = def.at[def.part(b)]!, cx = mid + at.x * h, y = on.floor - at.up * h, part = { id: `e${b.uid}`, art: `enemy/${s.whole}~${def.part(b)}`, feet: { x: cx, y: at.side === undefined ? on.floor : y + h * 0.2 }, height: at.side === undefined ? h * at.up : h * 0.25, width: h * 0.3, left: cx - h * 0.15 };
+      const at = def.at[def.part(b)]!, cx = mid + at.x * h, y = on.floor - at.up * h, part = { id: `e${b.uid}`, art: `enemy/${s.whole}~${def.part(b)}`, feet: { x: cx, y: at.side === undefined ? on.floor : y + h * 0.2 }, height: at.side === undefined ? h * at.up : h * 0.25, width: h * 0.3, left: cx - h * 0.15, whole: mid };
       const one = (room - GAP * (s.of.length - 1)) / s.of.length, row = mid - room / 2 + i * (one + GAP);
       if (at.side === undefined || on.u < 1) return { ...part, plate: { x: Math.round(row), y: on.plateY, w: Math.round(one), h: on.plateH }, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
       const px = at.side < 0 ? left - GAP - PLATE * k : left + w + GAP;

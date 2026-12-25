@@ -76,7 +76,7 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 const HERO_ART = "santa";
 
 /** Which painted pose stands for a pose the stage asks of a foe; of him, stand.ts `HIS`. */
-const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit", gone: "hit" };
+const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow", hit: "hit", recover: "hit", gone: "hit" };
 
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length)) : null);
 const posed = (key: string, pose: string) => PICTURES[`${whoOf(key)}.${(key === "hero" ? HIS : THEIRS)[pose] ?? pose}`];

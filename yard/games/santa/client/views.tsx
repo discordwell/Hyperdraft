@@ -163,7 +163,7 @@ function Reward(props: Dressed) {
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
     return (
       <>
-        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
+        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
         <Bar {...props} />
       </>
     );

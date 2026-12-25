@@ -7,7 +7,7 @@ import type { Beat, FigureId, StageApi, StageCue, StageFigure, StageProps, Theat
 import { CANVAS, StandardStage } from "../../../packages/shell/src/stage/Stage.tsx";
 import { Opening } from "./opening.tsx";
 import { hisPose } from "./stand.ts";
-import { useNight } from "./told.ts";
+import { setStage, useNight } from "./told.ts";
 import { PICTURES } from "./painted.ts";
 import { Dark, type Lamp, RoomBehind } from "./room.tsx";
 import { wholeAt } from "./stand.ts";
@@ -70,7 +70,7 @@ function Room(props: StageProps) {
   const drawn = useMemo(() => ({ ...table, renderer: undefined as never }), [table]);
   // The lamp is where the picture he is in has it: where the stage draws him now, else where he stands at rest.
   const api = useRef<StageApi | null>(null), { onApi } = props;
-  const told = useCallback((a: StageApi | null) => { api.current = a; onApi(a); }, [onApi]);
+  const told = useCallback((a: StageApi | null) => { api.current = a; setStage(a); onApi(a); }, [onApi]);
   const x0 = hero?.feet.x ?? 340, bleed = props.bleed?.left ?? 0;
   const lamp = useCallback((): Lamp => {
     const f = api.current?.probe().figures.find((r) => r.id === "player"), p = f === undefined ? undefined : PICTURES[hisPose(f.pose)];

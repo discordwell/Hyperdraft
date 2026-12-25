@@ -99,7 +99,7 @@ export function HourBack(props: Place & { readonly heals: number; readonly moves
       <style>{PLACE_CSS}</style>
       <Scene size={props.size}><rect width="1440" height="810" fill="var(--sky)" /><path d="M0 520L200 330L330 430L560 210L760 420L960 300L1180 460L1440 340V810H0Z" fill="var(--sky-2)" stroke="var(--k)" strokeWidth="6" /><path d="M560 210L640 294L580 330L530 290L486 318Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="5" /><path d="M0 610C300 550 1100 560 1440 620V810H0Z" fill="var(--snow-lit)" stroke="var(--k)" strokeWidth="6" />{Array.from({ length: 60 }, (_, i) => <circle key={i} cx={rnd("h", i) * 1440} cy={rnd("h", i + 60) * 700} r={2 + rnd("h", i + 99) * 3} fill="var(--sheet)" />)}<Clock x={720} y={350} r={190} hour={11} runs={props.moves} /></Scene>
       <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: props.phone ? 22 : 74, textAlign: "center", fontSize: props.phone ? 34 : 62, lineHeight: 1, color: "var(--letters)" }}>{props.heals} minutes back</span>
-      <UiButton control="go-on" tip={tip} label={`${props.heals} minutes back. Go on`} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
+      <UiButton control="go-on" tip={tip} label={`${props.heals} minutes back. Go on`} attrs={{ "data-move-on": "rested" }} onClick={props.onGo} style={{ position: "absolute", inset: 0, background: "none", border: "none" }}>{null}</UiButton>
     </Page>
   );
 }
