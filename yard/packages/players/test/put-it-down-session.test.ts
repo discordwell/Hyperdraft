@@ -14,6 +14,8 @@ import type { Body, Fight, RunState } from "../src/pid/game.ts";
 import { play, summarize } from "../src/pid/play.ts";
 import { screenOf } from "../src/pid/screen.ts";
 import { stateOf } from "../src/pid/store.ts";
+import { begun, openKit } from "../src/pid/fights.ts";
+import { look, weigh } from "../src/pid/tools.ts";
 import type { Way } from "../src/pid/store.ts";
 import { offersOn } from "../src/pid/words.ts";
 import { keepApart } from "./apart.ts";
@@ -92,9 +94,49 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     expect(screenOf(p, won.way, false)).not.toMatch(/noon/);
   }, 60_000);
 
+  // Promise: what look and weigh tell is typed as it stands, and is the same whatever the page hides (BRIEF 5.174, 2026-12-25).
+  it("is told by look and weigh the same whatever lies hidden, in words that can be typed", async () => {
+    const p = await openPid(), { engine } = (await import(new URL("client/engine.ts", GAME).href)) as { engine: { starts: Readonly<Record<string, (seed: number) => RunState>> } };
+    const at = (start: RunState): Way => ({ difficulty: "hard", start, steps: [] }), fresh = newRun(p, { seed: 11, difficulty: "hard" });
+    /** The same page over another truth: other luck, the other of the two last fights, and in a fight another pile and other boys. */
+    const twin = (s: RunState): RunState => {
+      const t = structuredClone(s) as any, { fight } = t.place;
+      Object.assign(t, { dice: { ...t.dice, seed: t.dice.seed + 99 }, boss: t.boss === "lift" ? "step" : "lift" });
+      if (fight !== undefined) { fight.dice = { seed: 99, rolled: {} }; fight.draw.reverse(); for (const w of fight.who) if (w.plan?.do !== "run" && w.plan?.do !== "jump") w.n++; }
+      return t;
+    };
+    const first = stateOf(play(p, at(fresh), ["1"], 1).way), lift = stateOf(play(p, at(engine.starts["lift"]!(8)), ["go up to 13a"], 1).way), rest: RunState = { ...fresh, path: [fresh.chart.stops[0]!.id], place: { at: "rest" } };
+    const best = await look(p, at(first), [], "page"), lines = best.filter((l) => /^[A-Z] {2}/.test(l)).map((l) => splitCommands(l.slice(3)));
+    expect(await look(p, at(twin(first)), [], "page")).toEqual(best);
+    expect(await look(p, at(twin(lift)), ["End the turn"], "page")).toEqual(await look(p, at(lift), ["End the turn"], "page"));
+    const { lines: weighed } = await weigh(p, at(rest), "all"), answers = weighed.filter((l) => /^ {2}(?!as it is now|further behind)/.test(l)).map((l) => splitCommands(l.trim().split(": ")[0]!));
+    expect((await weigh(p, at(twin(rest)), "all")).lines).toEqual(weighed);
+    expect(Math.min(lines.length, answers.length)).toBeGreaterThan(1);
+    for (const [s, typed] of [...lines.map((l) => [first, l] as const), ...answers.map((l) => [rest, l] as const)]) expect(play(p, at(s), typed, 1)).toMatchObject({ stop: null, lines: { length: typed.length } });
+  }, 240_000);
+
+  // A second reader, 2026-12-25: asked what a hard pull next turn costs, look said nothing: the pull stood in the line that it told, and was never played.
+  it("does not look at a line that goes on after the turn's end", async () => {
+    const p = await openPid(), { way } = play(p, { difficulty: "hard", start: newRun(p, { seed: 31, difficulty: "hard" }), steps: [] }, ["1"], 1);
+    await expect(look(p, way, ["End the turn; Her end down to rung 1; End the turn"], "all")).rejects.toThrow("a line is one turn");
+  });
+
+  // A second reader, 2026-12-25: the game takes the one more of them after noon out of three kinds, and `weigh` had him from there, though the page says no more than that there is one.
+  it("tries answers after noon against one more of those whom the run has met, and against no others", async () => {
+    const kit = await openKit(await openPid()), { deck, artifacts, healthMax } = newRun(kit.p, { seed: 3, difficulty: "hard" }), heard = ["keeper", "night", "widow"];
+    const at = (seed: number, wants: number | null | undefined) => begun(kit, { deck, artifacts, healthMax, difficulty: "hard", group: "hours", floor: 6, times: 1, seed, heard, noon: wants === undefined ? null : { wants } }).who.filter((w) => w.id !== "crate");
+    const more = Array.from({ length: 12 }, (_, seed) => { const [had, late, small] = [undefined, null, 1].map((wants) => at(seed, wants)); expect(late!.slice(0, -1).map((w) => w.id)).toEqual(had!.map((w) => w.id)); expect(small!.at(-1)!.want).toBeLessThan(late!.at(-1)!.want); return late!.at(-1)!.id; });
+    expect([...new Set(more)].sort()).toEqual(heard);
+  });
+
+  it("refuses look and weigh to a run that is played without them", () => {
+    pid("new", "bare", "--seed", "5", "--hard", "--knows", "none");
+    for (const verb of ["look", "weigh"]) expect(pid(verb, "bare")).toMatchObject({ ok: false, said: expect.stringContaining("without look and weigh") });
+  });
+
   // As with the games on our core (cli.test.ts): with the seed anybody can begin the same run beside it and see what comes (2026-12-25).
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
-    const said = [["new", "--seed", "424242", "--hard", "--knows", "none"], ["show", "--all"], ["act", "1; End the turn"], ["act", "no such thing"], ["summary"]].map(([verb, ...rest]) => pid(verb!, "a", ...rest));
+    const said = [["new", "--seed", "424242", "--hard", "--knows", "page"], ["show", "--all"], ["act", "1; End the turn"], ["act", "no such thing"], ["look", "End the turn"], ["summary"]].map(([verb, ...rest]) => pid(verb!, "a", ...rest));
     expect(said.map((x) => x.ok)).toEqual(said.map(() => true));
     const dir = join(root, "a"), files = readdirSync(dir);
     expect(files.sort()).toEqual(["log.jsonl", "rejects.jsonl", "session.json"]);

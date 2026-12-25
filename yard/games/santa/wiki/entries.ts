@@ -31,7 +31,7 @@ const HOW: OwnEntries["how"] = {
   ],
   hard: [
     { head: "The night runs out", text: `A hit costs you health, and you start with ${eco.maxHp}. It does not come back after the fight. At 0 you lose.`, shows: ["glyph:health"] },
-    { head: "Nobody hits by your clock", text: `One foe hits every other turn, one every turn, one always on your dry turn. Each asks you to spend the same ${LIMIT} tokens in another way.`, shows: ["glyph:hit"] },
+    { head: "Nobody hits by your clock", text: `One foe hits hard every other turn, one hits harder every turn, one hits hardest on your dry turn. Each asks you to spend the same ${LIMIT} tokens in another way.`, shows: ["glyph:hit"] },
     { head: "One sack for two things", text: "Each present you open yourself is one you cannot give away, and nobody gives you anything for it.", shows: [PARCEL] },
   ],
   run: [
@@ -61,8 +61,8 @@ type Told = { readonly sign?: string; readonly rule?: string; readonly looks: st
 const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
-  flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
-  cron: { rule: "It hits you once in three turns, always on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
+  flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
+  cron: { rule: "Its hardest hit always comes on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
   leak: { sign: "tap", looks: "radiator bucket water dripping" },
   zombie: { sign: "again", looks: "snowman carrot" },
   body: { rule: "Kill it before the clock resets, or it gets up again.", looks: "snowman lying on the floor puddle" },
@@ -122,7 +122,7 @@ const FOES: Readonly<Record<string, Told>> = {
   krampus_list: { sign: "names", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater list" },
   krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${TWO_BARS}`, looks: "krampus horns goat legs grey sweater basket" },
   krampus_chain: { sign: "links", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater chain" },
-  basket: { sign: "things", looks: "basket glowing" },
+  basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
 
@@ -173,7 +173,8 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },
   { id: "cached-copies", on: "t:cached", q: "Do two copies of a Cached card count together?", a: "Yes. All copies of a card count together." },
-  { id: "alarm-twice", on: "c:alarm", q: "What if I set two alarms?", a: "Two alarms add up." },
+  { id: "refund-twice", on: "c:refund", q: "What if I play two before the reset, or one with [c:friday]?", a: "Only one refill is missing, the next one. With [c:friday] you also lose the tokens you have left.", also: ["two refunds"] },
+  { id: "alarm-twice", on: "c:alarm", q: "What if I schedule two?", a: "The Block of both adds up." },
   { id: "cherry-again", on: "c:cherry", q: "Can I take the same card again?", a: "You can take the same card only once a turn." },
   { id: "reschedule-again", on: "c:reschedule", q: "Can I put the same foe off again?", a: "You can put a foe off only once until the next reset." },
   { id: "meeting-foes", on: "c:meeting", q: "What do the foes and the clock do?", a: `Each foe does the move it shows now, one turn later. The clock goes on. With the better card, you draw ${tuning.draw} cards on top of the hand you keep.` },
@@ -222,6 +223,9 @@ export const entries: OwnEntries = {
   worth: (card) => (card === "useit" ? 0 : undefined),
   without: Object.fromEntries(Object.keys(content.cards).filter(isForNow).map((id) => [`c:${id}`, "the rare card, as Putri gives it"])),
   goesToo: (to) => { const id = to.slice(2); return to.startsWith("r:") && DEVELOPERS.some((d) => d.id === id) ? [{ head: "Somebody gives it for a present", with: [`u:${id}`] }] : []; },
+  // (the owner, 2026-12-25) Cards that are called after a command of Claude Code say so.
+  cardsFrom: { alarm: "In Claude Code: /schedule.", delegate: "In Claude Code: /goal." },
+  once: { "c:alarm": "Set an Alarm", "c:reschedule": "Reschedule", "c:delegate": "Delegate" },
   foes: told,
   // The sign whose words are the line at the head of the page is not told again among its rules.
   lineIs: (line, foe) => (told[foe]?.rule !== undefined && line.endsWith(told[foe].rule) ? "tabled" : undefined),

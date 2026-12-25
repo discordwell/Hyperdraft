@@ -4,6 +4,7 @@
 import type { CardUid, Effect, EncSim, Mechanic } from "../../../packages/core/src/index.ts";
 import { faceOf } from "../../../packages/core/src/index.ts";
 import type { Fight } from "./night.ts";
+import { fullOf, refill } from "./things.ts";
 
 /** One play beside what its face says plainly, as points of damage; improved, the second. A power's is for the fight. */
 const PLAY: Readonly<Record<string, readonly [number, number]>> = {
@@ -41,6 +42,6 @@ export const worth = {
   value: (es, s) => {
     const { deeds: d } = s, away = es.enc.delayed.reduce((v, line) => v + comes(es, line.effect), 0);
     const builds = d.builds.reduce((v, b) => v + 0.5 * Math.min(b.n, es.enc.enemies.find((e) => e.uid === b.foe)?.hp ?? 0), 0);
-    return away + builds + d.aside.length * 2 + d.alarm * 0.5 + d.mine.length * 2 + d.halves * 5 + d.stake * -4 + d.grown * 3 + d.taught + (d.push - 1) * 6 + Object.values(d.parts).reduce((a, b) => a + b, 0) * 3 - s.owed;
+    return away + builds + d.aside.length * 2 + d.alarm * 0.5 + d.mine.length * 2 + d.halves * 5 + d.stake * -4 + d.grown * 3 + d.taught + (d.push - 1) * 6 + Object.values(d.parts).reduce((a, b) => a + b, 0) * 3 - s.owed - (refill(es) === null ? 0 : refill(es) === "gone" ? fullOf(es.run) : Math.max(0, fullOf(es.run) - es.enc.player.energy));
   },
 } satisfies Partial<Mechanic<Fight>>;

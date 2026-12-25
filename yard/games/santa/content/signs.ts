@@ -6,6 +6,7 @@ import type { IntentView, PartView } from "../../../packages/core/src/index.ts";
 import { type Away, type Pays, type Why, tokens } from "./deeds.ts";
 import { NOTHING } from "./foe.ts";
 import type { Fight } from "./night.ts";
+import type { LeftOver } from "./things.ts";
 
 /** A sign's words: what it is called, with its number, and what it says. */
 export type Sign = { readonly title: string; readonly line: string };
@@ -15,18 +16,20 @@ export const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 
 /** Turns till the clock resets, this one counted, as words. */
 export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
-/** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `saves`: with Sonnet in front what is left at a reset is not lost. */
-export const limitIs = (n: number, full: number, saves = false): Sign => (n > full
-  ? { title: `${tokens(n)}, ${n - full} more than ${full}`, line: `You pay for cards with them. ${saves ? "What is left at the next reset is added to the new ones." : `The next clock reset sets them back to ${full}.`}` }
-  : { title: `${n} of ${full} tokens`, line: "You pay for cards with them. They come back every third turn, not every turn." });
-/** What the clock's next reset gives `back` of the `full` bar, in a word or two. */
-export const backSays = (back: number, full: number): string => (back > 0 && back < full ? `only ${tokens(back)}` : tokens(back));
-/** `saves`: with Sonnet in front what is left comes on top. */
-export const clockIs = (back: number, full: number, resetsIn: number, saves: boolean): Sign => ({
-  title: `The clock resets ${wholeIn(resetsIn)}`,
-  line: `${back < full ? `It gives you only ${tokens(back)}. A present still gives you ${full}.` : `Then you have ${full} tokens again.${saves ? "" : " What is left of the old ones is gone."}`}${saves ? " With Sonnet you keep what is left and gain 3 more." : ""}`,
+/** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `left`: what a reset does with those it finds. */
+export const limitIs = (n: number, full: number, left: LeftOver = "lost"): Sign => ({
+  title: n > full ? `${tokens(n)}, ${n - full} more than ${full}` : `${n} of ${full} tokens`,
+  line: `You pay for cards with them. ${left === "kept" ? "They don't refill at the next reset." : n <= full ? "They come back every third turn, not every turn." : left === "saved" ? "What is left at the next reset is added to the new ones." : `The next clock reset sets them back to ${full}.`}`,
 });
-export const wholeThen = (when: string): Sign => ({ title: "Then the clock resets", line: `You have 10 tokens again ${when}.` });
+/** What he has after the clock's next reset, `back` where `full` is the whole bar, in a word or two. */
+export const backSays = (back: number, full: number, left: LeftOver): string => (left === "kept" ? `no refill, ${back} left` : back > 0 && back < full ? `only ${tokens(back)}` : tokens(back));
+/** A reset that refills nothing. */
+export const noRefill = (has: number): string => `Your tokens don't refill. ${has === 0 ? "You have none left." : `You go on with the ${has} you have left.`}`;
+export const clockIs = (back: number, full: number, resetsIn: number, left: LeftOver): Sign => ({
+  title: `The clock resets ${wholeIn(resetsIn)}`,
+  line: left === "kept" ? `${noRefill(back)} A present still gives you ${full}.` : `${back < full ? `It gives you only ${tokens(back)}. A present still gives you ${full}.` : `Then you have ${full} tokens again.${left === "saved" ? "" : " What is left of the old ones is gone."}`}${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}`,
+});
+export const wholeThen = (when: string, back: number, full: number, left: LeftOver): Sign => ({ title: "Then the clock resets", line: left === "kept" ? noRefill(back) : back < full ? `It gives you only ${tokens(back)}.` : `You have ${tokens(back)} again ${when}.` });
 
 const cards = (n: number): string => (n === 1 ? "card" : `${n} cards`);
 const PAYS: Readonly<Record<Pays, (n: number) => readonly [string, string]>> = {
@@ -54,7 +57,7 @@ export type Stands = Sign & { readonly id: "skip" | "shift" | "alarm" | "lights"
 export const stands = (d: Pick<Fight["deeds"], Stands["id"]>): readonly Stands[] => [
   ...(d.skip === null ? [] : [{ id: "skip", n: null, title: "You have ended your turn", line: `The foes act a turn later. The clock goes on.${d.skip === "stays" ? " You keep your hand." : ""}` } as const]),
   ...(d.shift === null ? [] : [{ id: "shift", n: null, title: d.shift === "now" ? "Your second turn" : "One more turn", line: d.shift === "now" ? "The foes act after this one." : "After this turn you take another one, before the foes act." } as const]),
-  ...(d.alarm > 0 ? [{ id: "alarm", n: d.alarm, title: "The alarm is set", line: `You gain ${d.alarm} Block when your next dry turn starts.` } as const] : []),
+  ...(d.alarm > 0 ? [{ id: "alarm", n: d.alarm, title: "Task scheduled", line: `You gain ${d.alarm} Block when your next dry turn starts.` } as const] : []),
   ...(d.lights ? [{ id: "lights", n: null, title: "The lights stay on", line: "You keep all your Block until the next reset." } as const] : []),
   ...(d.push > 1 ? [{ id: "push", n: d.push, title: "The next hit", line: `Your next hit this turn deals ${d.push === 2 ? "double" : d.push === 3 ? "triple" : `${d.push} times its`} damage.` } as const] : []),
   ...(d.grown > 0 ? [{ id: "grown", n: d.grown, title: "Your attacks", line: `Each of their hits deals ${d.grown} more damage for the rest of the fight.` } as const] : []),
@@ -93,6 +96,8 @@ export const comersOf = (all: readonly { readonly name: string; readonly count: 
 const BARE = new RegExp(`(,? and |, )${NOTHING}`);
 /** A foe's move in words. The engine writes a bare hit as the sign shows it ("Fails 13", "Snaps 4x5"). */
 export const moveSaid = (i: IntentView): string => (i.parts.length === 0 ? "nothing" : i.parts.length === 1 && (i.parts[0]!.part === "call" || i.parts[0]!.part === "arrives") ? comersOf(i.parts[0]!.arrivals) : i.text.replace(BARE, "").replace(/ (\d+)(?:x(\d+))?$/, (_, n: string, times?: string) => (times === undefined ? `: ${n} damage` : `: ${times} hits of ${n}`)));
+/** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
+export const inAll = (n: number): string => `${n} Faults take ${(n * (n + 1)) / 2} health over ${n} turns.`;
 /** The parts of a move something comes of now: one for whoever stands beside it is left out while nobody does. */
 export const partsShown = (i: IntentView): readonly PartView[] => i.parts.filter((p) => !(p.part === "mech" && p.text === NOTHING));
 /** Of one that does not get to its move, if the turn ends as it is: a Meeting that gets up and leaves, an icicle somebody else breaks off. The engine gives such a move with every number at 0. */

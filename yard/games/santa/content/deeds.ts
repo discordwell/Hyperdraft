@@ -7,7 +7,7 @@ import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, card
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, underlined, watches, wedged } from "./things.ts";
+import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, type LimitWord } from "./words.ts";
@@ -70,8 +70,11 @@ const weakest = (es: EncSim): EnemyUid | null => there(es).reduce<EnemyState | n
 
 /** What the next reset by the clock still has to give. */
 export const comes = (es: EncSim): number => gives(es, krampus.clockGives(es));
-/** What a clock reset of `n` comes to, less what is owed of it. */
-export const gives = (es: EncSim, n: number): number => krampus.comesTo(es, n - now(es).owed);
+/** What he has after a clock reset of `n`: that, less what is owed of it; or what he has now, or nothing, where a card has taken the refill away. */
+export function gives(es: EncSim, n: number): number {
+  const is = refill(es);
+  return is === "kept" ? es.enc.player.energy : krampus.comesTo(es, is === "gone" ? 0 : n - now(es).owed);
+}
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
 /** Tokens that are missing from a whole bar, whoever took them. */
 const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);
@@ -236,8 +239,9 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
   if (wordOn(face, "shift") !== undefined && d.shift !== null) return "You already take another turn after this one.";
   if (inParts(face) && es.enc.player.energy === 0) return "You have no tokens to pay with.";
   if (es.enc.player.energy > 0 && wordOn(face, "onlyEmpty") !== undefined) return "You can play this only at 0 tokens.";
+  if (typeof owes === "number" && refill(es) !== null) return "There is no refill at the next clock reset to take it from.";
   if (typeof owes === "number" && comes(es) < owes) return `The next clock reset gives you only ${tokens(comes(es))}. This card takes ${owes}.`;
-  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && comes(es) < fullOf(es.run)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullOf(es.run)}.`;
+  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && refill(es) === null && comes(es) < fullOf(es.run)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullOf(es.run)}.`;
   if (wordOn(face, "refund") !== undefined && d.back.length === 0) return "You have opened no present this turn.";
   if (wordOn(face, "memo") !== undefined && handOf(es, uid, (c) => memoable(es, c)).length === 0) return "There is no card to choose.";
   if (wordOn(face, "stash") !== undefined && es.enc.piles.unseen.length + es.enc.piles.discard.length === 0 && handOf(es, uid, (c) => stashable(es, c)).length === 0) return "There is no card to put aside.";
@@ -356,8 +360,8 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     // Worked twice, or pasted: there is only so much to take back.
     if (last === undefined) return;
     put(es, { back: back.slice(0, -1) });
-    // (the owner, 2026-12-25: "the present goes back into the sack, and your next reset gives nothing"; no more limit than was paid for)
-    set(es, { owed: fullOf(es.run) });
+    // (the owner, 2026-12-25: "it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"") What Deploy on Friday has taken stays taken: one refill is missing.
+    set(es, { refill: refill(es) ?? "kept" });
     if (last === HALF) { put(es, { halves: its(es).halves + 1 }); return lends(es, HALF, 0); }
     set(es, { sack: now(es).sack + 1 });
   },
@@ -403,7 +407,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     const into = defOf(es.game, es.run, last.card).type === "attack" ? pressed(es, last.effect) : last.effect;
     pushEffect(es, into === last.effect ? into : [limit("press", faceOf(es.game, es.run, last.card)!.cost), ...into], { ...by(es, last.card, target), ...(how === undefined ? {} : { how }) }, null);
   },
-  friday: (es, n) => { put(es, { free: its(es).free + n }); set(es, { owed: fullOf(es.run) }); },
+  friday: (es, n) => { put(es, { free: its(es).free + n }); set(es, { refill: "gone" }); },
 };
 const again = (es: EncSim, card: CardUid): void => { const kind = kindOf(es, card), { again: was } = now(es); if (!was.includes(kind)) set(es, { again: [...was, kind] }); };
 /** The number one power has under this name. */
@@ -496,8 +500,7 @@ export function turnEnds(es: EncSim): void {
   put(es, { push: 1, pushed: [], press: null, shift: shift === "now" ? null : shift });
   if (es.enc.outcome === null) thrown(es, handAtEndOfTurn(es).thrown);
 }
-/** Whether he takes another turn before the foes act, and that it is this one. */
-export const shifts = (es: EncSim): boolean => its(es).shift === "next";
+/** This turn is the one more he takes before the foes act (`shifts`, night.ts). */
 export const onShift = (es: EncSim): void => put(es, { shift: "now" });
 export const sitsOut = (es: EncSim): boolean => its(es).skip !== null;
 /** After a turn that was sat out they mean to do what they meant to. */

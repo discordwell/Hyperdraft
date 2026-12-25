@@ -23,7 +23,7 @@ const WORDS: readonly GameTerm[] = [
   word("reset", "Reset", "The yellow number at the top goes back to 10. The clock does it after every third turn, or you open a present.", [
     "There are two ways to get one. The clock does it by itself after every third turn. You do it yourself when you open a present from your sack: then you also discard your hand and draw 5 new cards. The clock goes on as before.",
     "When a text says only reset, both ways count. When it says clock reset, or that the clock resets, a present does not count. Each fight starts with a clock reset.",
-    "When the number goes back to 10, what you had left is not added to it. If a text says that the next clock reset leaves you with 0, you have nothing for the three turns after it, unless you open a present. In the last fight the clock gives you less than 10, but a present never does.",
+    "When the number goes back to 10, what you had left is not added to it. If a text says that the next clock reset leaves you with 0, you have nothing for the three turns after it, unless you open a present. If it says that your tokens don't refill, you go on with the ones you have left. In the last fight the clock gives you less than 10, but a present never does.",
     "Example: It is the second of the three turns, and you have 2 left. You open a present, so you have 10 and 5 new cards. You spend 6 this turn, and 4 are left for the third turn. After the third turn the clock sets the number back to 10.",
   ], { forms: ["resets?"] }),
   word("dry", "Dry turn", "Turns go in threes: full, middle, dry. After the dry turn, the yellow number at the top goes back to 10.", [

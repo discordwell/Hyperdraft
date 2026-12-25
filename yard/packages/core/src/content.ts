@@ -1655,6 +1655,13 @@ export type MapRules = {
    */
   readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted" | "start")[];
   /**
+   * An act is finished before the next one begins (santa, 2026-12-25: "you really should pick the card, then the present,
+   * then the act rollover"): the boss's reward has no relic in it, the board stays in the old act for as long as a module
+   * asks for something there, and the choice of the boss's relic is the first thing of the new act, on its map
+   * (days.ts `actEnds`). Absent: the relic comes before the card, and the new act begins after both.
+   */
+  readonly finishes?: true;
+  /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
    * the act's cold opens holds one stop for each of them, up to `width[1]`: the act's page is shown after its opening

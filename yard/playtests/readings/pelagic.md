@@ -1,4 +1,4 @@
-# Pelagic on Hard and on Regular (live 5d4b98324), read by 18:30 UTC on 25 December 2026
+# Pelagic on Hard and on Regular (live d233d74d6 since 23:13; it plays as 5d4b98324 did), read by 18:30 UTC on 25 December 2026
 
 - **On Hard a very strong player wins about half of the runs, a first run about one in six.** Our strongest test player now plays each good line one turn further before it chooses, and won 19 of 40. On the same starts it won 12 without that. The aim is 20 to 30 of 100. The one that chooses as people do won 5 of 40, and one who knows such games and has never seen this one 7 of 40.
 - **A first run on Hard ends in Act 2 (13 of 40) or in Act 3 (20).** Nobody who knows such games fell in Act 1; a plain beginner lost 6 of 40 there.

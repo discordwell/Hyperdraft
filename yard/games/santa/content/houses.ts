@@ -3,7 +3,7 @@
 import type { MapState, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, aheadOf, shuffled } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
-import { LAST_ACT, nightOf } from "./night.ts";
+import { LAST_ACT, metBefore, nightOf } from "./night.ts";
 import type { Place } from "./stops.ts";
 
 /** The kinds of stop somebody sleeps behind, and what the map says stands there: a fight, a hard one, the act's last. */
@@ -61,7 +61,7 @@ export function livesHere(run: RunState): ReadonlyMap<string, Developer> {
   const map = run.map, home = new Map<string, Developer>();
   // In the last house nobody is asleep who could be given one: what stands there is Krampus.
   if (map === undefined || !map.stops.some((s) => s.kind === "fight")) return home;
-  const before = nightOf(run)?.before ?? [], of = JSON.stringify([run.seed, run.act, before, map.stops.map((s) => [s.id, s.kind, s.to])]);
+  const before = metBefore(run), of = JSON.stringify([run.seed, run.act, before, map.stops.map((s) => [s.id, s.kind, s.to])]);
   if (kept?.of === of) return kept.home;
   const held = atTheEnd(run), last = map.stops.find((s) => s.kind === LAST_STOP), waits = held[run.act - 1];
   const people = shuffled(run.seed, `santa/houses/${run.act}` as never, everybody(run).filter((d) => !before.includes(d.id))).filter((d) => !held.includes(d));

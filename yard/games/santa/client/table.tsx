@@ -11,7 +11,7 @@ import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import { pinned } from "../content/deeds.ts";
-import { comersOf, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
+import { comersOf, inAll, moveSaid, neverSaid, partsShown } from "../content/signs.ts";
 import { barOf } from "../content/last.ts";
 import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
@@ -151,7 +151,7 @@ function markSays(id: string, n: number): string {
   if (id === "grit") return `Its hits deal ${n} more damage.`;
   if (id === "exposed") return `Your attacks deal 50% more damage to this foe, for ${n} more ${n === 1 ? "turn" : "turns"}.`;
   const line = terms.terms.find((t) => t.id === id)?.short ?? id;
-  return id === "bleeding" && n > 1 ? `${line} ${n} Faults take ${(n * (n + 1)) / 2} health over ${n} turns.` : line;
+  return id === "bleeding" && n > 1 ? `${line} ${inAll(n)}` : line;
 }
 
 export function statusChips(s: Statuses): StatusChip[] {

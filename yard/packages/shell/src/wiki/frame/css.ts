@@ -227,7 +227,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-plain-small { padding: 7px 8px; } .wk-plain-small b { font-size: 15px; } .wk-plain-small .wk-plain-art { margin: 0 -8px 6px; }
 .wk-plain-art { display: block; margin: 0 -12px 8px; overflow: hidden; }
 .wk-plain .wk-stats { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: auto; }
-.wk-plain .wk-flavor { font-style: italic; opacity: .8; }
+.wk-plain .wk-flavor { font-style: italic; opacity: .8; } .wk-from { margin: 18px 0 0; opacity: .8; }
 .wk-filters { position: sticky; top: -10px; z-index: 12; margin-bottom: 4px; padding: 6px 0 10px; background: var(--w-leaf); }
 .wk-ways, .wk-more, .wk-fg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wk-more { gap: 8px 26px; margin-top: 8px; }
