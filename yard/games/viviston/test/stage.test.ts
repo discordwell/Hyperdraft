@@ -105,8 +105,7 @@ async function hops(boards: readonly State[], phone: boolean): Promise<readonly 
 test.each(phones)("while nothing moves a hand stays where it holds, and a press there takes that hand, on %s", async (_, phone) => {
   expect(await hops([0, 1, 2, 3, 4].map((n) => { const [one, two] = [0, 1, 2, 3, 4].filter((i) => i !== n); return held(n, { [`a${one}`]: "w4", [`a${two}`]: "w4" }); }), phone)).toEqual([]);
 });
-// Found 2026-12-25, and not mended yet: whoever mends it takes `.fails` out.
-test.fails.each(phones)("and so do two hands that hold one wreck, on %s", async (_, phone) => {
+test.each(phones)("and so do two hands that hold one wreck, on %s", async (_, phone) => {
   expect(await hops(PAIRS.map(([a, b]) => { const s = held(a, {}), wreck = s.arms[a]!.on; return { ...s, arms: s.arms.map((q, i) => (i === b ? { ...q, on: wreck } : q)) }; }), phone)).toEqual([]);
 });
 

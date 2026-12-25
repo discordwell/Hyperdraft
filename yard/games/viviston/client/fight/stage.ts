@@ -1282,8 +1282,8 @@ export class Stage {
     const line = off.flatMap((f) => (this.inRow(f) && !this.drags(f.id) ? (at.get(f.id)?.x ?? []) : [])).sort((a, b) => a - b); this.lined = { first: line[0] ?? Infinity, air: Math.min(...line.slice(1).map((x, i) => x - (line[i] ?? x))) };
     return at;
   }
-  /** The hands on something from left to right as they lie there now: a hand that was brought to its right side stays right, and does not cross the others. One that is being taken off keeps its place among them until it is let go. */
-  private abreast(v: Fight, id: string): readonly Hand[] { const x = (a: Hand): number => (this.grab?.hand === a.id ? this.grab.from.x : this.pos.get(a.id)?.x ?? 0); return handsOn(v, id).toSorted((a, b) => x(a) - x(b)); }
+  /** The hands on something from left to right as they lie there now: a hand that was brought to its right side stays right, and does not cross the others. One that is being taken off keeps its place among them until it is let go. Those on a wreck or a container go by where their arms leave her: the first of them has its place on its far side, and by where they stood they changed places with every picture (found 2026-12-25). */
+  private abreast(v: Fight, id: string): readonly Hand[] { const kind = this.trial ? thingOf(v, id)?.kind : undefined, x = (a: Hand): number => (this.grab?.hand === a.id ? this.grab.from.x : kind === "wreck" || kind === "crate" ? this.seatX(a.id) : this.pos.get(a.id)?.x ?? 0); return handsOn(v, id).toSorted((a, b) => x(a) - x(b)); }
   /** Whatever is thrown, or waits to be, with its place: it belongs nowhere else. */
   private aloof(): readonly (readonly [string, Spot])[] {
     const { poised } = this, all = this.flights.ids().map((id) => [id, this.flights.at(id) as Spot] as const);

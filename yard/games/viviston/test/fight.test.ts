@@ -183,6 +183,10 @@ beforeAll(() => {
         if (events(r.events, "leave")) compared.left++; else compared.broken++;
       }
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
+      // A light went out and a person had seen no sign of it (2026-12-22): what the turn takes from her stands in the forecast, a light with a sign of its own.
+      const has = (x: State): string => text([x.lights, x.blood, x.wounds.map((w) => w.n)]);
+      if (!f.showed && !events(f.events, "unknown") && r.state.over === null && has(f.state) !== has(r.state)) fault("the turn takes what was not foretold", `${how()}: ${has(f.state)}, then ${has(r.state)}`);
+      if (events(f.events, "dark") !== f.state.lights < s.lights) fault("the turn takes what was not foretold", `${how()}: a light goes out unsaid`);
       // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
       if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
@@ -208,7 +212,7 @@ describe("any fight", () => {
     "a saved fight opens as another": "a fight saved in the middle opens as it was", "the same act does something else": "the same state and act give the same fight, saved in between or not", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
     "a foe acts that does nothing this turn": "what does nothing this turn does nothing at all, not even what a caught one still does",
     "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
-    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "a won fight does not pay what was foretold": "a won fight pays what was foretold, whichever way it was left", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
+    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the turn takes what was not foretold": "what the end of a turn takes from her was in the forecast", "the end of the fight is not as foretold": "a fight foretold as over is over", "a won fight does not pay what was foretold": "a won fight pays what was foretold, whichever way it was left", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
   })) it(what, () => expect(faults[kind] ?? []).toEqual([]));
 
   it("was saved while each ship was about to do each thing that only it does, on Regular and on Hard", () => {
