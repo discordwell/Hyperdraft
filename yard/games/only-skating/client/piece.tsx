@@ -18,18 +18,24 @@ export const piecePx = (adds: number): number => Math.min(52, 13 + 15 * Math.abs
 /** How large the multiplier is: a great one is more than twice a small one. */
 export const timesPx = (n: number): number => Math.min(62, 23 + 5.5 * Math.max(0, n - 1) ** 0.8);
 
-/** The ground at both ends of the letters, together, and one letter, in shares of their size. */
-const ENDS = 0.3, LETTER = 0.41, POINT = 0.2;
-/** How wide this is on its ground, and how high, in shares of its size. */
-export const groundWide = (says: string): number => [...says].reduce((w, c) => w + (c === "." ? POINT : LETTER), ENDS);
-const HIGH = 1.02;
+/** How wide each of the page's letters is that a number is written in, as a share of their size (skin.tsx draws them a quarter larger than a size says); any other figure is as wide as `any`. */
+const LETTER: Readonly<Record<string, number>> = { "+": 0.68, "\u2212": 0.68, "×": 0.57, "1": 0.33, ".": 0.23, M: 0.64, any: 0.48 };
+export const wideOf = (text: string): number => [...text].reduce((n, x) => n + (LETTER[x] ?? LETTER["any"]!), 0);
+/** The ground at both ends of the letters, together, and how high it is, in shares of their size. */
+const ENDS = 0.26, HIGH = 1.02;
+/** How wide this is on its ground, in shares of its size. */
+export const groundWide = (says: string): number => wideOf(says) + ENDS;
+/** The + and the × of a piece, in shares of its number's size: the number is what she looks for. */
+const SIGN = 0.74;
 /** The four signs over the number, each and what is between two of them, in shares of its size. */
 const FOUR = { sign: 0.4, gap: 0.05, under: 0.03 } as const;
 const fourWide = ENDS + 4 * FOUR.sign + 3 * FOUR.gap;
 
-export const pieceSays = (adds: number): string => `${adds < 0 ? "\u2212" : "+"}${figure(Math.abs(adds))}\u00d7`;
+const pieceOf = (adds: number): readonly [string, string, string] => [adds < 0 ? "\u2212" : "+", figure(Math.abs(adds)), "\u00d7"];
+export const pieceSays = (adds: number): string => pieceOf(adds).join("");
+const pieceWide = (adds: number): number => (([sign, n, times]) => (wideOf(sign) + wideOf(times)) * SIGN + wideOf(n) + ENDS)(pieceOf(adds));
 /** How large a piece is in shares of its letters' size, with the four signs of each kind it brings to its four. */
-export const pieceBox = (adds: number, four: readonly Kind[]): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : groundWide(pieceSays(adds)), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
+export const pieceBox = (adds: number, four: readonly Kind[]): { readonly w: number; readonly h: number } => ({ w: Math.max(adds === 0 ? 0 : pieceWide(adds), four.length === 0 ? 0 : fourWide), h: (adds === 0 ? 0 : HIGH) + four.length * (FOUR.sign + FOUR.under) + (four.length > 0 ? 0.1 : 0) });
 
 const GROUND: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "0.12em", color: "var(--game-ink)", lineHeight: 1, whiteSpace: "nowrap", textShadow: "none", letterSpacing: 0, boxShadow: "0 0.09em 0 rgba(9,11,16,.75), inset 0 0 0 0.05em rgba(255,255,255,.28)" };
 
@@ -51,10 +57,14 @@ export function PieceMark(props: { readonly adds: number; readonly four?: readon
     <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: sized(props.px), ...props.style }}>
       {four.map((k) => (
         <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>
-          {[0, 1, 2, 3].map((i) => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${FOUR.sign}em`, height: `${FOUR.sign}em` }} />)}
+          {[0, 1, 2, 3].map((i) => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${FOUR.sign}em`, height: `${FOUR.sign}em`, filter: "brightness(0)" }} />)}
         </span>
       ))}
-      {adds !== 0 && <span style={{ lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>{pieceSays(adds)}</span>}
+      {adds !== 0 && (
+        <span style={{ display: "inline-flex", alignItems: "center", lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>
+          {pieceOf(adds).map((x, i) => <span key={i} style={i === 1 ? {} : { fontSize: `${SIGN}em` }}>{x}</span>)}
+        </span>
+      )}
     </span>
   );
 }

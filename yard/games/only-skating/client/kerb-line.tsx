@@ -39,7 +39,7 @@ import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { CURVE, PACE, pageRate } from "./pace.ts";
 import type { Piece } from "./brought.ts";
 import { broughtBy, growsBy } from "./brought.ts";
-import { PieceMark, TimesPlate, groundWide, pieceBox, piecePx, pieceSays, timesPx } from "./piece.tsx";
+import { PieceMark, TimesPlate, groundWide, pieceBox, piecePx, pieceSays, timesPx, wideOf } from "./piece.tsx";
 import { cardMiddle } from "./middles.ts";
 import type { FightLayout, GlyphName, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
@@ -151,9 +151,6 @@ function asksWords({ of, has, asks }: NonNullable<LineChip["asks"]>): string {
 
 /** A card of the line as it was drawn first, in px of its own: every other size of it is that one, larger. */
 export const CARD = { w: 54, h: 40 } as const;
-/** How wide each of the page's letters is that a number is written in, as a share of their size (skin.tsx draws them a quarter larger than a size says); any other figure is as wide as `any`. */
-const LETTER: Readonly<Record<string, number>> = { "+": 0.68, "×": 0.57, "1": 0.33, ".": 0.23, M: 0.64, any: 0.48 };
-const wideOf = (text: string): number => [...text].reduce((n, x) => n + (LETTER[x] ?? LETTER["any"]!), 0);
 /** What a card keeps free of its width: its edge at both sides, and a hair. */
 const EDGE = 6;
 /** What is inside the edge of a card of which `room` px are seen: where the next lies over it, it has one edge. */
@@ -415,7 +412,7 @@ const platePx = (times: N, ground: Ground): number => timesPx(times === UNSURE ?
 function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
   const g = GROUND[ground];
   if (g.gold === 0 || oneNumber(s) || (empty && s.times === 1)) return 0;
-  const one = (x: string): number => x.length * 0.42 * as(SUM.px), times = s.times === 1 ? [] : [groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
+  const one = (x: string): number => wideOf(x) * as(SUM.px), times = s.times === 1 ? [] : [groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
   const more = s.more === UNSURE ? [] : s.more.flatMap((x) => (x === UNSURE ? [] : [one(`${x.sign}${figure(x.n)}`)]));
   const parts = !g.sum ? times : [...(empty ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
   return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM.gap);
@@ -471,13 +468,13 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   return (
     <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(g.sum ? 7 : 4), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
       {g.gold > 0 && !alone && !(empty && s.times === 1) && (
-        <span data-line-sum="" style={{ display: "flex", alignItems: "center", gap: u(SUM.gap), fontSize: u(as(SUM.px)), lineHeight: 0.86 }}>
+        <span data-line-sum="" data-tip-clear="others" style={{ display: "flex", alignItems: "center", gap: u(SUM.gap), fontSize: u(as(SUM.px)), lineHeight: 0.86 }}>
           {g.sum && !empty && <span style={{ color: "var(--game-spin)" }}><Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} /></span>}
           {s.times !== 1 && (
             <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}. Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ position: "relative", display: "inline-flex" }}>
               <TimesPlate plate={plate} px={as(platePx(s.times, ground))} says={<Taking key={`times:${key}`} now={said(s.times, "×")} takes={TIMES} attrs={{ "data-line-times": said(s.times) }} />} />
               {brings !== null && brings.adds !== 0 && (
-                <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% - 0.16em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
+                <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% - 0.05em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
               )}
             </Told>
           )}
