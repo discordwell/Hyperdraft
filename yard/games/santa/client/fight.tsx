@@ -113,8 +113,8 @@ function PlaySays(props: { readonly says: ReactNode; readonly x: number; readonl
 const BESIDE = { from: 100, w: 142 } as const;
 
 /** A press on a foe that is no card: the shutter pushed up, the money out of the flap. */
-const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number) => string }[] = [
-  { foe: "update", does: "push", says: (n) => `PUSH IT UP: ${n} OF YOUR LIMIT` },
+const FLAPS: readonly { readonly foe: string; readonly does: "push" | "loan"; readonly says: (n: number, phone: boolean) => string }[] = [
+  { foe: "update", does: "push", says: (n, phone) => (phone ? `PUSH: ${n} LIMIT` : `PUSH IT UP: ${n} OF YOUR LIMIT`) },
   { foe: "debt", does: "loan", says: (n) => `BORROW ${n} LIMIT` },
 ];
 
@@ -254,7 +254,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {e.enemy === "deadline" && <FloorOn floor={e.traits?.find((t) => t.id === "floor")?.n ?? 0} f={f} />}
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
-            {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 128) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does])}</ActionButton></span>)}
+            {FLAPS.map(({ foe, does, says }) => e.enemy === foe && rule !== undefined && mech(does) !== null && <span key={does} style={{ position: "absolute", left: phone ? Math.min(f.left + f.width + 66, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(does)} control={does} style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>{says(rule.presses[does], phone)}</ActionButton></span>)}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
             {e.enemy === "cloud" && gives.up && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="up" selected={asks === "up"} onClick={() => setAsked(asks === "up" ? null : "up")} style={{ whiteSpace: "nowrap" }}>{asks === "up" ? "KEEP THEM" : "SEND A CARD UP"}</UiButton></span>}
             {heldWays.map((w) => {
