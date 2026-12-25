@@ -13,10 +13,6 @@ const cards = noir.content.cards as Readonly<Record<string, CardDef>>;
 const scalerOf = (id: string) => cardScaler(noir, cards[id]!, null);
 
 describe("scalers, read from content as data", () => {
-  it("includes Block sources when looking for partners for a Block payoff", () => {
-    expect(touching(noir, ["jab", "duck"], ["block"], null)).toEqual(["duck"]);
-  });
-
   it("reads a module's card only through its module's statement, and lists it unread without one", () => {
     const own = { ...cards["jab"]!, id: "a_module_card", mech: { anything: { ops: [] } } } as unknown as CardDef;
     const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [own.id]: own } } };

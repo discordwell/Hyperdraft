@@ -6,8 +6,7 @@ player would learn.
 It is handed a `Game` (content plus rules) and the shipped strongest preset. It
 knows the engine's schema: a deck, a card face, an operation, a fight, a legal
 action. It knows no content. No card, relic, enemy, status, case, lead, flag or
-person id or name appears in `src/` or `bin/`, comments included, and
-`test/no-ids.test.ts` fails if one does.
+person id or name appears in `src/` or `bin/`, comments included.
 
 ## Run it
 

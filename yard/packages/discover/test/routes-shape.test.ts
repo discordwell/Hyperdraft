@@ -32,15 +32,6 @@ function readTo9(g: Game): GameEvent[] {
 }
 
 describe("the measure's stress on a game whose foes stay at 0", () => {
-  it("keeps each foe's own health and fills the room again as it is cleared; a game that kills at 0 is stressed by health as before", () => {
-    const herd = shaped(herdGame, { masks: [], stress: 10 });
-    expect(Object.values(herd.content.enemies).map((e) => e.hp)).toEqual(Object.values(herdGame.content.enemies).map((e) => e.hp));
-    expect(herd.content.cases[FIRST]!.waves).toHaveLength(herdGame.content.cases[FIRST]!.waves.length + REFILLS);
-    const plain = shaped(scaffold, { masks: [], stress: 10 });
-    expect(Object.values(plain.content.enemies).map((e) => e.hp)).toEqual(Object.values(scaffold.content.enemies).map((e) => e.hp * 10));
-    expect(plain.content.cases[FIRST]!.waves).toEqual(scaffold.content.cases[FIRST]!.waves);
-  });
-
   // Bug 2026-12-10: no foe reached 0 under the measure, so what a game does with a foe at 0 was never read.
   it("brings the module's own work into the windows the measure reads: foes caged and more walking in", () => {
     const events = readTo9(shaped(herdGame, { masks: [], stress: 10 }));

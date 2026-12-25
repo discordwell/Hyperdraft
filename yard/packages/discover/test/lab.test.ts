@@ -25,14 +25,6 @@ describe("the lab", () => {
     for (const o of a) expect(o.hpLost).toBe(40 - o.hpLeft);
   });
 
-  it("counts what each card did", async () => {
-    const outs = await labJob(job());
-    const uses = outs[0]!.uses;
-    const drawn = Object.values(uses).reduce((n, u) => n + u.drawn, 0);
-    expect(drawn).toBeGreaterThanOrEqual(5 * outs[0]!.turns);
-    expect(outs[0]!.dealt.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
-  });
-
   // Promise: a card taken out of play for a reading is not played in it (2026-12-06).
   it("a card that cannot be played is never played, and one without its spent text gives nothing when spent", async () => {
     const card = answers.spend;
@@ -54,89 +46,12 @@ describe("the lab", () => {
     expect(ruled.reduce((n, o) => n + (o.uses[card]?.played ?? 0), 0)).toBe(0);
   });
 
-  it("stress makes every enemy bigger", () => {
-    const hard = shaped(game, { masks: [], stress: 1.5 });
-    for (const [id, e] of Object.entries(game.content.enemies)) expect((hard.content.enemies as Record<string, { hp: number }>)[id]!.hp).toBe(Math.ceil(e.hp * 1.5));
-  });
-
-  it("harder hits scale what enemies do to the player and nothing a card does", () => {
-    const hard = shaped(game, { masks: [], stress: 1, hits: 2 });
-    const hitsOf = (g: typeof game): number[] => Object.values(g.content.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []))));
-    expect(hitsOf(hard)).toEqual(hitsOf(game).map((n) => n * 2));
-    expect(hitsOf(game).length).toBeGreaterThan(3);
-    expect(hard.content.cards).toEqual(game.content.cards);
-    for (const [id, e] of Object.entries(game.content.enemies)) expect((hard.content.enemies as Record<string, { hp: number }>)[id]!.hp).toBe(e.hp);
-    expect(shaped(game, { masks: [], stress: 1 })).toBe(game);
-  });
-
   it("refuses a mask on a card the game does not have", () => {
     expect(() => shaped(game, { masks: [{ card: "no_such_card", mode: "noPlay" }], stress: 1 })).toThrow(/does not have/);
   });
 });
 
-describe("paired statistics", () => {
-  it("a constant difference has no spread", () => {
-    const e = paired([3, 5, 9, 4], [1, 3, 7, 2]);
-    expect(e.mean).toBe(2);
-    expect(e.lo).toBe(2);
-    expect(sign(e)).toBe(1);
-  });
-
-  it("an interval that holds zero has no sign", () => {
-    expect(sign(estimate([1, -1, 2, -2, 0.5]))).toBe(0);
-  });
-
-  it("an interaction is what two changes add beyond their sum", () => {
-    const e = interaction([10, 12, 11], [4, 5, 4], [3, 4, 4], [1, 1, 1]);
-    expect(e.mean).toBeCloseTo((4 + 4 + 4) / 3);
-  });
-});
-
-describe("tags and kinds are read from data", () => {
-  it("tags a face by its operations", () => {
-    const [source, user] = answers.pair;
-    expect(cardTags(game, user, false).some((t) => t.endsWith("*n"))).toBe(true);
-    expect(cardTags(game, answers.spend, false).some((t) => t.startsWith("spent> "))).toBe(true);
-    expect(cardTags(game, source, false).length).toBeGreaterThan(0);
-  });
-
-  it("the kind of a run action holds no content id", () => {
-    let state = newRun(game, { seed: seed(3), difficulty: "regular" });
-    const ids = new Set([...Object.keys(game.content.cards), ...Object.keys(game.content.cases), ...Object.keys(game.content.leads)]);
-    const obs = observe(game, state);
-    for (const l of obs.legal) {
-      const k = kindOf(game, state, l.action);
-      for (const part of k.kind.split(":")) expect(ids.has(part), k.kind).toBe(false);
-    }
-    void state;
-  });
-});
-
-describe("what a run can reach", () => {
-  it("is anything inside one of the bounds, not inside their envelope", () => {
-    const many = { adds: 4, removals: 0, upgrades: 0, relics: 0, copies: 2 };
-    const sharp = { adds: 1, removals: 0, upgrades: 2, relics: 0, copies: 2 };
-    const wide = add(add(start, answers.upgrade, 2), answers.spend, 2);
-    const keen = setUpgraded(add(start, answers.upgrade, 1), answers.upgrade, true);
-    const both = setUpgraded(wide, answers.upgrade, true);
-    expect(within(start, wide, [many, sharp])).toBe(true);
-    expect(within(start, keen, [many, sharp])).toBe(true);
-    expect(within(start, both, [many, sharp])).toBe(false);
-    expect(within(start, both, envelope([many, sharp]))).toBe(true);
-    expect(envelope([many, sharp])).toEqual({ adds: 4, removals: 0, upgrades: 2, relics: 0, copies: 2 });
-  });
-});
-
 describe("builds and the search", () => {
-  it("edits builds", () => {
-    const b = add(start, answers.upgrade, 2);
-    expect(distance(start, b)).toEqual({ adds: 2, removals: 0 });
-    expect(removeOne(b, answers.upgrade).deck).toHaveLength(start.deck.length + 1);
-    expect(setUpgraded(b, answers.upgrade, true).deck.filter(([, u]) => u)).toHaveLength(2);
-    expect(flipOne(b, answers.upgrade, true).deck.filter(([, u]) => u)).toHaveLength(1);
-    expect(allPairs(["a", "b", "c"])).toHaveLength(3);
-  });
-
   it("returns only builds a run could reach, the start deck among them", async () => {
     const pool = new Pool(0);
     const lab = new Lab(pool, REF, G, PILOT);

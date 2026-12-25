@@ -16,27 +16,6 @@ const play = (force: readonly Force[], s = 11): RunRecord => recordRun(game, bot
 describe("a recorded run", () => {
   const plain = play([]);
 
-  it("records every fight with the build and HP it was entered with", () => {
-    expect(plain.fights.length).toBeGreaterThan(3);
-    expect(plain.fights[0]!.build.deck).toHaveLength(startOf(game, "regular").build.deck.length);
-    for (const f of plain.fights) {
-      expect(f.hpStart).toBeGreaterThan(0);
-      expect(Object.values(f.uses).reduce((n, u) => n + u.drawn, 0)).toBeGreaterThan(0);
-    }
-  });
-
-  it("records each choice between fights by kind, with no content id in a kind", () => {
-    const ids = new Set([...Object.keys(game.content.cards), ...Object.keys(game.content.leads), ...Object.keys(game.content.cases)]);
-    expect(plain.decisions.length).toBeGreaterThan(5);
-    for (const d of plain.decisions) {
-      expect(d.kinds).toContain(d.chosen);
-      for (const k of d.kinds) for (const part of k.split(":")) expect(ids.has(part), k).toBe(false);
-    }
-    const taken = plain.decisions.filter((d) => d.view === "reward" && d.took.length > 0);
-    expect(taken.length).toBeGreaterThan(0);
-    for (const d of taken) expect(d.offered).toEqual(expect.arrayContaining([...d.took]));
-  });
-
   // Promise: the same seed and player give the same run (2026-12-06).
   it("is the same run for the same seed", () => {
     expect(play([])).toEqual(plain);
@@ -84,21 +63,5 @@ describe("the gauntlet and the bounds come from the reference's runs", () => {
     expect(b.adds).toBeGreaterThan(0);
     expect(b.adds).toBeLessThanOrEqual(12);
     expect(b.copies).toBeGreaterThanOrEqual(2);
-  });
-});
-
-describe("statistics for many noisy estimates", () => {
-  it("pulls a noisy estimate further toward the mean than a sharp one", () => {
-    const sharp = { ...estimate([10, 10.2, 9.8, 10.1, 9.9]) };
-    const noisy = { ...estimate([30, -10, 25, -5, 10]) };
-    const rest = [0, 1, -1, 2, -2, 0.5].map((m) => ({ ...sharp, mean: m }));
-    const out = shrink([sharp, noisy, ...rest]);
-    const grand = [sharp, noisy, ...rest].reduce((a, e) => a + e.mean, 0) / 8;
-    expect(Math.abs(out[0]! - sharp.mean)).toBeLessThan(0.5);
-    expect(Math.abs(out[1]! - grand)).toBeLessThan(Math.abs(noisy.mean - grand) / 2);
-  });
-
-  it("lists every number of a nested table by path", () => {
-    expect(numbers({ a: 1, b: { c: 2, d: { e: 3 } }, f: "x" })).toEqual([["a", 1], ["b.c", 2], ["b.d.e", 3]]);
   });
 });

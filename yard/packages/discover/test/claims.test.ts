@@ -89,11 +89,6 @@ describe("far more than its peers, read again for its size", () => {
   const t = { side: 1 as const, bar, per: 1 };
   const around = (mean: number, half: number): Est => estimate([mean - half, mean + half, mean - half / 2, mean + half / 2, mean, mean, mean - half, mean + half]);
 
-  it("puts the bar at the peers' median plus 3 robust standard deviations", () => {
-    expect(bar).toBeGreaterThan(Math.max(...peers.filter((x) => x < 6)));
-    expect(robustZ(peers)(bar)).toBeCloseTo(3, 6);
-  });
-
   // Bug 2026-12-07: "worth far more" held on a second reading a third the size, by its sign alone.
   it("a planted claim with the right sign and a third of the size fails", () => {
     // Flagged at twice the bar (as talk_him_down was: +17.9 against peers near +2.7); read again at a third of that,

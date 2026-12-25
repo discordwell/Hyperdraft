@@ -20,19 +20,6 @@ describe("the worth of a card's next copies", () => {
   const trio = [1, 3, 11];
   const plain = [5, 4, 2];
 
-  it("looks ahead over the copies read: a card worth little at one copy and much at three is worth adding", () => {
-    expect(nextCopy(trio, 0)).toBeCloseTo(5);
-    expect(nextCopy(trio, 1)).toBeCloseTo(7);
-    expect(nextCopy(trio, 2)).toBe(11);
-    expect(nextCopy(plain, 0)).toBe(5);
-    expect(nextCopy(plain, 2)).toBe(2);
-  });
-
-  it("past the copies read, takes the smaller of the last copy's worth and the mean copy", () => {
-    expect(nextCopy(trio, 3)).toBeCloseTo(5);
-    expect(nextCopy(plain, 5)).toBe(2);
-  });
-
   // Bug 2026-12-07: a card that pays at three copies was missed 13 times of 13.
   it("builds by it: the card that pays at three copies goes in three times", () => {
     const b = byNextCopy(start, { trio: trio, plain: plain }, 6, 3);

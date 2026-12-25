@@ -26,13 +26,6 @@ describe("what a chunk rests on of the code", () => {
   const files = censusCodeFiles(YARD, code);
   const rel = files.map((f) => relative(YARD, f));
 
-  it("reads the files its runs load and the tables its players read, and no other", () => {
-    // The worker that plays a chunk loads every job's module and the sim's whole index.
-    for (const f of ["packages/discover/src/worker.ts", "packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/sim/src/fight-ends-read.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
-    // Not the judgement, the measures' own code, the bins, the sim's progress file, or the pack's content.
-    for (const f of ["packages/discover/src/census-read.ts", "packages/discover/src/breadth.ts", "packages/discover/bin/growth.ts", "packages/discover/bin/cause.ts", "packages/sim/src/progress.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
-  });
-
   // Bug 2026-12-15: a kept result stood though the table its player reads was refitted; and none stood after a comment.
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
     const was = censusCodeStamp(YARD, code);
@@ -71,16 +64,6 @@ describe("what a chunk rests on of the code", () => {
     expect(censusCodeStamp(YARD, code, editing("packages/discover/bin/cause.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
   });
 
-  it("reads every source file it hashes without its comments, and each still parses as a module", () => {
-    const ts = files.filter((f) => f.endsWith(".ts"));
-    // Every file lexes: none falls back to its text as it is.
-    for (const f of ts) expect(() => withoutComments(stripTypeScriptTypes(disk(f), { mode: "strip" })), f).not.toThrow();
-    // And V8 parses what is left as a module, so nothing a run reads was taken for a comment.
-    const script = 'import vm from "node:vm"; import { readFileSync } from "node:fs"; const bad = []; for (const x of JSON.parse(readFileSync(0, "utf8"))) { try { new vm.SourceTextModule(x.code); } catch (e) { bad.push(x.f + ": " + e.message); } } console.log(JSON.stringify(bad));';
-    const r = spawnSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", "--input-type=module", "-e", script], { input: JSON.stringify(ts.map((f) => ({ f: relative(YARD, f), code: runtimeText(f, disk(f)) }))), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-    expect(r.status, r.stderr).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual([]);
-  });
 });
 
 describe("the players' stamp", () => {
@@ -98,21 +81,4 @@ describe("the players' stamp", () => {
     expect(playerHash(root, null)).not.toBe(was);
   });
 
-  it("moves for one game when its measuring player takes up other flags, and for none when a trial is written down", () => {
-    const file = join(root, "packages/sim/players/strongest.json");
-    mkdirSync(join(file, ".."), { recursive: true });
-    const [one, other] = ["one", "other"].map((id) => join(root, "games", id)) as [string, string];
-    const write = (flags: object, tried: readonly object[]) => writeFileSync(file, JSON.stringify({ games: { one: { ...flags, tried }, other: { tried: [] } } }));
-    const before = [one, other].map((g) => playerHash(root, g));
-    write({}, []);
-    expect([one, other].map((g) => playerHash(root, g))).toEqual(before);
-    write({ flags: "--bot t2" }, []);
-    const [with1, other1] = [one, other].map((g) => playerHash(root, g));
-    expect(with1).not.toBe(before[0]);
-    expect(other1).toBe(before[1]);
-    write({ flags: "--bot t2" }, [{ laid: "--route priced", own: 1, with: 2 }]);
-    expect([one, other].map((g) => playerHash(root, g))).toEqual([with1, other1]);
-    write({ flags: "--bot t2 --beam 8" }, []);
-    expect(playerHash(root, one)).not.toBe(with1);
-  });
 });

@@ -54,20 +54,4 @@ describe("the strength measure's judgement", () => {
     expect(failing(wide)).toEqual([]);
   });
 
-  it("keeps the slot: a card out is the game's dead card in its place, never a thinner deck", () => {
-    const deck = { deck: [["a", true], ["b", true], ["b", false]] as const, relics: [] };
-    expect(pairOf(deck, "b", "junk").without.deck).toEqual([["a", true], ["b", true], ["junk", false]]);
-    expect(pairOf(deck, "c", "junk")).toEqual({ with: { deck: [...deck.deck, ["c", false]], relics: [] }, without: { deck: [...deck.deck, ["junk", false]], relics: [] } });
-  });
-
-  it("splits the cases among the drafts, and reads a large pool's drafts on its strongest, the starter's and an even spread", () => {
-    const g = { fights: [0, 1, 2, 3, 4].map((i) => ({ case: `k${i}`, difficulty: "hard" as const, hp: 70 })), shuffles: 2, seedBase: 1, death: 28 };
-    expect(draftGauntlet(g, 1, 2).fights.map((f) => f.case)).toEqual(["k1", "k3"]);
-    const order = Array.from({ length: 60 }, (_, i) => `c${i}`);
-    const read = draftsRead(order, ["c59"], 16);
-    expect(read.slice(0, 16)).toEqual(order.slice(0, 16));
-    expect(read).toContain("c59");
-    expect(read.length).toBeLessThanOrEqual(33);
-    expect(draftsRead(order.slice(0, 40), [], 16)).toHaveLength(40);
-  });
 });

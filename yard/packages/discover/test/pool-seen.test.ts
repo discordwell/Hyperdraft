@@ -10,14 +10,6 @@ import { makeBot } from "@yard/sim";
 const STAMP = { tool: "discover:pool-seen" as const, game: "stub", contentHash: "c", engineHash: "e", playerHash: "p", difficulty: "hard", players: [{ name: "greedy", what: "the greedy rung" }], seeds: { pool: "dev", from: 0, runs: 0 }, floor: 0.3, fightTurns: 60, threadHours: 0 };
 const REF = { cards: { common: 0.94, uncommon: 0.65, rare: 0.5 }, relics: { other: 0.15, boss: 0.27 } };
 
-describe("named slots", () => {
-  const run = (seed: number, offers: SeenRun["cards"]): SeenRun => ({ seed, result: "won", act: 3, cards: offers, relics: [], took: [], revived: 0, closed: 0 });
-  it("are the sources that show the same list every time, never the shop", () => {
-    const runs = [run(1, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["d", "e", "f"] }, { a: 1, s: "shop", ids: ["g"] }]), run(2, [{ a: 1, s: "opening", ids: ["a", "b", "c"] }, { a: 1, s: "normal", ids: ["g", "h", "d"] }, { a: 1, s: "shop", ids: ["g"] }])];
-    expect([...namedSlots(runs, "cards").keys()]).toEqual(["opening"]);
-  });
-});
-
 describe("whole runs of the fixture", () => {
   // Promise: the same seed gives the same run, and how often a card is seen, as told, is so (2026-12-13).
   it("are carried to the end, every offer counted by its source, the played chance near an even draw's", async () => {

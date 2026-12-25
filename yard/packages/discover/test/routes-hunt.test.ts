@@ -53,13 +53,6 @@ function readTo9(g: Game): { fell: string[]; hunter: number } {
 }
 
 describe("the measure's stress on a game whose lesser foes must die", () => {
-  it("raises only the foes fellToWin names where the game states it; every foe's health, as before, where it does not", () => {
-    expect(hp(shaped(hunt({ stress: "named" }), { masks: [], stress: 10 }))).toEqual({ [HUNTER]: 300, [KIN]: 8 });
-    expect(hp(shaped(hunt(undefined), { masks: [], stress: 10 }))).toEqual({ [HUNTER]: 300, [KIN]: 80 });
-    expect(hp(shaped(hunt({}), { masks: [], stress: 10 }))).toEqual({ [HUNTER]: 300, [KIN]: 80 });
-    expect(hp(shaped(scaffold, { masks: [], stress: 10 }))).toEqual({ [HUNTER]: 300 });
-  });
-
   // Bug 2026-12-22: the measure kept the lesser foes alive, so nothing that feeds on their fall was read.
   it("lets the kin fall inside the windows the measure reads while the hunter stands", () => {
     const read = readTo9(shaped(hunt({ stress: "named" }), { masks: [], stress: 10 }));

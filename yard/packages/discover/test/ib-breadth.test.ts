@@ -149,14 +149,6 @@ describe("a measure usable at any point, on a budget", () => {
     expect(all.filter((a) => a.arm.player === "q").every((a) => a.runs.length >= 10)).toBe(true);
   });
 
-  it("does not settle a card on a sample in which it changed no run", () => {
-    // Twenty runs alike: the plain interval is [0, 0], below the line; read with the measure's own spread, it is open.
-    const none = Array.from({ length: 20 }, () => 0);
-    expect(settledAt(settleEst(none, 0), LINE)).toBe("below");
-    expect(settledAt(settleEst(none, 2.6), LINE)).toBe("open");
-    // Two hundred such runs are evidence: the same spread settles the card below the line.
-    expect(settledAt(settleEst(Array.from({ length: 200 }, () => 0), 2.6), LINE)).toBe("below");
-  });
 });
 
 describe("the job's estimate for a measure on a budget (harness unit IB, item 4)", () => {

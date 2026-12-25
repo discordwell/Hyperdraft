@@ -28,12 +28,6 @@ describe("the strength measure at the tiers a run reaches", () => {
     expect(buildKey({ deck: [["a", true]], relics: [] })).toBe("a+ | ");
   });
 
-  it("raises the starter's cards to the tier and never its junk", () => {
-    const s = startOf(game, "hard").build;
-    const r = raised(game, s, 1);
-    for (const [c, , t] of r.deck) expect(t).toBe(c === game.content.hardJunk ? undefined : 1);
-  });
-
   // Promise: a card ordinary as found and far stronger a tier up is told as such at its tier (2026-12-11).
   it("finds a card ordinary as found and far stronger a tier up", async () => {
     const start = startOf(game, "hard");

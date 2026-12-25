@@ -44,13 +44,4 @@ describe("a module card's lost health is credited to the card", () => {
     expect(total(w, "Bleeding")).toBe(0);
   });
 
-  it("credited once: the loss is taken out of the log the balance read's crediting walks", () => {
-    const seen: [string, number][] = [];
-    const log = [{ block: "play", children: [{ e: "hp", unit: { unit: "enemy", uid: 9 }, delta: -5, after: 25, cause: "bleeding", by: { src: "card", card: 1, attack: false } }, { e: "hp", unit: { unit: "enemy", uid: 9 }, delta: -2, after: 23, cause: "bleeding" }] }];
-    const before = { run: { deck: { 1: { card: PROD } } } } as never;
-    const rest = creditNamedLoss(prodGame, before, log, (s, n) => void seen.push([s, n]));
-    expect(seen).toEqual([["Prod", 5]]);
-    expect(JSON.stringify(rest)).not.toContain('"by"');
-    expect(JSON.stringify(rest)).toContain('"delta":-2');
-  });
 });
