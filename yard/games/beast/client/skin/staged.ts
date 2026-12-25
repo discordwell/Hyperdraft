@@ -369,8 +369,8 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // From in there: he hands the drinks in, and everybody's back is to us.
   mixed_company: {
     kind: "bars", tone: 2, eye: { from: [0, 0.1, 2.2], to: [0, 0.05, 0], sees: 26 }, middle: [0.5, 0.45], floor: null,
-    him: { at: [0, 0.02, -0.3], stance: { yaw: 0, jaw: 0.5, near: [16, 4, 44], far: [-16, 4, 44], curl: 0 }, palms: [[1.3, 0, 0], [1.3, 0, 0]] },
-    things: [{ name: "drinks", at: [0, 0.08, 0.3], size: 1.3 }, { name: "bar", at: [-0.36, 0, 0.1] }, { name: "bar", at: [0.36, 0, 0.1] }],
+    him: { at: [0, 0.02, -0.3], stance: { yaw: 0, jaw: 0.5, near: [16, -8, 44], far: [-16, -8, 44], curl: 0 }, palms: [[1.3, 0, 0], [1.3, 0, 0]] },
+    things: [{ name: "drinks", at: [0, -0.07, 0.3], size: 1.15 }, { name: "bar", at: [-0.36, 0, 0.1] }, { name: "bar", at: [0.36, 0, 0.1] }],
     people: [{ at: [-0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.1], shade: [0x1a2f52, 0x1a2f52] }, { at: [0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.5], shade: [0x1a2f52, 0x1a2f52] }],
   },
   // The whole room jumps: his foot shuts the door.
@@ -404,7 +404,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   previously_on: {
     kind: "scare", tone: 3, eye: { from: [0, -0.15, 2.4], to: [0, 0.1, 0], sees: 32 }, middle: [0.55, 0.45], burst: [0.6, 0.4],
     him: { at: [-0.45, -0.05, 0], stance: { yaw: 0.2, jaw: 1.3, near: [44, 40, 20], far: [-34, 10, 10], curl: 1.2 } },
-    things: [{ name: "front_page", at: [-0.1, 0.18, 0.25], turn: [-0.15, 0, -0.1] }],
+    things: [{ name: "front_page", at: [-0.1, 0.18, 0.25], turn: [-0.15, 0, -0.1] }, { name: "own_head", at: [0.37, 0.1, 0.62], turn: [-0.15, 0, -0.1] }],
   },
   // His eyes, and nothing else of him, have just gone back to it.
   double_take: {
@@ -764,7 +764,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     people: [{ at: [-0.6, -0.42, 0], tall: 1.65, turn: [0.28] }, { at: [0.6, -0.42, 0], tall: 1.65, turn: [0.28] }],
     things: [-0.6, 0.6].map((x) => ({ name: "shades" as const, at: [x - 0.1, 0.215, 0.02] as const, size: 0.72 })),
   },
-  // He made it with his hands, and it is all for the one in the middle.
+  // A heart in both his paws, and it is all for the one in the middle.
   superfan: {
     kind: "crowd", eye: { from: [0, 0.02, 1.9], to: [0, -0.02, 0], sees: 32 }, middle: [0.5, 0.45], crowd: "away",
     things: [{ name: "heart_hands", at: [0, 0, 0.2], size: 0.95 }],

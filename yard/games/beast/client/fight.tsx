@@ -586,8 +586,8 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
 /** A pile that opens is a key (keys.ts); one with nothing in it is only read. */
 const PILE_KEY: CSSProperties = { ...KEY_FACE, justifyContent: "center", gap: 4, boxSizing: "border-box", lineHeight: 1 };
 
-/** How far up the picture its floor goes into the dark under the hand, in design px. */
-const FLOOR_MELTS = 44;
+/** How far up the picture its floor goes into the dark under the hand, in design px. Regression (seen beside his painting, 2026-12-24): at 44 it lay over everybody's feet, and the Beast's white sneakers went out like lamps from their laces down. */
+const FLOOR_MELTS = 14;
 
 /**
  * The room's floor carried on under the plates and the hand, to the window's foot: the stage's picture ends over them.
