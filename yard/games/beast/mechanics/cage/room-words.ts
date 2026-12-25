@@ -5,10 +5,13 @@
 // fives, a card gone for each card played (two in the second fight), and all of them hitting at once.
 
 /**
- * The Block each card its field takes from his hand is worth to him, in both fights. It was 5, the first one's own.
+ * The Block each card its field takes from his hand is worth to him, in the first fight. It was 5, the first one's own.
  * 2026-12-24, as asked, in these words: "it probably shouldn't give *that* much block when it takes a card".
  */
 export const FIELD_BLOCK = 2;
+
+/** The same in the second fight, where it takes two: 1 each, so that a card played gives no more Block than in the first (2026-12-25, as asked). */
+export const ROOMS_BLOCK = 1;
 
 /** What is in there and how he meets it, said where he is asked whether he goes on (gate.ts `goesOn`, `mended`; 2026-12-24 and 25, as asked: "you should get a heal first", and two fights of their own). */
 export const TWO_FIGHTS = "SCP-3125 fights you twice, each time from full health and with your whole deck.";

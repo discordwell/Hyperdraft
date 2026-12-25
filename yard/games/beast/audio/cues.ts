@@ -91,8 +91,8 @@ export const SOUNDS = [
   "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.opens", "locker.shuts", "locker.bars", "plan.walks", "plan.lands",
   // A fight won, into the lens (client/last-door.ts `WON_SOUND`), and what stands over his video's last picture: he goes past it
   "won.rail", "won.jabs", "won.wipes", "won.lands", "tape.skips",
-  // SCP-3125's room: the star, what comes out of it, and what lets go at the end
-  "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
+  // SCP-3125's room: a limb of it comes down, strikes him and lets go at the end; the room gives way; the second fight opens (client/last-opens.ts); and Ruth comes in
+  "limb.comes", "limb.strikes", "limb.gone", "place.gives", "field.shivers", "field.turns", "beast.mode", "ruth.comes", "ruth.sits", "screen.corner", "screen.wakes",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "lamps.out", "lamps.contact", "tape.long", "tape.short", "tape.winds", "tape.halts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -515,7 +515,7 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
  * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
  * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_scp_3125: "room.takes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_spider: "limb.comes", beast_a3_terminal: "ruth.comes", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

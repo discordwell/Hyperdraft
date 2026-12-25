@@ -176,6 +176,8 @@ const CSS = `
 [data-form="phone"] .shore .trader-pick[data-picked] b { color: rgb(${LAMP}); }
 .ph-aboard .trader-pick { transition: opacity 140ms; }
 .ph-aboard:has([data-picked]) .trader-pick:not([data-picked]) { opacity: 0.55; }
+/* The button that leads down shows the same things small. One reached by key is swiped up to. */
+.ph-aboard[data-hold-under] [data-offer^="relic/"]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 /* Clear of the moon. */
 [data-form="phone"] .shore[data-region="cove"] .shore-head { padding-right: 24%; }
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 9px 16px 8px; text-align: left; color: var(--pale); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
@@ -285,6 +287,14 @@ const CSS = `
   [data-form="phone"] .harbour .starts { gap: 4px; }
   [data-form="phone"] .harbour nav .starts button { height: 44px; }
   [data-form="phone"] .harbour nav:has(> .onward) ~ .before { display: none; }
+  [data-form="phone"] .harbour .title-side:has(> .first-words) { padding-top: 26px; }
+}
+/* Nor for the ways aside under the run that waits: the name and their frames were cut (2026-12-25). They stand on the water beside it. */
+@media (max-height: 380px) and (min-width: 660px) {
+  [data-form="phone"] .harbour nav > .onward ~ .asides { position: absolute; left: calc(var(--wide) + 20px); bottom: 12px; margin: 0; }
+}
+@media (max-height: 350px) and (max-width: 659px) {
+  [data-form="phone"] .harbour .title-side:has(.onward) .name { font-size: 32px; }
 }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }

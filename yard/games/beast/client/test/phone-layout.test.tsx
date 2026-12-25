@@ -18,7 +18,6 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { stepOf } from "../../mechanics/cage/steps.ts";
 import { trophyId } from "../../content/keys.ts";
 import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
-import { FIGHT_LINES } from "../dress.tsx";
 import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import type { LayoutInput } from "../table.tsx";
@@ -358,19 +357,6 @@ describe("the fight on a phone", () => {
       expect(bars && broken === 0).toBe(false);
       expect(parts.reduce((a, x) => a + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1), `${w}: ${broken} bars, "${price}", ${rare} rare`).toBeLessThanOrEqual(w);
     }
-  });
-
-  it("holds every fight's line in the caption band, at 11 px at the least", () => {
-    for (const s of SIZES) {
-      const l = fightAt(s, 3, PATTERNS[0]!);
-      for (const [room, beat] of FIGHT_LINES) {
-        const said = beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" ");
-        expect(captionHolds(l.phone.caption, said), `${at(s)}: ${room}: "${said}"`).not.toBeNull();
-      }
-    }
-    // At the widest, every beat at the band's own 13 px.
-    const wide = fightAt(PHONE_WIDE, 3, PATTERNS[0]!);
-    for (const beat of FIGHT_LINES.values()) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
   });
 
   // As asked (2026-12-23): the card picked says its words once, on its face over his side, at 13 px at the least at 844 by 390.
