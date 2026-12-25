@@ -213,8 +213,11 @@ function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
   if (!held && !port.discarded().includes(card)) return;
   if (a.to === "train") {
     const flatcar = (a.who === "heard" ? d.about?.flatcar : null) ?? (d.at.face === "coupled" ? d.at.flatcar : null);
-    // Two that bring back one card bring it once, to where it stood last.
-    if (flatcar !== null) s.next.back = [...s.next.back.filter((b) => b.card !== card), { card, flatcar }];
+    // Two that bring back one card bring it once: onto the train where one of them does, to where it stood last.
+    if (flatcar !== null) {
+      s.next.back = [...s.next.back.filter((b) => b.card !== card), { card, flatcar }];
+      s.next.hand = s.next.hand.filter((c) => c !== card);
+    }
     return;
   }
   const { free } = a;
@@ -224,7 +227,7 @@ function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
   }
   // The hand is about to go: it is in the next one's.
   if (s.turn.ending !== null && s.turn.lineup === null) {
-    if (!s.next.hand.includes(card)) s.next.hand.push(card);
+    if (!s.next.hand.includes(card) && !s.next.back.some((b) => b.card === card)) s.next.hand.push(card);
     return;
   }
   if (held || port.room() <= 0) return;

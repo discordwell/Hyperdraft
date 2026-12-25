@@ -429,8 +429,10 @@ describe("a carriage that burns up leaves its card for the next turn's hand", ()
   });
 
   it("once: not where a carriage has promised it back onto the train already", () => {
-    // Ghost Car couples again by itself, and Spare Parts couples another that was destroyed.
-    for (const [alight, behind] of [["ghost_car", "headbutt"], ["brace", "spare_parts"]] as const) {
+    // Ghost Car couples again by itself, and Spare Parts couples another that was destroyed. Regression (a stranger's look,
+    // 2026-12-25): with a Twice Cooked, which promises the hand what burns, the fire's sign said a Ghost Car's card would be
+    // in the hand, and it stood on the train.
+    for (const [alight, behind] of [["ghost_car", "headbutt"], ["brace", "spare_parts"], ["ghost_car", "twice_cooked"]] as const) {
       const { f, ctx } = fight();
       car(ctx, f, 1, 1, alight);
       car(ctx, f, 2, 2, behind);
