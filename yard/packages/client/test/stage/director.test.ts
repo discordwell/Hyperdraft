@@ -316,6 +316,30 @@ describe("the director", () => {
 
   // Regression (2026-12-23): where the last symbol closed the case, the men stood in full light with their clubs up for 0.7 s
   // after the stamp had fallen.
+  // Regression (2026-12-25): the end of what was spent sent him home from a way out on his right, 1000 px in an eighth of a
+  // second, though the stamp had just closed the case and he was going through it. From one on his left he went.
+  it("goes through a way out on his right too when a turn's end spends the last symbols, and walks back from it if the turn goes on", () => {
+    for (const closes of [true, false]) {
+      const d = new Director(env);
+      const at = scene([1]);
+      d.place({ ...at, augie: { ...at.augie, to: { out: { x: 1300, y: 330, scale: 1 }, need: 2 } } }, 0);
+      d.placed([500, 900], 2);
+      for (let t = 0; t <= 960; t += 16) d.work(t);
+      const stood = look(d, "augie", 0).x;
+      if (closes) d.closes = { how: "won", goes: new Set() };
+      d.stamped(1100);
+      d.spendEnd(1200);
+      if (closes) for (let t = 1200; t < 2000; t += 16) expect(look(d, "augie", t).x).toBeGreaterThanOrEqual(1299);
+      else {
+        d.enemyTurn(1250);
+        let most = 0;
+        for (let t = 1100; t < 4000; t += 16) most = Math.max(most, Math.abs(look(d, "augie", t + 16).x - look(d, "augie", t).x));
+        expect(most).toBeLessThan(60);
+        expect(look(d, "augie", 4000).x).toBeCloseTo(stood, 0);
+      }
+    }
+  });
+
   it("puts out the lamps from the stamp that closes the case, one man after another, his arms down; not over one who leaves", () => {
     const d = new Director({ ...env, painted: (_, pose) => pose === "recover" });
     d.place(scene([1, 2, 3]), 0);

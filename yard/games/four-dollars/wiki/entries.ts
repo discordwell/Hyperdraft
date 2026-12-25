@@ -233,7 +233,7 @@ const RULES: Readonly<Record<string, string>> = {
   cable_street_tough: "They stand in a line. What is left over of a hit goes on into the man behind.",
   cable_street_heavy: "They stand in a line. The first man hits harder for each man behind him.",
   pops_wetzel: "He never hits you. Every turn he burns the top card of your draw pile.",
-  captain_royce: "He wants your name on a paper. Sign it, and the blow doesn't come, but the paper stays in your deck.",
+  captain_royce: "He wants your name on a paper. Sign it, and the blow doesn't come, but the paper stays in your deck. The first one buys what lies on his drawer.",
   gravedigger: "He only digs, until you hit him.",
   torpedo: "He sprays the room with three shots, and then he has to reload.",
   picket_captain: "He calls a Miner over, and later he gives everybody Grit.",

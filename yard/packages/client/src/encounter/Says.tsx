@@ -182,8 +182,8 @@ const BACK = 107;
 /** How long the photograph at the top right swells as what is different in this run goes back. */
 const TELLER_SWELLS = 420;
 
-/** Said once more as the last other step fills: from here on the step that asks to beat him takes any symbol (laid.ts). A card let go on the man himself is played on him. One row on a phone, or it lies on the detective's hat. */
-export const onHimNow = (worth: number): string => `Any symbol on his step now costs him ${worth}.`;
+/** Said once more as the last other step fills: from here on the step that asks to beat somebody takes any symbol (laid.ts), his or hers. A card let go on them is played on them. One row on a phone, or it lies on the detective's hat. */
+export const onHimNow = (worth: number): string => `Any symbol goes here now: ${worth} health each.`;
 
 /** That line from the moment his step opens before the player's eyes, until `fold`. */
 function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {

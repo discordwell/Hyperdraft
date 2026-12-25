@@ -261,6 +261,7 @@ export const caseModule: Mechanic = {
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
+  cardText: (_game, card, _tier, _held, now) => (now?.fight == null ? null : (ruleOf(now.fight)?.cardText?.(now.fight, mechState(now.fight, caseModule), card) ?? null)),
   // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
   // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
   cardOp: {

@@ -229,15 +229,22 @@ describe("Captain Royce", () => {
   const papers = (s: GameState) => Object.values(s.run.deck).filter((c) => c.card === "signed_statement");
   const three = () => { const s = at("captain_royce", DUCKS); return end(noir, end(noir, s, []), []); };
 
-  it("puts the pen in your hand only on the turns he shows the stick, and it is gone when the turn ends", () => {
-    const s = at("captain_royce", DUCKS);
-    expect([inHand(s).length, inHand(end(noir, s, [])).length]).toEqual([0, 0]);
-    expect(inHand(three()).length).toBe(1);
-    const four = end(noir, three(), []);
-    expect([inHand(four).length, papers(four).length]).toEqual([0, 0]);
-    // Nobody is told to sign what he has not been handed.
-    const short = (x: GameState) => (observe(noir, x).screen as unknown as { mech: { case: { says: { short: string } } } }).mech.case.says.short;
-    expect([s, three(), four].map((x) => short(x).startsWith("Sign It"))).toEqual([false, true, false]);
+  const says = (s: GameState) => (see(s).mech as unknown as { case: Required<Pick<CaseView, "says">> }).case.says;
+
+  // A promise of the game: what the page tells you to do can be done. Nobody is told to sign what he has not been handed.
+  it("says Sign It on the turns the pen is in your hand, and on no other", () => {
+    const s = at("captain_royce", DUCKS), two = end(noir, s, []);
+    for (const x of [s, two, three(), end(noir, three(), [])]) expect(says(x).short.startsWith("Sign It")).toBe(inHand(x).length > 0);
+  });
+
+  // The game's promise (2026-12-25): what a sign foretells is what happens, and the same seed gives the same run.
+  it("gives the relic its sign shows, and no other, to whoever signs while it lies there", () => {
+    const s = at("captain_royce", DUCKS), top = says(s).sign.relic;
+    expect(says(at("captain_royce", DUCKS)).sign.relic).toBe(top);
+    const gained = (x: GameState) => play(noir, x, inHand(x)[0]!).run.relics.filter((r) => !x.run.relics.includes(r));
+    expect(gained(s)).toEqual([top]);
+    // Back in his drawer, it is neither shown nor given: that paper buys a blow.
+    expect([says(three()).sign.relic, gained(three())]).toEqual([undefined, []]);
   });
 
   it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {

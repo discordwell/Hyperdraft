@@ -7,6 +7,7 @@ import type { CardUid, EncSim, EnemyDef, Game, GameState, Mechanic } from "@yard
 import { caseId, cloneState, createCard, gainPlace, legalAction, legalActions, loseForRun, newRun, observe, playCard, seed, step } from "@yard/core";
 import { LOOKAHEAD_DEFAULTS, defaultsFor, encounterState, evaluate, makeBot, nodeKey, optionValues, outcomeKey, publicModel, rolloutBot, simIn } from "../src/index.ts";
 import { lastingValue } from "../src/lasting.ts";
+import { noir } from "@yard/content-noir";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The scaffold in two acts, so the first act's fights have others after them. */
@@ -193,5 +194,19 @@ describe("a choice between fights weighed by playing on", () => {
       return optionValues(game, publicModel(game, s), [follow.action], rolloutBot(game, defaultsFor(game), p), p)[0]!.mean;
     };
     expect(mean("poor")).toBeGreaterThan(mean("good"));
+  });
+});
+
+// Regression (2026-12-25): the room counted a paper lent for the fight like one that stays, so the search did not see that
+// it is counted there, priced it itself at some 300 health, and no player ever signed.
+describe("a paper signed at Captain Royce", () => {
+  const night = (): GameState => encounterState(noir, { caseId: caseId("captain_royce"), difficulty: "hard", soured: false, deck: Array.from({ length: 12 }, () => ({ card: "duck" as never, upgraded: false })), relics: [], flags: [], hp: 60 }, 7);
+
+  it("is priced by his room alone, and a player who reads it signs for what lies on the drawer", () => {
+    const es = simIn(noir, night());
+    playCard(es, es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === "sign_it")!.uid, null);
+    expect(Object.values(es.run.deck).filter((c) => c.card === "signed_statement").map((c) => c.lifetime)).toEqual(["run"]);
+    expect(lastingValue(es)).toBe(0);
+    expect(opens(noir, night())).toContain("sign_it");
   });
 });
