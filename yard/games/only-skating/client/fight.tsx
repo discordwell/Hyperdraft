@@ -111,7 +111,7 @@ import type { Numbers, Ridden, Would } from "./would.ts";
 import { litTricks, coinOf, doesNothing, endThen, landsWith, ridden, standsWith, sureParts, turnsTo, staysOut, useBrings, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, FightPlace, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
+import { BLOW_H, CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { foe, wayOf } from "../content/keys.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
@@ -146,8 +146,6 @@ export const AIMED_LOOK = takesPlate({ over: false, strong: false });
 
 /** The ring at a foe's feet while what is held can go on him (takes.tsx), in px of the page as drawn: a target mark, wider than a landing's ring. */
 const AIM_RING = 72;
-/** How high a blow's splash is over a foe, in px of the page as drawn. */
-const BLOW_H = 68;
 /** What stands over one of them, as it is drawn: its middle and its foot, how wide and how high. */
 export type OverOne = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number };
 /**
@@ -596,9 +594,8 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
   // What a ride took off the bar is no card's in the rules, which only count each kind: the first in the line that put one there has lost it.
   const gone: Bar = { ...v.bar };
   for (const k of KINDS) gone[k] = Math.max(0, v.cards.reduce((n, c) => n + (c.put[k] ?? 0), 0) - v.bar[k]);
-  // What the landing would cost her of one of them, while it would (line/arrives.ts `throwsLast`, `hangsBest`): for good, or until he falls who takes it.
-  const d = v.nextDoes, takes = d?.card !== undefined && (d.does === "frame" ? d.n > 0 : v.spot.trick?.sign.bad === true && d.mark !== undefined);
-  const goes = takes ? { uid: d!.card!, loses: { glyph: d!.mark === undefined ? deedGlyph(d!) : markGlyph(d!.mark), n: d!.mark?.n, says: d!.says } } : null;
+  // What the landing would cost her of one of them, until he falls who takes it (line/arrives.ts `hangsBest`).
+  const d = v.nextDoes, goes = d?.does === "frame" && d.card !== undefined && d.n > 0 ? { uid: d.card, loses: { glyph: deedGlyph(d), says: d.says } } : null;
   const { by } = broughtBy(v.times);
   return v.cards.map((c, i) => {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);

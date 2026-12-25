@@ -29,6 +29,8 @@ export const groundWide = (says: string): number => wideOf(says) + ENDS;
 const PLUS = 0.9, TIMES = 0.62;
 /** The four signs over the number, each and what is between two of them, in shares of its size. */
 const FOUR = { sign: 0.4, gap: 0.05, under: 0.03 } as const;
+/** Each of them where they hang two by two. */
+const HANGS = 0.5;
 const fourWide = ENDS + 4 * FOUR.sign + 3 * FOUR.gap;
 
 const pieceOf = (adds: number): readonly [string, string, string] => [adds < 0 ? "\u2212" : "+", figure(Math.abs(adds)), "\u00d7"];
@@ -50,15 +52,16 @@ export function TimesPlate(props: { readonly says: ReactNode; readonly px: numbe
   );
 }
 
-/** One piece. `px`: how large its letters are, in px of the page as drawn, or as the page has it. `anew`: it is what it would be with the card she looks at played first, and is underlined as every number is that is not so yet. */
-export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly bare?: boolean; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
-  const { adds, four = [], bare = false } = props, box = pieceBox(adds, four, bare);
+/** One piece. `px`: how large its letters are, in px of the page as drawn, or as the page has it. `anew`: it is what it would be with the card she looks at played first, and is underlined as every number is that is not so yet. `hangs`: its four signs hang under its right end, two by two on a ground of their own that has this too. */
+export function PieceMark(props: { readonly adds: number; readonly four?: readonly Kind[]; readonly px: number | string; readonly anew?: boolean; readonly bare?: boolean; readonly hangs?: CSSProperties | undefined; readonly piece?: Ref<HTMLSpanElement>; readonly style?: CSSProperties; readonly attrs?: object }) {
+  const { adds, bare = false, hangs } = props, four = props.four ?? [], box = pieceBox(adds, hangs === undefined ? four : [], bare), ground = adds < 0 ? WORSE_INK : WOULD_INK;
+  const sign = (k: Kind, i: number, px: number): ReactNode => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${px}em`, height: `${px}em`, filter: "brightness(0)" }} />;
   return (
-    <span ref={props.piece} className="display" {...props.attrs} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: adds < 0 ? WORSE_INK : WOULD_INK, fontSize: sized(props.px), ...props.style }}>
-      {four.map((k) => (
-        <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>
-          {[0, 1, 2, 3].map((i) => <Glyph key={i} name={kindGlyph(k)} style={{ width: `${FOUR.sign}em`, height: `${FOUR.sign}em`, filter: "brightness(0)" }} />)}
-        </span>
+    <span className="display" {...props.attrs} ref={props.piece} style={{ ...GROUND, flexDirection: "column", width: `${box.w}em`, height: `${box.h}em`, background: ground, fontSize: sized(props.px), ...props.style }}>
+      {four.map((k) => hangs === undefined ? (
+        <span key={k} data-four={k} style={{ display: "inline-flex", gap: `${FOUR.gap}em`, height: `${FOUR.sign}em`, marginBottom: `${FOUR.under}em` }}>{[0, 1, 2, 3].map((i) => sign(k, i, FOUR.sign))}</span>
+      ) : (
+        <span key={k} data-four={k} style={{ ...GROUND, position: "absolute", top: "100%", right: 0, flexWrap: "wrap", width: `${2 * HANGS + 0.12}em`, padding: "0.04em 0.05em 0.06em", background: ground, ...hangs }}>{[0, 1, 2, 3].map((i) => sign(k, i, HANGS))}</span>
       ))}
       {adds !== 0 && (
         <span style={{ display: "inline-flex", alignItems: "center", lineHeight: 0.92, ...(props.anew === true ? { boxShadow: "0 0.06em 0 currentColor" } : {}) }}>
