@@ -61,8 +61,8 @@ export function pickChip(a: PlanActor, as?: string): Chip {
 /** The case's file and the tabs that hang from it, as the page draws them. */
 export const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
-/** The men's rows, in one line or two, and the sign the rule's slip folds into, as the page draws them. */
-const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
+/** The men's rows, in one line or two, the sign the rule's slip folds into and what the steps told him, as the page draws them. */
+const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of]), [data-region=rule-sign], [data-found-step]").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
