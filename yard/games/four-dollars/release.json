@@ -1,14 +1,14 @@
 {
- "commit": "81890bcca5ec514eeb9183b1ae664712ca4ccf60",
+ "commit": "2ecff5a4e31cdf54204430eb70a2cbac49e24b38",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T16:43:08Z",
+ "moved": "2026-12-25T17:41:08Z",
  "news": {
-  "said": "The Rally's rule by thumb",
-  "at": "2026-12-25T16:43:08Z"
+  "said": "Next turn's numbers are right",
+  "at": "2026-12-25T17:41:08Z"
  }
 }
