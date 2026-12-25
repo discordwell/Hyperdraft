@@ -67,11 +67,9 @@ button[data-control="end-turn"]:not(:disabled):hover, button[data-control="done-
 @keyframes santa-on { 0% { opacity: 0; transform: none; } 30% { opacity: 1; transform: scale(1.35); } 100% { transform: none; } }
 @keyframes santa-up { from { transform: translate(-150px, 170px) scale(.4) rotate(-14deg); } }
 @keyframes santa-in { from { opacity: 0; transform: translateX(-14px); } }
-@keyframes santa-lid { 0% { transform: translateY(5px); } 14% { transform: none; } 60% { transform: translate(34px, -92px) rotate(64deg); opacity: 1; } 100% { transform: translate(58px, -40px) rotate(150deg); opacity: 0; } }
-@keyframes santa-flap { from { transform: none; } to { transform: scaleY(-.9); } }
-@keyframes santa-falls { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(26px); } }
+@keyframes santa-taken { from { translate: 0 0; scale: 1; } 99% { opacity: 1; } to { translate: var(--to); scale: .3; opacity: 0; } }
 @keyframes santa-burst { 0% { opacity: 1; transform: scale(0); } 38% { transform: scale(1.25) rotate(4deg); } 74% { opacity: 1; transform: scale(1.12) rotate(7deg); } 100% { opacity: 1; transform: scale(0) rotate(14deg); } }
-@keyframes santa-wave { 0% { opacity: .3; clip-path: circle(0 at var(--at)); } 55% { opacity: .3; clip-path: circle(130% at var(--at)); } 100% { opacity: 0; clip-path: circle(130% at var(--at)); } }
+@keyframes santa-wave { 0% { opacity: 1; clip-path: circle(0 at var(--at)); } 55% { opacity: 1; clip-path: circle(130% at var(--at)); } 100% { opacity: 0; clip-path: circle(130% at var(--at)); } }
 `;
 
 export const plain: Skin = {
