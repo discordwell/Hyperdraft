@@ -14,7 +14,7 @@ import type { Way } from "./foe.ts";
 const GIVES = [10, 7, 4, 2];
 /** For each name that was paid double, the next reset gives so much more. */
 const STRUCK = 2;
-/** How many names he reads out at a time up to the first reset of the fight; one more after each. */
+/** How many names he reads out at a time. */
 const READS = 2;
 /** What a blow has to do to the basket to knock something out of it, how many things at most in a turn, and how much of the limit is in one. */
 const GOOD = 6, MOST = 3, PIECE = 2;
@@ -94,7 +94,7 @@ function reads(es: EncSim): void {
   const list = lastIs(es, "list");
   if (list === null) return;
   const cost = costOf(es), unread = es.enc.piles.hand.map((c) => c.uid).filter((uid) => cost(uid) > 0 && !list.names.includes(uid) && !list.struck.includes(uid));
-  const names = unread.map((uid, i) => ({ uid, i })).sort((a, b) => cost(b.uid) - cost(a.uid) || a.i - b.i).slice(0, READS + now(es).resets - 1).map((x) => x.uid);
+  const names = unread.map((uid, i) => ({ uid, i })).sort((a, b) => cost(b.uid) - cost(a.uid) || a.i - b.i).slice(0, READS).map((x) => x.uid);
   if (names.length > 0) put(es, { ...list, names: [...list.names, ...names] });
 }
 
@@ -162,8 +162,6 @@ export const KRAMPUS: Readonly<Record<string, Way>> = {
   },
 };
 
-/** So many names he reads out of the hand that comes after this turn. */
-export const readsNext = (es: EncSim): number => READS + now(es).resets - (now(es).left === 1 ? 0 : 1);
 /** So many links he adds as this turn ends. */
 export const adds = (es: EncSim): number => links(now(es).resets - 1)[now(es).left === 3 ? 1 : 2];
 export const addLinks = (es: EncSim, n: number): void => { const chain = lastIs(es, "chain"); if (chain !== null) put(es, { ...chain, links: chain.links + n }); };
