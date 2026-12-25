@@ -374,7 +374,7 @@ export const lost = (at: Pick<SpotAt, "es" | "now">): void => {
   saysLost(at);
 };
 export const saysLost = ({ es, now }: Pick<SpotAt, "es" | "now">): void => {
-  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "That can't be done here any more.");
+  if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotLost, now.n, () => "This place won't pay you any more.");
 };
 
 /** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */

@@ -675,7 +675,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "times-on-a-card",
       q: `What does +${spinAdds(2)}× on a card mean?`,
       a: "Play that card now and your multiplier goes up by that much. It changes as you play, because a new kind or a fourth spin brings more. Point at your multiplier and each card of the line says what it brought.",
-      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "What does the + and × on my card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
+      also: ["What is the green number on my card?", "What does the number with the × on a card mean?", "Which card raises my multiplier the most?", "Which card gives the most multiplier?", "Why does the number on my card change?", "What are the four signs on my card?", "Which card brought what to my multiplier?", "Where does my multiplier come from?"],
     },
     {
       id: "bigger-multiplier",
