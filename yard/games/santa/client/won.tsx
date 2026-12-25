@@ -23,8 +23,8 @@ function go(o: Observation, step: Step): void {
   ends(step);
   for (const f of heard) f();
 }
-/** How many nights this browser has won, on either difficulty: so many lines more has his list (content/levels.ts). */
-export const nightsWon = ({ streaks }: Past): number => streaks.regular.wins + streaks.hard.wins;
+/** How many nights this browser has won on Hard: so many lines more has his list there (content/levels.ts). Regular stays as it is, always. */
+export const nightsWon = ({ streaks }: Past): number => streaks.hard.wins;
 /** Where the end of a night stands; `page` for everything but a night just won. */
 export function useWon(o: Observation | null): Step {
   const { end, step } = useSyncExternalStore(hear, read, read);

@@ -133,7 +133,7 @@ The button:
 
 > Dawn. Limit reached. Resets next December.
 
-**When it has been won once**, the list gets a line longer each time, and each line is one rule harder:
+**When it has been won on Hard**, the list gets a line longer there each time (Regular stays as it is), and each line is one rule harder:
 
 > 3. The cookies. *(fewer on every plate)*
 > 4. The clocks. *(a rest gives less)*

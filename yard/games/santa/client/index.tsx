@@ -75,7 +75,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
   fillsWindow: true,
   // His list grows by a line with each night won, and each line is one rule harder.
-  startsUnder: (past) => tuningAfter(nightsWon(past)),
+  startsUnder: (past, difficulty) => tuningAfter(difficulty === "hard" ? nightsWon(past) : 0),
   forms: ["desk", "phone"],
   upgradesOf,
   wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },

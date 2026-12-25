@@ -2530,10 +2530,10 @@ export type GameClient<G extends GameShape> = {
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
   /**
-   * The named tuning a new run plays, by the runs this browser remembers: for a game that asks more after each run won.
+   * The named tuning a new run plays, by the runs this browser remembers and the level it is played on: for a game that asks more after each run won.
    * Its runs count as the game's own. Absent: the page's or the new-run page's choice. A tuning the page's address names goes before it.
    */
-  readonly startsUnder?: (past: Past) => string;
+  readonly startsUnder?: (past: Past, difficulty: Difficulty) => string;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

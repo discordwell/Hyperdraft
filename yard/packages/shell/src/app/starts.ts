@@ -87,5 +87,5 @@ export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boo
  */
 export function beginOn(store: Store<GameShape>, difficulty: Difficulty, again = false): void {
   if (dealsFirst(store, difficulty)) store.send({ kind: "newRunPage", difficulty });
-  else store.send({ kind: "newRun", difficulty, variant: store.withoutDeal(), ...(again ? { again } : {}) });
+  else store.send({ kind: "newRun", difficulty, variant: store.withoutDeal(difficulty), ...(again ? { again } : {}) });
 }
