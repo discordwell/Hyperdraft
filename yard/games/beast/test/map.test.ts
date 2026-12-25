@@ -161,7 +161,7 @@ describe("who a road meets", () => {
     let r = n, ways: readonly string[] = map.stops.filter((s) => s.row === 0).map((s) => s.id);
     while (ways.length > 0) {
       dealBeside(game, run);
-      const s = map.stops.find((x) => x.id === ways[(r = (r * 48271) % 2147483647) % ways.length])!;
+      const id = ways[(r = (r * 48271) % 2147483647) % ways.length], s = map.stops.find((x) => x.id === id)!;
       const holds = s.case ?? map.dealt?.[s.id] ?? (PLAN.kinds[s.kind]?.dealt === undefined ? null : dealOnEntry(game, run, map, s));
       if (holds !== null) { map.dealt = { ...map.dealt, [s.id]: holds }; run.closed.push(holds); out.push(holds); }
       map.passed.push(...map.stops.filter((x) => x.row === s.row && x.id !== s.id).map((x) => x.id));
@@ -317,7 +317,8 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
-    expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.day - 1]))).toEqual(ACT_ONE.caseRows);
+    // Behind the Shields comes later than its day: until then it was half of all the people a first act met (2026-12-25).
+    expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.key === "a1-drain" ? 3 : s.day - 1]))).toEqual(ACT_ONE.caseRows);
     expect(PLAN.caseRows).toBe(OWN_ROWS);
     // Every act's rooms stand no lower than their own rows.
     for (const [n, map] of MAPS) for (const s of map.stops) if (s.case !== null) expect(OWN_ROWS[s.case] ?? 0, `seed ${n} ${s.id}`).toBeLessThanOrEqual(s.row);

@@ -729,18 +729,19 @@ describe("what SCP-7416 takes for a card he keeps", () => {
     expect(stamped(g, drawnOf(store), "data-was-cut")).toEqual([]);
   });
 
-  // The coordinator, 2026-12-22: "the tickets go pale as he goes in".
-  it("goes pale, at 0, with every one of them in the cage, and as the card held would put the last of them there", () => {
+  // The coordinator, 2026-12-22: "the tickets go pale as he goes in". 2026-12-25: once he is in there they are gone; a pale 0 on every card till the fight was over told nothing.
+  it("goes pale, at 0, as the card held would put the last of them in the cage, and is off every card once they are all in there", () => {
     for (const [w, h] of [[1728, 934], [844, 390]] as const) {
       const near = foeFight([{ key: "grub", fright: 12 }, "kennel_dog"], ["surprise", "duck", "duck"], { bars: 30, hard: true });
       expect(stamped(near, page(near, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2]]);
-      expect(stamped(near, page(playIn(near, 0, 0), null, w, h)), `${w}`).toEqual([[1, 0], [2, 0]]);
+      expect(stamped(near, page(playIn(near, 0, 0), null, w, h)), `${w}`).toEqual([]);
       const typed = playIn(foeFight(["hawk", { key: "grub", fright: 11 }], ["encore", "duck"], { hard: true, bars: 40 }), 0);
-      expect(new Set(stamped(typed, page(typed, null, w, h)).map(([, n]) => n)), `${w}`).toEqual(new Set([0]));
+      expect(stamped(typed, page(typed, null, w, h)), `${w}`).toEqual([]);
     }
     const alone = foeFight([{ key: "grub", fright: 12 }], ["hello", "duck"], { bars: 30, hard: true });
     const plays = playIn(alone, 0);
-    expect(stamped(alone, page(alone, 0))).toEqual(stamped(plays, page(plays)));
+    expect(new Set(stamped(alone, page(alone, 0)).map(([, n]) => n))).toEqual(new Set([0]));
+    expect(stamped(plays, page(plays))).toEqual([]);
   });
 });
 

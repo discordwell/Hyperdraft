@@ -1009,7 +1009,12 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
  * He is on his way to the door: it is told, and nothing is shut in yet, so the cage's tag still says what it stands at, and its bars stand until its cell has them.
  * Regression (2026-12-22): the price went off the tag as he set out, and what the cage paid was nowhere for half a second.
  */
-const atDoor = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => m.told?.shut !== undefined && justShut(m) === null;
+const atDoor = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => m.told?.shut !== undefined && justShut(m) === null && !letOutAgain(m);
+/** The cell this step shut has been opened again in it (SCP-8647), and it was the only one. Regression (filmed, 2026-12-25): the cage stood there with all of its bars up again, and a second lock on it, until the next turn. */
+function letOutAgain(m: Pick<Model, "obs" | "shown" | "view">): boolean {
+  const enc = encounterOf(pageObs(m)), v = m.view?.encounter ?? null;
+  return enc !== null && v !== null && enc.enemies.some((e) => !v.enemies.some((x) => x.uid === e.uid));
+}
 
 /**
  * The cage after a door the replay has told (`CageTold.shut`): it shut on everything in the cage, whose cell took
@@ -1459,7 +1464,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
     );
   });
   // The cell this very turn's end shuts, and that is opened at once: it is the open cage still.
-  const next = cage === null || door !== null ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
+  const next = cage === null || door !== null || (props.m.told?.shut !== undefined && !atDoor(props.m)) ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
   return (
     <>
       {cells}

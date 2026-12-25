@@ -187,7 +187,7 @@ describe("a thing that winds up", () => {
 // Regression (the players' runs, 2026-12-22): all three in each of Act 3's first rooms hit on its first turn, for 15 and 21, and both of Over the Fence. And a player by mouse on Hard
 // (2026-12-25): the mend of it had everybody in a room wind up on turn one and strike together on turn two, for 43 to 68 of his 70 health in five rooms, once from full health to none.
 describe.each(["regular", "hard"] as const)("every room of Acts 2 and 3 on %s", (difficulty) => {
-  const later = [...ACT_TWO_PIECES, ...ACT_THREE_PIECES].filter((p) => p.kind !== "probe" && p.kind !== "boss" && p.oneHand === undefined);
+  const later = [...ACT_TWO_PIECES, ...ACT_THREE_PIECES].filter((p) => p.kind !== "boss" && p.oneHand === undefined);
   const sum = (s: GameState): number => signs(s).reduce((n, x) => n + x.hits, 0);
 
   it("leaves turn one to a first hand in Act 3, and has no second turn that takes much over half of him", () => {
@@ -200,8 +200,9 @@ describe.each(["regular", "hard"] as const)("every room of Acts 2 and 3 on %s", 
 
   it("has a thing do on its turn just what its sign said ahead of it", () => {
     for (const p of later) {
+      // SCP-2303 runs in at five cards kept, and is out of the burst cage again by then.
       const first = enter(p.key, difficulty, 400), next = endTurn(first), after = endTurn(next);
-      const kept = signs(first).flatMap((x, i) => (x.winds === null ? [] : [[p.key, i, x.winds, signs(x.ahead === 1 ? next : after)[i]?.hits]]));
+      const kept = signs(first).flatMap((x, i) => (x.winds === null || p.things[i] === "ink" ? [] : [[p.key, i, x.winds, signs(x.ahead === 1 ? next : after)[i]?.hits]]));
       expect(kept.map(([key, i, said]) => [key, i, said, said])).toEqual(kept);
     }
   });

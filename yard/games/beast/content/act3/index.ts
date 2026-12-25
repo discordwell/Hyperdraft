@@ -210,7 +210,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // From the same starts, on Hard, each costs what that does. What each asks:
   // First One Out, whom noise can reach: the big one lies across the road, so whatever he aims lands on it, and only what
   // scares the whole road gets to the truck behind it, which leans on the bars all that while.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "truck"], hardDoor: ["scrap", "hider"], people: [RUTH_BEHIND] },
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "truck"], waits: [0, 1], hardDoor: ["scrap", "hider"], people: [RUTH_BEHIND] },
   // The Flagpole, many small cards and no big one: SCP-076-2 takes only so much of each. And the shield goes in before he can.
   { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["hands", "pole"], hitFirst: 1, hardDoor: ["hider"], people: [RUTH_BEHIND] },
   // The Old Watchtower, the crab first or both in one turn: it takes the last one back out, and the door at the tower's foot stays
@@ -228,7 +228,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 10, at the gate: the last guard post, one of three a run (2026-12-23): it was the Queue in every run. What each asks:
   // The Queue, who may go first: whatever he aims lands on the big one at the head of it, and the statue behind butts whoever runs in
   // before it does. Then a truck that won't wait. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three.
-  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["runner", "goat"], then: [{ things: ["truck"], via: QUEUE }], hardDoor: ["scp_1048"], people: [RUTH_BEHIND] },
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["runner", "goat"], waits: [0, 1], then: [{ things: ["truck"], via: QUEUE }], hardDoor: ["scp_1048"], people: [RUTH_BEHIND] },
   // The Gatehouse, all he learned of them: Nine-Tailed Fox at once, the shield first, a ram for every door without the Breacher, and the
   // officer dearest in company. Nobody is at its door on Hard.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["hands", "third_chair", "captain"], waits: [0, 1, 2], people: [RUTH_BEHIND] },

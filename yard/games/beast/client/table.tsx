@@ -471,8 +471,8 @@ function placesOf(m: AsHeld): readonly { readonly uid: number; readonly enemy: s
   const enc = encounterOf(pageObs(m)), v = m.view?.encounter ?? null;
   // Who is let out of a cell comes back as another (its uid is new), and has that one's home alone. Regression (filmed, 2026-12-25): the page's own list
   // still had the one who was shut in, so for a second and a half the row was laid for one more, and SCP-8647, who had opened the cell, stood there half as large.
-  const again = v?.caged === undefined ? [] : cameIn(m).map((e) => e.enemy as string);
-  const back = (e: { readonly uid: unknown; readonly enemy: unknown }): boolean => again.includes(e.enemy as string) && !v!.enemies.some((x) => x.uid === e.uid) && !v!.caged!.some((u) => (u as unknown) === e.uid);
+  const again = v === null ? [] : cameIn(m).map((e) => e.enemy as string);
+  const back = (e: { readonly uid: unknown; readonly enemy: unknown }): boolean => again.includes(e.enemy as string) && !v!.enemies.some((x) => x.uid === e.uid) && v!.caged?.some((u) => (u as unknown) === e.uid) !== true;
   const all = [...(enc?.enemies ?? []).filter((e) => !back(e)), ...standing(m)].map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   return [...all, ...cagedOf(m), ...expectedOf(m), ...onTheirWay(m), ...comingOf(m)];
 }

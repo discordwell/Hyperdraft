@@ -89,7 +89,7 @@ export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyD
 }
 
 /** The turn it comes in on: the one after the first blows of the room (2026-12-25, turn two brought both). A room shut in sooner lets it in at once. */
-const COMES_ON = 3;
+export const COMES_ON = 3;
 /** Where it stands until then: the far end of the room, a spot no other way in has. */
 const DOOR = { x: 0.95, lift: 0.05 };
 export const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };

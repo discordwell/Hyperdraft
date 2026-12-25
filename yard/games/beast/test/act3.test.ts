@@ -66,7 +66,7 @@ describe("act three's encounters", () => {
       return g?.fight === "doorman" ? [g.risen, ...(g.with === undefined ? [] : [g.with])] : g?.fight === "whole" ? [g.terminal, g.limb] : [];
     };
     const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
-    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual(notYetIn(3));
+    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id)).sort()).toEqual([...notYetIn(3)].sort());
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
     // SCP-1048 and the bears it builds are in Act 1's cast, and in three rooms here on Hard (2026-12-23).
