@@ -48,6 +48,21 @@ def test_hard_sees_the_win_that_comes_with_the_bell():
     assert win.winning(f, 0, 8000) is not None
 
 
+# 24: their face-down order had let an attack go by, so it waits for none, and Hard went on fearing Riptide from it. Stag owes 3: sent back to the hand he costs
+# them, and Hard keeps him at home from an order it knows nothing of.
+def test_hard_no_longer_fears_for_an_attack_what_has_let_one_go_by():
+    lies = lambda debt, theirs: table([("Stag", debt)], ["Dove"], cash=0, capital=(8, 20), tape=[0, 0, 0, 1], hidden=["Tripwire"], their_library=[theirs] * 9)
+    for seed in range(3):
+        fears, knows = (Mind(0, LEVEL["hard"], random.Random(seed)) for _ in range(2))
+        assert fears.move(lies(3, "Riptide")) == ("end",)
+        f = lies(0, "Day Trader")
+        while not f.fought:
+            assert C.apply(f, knows.move(f)) is None
+        answer_block(f)
+        knows.move(f)
+        assert knows.move(lies(3, "Riptide"))[0] == "send"
+
+
 # 23: their Elephant tramples for 12 and Hard has 9 Capital: whoever it sends cannot stand in the way. It sent the Vulture.
 def test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight():
     f = table(["Vulture", "Zombie Company", "Estate Sale", "Estate Sale"], ["Landlord", "Landlord", "Elephant", "Trust Fund", "Monopoly"],

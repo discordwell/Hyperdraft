@@ -19,7 +19,7 @@ import { Taking } from './Stroke';
 import { Till } from './Till';
 import { Credit } from './Trader';
 import type { Card, FinanceBoard } from './types';
-import { endWord } from './words';
+import { bellMove, endWord } from './words';
 
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -72,10 +72,10 @@ it('the bill on a banner is the next one that is paid, as a fight leaves it', ()
   expect(['.fi-left', '.fi-red'].map((of) => document.querySelector(`.fi-banner ${of}`)!.textContent)).toEqual(['18', '−6']);
 });
 
-const struck = (phase: string, may_block: Record<string, string[]>, took = 10) => {
+const struck = (phase: string, may_block: Record<string, string[]>, took = 10, face_down: string[] = []) => {
   const out = took >= 38 ? { capital: 0, bill: 0, capital_after_bill: 38 - took, bill_takes: [] } : {}; // whoever is out pays no bill any more
   const foe = { ...side(38 - took, 2, 10), ...out, fight_takes: [{ why: 'attack', n: took }] };
-  return render(street({ active: 'you', phase, you: side(35, 1), foe: side(38, 2, 10), tape: [], cards: {}, attack: { line: ['fox'], blocks: {}, may_block, as_it_stands: { you: side(35, 1), foe, tape: [], die: [] } } }));
+  return render(street({ active: 'you', phase, you: side(35, 1), foe: { ...side(38, 2, 10), face_down }, tape: [], cards: {}, attack: { line: ['fox'], blocks: {}, may_block, as_it_stands: { you: side(35, 1), foe, tape: [], die: [] } } }));
 };
 
 // 23: "-8" stood on their banner, two were blocked, and nothing came. 24: "Cards take 10" named none of them: it was their Hyena.
@@ -86,6 +86,9 @@ it('a strip of a banner says that it is open until they have blocked, and names 
   const blocked = struck('main', { fox: [] });
   expect(said('.fi-black', 'foe')).not.toMatch(/if nobody blocks/);
   blocked.unmount();
+  const lies = struck('main', { fox: [] }, 10, ['wave']); // an order of theirs may still spring on it
+  expect(said('.fi-black', 'foe')).toMatch(/if nobody blocks/);
+  lies.unmount();
   const you = side(24, 1, 5), cards = [{ name: 'Hyena', n: 6 }, { name: 'Loan Shark', n: 3 }];
   render(street({ active: 'you', phase: 'main', you: { ...you, capital_after_bill: 10, bill_takes: [...you.bill_takes, { why: 'cards', n: 9, cards }] }, foe: side(35, 1), tape: [], cards: {} }));
   expect(said('.fi-red')).toMatch(/Hyena takes 6 and Loan Shark takes 3/);
@@ -136,8 +139,15 @@ it('names what took the last Capital', () => {
 
 // 24: it said "Let it come" over two blocks, and one looked twice whether they counted.
 it('the button says what pressing it does', () => {
-  const says = (scene: 'struck' | 'one' | 'two') => endWord(finance.endMove!(recorded.turns[scene].moves as never)!, recorded.turns[scene].board as unknown as FinanceBoard);
-  expect([says('struck'), says('one'), says('two')]).toEqual(['Let it come', 'Block', 'Block with 2']);
+  const says = (scene: 'struck' | 'one' | 'two' | 'lined' | 'ready') => endWord(finance.endMove!(recorded.turns[scene].moves as never)!, recorded.turns[scene].board as unknown as FinanceBoard);
+  expect([says('struck'), says('one'), says('two'), says('lined'), says('ready')]).toEqual(['Let it come', 'Block', 'Block with 2', 'Attack', 'End turn']);
+});
+
+// 22: it shrank for as long as a card one had played was shown, and a press where it had stood fell beside it.
+it('the button stays to be pressed while your own move is shown, and not while theirs is', () => {
+  const end = { id: 'end', kind: 'end', why_not: null };
+  const at = (by: 'you' | 'foe', lookingBack = false) => bellMove({ yours: false, moves: [], page: { turn: 'you', moves: [end] }, steps: [{ n: 0, by: null }, { n: 1, by }], step: { n: 0 }, lookingBack } as unknown as Parameters<typeof bellMove>[0]);
+  expect([at('you'), at('foe'), at('you', true)]).toEqual([end, undefined, undefined]);
 });
 
 // 24: "Take one" wanted a second click on the card, as often as it was asked.
@@ -181,6 +191,16 @@ it('a Trader that lies on the pump borrows one Debt however long it lies there, 
   goes(120, 140);
   rerender(at({ ways: MOVES, by: 'click' }));
   expect(make.mock.calls).toEqual([[MOVES[2]]]);
+});
+
+// 23: carried past the pump on its way to the coin, it borrowed on the way.
+it('carried past the pump a Trader borrows nothing', () => {
+  vi.useFakeTimers();
+  render(at({}));
+  for (let y = 122; y < 150; y += 4) { goes(y); waits(30); }
+  expect(rest).not.toHaveBeenCalled();
+  goes(135); // it turns, and pumps
+  expect(shows()).toBe(1);
 });
 
 // 24: a newcomer took up the pump, and then the coin, and brought them to his calf, on the desk and with a finger: nothing moved and nothing was said.
@@ -278,7 +298,8 @@ it('where a Debt has been paid back this turn no click borrows it again', () => 
   const moves = [1, 2, 3, 4].map((x) => ({ kind: 'borrow', x }));
   expect(slips({ debt: 0 }, moves)).toEqual(['borrow1', 'borrow2', 'borrow3', 'borrow4']);
   expect(slips({ debt: 0 }, moves, [{ kind: 'deal' }, { kind: 'repay' }])).toEqual([null, null, null, null]);
-  expect(slips({ debt: 0 }, moves, [{ kind: 'deal' }, { kind: 'repay' }, { kind: 'undo', undoes: 1 }])).toEqual(['borrow1', 'borrow2', 'borrow3', 'borrow4']);
+  for (const since of [[{ kind: 'repay' }, { kind: 'undo', undoes: 1 }], [{ kind: 'repay', board: { turn: 6 } }]]) // taken back, or a turn ago
+    expect(slips({ debt: 0 }, moves, [{ kind: 'deal' }, ...since] as Partial<Step>[])).toEqual(['borrow1', 'borrow2', 'borrow3', 'borrow4']);
 });
 
 it('under a finger a slip first shows what it pays back, and pays at the second touch; a click pays at once', () => {
@@ -389,7 +410,7 @@ const before = {
   },
   you: { capital: 20, bill: 6, floor: ['stag', 'calf'], fixtures: [], face_down: [], hand: [], discard: [] }, foe: { capital: 20, bill: 3, floor: ['fox'], fixtures: [], face_down: [], hand: [], discard: [] },
 } as unknown as FinanceBoard;
-const shown = (by: 'you' | 'foe', beats: object[], board = before, was = before) => played({ n: 1, by, kind: 'play', source: null, undoes: null, beats, board } as unknown as Step<FinanceBoard>, was, beat);
+const shown = (by: 'you' | 'foe', beats: object[], board = before, was = before, source: string | null = null) => played({ n: 1, by, kind: 'play', source, undoes: null, beats, board } as unknown as Step<FinanceBoard>, was, beat);
 
 // 24, a critic's third evening on Hard: After Hours decided the match and nobody saw why he attacked again; of a Bluff and a Downgrade nothing was to be seen.
 it('what a card does to a Trader without a number is seen on him', () => {
@@ -421,6 +442,17 @@ it('those who die together are told as one thing, and then what somebody gets of
   expect(told.slice(0, 2).map(({ beat: b }) => [b.kind, b.goes ?? b.burst])).toEqual([['hurt', die], ['burst', die]]);
   expect(told.filter(({ beat: b }) => b.kind === 'capital').map(({ beat: b }) => [b.lost, (b.doers as string[] | undefined)?.[0] ?? null]).sort()).toEqual([[1, null], [3, null], [6, 'grizzly']]);
   expect(told.filter(({ beat: b }) => b.kind === 'grow').map(({ beat: b }) => b.says)).toEqual(['Their Vulture gets +3/+3']);
+});
+
+// 23: the Whale stood there only after he had sent everybody home, and the purse said what it had been until all of it was over.
+it('who is played stands there before what he does, and is paid for as he comes; an order as it is let go', () => {
+  const cards = { ...before.cards, whale: { name: 'Whale', kind: 'trader', cost: 6, attack: 5, health: 7 }, saw: { name: 'Buyout', kind: 'order', draw: 'buyout', cost: 3 } };
+  const was = { ...before, cards, you: { ...before.you, hand: ['whale', 'saw'], discard: [], cash: 9 }, foe: { ...before.foe, discard: [] } } as unknown as FinanceBoard;
+  const plays = (id: string, cost: number, floor: string[], ...does: object[]) => shown('you', [{ what: 'cash', seat: 'you', n: -cost }, { what: 'play', id, seat: 'you', aims: ['fox'] }, ...does], { ...was, you: { ...was.you, hand: [], cash: 9 - cost, floor } } as unknown as FinanceBoard, was, id);
+  const [comes, home] = plays('whale', 6, ['stag', 'calf', 'whale'], { what: 'come', id: 'whale', seat: 'you' }, { what: 'leave', id: 'fox', to: 'hand', debt: 0 });
+  expect([comes.beat.kind, comes.board.you.floor, comes.board.you.cash, comes.board.foe.floor, home.beat.kind]).toEqual(['come', ['stag', 'calf', 'whale'], 3, ['fox'], 'home']);
+  const [goes, dies] = plays('saw', 3, ['stag', 'calf'], { what: 'leave', id: 'fox', to: 'discard', debt: 0 });
+  expect([goes.beat.kind, goes.board.you.cash, goes.board.you.hand.includes('saw'), dies.beat.kind]).toEqual(['throw', 6, false, 'burst']);
 });
 
 // 23: Riptide took one of four attackers, and their banner went on saying "26, -4".

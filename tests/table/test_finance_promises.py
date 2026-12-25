@@ -51,7 +51,7 @@ def comes(f, seat: int) -> tuple[int, int, int]:
 total = lambda parts: sum(part["n"] for part in parts)
 
 
-# 22: the bill beside a block counted the Debt of the blocker that was about to die. The board of every move that can be looked at, in matches of random
+# 22: the bill beside a block counted the Debt of the blocker that was about to die; and who dies in a fight is marked before it. The board of every move that can be looked at, in matches of random
 # moves, against that move made and the turns ended.
 def test_every_preview_of_capital_and_bill_is_what_comes():
     seen = 0
@@ -65,6 +65,12 @@ def test_every_preview_of_capital_and_bill_is_what_comes():
                     continue
                 board = GAME.board(look, SEATS[me])
                 stands = (board["attack"] or {}).get("as_it_stands") or board
+                if stands is not board:
+                    fought = look.copied()
+                    fought.quiet = True
+                    go(fought, *([("fight",)] if fought.phase == "main" else []))
+                    go(fought, *([("done",)] if fought.phase == "block" else []))
+                    assert set(stands["die"]) == {p.id for p in look.traders()} - {p.id for p in fought.traders()}, move.label
                 for who, seat in (("you", me), ("foe", 1 - me)):
                     told, (capital, bill, left) = stands[who], comes(look, seat)
                     if capital:
@@ -200,6 +206,11 @@ def test_a_block_that_cannot_be_says_why_and_a_blocker_goes_straight_to_another_
     go(f, ("block", "Hedgehog", "Fox"))
     listed = PORT.legal(f, PORT.decision(f))
     assert "Hedgehog" in go_on() and "Hedgehog" not in nobody
+    may_block = GAME.board(f, "p1")["attack"]["may_block"]                 # as long as somebody can, what an attack does is said with "if nobody blocks"
+    assert {a: set(ids) for a, ids in may_block.items()} == {fox: {hog, elephant}, wolf: {hog, elephant}}
+    at(f, "Hedgehog").spent = at(f, "Elephant").spent = True
+    assert not any(GAME.board(f, "p1")["attack"]["may_block"].values())
+    at(f, "Hedgehog").spent = at(f, "Elephant").spent = False
     second = next(a for a in listed if a.source == elephant and a.targets == (fox,))
     assert second.disabled_reason and not PORT.apply(f, second).ok
     assert [(a.targets, a.placement) for a in listed if a.source == hog] == [((), "home"), ((wolf,), None)]
@@ -303,3 +314,6 @@ def test_a_card_across_the_street_speaks_to_who_reads_it():
     assert "their Hyena" in play.label and "your Hyena" in GAME.heard(f, play)
     go(f, ("play", "Buyout", "Hyena"))
     assert said(f, "p0")["Hyena"] == CARDS["Hyena"].text and said(f, "p1")["Hyena"] == theirs["Hyena"]
+    f = go(table(["Dove"], ["Hyena"], hand=["Golden Parachute"]), ("play", "Golden Parachute", "Dove"))      # and what a Trader wears
+    wears = lambda seat: next(g.get("across", g["text"]) for c in GAME.board(f, seat)["cards"].values() for g in c.get("gear", ()))
+    assert wears("p0") == CARDS["Golden Parachute"].text and wears("p1") == theirs["Golden Parachute"]
