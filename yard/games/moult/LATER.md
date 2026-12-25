@@ -2,6 +2,15 @@
 
 Nothing here is in work. Each point waits until somebody who plays misses it.
 
+**First, before another reader plays at `play:session`: the interface does not have the signs under her health.** Their sentences are written in
+`client/stage/waits.ts`, and the interface has only what `narrate` in `mechanics/moult.ts` says: Shell, limbs, the old shell, misses and the moult. Set
+one by one and read in the interface's screen on 2026-12-25, these were missing: damage that waits (It Can Wait), Chin Out, Too Tight, Shell put by for the
+next moult, a limb in place of health. By the code these are missing too: Missed Me, Get My Wind Back, And Again, More Hits, an empty shell that is hit in her
+place, tied to the old shell, the Camp Bed, Number Nine's Lid, what holds on to a foe, whom the King's Leg and the Headsman are for, and what a moult costs in
+health. Put the sentences beside the rules, from the view alone (Loy's first sure hits have to go into it), and let the page and `narrate` both read them there.
+One test: each sign on the page is in the interface in the same words. (The owner's order of 2026-12-25: what the page says comes out of the game's words
+or its view, and not out of a component.)
+
 **The Wallfish stops newcomers more than any other boss of Act 1.** It ends 18 of 41 decks of somebody who does not know the game yet, where
 The Stag ends 4. Tried on 2026-12-25, one on top of the other: health 250 in place of 285, blows that grow by 2 in place of 4, a lid of 40
 Shell in place of 55. It still ended 18. So its numbers are not the reason. Watch what those decks do while it is behind its door before
