@@ -142,7 +142,7 @@ import { GivesWay } from "./gives-way.tsx";
 import { HisLights } from "./his-lights.tsx";
 import { Films } from "./filming.tsx";
 import { lastSignsAt } from "./last-opens.ts";
-import { LastOpens, LastSigns, roomGoes } from "./last-signs.tsx";
+import { LastOpens, LastSigns, roomGoes, signsStand } from "./last-signs.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -2568,7 +2568,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      {dealt && l.gapAt !== undefined && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
+      {dealt && l.gapAt !== undefined && signsStand(m) && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
       <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} alone={alone} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} back={outOfCells} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <SmallFry things={signed} does={preview?.does ?? sureOf(heldPlays)} ends={ends} endsNow={signsNow} runs={(preview ?? shownTurn)?.runs ?? []} runsNow={shownTurn?.runs ?? []} over={early?.over ?? []} cage={l.cage} stage={l.stage} u={1} />
       <Prices things={signed} asked={asked} stage={l.stage} u={1} />

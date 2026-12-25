@@ -103,23 +103,23 @@ export function inRanks(i: LayoutInput, row: readonly number[], o: { readonly fr
   }));
 }
 
-/** The limbs in the order they came, those shut away by now among them, so nobody's place is another's later: all that came after Ruth's desk but the star. */
+/** The limbs in the order they came, those shut away by now among them, so nobody's place is another's later: all that came after Ruth's desk but the gap they hang from. */
 const comers = (i: LayoutInput): readonly number[] => {
-  const desk = placed(i, "front"), star = placed(i, "back");
-  return desk === undefined ? [] : i.roster.slice(i.roster.indexOf(desk) + 1).filter((uid) => uid !== star);
+  const desk = placed(i, "front"), gap = placed(i, "back");
+  return desk === undefined ? [] : i.roster.slice(i.roster.indexOf(desk) + 1).filter((uid) => uid !== gap);
 };
 
 /** The things of a fight with the front rank over the back one, to the pointer and on the 2D stage too. */
 export const backFirst = <T extends { readonly back?: boolean }>(things: T[]): T[] => things.sort((a, b) => Number(b.back === true) - Number(a.back === true));
 
-/** How many places they have: five come, one a turn, and the star has closed behind the last. On a phone the star and four of them share the room the five have after. */
+/** How many places they have: five come, one a turn. On a phone the gap and four of them share the room the five have after. */
 const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i.box.form === "phone" ? 4 : 5);
 
 // After the Doorman, each earlier cell is still on stage. Give them one bank, with members of a cell adjacent,
 // so the row can belong to the current fight. The desk and phone pass the space between the cage and the far
 // edge, below the captions. The portal sits upstage and the computer keeps a clear corner at the apron.
-/** Where the star stands on the desk, as a share of the room's side: before the hole in the wall, short of the cells. */
-const STAR_AT = 0.385;
+/** Where the gap is on the desk, as a share of the room's side: before the hole in the wall, short of the cells. */
+const GAP_AT = 0.385;
 
 /** The Doorman's furnace (furnace.tsx): as tall as the Beast, and so wide for its height. */
 const FURNACE_WIDE = 0.78;
@@ -137,7 +137,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
   const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
-  // The limbs' room is kept from the first one on (a tap for each on a phone), so the desk and the star stand still.
+  // The limbs' room is kept from the first one on (a tap for each on a phone), so the desk and the gap stand still.
   const stood = script ? Math.max(places(i), row.length) : row.length;
   const tear = portal === undefined ? 0 : tap;
   // Share the spare width with the tear on phones, keeping it taller than the seated figure.
@@ -153,7 +153,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
     // They come out of it: over the wall behind their middle, and on a phone past the last of them, a clear tap beside its sign.
     const room = tap ? margin : w * .29;
     const tall = Math.min(heroH, h * (margin ? .74 : .59), room / width(portal));
-    place(portal, tap ? edge - room / 2 : left + STAR_AT * w, top + tall, tall);
+    place(portal, tap ? edge - room / 2 : left + GAP_AT * w, top + tall, tall);
   }
   const shut = i.roster.filter(uid => i.stands.get(uid) === "shut");
   const past = [...new Set([...(i.cells ?? []).flat().filter(uid => shut.includes(uid)), ...shut])];
@@ -175,7 +175,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const from = furnace === null ? left : furnace.x + furnace.w + gap;
   // The part is as tall as the room, so it stands beside the cells and not under them.
   const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
-  return { row, from, to, spots, cell: slot, ceiling: script && !part && !short ? back + h * .02 : top, furnace, gapAt: !script || part ? undefined : portal === undefined ? { x: tap ? edge - 32 : left + STAR_AT * w, y: top } : spots.get(portal)!.intent };
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && !short ? back + h * .02 : top, furnace, gapAt: !script || part ? undefined : portal === undefined ? { x: tap ? edge - 32 : left + GAP_AT * w, y: top } : spots.get(portal)!.intent };
 }
 
 /**
