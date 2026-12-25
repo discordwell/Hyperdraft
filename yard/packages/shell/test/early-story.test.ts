@@ -11,7 +11,7 @@ import { clientForEarly, sheetFor } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import type { StoryData } from "../src/app/early-story.ts";
-import { asName, drawingFor, storyMarkup } from "../src/app/early-story.ts";
+import { asName, drawingFor, drawingIn, storyMarkup } from "../src/app/early-story.ts";
 import { giveOver, rounded, startScript } from "../src/app/early.ts";
 import type { DesignBox, GameClient, GameShape } from "../src/game.ts";
 import { boxOf, withBleed } from "../src/layout/screens.ts";
@@ -149,6 +149,14 @@ describe("what a page of it shows", () => {
       const [a, b] = [drawingFor(d, shape), draws(shape)].map((s) => s.match(NUMBER)!.map((n) => rounded(Number(n)))) as [number[], number[]];
       expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!))), String(shape)).toBeLessThan(0.1);
     }
+  });
+
+  // Regression (seen 2026-12-25): what one carries on past its edge ended inside a px of the place, and a thin line ran across the page until the script came.
+  it("has what is cut in such a drawing end on a whole px of the place", () => {
+    const draws = (shape: number) => `<svg viewBox="100 -20 1000 ${1000 * shape}"><svg x="100" y="${1000 * shape - 180.3}" width="333.3" height="160.3" viewBox="0 0 9 9"/></svg>`;
+    const d = shapesOf(draws), [w, h] = [374, 338], [, x, y, across, down] = /<svg x="(.*?)" y="(.*?)" width="(.*?)" height="(.*?)"/.exec(drawingIn(d, { w, h }))!.map(Number) as [number, number, number, number, number];
+    const px = 1000 / w, ends = [x - 100, x + across - 100, y + 20, y + down + 20].map((v) => v / px);
+    expect(ends.map((v) => Number(v.toFixed(3)))).toEqual([0, 125, 278, 338]);
   });
 });
 

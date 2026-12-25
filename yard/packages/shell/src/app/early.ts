@@ -416,7 +416,9 @@ export async function giveOver(root: HTMLElement, first: AtOnce["first"], goesOn
     tells(story);
     if (story.goes) return first(() => draw(over.page), over);
     const { kept } = story;
-    return first(() => draw(over.page), over, { busy, moves: () => goOnMoving(root, early!.moves()), off: () => offUnseen(root, over), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
+    // Both at one instant: a browser may have one of them where it painted it last, and a slow one paints twice a second (WebKit, 2026-12-25).
+    const moves = () => ((from) => [root, over.page].forEach((page) => goOnMoving(page, from)))(early!.moves());
+    return first(() => draw(over.page), over, { busy, moves, off: () => offUnseen(root, over), stands: () => kept !== null && root.querySelector<HTMLElement>(kept)?.click() });
   }
   if (goesOn() || leaves(pressedSoFar())) return first(() => draw(over.page), over);
   try {

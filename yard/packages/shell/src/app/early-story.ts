@@ -16,6 +16,7 @@ import { svgUrl } from "../art/seed.ts";
 import type { DesignBox } from "../game.ts";
 import type { Fills, Form } from "../layout/screens.ts";
 import { boxOf, withBleed } from "../layout/screens.ts";
+import type { Size } from "../page.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
@@ -94,6 +95,23 @@ export function bledRows(form: Pick<StoryForm, "rows" | "bled" | "grid">, bleed:
 export function drawingFor(d: StoryDrawing, shape: number): string {
   const grid: Grid = { w: d.shapes, h: [1] };
   return markupAt(d.page, rowsOf(d.rows, grid), grid, () => "", { w: shape, h: 1 });
+}
+
+/**
+ * That drawing in a place of `w` by `h` px, a size it has as the script's has it (ui/Frame.tsx `usePlace`). What is cut in it by
+ * a frame of its own ends on a whole px of the place: inside one the ground under its picture shows through there, a thin line
+ * across the page until the script came (seen 2026-12-25).
+ */
+export function drawingIn(d: StoryDrawing, { w, h }: Size): string {
+  const svg = drawingFor(d, h / w), [x0, y0, across, down] = /\sviewBox="([^"]*)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
+  const ends = (from: number, px: number) => (_: string, a: string, at: string, b: string, long: string): string => {
+    const [begins, ends] = [Number(at), Number(at) + Number(long)].map((v) => from + Math.round((v - from) / px) * px) as [number, number];
+    return `${a}${begins}${b}${ends - begins}`;
+  };
+  return svg
+    .replace(/(<svg\b[^>]*?\sx=")([^"]*)("[^>]*?\swidth=")([^"]*)/g, ends(x0, across / w))
+    .replace(/(<svg\b[^>]*?\sy=")([^"]*)("[^>]*?\sheight=")([^"]*)/g, ends(y0, down / h))
+    .replace("<svg", `<svg width="${w}" height="${h}"`);
 }
 
 /** A page of it at a size, `wide` across (`StoryForm.grid`): the box's markup. `picture`: what stands in the place of each of its pictures; a drawing has its mark, for its place is yet to be measured. */
@@ -175,8 +193,7 @@ export function standStory(data: StoryData, file: string, lent: StoryLent): Stor
       }
     for (const image of page.querySelectorAll<HTMLImageElement>('img[src^="drawing:"]')) {
       const place = image.closest<HTMLElement>(`[${PLACE}]`) ?? image, d = data.drawings[Number(image.getAttribute("src")!.slice("drawing:".length))]!;
-      // With its size, as the script's has it (ui/Frame.tsx `usePlace`): without, a hairline across a picture lay a px lower (2026-12-25).
-      image.src = svgUrl(drawingFor(d, place.clientHeight / place.clientWidth).replace("<svg", `<svg width="${place.clientWidth}" height="${place.clientHeight}"`).replace(/yard-held:(\d+)/g, (_, p: string) => here.get(Number(p)) ?? data.pictures[Number(p)]!.still));
+      image.src = svgUrl(drawingIn(d, { w: place.clientWidth, h: place.clientHeight }).replace(/yard-held:(\d+)/g, (_, p: string) => here.get(Number(p)) ?? data.pictures[Number(p)]!.still));
     }
   };
 

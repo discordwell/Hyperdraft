@@ -6,6 +6,9 @@ import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+// WebKit does not say that a page's letters are there while its script is held, and a picture of it would wait for that.
+process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] = "1";
+
 export type Press = (page: Page, at: { readonly x: number; readonly y: number }, times?: 1 | 2) => Promise<void>;
 
 const REGULAR = ':is([data-control="new-regular"], [data-control="start"])';
@@ -64,12 +67,12 @@ const holdMoves = (page: Page, had: readonly string[] | null = null): Promise<re
     return names;
   }, had);
 
-/** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next; a line that moves by one has hundreds. */
-const ROUNDED = 40;
-/** How many pixels of two pictures of the page differ by more than a rounding, and where. */
+/** So few pixels along the edges of what lies askew are rounded another way from one drawing of a page to the next, and by so little is one seen, of 255; a line that moves by one px has hundreds that are. */
+const ROUNDED = 100, SEEN = 24;
+/** How many pixels of two pictures of the page one sees differ, and where. */
 const differs = (page: Page, a: Buffer, b: Buffer) =>
   page.evaluate(
-    async ([rounded, ...two]) => {
+    async ([rounded, seen, ...two]) => {
       const [x, y] = await Promise.all(
         two.map(async (png) => {
           const img = new Image();
@@ -83,14 +86,14 @@ const differs = (page: Page, a: Buffer, b: Buffer) =>
       let n = 0;
       const box = [Infinity, Infinity, -1, -1] as [number, number, number, number];
       for (let i = 0; i < x!.data.length; i += 4) {
-        if (Math.max(...[0, 1, 2].map((k) => Math.abs(x!.data[i + k]! - y!.data[i + k]!))) <= 6) continue;
+        if (Math.max(...[0, 1, 2].map((k) => Math.abs(x!.data[i + k]! - y!.data[i + k]!))) <= Number(seen)) continue;
         const [px, py] = [(i / 4) % x!.width, Math.floor(i / 4 / x!.width)];
         n++;
         [box[0], box[1], box[2], box[3]] = [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)];
       }
       return n <= Number(rounded) ? "nothing" : `${n} pixels in ${box.join()}`;
     },
-    [String(ROUNDED), a.toString("base64"), b.toString("base64")],
+    [String(ROUNDED), String(SEEN), a.toString("base64"), b.toString("base64")],
   );
 
 export function tells(press: Press): void {
@@ -122,19 +125,21 @@ export function tells(press: Press): void {
       await page.waitForTimeout(700);
       const was = await page.evaluate(() => document.activeElement?.getAttribute("data-control"));
       const moves = await holdMoves(page);
-      const before = await page.screenshot({ timeout: 40_000 });
+      const before = await page.screenshot({ timeout: 30_000 });
       await come();
       await page.waitForTimeout(300);
       expect([await screen(page), await page.evaluate(() => document.activeElement?.getAttribute("data-control"))]).toEqual([on, was]);
       await holdMoves(page, moves);
-      const after = await page.screenshot({ timeout: 40_000 });
+      const after = await page.screenshot({ timeout: 30_000 });
       const said = await differs(page, before, after);
       if (said !== "nothing") for (const [name, png] of [["before", before], ["after", after]] as const) await writeFile(info.outputPath(`${name}.png`), png);
       expect(said).toBe("nothing");
       // His next press goes on from there, on the script's page.
       const go = page.locator(CONTINUE).last(), box = (await go.boundingBox())!;
       await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-      await expect.poll(() => page.evaluate((intro) => [document.querySelector("[data-early]") === null, Number(document.querySelector<HTMLElement>(intro)?.dataset["introScreen"] ?? 0)], "[data-intro-screen]")).toEqual([true, on === of ? 0 : on + 1]);
+      const stands = () => page.evaluate((intro) => [document.querySelector("[data-early]") === null, Number(document.querySelector<HTMLElement>(intro)?.dataset["introScreen"] ?? 0)], "[data-intro-screen]");
+      // After the last comes the run, whose stage a machine without a graphics card takes its time over.
+      await expect.poll(stands, { timeout: 30_000 }).toEqual([true, on === of ? 0 : on + 1]);
     });
 
   test("two quick presses on Regular open the story's first page and go no further, and SKIP is kept until the run is there", async ({ page }) => {

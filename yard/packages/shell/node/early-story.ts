@@ -26,11 +26,11 @@ const SHAPES = [0.3, 2] as const;
 /** A place as wide as this, px, so that a height in whole px (ui/Frame.tsx) says its shape finely. */
 const PLACE_W = 100_000;
 /**
- * How wide a picture's place comes out at the least, px, which its drawings are written for. Regression (seen 2026-12-25): a
+ * How wide a picture's place comes out about, px, which its drawings are written for. Regression (seen 2026-12-25): a
  * game carries its picture on past its edge to the next whole px of its place, and written for the wide one that was a
  * thousandth of a px: a thin line ran across the picture until the script came.
  */
-const REAL_W: Readonly<Record<Form, number>> = { desk: 900, phone: 300 };
+const REAL_W: Readonly<Record<Form, number>> = { desk: 900, phone: 370 };
 /** How far a drawing between two of its shapes may lie off what is read there, in its own px, and how near two shapes are at the nearest. */
 const OFF = 0.05, NEAR = 0.002;
 /**
