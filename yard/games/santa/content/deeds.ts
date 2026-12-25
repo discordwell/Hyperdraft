@@ -383,7 +383,7 @@ export function saysOf(ev: string, n: Amount): string {
     case "fan": return `Send ${k >= 10 ? "any" : `up to ${k}`} cards from your hand for 1 turn. Coming home they are played on this foe, at cost 0`;
     case "playsHome": return "It is played, at cost 0";
     case "refund": return "Puts a present you opened this turn back into the sack";
-    case "friday": return `Only if nothing is taken from the next reset by the clock yet. That one gives nothing, and your next ${k} cards this turn cost 0`;
+    case "friday": return `Only while the clock's next reset is whole. It gives nothing then, and your next ${k} cards this turn cost 0`;
     case "firstCard": return "Only as your first card this turn";
     case "lessPlayed": return "Costs 1 less for each card you played this turn";
     case "plug": return `A foe does nothing this turn. Next turn you draw ${k} card${s} fewer`;
