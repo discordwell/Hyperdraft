@@ -716,10 +716,10 @@ describe("the stage on a phone", () => {
         expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, foesLaid(laidFoes(m)!), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
-          const foe = l.foes.find((x) => `e${x.uid}` === fig.id), want = fig.id === "hero" ? l.hero : foe!;
-          // Whoever has just stepped in stands half a pace back from his plate (table.tsx `ON_HIS_WAY`).
-          const back = foe !== undefined && onHisWay({ uid: foe.uid as never }, m) ? ON_HIS_WAY.back * foe.height : 0;
-          expect({ x: fig.feet.x + l.stage.x - back, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
+          const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
+          // Whoever has just stepped in is still half a pace behind his plate.
+          const him = enc!.enemies.find((e) => `e${e.uid}` === fig.id), back = him !== undefined && onHisWay(him, m) ? ON_HIS_WAY.back * want.height : 0;
+          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual({ x: want.feet.x + back, y: want.feet.y });
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);
         }
       }
