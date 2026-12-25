@@ -234,7 +234,7 @@ It stands in the place of a dive with one answer. Nobody who takes the trunk los
 | What the divers came for, lens or key | 3 / 4 (4 / 5 today) | 3 / 4 |
 | The strongroom, key or boot | none | 6 / 8 |
 | Air | 10, from turn 8 each turn takes some | the same, and 3 a turn once the trunk is up |
-| Pays, all the way down | 14 to 20 gold, a card, a relic, the slab | 35 to 45 gold, a card, a relic, the slab |
+| Pays, all the way down | 14 to 20 gold, a card, a relic, the slab | 35 to 45 gold, a card, two relics (one until it was counted, 2026-12-25), the slab |
 | Pays, turned back at the trunk | as above | 14 to 20 gold, a card, the slab |
 
 **Where.**
@@ -260,7 +260,7 @@ It stands in the place of a dive with one answer. Nobody who takes the trunk los
 
 **The wiki.** The Diver's hint: "Beating him pays nothing. Go down by spending cards, which costs no energy, and keep your 10 energy for Block and for the men in your way. Choose the strongroom only if you fill a big step fast: below the trunk you have two turns, or three." The new case has a page of its own.
 
-**Measured.** The dive as today took 8.9 in 3.6 turns on eight boards. A dive with no bet, where he could simply go further down, was tried on sixteen: 12.1 before and 9.7 after, 15 of 16 reached the trunk both times, and the quick player never went below it. That is why the choice stands before the first card. By hand a strong deck did today's whole dive on turn 1 and laid all eight for the strongroom on turn 2 with two breaths left. Nobody has counted the choice itself.
+**Measured.** The dive as today took 8.9 in 3.6 turns on eight boards. A dive with no bet, where he could simply go further down, was tried on sixteen: 12.1 before and 9.7 after, 15 of 16 reached the trunk both times, and the quick player never went below it. That is why the choice stands before the first card. By hand a strong deck did today's whole dive on turn 1 and laid all eight for the strongroom on turn 2 with two breaths left. The choice itself, counted: `fights.md`, 47.
 
 ## 6. Captain Royce
 
