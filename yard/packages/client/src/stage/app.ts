@@ -903,8 +903,8 @@ export class StageApp {
     this.invalidate();
   }
 
-  foot(uid: number): Foot | null {
-    return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
+  foot(who: "augie" | number): Foot | null {
+    return this.destroyed ? null : this.driver.director.foot(who, this.driver.time.now());
   }
 
   destroy(): void {
