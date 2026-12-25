@@ -215,7 +215,7 @@ describe("what has a page", () => {
 
   // Regression (2026-12-24): a sign that leads to a rule's page, which another entry tells now, lay in the dark.
   it("is also what another entry tells now, under its old address, once that one is open", () => {
-    const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "carriage", name: "Carriage", short: "It carries." }, { id: "late", name: "Late", short: "Later.", waits: { unsaid: true as const, act: 3 } }], moved: { "u:car-hit": "t:carriage", "u:late": "t:late" } };
+    const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "carriage", name: "Carriage", short: "It carries." }, { id: "late", name: "Late", short: "Later.", waits: { unsaid: true as const, act: 3 } }], moved: { "u:car-hit": "t:carriage", "u:late": "t:late" } as const };
     const { ids } = entryPages(e, { act: 1, met: new Set() });
     expect([ids.has("u:car-hit"), ids.has("u:late")]).toEqual([true, false]);
   });
