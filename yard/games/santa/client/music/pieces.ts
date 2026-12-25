@@ -111,7 +111,7 @@ function motor({ bar, round, since }: Where, under?: Has): Told[] {
   if (thin === "far" && in4 < 2) out.push(...played(FOUR, "celesta", { slow: 2, up: 12, hard: 0.44, from: in4 * 1.5, to: (in4 + 1) * 1.5 }));
 
   // The bell: that the limit is whole. It is struck as it becomes so, whatever is left of it afterwards.
-  if (bar === 0 && round > 0) out.push(n("bell", 0, wide ? "Eb3" : "G3", 1), n("bell", 0, wide ? "Bb3" : "G2", 0.75), n("spring", 0, "D4", 0.7));
+  if (bar === 0 && round > 0) out.push(...(wide ? [n("bell", 0, "Eb3", 0.8), n("bell", 0, "Bb3", 0.55)] : [n("bell", 0, "G3", 1), n("bell", 0, "G2", 0.75)]), n("spring", 0, "D4", 0.7));
   else if (opens) out.push(n("bell", 0, nth(["Eb3", "Bb3", "F3", "G3", "Eb4", "F3", "Bb3", "D4"], bar), 0.7), n("bell", 1.5, nth(["G4", "F4", "C4", "Bb3", "Bb3", "C4", "D4", "F4"], bar), 0.45));
   else if ((has("bell") || thin === "still") && in4 === 0) out.push(n("bell", 0, chord === CHORDS.D ? "D4" : "G3", 0.6 * loud));
   else if (has("bell") && in4 === 2 && !thinks) out.push(n("spring", 0, "D4", 0.4 * loud));
