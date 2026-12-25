@@ -40,6 +40,11 @@ const ALL: readonly Kept[] = [
   theirs("mateo", "Rubber Stamp", 4, "After your next 3 fights you get all the cards. All of them, not fewer.", none, { fights: 3 }),
   theirs("zeynep", "Finished Jigsaw", 4, "In your next hard fight everything has 1 health left as you come in. The drawer there is empty.", none, { fights: 1, against: "elite" }),
 
+  // What the skylights give (events.ts).
+  theirs("tape", "A Lot of Tape", 5, "In every fight the first hit that would cost you minutes costs you none."),
+  theirs("wifi", "Somebody Else's Wireless", 5, "In your next 3 fights every reset gives 2 more of your limit.", none, { fights: 3 }),
+  theirs("dark", "Pulled Plug", 6, "In your next fight nothing in your way does anything on the first turn.", none, { fights: 1 }),
+
   // Who goes in front: one from the first step of the night, one more after each boss.
   kept("boss", "haiku", "Haiku", 8, "Quick and light. Each turn the first card that uses 1 uses nothing."),
   kept("boss", "sonnet", "Sonnet", 8, "Wastes nothing. What is left of your limit at a reset is added to the new one."),

@@ -73,12 +73,12 @@ export type Fight = {
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
- * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night.
+ * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid;
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;

@@ -1,7 +1,7 @@
 // What the artifacts do that the engine has no word for, by their ids in relics.ts. limit.ts asks here at the places its rule has anyway.
 
 import type { CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
-import { changeEnergy, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
+import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
 import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
 
 export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
@@ -17,7 +17,7 @@ const suitcase = (es: EncSim): number => (has(es.run, JORGE) ? (relicDef(es.game
 export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn === 1 && suitcase(es) === 1 ? Math.min(whole, 5) : whole);
 
 /** What a reset gives beside the ten, and the cards it deals beside the hand's own. */
-const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0);
+const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0) + (has(run, "wifi") ? 2 : 0);
 /** The whole bar. */
 export const fullOf = (run: Pick<RunState, "relics">): number => LIMIT + more(run);
 export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "cardindex") ? 2 : 0);
@@ -29,6 +29,7 @@ export const sinceReset = (es: EncSim, turn: number): number => (has(es.run, "ti
 export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
   if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
+  if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     es.enc.noRelic = true;
     for (const e of es.enc.enemies) {
@@ -67,6 +68,7 @@ export const wedged = (es: EncSim): number => (has(es.run, "wedge") ? Math.min(5
 export const louder = (es: EncSim, amount: number): number => (has(es.run, "bell") ? amount + 2 : amount);
 export function softer(es: EncSim, { amount }: IncomingHit): HitAnswer {
   const { block } = es.enc.player, through = amount - block;
+  if (through > 0 && can(es, "fight:tape")) { did(es, "fight:tape"); return { pass: block, block: true }; }
   if (through <= 0 || !can(es, "reset:pads")) return { pass: amount, block: true };
   did(es, "reset:pads");
   return { pass: block + Math.floor(through / 2), block: true };

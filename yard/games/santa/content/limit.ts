@@ -8,7 +8,7 @@ import { caseId, changeEnergy, drawCards, emitMech, enemyByUid, fireHook, loseHp
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
-import { EVENTS } from "./events.ts";
+import { EVENTS, OWN } from "./events.ts";
 import * as green from "./green.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
@@ -44,7 +44,7 @@ function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1;
   set(es, { kept: {}, holds: null, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
-  if (es.enc.turn === 1) things.opens(es);
+  if (es.enc.turn === 1) { things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
   set(es, { used: 0 });
   turnStarts(es, fresh);
@@ -75,7 +75,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
 /** What a card costs of the night. */
 const minutesOf = (face: CardFace): number => face.effect.reduce((n, o) => n + (o.op === "mech" && o.ev === "minutes" ? (o.n as number) : 0), 0);
 
-const events = eventHub(EVENTS);
+const events = eventHub(EVENTS, OWN);
 /** The house everybody begins in: what is beaten there is back in Act 3. */
 const FIRST = caseId("first");
 /** One of them is talked out of its move: it makes it next turn, beside that turn's own (ways.ts `move`, `again`). */
