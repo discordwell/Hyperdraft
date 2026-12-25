@@ -12,7 +12,7 @@
 //
 // A kit file (kit.ts), loaded only where it is asked for (kit-play.ts).
 
-import type { Action, ActNo, Game, GameState, Observation, RunState } from "@yard/core";
+import type { Action, ActNo, EncSim, Game, GameState, Observation, RunState, StopKind } from "@yard/core";
 import * as core from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import * as evals from "../src/eval.ts";
@@ -43,13 +43,14 @@ const KEPT: Readonly<Record<string, Own>> = {
   case: { fights: 24, of: () => ({}) },
   // Only Skating. A point on a trick for good: a tenth of a health on each damage, at a usual line's twice (line/value.ts PART_FOE,
   // parts.ts notched_deck). A symbol the next bar starts with: twice that. Neither saves more than its fights take, about
-  // nine health each (its saved runs). A free copy: the energy it saves (PART_CARD).
+  // nine health each (its saved runs). A free copy: the energy it saves (PART_CARD). What the gods are still owed, which only a
+  // landing in a fight pays, and their blessings: the game's own price (debt/value.ts `debtValue`).
   line: {
     fights: 18,
     card: 5,
-    of: (run, left) => {
+    of: (run, left, game) => {
       const r = mechOf<{ bar?: Record<string, number> | null; notches?: Record<string, number>; company?: { stamped?: readonly unknown[] } }>(run, "line");
-      return { notches: upTo(9 * left, 0.2 * left * sum(r?.notches)), bar: upTo(9, 0.7 * sum(r?.bar ?? undefined)), stamped: 1.2 * left * Math.min(5, r?.company?.stamped?.length ?? 0) };
+      return { notches: upTo(9 * left, 0.2 * left * sum(r?.notches)), bar: upTo(9, 0.7 * sum(r?.bar ?? undefined)), stamped: 1.2 * left * Math.min(5, r?.company?.stamped?.length ?? 0), gods: riskIn(game, run) };
     },
   },
   // Last Train. A carriage that is coupled as the next fight starts (road/worth.ts CARRIAGE), on the builds where Carry On
@@ -73,27 +74,37 @@ const KEPT: Readonly<Record<string, Own>> = {
       return { grown: upTo(11 * left, 0.5 * left * sum(r?.grown)), next: upTo(11, sum(r?.next)) };
     },
   },
-  // Mothlight. What its own lights and the damage of a wave are to it (wick.ts, road.ts `worth`).
+  // Mothlight. What its own lights and the damage of a wave are to it (wick.ts, road.ts `worth`); both wait in the road's omens.
   wick: {
     fights: 15,
     of: (run) => {
-      const r = mechOf<{ lit?: number; road?: { left?: number; wave?: number } }>(run, "wick");
+      type Omen = { readonly fights?: number | string; readonly you?: { readonly flame?: number }; readonly foes?: { readonly hit?: number } };
+      const r = mechOf<{ lit?: number; road?: { omens?: readonly Omen[] } }>(run, "wick");
       const lit = r?.lit ?? 0;
-      return { lantern: lit === 0 ? 0 : 6 + 2 * Math.min(8, lit), flame: 1.5 * (r?.road?.left ?? 0), wave: 0.2 * (r?.road?.wave ?? 0) };
+      const waits = (of: (o: Omen) => number | undefined): number => (r?.road?.omens ?? []).reduce((n, o) => n + (typeof o.fights === "number" ? o.fights : 1) * (of(o) ?? 0), 0);
+      return { lantern: lit === 0 ? 0 : 6 + 2 * Math.min(8, lit), flame: 1.5 * waits((o) => o.you?.flame), wave: 0.2 * waits((o) => o.foes?.hit) };
     },
   },
   // Everybody Back In: the cells pay as the fight is won, in coin.
   cage: { fights: 24, card: 5, of: () => ({}) },
-  // Delve!: ore at the course's own price (course/changes.ts `worth`); a foe the noise sends ahead, about a health.
+  // Delve!: ore at the course's own price (course/changes.ts `worth`); a foe the noise sent ahead to the act's boss, 5 to 11
+  // health by his level, 1 to 9 (noise/waits.ts, from six real decks), and a little for the health he has past it.
   course: {
     fights: 13,
     look: { most: 400, grows: 3 },
     of: (run) => {
       const noise = mechOf<{ count?: number; waits?: { level?: number; more?: number } | null }>(run, "noise");
-      return { ore: 2.5 * sum(mechOf<{ ore?: Record<string, number> }>(run, "course")?.ore), noise: -0.01 * (noise?.count ?? 0) - 4 * (noise?.waits == null ? 0 : 1 + (noise.waits.more ?? 0)) };
+      return { ore: 2.5 * sum(mechOf<{ ore?: Record<string, number> }>(run, "course")?.ore), noise: -0.01 * (noise?.count ?? 0) - (noise?.waits == null ? 0 : 4.3 + 0.7 * (noise.waits.level ?? 1) + 0.05 * (noise.waits.more ?? 0)) };
     },
   },
 };
+
+/** What the game's second module (`Mechanics.risk`) holds of the run is worth by its own price, which reads the run alone. */
+function riskIn(game: Game, run: RunState): number {
+  const { risk } = game.rules.mechanics;
+  const held = risk === undefined ? undefined : mechOf(run, risk.id);
+  return held === undefined ? 0 : (risk?.value?.({ game, run } as unknown as EncSim, held as never) ?? 0);
+}
 
 /** How much of the run is behind it, 0 to 1. */
 function gone(game: Game, run: RunState): number {
@@ -104,9 +115,13 @@ function gone(game: Game, run: RunState): number {
   return Math.min(1, (acts.findIndex((a) => a.act === run.act) + inAct) / acts.length);
 }
 
+/** What a stop does, whatever its game calls it. */
+const doesAt = (game: Game, kind: StopKind): string => core.mapRulesOf(game)?.kinds[kind]?.does.does ?? kind;
+
 /**
  * Health counts for one each, up to the most. What the next stop gives for nothing is had either way: the heal between
- * acts after a boss, a rest where every road leads to one.
+ * acts after a boss, a rest where every road leads to one. A stop that is a rest or something else is no such gift: who is
+ * hardly hurt takes the other.
  */
 function healthOf(game: Game, run: RunState): number {
   const { acts, economy } = game.content;
@@ -117,18 +132,18 @@ function healthOf(game: Game, run: RunState): number {
     return run.hp + (missing * (into?.healsIn ?? economy.bossHealMissing)[run.difficulty]) / 10000;
   }
   const next = run.map === undefined ? [] : core.nextStops(run.map);
-  return next.length > 0 && next.every((s) => s.kind === "rest") ? Math.min(run.maxHp, run.hp + (run.maxHp * economy.restHeal) / 10000) : run.hp;
+  return next.length > 0 && next.every((s) => doesAt(game, s.kind) === "rest") ? Math.min(run.maxHp, run.hp + (run.maxHp * economy.restHeal) / 10000) : run.hp;
 }
 
 /** Whether any shop is still to come. */
 function shopAhead(game: Game, run: RunState): boolean {
   if (run.act !== game.content.acts.at(-1)!.act || run.map === undefined) return true;
   const row = core.stopAt(run.map)?.row ?? -1;
-  return run.map.stops.some((s) => s.row > row && (s.kind === "fence" || s.kind === "shop" || s.kind === "event"));
+  return run.map.stops.some((s) => s.row > row && ["fence", "shop", "event"].includes(doesAt(game, s.kind)));
 }
 
-/** What the run holds, in health. A coin is its share of a common card, which is ten health in the games' own tables (Harrow, Delve!, Mothlight) and less in those that say so. */
-export function keptIn(game: Game, run: RunState): Kept {
+/** What the run holds, in health, but for what a page still offers. A coin is its share of a common card, which is ten health in the games' own tables (Harrow, Delve!, Mothlight) and less in those that say so. */
+function keptIn(game: Game, run: RunState): Kept {
   const own = KEPT[game.rules.mechanics.defining.id];
   const share = 1 - gone(game, run);
   const cards = Object.values(run.deck).filter((c) => c.lifetime === "run");
@@ -143,6 +158,18 @@ export function keptIn(game: Game, run: RunState): Kept {
     junk: -5 * junk,
     ...own?.of(run, share * own.fights, game),
   };
+}
+
+/** What a choice still to make after the win is worth, in health, by a guess: a side step of Harrow's pays a favour, a card or a relic more. */
+const PAGE = { favor: 10, card: 3, relic: 4 };
+
+/** What the run holds once the fight is won, what its page still offers with it. */
+export function keptAt(game: Game, state: GameState): Kept {
+  const { screen, run } = state;
+  const page = screen.screen === "reward" ? [...screen.queue, ...screen.later] : [];
+  const relics = (x: (typeof page)[number]): number => (x.choice !== "eliteRelic" ? 0 : "options" in x ? x.options.length : game.content.economy.eliteRelicOffer + (x.more ?? 0));
+  const offered = page.reduce((n, x) => n + PAGE.relic * relics(x) + (x.choice === "favor" ? PAGE.favor : x.choice === "card" ? PAGE.card : 0), 0);
+  return { ...keptIn(game, run), page: offered + PAGE.favor * (run.favors?.length ?? 0) };
 }
 
 export const total = (k: Kept): number => sum(k);
@@ -178,15 +205,15 @@ export type Ends = { readonly won: Line | null; readonly on: readonly Line[] };
 const lost = (s: GameState): boolean => s.screen.screen === "over" && s.screen.result === "lost";
 
 /** The run as it would be were the fight won this moment. */
-function wonNow(game: Game, state: GameState): RunState {
+function wonNow(game: Game, state: GameState): GameState {
   const s = core.cloneState(state, game);
   const es = simIn(game, s);
   try {
     es.enc.outcome = "victory";
     core.finishEncounter(es);
-    return s.run;
+    return s;
   } catch {
-    return state.run;
+    return state;
   }
 }
 
@@ -220,7 +247,7 @@ function ended(game: Game, from: GameState, payload: string): GameState | null {
 /** What a turn's end with the fight still on is worth: what the run would hold were it won there, less a little for who still stands. */
 function worthOn(game: Game, s: GameState): number {
   const foes = fightIn(s)?.enemies ?? [];
-  return total(keptIn(game, wonNow(game, s))) - 0.5 * (foes.length - 1) - 0.01 * foes.reduce((n, e) => n + e.hp + e.block, 0);
+  return total(keptAt(game, wonNow(game, s))) - 0.5 * (foes.length - 1) - 0.01 * foes.reduce((n, e) => n + e.hp + e.block, 0);
 }
 
 /** One turn, looked through twice: for what wins the fight, and for what leaves the run most with the fight still on. */
@@ -233,7 +260,7 @@ export function endsOf(game: Game, start: GameState): Ends {
   const meets = (state: GameState, line: readonly Action[]): number | null => {
     if (goesOn(start, state)) return null;
     if (lost(state)) return -DEATH;
-    const worth = total(keptIn(game, state.run));
+    const worth = total(keptAt(game, state));
     if (won === null || worth > won.worth) won = { state, line, worth };
     return worth;
   };
@@ -304,12 +331,12 @@ function ahead(game: Game, start: GameState, most: number, first?: readonly Acti
     if (n === most) break;
     const next = n === 0 && first !== undefined ? replay(game, state, first) : (ends.on[0]?.state ?? null);
     if (next === null || lost(next)) return [...out, ...Array.from({ length: most - n }, () => -DEATH)];
-    if (!goesOn(state, next)) return [...out, ...Array.from({ length: most - n }, () => total(keptIn(game, next.run)))];
+    if (!goesOn(state, next)) return [...out, ...Array.from({ length: most - n }, () => total(keptAt(game, next)))];
     state = next;
   }
   // Whoever cannot win on the turn he meant to goes on to the next on which he can.
   for (let n = most - 1; n > 0; n--) out[n] ??= out[n + 1] ?? null;
-  return out.map((v, n) => (n === 0 ? v : (v ?? total(keptIn(game, wonNow(game, state))) - 10)));
+  return out.map((v, n) => (n === 0 ? v : (v ?? total(keptAt(game, wonNow(game, state))) - 10)));
 }
 
 /** A line played again on another sample, its answers made anew. */
@@ -356,7 +383,7 @@ export function lineOf(game: Game, model: PublicModel): readonly Action[] | null
     const at = mean(Array.from({ length: SAMPLES }, (_, k) => {
       const from = model.sample(k);
       const s = replay(game, from, line);
-      return s === null || lost(s) ? -DEATH : !goesOn(from, s) ? total(keptIn(game, s.run)) : worthOn(game, s);
+      return s === null || lost(s) ? -DEATH : !goesOn(from, s) ? total(keptAt(game, s)) : worthOn(game, s);
     }));
     if (best === null || at > best.at) best = { line, at };
   }
@@ -412,7 +439,7 @@ export class StayBot implements Bot {
     const now = model.sample(0);
     const fight = fightIn(now);
     if (this.staying !== null && (fight === null || fight.caseId !== this.staying.entry.case || fight.turn < this.staying.turn)) {
-      this.staying.entry.gain = less(keptIn(this.game, now.run), this.staying.now);
+      this.staying.entry.gain = less(keptAt(this.game, now), this.staying.now);
       this.staying = null;
     }
     if (fight === null) {
@@ -433,7 +460,7 @@ export class StayBot implements Bot {
     if (pending !== null || this.staying?.turn === turn) return own;
     const plan = this.playedOut(own, now);
     if (plan.end !== null && plan.end.screen.screen !== "over") {
-      const won = keptIn(this.game, plan.end.run);
+      const won = keptAt(this.game, plan.end);
       const stay = stayAt(this.game, model, this.most - (this.staying?.entry.turns ?? 0), total(won));
       if (stay !== null) {
         if (this.staying === null) {
