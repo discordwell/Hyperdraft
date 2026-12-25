@@ -230,7 +230,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
             {dealt && <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={l.signs} style={{ left: f.intent.x, top: f.intent.y }} />}
-            {dealt && !(phone && plate.statuses.length > 1) && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
+            {dealt && (phone ? plate.statuses.length <= 1 : e.enemy !== "legacy") && <NameTag name={(phone ? cordOf(e, true) : null) ?? e.name} of={f} h={l.name} />}
             <PlateAt plate={plate} name={e.name} rect={f.plate} phone={phone} />
             {e.enemy === "legacy" && !phone && <CordOn e={e} f={f} />}
             {e.enemy === "firewall" && rule?.doors !== undefined && <DoorsOn doors={rule.doors} f={f} />}
@@ -246,6 +246,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
           </div>
         );
       })}
+      {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
       <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} open={open} up={up} w={l.sack.w} onTake={() => setUp(true)} /></div>
       {up && open !== null && <TakenUp open={open} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <div style={{ position: "absolute", left: l.limit.x, top: l.limit.y, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>

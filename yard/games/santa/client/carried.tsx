@@ -27,9 +27,9 @@ export function DoorsOn({ doors, f }: { readonly doors: readonly Door[]; readonl
   );
 }
 
-/** The panes of the big window, left, top, width and height as shares of the picture (captcha.rest), and the order the chimneys come in: never on the eye. */
+/** The panes of the big window, left, top, width and height as shares of the picture (captcha.rest), and the order the chimneys come in: never on the eye, and last where its hand comes through and where a hit breaks the glass. */
 const PANE = { x: [0.155, 0.378, 0.64], y: [0.177, 0.401, 0.632], w: [0.198, 0.239, 0.215], h: [0.185, 0.193, 0.173] } as const;
-const COME = [0, 8, 2, 6, 3, 5, 7, 1, 4] as const;
+const COME = [0, 8, 2, 5, 7, 3, 6, 1, 4] as const;
 
 /** A chimney in each square there is to mark, a tick on each that is marked, and once it stands open what a hit on it does. */
 export function SquaresOn({ of, marked, open, f }: { readonly of: number; readonly marked: number; readonly open: boolean; readonly f: Placed }) {
