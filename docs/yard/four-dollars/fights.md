@@ -850,11 +850,12 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 
 *Ten energy for the whole dive, and none of it comes back.*
 
-- **Says:** "10 energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn."
+- **On the lead,** before the first card, two routes: *To the trunk*, the dive below, or *To the strongroom*, one deck further, where every turn takes 3 energy. Two cases, `air` and `air_to_the_strongroom`, made by one function (`room-turns.md`, sheet 5).
+- **Says:** To the trunk: "You have 10 energy for the whole dive, and it doesn't refill." Pointed at: "From turn 8, every turn takes some too. Going up takes a turn." To the strongroom: "You have 10 energy for the whole dive, and below the trunk every turn takes 3 of it." Pointed at: "Short of the strongroom there's no relic. Going up takes a turn."
 - **Who:** one of Hale's Divers (42), after the same trunk: 8, then 5 and 8 Block. Another on T3, a third on T5.
 - **Look:** Augie in a brass helmet with his face at the front glass and a hose up out of the picture. His bubbles thin out as the ten go down; at the last two the glass fogs.
-- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 4. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
-- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
+- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 4. Then *What the divers came for*, lens or key 3 (4 on Hard). To the strongroom, one more: *The strongroom*, key or boot 6 (8 on Hard), and every turn takes 3 energy from the one after the trunk is done; where there is not that much left he is hauled up with what he has. After the first you may come up whenever you like: *Blow the tanks*, any 1, and only if you put a card there yourself. You are up as the next turn ends.
+- **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a relic as well. To the strongroom, the trunk pays the slab and no relic; the strongroom pays 35 to 45 gold, the card, the slab and the relic.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
 - **Cost** 9 played carefully, 14 blind · Comes as its own pay · Built (rule `tank`)
