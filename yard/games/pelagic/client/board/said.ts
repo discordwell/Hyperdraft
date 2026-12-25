@@ -1,7 +1,7 @@
 // What is read of a thing in the water when it is pointed at (the owner's measure, 2026-12-23: a thing explains itself in
 // one or two plain sentences, never to be read twice). Of whoever has something to do this turn it is what will happen,
 // in its order and by name, read off the engine's own run of the turn: what it does and what comes of that, then what comes
-// after. What its card says is for one that waits: with an order it is one press away. test/boxes.test.tsx reads them all.
+// after. What its card says is for one that waits: with an order it is one press away.
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";

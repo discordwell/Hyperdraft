@@ -137,6 +137,8 @@ export type End = {
   readonly cards?: HitCards;
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
   readonly arrives?: SpotArrival;
+  /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
+  readonly beside?: string;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */
@@ -171,12 +173,14 @@ export type End = {
   } | null;
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
-  /** A landing that the golden hand comes for: the tricks it makes better for good (High Five), by uid, and what it says of them; absent, none. */
+  /** The tricks a landing makes better for good (High Five), by uid, and what it says of them; absent, none. */
   readonly fixes?: { readonly of: readonly number[]; readonly says: string };
+  /** What a landing does with its cards by one that puts them back on her draw pile (From the Top), a sentence (`LandPrice.pile`). */
+  readonly pile?: string;
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
-  readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
-  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `decays`: what Decay then takes off the bar, where it takes any. */
-  readonly rides?: { readonly more: readonly string[]; readonly decays?: string };
+  readonly door?: { readonly shuts: number; readonly says: string };
+  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `onLine`: the one of what becomes of the line itself (`EndPrice.onLine`); `decays`: what Decay then takes off the bar, where it takes any. */
+  readonly rides?: { readonly more: readonly string[]; readonly onLine?: string; readonly decays?: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */

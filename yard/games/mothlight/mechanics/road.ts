@@ -301,7 +301,7 @@ export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapSt
 }
 
 /** A fight by who stands in it, and who comes after them; the beacon's by its own name where they are several. */
-export function roomSaid(game: Game, id: CaseId, difficulty: Difficulty, beacon: boolean): string {
+function roomSaid(game: Game, id: CaseId, difficulty: Difficulty, beacon: boolean): string {
   if (beacon && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
@@ -574,7 +574,7 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
 
 /**
  * What waits ahead, in a few words beside the lantern's. The Flame of the next fight is said whole, the lantern's with it: an answer promised
- * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
+ * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). A relic's own is not in it, so it does not say what the fight starts with. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
  */
 export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): string[] => carried(r, fight, game).map((c) => c.text);
 const startFlames = (r: Json | null): readonly Waiting[] => roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined);
@@ -593,7 +593,7 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
-      you.flame === undefined || start > 0 ? null : start === 0 ? `you start with ${whole} Flame` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
+      you.flame === undefined || start > 0 ? null : start === 0 ? `${whole} Flame for you${litIn(r) > 0 ? ", the lantern's with it" : ""}` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
     const sums: Sum[] = [

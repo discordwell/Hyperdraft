@@ -63,7 +63,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "step", name: "Step", kind: "term", glyph: "pip", short: "A part of the case: a number of the symbols it lists, or an enemy's defeat. Progress on it stays.", forms: ["steps?"], rules: [32, 34, 35, 37] },
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
   { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28, 194] },
-  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat, or, with five men, go on him (rule 197).", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33, 197] },
+  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat, or, with seven people, go on them (rule 197).", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33, 197] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
   { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
@@ -92,7 +92,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
   { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the shop instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
-  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
+  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP, or 45% on Hard.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Hard cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },

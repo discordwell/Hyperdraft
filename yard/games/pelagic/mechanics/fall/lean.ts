@@ -52,7 +52,7 @@ function buildsIn(game: Game): ReadonlySet<Build> {
 }
 
 /** The builds she owns enough cards of, each with how many. The cards she started with count for none, and no build that nothing in the game starts. */
-export function buildsHeld(game: Game, run: RunState): readonly { readonly build: Build; readonly n: number }[] {
+function buildsHeld(game: Game, run: RunState): readonly { readonly build: Build; readonly n: number }[] {
   const n = new Map<Build, number>();
   for (const inst of deckCards(run)) {
     if (cardDef(game.content, inst.card).rarity === "starter") continue;

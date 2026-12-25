@@ -10,13 +10,13 @@ import { ATTR } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { growths } from "../../../packages/shell/src/ui/largest.ts";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { NoLand } from "./board-sign.tsx";
-import { growths } from "./card.tsx";
 import { BOLT, STRIP_GAP, Strip, WOULD_LINE, energyWide, figureOf, u } from "./cost.tsx";
 import { landLine } from "./bill-words.ts";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
@@ -136,7 +136,7 @@ export function landLook(l: Pick<FightLayout, "foes" | "kerb" | "u">, page: { re
   const most = Math.min(parts, BESIDE), beside = (sizes: readonly LandLook["size"][]): readonly LandLook[] => Array.from({ length: most + 1 }, (_, i) => told.flatMap((t) => sizes.map((size) => ({ size, parts: most - i, ...leads, ...t })))).flat();
   const all = (sizes: readonly LandLook["size"][]): readonly LandLook[] => [...(energy ? beside(sizes).flatMap((x) => [{ ...x, energy }, { ...x, energy, bare: true }, { ...x, energy, bolt: true }, { ...x, energy, bare: true, bolt: true }]) : []), ...beside(sizes).flatMap((x) => (led ? [x, { ...x, bare: true }] : [x]))];
   const alone = ({ tells: _, stacked: __, ...x }: LandLook): LandLook => ({ ...x, parts: 0, energy: false });
-  const fits = (x: LandLook): boolean => landWide(alone(x)) <= wide && landWide(x) <= room && landWide(x) + landOut(x) <= apart && landWide(x) / 2 + landOut(x) <= edge;
+  const fits = (x: LandLook): boolean => landWide(alone(x)) <= wide && landWide(x) <= room + (phone && x.energy === true && x.tells !== undefined ? HAIR : 0) && landWide(x) + landOut(x) <= apart && landWide(x) / 2 + landOut(x) <= edge;
   // TEXT takes nothing off a strip: it is the one it would be, as large as that has room for.
   for (const x of [...all(words), ...all([sign])])
     for (const k of growths(grownBy(x.size, text))) {
@@ -145,6 +145,8 @@ export function landLook(l: Pick<FightLayout, "foes" | "kerb" | "u">, page: { re
     }
   return { size: sign, parts: 0, ...leads, ...(led ? { bare: true } : {}) };
 }
+/** So far over the joints of the stone at its two sides together, which nobody sees, a strip goes for her next energy: the Two Brothers' on a phone, with the blow that comes back in it too, was that much too wide for it. */
+const HAIR = 3;
 /** The most things that stand beside a price: his blow after it, and what is most of the price. */
 const BESIDE = 2;
 /** How far a strip in the middle of its column can go before it is over a joint of the stone, or past `to`, where the page or the way on begins: of the least of them, in drawn px. */
@@ -194,11 +196,12 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
     </ActionButton>
   );
 }
-/** What is left over of a landing that clears the room, of how much may be for whoever is next in to stay out, and whether it is little enough (On the Nose); `would`: with the card she looks at. */
-type Door = { readonly spare: string; readonly most: string; readonly fits: boolean; readonly would: boolean };
+/** Whether whoever is next in stays out of a room this clears, for a card of the line that may see to it (On the Nose), and how many lots of them where that is more than one; `would`: only with the card she looks at. */
+type Door = { readonly fits: boolean; readonly lots: number; readonly would: boolean };
 function doorOf(e: Pick<End, "door"> | null, then: EndNumbers | null | undefined): Door | null {
   const now = e?.door ?? null, will = then == null ? now : then.door === UNSURE ? null : then.door;
-  return will === null ? null : { spare: figureOf(will.spare), most: figureOf(will.most), fits: will.shuts !== UNSURE && will.shuts > 0, would: then != null && will.spare !== now?.spare };
+  if (will === null || will.shuts === UNSURE) return null;
+  return { fits: will.shuts > 0, lots: will.shuts, would: then != null && will.shuts !== now?.shuts };
 }
 /**
  * What stands on the strip of what the landing does here: what it asks of her, the number the whole fight is about
@@ -262,9 +265,11 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         {props.on}
         {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? (THIN - BOLT) * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {door !== null && (
-          <span data-spare={door.spare} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...CHIP, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
-            <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
-            <span style={door.would ? { ...WOULD_LINE, ...(door.fits ? { backgroundImage: `linear-gradient(${COSTS.ink},${COSTS.ink})` } : {}) } : undefined}>{door.spare}/{door.most}</span>
+          <span data-door={door.lots} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...CHIP, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: u(4), ...(door.would ? { ...WOULD_LINE, ...(door.fits ? { backgroundImage: `linear-gradient(${COSTS.ink},${COSTS.ink})` } : {}) } : {}) }}>
+              <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
+              {door.lots > 1 && door.lots}
+            </span>
           </span>
         )}
         {mark !== undefined && shown && (

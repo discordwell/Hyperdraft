@@ -244,7 +244,7 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or a card of your hand, the dearest or the one he has his eye on (state.ts `eyed`), which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
 /** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. `acts`: he makes his move all the same, so nothing may say that it stops him. */
 export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true; readonly acts?: true };
@@ -760,8 +760,8 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   readonly mark?: WayMark };
 
 /**
- * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, a boat at 4 or less
- * the boat and at most 4. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
+ * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
+ * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
  * named in words.
  */
 export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
@@ -789,8 +789,6 @@ export type JobDef = {
   readonly days?: number;
   /** Once an act: this man, by act, stands in the act's boss fight from the start. */
   readonly sends?: readonly EnemyId[];
-  /** The card that closes the case is made better for good. */
-  readonly closer?: true;
 };
 
 /** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */
@@ -1221,6 +1219,8 @@ export type Economy = {
     readonly firstEliteBy: number; // day 10 (rule 132)
     readonly largestStepExtra: number; // in acts 2 and 3; a step can also carry its own `hardCount`
     readonly waveEarlier: number; // 1 (rule 134)
+    /** What a Rest heals on Hard, where that is another share than `restHeal` (run/economy.ts `restOn`). */
+    readonly restHeal?: Bps;
   };
 };
 
@@ -1458,7 +1458,7 @@ export type StopKindDef = {
   readonly word: string;
   /** How often it is drawn where the spacing lets it stand, against the other kinds' weights. */
   readonly weight: number;
-  /** Hidden on purpose: the map shows `UNKNOWN_STOP` there until the stop is reached, and the map's check counts it. */
+  /** Hidden on purpose: the map shows `UNKNOWN_STOP` there until the stop is reached (or its case is dealt from beside it, `dealt`), and the map's check counts it. */
   readonly hidden?: true;
   /** The map names the case behind the stop (what is behind the door) beside its kind. */
   readonly named?: true;
@@ -1466,8 +1466,10 @@ export type StopKindDef = {
    * When a fight's case is dealt. Absent: as the map is made, so a stop walked past says what was behind it (its
    * `passed` flag). `entered`: as the player enters the stop, so a follow-up (`MapRules.follows`) can stand only after
    * its first piece; the map shows the kind and what its tier pays, and a stop of it walked past holds nothing.
+   * `beside`: the same deal, made as the player comes to a stop it can be gone to from (or as the act opens on one), so
+   * the map shows from there on what the stop is, `hidden` or not. Walked past, it still holds nothing: its case is not met.
    */
-  readonly dealt?: "entered";
+  readonly dealt?: "entered" | "beside";
   /**
    * The acts whose maps hold the kind (last-train A1: The Offer is an Act 2 stop, story 6.2). Absent: every act. A kind's
    * `counts` and the spacing's rows hold only on the maps of the acts it stands in.
@@ -1555,6 +1557,14 @@ export type MapRules = {
    * kind's pool too. Absent: the pool alone.
    */
   readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
+  /**
+   * Rooms an act deals early (the Beast, 2026-12-24: ten new foes had rooms of their own, and one could play to row four of the first act and meet none of
+   * them). A stop of `kind` dealt as the player enters, on a row before `before` (counted from 0), holds one of `rooms`: while the road has met fewer than
+   * `least` of them, always where some way on may bring no other stop of the kind in time and else with the chance `bps`; and with that chance until it has
+   * met `most`. Of those that may stand there the one the player met longest ago comes first, one never met before any (`RunSetup.profile` `met`). A
+   * room of the list that another kind of the road held counts too (an act's first fight). Absent: the kind's pool alone.
+   */
+  readonly early?: readonly { readonly act: ActNo; readonly kind: StopKind; readonly rooms: readonly CaseId[]; readonly before: number; readonly least: number; readonly most: number; readonly bps: Bps }[];
   /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
@@ -1823,6 +1833,12 @@ export type DealRules = {
   readonly drunkAtLeast?: number;
   /** An Attack card that does not miss does all it says twice. */
   readonly landsTwice?: true;
+  /**
+   * You may spend more cards than your limit as your turn ends (engine/turn.ts `spendMost`): for each one more the first
+   * of them who has not moved makes his move before a symbol lands, and has no other that turn (engine/enemy-turn.ts
+   * `oneGoesFirst`).
+   */
+  readonly oneGoesFirst?: true;
   /**
    * There is no energy: a card costs so much gold for each point, and what gives energy gives as much for each. In a
    * fight the energy a player has is the gold he has (engine/energy.ts `inPurse`).

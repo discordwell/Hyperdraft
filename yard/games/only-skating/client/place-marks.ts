@@ -86,5 +86,6 @@ const tagKinds = (t: SpotTag): string => t.kinds.map((k) => KIND_WORD[k].many).j
 export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly SignRow[] => [
   ...(figure.tags ?? []).map((t) => ({ glyphs: [...t.kinds, markGlyph(t.mark)], n: t.mark.n ?? "", says: `${markSays(t.mark)}, for each: mostly ${tagKinds(t)}`, pays: false, whole: t.says })),
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
-  ...pays.map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
+  // What the men who go home take off the boss is on the sign itself, with its number (2026-12-25, by thumb: it was said three times).
+  ...pays.filter((p) => !(p.pays === "here" && figure.marks.some((m) => m.does === "gate"))).map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
 ];

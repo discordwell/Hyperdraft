@@ -2,33 +2,42 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView, SizedAttack } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, darkRise, drawnIn, workNoise, staysBehind, turnedTimes } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
-import { caseData, courseOf, dataFn, workRules } from "../data.ts";
+import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
+import { rollHits, rollOf, rollOn } from "../ops/roll.ts";
 import { atPoint } from "../keepsakes.ts";
+import { takeLight } from "../ops/lights.ts";
 import { falls } from "../ops/walls.ts";
-import { cardName, coursePort, foeName, stateOf } from "../port.ts";
-import { freeBlocks } from "../work.ts";
+import { cardName, coursePort, foeName, stateOf, rollsOff } from "../port.ts";
+import { behindWalls } from "../ops/row.ts";
+import { freeBlocks, lit } from "../work.ts";
+import { courseTuning } from "../tuning.ts";
 import { adder } from "./adder.ts";
 import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
+import { coiled } from "./coiled.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
 import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
-import type { Foe, FoeCtx } from "./foe.ts";
+import type { Foe, FoeCtx, Struck } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
+import { filler } from "./filler.ts";
+import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
+import { grazer } from "./grazer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
@@ -47,7 +56,7 @@ import { shell } from "./shell.ts";
 import { stone } from "./stone.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
-import { tender } from "./tender.ts";
+import { elder, tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
 import { toad } from "./toad.ts";
@@ -87,7 +96,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stone,
   stowe,
   tender,
-  tender2: tender,
+  tender2: elder,
   delver2: kingsDelver,
   thaw,
   thief,
@@ -95,6 +104,10 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  coiled,
+  filler,
+  flood,
+  grazer,
   rider,
   veined,
 };
@@ -174,6 +187,8 @@ export function movesNow(es: EncSim, e: EnemyState): readonly (readonly PartView
 
 /** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
 export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
+  // One she has thrown a bone (2026-12-24) hides nothing from her.
+  if (turnedTimes(es, uid) > 0) return true;
   const e = enemyByUid(es, uid as EnemyUid);
   const me = c.foes?.[uid], foe = foeOf(me);
   if (e === null || me === undefined || foe === undefined || e.intent === null) return false;
@@ -211,10 +226,17 @@ export function meets(es: EncSim, c: CourseState | null, e: EnemyState, n: numbe
 }
 
 /** How much of `n` health that is no hit of hers a foe loses by its own rule (foe.ts `loses`): its Cracks, all at once, or one who falls on it. */
-function losesOf(es: EncSim, foe: FoeRef, n: number): number {
+export function losesOf(es: EncSim, foe: FoeRef, n: number): number {
   const a = n <= 0 ? null : asked(es, courseOf(es), foe);
   return a?.foe.loses === undefined ? n : a.foe.loses(a.x, n);
 }
+
+/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) whoever stands in the light of Wren's lamp is. */
+export const foeLit = (es: EncSim, c: CourseState, foe: FoeRef): boolean => lit(c, dataFn(es.game)) || (c.place === "fell" && inLamplight(es, foe as EnemyUid));
+
+/** A hit of a foe's of `n`, of its move or beside it, as her keepsakes leave it (keepsake point `foeSize`: Hard Hat, Leather Apron, Pocket Mirror), before its statuses. */
+export const keptOff = (es: EncSim, c: CourseState, foe: FoeRef, n: number, flags: readonly string[]): number =>
+  atPoint("foeSize", { es, c, n, unlit: !foeLit(es, c, foe), past: flags.includes("reach") && !behindWalls(c) });
 
 /** What a hook is given; `was` is the foe as it stood, for one that has just fallen and is off the board. */
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: EnemyState | null = null): FoeCtx {
@@ -233,6 +255,19 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       return [{ amount: evalAmount(es, now.amount, by), times: evalAmount(es, now.times, by) }];
     });
   };
+  const asks = foeOf(me)?.beside, flags = asks?.flags ?? [];
+  const beside = (): number => (asks === undefined ? 0 : keptOff(es, c, foe, asks.n[es.run.difficulty === "hard" ? 1 : 0], flags));
+  /** One hit at Wren as a move's, of a foe that stands or has just fallen. */
+  const hits = (amount: number, words: readonly string[], most?: number): void =>
+    void dealHit(es, by.source, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, words, most);
+  const stands = (): boolean => was !== null || enemyByUid(es, foe as EnemyUid) !== null;
+  const throws: FoeCtx["throwDown"] = (uid, as = "throws") => {
+    const at = c.built.findIndex((b) => b.uid === uid);
+    if (at < 0) return;
+    const [thing] = c.built.splice(at, 1);
+    sign(as, { card: uid });
+    falls(c, dataFn(es.game), coursePort(es), thing!);
+  };
   const sign: FoeCtx["sign"] = (kind, on, n, by, gold) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }), ...(by === undefined ? {} : { by }), ...gold });
   return {
     es,
@@ -248,10 +283,17 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
     steps: (who, block, by) => say(es, { foe: who, kind: "steps", on: { block }, ...(by === undefined ? {} : { by }) }),
-    strike: (amount, flags, unmet, most) => {
-      if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
-      if (unmet !== undefined) c.unmet = unmet;
-      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, was === null ? withBehind(es, flags ?? []) : flags, most);
+    beside: () => lands(beside()),
+    strike: (kind, on) => {
+      if (asks === undefined || !stands()) return;
+      const n = beside();
+      sign(kind, on, lands(n));
+      hits(n, was === null ? withBehind(es, flags) : flags);
+    },
+    strikeOver: (amount, most) => {
+      if (amount <= 0 || !stands()) return;
+      c.unmet = c.built.map((b) => b.uid);
+      hits(amount, withBehind(es, []), most);
       delete c.unmet;
     },
     strikeUp: (amount, most) => {
@@ -273,12 +315,17 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
           delete c.onto;
         }
     },
-    throwDown: (uid, as = "throws") => {
-      const at = c.built.findIndex((b) => b.uid === uid);
-      if (at < 0) return;
-      const [thing] = c.built.splice(at, 1);
-      sign(as, { card: uid });
-      falls(c, dataFn(es.game), coursePort(es), thing!);
+    throwDown: throws,
+    pushes: (uid) => {
+      const thing = c.built.find((b) => b.uid === uid);
+      if (thing === undefined) return;
+      const off = thing.at + thing.width >= c.len, roll = rollOf(dataFn(es.game)(thing.card));
+      if (off && roll === undefined) return throws(uid);
+      sign("pushes", { card: uid });
+      if (roll === undefined) return void thing.at++;
+      const from = thing.at;
+      rollOn(c, thing, off ? null : from + 1);
+      if (off) rollsOff(es, c, thing, from, rollHits(thing, roll, courseTuning(es.game)));
     },
     fall: () => {
       if (e === null || enemyByUid(es, e.uid) === null) return;
@@ -309,15 +356,20 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
+    darkRise: darkRise(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },
-    make: (name, unmet) => {
+    make: (named, unmet) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
-      const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveIdOf(es.game, e.enemy, name), es.run.difficulty);
+      const move = named === undefined ? e.intent.action : moveIdOf(es.game, e.enemy, named);
+      const { name, effect } = actionDef(patternOf(es, e), move, es.run.difficulty);
+      const [blow = { amount: 0, times: 0 }] = blows(move);
+      const inWork: Struck = { turn: es.enc.turn, move: name, amount: lands(blow.amount), times: blow.times };
       if (unmet !== undefined) c.unmet = unmet;
       runEffect(es, effect, by, null);
       delete c.unmet;
+      me.own = { ...me.own, inWork };
     },
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;
@@ -353,8 +405,9 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
 function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   const e = enemyByUid(es, uid as EnemyUid);
   const ask = e === null ? "" : keyOf(e.enemy);
-  // The fight's own foes alone: one the noise brings asks what its kind asks.
-  const as = e === null || !fromList(e) ? undefined : caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  // The fight's own foes alone, but for a question that is the room's: one the noise brings asks what its kind asks.
+  const here = caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  const as = e === null || here === undefined || !(fromList(e) || FOES[here]?.wholeKind === true) ? undefined : here;
   if (FOES[as ?? ask] === undefined || c.foes?.[uid] !== undefined) return;
   (c.foes ??= {})[uid] = { ask, ...(as === undefined ? {} : { as }) };
   const a = asked(es, c, uid)!;
@@ -373,6 +426,21 @@ export function foesReady(es: EncSim, c: CourseState): void {
   shade(c);
 }
 
+/** The course as a foe's blow finds it: without the light it puts out first (foe.ts `snuffs`). */
+export function asItStrikes(es: EncSim, c: CourseState, foe: FoeRef): CourseState {
+  const a = asked(es, c, foe), light = a?.foe.snuffs?.(a.x);
+  if (light === undefined) return c;
+  const then = { ...c, built: c.built.map((b) => ({ ...b })) };
+  takeLight(then, a!.x.data, then.built.find((b) => b.uid === light.uid)!);
+  return then;
+}
+
+/** The walls of hers that do not meet a foe's blow now, by its own rule (foe.ts `unmet`). */
+export const wallsUnmet = (es: EncSim, c: CourseState, foe: FoeRef): readonly number[] => {
+  const a = asked(es, c, foe);
+  return a?.foe.unmet?.(a.x) ?? [];
+};
+
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
@@ -383,7 +451,10 @@ const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
 
 /** What the engine asks of a foe (core `FoeRules`), answered by the table. */
 export const FOE_RULES: FoeRules = {
-  came: (es, s, foe) => enter(es, stateOf(s), foe),
+  came: (es, s, foe) => {
+    enter(es, stateOf(s), foe);
+    staysBehind(es);
+  },
   gone: (es, s, foe, was) => {
     const c = stateOf(s);
     const a = asked(es, c, foe, was.was);
@@ -403,8 +474,10 @@ export const FOE_RULES: FoeRules = {
   },
   attack: (es, s, foe, as) => {
     const a = asked(es, stateOf(s), foe);
-    const own = a?.foe.blow?.(a.x, as) ?? null;
-    const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
+    const struck = a === null ? undefined : struckInWork(a.x);
+    const own: SizedAttack | null = struck !== undefined && struck.move === a?.x.move ? { amount: struck.amount, times: struck.times, landed: true } : (a?.foe.blow?.(a.x, as) ?? null);
+    const words = a?.foe.over?.(a.x) === true && !as.flags.includes("reach") ? [...as.flags.filter((f) => f !== "batter"), "reach"] : as.flags;
+    const flags = a?.foe.past?.(a.x) === true ? words : withBehind(es, words);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
   bleeds: (es, _s, foe, n) => losesOf(es, foe, n),
@@ -610,22 +683,24 @@ export function shutBy(c: CourseState, block: number): FoeRef | null {
   return by === undefined ? null : Number(by[0]);
 }
 
-/** A foe's own number as its question and the page have it: as it lands on Wren where it is what a blow of it strikes for (foe.ts `strikesFor`). */
-const numberNow = (es: EncSim, c: CourseState, uid: FoeRef, me: FoeState): number | undefined =>
-  me.n === undefined || foeOf(me)?.strikesFor !== true ? me.n : ctxOf(es, c, uid, me).lands(me.n);
+/** A number of a foe's own, as its question and the page have it: as it lands on Wren where it is what a hit of its move strikes for (foe.ts `strikesFor`). */
+const numberNow = (es: EncSim, c: CourseState, uid: FoeRef, me: FoeState, n: number | undefined): number | undefined =>
+  n === undefined || foeOf(me)?.strikesFor !== true ? n : ctxOf(es, c, uid, me).lands(keptOff(es, c, uid, n, []));
+/** What its blow beside its move lands for now (foe.ts `beside`); undefined for a foe with none. */
+const besideNow = (es: EncSim, c: CourseState, uid: FoeRef, me: FoeState): number | undefined => (foeOf(me)?.beside === undefined ? undefined : ctxOf(es, c, uid, me).beside());
 
-/** The question a foe of the fight asks, whole and in one sentence for its hover, with the numbers it has now (foe.ts `says`, `brief`, `strikesFor`); nothing for a foe that asks none. */
+/** The question a foe of the fight asks, whole and in one sentence for its hover, with the numbers it has now (foe.ts `says`, `brief`, `beside`, `strikesFor`); nothing for a foe that asks none. */
 export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): { readonly says?: string; readonly brief?: string } {
   const me = c.foes?.[e.uid], foe = FOES[keyOf(questionOf(c, e))], hard = es.run.difficulty === "hard";
   if (foe === undefined) return {};
-  const n = me === undefined ? undefined : numberNow(es, c, e.uid as unknown as FoeRef, me);
-  return { says: foe.says(hard, n, me?.at), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at) }) };
+  const uid = e.uid as unknown as FoeRef, n = me === undefined ? undefined : (besideNow(es, c, uid, me) ?? numberNow(es, c, uid, me, me.n));
+  return { says: foe.says(hard, n, me?.at, me), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at, me) }) };
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */
-export function askOf(es: EncSim, c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
+export function askOf(es: EncSim, c: CourseState, uid: FoeRef): (Omit<FoeState, "own"> & { readonly beside?: number }) | Record<string, never> {
   const me = c.foes?.[uid];
   if (me === undefined) return {};
-  const { own: _own, ...seen } = me, n = numberNow(es, c, uid, me);
-  return n === undefined ? seen : { ...seen, n, ...(me.feetFor === undefined ? {} : { feetFor: ctxOf(es, c, uid, me).lands(me.feetFor) }) };
+  const { own: _own, ...seen } = me, n = numberNow(es, c, uid, me, me.n), feetFor = numberNow(es, c, uid, me, me.feetFor), beside = besideNow(es, c, uid, me);
+  return { ...seen, ...(n === undefined ? {} : { n }), ...(feetFor === undefined ? {} : { feetFor }), ...(beside === undefined ? {} : { beside }) };
 }

@@ -2,7 +2,7 @@
 // asked for by, what it costs in a shop and how many of it one starts with.
 
 import type { CardDef, Game, RelicDef } from "@yard/core";
-import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, statusTableOf, tierMark, topTier } from "@yard/core";
+import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, opsIn, relicText, starterTier, statusTableOf, tierMark, topTier } from "@yard/core";
 import type { Address, CardEntry, Group, RelicEntry, Side, Tier } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
 import { typeNames } from "../model.ts";
@@ -19,11 +19,15 @@ function costAt(game: Game, def: CardDef, tier: number): string | undefined {
 
 const sidesOf = (own: OwnEntries, text: string): readonly Side[] => own.sides?.(text) ?? [{ text }];
 
-/** Every tier of a card; one that changes nothing is left out. */
+/** The tier a run gives a card at first (core `starterTier`): nobody ever holds one under it. */
+const firstTier = (game: Game, def: CardDef): number => (def.type === "junk" ? 0 : starterTier(game));
+
+/** Every tier of a card from its first; one that changes nothing is left out. */
 function tiersOf(game: Game, own: OwnEntries, def: CardDef, mark: (s: string) => string): readonly [Tier, ...Tier[]] {
   const tc = wikiVoice(game);
-  const top = def.type === "junk" ? 0 : topTier(game);
-  const all = Array.from({ length: top + 1 }, (_, tier): Tier => {
+  const from = firstTier(game, def), top = def.type === "junk" ? 0 : topTier(game);
+  const all = Array.from({ length: top + 1 - from }, (_, i): Tier => {
+    const tier = from + i;
     const name = cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
     const cost = costAt(game, def, tier), worth = own.worth?.(def.id, tier);
     return { ...(name === def.name ? {} : { name }), ...(cost === undefined ? {} : { cost }), ...(worth === undefined ? {} : { worth }), text: sidesOf(own, cardTextAt(tc, def, tier)).map((s) => ({ ...s, text: mark(s.text) })) };
@@ -62,7 +66,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     const kind = typeOf?.(def.id as never) ?? names[def.type];
     const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
     const face = [...new Set(own.signsOn?.(def.id) ?? [])];
-    const words = [...new Set([...m.words(cardTextAt(tc, def, 0)), ...face])];
+    const words = [...new Set([...m.words(cardTextAt(tc, def, firstTier(game, def))), ...face])];
     const starts = c.starterDeck.filter((x) => x === def.id).length;
     const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];

@@ -12,6 +12,11 @@ const { deep, light, signal } = ROOM_INKS.cupboard;
 const CUP = { x: -735, y: 96, w: 350, h: 366 } as const;
 const HOLE = 175, BOARDS = [104, 281, 462, 700] as const, FIRST = -1960;
 const COLORS = ["#e2553d", "#f2b338", "#3fa38c", "#4f7fd9", "#efe6d0", "#8a5bc4", "#d98236", "#6fae4a", "#38415f", "#b13b50"] as const;
+/** The empty cage, of which there is one. */
+const CAGE = 7;
+/** What stands in the holes at the cup's sides, by a hole's left side and its board: to the left things that the cup's frame does not cut, to the right the cage, in the cup's light. */
+const CHOSEN = [{ x: -910, y: 281, kind: 1 }, { x: -910, y: 462, kind: 4 }, { x: -385, y: 462, kind: CAGE }] as const;
+const chosen = (x: number, y: number): number | undefined => CHOSEN.find((hole) => hole.x === x && hole.y === y)?.kind;
 /** The shoe that hops, on the board of the cup's shelf's right-hand neighbour. */
 const HOPS = { x: -290, y: 281 } as const;
 
@@ -58,13 +63,25 @@ function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: num
       for (const dx of [-46, 34]) b.rect(x + dx, y - 94, 12, 94, "#1a122480");
       b.shape("#f6efdf", [x - 10, y - 66], [x + 24, y - 58], [x + 18, y - 34], [x - 16, y - 42]);
       return;
-    case 7: // A teapot.
-      b.stroke(a, 11, [x + 40, y - 60], [x + 66, y - 58], [x + 62, y - 26], [x + 38, y - 22]);
-      b.form(a, "M-40 -34L-74 -70L-64 -76L-30 -56Z", x, y, 1);
-      b.oval(x, y - 38, 48, 38, ball(pen, x, y - 40, 50, "#ffffff", a, "#1a1224"));
-      b.oval(x, y - 74, 20, 6, "#00000040");
-      disc(pen, x, y - 82, 8, c);
+    case CAGE: { // A small cage, its door still locked, two of its bars bent apart from inside; and a feather.
+      const steel = "#c3cfe8", back = "#6a75a0", bar = (from: number, out = from): void => { pen.beginPath(); pen.moveTo(from, -12); pen.bezierCurveTo(from, -34, out, -36, out, -58); pen.bezierCurveTo(out, -80, from, -82, from, -104); pen.stroke(); };
+      placed(pen, x, y, 0, 1, () => {
+        for (const dx of [-42, -21, 0, 21, 42]) b.stroke(back, 3, [dx, -12], [dx, -106], [dx * 0.4, -134]);
+        b.stroke("#8a9ac4", 3, [-10, -130], [-8, -70]); b.stroke("#8a9ac4", 3, [18, -130], [24, -78]); b.stroke("#c08a50", 7, [-14, -69], [31, -79]);
+        pen.strokeStyle = steel; pen.lineWidth = 5;
+        for (const dx of [-60, -44, -28, -12, 60]) bar(dx);
+        bar(8, -4); bar(38, 53);
+        b.stroke(steel, 5, [23, -12], [21, -27]); b.stroke(steel, 5, [23, -104], [26, -88]);
+        for (const dx of [-60, -30, 0, 30, 60]) b.stroke(steel, 5, [dx, -106], [dx * 0.4, -136]);
+        b.stroke(steel, 7, [-24, -137], [24, -137]); b.stroke(steel, 7, [-62, -106], [62, -106]);
+        b.round(-66, -14, 132, 14, 4, b.across(-66, 66, "#dfe7f8", "#8fa0c8", "#56628c"));
+        // The door, and the lock on it.
+        pen.strokeStyle = steel; pen.lineWidth = 6; pen.strokeRect(-52, -78, 40, 58);
+        pen.strokeStyle = "#f0c860"; pen.lineWidth = 4; pen.beginPath(); pen.arc(-13, -52, 7, Math.PI, 0); pen.stroke(); b.round(-23, -52, 20, 17, 3, "#f0b23a"); b.rect(-15, -47, 4, 8, "#4a2a10");
+        b.form("#f2684e", "M0 0C10 -14 26 -18 40 -13C32 -1 14 4 0 0Z", 26, -15, 1); b.stroke("#ffe0d0", 2.5, [20, -13], [56, -24]);
+      });
       return;
+    }
     case 8: // A hat, on another hat.
       for (const [lift, ink] of [[0, a], [34, c]] as const) { b.form(ink, "M-36 -8C-38 -58 38 -58 36 -8Z", x, y - lift, 1); b.form("#1a1224b0", "M-37 -20H37V-8H-37Z", x, y - lift, 1); b.oval(x, y - 7 - lift, 62, 8, ink); }
       return;
@@ -102,20 +119,25 @@ function cup(b: Brush, pen: Pen, x: number, y: number, s: number): void {
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.cupboard), random = randomSource(40);
   b.rect(-1920, 0, 3840, 1080, "#241c40");
-  let was = -1;
+  // What stands in each hole of the shelf above.
+  let over: readonly number[] = [];
   for (const [row, y] of BOARDS.entries()) {
     const top = row === 0 ? 0 : BOARDS[row - 1]! + 16, high = y - top;
     b.rect(-1920, top, 3840, high, b.shade(top, y, "#1b1533", "#3a2f63"));
     for (let x = FIRST; x < 1920; x += HOLE) { b.rect(x + 12, top, 10, high, "#0d0a1c70"); b.rect(x, top, 13, high, b.across(x, x + 13, "#7a68b4", "#4a3d7c")); }
+    const here: number[] = [];
     for (let x = FIRST; row > 0 && x < 1920; x += HOLE) {
+      // Nothing stands beside its own kind or under it.
       let kind = Math.floor(random() * 10);
-      if (kind === was) kind = (kind + 3) % 10;
-      was = kind;
+      while (kind === CAGE || [here.at(-1), over[here.length], chosen(x + HOLE, y)].includes(kind)) kind = (kind + 3) % 10;
+      kind = chosen(x, y) ?? kind;
+      here.push(kind);
       const a = COLORS[Math.floor(random() * COLORS.length)]!, c = COLORS[Math.floor(random() * COLORS.length)]!;
       if (x >= CUP.x && x < CUP.x + CUP.w && y < CUP.y + CUP.h + 20) continue;
       if (x < HOPS.x && x + HOLE > HOPS.x && y === HOPS.y) shoe(b, HOPS.x, y, 1.2, "#e2553d", 0);
-      else thing(b, pen, x === CUP.x - HOLE ? 1 : kind, x + HOLE / 2 + 6, y, high, a, c);
+      else thing(b, pen, kind, x + HOLE / 2 + 6, y, high, a, c);
     }
+    over = here;
     // The shade of the board over them, and the board they stand on.
     b.rect(-1920, top, 3840, 46, b.shade(top, top + 46, "#0d0a1ccc", "#0d0a1c00"));
     b.rect(-1920, y + 14, 3840, 14, "#0d0a1c88");

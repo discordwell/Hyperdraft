@@ -284,7 +284,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
       now.on = now.on.filter((x, i) => i === 0 || x !== uid);
       const next = standsAt(at, side).length > 0 || es.enc.outcome !== null ? null : climbsNext(es);
       if (next === null) return;
-      const came = callWave(es, undefined, undefined, side === "left" ? 0 : standsAt(at, "left").length) as readonly number[];
+      const came = callWave(es, {}, undefined, side === "left" ? 0 : standsAt(at, "left").length) as readonly number[];
       now.on = [Math.max(now.on[0]!, ...came), ...now.on.slice(1), ...(side === "right" ? came : [])];
       moved(es, next.n, 1, () => `The ${side} end is empty: ${next.words}.`, came[0]);
     },

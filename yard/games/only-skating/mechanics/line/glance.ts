@@ -10,7 +10,7 @@ import { DEBT, KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
 import { LATER_PAYS, countsFirst } from "./effects.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
-import { worn, wornFx } from "./stale.ts";
+import { oftenOps, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What a card can take: what she loses by it, and the last two, what comes to her with it: a Bailiff as for a debt, and a card of junk. */
@@ -41,18 +41,18 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   const own = cardLineOf(game, card);
   const held = own === null ? null : lineHeld(game, own, tier, her, uid);
   const line = held?.d ?? null;
-  const share = uid === undefined ? 1 : (her.worn?.[uid] ?? 1);
+  const share = uid === undefined ? 1 : (her.worn?.[uid] ?? 1), often = uid === undefined ? undefined : her.brings?.[uid];
   let block = 0;
   let draw = 0;
   let energy = 0;
   let more = face.keywords.length > 0 || cardFxOf(card) !== null || line?.reader !== undefined;
-  for (const o of face.effect) {
-    if (o.op === "block" && typeof o.amount === "number") block += worn(o.amount, share);
-    else if (o.op === "draw" && typeof o.n === "number") draw += worn(o.n, share);
-    else if (o.op === "gainEnergy" && typeof o.n === "number") energy += worn(o.n, share);
+  for (const o of oftenOps(face.effect, share, often)) {
+    if (o.op === "block" && typeof o.amount === "number") block += o.amount;
+    else if (o.op === "draw" && typeof o.n === "number") draw += o.n;
+    else if (o.op === "gainEnergy" && typeof o.n === "number") energy += o.n;
     else if (!(o.op === "mech" && o.ev === "trick")) more = true;
   }
-  const fx = line?.fx ?? wornFx(cardFxOf(card)?.fx ?? [[], []], share);
+  const fx = line?.fx ?? wornFx(cardFxOf(card)?.fx ?? [[], []], share, often);
   const does = fx[tier > 0 ? 1 : 0];
   // What a price buys stands beside it: "Pay 10 coin to gain 2 energy and draw 1 card."
   for (const c of does)
@@ -64,7 +64,7 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
         else if (d.act === "energy") energy += d.n;
         else if (d.act === "later") energy += LATER_PAYS;
       }
-  const takes = takesOf(game, face, does, her);
+  const takes = takesOf(game, face, does, her, often?.now?.lost);
   const first = countsFirst(does)?.d.act, counts = line?.reader?.pays ?? (first === "block" || first === "points" ? first : null);
   if (line === null) return { line: null, block, draw, energy, takes, deeds: does, counts, more };
   const bar = symbolsAt(line, tier);
@@ -81,13 +81,14 @@ const COUNTED: Readonly<Partial<Record<CountKey, (her: Her) => number | undefine
   otherFlipsTurn: (her) => her.flipsThisTurn,
 };
 
-/** What a face and its clauses take from her, as `her` stands: a price in coin, or by what she has done, comes to a figure in a fight, and energy she spends all of is in the cost shown there (data.ts `costShown`). */
-function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her): readonly Take[] {
+/** What a face and its clauses take from her, as `her` stands: a price in coin, or by what she has done, comes to a figure in a fight, and energy she spends all of is in the cost shown there (data.ts `costShown`); the health its play takes is told off a copy there (`lost`). */
+function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her, lost?: number): readonly Take[] {
   const all = new Map<TakeOf, number | null>();
   const take = (of: TakeOf, n: number | null): void => {
     const had = all.get(of);
     all.set(of, n === null || had === null ? null : (had ?? 0) + n);
   };
+  if (lost !== undefined && lost > 0) take("health", lost);
   for (const c of does) {
     const of = PAID[c.purse ?? "grip"];
     if (c.spend === "all") {
@@ -97,6 +98,7 @@ function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her):
       const times = d.per === undefined ? 1 : COUNTED[d.per]?.(her);
       // One for each of something there is none of yet: free today.
       if (times === 0) continue;
+      if (lost !== undefined && c.on === "play" && (d.act === "lose" || d.act === "wipe")) continue;
       if (d.act === "lose") take("health", times === undefined ? null : d.n * times);
       else if (d.act === "wipe") take("health", lineTuning(game).wipeOut.hp);
       else if (d.act === "later") take("cards", d.n === 1 ? 1 : null);

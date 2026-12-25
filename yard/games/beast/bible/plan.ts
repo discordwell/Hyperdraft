@@ -49,7 +49,7 @@ import { story } from "./story.ts";
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
   "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
-  "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+  "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage almost no card can aim at it.",
   "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it from what it calms.",
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
@@ -89,8 +89,8 @@ const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
   // not your Hype; Going Live and Ringing Ears read a share of the turn's Loud. 2026-12-23, fewer words on a face: shares as
   // the faces' chips write them, and each count in the short words its card has now.
-  "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\b(?:for )?every \d+ Hype\b/i,
-  "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
+  "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\b(?:for )?every \d+ Hype\b|\bcosts? 1 Hype\b/i,
+  "this turn's Loud": /\bfor each Loud(?: this turn)?\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
   "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes. 2026-12-24: Stampede frightens by it.
@@ -115,7 +115,7 @@ const SCALES_SAID = {
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
-  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\bGain \d+ Block, then half as much as you have\b/i,
+  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\byour Block holds the door\b|\bGain \d+ Block, then half as much as you have\b/i,
   "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
@@ -127,6 +127,8 @@ const SCALES_SAID = {
   // 2026-12-22, the cards round: Hype Man and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
   "loose things": /\bfor each loose thing\b|\beach loose thing gives\b|\bevery loose thing gives\b/i,
   "Hype you gain": "when you gain Hype",
+  // 2026-12-24: Trending's.
+  "each Trending before it": "twice as much as the last",
   "the loudest card this turn": "the highest Loud printed on a card you played this turn",
   "things that count as 2": "for each such thing",
   "cells shut this fight": /\bfor each cell this fight\b|\bfor each card this draws\b/i,
@@ -135,11 +137,12 @@ const SCALES_SAID = {
   "the push of what is loose": "the push of every loose thing",
   // 2026-12-24: Hold It In's.
   "the Loud of your other cards": "saves up their Loud",
+  "the push of everything else": "as everything else here pushes",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",
   "Starstruck on what is loose": "for each Starstruck on any loose thing",
-  "what its move would have hit for": "its lost hits frighten it",
+  "what its move would have hit for": /\bits lost hits frighten it\b|\bas much as it is about to hit you for\b/i,
 } as const;
 
 /**
@@ -162,11 +165,13 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 130 reward kinds (39
- * common, 58 uncommon, 33 rare; the probe's 49 kept and 81 new, the last nine of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
- * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 132 reward kinds (48
+ * common, 51 uncommon, 33 rare; the probe's 49 kept and 83 new, the last eleven of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
+ * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common, and so did
+ * Wall of Sound, Brace Yourself, Ringing Ears, Boo!, Mixed Company, Behind the Bars, Bars on the House and Double Dare on
+ * 2026-12-24, as easy to use with no partner in the deck); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Free Samples and Lost Episodes pick a card and read no count now; Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now, and Free Samples and Lost Episodes pick a card, and You Won a House! and Group Photo count nothing any more; Tug of War, Brace Yourself, Foot in the Door's better face, Stampede, Hold It In, Just a Rehearsal and FREE PIZZA!'s better face, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -180,7 +185,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 138, relics: 62, scalers: 83 } as const;
+const DECIDED = { cards: 140, relics: 62, scalers: 81 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -217,12 +222,13 @@ export const plan: Plan = {
     // its fifteen), counted here so the plan and the pack agree.
     // 2026-12-24: and SCP-939 and SCP-2006, the other bosses of Act 1; SCP-1471 and SCP-3199, the others of Act 2; the Doorman with the chains and with the fire, and SCP-2317, in Act 3.
     // 2026-12-24: and the Fox Captain, in Act 1.
-    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3 + 1,
+    // 2026-12-24, the small fry: ten numbers and SCP-6409's pins, and their twelve rooms.
+    enemies: 8 + 10 + 16 + 19 + 2 + 2 + 3 + 1 + 11,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2,
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

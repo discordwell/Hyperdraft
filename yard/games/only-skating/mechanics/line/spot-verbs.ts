@@ -27,7 +27,7 @@ export type Says = string | ((hard: boolean) => string);
 export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now: SpotNow };
 
 /** A line's event on the copy that prices a ride: what it was and in whose words, whom it was done to, the thing of the place that moved, and where in the turn it came (the turn's end, their turn, or her next turn's start). */
-export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string; /** Of a trick done: what it paid. */ readonly pays?: readonly SpotPay[]; /** Of Decay: what it took. */ readonly off?: BarRead; /** Of a part of hers: which. */ readonly part?: string };
+export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string; /** Of a trick done: what it paid. */ readonly pays?: readonly SpotPay[]; /** Of Decay: what it took. */ readonly off?: BarRead; /** Of a part of hers: which. */ readonly part?: string; /** Of tricks made better for good: which, by uid. */ readonly fixed?: readonly number[] };
 
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
@@ -79,6 +79,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
+  /** On Hard whoever is next steps in as soon as only one of them is left, beside him (`payload.ts` `stepsInBeside`). */
+  readonly beside?: true;
   /** What he then does goes by his place among them, so his sign says no hit of his. */
   readonly byPlace?: true;
   /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */

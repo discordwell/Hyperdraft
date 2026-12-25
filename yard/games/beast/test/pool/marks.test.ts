@@ -15,7 +15,6 @@ import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuses.ts";
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { creepOf } from "../../mechanics/cage/ops/dread.ts";
 import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
@@ -200,7 +199,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
 
   // Regression (2026-12-24): "Turn It Up: this card is Loud 3 more" was said of a card that made no noise.
   it("Quiet on Set!: nothing is said of what lifts the Loud of the card it keeps quiet, and it is said of the next", () => {
-    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "reaction_shot", "show:fan"]] as const) {
+    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "turn_it_up", "show:fan"]] as const) {
       const r = room([{ nerve: 90, push: 3 }]);
       playOn(r, by, null, { uid: 1 });
       playOn(r, "quiet_set", null, { uid: 2 });
@@ -264,31 +263,6 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect(read(s).enc.piles.hand.length).toBe(fixture.content.tuning.draw + 1);
   });
 
-  it("Jumpy on the room: one more Jumpy on every loose thing, so a Loud lands on a thing twice Jumpy three times", () => {
-    const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
-    playOn(r, "creepy_mask", 1);
-    const f = r.fright(1);
-    applyCardEv(r.s, r.port, "spookLoose", 0, null, r.ctx);
-    expect([1, 2].map((u) => r.s.spooked.filter((x) => x === u).length)).toEqual([2, 1]);
-    applyCardEv(r.s, r.port, "loud", 2, null, r.ctx);
-    expect(r.fright(1) - f).toBe(2 * 3);
-  });
-});
-
-describe("this part's cards whose words are another family's play whole", () => {
-  it("Trick or Treat makes every loose thing Jumpy once more and Creeped Out 2 (P-dread's word), and nothing in the cage", () => {
-    const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
-    playOn(r, "trick_or_treat", null);
-    expect([1, 2, 3].map((u) => r.s.spooked.filter((x) => x === u).length)).toEqual([1, 1, 0]);
-    expect([1, 2, 3].map((u) => creepOf(r.s, u))).toEqual([2, 2, 0]);
-  });
-
-  it("Force It Shut shuts the door now on what is in the cage, held for its price when the bars are short (P-build's word)", () => {
-    const r = room([{ nerve: 8, push: 4, fright: 8 }, { nerve: 60, push: 3 }], { inside: [1], health: 70 });
-    playOn(r, "final_round", null);
-    expect(r.caged).toEqual([[1]]);
-    expect(r.hero.health).toBeLessThan(70);
-  });
 });
 
 describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
@@ -381,7 +355,7 @@ describe("words, worth and growth", () => {
     for (const w of POOL_WORDS.marks) expect(Number.isFinite(marks.worth(w, 3, fight)), w).toBe(true);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       if (!["plain", "marks", "cage", "variety"].includes((KINDS[k] as Kind).group)) continue;
-      if (k === "take_cover" || k === "final_round") continue; // core's Block alone; P-build's `holdNow`
+      if (k === "take_cover") continue; // core's Block alone
       expect(cageCardWorth(game, kindId(k), false), k).toBeGreaterThan(0);
     }
   });

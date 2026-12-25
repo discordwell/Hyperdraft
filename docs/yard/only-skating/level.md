@@ -6,8 +6,9 @@ What Hard is meant to be, what makes it so, and what was tried. The numbers live
 
 ## Wanted, on Hard
 
-- Of 100 whole runs a careful player wins 35 to 50, a person's habits (every gift, nearly every hard fight) no more than
-  that, and cards taken at random under 20.
+- Of 100 whole runs [the strongest test player wins 20 to 30](../../../yard/playtests/readings/hard.md), the one with a
+  person's habits (every gift, nearly every hard fight) 10 to 20. A clever newcomer's first run ends in Act 2 or 3 more
+  often than not.
 - An ordinary fight of Act 3 costs a good deck 5 to 10 health and lasts three to five turns. A hard fight costs 10 to 20.
   An act's last fight costs 15 to 30 and lasts five turns or more.
 - Runs end seldom in Act 1, more often in Act 2, most often in Act 3 and at the Last Park. Hardly one ends from 60 health
@@ -23,10 +24,13 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
-   four, one behind the other.
+   four, one behind the other. On Hard seven rooms of Act 2 have a third, of one man (`THIRD2`).
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
-   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule.
+   On Hard it is only a tap in Acts 2 and 3 (3 or 4), since what asks something there is the next rule. But in the seven rooms of
+   Act 2 with a third lot whoever is next steps in as soon as only one of them is left, and hits for 15 (`BESIDE2`): so a turn
+   that fells one of two has its price too, and she chooses to fell both, to keep the Block, or to hurt both and fell none
+   ([hard-round-2.md](hard-round-2.md)).
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
 3. *Whom she leaves standing hits hard.* In the ordinary fights of Act 3 a man's first move is light, and every one after it
@@ -41,6 +45,9 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
+9. *What an act took from her stays on her, on Hard.* Its end gives back nine tenths of the health she has lost going into
+   Act 2, half into Act 3 and a quarter before the Last Park, and the map says so at the act's last stop
+   ([why](hard-round-2.md#2-what-an-acts-end-gives-back)).
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
 

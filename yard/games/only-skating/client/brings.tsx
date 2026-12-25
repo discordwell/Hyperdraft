@@ -13,7 +13,7 @@ import type { Kind } from "./shape.tsx";
 import { cutAt } from "./stickers.ts";
 
 /** How large it is of what its number asks for, the least its letters are, and how far inside the card's edge it stands. */
-const SIZE = { desk: { k: 1.1, least: 17, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
+const SIZE = { desk: { k: 1.1, least: 14, in: 5 }, phone: { k: 0.72, least: 11, in: 2 } } as const;
 
 /** The four signs with no number under them (nobody can know it, or it is none): the letters they are a share of, so that they are as large as a piece. */
 const ALONE = 44;
@@ -25,8 +25,8 @@ type Lies = { readonly left: number; readonly top: number; readonly px: number }
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /**
  * Where it lies on a card: from the corner under the cut (`right`, `top`), as large as it may be without going over the
- * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs, and
- * what a card takes. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
+ * picture's foot, past its other side (`left`) or over what else lies there: the wheel, the plate of a card of two signs,
+ * what a card takes, and what it is stamped with. `w`, `h`: how large it is, in shares of its size. Where even the least of it lies on what the card takes, it
  * goes under that, beside the wheel; null where that is too small to read. Regression (all cards side by side, 2026-12-24): in a phone's full hand the star that
  * stood here lay on what Blindside takes, and neither could be read.
  */
@@ -84,7 +84,7 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     // A card still on its way into the hand is hidden, and all on it: what lies there will be there.
     const hidden = (x: HTMLElement): boolean => getComputedStyle(x).visibility === "hidden", comes = hidden(picture);
     const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && (comes || !hidden(x))).map(boxOf);
-    const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs]");
+    const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs], [data-stamp]");
     const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false);
     if (adds !== 0 && bare !== (whole === null)) return setBare(whole === null);
     const is = whole ?? lies(true) ?? { left, top, px };

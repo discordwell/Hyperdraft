@@ -4,6 +4,7 @@
 import { expect } from "vitest";
 import type { ActNo, GameState, MapState, RunState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, cardLabel, cardTextAt, contentHash, initialRun, makeMap, newRun, seed, tierMark } from "../../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../../packages/wiki/src/heals.ts";
 import { comesTo } from "../../client/bill.ts";
 import { ACT1_ROOMS } from "../../content/act1.ts";
 import { PEBBLE, game } from "../../content/index.ts";
@@ -781,7 +782,7 @@ export const PROOFS: Proofs = {
   },
   "easier-on-regular": {
     says: "fact",
-    shows: "every fight of the first three acts on both settings: the health standing there and all the hits of their first two turns; and Hard's deck has the one card more",
+    shows: "every fight of the first three acts on both settings: the health standing there and all the hits of their first two turns; the share of her lost health each act's end gives back; and Hard's deck has the one card more",
     run: (a) => {
       const all = (difficulty: "regular" | "hard") => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act < 4).map((k) => {
         const s = edit(game, fightOf(game, fight(k), STARTER, { difficulty, act: FIGHTS[k]!.act }), (es) => void (es.run.hp = es.run.maxHp = 9000));
@@ -795,6 +796,7 @@ export const PROOFS: Proofs = {
       expect(a).toContain("about half as hard");
       expect(share(1)).toBeGreaterThan(0.42);
       expect(share(1)).toBeLessThan(0.58);
+      for (const { into, share } of healsBetween(game)) expect(share.regular, `into Act ${into}`).toBeGreaterThan(share.hard);
       const pebbles = (difficulty: "regular" | "hard"): number => Object.values(newRun(game, { seed: seed(1), difficulty, profile: NEW_PROFILE }).run.deck).filter((c) => c.card === PEBBLE.id).length;
       expect([pebbles("regular"), pebbles("hard")]).toEqual([0, 1]);
     },

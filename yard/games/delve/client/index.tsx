@@ -18,18 +18,21 @@ import { digNeeds } from "../mechanics/course/words.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { climbComes } from "./climb.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./grid.tsx";
+import { rockComes } from "./offered.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
+import { cardRead } from "./reckon.ts";
 import { voxel } from "./skin.tsx";
 import { PLUS_CSS } from "./card.tsx";
 import { TYPE_CSS } from "./typefaces.ts";
-import { Descent, lanternCss } from "./skin/theatre.tsx";
+import { Descent, isGoneFromGate, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
@@ -102,14 +105,16 @@ export const words: GameWords = {
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
+    // As laid it says the block alone (course/words.ts `widen`), so the card that comes with it is said here.
+    "+1 block": "For the rest of the fight there is one block more, and you draw one card more each turn.",
     "each turn": "It stays on its block for the rest of the fight and activates every turn.",
     Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each turn after that.",
-    "stands up again": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
+    "stands up": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
     // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
     // Swing and a dozen more hit and are no tool.
-    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper lifts tools, and an Anvil gives you one back higher.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 
@@ -128,7 +133,7 @@ if (typeof document !== "undefined") {
 }
 
 /** The skin with the game's own rules: the letters', the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
-const dressed = { ...voxel, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
+const dressed = { ...voxel, card: { ...voxel.card, ...cardRead }, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,
@@ -176,6 +181,17 @@ export default defineGame<Shape>({
   numbers,
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
+  // An act is a layer dug down from its top, on a kept run's page as on the map (grid.tsx).
+  kept: { map: "down" },
+  // What a page comes with and does not show the shell, for it is painted into a canvas: the act's map its rock, the run's
+  // last page the shaft she climbs. Nothing of this game's is a file (`nextPictures`), so none is named.
+  needs: (page, o, { model, box }) => {
+    if (page === "ending") return climbComes();
+    if (page !== "run" || o === null || box === null) return null;
+    // From the title she sets out at the press, while the rock is painted, and not after it (views.tsx `whole`).
+    isGoneFromGate();
+    return rockComes(model, box);
+  },
   runSaid,
   goesOn,
   stood,

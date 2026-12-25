@@ -27,8 +27,8 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { TIP_AMONG, placeAmong, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { edit, fightOf } from "../../test/helpers/fight.ts";
-import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { act, edit, fightOf, play } from "../../test/helpers/fight.ts";
+import { lineFor, spotFight, standing, toCome, unhurt } from "../../test/helpers/spots.ts";
 import { MARK_H } from "../marks.tsx";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
@@ -440,6 +440,16 @@ describe("every page of a run on a phone", () => {
       const top = Number(/(?:^|;)top:([\d.]+)/.exec(says![1]!)![1]) + besideHer(l, box).y;
       expect(top, at).toBeGreaterThanOrEqual(saidOn(mechOf(pageObs(model)!)!.line.spot.trick!, box, l).foot);
     }
+  });
+
+  // A real fault (played by thumb, 2026-12-25): once the last wave had come her Styles in play had no room at all, and of their names stood "CRO" and "VE +" for the rest of the fight.
+  it("leaves the Styles in play their room once nobody is left to come", () => {
+    const wide = (s: GameState, size: readonly [number, number]): number => Number(/data-region="in-play"[^>]*?[;"]width:([\d.]+)px/.exec(phoneMarkup(s, size, null).html)![1]);
+    const first = unhurt(spotFight("a2-first-swarm", {}, ["vertigo", ...STARTER])), uid = Number(Object.keys(first.run.deck)[0]);
+    const before = play(game, edit(game, first, (es) => { Object.assign(es.enc.piles, { hand: [{ uid, paired: false }], window: [], unseen: Object.keys(es.run.deck).map(Number).filter((u) => u !== uid) }); }), uid).state;
+    let last = before;
+    while (toCome(last) > 0) last = act(game, lineFor(last, 9999), `endTurn:land:${standing(last)[0]!.uid}`).state;
+    for (const size of [[712, 300], [844, 390], [932, 430]] as const) expect(wide(last, size), size.join("x")).toBeGreaterThanOrEqual(wide(before, size));
   });
 
   // Regression (2026-12-24): how often Lord Alabaster gets up lay across his shins, and his first line across the first piece of his collection.

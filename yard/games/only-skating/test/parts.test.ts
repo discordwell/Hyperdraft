@@ -282,6 +282,19 @@ describe("the parts at work", () => {
     expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
   });
 
+  // Regression (2026-12-25): the fight was won after her landing, by the tram at that turn's end, and an empty bar was kept: one more turn paid a whole bar.
+  it("Long Ride Home: a line she lands is kept too when the place ends the fight after it", () => {
+    let s = endTurn(game, fightOf(game, fight("a1-again"), DECK, { parts: ["long_ride_home"] }), "ride").state;
+    s = plantHand(game, s, ["kickflip", "fifty_fifty"]);
+    for (const k of ["kickflip", "fifty_fifty"]) s = play(game, s, one(s, k)).state;
+    const { bar } = lineIn(game, s);
+    // The landing fells nobody, and the tram all of them.
+    s = edit(game, s, (es) => es.enc.enemies.forEach((e, i) => (e.hp = i === 0 ? 30 : 10)));
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.mech!["line"]).toMatchObject({ bar });
+  });
+
   // Regression (2026-12-24): it kept the bar of a win on turn 1 too, which grew from fight to fight and won most of Act 1 on turn 1 for no health.
   it("Long Ride Home: a fight won on its first turn leaves nothing for the next", () => {
     const first = wonOn(at(["long_ride_home"], []), 2);
@@ -551,6 +564,18 @@ describe("the parts at work", () => {
     expect(says("stunt_double", ["best_trick_medal"])).toBe("Style. When a foe hits you, the biggest trick in your line happens again.");
   });
 
+  // Regression (dealt fights, 2026-12-25): under the Medal the words are others, and what a card counts to now was not found in them: a Bluntslide said 5 Block and gave 101.
+  it("Best Trick Medal: a card in the hand still says what it counts to now", () => {
+    const text = (held: readonly PartKey[]): string => {
+      let s = edit(game, at(held, ["five_forty", "bluntslide"], {}, RAIL, [...DECK, "bluntslide"]), (es) => void (es.enc.player.energy = 9));
+      s = edit(game, play(game, s, one(s, "five_forty")).state, (es) => void ((es.enc.mech!["line"] as unknown as LineState).cards[0]!.points = 40));
+      const { screen } = observe(game, s);
+      return screen.view === "encounter" ? screen.hand.find((h) => h.uid === one(s, "bluntslide"))!.text : "";
+    };
+    expect(text([])).toMatch(/\(\d+ now\)/);
+    expect(/\((\d+) now\)/.exec(text(["best_trick_medal"]))?.[1]).toBe(/\((\d+) now\)/.exec(text([]))![1]);
+  });
+
   it("Best Trick Medal: her biggest trick counts twice as she lands, times and all, and the page says so before", () => {
     const land = (parts: readonly PartKey[]): readonly [number, number, number] => {
       let s = edit(game, at(parts, ["five_forty", "kickflip"]), (es) => void ((es.enc.player.energy = 9), es.enc.enemies.forEach((e) => (e.hp = 900))));
@@ -600,7 +625,7 @@ describe("the parts at work", () => {
     // Regression (2026-12-24, somebody's whole evening): the Inspector's free copies happen twice, and the count left them out.
     const run = edit(game, fightOf(game, fight(RAIL), [...STARTER, "triple_flip", "triple_flip"], { parts: ["stamp_of_approval"] }), (es) => {
       const copies = Object.entries(es.run.deck).filter(([, c]) => c.card === card("triple_flip")).map(([uid]) => Number(uid));
-      const company: Company = { meals: [], before: 0, stamped: copies };
+      const company: Company = { meals: [], stamped: copies };
       Object.assign(es.run.mech!, { line: { bar: null, notches: {}, company } });
     }).run;
     const lit = (r: typeof run): number => fitOf(part("twin_tail"), heldBy(r), lineTuning(game))!.lit;
@@ -869,39 +894,6 @@ describe("the parts at work", () => {
     expect(now).toBeGreaterThan(points);
     expect(text(next)).toBe(before.replace(`+${points} to the line`, `+${now} to the line`));
     expect(text(next)).not.toBe(before);
-  });
-
-  it("Hat on the Ground: a fight pays no coin of its own, and the winning landing pays by how many times it could have won the whole fight", () => {
-    // Two foes of 20 came. One has fallen, the other has 1 left: what is left to take off him is not what the landing is measured by.
-    const won = (parts: readonly PartKey[], times: number) => {
-      let s = edit(game, at(parts, ["ollie"], { gold: 0 }), (es) => es.enc.enemies.splice(2));
-      const whole = read(game, s).enc.enemies.reduce((n, e) => n + e.maxHp, 0);
-      s = edit(game, s, (es) => {
-        es.enc.enemies.splice(1);
-        es.enc.arrived.splice(2);
-        es.enc.enemies[0]!.hp = 1;
-        es.enc.enemies[0]!.block = 0;
-      });
-      s = play(game, s, one(s, "ollie")).state;
-      s = edit(game, s, (es) => void ((lineOf(es)!.plainPoints = 0), (lineOf(es)!.trickPoints = 0), (lineOf(es)!.plainPoints = Math.ceil(times * whole))));
-      expect(Math.floor(landing(s).deals / whole)).toBe(Math.floor(times));
-      const r = endTurn(game, s, `land:${firstFoe(s)}`);
-      return { run: r.state.run, fired: seen(r.events), words: lineView(s).lands[0]!.words };
-    };
-    for (const [times, over] of [[0.4, 0], [1, 1], [25.5, 25]] as const) {
-      const { run, fired, words } = won(["hat_on_the_ground"], times);
-      const coin = P.hatWin + P.hatPer * over;
-      expect(run.gold, `${times} times`).toBe(coin);
-      expect(fired).toContainEqual(["hat_on_the_ground", coin]);
-      expect(words).toContain(`${coin} coin in the hat.`);
-    }
-    // Without it the fight pays, and an offer of it says what that landing would have been worth.
-    const { run } = won([], 25.5);
-    expect(run.gold).toBeGreaterThan(0);
-    expect(run.gold).toBeLessThan(P.hatPer * 25);
-    const says = (of: typeof run) => fitOf(part("hat_on_the_ground"), heldBy(of), lineTuning(game))!.now;
-    expect(says(run)).toMatchObject({ mark: "gold", shown: `+${P.hatWin + P.hatPer * 25}` });
-    expect(says(at([], []).run)).toBeNull();
   });
 
   it("Unbending Plate: all the Block they left her is there at the start of her next turn", () => {

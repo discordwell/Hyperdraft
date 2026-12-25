@@ -1,0 +1,49 @@
+// The fixture game with an opening story of its own, for the story before the script (story-planted.touch.spec.ts): three
+// pages, each a picture of a file of its own, a plate counted from the page's size, one that stands where the page's width
+// takes it in steps, and a move that goes on for good.
+
+import type { GameClient } from "../../src/game.ts";
+import { Art } from "../../src/ui/Art.tsx";
+import { tiny } from "../../test/fixture/game.tsx";
+import type { TinyShape } from "../../test/fixture/engine.ts";
+
+/** The story's pictures by their keys; in Node, where the build draws its pages, the file each is made from. */
+export const PICTURES = ["one", "two", "three"] as const;
+const FROM = (globalThis as { storyFiles?: Readonly<Record<string, string>> }).storyFiles;
+const addressOf = (name: string): string => FROM?.[name] ?? new URL(`./assets/${name}.webp`, document.baseURI).href;
+
+const SAID = ["Somebody walks in.", "Nobody is at home.", "The door shuts."];
+
+const game: GameClient<TinyShape> = {
+  ...tiny,
+  art: { ...tiny.art, picture: (key) => (key.startsWith("panel/") ? addressOf(key.slice("panel/".length)) : null) },
+  words: {
+    ...tiny.words,
+    intro: {
+      who: "somebody",
+      doing: "walking in",
+      screens: PICTURES.map((name, i) => ({ picture: `panel/${name}`, lines: [SAID[i]!] })) as never,
+      draw: ({ screen, box, level, skip, dots, go }) => {
+        const { w, h } = box.size, u = w / 1000;
+        return (
+          <div style={{ position: "absolute", inset: 0, background: "var(--ground)", color: "var(--paper)" }}>
+            <style>{"@keyframes story-sways { from { rotate: -4deg } to { rotate: 4deg } } .story-said { left: calc(var(--u) * 40) }"}</style>
+            <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h * 0.7 }}>
+              <Art artKey={screen.picture} w={w} h={h * 0.7} fit="cover" />
+            </div>
+            <div className="story-said" style={{ ["--u" as string]: `${u}px`, position: "absolute", top: h * 0.72, transformOrigin: "0 0", ...(level === "off" ? {} : { animation: "story-sways 3s linear infinite alternate" }) }}>
+              {screen.lines.map((l) => (typeof l === "string" ? l : l.text)).join(" ")}
+            </div>
+            <div data-steps="" style={{ position: "absolute", left: 20 * Math.round(w / 23), top: 20, width: 40, height: 40, background: "var(--paper)" }} />
+            <div style={{ position: "absolute", left: 20, right: 20, bottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              {skip}
+              {dots}
+              {go}
+            </div>
+          </div>
+        );
+      },
+    },
+  },
+};
+export default game;

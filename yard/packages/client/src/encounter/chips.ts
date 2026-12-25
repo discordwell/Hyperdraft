@@ -502,6 +502,9 @@ export function fallChips(c: IfClearedView, last: string | null): Chip[] {
 /** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */
 export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
 
+/** Over whoever moves before your cards land, for a card laid past your limit (core `PlanActor.first`): where in their order he comes. */
+export const goesFirstChip = (nth: number): Chip => ({ family: "harm", sym: "goesFirst", times: null, n: String(nth), byThen: null, nothing: false, riders: [], faces: [], tip: { title: "He moves early", line: "You're past your limit.", page: "t:spend-limit" }, hit: null });
+
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
 

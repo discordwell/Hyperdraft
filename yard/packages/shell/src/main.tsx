@@ -11,6 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
+import type { StoryLeft } from "./app/early.ts";
 import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
@@ -18,6 +19,7 @@ import { fetchBehind, holdUntil } from "./app/later.ts";
 import { tellOfManifest } from "./app/home-screen.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
+import { filesOf } from "./art/resolve.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
@@ -26,7 +28,7 @@ import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
-import { KEY, clientRefusal, storageKey } from "./game.ts";
+import { KEY, clientRefusal, introScreens, storageKey } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
@@ -39,6 +41,7 @@ import { installSkin } from "./theme/css.ts";
 import { showText } from "./theme/text.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
+import { swallowAgain } from "./ui/click.ts";
 import { tapEach } from "./ui/each-finger.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
@@ -300,6 +303,8 @@ const load = (into: "run" | "title"): void => {
 };
 /** What a check that listens for a page's errors hears, though the page now says so itself. */
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
+/** Where he was in the opening story as the script came, or null. */
+let told: StoryLeft | null = null;
 /** Draws the app under the page that stood before the script, in one draw, and does what he pressed there. */
 const takeOver = (page: HTMLElement): void => {
   for (const img of [...page.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
@@ -308,6 +313,13 @@ const takeOver = (page: HTMLElement): void => {
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
   const inRun = run !== null || (back && goOn());
+  if (told?.goes === true) store.closeIntro();
+  // The second of two quick presses, made as the script took the page over, is no press on what the first brought. That has
+  // stood there since: a press on it now is one.
+  else if (told?.turned != null) {
+    const { by, drawn } = told.turned;
+    swallowAgain(by, window, (then) => then(drawn));
+  }
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
@@ -327,7 +339,18 @@ const takeOver = (page: HTMLElement): void => {
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   store.stay((then) => void requestAnimationFrame(then));
 };
-const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver));
+/** He is in the opening story already (app/early-story.ts): his run has begun, and its story is open on the page he is on. */
+const toldSoFar = (story: StoryLeft): void => {
+  store.newRun(story.hard ? "hard" : "regular");
+  store.openIntro(story.at);
+  told = story;
+};
+/** What the story's pictures are drawn with, where one of them is drawn in code and that part of the script is not here. */
+const storyDrawings = (): Promise<unknown> | null => {
+  const { art, words } = game, { part } = art;
+  return part === undefined || part.now().it !== null || part.now().lost || !introScreens(words.intro!).some(({ picture }) => picture !== null && filesOf(art, picture).length === 0) ? null : part.want();
+};
+const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver, toldSoFar, storyDrawings));
 // While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
 const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
 // Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,

@@ -21,7 +21,7 @@
 // `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
 import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
+import { defOf, enemyDef, enemyMaxHp, faceOf, waveSlots } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
@@ -124,7 +124,7 @@ function inVelvet(es: EncSim): number {
 
 /** The foes of the rooms still to come, by the health each comes in with. */
 const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: number }[] =>
-  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
+  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : waveSlots(es, i).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>

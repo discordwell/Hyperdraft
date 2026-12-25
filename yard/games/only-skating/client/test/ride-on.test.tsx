@@ -51,7 +51,7 @@ const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(S
 /** The tail on the page for a state. */
 function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", floor: { x: 0, w: 300, foot: 0 }, turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -458,29 +458,31 @@ describe("a ride past Crumple Zone and One of These Days", () => {
   };
   const line = (s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
   const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
+  /** What each of their hits takes off the line on a ride. */
+  const offLine = (s: GameState): number[] => mechEvents(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.ev === LINE_EV.crumpled ? [e.n] : []));
 
   it("says how many points go off the line in her place, and its parts and the blows come to what she takes", () => {
     for (const [keys, o] of [[["nine_hundred", "crumple_zone"], {}], [["crumple_zone"], {}], [["crumple_zone"], { fixed: ["crumple_zone"] }], [["nine_hundred", "crumple_zone"], { block: 3, fixed: ["crumple_zone"] }]] as const) {
       const s = up(keys, o), ride = rideOf(s)!, after = endTurn(s), block = read(game, s).enc.player.block, off = ride.bill.parts.find((p) => p.why === "line")!;
-      expect(off.n, keys.join()).toBe(points(s) - points(after));
+      expect(off.n, keys.join()).toBe(offLine(s).reduce((n, x) => n + x, 0));
       expect(comesTo(ride.bill, block), keys.join()).toBe(s.run.hp - after.run.hp);
       expect(ride.after!.takes).toBe(s.run.hp - after.run.hp);
       expect(face(s).parts).toContain(`line ${off.n}`);
     }
     const s = up(["nine_hundred", "crumple_zone"]);
     expect(rideOf(s)!.after!.takes).toBe(0);
-    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing(, and Decay takes [^.]+)?\.$/);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line, and Crumple Zone leaves it\. You take nothing(, and Decay takes [^.]+)?\.$/);
     // Each blow stands over whoever makes it, though the line takes the whole of them all.
     const blows = flat(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" && e.attack ? [e.amount] : []));
     expect([rideOf(s)!.bill.blows.map((b) => b.n), blows.length > 0]).toEqual([blows, true]);
   });
 
-  it("strikes the points that would go off each trick of the line, down to what the ride leaves it", () => {
+  it("strikes the points that would go off each trick of the line, down to what the ride leaves it, and the card that goes with them", () => {
     const s = up(["nine_hundred", "crumple_zone"]), o = engine.observe(s), left = ridden(o)!, chips = laidChips(mechOf(o)!.line, o, [], left, true);
-    expect(chips.map((c) => [c.had, c.points])).toEqual(line(s).cards.map((c, i) => [c.points, line(endTurn(s)).cards[i]!.points]));
-    const hits = mechEvents(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.ev === LINE_EV.crumpled ? [e.n] : []));
-    expect(hits.length).toBeGreaterThan(1);
-    expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
+    const [held, zone] = chips, stays = line(endTurn(s)).cards, hits = offLine(s);
+    expect([held!.had, held!.points, held!.goes, zone!.goes]).toEqual([line(s).cards[0]!.points, stays[0]!.points, undefined, true]);
+    expect([stays.length, hits.length > 1]).toEqual([1, true]);
+    expect(lessOff(mechOf(o), hits)!.line.cards[0]!.points).toBe(stays[0]!.points);
   });
 
   // Regression (somebody new to it, 2026-12-24): they rode on for the line of 20 to stay, and it was 13; the ride had only its health on it.

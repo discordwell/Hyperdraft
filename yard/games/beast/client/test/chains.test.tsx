@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -12,6 +12,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Delivered, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
@@ -28,12 +29,13 @@ import { HIGH, WAY, chainsAre } from "../skin/chains-now.ts";
 import { gloss } from "../skin/kit.ts";
 import { type LockAt, THROW, fromHim, handAt, lockAt } from "../skin/lock-throw.ts";
 import { makeFist, makeGiant } from "../skin/scp_2317.ts";
+import type { CagedScene } from "../skin/theatre.tsx";
 import { buildTrophy } from "../skin/trophies.ts";
 import type { BeastEvent, EndOffer, Model, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import type { FightLayout } from "../table.tsx";
-import { intentOf, layoutOf, strikesNow } from "../table.tsx";
+import { intentOf, layoutOf, sceneOf, strikesNow } from "../table.tsx";
 import { BAR_H } from "../phone/rect.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -200,6 +202,24 @@ describe("SCP-2317 on the page", () => {
     // Regression (seen on film, 2026-12-24): the bars it broke stood until the replay was over, two seconds after its push.
     expect(held.plate).toEqual(["5 / 9", "5 / 12"]);
     expect(short.plate).toEqual(["5 / 9", "0 / 9", "0 / 12", "0 / 15"]);
+  });
+
+  // Regression (filmed, 2026-12-24): its fingers and its locks held an empty cage for two and a half seconds, until the turn was over.
+  it("stands on the stage from the moment its locks are on the page's cage", () => {
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    vi.stubGlobal("location", { search: "" });
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer as never });
+    store.loadFixture(given(first, { him: true, bars: 200 }) as Shape["state"]);
+    store.settleNow();
+    store.send({ kind: "act", key: "endTurn:press" as never });
+    const seen = new Set<string>();
+    for (let t = 0; t < 14000; t += 40) {
+      clock.advance(40);
+      const m = store.getSnapshot().model as Model;
+      seen.add(`${chainedIn(cageNow(m)) === null ? "no locks" : "locks"}, ${(sceneOf(m, box(1440, 900)) as CagedScene).chains === undefined ? "nobody" : "it"}`);
+    }
+    vi.unstubAllGlobals();
+    expect([...seen]).toEqual(["no locks, nobody", "locks, it"]);
   });
 });
 

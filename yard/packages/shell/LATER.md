@@ -1,0 +1,23 @@
+# Ideas for the shell and the wiki, for later
+
+Nothing here is begun, and nothing here is promised to anybody. (The owner, 2026-12-25, BRIEF.md 5.163: what is begun is
+finished, and nothing new is begun because there is room for it.) Whoever takes one up writes so here first.
+
+**How a fight feels** (what is left of the list of ADDENDUM-268, 23 December)
+- What is taken goes home: the chosen card lifts, the others drop, it crosses the turning page and lands in the deck; only then does the number move. Mothlight's `taken.ts` is the smallest copy of it.
+- One measure for how heavy a blow is, the share of his health it takes, sets its number, the pause and the jolt in every game.
+- A blow held in part: first what Block held, with its shield and its sound, then what got through.
+- A page left alone: one clock for the small things that move and sound on a page nobody touches.
+- The two ends of a fight: the last blow ends the music, the hand sinks, the page comes after a second and a half; the blow that ends us fells us, and nothing moves for a moment.
+- What flies: a flash, a thing that crosses, the number as it lands. Who goes home goes behind the others, and darker.
+- The energy says beforehand what the card in the hand will cost.
+
+**Pages**
+- The shell's offered cards beside the open map (`ui/Offered.tsx`) as plain props, for a game with a client of its own (Harrow has its own now).
+- A lesson of the shell's own that waits for the deal, with the seven points of Pelagic's lead (ADDENDUM-258).
+
+**The wiki**
+- A page for each act: whom one may meet there, which events, how many stops, what comes after it, its bosses behind a press.
+
+**The first seconds**
+- A title's stills at 560 px wide in place of 200: 10 KB more, and sharper for the first moment (Moult's lead, ADDENDUM-644).
