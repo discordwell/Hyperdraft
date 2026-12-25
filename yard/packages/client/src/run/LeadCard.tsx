@@ -507,11 +507,11 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
 
 const HARD_CASE = "Harder than the others, and it pays a relic as well.";
 
-/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is. */
+/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is, else what it pays. */
 export function jobSays(game: Game, l: LeadView, job: JobView): string {
   if (job.says !== "") return job.says;
   const ways = l.pays.filter((p) => p.says !== undefined);
-  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : "";
+  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : `Pays ${l.reward}.`;
 }
 
 export function LeadCard(props: LeadCardProps) {

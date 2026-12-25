@@ -15,7 +15,7 @@ import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import { onFoot } from "../run/on-foot.ts";
-import { stageStands, wayIn } from "../stage/reach.ts";
+import { stageReach, stageStands, wayIn } from "../stage/reach.ts";
 import type { Where } from "./beds.ts";
 import { airOf, bedsFor } from "./beds.ts";
 import type { Heard, SoundCtx } from "./cues.ts";
@@ -97,6 +97,7 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
       kind,
       ...(cue.t === "event" && cue.event.e === "stepFilled" ? { lamps: lampsAt(d) } : {}),
       knelt,
+      gone: (stageReach(store).get()?.foot("augie") ?? null) !== null,
       standing: (d.view.encounter?.enemies.length ?? 0) + (s.stage?.waiting.length ?? 0),
       pairs: s.obs !== null && pairsMatter(content, s.obs.run),
       floor: floorOf(s.encounter?.case.id),

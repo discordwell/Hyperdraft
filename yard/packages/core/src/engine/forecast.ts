@@ -66,7 +66,6 @@ import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
 import { caseHere } from "../run/jobs.ts";
-import { betteredByClose } from "../run/off-duty.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -207,8 +206,6 @@ export type TurnForecast = {
   readonly closes: boolean;
   /** Not so, and yet it is won before you play again: somebody else's blow, or what a foe has on him, takes the last of them, or what you have in play does it as your next turn starts. Never with anything in `unknown`. */
   readonly closesThen: boolean;
-  /** The card that closing it so, either way, makes better for good (run/off-duty.ts `betteredByClose`), or null. */
-  readonly betters: CardUid | null;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
@@ -300,7 +297,6 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let met = false;
   let closes = false;
   let closesThen = false;
-  let betters: CardUid | null = null;
   let bleedNext = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
@@ -465,7 +461,6 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       if (next.enc.outcome === "loss") fell = "opening";
     }
     closesThen = !closes && (next.enc.outcome === null ? closesAsItStarts(next) : next.enc.outcome === "victory" && next.enc.unpaid !== true);
-    betters = closes || closesThen ? betteredByClose(next) : null;
     // Each just in that still stands shows that move as your next turn opens, where a room's own rule may stop it.
     for (const e of later?.enc.enemies ?? []) {
       const shows = (enemyByUid(sim, e.uid) ?? e).intent;
@@ -553,7 +548,6 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     early,
     closes,
     closesThen: closesThen && unknown.length === 0,
-    betters,
     kept,
     bleedNext,
     meter,

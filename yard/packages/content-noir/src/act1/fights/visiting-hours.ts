@@ -24,7 +24,7 @@ export const visitingHours: Fight = {
   case: {
     id: CASE, name: "Visiting Hours", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(["Every card you play puts 1 on Wake the ward.", "Play more in a turn than there are of them, and they stand still."], "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
+    mech: says(["Play more cards in a turn than there are of them, and they stand still.", "Every card you play puts 1 on Wake the ward."], "Make a noise", { pic: "hesitate" }, { rule: { id: "ward" } }),
     place: { plate: "bg/case/visiting_hours", mirror: false, ways: [] },
     opening: null,
     people: [{ who: FRANKIE, at: { x: 0.1, lift: 0.05 } }],
