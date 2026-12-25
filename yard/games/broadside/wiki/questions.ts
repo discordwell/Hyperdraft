@@ -3,8 +3,7 @@
 // `PAGES`), the likeliest first. In the game and on the hosted wiki they stand under that page's lines, and the ask box
 // gives the answer to one asked in other words at once.
 //
-// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, through the game's own `step`, and
-//   fails for a question with none. Change an answer and its proof together.
+// - Play an answer before you write it, and again when the rule it tells of changes: no test reads these sentences.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them.
 // - "You" is the player, "she" the great ship, "he" the captain. Every number is read from the tables the rules read.
