@@ -24,6 +24,7 @@
 // first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import { copyState } from "../../../../packages/core/src/index.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
 import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
@@ -202,7 +203,7 @@ function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly Pushing[
 
 /**
  * What everything here but `uid` pushes with (Peer Pressure; as asked, 2026-12-24): what is on the bars, and each loose
- * thing by the push on its plate, each once. What is shut away pushes no more, one asleep under Shush Storage not yet, and
+ * thing by its push as it stands out there, each once. What is shut away pushes no more, one asleep under Shush Storage not yet, and
  * under Traffic Jam the cage has its one push.
  */
 export function pushOfRest(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): number {
@@ -513,6 +514,17 @@ function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, sure = fa
   port.emit("ran", 1, uid);
   if (acts("ran")) at.ran({ ...pointCtx(s, port, ctx), th });
   return true;
+}
+
+/**
+ * The cage as it would stand had a loose thing run in now, on a copy, all that hears a run-in having heard it: what that one
+ * would push with in there (`pushOf`) is read here. `dry`: a port that changes nothing. A reader, 2026-12-25: 49 stood on the
+ * Doorman, and he pushed 24, for Velvet Rope halves whoever runs in first.
+ */
+export function onceIn(s: CageState, dry: CagePort, ctx: RuleCtx, uid: number): CageState {
+  const then = copyState(s);
+  goIn(then, dry, ctx, uid, true);
+  return then;
 }
 
 /**
@@ -1488,5 +1500,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
     const times = s.cornered[key(th.uid)] ?? 0;
     if (times > 0) port.corner(th.uid, corneredStacks(th, times, ctx));
   }
+  if (acts("newTurn")) at.newTurn(pointCtx(s, port, ctx));
   if (acts("turnStart")) at.turnStart({ ...pointCtx(s, port, ctx), turn });
 }

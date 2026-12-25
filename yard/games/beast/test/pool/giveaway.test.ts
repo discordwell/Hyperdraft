@@ -210,16 +210,14 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, him)]).toEqual([7, 4 + 4 * 7 + 1]);
   });
 
-  // As asked (2026-12-24): Bargain Bin said no more than its floor with a card beside it to use up.
-  it("Bargain Bin says what it gives with the card it may use up, and without it once there is none", () => {
+  // A reader, 2026-12-25: Bargain Bin's number had the card he might give in it.
+  it("Bargain Bin says what it gives with none of his cards given, however many are there", () => {
     const said = (beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
-      const s = dealt("counting", ["bargain_bin", ...surprises(12)], ["bargain_bin", ...beside], { trophies });
+      const s = edit(dealt("counting", ["bargain_bin", ...surprises(12)], ["bargain_bin", ...beside], { trophies }), (es) => void toExhausted(es, es.enc.piles.unseen[0]!));
       return enc(s).find((c) => c.uid === inHand(s, "bargain_bin")[0])!.text;
     };
     const enc = (s: GameState) => ((v) => (v.view === "encounter" ? v.hand : []))(observe(fixture, s).screen);
-    expect([said(["surprise"]), said([])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
-    // One card and no more, however many are there, counted as the trophy has it.
-    expect(said(["surprise", "surprise", "surprise"])).toContain("(9 now)");
+    for (const beside of [[], ["surprise"], ["surprise", "surprise", "surprise"]] as const) expect(said(beside)).toContain("+4 for each card used up (9 now)");
     expect(said(["surprise"], ["must_go"])).toContain("(13 now)");
   });
 

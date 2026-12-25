@@ -248,7 +248,7 @@ function watched(risk: Mechanic, seen: Map<string, number>): Mechanic {
     ...risk,
     init: guard("init", risk.init!),
     run: { ...risk.run!, close: guard("run.close", risk.run!.close) },
-    hooks: { turnStart: guard("turnStart", risk.hooks.turnStart!), turnEnd: guard("turnEnd", risk.hooks.turnEnd!) },
+    hooks: { turnStart: guard("turnStart", risk.hooks.turnStart!), afterDraw: guard("afterDraw", risk.hooks.afterDraw!), turnEnd: guard("turnEnd", risk.hooks.turnEnd!) },
     cardOp: { ...risk.cardOp!, apply: guard("cardOp", risk.cardOp!.apply) },
     ...(risk.cleared === undefined ? {} : { cleared: { ...risk.cleared, say: guard("cleared", risk.cleared.say) } }),
     value: guard("value", risk.value!),
@@ -304,7 +304,7 @@ function promise21(risk: Mechanic): void {
   const next = nextFight(s, "first", game);
   look(next.state);
   expect(dareEvs(flat(next.events))).toEqual([`dare.forfeit:${halved(T.forfeit)}`]);
-  for (const member of ["init", "run.close", "turnStart", "turnEnd", "cardOp", "value", "observe"]) expect(seen.get(member) ?? 0, member).toBeGreaterThan(0);
+  for (const member of ["init", "run.close", "turnStart", "afterDraw", "turnEnd", "cardOp", "value", "observe"]) expect(seen.get(member) ?? 0, member).toBeGreaterThan(0);
   if (risk.cleared !== undefined) expect(seen.get("cleared") ?? 0, "cleared").toBeGreaterThan(0);
 }
 
@@ -736,7 +736,7 @@ describe("the dare's view, its words and its run line", () => {
       "Dare: the next door shuts on two or more.",
       "Dare won.",
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
-      "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
+      "Dare lost as the room ends: a forfeit of 7 health is owed at the next fight.",
       "The forfeit lands.",
       null,
     ]);

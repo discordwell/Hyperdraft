@@ -482,12 +482,15 @@ const FOE_RULES: FoeRules = {
   acts: (es, s, foe) => {
     if (staysPut(es, cageOf(s), foe) || waitsInside(cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
-    return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    const instead = a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
+    return instead;
   },
   acted: (es, s, foe) => {
     if (waitsInside(cageOf(s), foe)) return;
     const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
     endOneHand(es, cageOf(s), foe);
   },
 };
@@ -606,7 +609,7 @@ export const cage: Mechanic = {
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
   hub: {
     // The two ways once the Doorman is shut in for good, on the page between the fights (gate.ts `goesOn`; 2026-12-25).
-    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
+    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(game, run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
     apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
     starts: (_game, run) => run.onward ?? null,
     leave: stepHub.leave,

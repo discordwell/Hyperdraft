@@ -1260,6 +1260,8 @@ export type DareState = {
   open: OpenDare[];
   /** Forfeits booked by dares lost this turn: each lands at the next turn's start, or at the next fight's first turn. */
   due: number[];
+  /** The health the forfeits owed from the last fight took as this one began, past the Block he started it with; absent for none owed. */
+  took?: number;
   /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
   /** The prize money the dares won this fight have paid; absent for none. */
