@@ -63,7 +63,7 @@ const nettle = numberIn("sea-nettle", /sting\(it,(\d+)\)/);
 
 const TIGER = hunter("a1-tiger");
 /** How much food the Tiger Shark eats in all, how much a turn, and the first turn it can be gone. */
-export const FEEDS = ((): { readonly all: number; readonly each: number; readonly from: number; readonly gone: number } => {
+const FEEDS = ((): { readonly all: number; readonly each: number; readonly from: number; readonly gone: number } => {
   const { at: all } = ruleOf("a1-tiger", "leaves");
   const { turns } = HUNTER_SPECS["a1-tiger"]!;
   const from = turns.findIndex((turn) => turn.some((m) => m.does === "eat")) + 1;
@@ -72,7 +72,7 @@ export const FEEDS = ((): { readonly all: number; readonly each: number; readonl
 })();
 const LANCET = hunter("a1-first-fangs");
 /** The damage that frees one the Lancetfish swallowed. */
-export const FREES = ruleOf("a1-first-fangs", "keeps").each;
+const FREES = ruleOf("a1-first-fangs", "keeps").each;
 /** What wakes the seal, and what the Oarfish loses at most, of one hit. */
 const wakes = ruleOf("a2-seal", "sleeps").from;
 const { most } = ruleOf("a2-oarfish", "cap");

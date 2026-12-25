@@ -711,7 +711,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   eight threads. `phoneRun` now returns two steps, so a test that reads the loop's plan lines by position changes
   (`loops/client.test.ts` shows how). The step runs even when `gfx:input` is narrowed to one spec. (2) **A
   module's step that changes the deck says so** (a35d438b9, Pelagic's own): its settings and button changed the
-  deck with no event, so the shell's fold reported a mismatch on replay; `games/pelagic/test/helpers/fold.ts`
+  deck with no event, so the shell's fold reported a mismatch on replay; `take` in `games/pelagic/test/helpers/run.ts`
   checks every act's fold, and is worth copying into any game whose module has settings. (3) **A rented machine
   has no Playwright WebKit**: `pnpm gfx` fails the phone run's touch-webkit with a launch error, not "not run".
   Here it was installed (`playwright install webkit`, then `install-deps webkit` as root); ask T7-webkit still

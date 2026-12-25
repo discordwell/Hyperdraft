@@ -46,7 +46,7 @@ export const WAYS = {
 } as const;
 
 /** What beginners get wrong: the first sentence says what they do, the rest what to do instead. */
-export const MISTAKES = {
+const MISTAKES = {
   price: "You ink every turn, and then the ink asks for more cards than you want to give. The first ink of a fight takes one card, the second two, the third three. That is its price. But every card you give does its own work, so two cards do two things, and they can be of two colours.",
   dead: "You keep cards that you can't pay for, and sources you can't lay. Ink them. Any card is ink, a source too, and it costs no mana. A card without a colour does what any colour does, as you choose, so even Silt is worth a ghost or a burn.",
   through: "You put a guard before a strike, and some of it reaches you all the same. The arrow beside a strike means Through. Such a strike loses the guard's toughness and 1 more, and the rest goes on. A strike without the arrow stops at any guard, so give it your smallest.",
