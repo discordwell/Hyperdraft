@@ -84,7 +84,8 @@ describe("On Hard, as soon as one is left", () => {
   };
   it.each(ROOMS)("the next lot steps in beside him, and hits for what NEXT and the button said (%s)", (key) => {
     const low = oneLow(spotFight(key)), said = viewOf(low), lots = toCome(low), next = comeNext(low), land = said.lands[0]!;
-    expect([said.nextAtOne, land.beside, land.words.includes(`you for ${said.nextSwing}.`)]).toEqual([true, true, true]);
+    expect(said.nextAtOne).toBe(true);
+    expect(land.beside).toContain(`you for ${said.nextSwing}.`);
     const fells = ends(low, land.payload);
     expect(fells).toMatchObject({ up: 1 + next, toCome: lots - 1, hit: said.nextSwing });
     // With two or more of them up nobody comes, whether she rides or lands and fells none.
@@ -94,7 +95,7 @@ describe("On Hard, as soon as one is left", () => {
     // Nobody steps in beside those who have just come into a room she cleared; beside the last of them, a turn later, the next one does.
     const clears = ends(lineFor(unhurt(spotFight(key)), 900), land.payload), lone = edit(game, lineFor(clears.state, 6), (es) => void es.enc.enemies.splice(1)), rides = viewOf(lone);
     expect(clears).toMatchObject({ up: next, toCome: lots - 1, hit: said.nextSwing });
-    expect([rides.ride.beside, rides.ride.words.includes(`you for ${rides.nextSwing}.`)]).toEqual([true, true]);
+    expect(rides.ride.beside).toContain(`you for ${rides.nextSwing}.`);
     expect(ends(lone, "ride")).toMatchObject({ up: 1 + comeNext(lone), toCome: lots - 2, hit: rides.nextSwing });
   });
   it.each(ROOMS)("and on Regular he stands alone (%s)", (key) => {

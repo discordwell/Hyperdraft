@@ -231,8 +231,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const late = es.enc.enemies.some((e) => !landing.fells.includes(e.uid) && landing.trick?.goes?.includes(e.uid) !== true);
   const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), late ? { ...s, cards: run().stays } : s, late ? null : landing, es) : null;
   if (next !== null && !s.bailed && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
-  const beside = !goesOn && !cleared && run().heard.some((h) => h.ev === LINE_EV.beside);
-  if (beside && !s.bailed) words.push(besideWords(es, s, landing));
+  const beside = goesOn || cleared || s.bailed || !run().heard.some((h) => h.ev === LINE_EV.beside) ? null : besideWords(es, s, landing);
+  if (beside !== null) words.push(beside);
   // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
@@ -249,7 +249,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), ...(beside ? { beside: true as const } : {}), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
+  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
 }
 
 /**
@@ -554,8 +554,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const price = words.length;
   if (whistles(es, s, 1) || (mid.blinked === true && !hadEnough(es))) words.push("Every foe loses its turn, and nobody closes in.");
   if (did !== null) words.push(did.says);
-  const beside = c.heard.some((h) => h.ev === LINE_EV.beside);
-  if (beside && !s.bailed) words.push(besideWords(es, s));
+  const beside = s.bailed || !c.heard.some((h) => h.ev === LINE_EV.beside) ? null : besideWords(es, s);
+  if (beside !== null) words.push(beside);
   // The ride does one thing there, and a landing in the middle of their turn may do the next (Hair Trigger, on Stunt Double's trick).
   const lands = did === does ? sure.findIndex((h) => h.ev === LINE_EV.landed && h.at === "foes") : -1;
   const also = lands < 0 ? undefined : sure.slice(lands).find((h) => h.at === "foes" && (h.ev === LINE_EV.spotDone || h.ev === LINE_EV.spotMoved));
@@ -587,7 +587,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // What a hidden move does to the bar by way of her own cards (Kick Out lands the line under it) is no more hers to know than the move.
   const off = comesHidden(es) && ANSWERS_A_HIT.some((on) => listens(es, s, on)) ? "" : barWords(decay), decays = off === "" ? null : `Decay takes ${off}.`;
   if (decays !== null) words.push(decays);
-  return { payload, words: words.join(" "), ...(beside ? { beside: true as const } : {}), ...(besides.length === 0 ? {} : { more: besides }), ...(decays === null ? {} : { decays }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, letsGo: paid.length, ...(pays === "" ? {} : { gone: pays }), collected: c.collected, ...(offLine === 0 ? {} : { offLine }), ...(better.length === 0 ? {} : { better }), ...(collectors.length === 0 ? {} : { collectors }), ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.again.length === 0 ? {} : { again: c.again }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  return { payload, words: words.join(" "), ...(beside === null ? {} : { beside }), ...(besides.length === 0 ? {} : { more: besides }), ...(decays === null ? {} : { decays }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, letsGo: paid.length, ...(pays === "" ? {} : { gone: pays }), collected: c.collected, ...(offLine === 0 ? {} : { offLine }), ...(better.length === 0 ? {} : { better }), ...(collectors.length === 0 ? {} : { collectors }), ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.again.length === 0 ? {} : { again: c.again }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------

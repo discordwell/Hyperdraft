@@ -66,7 +66,7 @@ or a finger held on it, brings it back with the exact rule under it and each pic
   Park. It is clear of her head and of every foe's badge.
 - *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
   hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
-  `1 left` stands before them where they come as soon as only one is left (Act 2, on Hard).
+  `At 1 left` stands before them where they come as soon as only one is left (Act 2, on Hard).
   On a phone it is how many, "4+2".
 - *Phone, 844 by 390:* two lines at 15 px over a sign 32 high; the finger's place reaches past it to the page's edge.
 - So **no sentence is longer than 75 characters**.
@@ -470,7 +470,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 first hit 2.4 times harder: [level.md](level.md).)
 
 **On Hard, in seven of these rooms, the next lot steps in as soon as only one of them is left,** and hits her for 15, which Block
-stops. It is said on NEXT from turn 1 (`1 left`, before their heads) and on LAND and RIDE ON when it would happen. One more man
+stops. It is said on NEXT from turn 1 (`at 1 left`, before their heads) and on LAND and RIDE ON when it would happen. One more man
 comes there than on Regular, last of all. The rooms are The Long Trench, The Licensed, The Floating Man, The Bought, Gravy, Two
 Licences and The Larder (`beside` in `mechanics/line/spots2.ts`, `THIRD2` and `BESIDE2` in `content/act2.ts`). It acts as her turn
 ends, after the landing or the ride and before anybody moves, and not beside somebody who stepped in that turn. Why, and what was

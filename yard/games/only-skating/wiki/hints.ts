@@ -55,7 +55,7 @@ export const hints: Hints = {
     "You land first and think of Block after. Landing ends your turn, so play the Block for what the others will do before you land.",
     "You ride on with no Grip and too little Block. Play a hand trick before you ride, or have enough Block that nothing gets through.",
     "You think the bar stays as it is when you ride. It loses one symbol of each kind, and only the points all stay. Each flip on the bar saves one symbol, so have flips up before you ride with a big bar.",
-    "You clear the room with no Block left. From Act 2 on many of those who come next hit you as they step in. The sign of who is next in shows the hit, so land with that much Block. On Hard, where it says 1 left, they come while one still stands.",
+    "You clear the room with no Block left. From Act 2 on many of those who come next hit you as they step in. The sign of who is next in shows the hit, so land with that much Block. On Hard, where it says “at 1 left”, they come while one still stands.",
     "You play the same card again and again in one line. The second time it counts half, then a quarter, then nothing. Another card counts whole, even one of the same name.",
     "You knock a Bailiff out and think the debt is paid. He is back in the next fight. Land what his god asks for, on anybody, and he is gone for good.",
     "You take a card because it is strong. Take the one that goes with the tricks you already have, because those work together in one landing.",

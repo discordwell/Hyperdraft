@@ -309,6 +309,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
+  const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -316,7 +317,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     name,
     words,
     ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, n: did.n, ...(did.then === undefined ? {} : { then: did.then }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
-    ...(r.won || (end.t === "ride" ? line?.ride : (land ?? thing))?.beside !== true ? {} : { beside: true as const }),
+    ...(r.won || beside === undefined ? {} : { beside }),
     ...(land?.arrives === undefined || r.won || (land.landing.door?.shuts ?? 0) > 0 ? {} : { arrives: land.arrives }),
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,

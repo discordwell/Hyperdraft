@@ -248,7 +248,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "new-ones-hit",
       q: "Do the new ones hit me as soon as they come in?",
-      a: `In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit. On Hard, where NEXT says 1 left, they come as soon as only one still stands, and hit for ${BESIDE2}.`,
+      a: `In Act 1 they do nothing the turn they come in. From Act 2 on many of them hit you once as they step in, and Block stops that hit. On Hard, where NEXT says “at 1 left”, they come as soon as only one still stands, and hit for ${BESIDE2}.`,
       also: ["I cleared the room and still got hit", "Why did the next one come in while one was still standing?", "Who hit me, they had only just come in?", "Do I need Block when I clear the room?", "Why did I get hit when I beat everybody?", "Do foes who step in attack at once?"],
     },
     {

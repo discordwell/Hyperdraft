@@ -137,8 +137,8 @@ export type End = {
   readonly cards?: HitCards;
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
   readonly arrives?: SpotArrival;
-  /** It leaves one of them, and whoever is next steps in beside him (`LINE_EV.beside`). */
-  readonly beside?: true;
+  /** It leaves one of them, and whoever is next steps in beside him, in a sentence (`LandPrice.beside`). */
+  readonly beside?: string;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */

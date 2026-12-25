@@ -36,9 +36,9 @@ function doesMuch({ next, nextDoes: d }: NextLine): string | null {
 }
 
 /** Whether an end of the turn that is pointed at brings them in: into the room it clears, where they do something as they come, or beside the one it leaves. */
-export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined): boolean => end?.arrives !== undefined || end?.beside === true;
+export const letsIn = (end: Pick<End, "arrives" | "beside"> | null | undefined): boolean => end?.arrives !== undefined || end?.beside !== undefined;
 /** When they come, where that is with one of them still standing. */
-const AT_ONE = "1 left";
+const AT_ONE = "at 1 left";
 
 // ---- how large it is ----------------------------------------------------------------------------------------------------------
 
