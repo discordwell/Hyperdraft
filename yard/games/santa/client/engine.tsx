@@ -13,7 +13,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
-import { ahead, fightOf, livesHere, nightOf, type Fight } from "../content/limit.ts";
+import { ahead, fightOf, livesHere, nightOf, presses, type Fight } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -93,8 +93,8 @@ const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMove
 /** A count one of the game's modules keeps (core `CountDef`: its `counts`), as it stands: one number, or one on each foe by uid. */
 export type Count = { readonly id: string; readonly name: string; readonly says: string; readonly of: number | null; readonly n: number | Readonly<Record<number, number>> };
 
-/** What the rule of this fight has laid out, for what is drawn on a foe: the doors of the fireplace, the squares of the big window, who is out of reach until the next turn; and the card that stays in the hand. */
-export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly holds: number | null };
+/** What the rule of this fight has laid out, for what is drawn on a foe: the doors of the fireplace, the squares of the big window, who is out of reach until the next turn; what a push of the shutter uses and what lies in the bank's flap; and the card that stays in the hand. */
+export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonly of: number; readonly marked: number; readonly open: boolean } | undefined; readonly hidden: readonly number[]; readonly presses: ReturnType<typeof presses>; readonly holds: number | null };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
@@ -118,7 +118,7 @@ function ruleOf(state: GameState): Pick<Tried, "rule"> {
   const s = fightOf(state);
   if (s === null || state.screen.screen !== "encounter") return {};
   const { turn, enemies } = state.screen.enc, { squares } = s;
-  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), holds: s.holds ?? null } };
+  return { rule: { doors: s.doors, squares: squares === undefined ? undefined : { of: squares.of, marked: squares.marked, open: squares.open === turn }, hidden: enemies.filter((e) => e.enemy === "heisenbug" && (s.kept[e.uid]?.blows ?? 0) > 0).map((e) => e.uid), presses: presses(s), holds: s.holds ?? null } };
 }
 
 function triesOf(state: GameState): Tried["tries"] {

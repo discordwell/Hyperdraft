@@ -4,7 +4,7 @@
 // last fight and gives it back.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { changeEnergy, drawCards, emitMech, enemyByUid, fireHook, loseHp, stopAt } from "../../../packages/core/src/index.ts";
+import { caseId, changeEnergy, drawCards, emitMech, enemyByUid, fireHook, loseHp, stopAt } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub } from "../../../packages/mechanics/src/index.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
@@ -14,6 +14,7 @@ import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
 import { PUTS, blow, clicks, dealt, dropLetters, fell, foes, foesDone, letters, played, turnEnds, turnStarts, words } from "./ways.ts";
 import { HAND, LIMIT, SACK, WINDOW, nightOf, now, set, turnNow, type Fight, type Night } from "./night.ts";
+import * as red from "./red.ts";
 import { WORTH } from "./relics.ts";
 import * as things from "./things.ts";
 
@@ -22,6 +23,7 @@ export { limit } from "./words.ts";
 export { ahead, type TurnAhead } from "./ahead.ts";
 export { away, type Away } from "./deeds.ts";
 export { livesAt, livesHere } from "./houses.ts";
+export { presses } from "./red.ts";
 export { clockAhead, tonight } from "./krampus.ts";
 export { HAND, LIMIT, NAMED, SACK, TURNS, TURN_WORDS, WINDOW, fightOf, nightOf, turnNow, type Fight, type Night, type Turn } from "./night.ts";
 
@@ -66,7 +68,7 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
   "name on his list": krampus.countOf,
   "thing in the basket": krampus.countOf,
   "link in the chain": krampus.countOf,
-  ...green.COUNTED,
+  ...green.COUNTED, ...red.COUNTED,
   "square you missed": (_, s) => (s.squares === undefined ? 0 : s.squares.of - s.squares.marked),
 };
 
@@ -74,6 +76,8 @@ const COUNTED: Readonly<Record<string, (es: EncSim, s: Fight) => number>> = {
 const minutesOf = (face: CardFace): number => face.effect.reduce((n, o) => n + (o.op === "mech" && o.ev === "minutes" ? (o.n as number) : 0), 0);
 
 const events = eventHub(EVENTS);
+/** The house everybody begins in: what is beaten there is back in Act 3. */
+const FIRST = caseId("first");
 /** One of them is talked out of its move: it makes it next turn, beside that turn's own (ways.ts `move`, `again`). */
 function later(es: EncSim, uid: EnemyUid | null): void {
   const e = uid === null ? null : enemyByUid(es, uid);
@@ -93,14 +97,15 @@ export const own: Mechanic<Fight, Night> = {
   hooks: {
     turnStart: tick,
     // The hand is dealt, with what it had more this once.
-    afterDraw: (es, s) => { if (s.more > 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); },
-    cardDone: (es, _, card) => { deeds.done(es, card); played(es); },
+    afterDraw: (es, s) => { if (s.more > 0) set(es, { more: 0 }); if (s.fresh) deeds.afterReset(es); dealt(es); red.dealt(es); },
+    cardDone: (es, _, card) => { deeds.done(es, card); red.copied(es, card); set(es, { gained: 0 }); played(es); },
+    blockGained: (es, s, n, by) => { if (by?.src === "card") set(es, { gained: (s.gained ?? 0) + n }); },
     turnEnd: (es) => { turnEnds(es); deeds.turnEnds(es); },
     foesDone,
     energyChanged: (es, s, before, after) => { if (after < before) set(es, { used: s.used + before - after }); deeds.moved(es, before, after); if (after === 0 && before > 0) things.emptied(es); },
   },
   ...deeds.cardRules,
-  canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You have not that many minutes left." : deeds.refused(es, card, face)),
+  canPlay: (es, _, card, face) => (minutesOf(face) >= es.run.hp ? "You have not that many minutes left." : (red.refused(es, card) ?? deeds.refused(es, card, face))),
   costs: (es, _, card, face) => deeds.costs(es, card, face),
   costLess: (es, _, card, face) => deeds.less(es, card, face, things.less(es, face, deeds.costs(es, card, face))),
   playing: (es, _, card, cost, effect) => { const free = deeds.paidFor(es, card); krampus.paid(es, card); return things.plays(es, card, cost, effect, free); },
@@ -114,13 +119,14 @@ export const own: Mechanic<Fight, Night> = {
   counter: (es, s, of, ctx) => COUNTED[of]?.(es, s) ?? deeds.COUNTED[of]?.(es, ctx) ?? 0,
   // A letter lies in the hand until it is thrown away, where a card would have come.
   keepsHand: (es) => [...letters(es), ...things.stays(es), ...deeds.keepsHand(es)],
-  draw: (es, s, chassis) => Math.max(0, chassis + s.more - letters(es).length - deeds.inHandAlready(es, s.fresh)),
+  draw: (es, s, chassis) => (red.skips(es) ? 0 : Math.max(0, chassis + s.more - letters(es).length - deeds.inHandAlready(es, s.fresh))),
   cardOp: {
     apply: (es, s, ev, n, at) => { if (ev === "owe") set(es, { owed: s.owed + n }); if (ev === "later") later(es, at.target); if (ev === "minutes") loseHp(es, { unit: "player" }, n, { src: "card", card: at.card, attack: false }); deeds.does(es, ev, n, at); },
     text: (ev, n) => (ev === "later" ? "Next turn one of them does this turn's move as well" : ev === "minutes" ? `It costs you ${n as number} minutes` : deeds.saysOf(ev, n)),
   },
   // A word with nobody behind it is an artifact's: the cards' own.
   enemyOp: { ...words, apply: (es, s, ev, n, by) => (by === null ? deeds.does(es, ev, n, { card: deeds.NOBODY, target: null }) : words.apply(es, s, ev, n, by)) }, foes, foePuts: (_, enemy) => PUTS[enemy] ?? null,
+  foeHit: (es, _, hit) => red.through(es, hit),
   afterFoeHit: (es, s, hit) => { blow(es, s, hit); deeds.hit(es, hit.foe, hit.source); }, foeFell: (es, _, foe) => { deeds.felled(es, foe); fell(es, foe); },
   acts: {
     menu: things.hold.menu,
@@ -149,7 +155,7 @@ export const own: Mechanic<Fight, Night> = {
     close: (es, s, r) => {
       const { map } = es.run, at = map === undefined ? null : stopAt(map), desk = at === null ? null : (livesAt(es.run, at.id)?.id ?? null);
       const been = desk === null ? r.been : [...r.been, desk], sack = s?.sack ?? r.sack;
-      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}) };
+      const { all: _, ...rest } = r, won: Night = { ...rest, sack, desk, been, ...(things.allCards(es.run) ? { all: true as const } : {}), ...(es.enc.caseId === FIRST && s?.ended !== undefined ? { bested: s.ended } : {}) };
       if (es.enc.tier !== "boss") return won;
       // A new act: the sack is as full as at the start, but not for the last house, where there is only what he kept.
       const more = es.game.content.acts.some((a) => a.act === es.run.act + 1 && a.road === undefined);

@@ -76,6 +76,8 @@ export type Way = {
 export type Word = { readonly does: (es: EncSim, n: number, by: EnemyUid) => void; readonly says: (n: number) => string; readonly now?: (es: EncSim, n: number, by: EnemyUid) => number };
 
 export const here = (es: EncSim, ...ids: readonly string[]): readonly EnemyState[] => es.enc.enemies.filter((e) => ids.includes(e.enemy));
+/** Cards he has played this turn. */
+export const cardsPlayed = (es: EncSim): number => now(es).deeds.kinds.length;
 export const keptOf = (es: EncSim, uid: EnemyUid): Kept => now(es).kept[uid] ?? {};
 export const keep = (es: EncSim, uid: EnemyUid, k: Partial<Kept>): void => set(es, { kept: { ...now(es).kept, [uid]: { ...keptOf(es, uid), ...k } } });
 /** Its own rule holds its move back, or lets it go again. One that hesitates for another reason goes on doing so. */
