@@ -182,12 +182,14 @@ function bringsSomebody(es: EncSim, i: number): boolean {
 /** Whether this is a card that calls somebody in, and nobody is left to come. */
 export const nobodyToCall = (es: EncSim, effect: Effect): boolean => effect.some((op) => op.op === "call" && op.waves !== undefined && !calledWaves(es, op).some((i) => bringsSomebody(es, i)));
 
-/** Rules 138 and 176: a call brings the first wave still to come in now, or so many; nothing when none is left. `told`: a card of yours does it, and has said who comes. Who came in. */
-export function callWave(es: EncSim, call: Calls = {}, told?: true): EnemyUid[] {
-  return calledWaves(es, call).flatMap((i) => {
+/** Rules 138 and 176: a call brings the first wave still to come in now, or so many; nothing when none is left. `told`: a card of yours does it, and has said who comes. `at`: the place in the row the first of them takes, the rest after him; without it they come at the right end (rule 54). Who came in. */
+export function callWave(es: EncSim, call: Calls = {}, told?: true, at?: number): EnemyUid[] {
+  const came: EnemyUid[] = [];
+  for (const i of calledWaves(es, call)) {
     if (es.enc.waves[i]!.came > 0) es.enc.calledAgain = true;
-    return bringIn(es, i, "called", told);
-  });
+    came.push(...bringIn(es, i, "called", told, at === undefined ? undefined : at + came.length));
+  }
+  return came;
 }
 
 /** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */
@@ -283,7 +285,7 @@ export function calledDo(es: EncSim, call: Calls, by: EffectSource): readonly Op
  * by its wave, how many times that wave came before, and its slot, so its
  * rolls do not depend on when or why the wave came.
  */
-function bringIn(es: EncSim, i: number, why: WaveWhy, told?: true): EnemyUid[] {
+function bringIn(es: EncSim, i: number, why: WaveWhy, told?: true, at?: number): EnemyUid[] {
   const w = es.enc.waves[i];
   const def = caseHere(es).waves[i];
   if (w === undefined) throw new Error(`no wave ${i}`);
@@ -317,7 +319,7 @@ function bringIn(es: EncSim, i: number, why: WaveWhy, told?: true): EnemyUid[] {
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
     const hp = grows === undefined ? slot.hp : grownHealth(slot.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
-    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...opensWithOf(es.run, slot), ...(told === undefined ? {} : { told }) });
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...opensWithOf(es.run, slot), ...(told === undefined ? {} : { told }), ...(at === undefined ? {} : { at: at + came.length }) });
     came.push(uid);
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });

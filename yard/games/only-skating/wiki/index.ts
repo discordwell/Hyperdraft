@@ -81,7 +81,7 @@ function health(foe: string, caseId: string | null): string | null {
 
 /** Who else is painted of a foe, and what becomes of it. */
 const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
-  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The gate, once it is down" }] }],
+  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
 /** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */

@@ -74,10 +74,29 @@ export const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.
 export const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
 /** From one to the other of them, where it does not burst. */
 const BENDS = 220;
+/**
+ * How long its bars take up to the head of one taller than they are, who is on his way in, and down again. Regression
+ * (filmed, 2026-12-24): as the Grey Man set out for it across the room it was half as tall again in one frame.
+ */
+const REACHES = 300;
+/** On its way over him, or home from there (`overHim`), in ms at Normal. */
+const ROLLS = 460;
 /** The gate's way through the air, and how long it lies where it came down. */
 const FLIES = { ms: 540, lies: 300 };
 /** How long the bars ring after they gave. */
 const RINGS = 520;
+
+/**
+ * How far the cage goes up over his feet, how wide it is with its open gate, and how far left of his feet the middle of its bars is, in his own
+ * heights: his horns and both his arms are between the bars. Regression (2026-12-25): the furry one's horns stood over its roof, and his arm hung outside.
+ */
+const OVER_HIM = { high: 1.17, wide: 1.02, left: 0.075 } as const;
+
+/** Where the cage stands while he hides in it (Switcheroo with nobody in there; as asked, 2026-12-24): round him, its foot on the floor it stood on. */
+export function overHim(cage: Rect, him: { readonly feet: { readonly x: number }; readonly height: number }, stage: Rect): Rect {
+  const h = Math.min(Math.max(cage.h, OVER_HIM.high * him.height), cage.y + cage.h - stage.y), w = Math.max(cage.w, OVER_HIM.wide * him.height);
+  return { x: Math.max(stage.x + 2, him.feet.x - OVER_HIM.left * him.height - (w * CAGE_BODY) / 2), y: cage.y + cage.h - h, w, h };
+}
 
 /** A thing in the open cage and where its place in there is, across the stage. */
 export type Inside = { readonly figure: FigureId; readonly x: number };
@@ -249,7 +268,7 @@ export function useBarsBehind(is: CageNow | null): void {
 }
 
 /** The open cage's bars, and what becomes of them. `up`: how many he has put up, `old` how many of them count and `wall` how many somebody asks for (`rodsOf`), and `more` how many the card held would put up; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; /** Where it stands on the stage, whose picture has the bars behind whoever is in it (skin/cage-back.ts); null while none of it is to be seen. */ readonly on?: Stood | null; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
+export function CageBars(props: { readonly size: Size; /** How far across it stands, whether that is over him (`overHim`), and what is heard as it goes there and as it is set down. */ readonly x?: number; readonly over?: boolean; readonly onRolls?: (what: "goes" | "sits") => void; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; /** Where it stands on the stage, whose picture has the bars behind whoever is in it (skin/cage-back.ts); null while none of it is to be seen. */ readonly on?: Stood | null; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -260,12 +279,16 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   const behind = useRef<() => void>(() => {});
   const rings = useLandings(props.inside, size.w, props.onLands, (x) => { off.current.rings = x; behind.current(); });
   const down = useComesDown(props.under ?? false, size.h, props.onStands, (y) => { off.current.falls = y; behind.current(); });
-  const to: CageBent = burst ? STANDS.burst : !down.stands ? STANDS.comes : tight ? STANDS.tight : STANDS.whole;
+  const over = props.over === true, across = props.x ?? 0;
+  const to: CageBent = burst ? STANDS.burst : !down.stands || over ? STANDS.comes : tight ? STANDS.tight : STANDS.whole;
+  // As it is laid out; on its way, how far off that it is and how large by now; and so how large it is drawn.
+  const laid = useRef(size), way = useRef<{ readonly x: number; readonly size: Size } | null>(null);
+  laid.current = size;
   const now = useRef(size);
-  now.current = size;
+  now.current = way.current?.size ?? size;
   // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
   const was = useRef<CageBent | null>(null);
-  const stood = useRef(size.h);
+  const stood = useRef({ w: size.w, h: size.h, over });
   const pace = usePace(), there = useStoodThere();
   // The rods as they stand or move now, and the last the cage was drawn as, so that what moves one draws the other as it is.
   const rods = useRef<Rods>({ up: props.up });
@@ -281,26 +304,29 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     const from = was.current;
     const draw = (bent: CageBent, h: number, x = 0) => {
       was.current = bent;
+      stood.current = { w: now.current.w, h, over };
       // Drawn again at rest, it is as tall as it is laid out by then.
       const rests = h === now.current.h;
       drawn.current = () => draw(bent, rests ? now.current.h : h, x);
       const tall = rests ? now.current.h : h;
       behind.current = () => {
         const at = on.current, { rings: rung, falls, shakes } = off.current;
-        cageIs(at == null ? null : { ...at, size: { w: now.current.w, h: tall }, body: CAGE_BODY, bent, bars: { ...rods.current, ...held.current }, moved: [x + rung + shakes, now.current.h - tall + falls] });
+        cageIs(at == null ? null : { ...at, size: { w: now.current.w, h: tall }, body: CAGE_BODY, bent, bars: { ...rods.current, ...held.current }, moved: [x + (way.current?.x ?? 0) + rung + shakes, laid.current.h - tall + falls] });
         // A stage where nothing moves is drawn for this alone.
         if (!moves || store.clock.frozen()) store.stageApi?.draw();
       };
       behind.current();
       if (bars.current === null) return;
       bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
-      bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
+      bars.current.style.transform = `translate(${x + (way.current?.x ?? 0)}px, ${laid.current.h - h}px)`;
     };
+    // Behind a cell just shut, and on a page laid out anew, it is as tall as it stands by now at once; on its way over him, or home, `rolls` has its size.
+    const last = stood.current, high = props.under === true || (last.over !== over ? !burst : last.w !== now.current.w) ? now.current.h : last.h;
     if (from === null || !moves) {
       draw(to, now.current.h);
       if (!moves || !tight || burst) return;
     }
-    const bent = from ?? to, high = stood.current;
+    const bent = from ?? to, grows = high !== now.current.h;
     let gives = burst;
     return run(store.clock, (ms) => {
       const { w, h } = now.current;
@@ -327,14 +353,41 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       const shoved = tight ? 0.28 * heave(ms) + 0.03 * Math.sin(ms / 23) * heave(ms) : 0;
       // On a held clock it stands as it ends up.
       if (ms === 0 && store.clock.frozen()) draw(to, h);
-      else draw({ bow: Math.max(0, bent.bow + (to.bow - bent.bow) * k + over + shoved), gate: (bent.gate ?? 0) + ((to.gate ?? 0) - (bent.gate ?? 0)) * k }, h);
-      if (tight || ms < BENDS) return true;
+      else draw({ bow: Math.max(0, bent.bow + (to.bow - bent.bow) * k + over + shoved), gate: (bent.gate ?? 0) + ((to.gate ?? 0) - (bent.gate ?? 0)) * k }, h + (high - h) * (1 - ease(ms / pace, 0, REACHES)));
+      if (tight || ms < BENDS || (grows && ms / pace < REACHES)) return true;
       draw(to, h);
       return false;
     });
-  }, [store, moves, tight, burst, down.stands]);
+    // While it lies burst it is drawn as tall as it is laid out by then, and does not burst again for it.
+  }, [store, moves, tight, burst, down.stands, over, burst ? 0 : size.h]);
+  const lies = useRef({ over, x: across, size }), rolls = useRef(props.onRolls);
+  rolls.current = props.onRolls;
   useLayoutEffect(() => {
-    stood.current = size.h;
+    const from = lies.current;
+    if (from.over === over) return;
+    const put = (is: typeof way.current): void => {
+      way.current = is;
+      now.current = is?.size ?? laid.current;
+      drawn.current();
+    };
+    // Where nothing moves it stands there at once.
+    if (!moves || store.clock.frozen()) return rolls.current?.("sits");
+    // Heard as it is taken up only as he goes in: that is the act.
+    if (over) rolls.current?.("goes");
+    const off = from.x - across;
+    const stop = run(store.clock, (ms) => {
+      const k = 1 - ease(ms / pace, 0, ROLLS), { w, h } = laid.current;
+      put(k === 0 ? null : { x: off * k, size: { w: w + (from.size.w - w) * k, h: h + (from.size.h - h) * k } });
+      if (k === 0) rolls.current?.("sits");
+      return k > 0;
+    });
+    return () => {
+      stop();
+      put(null);
+    };
+  }, [store, moves, over]);
+  useLayoutEffect(() => {
+    lies.current = { over, x: across, size };
   });
   // They rattle with him while he is afraid (skin/fear.ts), by a pixel or two, over whatever else they do.
   useEffect(() => onShakes((by, up) => {

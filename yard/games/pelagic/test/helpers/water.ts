@@ -3,8 +3,7 @@
 // grown 2), and what is there after is read back in the same words.
 
 import type { Action, EncSim, EnemyUid, Game, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
-import { game } from "../../content/index.ts";
+import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { flat, packWith } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
@@ -12,7 +11,7 @@ import { fallOf, fallRunOf } from "../../mechanics/state.ts";
 import type { FallState, Follower, Ledger, OrderKind } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
 import type { TestHunt } from "./hunt.ts";
-import { HUNT, HUNTER, eat, grow, strike, withHunt } from "./hunt.ts";
+import { HUNT, HUNTER, grow, strike, withHunt } from "./hunt.ts";
 
 /** Health enough that no card fells the hunter. */
 const HEALTH = 200;
@@ -30,10 +29,6 @@ const HUNTS = {
   lone: { turns: [[grow(1)], [light(3)], [heavy(7)], [light(3)], [heavy(8)]], frenzy: [[light(4), last(8)]] },
   /** Two strikes from turn 3. */
   twice: { turns: [[grow(1)], [light(3)], [light(3), light(3)], [heavy(10)]], frenzy: [[light(4), light(4)], [last(13)]] },
-  /** On turn 4 it eats up to 3 and strikes. */
-  eater: { turns: [[grow(1)], [light(4)], [heavy(9)], [eat(3), light(2)], [last(10)], [light(5)]], frenzy: [[light(5), last(11)]] },
-  /** Its numbers show only while the floor glows. No hunter of the game is so since 2026-12-23. */
-  dark: { dark: true, turns: [[grow(1)], [heavy(8)], [heavy(8)]] },
 } as const satisfies Readonly<Record<string, TestHunt>>;
 const isOwn = (key: string): key is keyof typeof HUNTS => Object.hasOwn(HUNTS, key);
 
@@ -264,18 +259,6 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}${places.length === 0 ? "" : `;in=${places.join(".")}`}` });
     return this;
   }
-  /** Answers a look: this one is taken. */
-  pick(k: string): this {
-    const want = idOf(read(k).key);
-    const a = legalActions(this.game, this.state).find((l) => l.action.t === "scryPlace" && this.cardOfPick(l.action.window as readonly number[]) === want);
-    if (a === undefined) throw new Error(`${k} is not among the cards shown`);
-    this.take(a.action);
-    return this;
-  }
-  /** The card a look's answer takes: the first of its window (core scry `take`). */
-  private cardOfPick(window: readonly number[]): string | undefined {
-    return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
-  }
   /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. `light`: the hunter's strikes she puts her Dazzles on. */
   end(orders: readonly (readonly [string, string])[] = [], light: readonly string[] = []): this {
     const used = new Set<number>();
@@ -291,15 +274,6 @@ export class Water {
       .join(",");
     this.take({ t: "endTurn", payload: light.length === 0 ? text : `${text};light:${light.join(".")}` });
     if (this.state.screen.screen === "encounter") this.refill();
-    return this;
-  }
-  /** Puts a card of the deck in her hand. */
-  give(k: string): this {
-    const { piles } = this.es.enc;
-    const uid = this.cardIn(piles.unseen as unknown as number[], k);
-    if (uid === undefined) throw new Error(`no ${k} in the deck`);
-    piles.unseen = piles.unseen.filter((u) => (u as unknown as number) !== uid);
-    piles.hand.push({ ...(piles.hand[0] ?? {}), uid } as never);
     return this;
   }
 

@@ -50,6 +50,7 @@ import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, Pas
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import { pictureOr } from "./skin/outline.ts";
+import { dressedAs } from "./skin/prisoners.ts";
 import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
@@ -392,9 +393,9 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
  * Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with two eyes for every thing but the
  * few with a painted picture.
  */
-export function ThingPicture(props: { readonly enemy: string; readonly size: number }) {
+export function ThingPicture(props: { readonly enemy: string; readonly size: number; /** Which of several of its kind that look different (skin/prisoners.ts), from 0. */ readonly who?: number }) {
   const figure = look.figureArt(props.enemy);
-  const still = useStill(stills, figure);
+  const still = useStill(stills, dressedAs(figure, props.who ?? 0));
   return <img alt="" draggable={false} {...(typeof still === "object" ? { "data-still": figure } : { "data-outline": figure })} src={pictureOr(still, figure)} style={{ width: props.size, height: props.size, flex: "none", display: "block", objectFit: "contain" }} />;
 }
 

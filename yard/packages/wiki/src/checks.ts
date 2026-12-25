@@ -256,7 +256,7 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
  * A page's section from its heading to the next, as plain text; null when the page has no such heading. An inline tag
  * goes without a trace (a term linked inside a word, "case's", reads as the word), any other tag as a space.
  */
-export function sectionText(html: string, heading: RegExp): string | null {
+function sectionText(html: string, heading: RegExp): string | null {
   const m = heading.exec(html);
   if (m === null) return null;
   const rest = html.slice(m.index + m[0].length);
@@ -451,7 +451,7 @@ export function collisions(faces: readonly Face[]): string[] {
  * the module's words at every tier to the game's top tier (X4c), each named as screens name it. A module's card does
  * what its module says, not what its face's operations say: its words are its effect.
  */
-export function cardFaces(model: Model): Face[] {
+function cardFaces(model: Model): Face[] {
   const tc = textCtx(model.game);
   return model.cards.flatMap((c): Face[] =>
     c.tiers !== null

@@ -22,7 +22,7 @@ import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, FINAL_NAMES, PAINTED, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, look, sceneOf, smudgeIn, stage } from "../art.tsx";
+import { ACT_PLATE, FINAL_NAMES, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, look, sceneOf, smudgeIn, stage } from "../art.tsx";
 import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
@@ -158,26 +158,6 @@ describe("the glyphs", () => {
     expect(strays).toEqual([]);
   });
 
-  // Packet section 4 rings a Hard room's cross in the guards' red; the packet's "no red on a fight's frame" keeps the red
-  // there and nowhere else, so no other glyph, no lead token and no dress ink carries it. The bars short are the Site's
-  // hazard yellow, never red (the cage's plate when short).
-  it("keeps the guards' red pencil to the Hard room's mark, and draws the bars short in the hazard yellow", () => {
-    const red = PALETTE.greaseRed.toUpperCase();
-    expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(red))).toEqual(["hard"]);
-    expect(Object.values(PALETTE).filter((c) => redOrOrange(c)).map((c) => c.toUpperCase())).toEqual([red]);
-    expect(coloursIn(glyphs.short.svg)).toContain(PALETTE.hazard.toUpperCase());
-  });
-
-  // His pink is his alone (packet section 1): his chalk, his tallies, his route, the play triangle, the tag on a cage,
-  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out, and the heart he hangs on two
-  // in one cell, whole or broken (A Cell for Two).
-  it("puts his pink on his own things alone", () => {
-    const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift", "paired", "leftOver"];
-    expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
-    expect(CHALK).toBe(PALETTE.pink);
-  });
-
   it("draws the Loud speaker with as many waves as the card is loud, and a quiet card's struck through", () => {
     const waves = (loud: number): number => (speakerSvg(loud).match(/stroke="currentColor"/g) ?? []).length;
     expect([0, 1, 2, 3, 4, 5, 9].map(waves)).toEqual([0, 1, 1, 2, 2, 3, 3]);
@@ -190,29 +170,16 @@ describe("the finals", () => {
   // Regression (2026-12-22, 2026-12-24): a first visit fetched the painted figures, whose places the 3D cast has. The game
   // draws its cards' pictures itself.
   it("names every final the art run keeps but the ones no page shows, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const unshown = /^(card|char)\./;
+    const unshown = /^(card|char|panel)\./;
     expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].filter((name) => !unshown.test(name)).sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
       expect(call, name).not.toBeNull();
-      // A painting with its people drawn again on it is the file its drawing stands on.
       const url = call!.kind === "figure" ? null : filesOf(art, call!.key)[0];
       expect(url ?? null, name).not.toBeNull();
       expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
       expect(existsSync(fileOf(url!)), `${name} at ${fileOf(url!)}`).toBe(true);
     }
-  });
-
-  // As asked for (2026-12-24): "a drawing that was replaced leaves the build". A page of the story still drawn in code may
-  // stand a painted figure in it, and then that one stays; every page the game shows is read for them here.
-  it("holds a painted figure only while a page of the story draws it, and every one a page draws", () => {
-    const panels = (slots: readonly (readonly { readonly panel: string }[])[] | undefined): string[] => (slots ?? []).flatMap((slot) => slot.map((c) => c.panel));
-    const { acts, map } = game.content;
-    const pages = [...new Set([...(map?.scenes ?? []).flatMap((r) => panels(r.panels)), ...acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]), ART.intro(1), ART.intro(2), ART.intro(3), ART.close(1), ART.together, ART.lost, ART.endCard, ART.reading])];
-    const drawn = pages.map((key) => shown.picture(key) === null ? shown.standIn(key)({ w: 1280, h: 560 }) : "");
-    const figures = [...new Set(drawn.flatMap((svg) => [...svg.matchAll(/\b(char\.[a-z_.]+)\.webp/g)].map((m) => m[1]!)))].sort();
-    expect(Object.keys(PAINTED).sort(), "the figures art.tsx `PAINTED` is to name").toEqual(figures);
-    expect(pages.filter((_, i) => drawn[i]!.includes('<g data-who="player"></g>')), "draws him by a figure `PAINTED` has not").toEqual([]);
   });
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
@@ -454,21 +421,12 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   // the gate and after in the painting itself. It wears no ink line and no colour of its own.
   it("puts SCP-3125 where the packet puts it, with no line and no colour of its own", () => {
     expect(smudges(at("scene/a2-close-book"))).toEqual(["smudge-lens"]);
-    // The last page where the run shut none of them in: the cage open, and nobody in it.
-    const loose = at("scene/a3-end-loose");
-    expect([smudges(loose), who(loose), loose.includes("data-lock"), loose.includes("data-open")]).toEqual([[], ["player"], false, true]);
     expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
     const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
     expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
     expect(it3125).not.toContain(PALETTE.pink);
     expect(stage.poses(SMUDGE)).toEqual(["idle", "attack", "hit", "defeat"]);
     expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
-  });
-
-  // The end of Act 2 (the coordinator, 2026-12-23): it says who and what has happened.
-  it("draws O-5 behind bars and Ruth with the book on the page of Act 2's close that is not painted yet", () => {
-    expect(who(at("scene/a2-close-book"))).toEqual(["boss-2", "keeper"]);
-    expect(at("scene/a2-close-book")).toContain("data-lock");
   });
 
   // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.

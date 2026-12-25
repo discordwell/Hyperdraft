@@ -7,7 +7,7 @@
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import type { Browser, LaunchOptions } from "@playwright/test";
-import { chromium } from "@playwright/test";
+import { chromium, webkit } from "@playwright/test";
 import { openInSlot } from "../../lock/src/index.ts";
 
 /** Playwright's own, or the machine's Chrome where Playwright's was never downloaded. */
@@ -17,6 +17,9 @@ export const LAUNCH: LaunchOptions = { channel: existsSync(chromium.executablePa
 export function launch(args: readonly string[] = [], more: LaunchOptions = {}): Promise<Browser> {
   return openInSlot(`a browser of ${basename(process.argv[1] ?? "node")}`, () => chromium.launch({ ...LAUNCH, ...more, args: [...args] }));
 }
+
+/** Safari's engine, where the machine has Playwright's build of it. */
+export const launchWebkit = (): Promise<Browser> => webkit.launch();
 
 /** The page's address with the test hooks and time held (page.ts ShellHooks). */
 export const FROZEN_PAGE = "index.html?hooks=1&frozen=1";

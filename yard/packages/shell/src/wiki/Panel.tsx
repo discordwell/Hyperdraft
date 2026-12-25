@@ -394,7 +394,7 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
 }
 
 /** With how many words the list opens where all of them at once are slow to draw: twice what any page shows. */
-export const WORDS_FIRST = 24;
+const WORDS_FIRST = 24;
 /** The others come once what opens it has come to rest, or as it is first scrolled. */
 const OTHERS_MS = 500;
 
@@ -404,7 +404,7 @@ const OTHERS_MS = 500;
  * opens with the first of them (`WORDS_FIRST`). Regression (a game's rules, 2026-12-23): seventy names cut into
  * letters took two and a half times as long to open as the same names in words.
  */
-export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number; readonly all?: boolean }) {
+function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number; readonly all?: boolean }) {
   const [all, setAll] = useState(props.all !== false);
   useEffect(() => {
     if (all) return;

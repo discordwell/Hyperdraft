@@ -13,7 +13,7 @@
 // later, and its neighbour was picked up in its place, and then played.
 //
 // A mouse's press on a card is the card's too where that card's own large picture has come up under it since. The browser
-// gives that click to what holds them both, which is no control. Regression (Mothlight at 1024 by 768, 2026-12-24): a press
+// gives that click to what holds them both, which is no control. Regression (a game at 1024 by 768, 2026-12-24): a press
 // that came with the pointer on a card of a full hand did nothing.
 
 import { clickFor, lastPress } from "./click.ts";

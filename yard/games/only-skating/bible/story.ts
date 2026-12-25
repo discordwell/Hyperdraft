@@ -530,14 +530,15 @@ export const story: Bible = {
   scenes: [...act1, ...act2, ...act3, ...act4].map(withHookObject),
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
-  // 8: the order between acts, as the shell plays it. The heal's share is A6's; the story asks for full on Regular and
-  // near-full on Hard, and about half of what is missing before the last fight. The safe place is the zine, open on the act's page, where the road is planned before any fight.
+  // 8: the order between acts, as the shell plays it. The heal's share is A6's: on Regular all she has lost, and half
+  // before the last fight. On Hard nearly all of it into Act 2, half into Act 3 and a quarter before the last fight, so what
+  // Act 2 took goes with her into Act 3 (docs/yard/only-skating/hard-round-2.md). The map says it at the act's last stop. The safe place is the zine, open on the act's page, where the road is planned before any fight.
   seams: [
     { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "opening", scene: "a2-open" }, { kind: "safe", place: "the zine, open on the act's page" }, { kind: "case", scene: "a2-first-scouts" }] },
-    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "opening", scene: "a3-open" }, { kind: "safe", place: "the zine, open on the act's page" }, { kind: "case", scene: "a3-first-brooms" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2-close" }, { kind: "heal", regular: 1, hard: 0.5 }, { kind: "opening", scene: "a3-open" }, { kind: "safe", place: "the zine, open on the act's page" }, { kind: "case", scene: "a3-first-brooms" }] },
     // Act 4 has no page: the Rest is the safe place, and it stands between Act 3's boss and the last fight. She comes down
-    // with half of what is missing given back, so what the Lord took is still on her and its Rest or its fix is a choice.
-    { from: 3, to: 4, steps: [{ kind: "boss-close", scene: "a3-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a3-close" }, { kind: "heal", regular: 0.5, hard: 0.4 }, { kind: "opening", scene: "a4-open" }, { kind: "safe", place: "the pump room, a Rest" }, { kind: "case", scene: "a4-boss" }] },
+    // with half of what is missing given back, a quarter on Hard, so what the Lord took is still on her and its Rest or its fix is a choice.
+    { from: 3, to: 4, steps: [{ kind: "boss-close", scene: "a3-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a3-close" }, { kind: "heal", regular: 0.5, hard: 0.25 }, { kind: "opening", scene: "a4-open" }, { kind: "safe", place: "the pump room, a Rest" }, { kind: "case", scene: "a4-boss" }] },
   ],
   // 1 and 8: the zine carries the hook from the intro's second picture to its one blank page, which she draws herself.
   objects: [

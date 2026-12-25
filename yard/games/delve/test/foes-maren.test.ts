@@ -125,18 +125,18 @@ describe("The Mason", () => {
       // The wall takes the whole of his Break, and none of his steps.
       const f = step("First Step", [{ stands: { kind: "wall", health: 90 } }]), s = asShown(f).next;
       const t = next(f, s);
-      // His Rise of 3 is in each.
-      expect(t.signs.flatMap((x) => (x.kind === "treads" ? [[x.on, x.n]] : []))).toEqual([[{ block: 0 }, 11], [{ block: 2 }, 11]]);
-      expect([t.lost, stonesOf(t.next)]).toEqual([22, [0, 1]]);
-      expect(next(f, s, [null, null, null, "brace"]).lost).toBeLessThan(22);
+      // His Rise of 6 is in each.
+      expect(t.signs.flatMap((x) => (x.kind === "treads" ? [[x.on, x.n]] : []))).toEqual([[{ block: 0 }, 14], [{ block: 2 }, 14]]);
+      expect([t.lost, stonesOf(t.next)]).toEqual([28, [0, 1]]);
+      expect(next(f, s, [null, null, null, "brace"]).lost).toBeLessThan(28);
     });
 
     it("treads none that a card lies on: one that digs breaks it and fires, any other is spent", () => {
       const f = step("First Step"), s = asShown(f).next;
       const t = next(f, s, ["cairn", "pick"]);
-      expect([t.signs.some((x) => x.kind === "treads"), t.lost]).toEqual([false, 41]);
+      expect([t.signs.some((x) => x.kind === "treads"), t.lost]).toEqual([false, 44]);
       // Each says what he would have trodden it for, his Rise in it, as `treads` does.
-      expect(t.signs.flatMap((x) => (x.kind === "breaks" && "block" in x.on ? [[x.on.block, x.n]] : []))).toEqual([[0, 11], [1, 11]]);
+      expect(t.signs.flatMap((x) => (x.kind === "breaks" && "block" in x.on ? [[x.on.block, x.n]] : []))).toEqual([[0, 14], [1, 14]]);
       expect(courseIn(t.next, game).built).toEqual([]);
       expect(t.hits.map(([foe]) => foe)).toEqual([f.foes[0]]);
     });

@@ -183,5 +183,3 @@ function drawnIn(c: Cut, ms: number, dark: number, n: number) {
 export const ENTRANCE_MS = 2700;
 /** What the one of this art does as it comes; null for one that has nothing of its own. */
 export const entranceOf = (art: string): Gift | null => OWN[art.replace(/^enemy\//, "")] ?? null;
-/** All that have one. */
-export const ENTRANCES: readonly string[] = Object.keys(OWN);

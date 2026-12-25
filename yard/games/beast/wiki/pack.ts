@@ -68,13 +68,6 @@ export function cardSays(k: KindKey, ev: string, on: "base" | "upgraded" = "base
 /** A card's Loud number, and what a card that frightens once says on its face: its own Fright and its Loud. */
 export const loud = (k: KindKey, on: "base" | "upgraded" = "base"): number => cardSays(k, "loud", on);
 export const face = (k: KindKey, ev = "scare", on: "base" | "upgraded" = "base"): number => cardSays(k, ev, on) + loud(k, on);
-/** The Block a better card gives by its words, before it counts anything. */
-export function betterBlock(k: KindKey): number {
-  const def = content.cards[kindId(k)]!;
-  const op = def.type === "junk" ? undefined : def.upgraded.effect.find((o) => o.op === "block");
-  if (op?.op !== "block" || typeof op.amount !== "number") throw new Error(`${cardName(k)}+ gives no Block`);
-  return op.amount;
-}
 /** The cards that say one of these words to the cage, by name, in the pack's order. */
 export const saying = (...evs: readonly string[]): readonly string[] =>
   Object.values(content.cards).flatMap((c) => (c.type !== "junk" && c.base.effect.some((o) => o.op === "mech" && evs.includes(o.ev)) ? [c.name] : []));

@@ -45,7 +45,7 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
 const PARTS: readonly Move[] = ["next", "yard", "back"];
 const place = (name: string): string => name.split(":").slice(0, name.startsWith("service:") ? 2 : 1).join(":");
 /** The move from one page to another; between two parts of one page, only a row that is for its parts. */
-export const moveOf = (from: string, to: string): Move | null => {
+const moveOf = (from: string, to: string): Move | null => {
   const move = MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
   return move !== null && place(from) === place(to) && !PARTS.includes(move) ? null : move;
 };

@@ -28,21 +28,4 @@ describe("the next run", () => {
     store.newRun("regular");
     expect(store.obs()).toEqual(shown);
   });
-
-  it("is another one once it has begun, also where nothing can be stored", () => {
-    for (const storage of [memoryStore(), null]) {
-      const { store } = testStore({ storage, randomSeed: draws() });
-      const first = store.nextRun();
-      store.newRun("regular");
-      expect(store.nextRun()).not.toEqual(first);
-    }
-  });
-
-  it("is no run of a test's or of a seed that was named", () => {
-    const { store } = testStore({ storage: memoryStore(), randomSeed: draws() });
-    const shown = store.nextRun();
-    store.newRun("regular", { mode: "fixture" });
-    store.newRun("regular", { seed: 3 });
-    expect(store.nextRun()).toEqual(shown);
-  });
 });

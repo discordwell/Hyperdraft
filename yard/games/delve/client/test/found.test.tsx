@@ -19,7 +19,7 @@ import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import type { Change } from "../event.ts";
 import { engine } from "../engine.tsx";
-import { dealsInCards, foundNow, foundWords, smallCards } from "../found.tsx";
+import { MORE_CSS, dealsInCards, foundNow, foundWords, smallCards } from "../found.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { handOpened } from "../slice.tsx";
@@ -134,6 +134,14 @@ describe("the found cards' sign says what the next fight draws", () => {
       }
       expect(more).toBeGreaterThan(0);
     }
+  });
+
+  it("leaves the card more in sight and in its place as it lights, for the deal flies to where it stands", () => {
+    // Regression (every fight's opening filmed, 2026-12-24): it hung unseen 90 px over the hand while its flight came in, so
+    // it came down there, was gone, and came a second time.
+    const moments = [...MORE_CSS.matchAll(/[\d%,]+\{([^{}]*)\}/g)].flatMap((m) => m[1]!.split(";")).filter((d) => d !== "");
+    expect(moments.length).toBeGreaterThan(1);
+    for (const said of moments) expect(said).toMatch(/^filter:drop-shadow\(/);
   });
 });
 

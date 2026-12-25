@@ -1,7 +1,7 @@
 // The rules of Act 3's beasts, the King's court.
 
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, relicId, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, thrown } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
@@ -159,6 +159,14 @@ export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boole
 /** What the Gunner has in the claw with this turn's load of `n`, beside her old shell; and what the Shell in that comes to there. */
 const inClaw = (a: At, n: number): number => n * (a.mine.n + 1) + a.mine.more;
 const asShot = (cast: number): number => Math.floor(cast / 2);
+/**
+ * What the Gunner finds of an old shell of so much, once her own relics have had their share as her turn ends: the Shell Soup Pot
+ * boils one of 10 or more, the Lodger leaves half. The note said 27 and it fired 20 (2026-12-25).
+ */
+const leftOf = (a: At, cast: number): number => {
+  const has = (id: string): boolean => yourTurn(a.es) && a.es.run.relics.includes(relicId(id));
+  return has("kettle") && cast >= 10 ? 0 : has("lodger") ? Math.floor(cast / 2) : cast;
+};
 
 /** What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. */
 const shotOf = (a: At, r: { readonly on: string }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? a.hits(move).n : 0; };
@@ -268,7 +276,7 @@ export const KING: Table<KingRule> = {
     from: () => 1,
     put: (a, r) => (inClaw(a, r.n) >= r.n * r.full ? "fires" : r.on),
     // While it loads it fires if she moults, and then with what she throws off now.
-    size: (a, r, move, n) => (move === r.on ? n : inClaw(a, r.n) + asShot(move === LUNGE && shows(a.e) === r.on ? thrown(a.es, a.s) : a.s.cast)),
+    size: (a, r, move, n) => (move === r.on ? n : inClaw(a, r.n) + asShot(leftOf(a, move === LUNGE && shows(a.e) === r.on ? thrown(a.es, a.s) : a.s.cast))),
     acted(a, r, move) {
       if (move === r.on) return void (a.mine.n += 1);
       Object.assign(a.mine, { n: 0, more: 0 });
@@ -276,9 +284,9 @@ export const KING: Table<KingRule> = {
     },
     // "What it fires if you moult now" had no number, and 20 was read off the rule where 40 came (2026-12-23).
     marks(a, r) {
-      const n = inClaw(a, r.n) + asShot(a.s.cast), loads = shows(a.e) === r.on;
+      const n = inClaw(a, r.n) + asShot(leftOf(a, a.s.cast)), loads = shows(a.e) === r.on;
       return [
-        { id: "loaded", name: "In the claw", n, says: loads ? `Moult now and it fires ${inClaw(a, r.n) + asShot(thrown(a.es, a.s))}.` : `It fires ${n} now.` },
+        { id: "loaded", name: "In the claw", n, says: loads ? `Moult now and it fires ${inClaw(a, r.n) + asShot(leftOf(a, thrown(a.es, a.s)))}.` : `It fires ${n} now.` },
         ...(loads && n + r.n >= r.n * r.full ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : []),
       ];
     },
@@ -540,7 +548,7 @@ const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null
 export const KING_DEEDS = {
   loads: {
     says: (n) => `${n} in the claw`,
-    now: (a, n) => inClaw(a, n) + asShot(a.s.cast),
+    now: (a, n) => inClaw(a, n) + asShot(leftOf(a, a.s.cast)),
     does(a, now) {
       const { cast } = a.s;
       // Said, or a turn in which no old shell lies there is shown as one in which it does nothing.

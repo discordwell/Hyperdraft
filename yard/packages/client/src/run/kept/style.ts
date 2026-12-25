@@ -42,7 +42,8 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept > i, .kept-top, .kept-spread, .kept > .kept-note { position: absolute; }
 .kept-under { inset: 34px 26px 14px 34px; background: var(--form-under); box-shadow: 9px 10px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
 .kept-paper { inset: 60px 34px 22px; background-size: 100% 100%; }
-.kept-top { inset: 20px 30px auto; height: 80px; box-sizing: border-box; padding: 0 146px 0 30px; display: flex; align-items: center; gap: 22px; background-size: 100% 100%; color: var(--slip); }
+/* The signs in the page's corner lie over it, as over every sheet (Corner.tsx): on a page that has them its own buttons stand beside them. Regression (2026-12-25): opened from a lost run's last page its cross lay under them, and a press on it opened the map. */
+.kept-top { inset: 20px 30px auto; height: 80px; box-sizing: border-box; padding: 0 max(30px, calc(var(--corner) - 10px)) 0 30px; display: flex; align-items: center; gap: 22px; background-size: 100% 100%; color: var(--slip); }
 .kept-top h2 { font-size: 50px; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
 .kept-top .serif { font-size: var(--small); white-space: nowrap; }
 .kept-staples { left: 34px; right: 34px; top: 92px; height: 28px; background-size: 335px 28px; pointer-events: none; }
@@ -115,7 +116,7 @@ button.last-run:is(:hover, :focus-visible) { translate: 0 -2px; filter: none; ou
 .kept[data-kept="phone"] { font-size: ${asText(13)}; }
 .kept[data-kept="phone"] :is(.kept-under, .kept-staples) { display: none; }
 .kept[data-kept="phone"] .kept-paper { inset: 30px 0 0; }
-.kept[data-kept="phone"] .kept-top { inset: 0 0 auto; height: 46px; padding: 0 104px 0 14px; gap: 12px; }
+.kept[data-kept="phone"] .kept-top { inset: 0 0 auto; height: 46px; padding: 0 max(14px, calc(var(--corner) + 8px)) 0 14px; gap: 12px; }
 .kept[data-kept="phone"] .kept-top h2 { font-size: 24px; }
 .kept[data-kept="phone"] .kept-does { gap: 14px; }
 .kept[data-kept="phone"] .kept-word { font-size: 19px; min-height: 44px; min-width: 44px; text-underline-offset: 4px; }
