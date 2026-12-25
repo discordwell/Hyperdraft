@@ -16,7 +16,7 @@ const ownBay = (c: C, f: SeenFoe, roll: (k: number) => number): number => {
  * small one does, and so does one container.
  */
 export const muster = foe({
-  act: 1, blunt: true, hull: 7, pull: 5, wreck: 4, parts: CARRIES.muster, frees: "esperanza", n: { of: 12, by: 4 },
+  act: 1, blunt: true, hull: 7, pull: 5, wreck: 4, parts: CARRIES.muster, frees: "esperanza", n: { of: 12, by: 3 },
   // In plain words what happens in a turn (asked for so, 2026-12-23).
   text: "{of:word} small ships instead of one big one. Every turn {by:word} more come, however many are left. Each hits for as many as are loose.",
   // One that is still to come cannot say how hard it will strike: that hangs on who is there by then.
