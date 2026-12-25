@@ -228,26 +228,6 @@ describe("the director", () => {
     expect(near.value.final()).toBe(1);
   });
 
-  // "Defeat Captain Royce" was struck in the air, four paces from him.
-  it("goes to the man his step is done to and strikes him there, and strikes nobody where he cannot be there in time", () => {
-    for (const [lands, strikes] of [[[600, 690, 780], true], [[200], false]] as const) {
-      const d = new Director(env);
-      const at = scene([1]);
-      d.place({ ...at, augie: { ...at.augie, pose: "boot", to: { who: [1] } } }, 0);
-      const stood = look(d, "augie", 0).x;
-      d.placed(lands, lands.length);
-      const seen = Array.from({ length: 300 }, (_, i) => {
-        d.work(i * 10);
-        return look(d, "augie", i * 10);
-      });
-      const blows = seen.filter((s, i) => s.pose === "boot" && seen[i - 1]?.pose !== "boot");
-      expect(blows.length > 0).toBe(strikes);
-      for (const b of blows) expect(d.rigs.get(1)!.slot.at(0) - b.x).toBeLessThan(260);
-      expect(seen.at(-1)).toMatchObject({ pose: "look" });
-      expect(seen.at(-1)!.x).toBeCloseTo(stood, 0);
-    }
-  });
-
   // Where a case closed on "Down the stairs" he beat the doorway with his fists and stood there under the folder.
   it("goes to the way out as its symbols come home, and through it as the stamp closes the case; back to his place if the turn goes on", () => {
     const sill = { x: 130, y: 330, scale: 1 };

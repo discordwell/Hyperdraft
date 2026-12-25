@@ -378,6 +378,8 @@ const RUN = { from: 300, ms: 950 } as const;
 const SETTLE_MS = 700;
 /** A symbol comes home at a door: his shoulder is into it over `in` before it lands, stays, and he stands again over `out`. */
 const WORK = { in: 60, stays: 110, out: 140 } as const;
+/** So soon before a blow of his he works on nobody, in ms: his fist is what they get. */
+const BLOW_FOLLOWS = 500;
 /**
  * How whoever a step is done to gives way as each symbol comes home in it: back from him by `px` (at 1440 wide) with a
  * `lean` (radians), `least` of it at the step's first symbol and all of it from the `full`th on. He keeps `keeps` of the
@@ -782,10 +784,8 @@ export class Director {
   /** How many symbols the step has with the last that came home, and whom or what it is done to. */
   private worked = 0;
   private to: DoneTo | null = null;
-  /** He has yet to set out for whom or what the symbols on their way are done to. */
+  /** He has yet to set out for the way out the symbols on their way take him to. */
   private sets = false;
-  /** Where he stands before the man his step is done to, px from his own place, and from when; null where he has no way to him in time. */
-  private before: { readonly off: number; readonly from: number } | null = null;
   /** He has gone out by the case's way out: the room is empty of him until the next one. */
   private gone = false;
   /** His steps on his way out not heard yet: when, and how much less than a step of his is. */
@@ -1709,7 +1709,6 @@ export class Director {
     this.homes = [...lands];
     this.worked = after - lands.length;
     this.sets = lands.length > 0;
-    this.before = null;
   }
 
   /** What is still to be heard of his steps out of the room, each once: in how many ms, and how much less than a step of his. */
@@ -1717,37 +1716,41 @@ export class Director {
     return this.heels.splice(0).map((h) => ({ ms: Math.max(0, h.at - t), less: h.less }));
   }
 
-  /** The first of the symbols has left its card: he sets out for the way out, or for the man, his step is done to. */
-  private setsOut(a: Rig, to: DoneTo, t: number): void {
+  /** The first of the symbols has left its card: he sets out for the way out his step is done to. */
+  private setsOut(a: Rig, { out, need }: Extract<DoneTo, { readonly out: Stand }>, t: number): void {
+    this.atWay = true;
     const at = Math.max(t, a.walk?.t1 ?? t);
-    const last = this.homes.at(-1)!;
-    if ("out" in to) {
-      this.atWay = true;
-      const k = Math.min(1, (this.worked + this.homes.length) / Math.max(1, to.need));
-      const off = (to.out.x - a.slot.final()) * k;
-      const ms = Math.max(last - at, 160);
-      const steps = Math.max(2, Math.round(ms / STRIDE.ms));
-      a.pose.cut(t, "idle", this.blendMs(a, a.pose.at(t), "idle"));
-      this.turnsAbout(a, off < a.lunge.final(), t);
-      a.lunge.to(at, ms, off, gaitOf(a, steps));
-      a.dy.to(at, ms, (to.out.y - a.feetY) * k, ease.inOut);
-      a.grow.to(at, ms, 1 + (to.out.scale - 1) * k, ease.inOut);
-      this.stride(a, at, ms, steps);
-      for (let i = 1; i <= steps; i++) this.heels.push({ at: at + (ms * i) / steps, less: 0 });
-    } else if ("who" in to && this.works !== a.rest) {
-      const far = (r: Rig): number => Math.abs(r.slot.final() - a.slot.final());
-      const v = to.who.map((who) => this.rigs.get(who)).filter((r) => r !== undefined && r.kind === "fighter" && stands(r)).sort((x, y) => far(x!) - far(y!))[0];
-      if (v === undefined) return;
-      const off = this.approachTo(a, v);
-      const ms = Math.max(off / this.scale() / (DASH.pace * paceOf(a)), this.homes[0]! - WORK.in - at);
-      if (at + ms > last - WORK.in) return;
-      this.before = { off, from: at + ms };
-      if (off <= 0) return;
-      const steps = Math.max(2, Math.round(ms / STRIDE.ms));
-      a.pose.cut(at, "idle", this.blendMs(a, a.pose.at(at), "idle"));
-      a.lunge.to(at, ms, off, strides(steps));
-      this.stride(a, at, ms, steps);
-    }
+    const k = Math.min(1, (this.worked + this.homes.length) / Math.max(1, need));
+    const off = (out.x - a.slot.final()) * k;
+    const ms = Math.max(this.homes.at(-1)! - at, 160);
+    const steps = Math.max(2, Math.round(ms / STRIDE.ms));
+    a.pose.cut(t, "idle", this.blendMs(a, a.pose.at(t), "idle"));
+    this.turnsAbout(a, off < a.lunge.final(), t);
+    a.lunge.to(at, ms, off, gaitOf(a, steps));
+    a.dy.to(at, ms, (out.y - a.feetY) * k, ease.inOut);
+    a.grow.to(at, ms, 1 + (out.scale - 1) * k, ease.inOut);
+    this.stride(a, at, ms, steps);
+    for (let i = 1; i <= steps; i++) this.heels.push({ at: at + (ms * i) / steps, less: 0 });
+  }
+
+  /** Those his step is done to, the nearest to him at `t` first. */
+  private doneToMen(a: Rig, t: number): readonly Rig[] {
+    if (this.to === null || !("who" in this.to)) return [];
+    const far = (r: Rig): number => Math.abs(r.slot.at(t) - a.slot.at(t));
+    return this.to.who.flatMap((who) => this.rigs.get(who) ?? []).filter(stands).sort((x, y) => far(x) - far(y));
+  }
+
+  /**
+   * How he is painted at his step's work. The step's `boot` is painted as his fist, and that is for a blow alone, which has a
+   * sound, a number and a man who reels: at a thing he puts his shoulder to it, and to anybody he holds out his open hand,
+   * turned to whom he means.
+   */
+  private atWork(a: Rig, t: number): string {
+    if (!/^boot(?=$|\.)/.test(this.works)) return this.works;
+    const [him] = this.doneToMen(a, t);
+    const left = him === undefined ? this.works.endsWith(".left") : him.slot.at(t) < a.slot.at(t);
+    const pose = this.to !== null && "thing" in this.to ? "force" : "lips";
+    return left && this.has(a, `${pose}.left`) ? `${pose}.left` : pose;
   }
 
   /** He turns his back on them, or his face to them again, while he walks. */
@@ -1785,11 +1788,11 @@ export class Director {
   }
 
   /**
-   * Each frame: a symbol about to come home in his step is Augie's work. He gives a little under it, and at a door his
-   * shoulder or his foot goes in with it, and is out again: between them he watches it (`putAugie`). One still on his way
+   * Each frame: a symbol about to come home in his step is Augie's work, from his own place. He gives a little under it, and
+   * at a door his shoulder goes in with it, and is out again: between them he watches it (`putAugie`). One still on his way
    * there works the last of them as he arrives. The pose is the step's own (encounter v2 2.6), never the symbol's, so a boot
-   * spent on a door shows no punch (the maintainer's ruling 4). Whoever or whatever it is done to answers it (`answers`).
-   * A blow of his that it is time to set out for, he sets out for (`ahead`).
+   * spent on a door shows no punch (the maintainer's ruling 4), and never a blow (`atWork`). Whoever or whatever it is done
+   * to answers it (`answers`). A blow of his that it is time to set out for, he sets out for (`ahead`).
    */
   work(t: number): void {
     this.ahead(this.coming, t);
@@ -1799,23 +1802,17 @@ export class Director {
     const busy = this.out(t) && !(to !== null && "out" in to);
     if (this.sets && a !== undefined && to !== null && this.homes.length > 0 && !this.reduced && !this.snapped) {
       this.sets = false;
-      if (!busy) this.setsOut(a, to, t);
+      if (!busy && "out" in to) this.setsOut(a, to, t);
     }
     while (this.homes.length > 0 && t >= this.homes[0]! - WORK.in) {
       const home = this.homes.shift()!;
       this.worked++;
       if (a === undefined || this.reduced || this.snapped || (to !== null && "out" in to)) continue;
-      if (busy) {
+      // Nor does he hold out his hand to them with his fist about to come.
+      if (busy || (to !== null && "who" in to && this.coming !== null && this.coming.t - home < BLOW_FOLLOWS)) {
         this.answers(a, home, GIVES.least + (1 - GIVES.least) * Math.min(1, this.worked / GIVES.full));
         continue;
       }
-      const them = to !== null && "who" in to && this.works !== a.rest;
-      if (them && (this.before === null || this.before.from > home)) {
-        // He is not there: he says it to them from where he is, and never strikes the air.
-        if (this.before === null) a.lift.to(Math.max(t, home - WORK.in), WORK.in, -6 * this.scale(), ease.out).to(home, 120, 0, ease.in);
-        continue;
-      }
-      const base = them ? this.before!.off : 0;
       const there = a.walk?.t1 ?? 0;
       if (there > home && this.homes.length > 0) continue;
       const at = Math.max(t, home - WORK.in, there);
@@ -1828,17 +1825,9 @@ export class Director {
       }
       // With the last his hand is on it until the stamp has come down.
       const stays = WORK.stays + (this.homes.length === 0 ? BREATH + STAMP : 0);
-      a.pose.cut(at, this.works, WORK.in).cut(hit + stays, a.rest, WORK.out);
-      if (them) {
-        a.lunge.to(at, WORK.in, base + this.stepIn(), ease.in).to(hit, WORK.stays, base, ease.out);
-        if (this.homes.length === 0) {
-          a.approach = base;
-          const ms = this.walkBack(a);
-          const steps = Math.max(2, Math.round(ms / STRIDE.ms));
-          a.lunge.to(hit + stays, ms, 0, gaitOf(a, steps));
-          this.stride(a, hit + stays, ms, steps);
-        }
-      } else a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, stays + WORK.out, 0, ease.out);
+      const pose = this.atWork(a, at);
+      a.pose.cut(at, pose, WORK.in).cut(hit + stays, a.rest, WORK.out);
+      a.lunge.to(at, WORK.in, 18 * s * (pose.endsWith(".left") ? -1 : 1), ease.in).to(hit, stays + WORK.out, 0, ease.out);
       a.squash.to(at, WORK.in, 0.05, ease.in).to(hit, 160, 0, ease.out);
     }
   }
@@ -1852,9 +1841,7 @@ export class Director {
       if (to.hand) this.punch(t, to.thing.x < a.slot.at(t) ? -1 : 1, 3 * k);
       return;
     }
-    const far = (r: Rig): number => Math.abs(r.slot.at(t) - a.slot.at(t));
-    const them = to.who.map((who) => this.rigs.get(who)).filter((r) => r !== undefined && stands(r)).sort((x, y) => far(x!) - far(y!));
-    them.forEach((r, i) => this.givesWay(r!, a, t, k * (i === 0 ? 1 : GIVES.others)));
+    this.doneToMen(a, t).forEach((r, i) => this.givesWay(r, a, t, k * (i === 0 ? 1 : GIVES.others)));
   }
 
   private givesWay(r: Rig, a: Rig, t: number, k: number): void {
@@ -1902,8 +1889,8 @@ export class Director {
 
   spendEnd(t: number): void {
     const a = this.rigs.get("augie");
-    // On his way out, before his man, or on his way to a blow, he is where that has him.
-    if (a === undefined || this.atWay || this.gone || (this.before !== null && this.homes.length > 0) || (this.laid !== null && this.laid.t > t)) return;
+    // On his way out, or on his way to a blow, he is where that has him.
+    if (a === undefined || this.atWay || this.gone || (this.laid !== null && this.laid.t > t)) return;
     a.pose.cut(Math.max(t, a.pose.lastAt() + beat.reducedHold), a.rest);
     if (a.approach <= 0) this.home(a, t);
   }
@@ -3415,7 +3402,6 @@ export class Director {
     this.snapped = true;
     this.homes = [];
     this.heels = [];
-    this.before = null;
     this.arrivals.clear();
     this.entries = [];
     this.cut = null;
