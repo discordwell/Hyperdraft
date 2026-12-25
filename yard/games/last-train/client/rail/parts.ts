@@ -182,6 +182,8 @@ export type Gear = {
   strideOf(art: string): Stride | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
+  /** Where the hind wheel of the handcar `who` stands on meets the rail; null for one on none. */
+  hindWheel(who: FigureId): { readonly x: number; readonly y: number } | null;
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number; readonly struck?: number | null }, loop?: Loop | null, trips?: number): boolean;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;

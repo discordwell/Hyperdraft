@@ -8,6 +8,7 @@ import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
+import { beatTimings } from "../../../../packages/shell/src/stage/timing.ts";
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
@@ -73,7 +74,6 @@ import { smokeAtlas } from "./smoke-atlas.ts";
 import { Skid } from "./skid.ts";
 import { makeSmoke } from "./smoke.ts";
 import { stands as itStands } from "./stands.ts";
-import { toLanding } from "./strides.ts";
 import { throwsUp } from "./stumble.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
@@ -107,6 +107,8 @@ const BRACED = 0.35;
 /** How far a laid card presses its flatcar down, px at scale 1, and a carriage off the train pushes the ones beside it. */
 const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
+/** What a hit's length is reckoned from, as the game is played at Normal. */
+const AT_NORMAL = { level: "light", reach: () => 0 } as const;
 /** How long a machine that strikes again has for it, at the least: as long as the blow before it is watched, ms at Normal. */
 const AGAIN_MS = 220;
 /** How high over its flatcar a carriage that couples comes from, as a share of the engine's height. */
@@ -256,7 +258,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
     if (own === null) return null;
     const rides = { ...show.carry(f, drives.carry(f, bearing.carry(f, bowed(f, own), stage, foes(), drives.out(f.id)), stage), stage), ...armless };
-    const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
+    const trips = gear.strideOf(f.art) === null ? 0 : bearing.trips(f.id, stage);
+    const c = heaved === null ? (trips === 0 ? rides : { ...rides, bows: trips * f.height }) : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.leads(c, scaleNow());
   };
   /** Whoever takes a bow, from when and for how long: Doctor Sulfur, wagon and all, for a bottle drunk. */
@@ -360,13 +363,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
       else if (f !== undefined && n === null) {
-        bearing.struck(b, f, t, flies.fromAbove(b.who, t));
-        // One that runs comes down on the foot it slips on.
-        if (bearing.scratched(b.who) === t) {
-          if (gear.strideOf(f.art) !== null) bearing.skips(b.who, toLanding(travel.stride + bearing.stepsOf(b.who), saltOf(b.who)));
-          const g = going;
-          if (g !== null) throwsUp(marks, t, f, () => bearing.at(b.who), () => travel.way * goesBy(f.feet.y, { rail: g.rail, height: g.view.height, scale: g.scale }), k);
-        }
+        const slips = bearing.struck(b, f, t, { above: flies.fromAbove(b.who, t), pace: dur / beatTimings.hit(b, AT_NORMAL).dur, strides: gear.strideOf(f.art) !== null });
+        const g = going;
+        if (slips !== null && g !== null) throwsUp(marks, slips, f, { at: () => bearing.at(b.who), gone: () => travel.way * goesBy(f.feet.y, { rail: g.rail, height: g.view.height, scale: g.scale }), wheel: () => gear.hindWheel(b.who) }, k);
       }
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);

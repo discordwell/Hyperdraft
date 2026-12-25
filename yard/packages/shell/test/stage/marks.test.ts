@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Spot } from "../../src/stage/effects.ts";
 import type { StageTokens } from "../../src/stage/light.ts";
-import { FLASH_K, FxLayer, towardMatrix } from "../../src/stage/effects.ts";
+import { FLASH_K, FxLayer, spotOn, towardMatrix, whereIs } from "../../src/stage/effects.ts";
 
 const TOKENS: StageTokens = { keyline: "#1c2340", flash: "#f4f1e6", pool: "#f4f1e6", dark: "#1c1a22", rim: "#d8e4ee", shade: "#101014" };
 
@@ -98,6 +98,34 @@ describe("the marks on the stage", () => {
     expect(fills).toBe(0);
     expect(Math.abs(m.x + m.w / 2 - 364)).toBeLessThan(4);
     expect(Math.abs(m.y + m.h / 2 - 590)).toBeLessThan(4);
+  });
+
+  // Regression (filmed, 2026-12-25): a dog's forelegs folded under the star of a light blow, and it stayed in the air where
+  // his head had been.
+  it("has the star of a scratch go with the body it burst on, and any other stay where it burst", () => {
+    const laid = { x: 900, y: 600, turn: 0, lean: 0, tall: 1, bows: 0 };
+    const dog: Spot = { x: 900, feetY: 600, chestY: 400, headY: 300, front: 700, skin: 700, width: 400, height: 220, side: -1, tip: null, laid };
+    const now: Spot = { ...dog, x: 930, front: 730, skin: 730, laid: { ...laid, x: 930, turn: -0.1, tall: 0.9, bows: 50 } };
+    const middle = (goes: boolean, spots: readonly Spot[]): { readonly x: number; readonly y: number } => {
+      const fx = new FxLayer(TOKENS);
+      const star = { kind: "impact", who: "dog", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: 1, ...(goes ? { goes } : {}) } as const;
+      for (const [i, spot] of spots.entries()) fx.draw(150 + i, [star], new Map([["dog", spot]]), { width: 1440 }, false);
+      const m = fx.marks()[0]!;
+      return { x: m.x + m.w / 2, y: m.y + m.h / 2 };
+    };
+    const [first, stays, went] = [middle(true, [dog]), middle(false, [dog, dog]), middle(true, [dog, now])];
+    expect(Math.hypot(first.x - stays.x, first.y - stays.y)).toBeLessThan(2);
+    // Down with his head, by what it bows and by what he turns about his feet, and back with him.
+    expect(went.y - first.y).toBeGreaterThan(50);
+    expect(went.x).toBeGreaterThan(first.x + 20);
+  });
+
+  it("finds the same spot of a figure again, however he is laid", () => {
+    const sp: Spot = { x: 900, feetY: 600, chestY: 400, headY: 300, front: 700, skin: 700, width: 400, height: 220, side: -1, tip: null };
+    for (const on of [{ x: 900, y: 600, turn: 0.2, lean: -0.15, tall: 0.85, bows: 40 }, { x: 860, y: 580, turn: -0.3, lean: 0.1, tall: 1.05, bows: -30 }]) {
+      const at = whereIs(sp, on, spotOn(sp, on, { x: 760, y: 470 }));
+      expect([at.x, at.y].map((v) => Math.round(v * 100) / 100)).toEqual([760, 470]);
+    }
   });
 
   it("draws a mark only inside its window", () => {

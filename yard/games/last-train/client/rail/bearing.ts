@@ -16,7 +16,10 @@ import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
+import { saltOf } from "./parts.ts";
 import { DOGS, gaitOf, onBack, stumblerOf } from "./ride.ts";
+import { toSlip } from "./strides.ts";
+import type { Comes, Slip } from "./stumble.ts";
 import { Steps, Stumbles } from "./stumble.ts";
 
 const DEG = Math.PI / 180;
@@ -42,8 +45,8 @@ const ROUND = { near: 0.42, over: 0.6, beyond: 0.42, home: 0.4, clear: 1.2 } as 
 
 /** Where a horse's feet are, before and behind the middle of its foot, by its height. */
 const LEGS = { behind: 0.3, before: 0.3 } as const;
-/** The Fence stands on a sleeper as long as itself: where that ends, by its height, and how much of a man's lean it takes, whose feet are close together. */
-const SLEEPER = { art: "enemy/fence", behind: 0.88, before: 0.88, leans: 0.5 } as const;
+/** The Fence stands on a sleeper as long as itself: where that ends, by its height. */
+const SLEEPER = { behind: 0.88, before: 0.88 } as const;
 
 /** The least a struck drawing stands (stage/director.ts `beat.reducedHold`). */
 const STANDS_MS = 80;
@@ -74,16 +77,35 @@ export class Bearing {
   private readonly round = new Map<FigureId, number>();
   private readonly stumbles = new Stumbles();
   private readonly steps = new Steps();
+  /** Those who are yet to lose their footing, and the clock their legs go by, as of this frame. */
+  private readonly slips = new Map<FigureId, Slip>();
+  private stride = 0;
   /** How far a scratch has each of them drawn off its place this frame, px. */
   private readonly back = new Map<FigureId, number>();
 
-  /** A hit lands on it at `t`; `above`: from over it. */
-  struck(b: Hit, f: StageFigure, t: number, above = false): void {
-    if (b.blocked || b.amount === 0) return;
-    if (b.light === true) return this.stumbles.hit(f, b.amount, t, above);
+  /** A hit lands on it at `t`. When it loses its footing for it, where it only stumbles; else null. `strides`: it runs in painted drawings of its stride. */
+  struck(b: Hit, f: StageFigure, t: number, { strides = false, ...comes }: Comes & { readonly strides?: boolean } = {}): number | null {
+    if (b.blocked || b.amount === 0) return null;
+    if (b.light === true) {
+      const slip = this.stumbles.hit(f, b.amount, t, comes);
+      if (slip === null) return null;
+      if (strides) this.slips.set(b.who, slip);
+      this.slip(t);
+      return slip.at;
+    }
     this.stumbles.harder(b.who, t);
-    if (!painted(f.art) && gaitOf(f.art) !== "wheels") return;
-    this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
+    this.slips.delete(b.who);
+    if (painted(f.art) || gaitOf(f.art) === "wheels") this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
+    return null;
+  }
+
+  /** Those who slip by `t` are on the foot they slip on. */
+  private slip(t: number): void {
+    for (const [who, { at, hind }] of this.slips) {
+      if (at > t) continue;
+      this.slips.delete(who);
+      this.steps.skips(who, toSlip(this.stride + this.steps.of(who), saltOf(who), hind ? "hind" : "fore"));
+    }
   }
 
   /** It sets out to strike at `t`, from its own place. */
@@ -93,10 +115,12 @@ export class Bearing {
 
   /** The steps of those that were scratched, once a frame, before any of them is laid out; `stride`: the clock the others' legs go by. */
   frame(stride: number, t: number, foes: readonly StageFigure[]): void {
+    this.stride = stride;
     this.steps.frame(stride, foes.flatMap((f): (readonly [FigureId, number])[] => {
       const at = this.stumbles.last(f.id);
       return at === null ? [] : [[f.id, t - at]];
     }));
+    this.slip(t);
   }
 
   /** How far a scratch has it behind its place, as the land goes by, px on the page. */
@@ -104,15 +128,12 @@ export class Bearing {
     return this.back.get(who) ?? 0;
   }
 
-  /** How far its own steps are before the others', in ms of the stride; `skip` it on by that much. */
+  /** How far its own steps are before the others', in ms of the stride. */
   stepsOf(who: FigureId): number {
     return this.steps.of(who);
   }
-  skips(who: FigureId, by: number): void {
-    this.steps.skips(who, by);
-  }
 
-  /** When it was last scratched, on the stage's time, or null; and how far its forelegs have gone from under it, a share of its height (its hind legs: less than 0). */
+  /** When it last lost its footing for a scratch, on the stage's time, or null; and how far its forelegs have gone from under it, a share of its height (its hind legs: less than 0). */
   scratched(who: FigureId): number | null {
     return this.stumbles.last(who);
   }
@@ -174,6 +195,7 @@ export class Bearing {
     this.round.clear();
     this.stumbles.clear();
     this.steps.clear();
+    this.slips.clear();
     this.back.clear();
   }
 
@@ -247,11 +269,9 @@ export class Bearing {
     const dx = (f.rides === undefined ? 1 : back) * s.back * f.height;
     this.back.set(f.id, dx);
     // A man turns about his feet and a bird about itself. What stands on four legs or on wheels goes up about the hind ones, and down about the fore ones; a sleeper, about its ends.
-    const sleeper = f.art === SLEEPER.art;
-    const ends = kind === "machine" || kind === "boat" ? wheelsOf(f.art) : kind === "rider" ? LEGS : sleeper ? SLEEPER : null;
-    const nose = s.nose * (sleeper ? SLEEPER.leans : 1);
-    const over = ends === null ? 0 : Math.sin(Math.abs(nose)) * (nose > 0 ? ends.behind : ends.before) * f.height;
-    return { dx, dy: s.down * f.height - over, turn: (kind === "rider" || kind === "flier" || kind === "runner" ? 1 : back) * nose, tall: 1 - s.sinks };
+    const ends = kind === "machine" || kind === "boat" ? wheelsOf(f.art) : kind === "rider" ? LEGS : kind === "post" ? SLEEPER : null;
+    const over = ends === null ? 0 : Math.sin(Math.abs(s.nose)) * (s.nose > 0 ? ends.behind : ends.before) * f.height;
+    return { dx, dy: s.down * f.height - over, turn: (kind === "rider" || kind === "flier" || kind === "runner" ? 1 : back) * s.nose, tall: 1 - s.sinks };
   }
 
   /** Px down (up: less than 0) it goes round another whose place it is passing. */

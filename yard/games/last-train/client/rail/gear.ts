@@ -369,6 +369,7 @@ export function makeGear(): Gear {
       return id === null ? null : (runningOf(id)?.stride ?? null);
     },
     back,
+    hindWheel: (who) => cars?.hindWheel(who) ?? null,
     draw: (g) => cars?.draw(g),
     dress(who, art, layer, g, turned = false, man, loop, trips = 0) {
       const id = paintedId(art.art);

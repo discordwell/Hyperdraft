@@ -42,6 +42,8 @@ export type Carry = {
   readonly turn: number;
   /** How high its drawing is, about its feet: 1 as drawn, less than 0 on its head, as of one that rolls over. Absent: 1. Its shadow stays as it is. */
   readonly tall?: number;
+  /** Px the front end of the drawing the scenery has in its place is lower than the shell's own has it (its hind end: less than 0), as of one whose forelegs fold: a mark on it goes down with it. */
+  readonly bows?: number;
   /** Whether it breathes as the shell's figures do: false for an engine or a car. */
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */

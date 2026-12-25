@@ -212,6 +212,14 @@ describe("the handcar of a man on the line", () => {
     }
   });
 
+  // Regression (two builds of the stumble side by side, 2026-12-25): a car went along with its man for 60 px and no further,
+  // and one driven back again and again stood with his heels past its end.
+  it("stays under his boots however far he is driven back on it", () => {
+    const { step } = stood();
+    for (const x of [735, 770, 800]) step({ x, y: 520 }, 200);
+    expect(step({ x: 800, y: 520 }, 200)!.x - 4).toBeCloseTo(800, 0);
+  });
+
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
   it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
     const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
