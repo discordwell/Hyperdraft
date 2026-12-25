@@ -104,13 +104,14 @@ export function drawingFor(d: StoryDrawing, shape: number): string {
  */
 export function drawingIn(d: StoryDrawing, { w, h }: Size): string {
   const svg = drawingFor(d, h / w), [x0, y0, across, down] = /\sviewBox="([^"]*)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
-  const ends = (from: number, px: number) => (_: string, a: string, at: string, b: string, long: string): string => {
-    const [begins, ends] = [Number(at), Number(at) + Number(long)].map((v) => from + Math.round((v - from) / px) * px) as [number, number];
+  // An end outside the place nobody sees: moved, it would draw what is stretched between the two elsewhere.
+  const ends = (from: number, all: number, px: number) => (_: string, a: string, at: string, b: string, long: string): string => {
+    const [begins, ends] = [Number(at), Number(at) + Number(long)].map((v) => (v > from && v < from + all ? from + Math.round((v - from) / px) * px : v)) as [number, number];
     return `${a}${begins}${b}${ends - begins}`;
   };
   return svg
-    .replace(/(<svg\b[^>]*?\sx=")([^"]*)("[^>]*?\swidth=")([^"]*)/g, ends(x0, across / w))
-    .replace(/(<svg\b[^>]*?\sy=")([^"]*)("[^>]*?\sheight=")([^"]*)/g, ends(y0, down / h))
+    .replace(/(<svg\b[^>]*?\sx=")([^"]*)("[^>]*?\swidth=")([^"]*)/g, ends(x0, across, across / w))
+    .replace(/(<svg\b[^>]*?\sy=")([^"]*)("[^>]*?\sheight=")([^"]*)/g, ends(y0, down, down / h))
     .replace("<svg", `<svg width="${w}" height="${h}"`);
 }
 

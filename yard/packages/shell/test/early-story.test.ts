@@ -153,10 +153,12 @@ describe("what a page of it shows", () => {
 
   // Regression (seen 2026-12-25): what one carries on past its edge ended inside a px of the place, and a thin line ran across the page until the script came.
   it("has what is cut in such a drawing end on a whole px of the place", () => {
-    const draws = (shape: number) => `<svg viewBox="100 -20 1000 ${1000 * shape}"><svg x="100" y="${1000 * shape - 180.3}" width="333.3" height="160.3" viewBox="0 0 9 9"/></svg>`;
+    const draws = (shape: number) => `<svg viewBox="100 -20 1000 ${1000 * shape}"><svg x="0.7" y="${1000 * shape - 180.3}" width="432.6" height="190.3" viewBox="0 0 9 9"/></svg>`;
     const d = shapesOf(draws), [w, h] = [374, 338], [, x, y, across, down] = /<svg x="(.*?)" y="(.*?)" width="(.*?)" height="(.*?)"/.exec(drawingIn(d, { w, h }))!.map(Number) as [number, number, number, number, number];
-    const px = 1000 / w, ends = [x - 100, x + across - 100, y + 20, y + down + 20].map((v) => v / px);
-    expect(ends.map((v) => Number(v.toFixed(3)))).toEqual([0, 125, 278, 338]);
+    const px = 1000 / w, ends = [x + across - 100, y + 20].map((v) => v / px);
+    expect(ends.map((v) => Number(v.toFixed(3)))).toEqual([125, 278]);
+    // Where it ends outside the place it stays as it was drawn.
+    expect([x, y + down].map((v) => Number(v.toFixed(1)))).toEqual([0.7, Number((1000 * (h / w) + 10).toFixed(1))]);
   });
 });
 
