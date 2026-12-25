@@ -37,13 +37,15 @@ export type Asked = {
   /** Deals each line is played on, and how many once somebody may die: one was lost, or health fell below a fifth. */
   readonly deals: number;
   readonly more: number;
+  /** And no more of those than make so many turns of fighting in all, where a turn takes long to think of. */
+  readonly most: number;
   /** Turns told one by one, this one the first. */
   readonly turns: number;
   /** Turns after which a fight is given up as undecided. */
   readonly long: number;
   readonly seed: number;
 };
-export const ASKED: Asked = { deals: 16, more: 64, turns: 3, long: 30, seed: 1 };
+export const ASKED: Asked = { deals: 16, more: 64, most: Infinity, turns: 3, long: 30, seed: 1 };
 
 const KEYS = 60;
 
@@ -185,14 +187,21 @@ function outlook(line: Line, its: readonly Track[], best: readonly Track[], turn
 // ---------------------------------------------------------------------------
 // A look in pieces, for a game whose quick player is slow: other threads can do them (`findLinesBy`), and what comes of it is the same.
 
-/** `on`: a line played to the end on that deal; null: only this turn of it, whole, on the deal by which lines are put in order. Plain data, as is what comes of it. */
-export type LookPiece = { readonly line: Line; readonly on: number | null };
+/**
+ * `on`: a line played to the end on that deal; "turn": only this turn of it, whole, on the deal by which lines are said; "glance": what it promises
+ * where somebody `swift` plays it on. Plain data, as is what comes of it.
+ */
+export type LookPiece = { readonly line: Line; readonly on: number | "turn" | "glance" };
 /** How a line begins. `keys`: all that was done in its turn, the quick player's too. */
 type Begun = { readonly line: Line; readonly keys: Line; readonly id: string; readonly v: number };
-export type LookDid = Track | Begun;
+export type LookDid = Track | Begun | number;
+
+/** Deals on which a way to begin is played on by `swift`, and the first of them. */
+const GLANCE = 5, GLANCED = 500;
 
 export function lookPiece<S>(door: FightDoor<S>, s: S, { line, on }: LookPiece, o: Goes): LookDid {
-  if (on !== null) return track(door, s, line, on, o);
+  if (on === "glance") return mean(Array.from({ length: GLANCE }, (_, i) => track({ ...door, ...door.swift!(s)! }, s, line, o.seed * 1000 + GLANCED + i, { ...o, by: "price" }).worth));
+  if (on !== "turn") return track(door, s, line, on, o);
   const all = whole(door, s, line, o.seed), keys: Key[] = [], { s: then } = begin(door, door.might(s, o.seed * 1000 + SAID), all, 1, (_, key) => keys.push(key));
   return { line: all, keys, id: door.alike(then), v: door.worth!(then) };
 }
@@ -225,7 +234,8 @@ function* played(tried: Tried[], deals: number, o: Goes): Looking<Tried[]> {
 }
 /** The lines that are told, on more deals where somebody may die: a death of one in ten stays unseen in 19 looks of 100 with 16 deals. */
 function* told(tried: Tried[], o: Goes): Looking<Outlook[]> {
-  const its = tried.some((x) => x.its.some((t) => t.near)) ? yield* played(tried, Math.max(o.deals, o.more), o) : tried;
+  const all = tried.flatMap((x) => x.its), long = mean(all.map((t) => t.turns.length));
+  const its = all.some((t) => t.near) ? yield* played(tried, Math.max(o.deals, Math.min(o.more, Math.floor(o.most / (tried.length * long)))), o) : tried;
   return its.map((x) => outlook(x.line, x.its, its[0]!.its, o.turns));
 }
 
@@ -273,7 +283,7 @@ function varied<T extends { readonly line: Line; readonly its?: readonly Track[]
 function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
   const deal = door.might(s, o.seed * 1000 + SAID), known = new Set<string>(), left: { readonly line: Line; readonly v: number; readonly did: () => string }[] = [];
   const starts: readonly Line[] = [...(door.turns?.(s, o.seed, o.few) ?? []), [], ...(door.likely ?? door.legal)(deal).map((key) => [key])];
-  for (const { line, keys, id, v } of (yield starts.map((line) => ({ line, on: null }))) as readonly Begun[]) {
+  for (const { line, keys, id, v } of (yield starts.map((line) => ({ line, on: "turn" }))) as readonly Begun[]) {
     let words: string | undefined;
     const did = (): string => {
       let at = deal;
@@ -285,7 +295,11 @@ function* finding<S>(door: FightDoor<S>, s: S, o: Search): Looking<Outlook[]> {
     known.add(id);
     left.push({ line, v, did });
   }
-  let few: Tried[] = varied(left.sort((a, b) => b.v - a.v), o.few).map(({ line }) => ({ line, its: [] }));
+  // How it stands as the turn ends says little where ships are laid out for the blow of the next one: by that the best of thirty ways stood in the
+  // twentieth place and further down (three recorded turns of Ponderous, 2026-12-25). So a door may have somebody `swift`.
+  const by = new Map(left.map((x) => [x.line, x.v]));
+  if ((door.swift?.(s) ?? null) !== null) ((yield left.map(({ line }) => ({ line, on: "glance" }))) as readonly number[]).forEach((v, i) => by.set(left[i]!.line, v));
+  let few: Tried[] = varied(left.sort((a, b) => by.get(b.line)! - by.get(a.line)!), o.few).map(({ line }) => ({ line, its: [] }));
   for (let deals = Math.min(o.first, o.deals); ; deals = Math.min(o.deals, 2 * deals)) {
     few = yield* played(few, deals, o);
     if (deals >= o.deals) return yield* told(varied(few, 3), o);

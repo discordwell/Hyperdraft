@@ -36,8 +36,8 @@ export type Fight = Side & {
   /** Where the window with everybody in it lies on the board: a place in a key is one on the board. */
   readonly ox: number; readonly oy: number;
   readonly captain?: { readonly name: string; readonly who: string; readonly form: number };
-  /** The number of the deal, on a position that `might` gave. */
-  guess?: number;
+  /** The number of the deal, on a position that `might` gave. hasty: one for the quickest hand, and his captain is as quick (`swift`). */
+  guess?: number; hasty?: true;
 };
 
 // What is read of the game's modules. Everything here is the game's own and does what the page does.
@@ -143,7 +143,7 @@ type Looks = {
   worth(G: Chairs, s: Fight, care: number): number;
 };
 type Temper = { readonly care: number };
-type Captain = { answer(s: Fight, temper: Temper, how: Readonly<Record<string, number>>): readonly Key[] };
+type Captain = Readonly<Record<"answer" | "captain", (s: Fight, temper: Temper, how: Readonly<Record<string, number>>) => readonly Key[]>>;
 /** What one of her hull is worth to `Looks.worth`. */
 const CARE = 12;
 /** How wide the players' own search is at its quickest (looks.mjs WIDTH, match.mjs REGULAR). */
@@ -219,7 +219,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const { G: alone } = await at<{ G: Chairs }>("players/game.mjs");
   const { quick, strikes, worth: standing, HARD, REGULAR } = await at<Match>("players/match.mjs");
   const { turn, worth } = await at<Looks>("players/looks.mjs");
-  const { answer } = await at<Captain>("players/captain.mjs");
+  const { answer, captain } = await at<Captain>("players/captain.mjs");
   const { PLAIN, TEMPERS } = await at<{ PLAIN: Temper; TEMPERS: Readonly<Record<string, Temper>> }>("players/tempers.mjs");
   const { look, sendings } = await at<Sends>("players/sends.mjs");
   const { WORDS, BAYS } = await at<Words>("shadow/words.mjs");
@@ -340,11 +340,19 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     }
   }
 
-  /** His orders of one turn, as rules.mjs lets him give them, by the quick hand with which the game's own captains think of the turns to come; dice for all that it never does. */
+  /**
+   * On so many turns in one he does not think, but gives orders by the quick hand with which the game's own captains think of the turns to come, and
+   * dice for all that it never does: so anything he can do may come. On the others he thinks as the game's captains do, in one of their ways for the
+   * whole deal, for which is his no page says. By that hand alone he was so weak that a line was won on 40 of 40 deals and lost against
+   * his own head 3 times in 12 (2026-12-25).
+   */
+  const THINKS = 2, WAYS = [PLAIN, ...Object.values(TEMPERS)];
+  /** His orders of one turn, as rules.mjs lets him give them. */
   function answers(s: Fight, die: Dice): void {
     them(s, (his) => {
       S.onward(his);
-      hand(his, die);
+      if (s.hasty || die.of(THINKS) === 0) hand(his, die);
+      else for (const key of captain(veiled(his), dice(s.guess!, FOR.his).one(WAYS), BRIEF)) if (!M.act(his, key)) break;
     });
     s.waits = 0;
     for (const p of s.him!.ships) p.back = null;
@@ -484,14 +492,14 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     return s.waits && s.over === null ? rules.step(s, "his").state : s;
   }
 
-  /** These orders of one turn and its end, up to a card that brings others into the hand. */
+  /** These orders of one turn and its end, up to a card that draws others: a ship that comes home shows nothing new. */
   function given(from: Fight, orders: readonly Key[]): readonly Key[] {
     const s = C.clone(from), keys: Key[] = [];
     for (const key of orders) {
-      const held = s.hand.length;
+      const piled = s.deck.length;
       if (!M.act(s, key)) break;
       keys.push(key);
-      if (s.over !== null || s.hand.length > held) return keys;
+      if (s.over !== null || s.deck.length !== piled) return keys;
     }
     return [...keys, "end"];
   }
@@ -638,6 +646,8 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     door: {
       game: "broadside", might, legal, likely, play, over, alike, says, seen,
       quick: quickTurn, turns: turnsOf,
+      // Against small foes nobody is quick enough.
+      swift: (from) => (from.him === null ? null : { might: (s, n) => ({ ...might(s, n), hasty: true }), quick: (s) => given(s, handTurn(s)) }),
       worth: (s) => (s.him === null ? worth(alone, s, CARE) / CARE : standing(M, s, PLAIN) / PLAIN.care),
       ends: (key) => key === "end",
       health: (s) => {

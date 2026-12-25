@@ -25,6 +25,9 @@ const THREADS = { worker: new URL("./worker.ts", import.meta.url), what: "broads
 const HERE = [["health", "hull"], ["in plain fights", "in short fights"], ["in hard fights", "against captains"], ["against the boss", "at the end of the act"], ["in what comes after this act", "against who comes after this act"]] as const;
 const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
 
+/** A long fight against the last captains takes the quick player a second, and 64 deals of three lines took half a minute by themselves: so fewer deals, and fewer still where a fight takes ten turns. */
+const ASK = { more: 32, most: 600, few: 6 };
+
 export async function look(g: Ship, run: Run, typed: readonly string[]): Promise<string[]> {
   if (inFight(run) === null) throw new CannotError("look needs a fight on the screen");
   const at = run.fight as unknown as Fight, door = doorOf(g, await ponderous(), run);
@@ -43,7 +46,7 @@ export async function look(g: Ship, run: Run, typed: readonly string[]): Promise
   const lines = typed.map(keysOf);
   const looks = await withThreads<Order, Did, Outlook[]>(THREADS, (work) => {
     const hands: Parameters<typeof findLinesBy>[2] = async (pieces, goes) => (await work(pieces.map((piece) => ({ run, piece, goes })))) as readonly LookDid[];
-    return lines.length === 0 ? findLinesBy(door, at, hands) : lookAheadBy(door, at, lines, hands);
+    return lines.length === 0 ? findLinesBy(door, at, hands, ASK) : lookAheadBy(door, at, lines, hands, ASK);
   });
   return tellLook(door, at, looks, (now, key) => offersOn(g, on(now)).find((o) => o.key === key)?.words ?? door.says(now, key)).map(said);
 }
@@ -121,7 +124,7 @@ function roundOf(g: Ship, s: Run, knows: Exclude<Knows, "none">): readonly Spot[
 function foughtBy(g: Ship, s: Run, knows: Exclude<Knows, "none">, round: readonly Spot[]): string {
   const has = (role: Role): boolean => round.some((x) => x.role === role), name = (id: string): string => g.run.captain(id, s.left, s.lost).name, end = `${name(s.chart.end)} at the end of the act`;
   const who = [...(has("hard") ? ["the captains on the ways ahead"] : []), `${end}, most often`, ...(has("plain") ? [knows === "all" ? "the short fights on those ways" : "the short fights you have had"] : []), ...(has("ready") ? [knows === "all" ? `${name(lastOnes(g, s)[0]!)}, the last captain` : `for what comes after this act ${name(s.chart.end)} again, with a third more hull and every card refitted, which is a guess`] : [])];
-  return `They were ${who.slice(0, -1).join(", ")}${who.length > 1 ? ", and " : ""}${who.at(-1)}${knows === "page" ? ". Where a captain lies as it begins the map does not say, so that was another place each time" : ""}`;
+  return `The fights were against ${who.slice(0, -1).join(", ")}${who.length > 1 ? ", and " : ""}${who.at(-1)}${knows === "page" ? ". Where a captain lies as it begins the map does not say, so that was another place each time" : ""}`;
 }
 
 export type Weighing = { readonly lines: readonly string[]; readonly fights: number };
@@ -150,8 +153,11 @@ export async function weigh(g: Ship, run: Run, knows: Exclude<Knows, "none">, by
   const roles = [...new Set(round.map((x) => x.role))], apart = apartIn(its, scores, roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   // An answer may have gone out against one that was ahead then. Against the one that is ahead now its few fights may leave it open.
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, verdict: x.verdict === "less" && x.behind < 2 * x.sure ? "open" : x.verdict, apart: apart[i]!, played: null }));
+  // Whether to do anything at all is the first question, so the run as it is has its line however far behind it lies.
+  const names = (key: string): string => called.get(key) ?? key, tell = (of: readonly Tried[]): string[] => tellWeighed(of, names), first8 = tell(tried), [now, ...others] = tried;
+  const lines = first8.some((l) => l.startsWith("as it is now")) ? first8 : [...tell(others), tell([tried.find((x) => x.verdict === "best")!, now!])[1]!];
   return { fights, lines: [
-    `Nothing has changed. Each answer fought the same fights with the same luck, from full hull, by quick, plain players on both sides: what hull, steel or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(g, run, knows, round)}:`,
-    ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l)}`),
+    `Nothing has changed. Each answer fought the same fights with the same luck, from full hull. The same plain player fought on both sides, who thinks no further than the turn: what wants a plan is worth more to you than it says here. What hull, steel or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(g, run, knows, round)}:`,
+    ...lines.map((l) => `  ${said(l)}`),
   ] };
 }

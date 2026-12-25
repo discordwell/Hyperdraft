@@ -80,6 +80,11 @@ export type FightDoor<S> = {
   health(s: S): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };
   /** Who stands against you, none when the fight is over: each by a name that no other has. */
   foes(s: S): readonly Pick<Body, "id" | "name" | "health">[];
+  /**
+   * The same fight dealt for, and played by, somebody so quick that every way to begin this turn can be played to the fight's end: they are put
+   * in order by that. Absent, or null where nobody is so quick: by `worth` as the turn ends.
+   */
+  swift?(s: S): { might(s: S, n: number): S; quick(s: S, n: number): readonly Key[] } | null;
   /** Whether the run is won with this fight, so that health is worth nothing after it. Absent: that cannot be told here. */
   last?(s: S): boolean;
   /** After a fight that is won: what it leaves you besides health and pay, in the page's words (a lit lantern); "" for nothing. */
