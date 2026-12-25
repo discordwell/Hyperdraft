@@ -36,6 +36,7 @@ export type FakeEntry =
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
   | { readonly e: "pay" | "mend"; readonly foe: number; readonly n: number }
   | { readonly e: "showsNext"; readonly foe: number; readonly moves: readonly string[]; readonly turns: number }
+  | { readonly e: "movesNow" | "bares"; readonly foe: number }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
 
 export type FakeFight = {
@@ -334,6 +335,9 @@ export function fakePort(f: FakeFight): TrainPort {
     blow: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.blow ?? 0,
     move: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.move ?? null,
     showsNext: (foe, moves, turns) => void f.log.push({ e: "showsNext", foe, moves: [...moves], turns }),
+    movesNow: (foe) => void f.log.push({ e: "movesNow", foe }),
+    fells: (foe, n) => f.foes.some((x) => x.uid === foe && x.hp > 0 && n >= x.hp),
+    bares: (foe) => void f.log.push({ e: "bares", foe }),
   };
 }
 

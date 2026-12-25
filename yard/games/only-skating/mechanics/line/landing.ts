@@ -215,7 +215,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     deals -= n;
     items.push({ what: "sand", n, words: `- ${n} sand` });
   }
-  const falls = on?.all === undefined ? null : on.falls(deals);
+  const comes = deals, falls = on?.all === undefined ? null : on.falls(deals);
   if (on?.share !== undefined) {
     deals = floorOf(deals * on.share);
     items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
@@ -242,6 +242,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     endsFight,
     ...(door === null ? {} : { door: { spare: carry.spare!, most: door.most, shuts } }),
     heldLands: endsFight ? 0 : s.held,
+    ...(on === null ? {} : { comes }),
     ...(falls === null ? {} : { pours: falls.pours }),
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };

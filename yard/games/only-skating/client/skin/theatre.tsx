@@ -12,7 +12,7 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, plays, trickFor } from './play
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { HOME_HEARD, ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, lies, past, reels, ridesHome, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
+import { HOME_HEARD, INTO, ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, knocked, lies, past, reels, ridesHome, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
 import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
@@ -127,8 +127,8 @@ const TAP = { tilt: .13, back: 30 };
 /** The lean of it over its time: slowly back, a moment there, and down on all four at once. */
 const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 ? 1 : Math.max(0, 1-((at-.62)/.2)**2);
 
-/** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
-const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
+/** How much of a trick done in a landing's line goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
+const INTO_NEXT = .3, CUT_SHORT = .22;
 /** And how soon nothing is left of how she stood as she sets out for home, ms. */
 const INTO_HOME = 60;
 /** How long she takes to go down into how she rides with hardly anything left, and up out of it, s. */
@@ -185,7 +185,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
         else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
         const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
-        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
+        stance = trick.downs ? knocked(from, trick.downs, act.at) : act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
         last = { stance, time };
       } else if (comes) {
         stance = sunk > 0 ? betweenStances(comes, rides, sunk*.7) : comes;

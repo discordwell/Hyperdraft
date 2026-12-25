@@ -82,7 +82,8 @@ for (const s of looks) {
     const l = (window as any).__look;
     l.set({ act: 1, form, ...spec });
     await l.ready();
-    await new Promise((r) => setTimeout(r, 900));
+    // Until its pictures at work are in too: a busy machine showed six carriages at rest in both rows after 900 ms.
+    await new Promise((r) => setTimeout(r, 5000));
     if (freeze) l.clock.freeze();
   }, [s.spec, first, H < 500 ? "phone" : "desk"]);
   first = false;

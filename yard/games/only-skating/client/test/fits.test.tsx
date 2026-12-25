@@ -7,6 +7,7 @@ import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
+import type { LandHolds } from "../land.tsx";
 import { landLook, landOut, landWide, nearest } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
@@ -20,7 +21,7 @@ import { WHEELS_BROAD } from "../wheels-stands.tsx";
 
 const PAGES = [[1728, 934], [1440, 800], [1366, 768], [1024, 768], [932, 430], [844, 390], [712, 300]] as const;
 /** What may stand before the word on one of the strips: nothing, the flag of a landing that wins, another sign, or each on another man's. */
-const LEADS = [{}, { wins: true }, { does: true }, { wins: true, does: true }] as const;
+const LEADS: readonly LandHolds[] = [{}, { wins: true }, { does: true }, { wins: true, does: true }, { tells: 2 }, { tells: 2, wins: true }];
 /** The pages a fight is laid out on, with so many against her. */
 function* pages(counts: readonly number[]) {
   for (const [w, h] of PAGES)
@@ -63,7 +64,8 @@ describe("LAND's strip", () => {
       for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const leads of LEADS) for (const [i, f] of l.foes.entries()) {
         const look = landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { parts, energy, ...leads }), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
-        expect(landWide({ ...look, parts: 0, energy: false }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        const { tells: _, stacked: __, ...plain } = look;
+        expect(landWide({ ...plain, parts: 0, energy: false }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
         expect(x + wide / 2 + landOut(look) * l.u, `${at}: foe ${i} past the page's edge in ${JSON.stringify(look)}`).toBeLessThanOrEqual(box.size.w);
         if (wide > f.plate.w) {
           expect(x + wide / 2, `${at}: past the way on`).toBeLessThanOrEqual(box.size.w - (phone ? 0 : tailW(box)));
@@ -71,6 +73,12 @@ describe("LAND's strip", () => {
         }
       }
     }
+  });
+  // Regression (2026-12-24, somebody new, five fights with the Two Brothers): on a phone, and with two Bailiffs beside them, no
+  // LAND had the number of the blow that comes back for it, with nothing else on any of them.
+  it("has the number a whole fight is about, against up to four of them on every page", () => {
+    for (const { l, phone, box, at } of pages([1, 2, 3, 4]))
+      for (const tells of [1, 2]) expect(landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { tells }).tells, at).toBe(tells);
   });
   // Regressions (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3;
   // and where a landing on each of them won, under the next one's flag.
