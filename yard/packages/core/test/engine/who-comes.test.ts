@@ -1,8 +1,8 @@
-// Who comes in during a fight (KEPT.md, bugs 8 and 9, ruling 1).
+// Who comes in during a fight, and when a foe moves (KEPT.md, bugs 8 and 9, ruling 1).
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, EnemyId, Game, GameState, Mechanic, RelicDef, WaveDef } from "../../src/index.ts";
-import { buildExampleState, cardId, caseId, dealHit, relicId } from "../../src/index.ts";
+import { buildExampleState, cardId, caseId, dealHit, movesNow, relicId } from "../../src/index.ts";
 import { LAST_WAVE_AGAIN } from "../../src/mechanic.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { changed, keys, press } from "../play.ts";
@@ -52,6 +52,26 @@ describe("who comes in while the hand's hits still run", () => {
     const g = game([{ afterTurnEnd: true }], strikes), s = press(g, fight(g, "room", [...relics]), "endTurn:").s;
     expect([standing(s).map((e) => e.hp === e.maxHp), s.run.hp]).toEqual([[true, true], 70]);
   });
+});
+
+// 2026-12-23, for Pelagic: what a module does once the foes have moved is told by END TURN, and whoever comes for the next turn is not in it.
+it("who comes for the next turn is met by nothing that follows the foes' moves in this one", () => {
+  const { defining } = noir.rules.mechanics;
+  const g = game([{ turn: 2 }], { ...defining, hooks: { ...defining.hooks, foesDone: (es) => { for (const e of [...es.enc.enemies]) dealHit(es, { src: "case" }, null, { unit: "enemy", uid: e.uid }, 1, false); } } });
+  expect(standing(press(g, fight(g), "endTurn:").s).map((e) => e.hp < e.maxHp)).toEqual([true, false, false]);
+});
+
+// The Last Train, and the deal in which one foe may go first: a foe a module has move in her turn neither strikes
+// nor bleeds again in its own.
+it("a foe that has made its move in her turn has no part in its own", () => {
+  const { firesTurnEnd: _f, ...plain } = noir.rules.mechanics.defining;
+  const left = (turnEnd: NonNullable<Mechanic["hooks"]["turnEnd"]>): number[][] => {
+    const g = game([], { ...plain, hooks: { turnEnd } });
+    let s = changed(fight(g), (x) => standing(x).forEach((e) => (e.statuses.bleeding = 3)));
+    return [1, 2, 3].map(() => { s = press(g, s, "endTurn:").s; return [s.run.hp, ...standing(s).map((e) => e.hp)]; });
+  };
+  const early = left((es) => { for (const e of [...es.enc.enemies]) movesNow(es, e.uid); });
+  expect([early, early[2]![0]! < 70]).toEqual([left(() => {}), true]);
 });
 
 // 2026-12-09: a deck that could only fight cleared one room for four hours.

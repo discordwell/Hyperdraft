@@ -37,8 +37,10 @@ describe("the shop", () => {
       const [plain, hers] = mark === "shopOnly" ? [cards.slice(0, -2), cards.slice(-2)] : [cards, secondShelf];
       expect([hers.length, hers.every((c) => isOwn(c.offer.card)), plain.some((c) => isOwn(c.offer.card))], `seed ${n}`).toEqual([2, true, false]);
       for (const tier of ["normal", "elite", "boss"] as const) expect(rollCardOffer(g, s.run, rngKeys.offer(`shop-${n}` as never), tier).some((o) => isOwn(o.card)), `seed ${n}`).toBe(false);
-      const { offer, price } = hers[0]!;
+      const { offer, price } = hers[0]!, was = JSON.stringify(s);
       const after = press(g, s, `buyCard:${offer.card}`).s;
+      // A press changes nothing of the state it is given (KEPT.md, bug 1); `steps` seldom buys here.
+      expect(JSON.stringify(s), `seed ${n}`).toBe(was);
       expect([s.run.gold - after.run.gold, deckCards(after.run).some((c) => c.card === offer.card)]).toEqual([price, true]);
     }
     const starts = { ...g, content: { ...g.content, starterDeck: [own[0]!, ...g.content.starterDeck] } };
@@ -63,6 +65,12 @@ describe("the shop", () => {
     let s: GameState = inside(g, 1);
     for (let n = copies; n > 1; n--) s = changed(press(g, s, `removeCard:${holds(s)[0]!.uid}`).s, (x) => void (x.screen.screen === "fence" && (x.screen.stock.removalUsed = false)));
     expect([holds(s).length, keys(g, s).includes(`removeCard:${holds(s)[0]!.uid}`)]).toEqual([1, false]);
+  });
+  // 2026-12-04, ruling 11: every deck can still hurt whom a step asks her to beat (rule 126).
+  it("takes the last card that hits out of no deck", () => {
+    const hits = (s: GameState) => deckCards(s.run).filter((c) => def(game, c.card).type === "attack");
+    const left = [1, 2].map((n) => changed(inside(game, 1), (x) => hits(x).slice(n).forEach((c) => delete x.run.deck[c.uid])));
+    expect(left.map((s) => hits(s).map((c) => keys(game, s).includes(`removeCard:${c.uid}`)))).toEqual([[false], [true, true]]);
   });
 
   // LN318: a page whose one way on is to leave was one press for nothing. A game may keep its shop open all the same.
