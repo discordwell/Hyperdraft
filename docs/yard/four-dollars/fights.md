@@ -631,6 +631,7 @@ Kessler's Gym, the same ring · a room of its own, `case/soldier_dace`
 - **Who:** Soldier Dace, heavyweight, 80 (105 on Hard by day 2, 210 from day 9, like the other hard cases). T1 he touches gloves. T2 8 twice. T3 the right hand, 22. T4 he ties you up: 12 Block and 3 Grit. Round again. Bleeding still bites him. Sweets Malloy, his manager, 27: sponges him for 8 a turn from T2.
 - **Asks:** *What's in the water bottle*, lens or book 3, then *Tell him so*, lips or boot 4: from then on he feels every hit, and any symbol goes on him too (rule 4). Beat him.
 - **Pays:** an elite's prize.
+- **On Hard** your Block counts half against him: 10 Block stops 5. It says so on him from T1, and after he has been told too.
 - **Breaks:** many small hits.
 - **Best:** one Exposed Haymaker a turn, the rest into Block and talk, and Flurry once he can feel it. **Wrong:** Flurry on T1. Four hits for the price of one.
 - **Cost** 18 · Built (rule `one_blow`)
@@ -963,6 +964,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 - **Cost** 12 · **Needs** places dealt; silences; gets up; a picture under a towel for each
 - **Built** 2026-12-22, twice. First the chairs were a guess and the rest went home once you had him: any card found him on T1, and on Hard it cost a careful player 1. Now the shoes tell the truth (the lead's wish) and the others keep getting up: 6 played carefully or one turn ahead (4 fights, the razor 2 lighter than it is) and 6 blind (6, the razor as it is), in four or five turns, always by the steps. Every chair shows its own man's picture; Ashworth's is the judge's chair in other cloth, with spats on it, until his is painted.
 - **Built again** 2026-12-24. On Hard it cost the strongest player 20 in ten meetings and ended two healthy runs, while four of the ten cost nothing: a cliff. Lindauer's look left you 2 Exposed, so the turn after it razor, gavel and valet all hit half harder: a room nobody has touched went from 25 to 96 between two turns. And the razor grew by 5 every turn, whatever you did. Now his look shakes you, and the razor counts his friends on their feet. The same room, over every order of the chairs, swings for 16, 26, 36 and 46 on turns 2 to 5 (it was 23, 40, 55 and 73), and at worst for 54 on T3 and 76 on T4 (88 and 121).
+- **On Hard** (2026-12-25, `hard-round-2.md`, 1). The bishop heals nobody: while he is up, every blow at you is 5 less, so he is still worth waking first and nothing gets better by waiting. The razor takes 14, and 7 more for each friend.
 
 ### Midpoint (with The Reading Room)
 
@@ -1089,7 +1091,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 - **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
-- **On Hard** each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
+- **On Hard** your Block counts half against Lott, and whole against the Movers. He hits for 20 and 8 more a tag, 22 with nothing in writing. Each Mover's first turn is *Carries One Out*: 11, and your newest Habit is his until he's down, *answer: boot*.
 - **Breaks:** leaning on your relics.
 - **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money

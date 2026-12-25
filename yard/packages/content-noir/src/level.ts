@@ -74,8 +74,8 @@ export const MEN: Readonly<Record<string, Own>> = {
   soldier_dace: { hp: 1.3, hit: 1.3, meanwhile: 12 },
   // What they gather up as they go, or who comes to them, does the rest.
   lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
-  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
-  ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 2.1, hit: 1.4 },
+  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands. Your Block only half stops Lott, so he hits for less than his row.
+  ezra_lott: { hp: 1.9, hit: 1.2 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 2.1, hit: 1.4 },
   // Felled together on turn 2 or 3 they left nobody to spend a card on, and the room asked nothing. Now somebody still stands on turn 3, and the steps are as quick a way out.
   usher_at_the_station: { hp: 1.92 }, guy_merrill: { hp: 1.92 },
   // She takes your health herself; her men need not.
