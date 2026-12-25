@@ -15,7 +15,7 @@ const press = (c: C, n: number): readonly Act[] => {
 
 /** How long can you hold? */
 export const capstan = foe({
-  act: 1, blunt: true, hull: 57, pull: 99, wreck: 16, parts: CARRIES.capstan, frees: "esperanza", handsOn: "chain", n: { hit: 5, bays: 2, every: 2, press: 18 },
+  act: 1, blunt: true, hull: 57, pull: 99, wreck: 16, parts: CARRIES.capstan, frees: "esperanza", handsOn: "chain", n: { hit: 5, bays: 1, every: 2, press: 18 },
   // One reads it once and knows a turn of this fight (asked for so, 2026-12-23).
   text: "Its chain is in your side and hauls you in one length a turn. What hands squeeze on the chain tears at the Capstan, and once they catch it nothing is hauled in. With the last length in, its press shuts on you.",
   plan: (_f, turn, roll, n, c): readonly Act[] => [...press(c, n.press), ...(turn % n.every === 0 ? row(roll, n.bays, n.hit) : [{ t: "load", n: n.hit, in: 1 } as const])],
@@ -27,7 +27,7 @@ export const capstan = foe({
     // Who saw this turn before it began saw the lengths of that one.
     turn: (c, f) => { const [first, ...others] = f.acts; if (first?.n !== undefined && one(c, "chain") !== undefined) c.setActs(f, [...press(c, first.n), ...others]); },
   },
-  hard: { n: { bays: 1 } },
+  hard: { n: { bays: 2 } },
 });
 
 /** Its hull is how many lengths are still out. */

@@ -12,7 +12,7 @@ export const seenAndNotHeard = foe({
   text: "You can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows {more} larger. Even caught, it strikes.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
-    return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    return [shot(turn === 1 ? n.first : turn % 2 === 1 ? n.big : n.small)];
   },
   on: {
     turn: (c, f) => c.memo(f, "on", 0),
@@ -23,8 +23,13 @@ export const seenAndNotHeard = foe({
       c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
     },
   },
-  // Fewer blows, each of them as large as Hard makes them: a first run is to end in act 2 or 3 more often than not (asked for so, 2026-12-25). So with the Precedent, the Flayer and the Capstan.
-  hard: { plan: (_f, turn, _roll, n) => [{ t: "shot", rib: null, n: turn === 1 ? n.first : turn % 2 === 1 ? n.big : n.small, always: true }] },
+  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Precedent, the Flayer, the Harrow and the Capstan.
+  hard: {
+    plan: (_f, turn, _roll, n) => {
+      const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
+      return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    },
+  },
 });
 
 /** What she did most in a turn, and how often. */
@@ -40,7 +45,7 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 }
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9.5, hit: 13, thrown: 5, more: 1 },
+  act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 10, thrown: 5, more: 1 },
   text: "Does back what you did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
@@ -65,12 +70,12 @@ export const ifEveryoneDidThat = foe({
       c.memo(f, "what", what);
     },
   },
-  hard: { n: { first: 7, hit: 10 } },
+  hard: { n: { first: 9.5, hit: 13 } },
 });
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 4, hit: 5, wide: 3, bays: 2, prick: 3, more: 1 },
+  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 4, hit: 5, wide: 2, bays: 1, prick: 3, more: 1 },
   text: "Hands on it when the turn ends come away with a wound of {prick} each, bleeding at once, unless it's caught. Each time, its edges grow by {more}.",
   plan: (f, turn, roll, n) => [...(turn === 1 ? row(roll, n.bays, n.first) : row(roll, turn % 2 === 1 ? n.wide : n.bays, n.hit)), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }],
   // The needles are said here so that she sees how long they are now; `after` does it.
@@ -89,7 +94,7 @@ export const handsToYourself = foe({
       c.memo(f, "longer", longer + n.more);
     },
   },
-  hard: { n: { wide: 2, bays: 1 } },
+  hard: { n: { wide: 3, bays: 2 } },
 });
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
