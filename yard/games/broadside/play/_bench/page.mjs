@@ -29,14 +29,14 @@ export async function opened({ finger = false, calm = true, painted = false, fas
       await move(by ? to.map((v, i) => v + on(0.5)[i] - by[i]) : to); await hand.drawn() },
     /** Two pictures later: what was pressed has been answered. */
     drawn: () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())))),
-    /** The fight stands, and it is the player's turn; and the picture, which moves over when somebody lies under a button, has done so. */
-    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }).then(() => page.evaluate(() => new Promise((go) => { let was, n = 0; const look = () => { const { scene: sc, seen: V } = window.table, at = String(sc.px(sc.flat(V.me.at))); n = at === was ? n + 1 : 0; was = at; if (n > 3) go(); else requestAnimationFrame(look) }; look() }))),
+    /** The fight stands, and it is the player's turn. */
+    stands: () => page.waitForFunction(() => { const t = window.table; return t?.state && t.scene.still && !t.busy && !t.begins && !document.querySelector('.tb.enters') && !document.querySelector('.tb-hand').getAnimations({ subtree: true }).some((a) => a.playState === 'running') }, null, { polling: 30 }),
     /** This fight lies on the board. */
     begin: async (s) => { await page.evaluate((s) => window.table.begin(s), s); await hand.stands() },
     state: () => page.evaluate(() => JSON.stringify(window.table.state)),
     /** An order is given as the page says a hand goes for it (../grid/board/reach.js); what stands there then, or null when it gives none. of: `run` for one of a run. */
     gives: async (key, of) => { const read = of === 'run' ? hand.run : hand.state, was = await read(), way = () => page.evaluate((k) => { window.lay = document.querySelector('.tb').innerHTML; return window.table.hand(k) }, key).then(JSON.stringify)
-      for (let i = 0; i < 8; i++) { const does = await way(); if (does === 'null') return null
+      for (let i = 0; i < 8; i++) { const asked = Date.now(), does = await way(); if (does === 'null') { if (Date.now() - asked < 15000 || i > 3) return null; continue } // so late a no means that the page has not come to rest: the machine has much to do
         const { press, drag } = JSON.parse(does); if (drag) { await hand.carry(...drag); await hand.up() } else await hand.press(press)
         // it is given, or something else stands there now and one asks again; on a slow machine neither is so at once
         for (let n = 0; n < 30; n++) { const is = await read(); if (is !== was) return is; if (await page.evaluate(() => window.lay !== document.querySelector('.tb').innerHTML) && (of === 'run' || await way() !== does)) break; await hand.drawn() } } return null },

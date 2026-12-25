@@ -140,4 +140,5 @@ first, all from `play/`.
 | Two boxes spoke by themselves as a captain came | 23 Dec | `road.check` "a captain has come" |
 | When a number of a later turn falls was misread 30 times in 68 turns, and nobody could tell which foe a red box belongs to (three newcomers) | 24 Dec | `held.check` "a number of a later turn"; `sight.test` |
 | At a window of 1000 the wiki and the menu lay beyond the edge | 24 Dec | `pages.check` "a small window" |
+| A press on the upper edge of a ship gave the order ×2, whose button stood above it | 24 Dec, 25 Dec | `held.check` "any point of a ship" |
 | On a phone her starboard bays lay under the edge at a foundry, and no finger hung a part there | 25 Dec | `road.check` "each order goes" |
