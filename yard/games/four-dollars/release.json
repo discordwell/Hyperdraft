@@ -1,14 +1,14 @@
 {
- "commit": "46db5cc38c3e286ca2a4b066bcc815fa14c825aa",
+ "commit": "ccce395a69800b3263cd5787e4ae0fd1f1e591d0",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-25T09:22:09Z",
+ "moved": "2026-12-25T10:03:18Z",
  "news": {
-  "said": "The last blow is the biggest",
-  "at": "2026-12-25T09:22:09Z"
+  "said": "A boss comes at you",
+  "at": "2026-12-25T10:03:18Z"
  }
 }
