@@ -1,5 +1,5 @@
 // Rooms an act deals early (content `MapRules.early`; the Beast, 2026-12-24): while the road has met too few of them, always where no other stop of the
-// kind is sure to come in time; the one the player met longest ago first; and nothing moved where there is no list.
+// kind is sure to come in time; the one the player met longest ago first; and nothing moved where there is no list (KEPT.md, bug 27).
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, MapRules, RunState } from "../../src/index.ts";

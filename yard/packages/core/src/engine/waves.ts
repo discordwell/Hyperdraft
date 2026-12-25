@@ -123,7 +123,7 @@ export function sitOut(es: EncSim, { origin }: Pick<EnemyState, "origin">, turn:
 }
 
 /** Rule 182's growth: the health a last wave's enemy comes with on the `times`-th return in a row, each `bps` of the last's (15000: half again), rounded down. */
-export function grownHealth(base: number, bps: Bps, times: number): number {
+function grownHealth(base: number, bps: Bps, times: number): number {
   let hp = base;
   for (let k = 0; k < times; k++) hp = mulBps(hp, bps);
   return Math.max(1, hp);
