@@ -14,7 +14,7 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, SURE, calledBy, comesNext, kindOf, might, nameOf, ordered, pick, plates, quarterOf, say, several, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { CountOf } from "./kinds.ts";
@@ -25,8 +25,8 @@ import { MOULT } from "./kinds.ts";
 export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
-/** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
-export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[] };
+/** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. `hard`: what of it is another on Hard. */
+export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[]; readonly hard?: Pick<BeastData, "rules" | "grows"> };
 
 /**
  * Where a foe begins: on this move of its order, or on the first of it (null), or on that with none of the count of its own that it
@@ -55,8 +55,12 @@ export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
 const SMELLS = "smells_moult";
 /** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */
 export function moreOf(e: EnemyDef): readonly { readonly name: string; readonly says: string }[] {
-  const rules = (e.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? [];
-  const more = rules.flatMap((r) => { const { words } = answers(r), says = words?.more?.(r) ?? ""; return says === "" ? [] : [{ name: calledBy(words!, r), says }]; });
+  const { rules, hard } = (e.mech?.[MOULT] as unknown as BeastData | undefined) ?? EMPTY;
+  const more = rules.flatMap((r, i) => {
+    const { words } = answers(r), says = words?.more?.(r) ?? "", there = hard === undefined ? says : words?.more?.(hard.rules[i]!) ?? "";
+    const other = there.split(/(?<=\.) /).filter((line) => !says.includes(line));
+    return says === "" ? [] : [{ name: calledBy(words!, r), says: other.length === 0 ? says : `${says} On Hard: ${other.join(" ")}` }];
+  });
   const smells = e.traits?.find((t) => t.id === SMELLS);
   return smells !== undefined && e.pattern.actions.some(drawsBack) ? [...more, { name: smells.name, says: STAYS_DRAWN }] : more;
 }
@@ -86,14 +90,14 @@ const deedOf = (ev: Deed): DeedOf => DEEDS[ev];
 /** A beast's data, and what its rules answer at all (`RuleOf`): most questions of a fight go to beasts that have nothing to say to them. */
 type Told = BeastData & { readonly answers: ReadonlySet<string> };
 const EMPTY: BeastData = { rules: [], grows: {}, blind: [] };
-/** Read once for each kind of the game asked about last: a rule asks for it some dozens of times for every card. */
-let told: { readonly of: EncSim["game"]["content"]; readonly kinds: Map<EnemyId, Told> } | null = null;
+/** Read once for each kind of the game asked about last, on the difficulty asked about last: a rule asks for it some dozens of times for every card. */
+let told: { readonly of: EncSim["game"]["content"]; readonly on: EncSim["run"]["difficulty"]; readonly kinds: Map<EnemyId, Told> } | null = null;
 function dataOf(es: EncSim, id: EnemyId): Told {
-  const { content } = es.game;
-  if (told === null || told.of !== content) told = { of: content, kinds: new Map() };
+  const { content } = es.game, { difficulty } = es.run;
+  if (told === null || told.of !== content || told.on !== difficulty) told = { of: content, on: difficulty, kinds: new Map() };
   let data = told.kinds.get(id);
   if (data === undefined) {
-    const own = (enemyDef(content, id).mech?.[MOULT] as unknown as BeastData | undefined) ?? EMPTY;
+    const own = (kindOf(es, id).mech?.[MOULT] as unknown as BeastData | undefined) ?? EMPTY;
     told.kinds.set(id, (data = { ...own, answers: new Set(own.rules.flatMap((r) => Object.keys(answers(r)))) }));
   }
   return data;
@@ -290,7 +294,7 @@ function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
 /** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
 function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed, kept?: Partial<Own>): { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] } {
   const a = seen(es, s, e, cracked), by = kept === undefined ? a : about(es, s, e, { ...a.mine, ...kept }, cracked);
-  const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
+  const ops = kindOf(es, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
   const land = (o: FoeAttack): number => computeHit(sized(by, move, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses), often = (o: FoeAttack): number => again(by, move, o);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.

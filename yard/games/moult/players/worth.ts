@@ -8,6 +8,7 @@ import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts"
 import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { DRESSED } from "../mechanics/beasts/loy.ts";
+import { kindOf } from "../mechanics/beasts/own.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
 import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
@@ -207,7 +208,7 @@ const PROPS: ReadonlySet<string> = new Set(["suit", "empty", "scratches"]);
 const orders = new WeakMap<object, { readonly id: string; readonly hits: readonly { readonly n: number; readonly times: number }[] }[]>();
 /** What it does to her in a turn, over the round of its moves, as it has grown so far. */
 export function threat(es: EncSim, e: EnemyState, s: Kept): number {
-  const def = enemyDef(es.game.content, e.enemy);
+  const def = kindOf(es, e.enemy);
   let order = orders.get(def);
   if (order === undefined) {
     const { then } = def.pattern;
@@ -239,7 +240,7 @@ function lands(def: EnemyDef, e: EnemyState, s: Kept, move: string): number {
 }
 /** The blow it has drawn back and shows for the turn to come; 0 where it has drawn none. */
 function blowDrawn(es: EncSim, e: EnemyState, s: Kept): number {
-  const def = enemyDef(es.game.content, e.enemy), { then, opener } = def.pattern, i = e.cursor.taken - 2;
+  const def = kindOf(es, e.enemy), { then, opener } = def.pattern, i = e.cursor.taken - 2;
   if (i < 0 || then.kind !== "cycle" || e.intent === null) return 0;
   const before = opener[i] ?? then.order[(((i - opener.length) % then.order.length) + then.order.length) % then.order.length];
   const was = def.pattern.actions.find((x) => x.id === before);
@@ -250,11 +251,11 @@ function dueBlow(es: EncSim, e: EnemyState, s: Kept): { readonly after: number; 
   const r = (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.find((x) => x.is === "offers");
   if (r?.is !== "offers") return null;
   const has = s.beasts?.foes[e.uid]?.n ?? 0;
-  return { after: r.on - es.enc.turn, n: lands(enemyDef(es.game.content, DRESSED as never), e, s, "all") + has, shell: has };
+  return { after: r.on - es.enc.turn, n: lands(kindOf(es, DRESSED as never), e, s, "all") + has, shell: has };
 }
 /** Health of its own and what stands before it: bodies on its back, a lid still to come. */
 function toFell(es: EncSim, e: EnemyState, s: Kept, hit: number): number {
-  const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined;
+  const data = kindOf(es, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined;
   const mine = s.beasts?.foes[e.uid];
   let hp = e.hp + e.block;
   for (const r of data?.rules ?? []) {

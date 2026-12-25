@@ -116,7 +116,7 @@ const RULES: Readonly<Record<string, string>> = {
   grub: "Weak and hungry. Three of them come up where a Sexton has buried somebody.",
   annis: "She shows two blows each turn. One falls if you end your turn in Shell, the other if you end it Soft.",
   wallfish: "It rasps the Shell off you and puts it on. At half its health it shuts itself in and shoots.",
-  hornet: "Its bites take your limbs. When you have none to spare, its Sting carries you off.",
+  hornet: "Its bites take your limbs. When you have none to spare, it carries you off.",
   earwig_young: "Weak and hungry. They come out of the Earwig's eggs all together.",
   stinger: "Bet Hannaway fights with one of these in each fist. While she holds one, your hits on her do half.",
   lord_left: "It pours vinegar on you before the others strike, and that takes Shell off you.",

@@ -295,16 +295,18 @@ export const PROOFS: Proofs = {
     },
   },
   "carried-off": {
-    says: "fact", shows: "One limb left, and as it would Sting the Hornet carries her off instead, and the turn before says how hard: bare she takes all of it, in 20 Shell what goes past. After a moult she has four limbs, and it Stings.",
+    says: "fact", shows: "One limb left: the Hornet carries her off as her next turn ends, on Hard not before it would Sting her. Bare she takes all of it, in 20 Shell what goes past. After a moult it does not.",
     run: () => {
-      const s = fight("a1_hornet", "", { shell: 20 }), first = shows(s, "hornet")!, [stopped, past] = blows("hornet", "carries") as [number, number];
-      her(s).lost = TUNING.limbs - 1;
-      const winds = end(s), next = end(winds), again = wears(next, 20);
-      expect([first, shows(winds, "hornet"), shows(again, "hornet")]).toEqual(["bites", "circles", "carries"]);
-      expect(seen(winds, "hornet")!.intent!.text).toContain(`${stopped + past} next turn`);
-      expect([costs(wears(next, 0)), costs(again), inFight(end(again)), shows(end(again), "hornet")]).toEqual([stopped + past, past, true, "worries"]);
-      const free = moult(again);
-      expect([her(free).lost, shows(free, "hornet"), costs(free)]).toEqual([0, "sting", sum(blows("hornet", "sting"))]);
+      for (const on of ["regular", "hard"] as const) {
+        const s = fight("a1_hornet", "", { on, shell: 20 }), [stopped, past] = blows("hornet", "carries", on === "hard") as [number, number];
+        her(s).lost = TUNING.limbs - 1;
+        const next = end(s), then = on === "hard" ? end(next) : next, held = wears(then, 20);
+        expect([shows(next, "hornet"), shows(then, "hornet")]).toEqual([on === "hard" ? "circles" : "carries", "carries"]);
+        expect([costs(wears(then, 0)), costs(held)]).toEqual([stopped + past, past]);
+        const free = moult(held);
+        expect(her(free).lost).toBe(0);
+        expect(shows(free, "hornet")).not.toBe("carries");
+      }
     },
   },
   "leaking-and-legs": {
