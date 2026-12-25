@@ -1,8 +1,8 @@
 // The third act: midnight, glass offices and server halls. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 11 damage or 9 Block with 1 of the limit.
 
-import type { CardFace, CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
-import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, faceOf, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
+import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
+import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
 import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
@@ -275,12 +275,12 @@ export const refused = (es: EncSim, card: CardUid): string | null =>
 export const skips = (es: EncSim): boolean => red(es).skips === true;
 /** The hand that was not dealt is behind him. */
 export const dealt = (es: EncSim): void => { if (skips(es)) put(es, { skips: false }); };
-/** A card of his is done: what it did, for the printer; `gained`: the Block that came of it. */
-export function copied(es: EncSim, card: CardUid): void {
+/** A card of his is done: what it did, for the printer; `gained`: the Block that came of it; `size`: what it used. */
+export function copied(es: EncSim, card: CardUid, size: number): void {
   if (here(es, "printer").length === 0) return;
-  const { copy } = red(es), face: CardFace | null = faceOf(es.game, es.run, card);
+  const { copy } = red(es);
   if (copy?.busy === true) return;
-  const dear = (face?.cost ?? 0) >= DEAR;
+  const dear = size >= DEAR;
   put(es, { copy: { hit: es.enc.turnState.dealt ?? 0, block: now(es).gained ?? 0, dear } });
   for (const e of here(es, "printer")) holdBack(es, e.uid, dear);
 }

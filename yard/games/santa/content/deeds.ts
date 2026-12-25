@@ -120,20 +120,19 @@ export function playing(es: EncSim, uid: CardUid, cost: number, effect: Effect):
   const into = type === "attack" ? pressed(es, effect) : effect, does = plays(es, uid, cost, into, free);
   const noted = !gift && wordOn(face, "paste") === undefined, again = noted && type !== "habit" && type !== "junk" && !inParts(face) && !face.keywords.includes("exhaust");
   if (noted) put(es, { last: again ? { card: uid, effect: effect.filter((o) => o.op !== "mech" || !ITSELF.includes(o.ev as LimitWord)) } : null });
-  return [...(again ? [limit("note", 0)] : []), ...(into === effect ? [] : [limit("press", face.cost)]), ...does];
+  return [...(again ? [limit("note", 0)] : []), ...(into === effect ? [] : [limit("press", cost)]), ...does];
 }
 /** With a press open an attack's blows go into it, and the rest of it happens. */
 const pressed = (es: EncSim, effect: Effect): Effect =>
   its(es).press === null || !effect.some((o) => o.op === "damage") ? effect : effect.flatMap((o) => (o.op !== "damage" ? [o] : Array.from({ length: typeof o.times === "number" ? o.times : 1 }, () => limit("joins", o.amount))));
-/** How much of the limit a blow of this card stands for: what the cards in the press cost together, for the one that opened it. */
-export const sizeOf = (es: EncSim, uid: CardUid): number => (its(es).press?.card === uid ? its(es).press!.size : (faceOf(es.game, es.run, uid)?.cost ?? 0));
+/** How much of the limit a blow of this card stands for: what it used, or what the cards in the press used together, for the one that opened it. */
+export const sizeOf = (es: EncSim, uid: CardUid): number => (its(es).press?.card === uid ? its(es).press!.size : es.enc.piles.resolving === uid ? its(es).spent : (faceOf(es.game, es.run, uid)?.cost ?? 0));
 /** The limit went from `before` to `after`. */
 export function moved(es: EncSim, before: number, after: number): void {
   if (after < before && es.enc.piles.resolving !== null) put(es, { spent: before - after });
   if (after === 0 && before > 0) fireHook(es, { on: "mech", id: "limit", ev: "empty" });
 }
-/** By a card it never goes above what a reset makes it. */
-const gains = (es: EncSim, n: number): void => { const { energy } = es.enc.player, to = Math.min(energy + n, Math.max(energy, fullOf(es.run))); if (to > energy) changeEnergy(es, to - energy); };
+const gains = (es: EncSim, n: number): void => { if (n > 0) changeEnergy(es, n); };
 
 // ---- what a card may be played at ----------------------------------------------------------------------------------------
 
@@ -299,7 +298,7 @@ const DOES: Readonly<Partial<Record<LimitWord, (es: EncSim, n: number, at: At) =
     put(es, { skip: n > 0 ? "stays" : "goes" });
   },
   cherry: (es, n) => beginPick(es, { id: BY, ev: "cherry" }, n),
-  squash: (es, n, { card, target }) => { const { press } = its(es); put(es, { press: press === null ? (target === null ? null : { card, foe: target, n, size: 1, more: 0 }) : { ...press, n: press.n + press.more + n, size: press.size + 1 } }); },
+  squash: (es, n, { card, target }) => { const { press } = its(es); put(es, { press: press === null ? (target === null ? null : { card, foe: target, n, size: its(es).spent, more: 0 }) : { ...press, n: press.n + press.more + n, size: press.size + its(es).spent } }); },
   more: (es, n) => { const { press } = its(es); if (press !== null) put(es, { press: { ...press, more: Math.max(press.more, n) } }); },
   press: (es, n) => { const { press } = its(es); if (press !== null) put(es, { press: { ...press, n: press.n + press.more, size: press.size + n } }); },
   joins: (es, n) => { const { press } = its(es); if (press !== null) put(es, { press: { ...press, n: press.n + n } }); },
@@ -381,14 +380,14 @@ export function saysOf(ev: string, n: Amount): string {
     case "fan": return `Send ${k >= 10 ? "any" : `up to ${k}`} cards from your hand for 1 turn. Coming home they are played on this foe, at cost 0`;
     case "playsHome": return "It is played, at cost 0";
     case "refund": return "Puts a present you opened this turn back into the sack";
-    case "friday": return `Your next ${k} cards this turn cost 0. The next reset by the clock gives nothing`;
+    case "friday": return `Only while the next reset by the clock is whole: it gives nothing, and your next ${k} cards this turn cost 0`;
     case "firstCard": return "Only as your first card this turn";
     case "lessPlayed": return "Costs 1 less for each card you played this turn";
     case "plug": return `A foe does nothing this turn. Next turn you draw ${k} card${s} fewer`;
     case "stopAll": return "No foe acts this turn, and what they meant to do is gone";
     case "clear": return `Discard your hand: ${k} Block for each card`;
     case "skip": return `You and the foes skip this turn; the clock does not${k > 0 ? ". You keep your hand" : ""}`;
-    case "cherry": return `Take a card out of your discard pile into your hand. It costs ${k} less this turn`;
+    case "cherry": return `Take a card out of your discard pile into your hand, each card once a turn. It costs ${k} less this turn`;
     case "squash": return `Deal ${k} damage as your turn ends. Your later attacks this turn join it as one blow`;
     case "more": return `Each that joins adds ${k} more`;
     case "split": return `Take a present apart: two halves for your hand. Each: 5 of your limit, ${k > 0 ? 3 : 2} cards`;

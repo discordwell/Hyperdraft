@@ -251,7 +251,7 @@ export const words: NonNullable<Mechanic<Fight>["enemyOp"]> = {
       case "warmsFirst": return `the first of the others gets ${n} health and 2 Grit`;
       case "warmsLast": return `the last of the others gets ${n} health and 2 Grit`;
       case "warms": return `everybody else gets ${n} health and 2 Grit`;
-      case "reads": return `reads out ${n} cards of your next hand`;
+      case "reads": return `reads out the ${n} dearest cards of your next hand`;
       case "takes": return "takes the dearest card left in your hand";
       case "links": return n === 1 ? "adds a link" : `adds ${n} links`;
       case "gone": return "is gone";

@@ -85,9 +85,10 @@ describe("a card that stays on top of the five", () => {
 });
 
 describe("the limit", () => {
-  it("is never above what a reset makes it by a card, and nothing is borrowed that is not there", () => {
+  // A card used to stop at a whole limit and did not say so (a reader, 25 December 2026).
+  it("is above a whole one by a card that gives more of it, and nothing is borrowed that is not there", () => {
     const s = play(into("legacy", fill(5, "borrow", "borrow", "borrow")), "borrow");
-    expect(left(s)).toBe(left(into("legacy")));
+    expect(left(s)).toBeGreaterThan(left(into("legacy")));
     expect(() => play(play(s, "borrow"), "borrow")).toThrow("no borrow to play");
   });
 });
@@ -140,11 +141,10 @@ describe("an artifact", () => {
     expect(away(game, after(s, OPEN)).length).toBe(2);
   });
 
-  it("gives more at every reset, and a card can fill the bar as far", () => {
-    const whole = left(into("clock")), s = into("legacy", fill(5, "borrow"), ["battery"]);
+  it("gives more at every reset", () => {
+    const whole = left(into("clock")), s = into("legacy", fill(5), ["battery"]);
     expect(left(s)).toBeGreaterThan(whole);
     expect(left(after(play(s, "fix"), OPEN))).toBe(left(s));
-    expect(left(play(play(s, "fix"), "borrow"))).toBe(left(s));
   });
 
   it("brings the first reset a turn early, and the foes that go by the clock with it", () => {
@@ -222,7 +222,7 @@ describe("a card of the second half", () => {
 
   it("is half a present: some of the limit, no new hand, and all that waits for a reset", () => {
     const s = play(play(until(into("legacy", fill(9, "split", "build")), "split", "build"), "build"), "split"), cards = hand(s).length, open = play(s, "half");
-    expect([left(open) - left(s), hand(open).length - cards, mech(open).sack - mech(s).sack]).toEqual([Math.min(5, 10 - left(s)), 1, 0]);
+    expect([left(open) - left(s), hand(open).length - cards, mech(open).sack - mech(s).sack]).toEqual([5, 1, 0]);
     expect(health(open)).toBeLessThan(health(s));
     expect(held(after(s, END), "half")).toBeDefined();
     expect(held(after(s, OPEN), "half")).toBeDefined();
