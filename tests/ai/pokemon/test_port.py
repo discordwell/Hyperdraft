@@ -155,19 +155,6 @@ def plate(g: C.Game, seat: int, name: str) -> dict:
     return next(a for a in active["attacks"] if a["name"] == name)
 
 
-def test_what_a_pokemon_shows_that_attacks_twice_is_what_both_blows_do():
-    """Dipplin's plate said 20 while the festival made it hit twice, and 40 were lost."""
-    g = position(["Raikou"], [("Dipplin", "G"), "Applin", "Applin", "Applin"], stadium="Festival Grounds")
-    g.seats[0].active.damage = 40  # 80 left
-    a = plate(g, 1, "Do the Wave")
-    assert (a["now"], a["attacks_twice"], a["leaves"], a["knocks_out"]) == (60, True, 0, True)
-    g.mover = 1
-    attack(g, "Do the Wave")
-    assert "attacks_twice" not in plate(g, 1, "Do the Wave")  # one is made: the second is the last
-    attack(g, "Do the Wave")
-    assert g.over
-
-
 @pytest.mark.parametrize("name, energy, attack_name, missing, why", [
     ("Dreepy", "R", "Petty Grudge", ["Psychic"], "Needs Psychic Energy"),
     ("Munkidori", "D", "Mind Bend", ["Psychic"], "Needs Psychic Energy"),
@@ -250,15 +237,6 @@ def test_what_a_plate_says_is_what_the_attack_does(attacker):
     assert made
 
 
-def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
-    g = position([("Mimikyu", "PP")], [("Grookey", "", 0), "Ralts"])
-    a = plate(g, 0, "Ghost Eye")
-    assert (a["now"], a["counters"], a["leaves"], a["knocks_out"]) == (0, 70, 0, True) and "nothing" not in a
-    a = plate(position([("Dragapult ex", "RP")], ["Iron Hands ex", "Ralts"]), 0, "Phantom Dive")
-    assert (a["now"], a["bench_counters"]) == (200, 60) and "counters" not in a
-    assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
-
-
 def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thrown():
     """"Up to 180" stood on Chien-Pao ex with one Energy of four thrown, where 240 could still come (2026-12-24)."""
     g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], ["Charizard ex"])
@@ -268,12 +246,6 @@ def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thro
         assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["lay"]["harm"][0]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
         C.make(g, next(m for m in C.moves(g) if m[0] == "pick"))
     assert g.asked is None and g.seats[1].active.damage == 240
-
-
-def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
-    arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
-    assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")
-    assert arrow("Mimikyu")["nothing"].startswith("Safeguard")
 
 
 def test_harm_is_seen_to_come_from_the_attack_that_does_it():

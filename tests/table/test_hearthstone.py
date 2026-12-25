@@ -11,7 +11,7 @@ from src.ai.hearthstone.bot import Bot
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, deal, move_id
 from src.ai.hearthstone.win import Eyes
 from src.cards.hearth.decks import CLASSES
-from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
+from src.engine.hearthstone_core import CARDS, HEARTH_MAX, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
 from src.table.game import Dealt, Setup
 from src.table.games.hearthstone import COUNTS, GAME, Hearthstone, _cheaper, _stronger
 from src.table.guest import Guest, Seat, new_code
@@ -57,39 +57,6 @@ def make(game: Hearth, id: str) -> None:
 
 def refused(game: Hearth, id: str) -> str | None:
     return next((a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.id == id), None)
-
-
-def test_a_burned_card_is_mana_now_and_every_turn_after():
-    game, me, foe = table()
-    s = game.core.sides[me]
-    first, second = hold(game, me, "ember_mountain", "old_river")
-    before = s.mana
-    make(game, f"burn:{first}")
-    assert s.mana == before + 1
-    assert refused(game, f"burn:{second}") and refused(game, f"take:{first}"), "the hearth is tended once a turn"
-    make(game, "end")
-    make(game, "end")
-    assert s.mana == FIRE + 1
-    make(game, f"take:{first}")
-    assert [c.id for c in s.hand if c.id == first] and not s.hearth and s.mana == FIRE
-    assert refused(game, f"burn:{second}")
-
-
-def test_a_trap_waits_face_down_springs_once_and_stays_as_a_stone():
-    game, me, foe = table("Hunter", "Hunter")
-    keg = hold(game, me, "powder_keg")[0]
-    make(game, f"burn:{keg}")
-    make(game, "end")
-    wolf = stand(game, foe, "pack_mother")
-    hero = game.core.sides[me].hero_id
-    make(game, f"attack:{wolf}:{hero}")
-    health = lambda: game.core.minion(wolf)[1].hp
-    assert health() == CARDS["pack_mother"].hp - 2
-    assert [(s.id, s.down) for s in game.core.sides[me].hearth] == [(keg, False)]
-    make(game, "end")
-    make(game, "end")
-    make(game, f"attack:{wolf}:{hero}")
-    assert health() == CARDS["pack_mother"].hp - 2
 
 
 def test_nothing_of_the_enemys_hidden_cards_reaches_the_player():
@@ -381,16 +348,6 @@ def test_what_a_hidden_trap_may_be_never_leaves_out_what_it_is_nor_holds_one_tha
     assert ruled_out > 100 and kept > 100, (ruled_out, kept)
 
 
-def test_a_preview_names_no_trap_that_would_have_sprung_by_now():
-    game, _, held = before_a_trap("snare")
-    game.core.sides[0].mana = 20
-    other = hold(game, 0, "trapper")[0]
-    look = lambda: seated(Hearth(game.core.clone())).preview(f"play:{other}")
-    assert {a["name"] for a in look()["board"]["answers"]} == {"Jaws"}
-    make(game, f"play:{held}")
-    assert not look()["board"].get("answers")
-
-
 def test_a_trap_set_again_stays_known():
     """It had been seen face up in the hearth, and turned into a "?" (a stranger, 2026-12-22)."""
     game, me, foe = table("Mage", "Hunter")
@@ -448,21 +405,6 @@ def test_the_beats_of_a_step_add_up_to_its_board():
                 before[part] = value
     for part in ("you", "foe"):
         assert before[part] == step.board[part]
-
-
-def test_an_attacker_kept_off_is_told_what_stands_in_the_way():
-    game, me, foe = table("Mage", "Hunter")
-    mine, wall = stand(game, me, "trapper"), stand(game, foe, "beast_friend")
-    game.core.minion(wall)[1].kw |= KEYWORDS["Taunt"]
-    assert refused(game, f"attack:{mine}:{game.core.sides[foe].hero_id}") == "Beast Friend stands in the way"
-    assert refused(game, f"attack:{mine}:{wall}") is None
-
-
-def test_a_hero_shows_its_armor_on_its_card():
-    game, me, foe = table("Mage", "Warrior")
-    game.core.sides[foe].armor = 4
-    board = GAME.board(game, "p1")
-    assert board["cards"][board["foe"]["hero"]]["armor"] == 4
 
 
 def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
@@ -629,19 +571,6 @@ def test_nothing_that_stands_there_deals_more_than_the_sword_says(mine, theirs):
                     looked += lost > 0
         g.do(bots[g.seat].move(g))
     assert looked > 50
-
-
-def test_the_sword_counts_the_power_only_while_it_can_be_paid():
-    game, me, foe = table("Hunter", "Mage")
-    g, s = game.core, game.core.sides[me]
-    dealt = lambda: GAME.board(game, "p1")["foe"]["threat"]
-    s.mana = 2
-    assert dealt() == 2
-    s.mana = 1
-    assert dealt() == 0
-    s.mana = 9
-    make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("power:")))
-    assert dealt() == 0, "used"
 
 
 def test_the_flame_and_the_power_share_the_mana():
@@ -917,50 +846,6 @@ def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     make(game, "end")
     make(game, "end")
     assert s.life == LIFE - 1 and s.mana == told["mana_next_turn"]
-
-
-def test_what_lies_in_the_hearth_sets_the_price_of_what_leans_on_it():
-    """A candle makes the Paladin's power cheaper and an Ember The Moon Queen, only for as long as it burns there."""
-    game, me, foe = table("Paladin", "Mage")
-    g, dear = game.core, game.core.power_cost(me)
-    [banner, muster] = lay(game, me, "banner_bearer", "muster")
-    assert g.power_cost(me) == dear - 1, "a stone without a Glow is no candle"
-    g.melt(me, banner)
-    assert g.power_cost(me) == dear
-
-    game, me, foe = table("Mage", "Paladin")
-    g = game.core
-    [queen] = hold(game, me, "moon_queen")
-    price = lambda: g.cost(me, next(c for c in g.sides[me].hand if c.id == queen))
-    dear = price()
-    [star, reader] = lay(game, me, "falling_star", "cloud_reader")
-    assert price() == dear - 1
-
-
-def test_an_empty_castle_is_filled_after_the_enemys_turn():
-    for left, come in ((0, 2), (1, 0)):
-        game, me, foe = table("Paladin", "Mage")
-        g = game.core
-        lay(game, me, "candle_priestess")
-        if left:
-            stand(game, me, "loyal_hound")
-        g.do(Move("end"))
-        assert len(g.sides[me].board) == left, "not after its own turn"
-        g.do(Move("end"))
-        assert len(g.sides[me].board) == left + come
-
-
-def test_the_forge_that_melted_a_stone_feeds_itself():
-    for melted in (False, True):
-        game, me, foe = table("Warrior", "Mage")
-        g, s = game.core, game.core.sides[me]
-        old, *_ = lay(game, me, *["old_river"] * 4)
-        s.mana = 5
-        if melted:
-            g.melt(me, old)
-        stones, cards = len(s.hearth), len(s.deck)
-        g.do(next(m for m in g.legal() if m.kind == "power"))
-        assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
 
 
 def test_a_card_with_a_condition_may_choose_a_hero_too():

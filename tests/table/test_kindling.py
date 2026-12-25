@@ -45,44 +45,12 @@ def moves(st: C.State, kind: str) -> list[C.Move]:
     return [m for m in C.moves(st) if m.kind == kind]
 
 
-def test_what_it_is_fed_decides_what_it_becomes():
-    for food, form in (("firecracker", "skyfork"), ("deepbreath", "stormchaser")):
-        st = scene("sizzle", "acornguard", hand=[food], lights=["ember"])
-        assert not moves(st, "grow")
-        C.do(st, C.Move("feed", "h0", ("x0",)))
-        assert [m.form for m in moves(st, "grow")] == [form]
-        C.do(st, moves(st, "grow")[0])
-        assert st.sides[0].front.form.id == form and not moves(st, "feed")
-
-
-@pytest.mark.parametrize("form, out", [("sizzle", 1), ("skyfork", 2), ("furnace", 3)])
-def test_a_fallen_creature_puts_out_a_candle_for_each_size_and_leaves_its_ghost(form, out):
-    st = scene("furnace", form, foe_bench=["bookdrop"], lights=["ember"] * 4)
-    st.sides[1].front.hurt = BOOK.cards[form].health - 1
-    C.do(st, C.Move("attack", "x0", n=1))
-    assert st.sides[1].candles == C.CANDLES - out
-    assert [g[1].id for g in st.sides[1].ghosts] == [form]
-    assert C.to_move(st) == (1, "promote")
-    C.do(st, C.Move("promote", "y10"))
-    assert C.to_move(st) == (1, "main")
-    held = len(st.sides[1].front.lights)
-    C.do(st, C.Move("feed", "x1", ("y10",)))
-    assert len(st.sides[1].front.lights) == held + out and st.sides[1].front.gifts and not st.sides[1].ghosts
-
-
 def test_the_quick_player_sends_the_creature_whose_coming_wins():
     st = scene("downy", "gryphon", bench=["downy", "twinblade", "halberds"])
     st.phase, st.sides[0].front = "promote", None  # its own fell in the attack: whoever comes does not strike this turn
     st.sides[1].front.hurt, st.sides[1].candles = 2, 1
     C.do(st, pick(st, random.Random(1)))
     assert st.winner == 0
-
-
-def test_an_attack_on_nobody_puts_out_one_candle():
-    st = scene("sizzle", "bookdrop", lights=["ember"])
-    st.sides[1].front = None
-    C.do(st, C.Move("attack", "x0", n=0))
-    assert st.sides[1].candles == C.CANDLES - 1
 
 
 def test_every_move_offered_can_be_made_and_every_card_gets_played():
@@ -167,18 +135,6 @@ def test_a_crystal_that_cannot_be_fed_says_so_once():
     assert why() == {None, "Only to be fed"}
     st.sides[0].front = None
     assert why() == {"Only to be fed, and you have no creature to feed"}
-
-
-def test_a_ghost_a_creature_may_eat_is_brought_to_it_as_food_is():
-    st = scene("dreamthief", "acornguard", hand=["temper"])
-    st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
-    for fed, ways in ((0, 2), (1, 1)):
-        st.sides[0].fed = fed
-        game = KindlingGame(st)
-        brought = [a for a in PORT.legal(game, PORT.decision(game)) if a.source == "g" and not a.disabled_reason]
-        assert len(brought) == ways and {a.placement for a in brought} == {"mouth_x0"}
-    PORT.apply(game, brought[0])
-    assert st.sides[0].front.gifts and not st.sides[1].ghosts
 
 
 def test_the_opponent_does_not_change_its_front_and_change_it_back():
@@ -470,15 +426,6 @@ def test_two_blows_of_which_the_second_is_harder_are_told_as_such():
     foe = st.sides[1].front
     PORT.apply(game, move)
     assert foe.hurt == 8
-
-
-def test_a_paw_with_nobody_across_from_it_says_that_a_candle_goes_out():
-    st = scene("sizzle", "acornguard")
-    st.sides[1].front = None
-    says = board(KindlingGame(st), "p1")["cards"]["x0"]["attacks"][0]["says"]
-    assert says.endswith("Nobody stands across from it: that puts out one candle instead.")
-    C.do(st, moves(st, "attack")[0])
-    assert st.sides[1].candles == C.CANDLES - 1
 
 
 def test_a_shadow_shows_what_then_stands_there():

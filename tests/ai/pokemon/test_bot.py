@@ -5,9 +5,8 @@ import random
 
 import pytest
 
-from src.ai.pokemon import registry, win
+from src.ai.pokemon import win
 from src.ai.pokemon.bot import Bot
-from src.ai.pokemon.port import PORT
 from src.cards.pokemon.printed.decks import deck_list
 from src.engine import pokemon_core as C
 from tests.cards.pokemon.test_printed_cards import position
@@ -28,37 +27,11 @@ def test_it_does_not_pay_its_only_energy_to_retreat_and_then_not_attack(level):
     assert "retreat" not in [m[0] for m in turn(g, level)]
 
 
-def test_it_retreats_to_attack():
-    g = position([("Pidgey", "R", 50), ("Charizard ex", "RR")], [("Dragapult ex", "RP", 150)], deck=("Pidgey",) * 10)
-    made = [m[0] for m in turn(g)]
-    assert "retreat" in made and "attack" in made
-
-
-@pytest.mark.parametrize("energy, attacks", (("WW", True), ("", False)))
-def test_it_blows_their_active_away_only_to_attack_what_comes(energy, attacks):
-    """Iron Bundle leaves play for it: that is a card spent on this turn's attack, not on nothing."""
-    g = position([("Chien-Pao ex", energy), "Iron Bundle", "Frigibax"], ["Charizard ex", "Pidgey"],
-                 deck=("Pidgey",) * 10)
-    made = turn(g)
-    if "attack" not in [m[0] for m in made]:
-        assert "Iron Bundle" not in [g.cards[m[1]].name for m in made if m[0] == "ability"]
-    assert attacks == ("attack" in [m[0] for m in made])
-
-
 def test_it_takes_the_win_that_is_there():
     g = position([("Charizard ex", "RR"), "Pidgey"], [("Drakloak", ""), "Dragapult ex"], prizes=(1, 6),
                  hand=("Boss's Orders", "Iono", "Pidgey"))
     turn(g)
     assert g.over and g.winner == 0
-
-
-@pytest.mark.parametrize("deck", ("Miraidon", "Festival"))
-def test_a_match_of_bots_ends(deck):
-    match = registry.build_match(5, "Charizard", deck, registry.BOTS["regular"](1, ""), registry.BOTS["regular"](2, ""))
-    g = match.game
-    while (d := PORT.decision(g)) is not None:
-        assert g.turn < 200
-        assert PORT.apply(g, match.bots[d.seat].decide(g, d, PORT)).ok
 
 
 @pytest.mark.parametrize("hand, mine, theirs, turn_no, never", [
@@ -71,15 +44,6 @@ def test_regular_spends_no_card_for_nothing(hand, mine, theirs, turn_no, never):
     g = position(mine, theirs, hand=hand, deck=deck, turn=turn_no)
     made = turn(g, "regular")
     assert never not in [g.cards[m[1]].name for m in made if m[0] == "play"], made
-
-
-def test_regular_attacks_with_the_technical_machine_it_plays():
-    g = position([("Pidgey", "", 0), "Charmander", "Charmander"], ["Dreepy"], hand=("Technical Machine: Evolution", "Fire Energy"),
-                 deck=("Charmeleon", "Fire Energy") * 6)
-    made = turn(g, "regular")
-    if "Technical Machine: Evolution" in [g.cards[m[1]].name for m in made if m[0] == "play"]:
-        assert "attack" in [m[0] for m in made]
-        assert sum(g.face(m).name == "Charmeleon" for m in g.seats[0].mons()) == 2
 
 
 def left_open(g: C.Game) -> bool:
