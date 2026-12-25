@@ -37,7 +37,7 @@ function belt(b: Brush): void {
   b.form("#4c8a5c", "M-24 0V-88C-24 -120 24 -120 24 -88V0ZM-24 -34H-46C-58 -34 -58 -70 -46 -70M24 -48H44C56 -48 56 -84 44 -84", -1160, BELT - 40, 1, [ink, 8]); tray(-1160);
   b.form("#d8a04c", "M-70 0C-60 -40 -20 -44 -16 -84C-14 -112 -44 -120 -54 -130H60C48 -118 22 -110 22 -84C22 -44 64 -40 66 0Z", -700, BELT - 40, 1, [ink, 8]); tray(-700);
   b.form("#5c6ab0", "M0 -128L56 -70L0 0L-46 -70Z", -250, BELT - 38, 1, [ink, 7]); b.stroke(ink, 4, [-250, BELT - 166], [-250, BELT - 40]); tray(-250);
-  tray(180); b.form("#c86a8a", "M-52 0C-60 -40 -30 -64 -14 -66V-84H14V-66C30 -64 60 -40 52 0Z", 1160, BELT - 40, 1, [ink, 8]); tray(1160);
+  tray(180); b.form("#c86a8a", "M-34 0C-40 -30 -10 -34 -8 -60V-84H8V-60C10 -34 40 -30 34 0Z", 1160, BELT - 40, 1, [ink, 8]); b.form("#e8d8b0", "M-62 -80L-36 -150H36L62 -80Z", 1160, BELT - 40, 1, [ink, 8]); tray(1160);
   b.round(1480, BELT - 118, 190, 122, 14, ink); b.round(1487, BELT - 111, 176, 108, 9, "#7a5438"); for (const x of [1524, 1612]) b.rect(x, BELT - 111, 13, 108, "#d8a860"); b.round(1540, BELT - 136, 70, 24, 9, ink);
 }
 /** The machine: a grey tunnel on the belt, with strips of rubber over its mouth, a lamp that is on; the glass on its arm. */

@@ -99,7 +99,8 @@ function tried(state: GameState, key: string): Outcome | null {
       else if (e.cause === "damage" && struck === e.unit.uid) struck = null;
       else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
-    if (e.e === "hp" && e.delta > 0 && e.unit.unit === "player") add(mine, "health", e.delta);
+    // The Lamprey mends by a card that costs nothing.
+    if (e.e === "hp" && e.delta > 0) add(e.unit.unit === "player" ? mine : on(e.unit.uid).gets, "health", e.delta);
     if (e.e === "block" && e.unit.unit === "enemy") {
       // Block that changes sides is told on both, as what it takes and gives.
       if (e.to !== undefined) add(on(e.unit.uid).gets, "guard", e.delta);
@@ -167,7 +168,7 @@ export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls 
       {words !== "" && <span>{words}</span>}
       {up !== undefined && <span data-gets-up="" role="img" aria-label={`gets up again with ${up} health`} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="foe-rights" size={24} />{up}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
-      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{n < 0 ? `−${-n}` : at.id === HERO ? `+${n}` : n}</span>)}
+      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{n < 0 ? `−${-n}` : at.id === HERO || glyph === "health" ? `+${n}` : n}</span>)}
     </span>
   );
 }

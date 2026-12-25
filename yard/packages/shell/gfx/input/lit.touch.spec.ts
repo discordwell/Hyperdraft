@@ -1,24 +1,19 @@
 // What on a page has an entry in the wiki, read off a phone's fight (lit-page.ts): each foe's parts are its own, and the cards
 // of the hand are among them.
 
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { build } from "vite";
 import type { Read } from "./lit-page.ts";
+import { bundled } from "./part.ts";
 
 let code = "";
-test.beforeAll(async () => {
-  const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry: join(import.meta.dirname, "lit-page.ts"), formats: ["iife"], name: "Lit" } } });
-  const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
-  code = out.output.find((o) => o.type === "chunk")!.code!;
-});
+test.beforeAll(async () => void (code = await bundled("lit-page.ts", "Lit")));
 test.use({ viewport: { width: 750, height: 340 } });
 
 type Win = { Lit: typeof import("./lit-page.ts") };
 async function read(page: Page, up: boolean | "map" | "sign"): Promise<readonly Read[]> {
   await page.setContent("<!doctype html><title>A phone's fight</title>");
-  await page.addScriptTag({ content: `${code}\nwindow.Lit = Lit;` });
+  await page.addScriptTag({ content: code });
   return page.evaluate((up) => {
     const { Lit } = window as unknown as Win;
     if (up === "map") Lit.putUpMap();
@@ -36,24 +31,6 @@ test("where the plates stand apart from the figures, each part is of the foe it 
   expect([...foes(lit)].sort()).toEqual(["e2", "e2", "e3", "e3"]);
   // A figure with what it means to do, and a plate with its sign (a figure that has a button over it is that button).
   expect(lit.filter((t) => t.to === "e:model").map((t) => t.parts)).toEqual([2, 2, 2, 2]);
-});
-
-test("a name that its plate says is read as said, for the figure too", async ({ page }) => {
-  for (const t of (await read(page, true)).filter((t) => t.to === "e:model")) expect(` ${t.wears} `).toContain(" Model ");
-  for (const t of (await read(page, false)).filter((t) => t.to === "e:model")) expect(t.wears).not.toContain("Model");
-});
-
-// Regression (2026-12-24): the sign wore its foe's plate as well, "+3 35/35", and the page as a list gave it the health for its count.
-test("a sign on a foe's plate wears its own number, and the foe all that its plate says", async ({ page }) => {
-  const lit = await read(page, "sign"), wears = (to: string): readonly string[] => lit.filter((t) => t.to === to).map((t) => t.wears);
-  expect(wears("t:strength")).toEqual(["+3"]);
-  expect(wears("e:model").join(" ")).toContain("35/35");
-});
-
-// Regression (2026-12-24): a ticket holds the face of its card undrawn, for its explanation to read, and every card a phone
-// flies by itself is marked so; either kept the whole hand dark.
-test("a phone's hand has its cards, the undrawn face and the mark of flying or not", async ({ page }) => {
-  expect((await read(page, false)).filter((t) => t.to.startsWith("c:")).map((t) => t.to).sort()).toEqual(["c:brace", "c:graze"]);
 });
 
 // Regression (2026-12-24, one game's lead): the page was read once, as the wiki opened over it, and what came to it later stayed

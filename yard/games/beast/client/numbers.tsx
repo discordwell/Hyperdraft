@@ -39,10 +39,10 @@ export const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number
 
 // ---- where it stands ----------------------------------------------------------------------------------------------
 
-/** What no number covers: a plate and, on a phone, the signs over it, the cage's own, a sign over a head, a card held up and the hand's. */
-const KEEPS = '[data-plate-of], [data-line-chips], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
-const GAP = 5, STEP = 6;
-const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+/** What no number covers: a plate and, on a phone, the signs over it, the cage's own, a stored cell and what it pays, a sign over a head as it is drawn (a finger's room round it is free), a card held up and the hand's. */
+const KEEPS = '[data-plate-of], [data-line-chips], [data-region="cage"], [data-cell-drawn], [data-cell-left=""], [data-cell-pays], [data-intent-of] .display, [data-peek], [data-card-uid], [data-sunk]';
+const GAP = 5, OVER = 3, STEP = 6;
+const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + OVER && b.y < a.y + a.h + OVER;
 
 /**
  * What is got back is written no wider than the plate it stands over, so those of a whole row stand in a row. Regression

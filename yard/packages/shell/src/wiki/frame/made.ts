@@ -3,8 +3,9 @@
 
 import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
 import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf, wayIn, wayName } from "../../../../wiki/src/entries.ts";
-import type { Index } from "../../../../wiki/src/find.ts";
+import type { AskHit, Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
+import type { LitThing, Reason } from "../lit-thing.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
 
 type OfKind<K extends Kind> = Extract<AnyEntry, { readonly kind: K }>["it"];
@@ -292,6 +293,19 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
 }
 
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
+
+/** Questions with those before the others whose reason stands on the page now. */
+export function byReason<T>(all: readonly T[], id: (x: T) => string, reasons: readonly Reason[]): readonly T[] {
+  const known = new Set(reasons.map((r) => r.ask));
+  return [...all].sort((a, b) => Number(known.has(id(b))) - Number(known.has(id(a))));
+}
+/** Whether a question that was found may be answered: one about what is still ahead waits with it, unless it was typed as it stands in the wiki. */
+export const answersNow = (w: Wiki, { ask, itself }: AskHit, at: Reached, opened: ReadonlySet<string>): boolean => (itself ? !untold(w.at.get(ask.on), at) : shutBy(w.at.get(ask.on)?.it, at, opened, ask.on) === null);
+
+/** The level a card stands on where it is lit: 0 as found. */
+export const tierOf = (t: Pick<LitThing, "face">): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
+/** What it is called on that level. */
+export const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
 
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /**

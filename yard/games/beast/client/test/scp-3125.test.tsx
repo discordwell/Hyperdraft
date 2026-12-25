@@ -3,7 +3,9 @@ import * as THREE from "three";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { look, stage } from "../art.tsx";
+import { widthOf } from "../letters.ts";
 import { phoneFightLayout } from "../phone/fight.tsx";
+import { numbersSet } from "../phone/play.tsx";
 import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rect.tsx";
 import { thingFigure } from "../shape.tsx";
 import { figureOf } from "../skin/cast.ts";
@@ -11,6 +13,23 @@ import { stanced } from "../skin/foe-acts.ts";
 import { fieldOf } from "../skin/field.tsx";
 import { cast } from "../skin/theatre.tsx";
 import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
+
+/** The room as `count` spiders stand in it, with everybody before them in a cell. */
+function lastRow(size: { readonly w: number; readonly h: number }, count: number) {
+  const phone = size.w < 1024;
+  const result = boxFor(size, phone ? "phone" : "desk");
+  if (!result.ok) throw new Error("no fight box");
+  const old = [1, 2, 3, 4, 5, 6, 8], terminal = 9, portal = 10;
+  const spiders = Array.from({ length: count }, (_, k) => k + 11);
+  const roster = [...old, terminal, ...(count < 5 ? [portal] : []), ...spiders];
+  const id = (u: number) => u === terminal ? "terminal" : u === portal ? "portal" : u === 8 ? "scp_3125" : "spider";
+  const input: LayoutInput = {
+    box: result.box, framed: null, roster, sizes: new Map(roster.map(u => [u, sizeOf(`beast_a3_${id(u)}`)])),
+    stands: new Map(old.map(u => [u, "shut"])), cells: [[1, 3], [2], [4, 5], [6], [8]], fallen: [],
+  };
+  const onPhone = phone ? phoneFightLayout(input) : null;
+  return { l: onPhone ?? layoutFrom(input), onPhone, phone, roster, spiders, terminal, portal, id };
+}
 
 describe("inside SCP-3125's room", () => {
   it("cuts to the same drawn room for the part and the script only after going in", () => {
@@ -139,19 +158,7 @@ describe("inside SCP-3125's room", () => {
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
     const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
-      const phone = size.w < 1024;
-      const result = boxFor(size, phone ? "phone" : "desk");
-      if (!result.ok) throw new Error("no fight box");
-      const old = [1, 2, 3, 4, 5, 6, 8], terminal = 9, portal = 10;
-      const spiders = Array.from({ length: count }, (_, k) => k + 11);
-      const roster = [...old, terminal, ...(count < 5 ? [portal] : []), ...spiders];
-      const id = (u: number) => u === terminal ? "terminal" : u === portal ? "portal" : u === 8 ? "scp_3125" : "spider";
-      const input: LayoutInput = {
-        box: result.box, framed: null, roster, sizes: new Map(roster.map(u => [u, sizeOf(`beast_a3_${id(u)}`)])),
-        stands: new Map(old.map(u => [u, "shut"])), cells: [[1, 3], [2], [4, 5], [6], [8]], fallen: [],
-      };
-      const onPhone = phone ? phoneFightLayout(input) : null;
-      const l = onPhone ?? layoutFrom(input);
+      const { l, onPhone, phone, roster, spiders, terminal, portal, id } = lastRow(size, count);
       const box = (uid: number) => l.things.find(t => t.uid === uid)!.box;
       const stand = (uid: number) => l.stands.get(thingFigure(uid))!;
       expect(l.cells).toHaveLength(5);
@@ -183,6 +190,23 @@ describe("inside SCP-3125's room", () => {
         expect(Math.abs(tap.y + tap.h / 2 - (b.y + b.h / 2))).toBeLessThan(1);
         expect(Math.min(tap.w, tap.h), `${size.w}, ${count} spiders, ${id(uid)}`).toBeGreaterThanOrEqual(TAP);
         for (const u of spiders) expect(meets(tap, onPhone.phone.columns.find(c => c.id === thingFigure(u))!.r)).toBe(false);
+      }
+    }
+  });
+
+  // Regression (seen in the room, 2026-12-24): five lines on a phone are 45 to 48 px wide each, and "145/145" was cut to "145/1".
+  it("writes every spider's numbers inside its own line on a phone, and what a card held would make of them", () => {
+    const wide = (words: string, px: number) => widthOf(words, px, "loud", 0);
+    for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }, { w: 712, h: 300 }]) {
+      const { l, spiders } = lastRow(size, 5);
+      for (const uid of spiders) for (const fright of [1, 99, 145, 250]) for (const nerve of [fright, 250]) for (const ghost of [null, fright + 5]) for (const more of [false, true]) {
+        const { w } = l.lines.get(uid)!, x = { fright, nerve, push: 55 }, set = numbersSet(w, x, ghost, more);
+        const has = w - 2 * 1.5 - set.side, what = `${size.w}: ${fright}/${nerve} to ${ghost} in ${w}`;
+        expect(set.bare, what).toBe(ghost !== null);
+        // A ghost has a dashed line and a pixel at each side; "or more" stands after it.
+        if (set.bare) expect(wide(`→${ghost}`, set.ghost) + 5 + (more ? wide("+", 11) : 0), what).toBeLessThanOrEqual(has);
+        else expect(wide(`${fright}`, set.fright) + wide(`/${nerve}`, set.nerve), what).toBeLessThanOrEqual(has);
+        expect(Math.min(set.fright, set.ghost), what).toBeGreaterThanOrEqual(11);
       }
     }
   });

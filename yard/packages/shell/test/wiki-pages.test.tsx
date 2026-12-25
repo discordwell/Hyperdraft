@@ -14,7 +14,7 @@ import { FoePage, FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
 import { NowPage, gathered, wornBy } from "../src/wiki/frame/pages/now.tsx";
-import { WordsPage } from "../src/wiki/frame/pages/words.tsx";
+import { WordPage, WordsPage } from "../src/wiki/frame/pages/words.tsx";
 import type { LitPage } from "../src/wiki/frame/state.ts";
 import { FrameContext } from "../src/wiki/frame/state.ts";
 import type { LitThing } from "../src/wiki/lit-thing.ts";
@@ -22,9 +22,9 @@ import type { LitThing } from "../src/wiki/lit-thing.ts";
 const draw: Draw = { Card: ({ id }) => <i data-card={id} />, shape: 0.7, tiers: () => 1, Pic: ({ pic }) => <i data-pic={pic} />, Sign: ({ name }) => <i data-sign={name} /> };
 const LIT: LitPage = { things: [], stands: () => [], at: { x: 0, y: 0, k: 1 }, fight: null, over: () => null };
 const wikiOf = (e: Partial<Entries>) => madeOf({ ...noEntries({ id: "tiny", title: "Tiny" }), ...e });
-const drawn = (e: Partial<Entries>, page: ReactNode, reached: Reached = ALL_SEEN): string => {
+const drawn = (e: Partial<Entries>, page: ReactNode, reached: Reached = ALL_SEEN, reasons: LitPage["reasons"] = []): string => {
   const w = wikiOf(e), box = { w: 1440, h: 900 };
-  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached, home: "" }}>{page}</FrameContext.Provider>);
+  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached, reasons, home: "" }}>{page}</FrameContext.Provider>);
 };
 const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const squid = (act: number): FoeEntry => ({ id: `squid_${act}`, name: "Squid", act, role: "plain", health: { regular: "20" }, rule: `It strikes in water ${act}.`, fights: [] });
@@ -54,7 +54,7 @@ describe("the wiki's pages", () => {
     const turns = { turns: [{ signs: [] }] }, row = (foe: string, from: number) => ({ foe, from, regular: turns });
     const e: Partial<Entries> = { foes: [{ ...squid(1), fights: ["reef"] }, { ...squid(2), fights: ["reef"] }], fights: [{ id: "reef", name: "The Reef", act: 1, kind: "plain", rows: [row("squid_1", 1), row("squid_2", 1), row("squid_1", 2), row("squid_1", 4)] }] };
     const w = wikiOf(e), box = { w: 1440, h: 900 }, whose: Draw = { ...draw, Pic: ({ pic, nth }) => <i data-who={`${pic} ${nth ?? "-"}`} /> };
-    const html = renderToStaticMarkup(<FrameContext.Provider value={{ w, draw: whose, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}><FoePage id="squid_1" ask={null} lit={LIT} /></FrameContext.Provider>);
+    const html = renderToStaticMarkup(<FrameContext.Provider value={{ w, draw: whose, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, reasons: [], home: "" }}><FoePage id="squid_1" ask={null} lit={LIT} /></FrameContext.Provider>);
     const who = [...html.matchAll(/data-who="e:(squid_\d [^"]*)"/g)].map((m) => m[1]);
     // At the head he, then the others and the next two of his kind; in the table his rows first.
     expect(who).toEqual(["squid_1 -", "squid_2 0", "squid_1 1", "squid_1 2", "squid_1 0", "squid_1 1", "squid_1 2", "squid_2 0"]);
@@ -108,10 +108,13 @@ describe("the wiki's pages", () => {
     const ask = (id: string, q: string, a: string) => ({ id, on: "t:hit" as const, q, a }), e: Partial<Entries> = { words: [{ id: "hit", name: "Hit", short: "It hurts." }], asks: [ask("why-not", "Why does it not attack?", "It came in this turn."), ask("why-late", "Why does it attack late?", "It is slow.")] };
     const of = (reasons?: LitPage["reasons"]) => {
       const lit = { ...LIT, ...(reasons === undefined ? {} : { reasons }) }, found = resultsOf(wikiOf(e), "why does it attack", ALL_SEEN, new Set(), reasons)!;
-      return [found.order.map((r) => r.ask?.id), words(drawn(e, <Found found={found} chosen={0} lit={lit} line="" />).split("wk-hits")[0]!)];
+      return [found.order.map((r) => r.ask?.id), words(drawn(e, <Found found={found} chosen={0} lit={lit} line="" />, ALL_SEEN, reasons).split("wk-hits")[0]!)];
     };
     expect(of()).toEqual([["why-not", "why-late"], expect.stringContaining("Why does it not attack? It came in this turn.")]);
-    expect(of([{ ask: "why-late", says: "The bear is tapped." }])).toEqual([["why-late", "why-not"], expect.stringContaining("Why does it attack late? Now The bear is tapped. It is slow.")]);
+    const late = [{ ask: "why-late", says: "The bear is tapped." }];
+    expect(of(late)).toEqual([["why-late", "why-not"], expect.stringContaining("Why does it attack late? Now The bear is tapped. It is slow.")]);
+    // The card games' lead: whoever opened the thing itself and read the question there got the rule alone.
+    expect(words(drawn(e, <WordPage id="hit" ask={null} />, ALL_SEEN, late))).toContain("Why does it attack late? Now The bear is tapped. It is slow. Why does it not attack? It came in this turn.");
   });
 
   it("keep a sign of what is still ahead until that is open", () => {

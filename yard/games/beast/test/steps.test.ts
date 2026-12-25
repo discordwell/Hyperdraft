@@ -199,10 +199,10 @@ describe("a step taken in place of the prize money", () => {
   });
 
   // Regression (read in the code, 2026-12-23): taking it kept the cells and the money alone. Under Same Again Porridge the
-  // cards already gone made no starter better in the next fight, and under Enormous Trousers every card played came back.
+  // cards already gone made no starter better in the next fight, and under Shush Storage nobody shut in was asleep in it.
   it("taking it leaves all the fight carries on to the next one as it was", () => {
     const state = won();
-    const carried = { away: [deckCards(state.run)[0]!.uid], better: 2 };
+    const carried = { last: ["beast_moth"], better: 2 };
     Object.assign(state.run.mech![CAGE] as object, carried);
     const before = blockOf(state.run) as { readonly cells?: unknown };
     const offer = legalActions(game, state).find((l) => l.action.t === "mech")!;

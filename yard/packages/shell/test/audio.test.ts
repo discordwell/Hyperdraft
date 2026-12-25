@@ -1,191 +1,101 @@
-// The shell plays a game's sound (asks G5-shell-plays, G5-shell-audio-shape): on the fixture game with a table of its
-// own, the page's graph (node/audio-world.ts, not the player's own log) starts the table's take for an event by the
-// event's own values and for a beat where the event names none, lays the bed the table names for the page and where the
-// run stands, obeys the sound settings, starts nothing before the first press, and plays nothing for a game with no
-// table it can play.
+// Whether a page is heard: what a browser asks for before it lets one, and what a player has said about it.
 
-import { describe, expect, it, vi } from "vitest";
-import type { AudioSound, AudioTable, GameAudio, GameClient } from "../src/game.ts";
-import { DEFAULT_SETTINGS } from "../src/game.ts";
-import { installAudio } from "../src/audio/install.ts";
-import { soundsOf } from "../src/audio/pick.ts";
+import { describe, expect, it } from "vitest";
 import { RecordingWorld } from "../node/audio-world.ts";
-import type { TinyShape } from "./fixture/engine.ts";
-import { tiny } from "./fixture/game.tsx";
-import { testStore } from "./helpers.ts";
+import type { AudioSound } from "../src/game.ts";
+import { BEDS, flush, loop, page, tone } from "./sound.ts";
 
-const tone = (bus: AudioSound["bus"]): AudioSound => ({ bus, variants: 2, ms: 120, level: -2, draw: () => undefined });
-const SOUNDS = { strike: tone("effects"), guard: tone("effects"), card: tone("ui"), fall: tone("effects"), pose: tone("effects") };
-const BEDS = { home: { seconds: 2, draw: () => undefined }, fight: { files: ["fight.webm", "fight.m4a"] }, hard: { files: ["hard.webm"] } };
+const BLOW = tone();
+const GAME = { sounds: { blow: BLOW }, event: (e: { readonly e: string }) => (e.e === "hit" ? "blow" : null), bed: () => "track" } as const;
 
-/** The fixture's sound: a hit and a guard by their events, a drawn card and a fall by their beats, a bed by page and setting. */
-const TABLE: GameAudio<TinyShape> = {
-  sounds: SOUNDS,
-  beds: BEDS,
-  event: (e) => (e.e === "hit" ? "strike" : e.e === "guard" ? "guard" : null),
-  beat: (b) => (b.beat === "card" ? "card" : b.beat === "defeat" ? "fall" : b.beat === "pose" ? "pose" : null),
-  // The fixture has one act; its "boss" is the first foe on Hard (16 health, not 12), so the rule is read through `at`.
-  at: (o) => ({ act: 1, boss: o.foe !== null && o.foe.maxHp > 12 }),
-  bed: (page, at) => (page === "fight" ? (at.boss ? "hard" : "fight") : page === "title" || page === "newRun" ? "home" : null),
-};
-
-const heard = { ...tiny, audio: TABLE } as GameClient<TinyShape>;
-
-/** Lets the take drawings and the bed's start settle. */
-const flush = async () => {
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-};
-
-function page(speed: "normal" | "instant" = "normal") {
-  const world = new RecordingWorld();
-  const { store, clock } = testStore({ game: heard, speed });
-  let press: (() => void) | null = null;
-  const player = installAudio(store, world, (fn) => ((press = fn), () => undefined));
-  if (player === null) throw new Error("the fixture's table is not heard");
-  const run = async (key: string) => {
-    const refused = store.press(key);
-    if (refused !== null) throw new Error(refused);
-    for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
-      clock.advance(50);
-      world.now += 0.05;
-      await flush();
-    }
-    await flush();
-  };
-  return { world, store, player, press: () => press!(), run };
+/** A world whose files play as the test says: `plays` answers for each asking in turn. */
+class Files extends RecordingWorld {
+  private readonly plays: (own: () => Promise<void>) => Promise<void>;
+  private readonly paused: () => void;
+  constructor(plays: (own: () => Promise<void>) => Promise<void>, paused: () => void = () => {}) {
+    super();
+    this.plays = plays;
+    this.paused = paused;
+  }
+  override element(files: readonly string[]): HTMLMediaElement | null {
+    const el = super.element(files)!, [play, pause] = [el.play.bind(el), el.pause.bind(el)];
+    return Object.assign(el, { play: () => this.plays(play), pause: () => (pause(), this.paused()) });
+  }
 }
 
-const startedOf = (world: RecordingWorld, sound: AudioSound) => world.started.filter((s) => s.drawn !== null && "sound" in s.drawn && s.drawn.sound === sound);
+it("nothing is heard before the first press, with the sound off or while the page is hidden; music and blows are otherwise", async () => {
+  const p = page(GAME);
+  p.store.newRun("regular");
+  await flush();
+  p.strikes();
+  await p.go(1500);
+  expect([p.world.started, p.beds()]).toEqual([[], []]);
+  await p.press();
+  expect(p.beds()).toEqual(["track.webm"]);
+  p.store.newRun("regular");
+  p.strikes();
+  await p.go(1500);
+  expect(p.when(BLOW)).toHaveLength(1);
+  await p.show(false);
+  expect(p.beds()).toEqual([]);
+  await p.show(true);
+  expect(p.beds()).toEqual(["track.webm"]);
+  p.store.setSettings({ sound: false });
+  p.store.newRun("regular");
+  p.strikes();
+  await p.go(1500);
+  expect(p.beds()).toEqual([]);
+  expect(p.when(BLOW), "no other than the one before").toHaveLength(1);
+});
 
-describe("the shell's sound", () => {
-  it("starts no sound before the player's first press, and says so", async () => {
-    const p = page();
-    p.store.newRun("regular");
-    await p.run(p.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
-    // What it will come out of is made ready before that press, and sleeps (GameAudio.early).
-    expect(p.world.started).toEqual([]);
-    const log = p.player.probe().log;
-    expect(log.length).toBeGreaterThan(0);
-    expect(log.every((l) => l.outcome === "locked")).toBe(true);
+describe("the page's music", () => {
+  // 2026-12-23: hidden while its track was still coming down the line, a page held it for broken and had no music again.
+  it("is heard as the page shows again, where it was still loading as it was hidden", async () => {
+    let cut = (_: Error): void => {}, first = true;
+    const p = page(GAME, { world: new Files((own) => (first ? ((first = false), new Promise((_, no) => (cut = no))) : own()), () => cut(new Error("AbortError: The play() request was interrupted by a call to pause()."))) });
+    await p.press();
+    await p.show(false);
+    await p.show(true);
+    expect(p.beds()).toEqual(["track.webm"]);
   });
 
-  it("plays the table's take for an event by its own values, and for a beat where the event names none", async () => {
-    const p = page();
-    p.press();
+  it("is heard from the next press on, where the browser refused it", async () => {
+    let refuses = true;
+    const p = page(GAME, { world: new Files((own) => (refuses ? Promise.reject(new Error("NotAllowedError")) : own())) });
+    await p.press();
+    expect(p.beds()).toEqual([]);
+    refuses = false;
+    await p.press();
+    expect(p.beds()).toEqual(["track.webm"]);
+  });
+
+  // 2026-12-24: on a slow line he presses the title seconds before the script stands, and the story was silent until he
+  // pressed again.
+  it("is heard on a page he pressed before its script stood", async () => {
+    const world = Object.assign(new RecordingWorld(), { pressed: () => true });
+    page({ bed: () => "sea" }, { world });
     await flush();
-    p.store.newRun("regular");
-    const hit = p.store.getSnapshot().legal.find((l) => l.action.t === "play" && p.store.obs()!.hand.find((h) => l.action.t === "play" && h.uid === l.action.uid)?.card === "hit");
-    await p.run(hit!.key);
-    // The hit is the event's (a hit beat is there too, and adds nothing); the card's pose is the beat's.
-    expect(startedOf(p.world, SOUNDS.strike).map((s) => s.heard)).toEqual([true]);
-    expect(startedOf(p.world, SOUNDS.pose).length).toBe(1);
-    await p.run("draw");
-    expect(startedOf(p.world, SOUNDS.card).map((s) => s.heard)).toEqual([true]);
-    const log = p.player.probe().log;
-    expect(log.find((l) => l.sound === "strike")).toMatchObject({ from: "event", outcome: "played", bus: "effects" });
-    expect(log.find((l) => l.sound === "card")).toMatchObject({ from: "beat", outcome: "played", bus: "ui" });
+    expect(world.bedsHeard()).toEqual([BEDS.sea]);
   });
+});
 
-  it("lays the bed the table names for the page and for where the run stands, and crossfades to the next", async () => {
-    const p = page();
-    p.press();
-    await flush();
-    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
-    p.store.newRun("regular");
-    await flush();
-    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
-    p.store.toTitle();
-    p.store.newRun("hard");
-    await flush();
-    expect(p.player.probe().wants).toBe("hard");
-    expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
-  });
-
-  it("counts no fault when a bed's start is cut short by the bed that takes its place", async () => {
-    vi.useFakeTimers();
-    try {
-      // A browser's media element: play() waits for the file, and a pause() before it plays rejects the play.
-      class Interrupting extends RecordingWorld {
-        override element(files: readonly string[]): HTMLMediaElement | null {
-          const el = super.element(files);
-          if (el === null) return null;
-          let reject: ((e: Error) => void) | null = null;
-          return Object.assign(el, {
-            play: () => new Promise<void>((_, no) => void (reject = no)),
-            pause: () => reject?.(new Error("AbortError: The play() request was interrupted by a call to pause().")),
-          });
-        }
-      }
-      const world = new Interrupting();
-      const { store } = testStore({ game: heard });
-      let press: (() => void) | null = null;
-      const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-      store.newRun("regular");
-      press!();
-      await flush();
-      expect(player.probe().wants).toBe("fight");
-      store.toTitle();
-      await flush();
-      vi.advanceTimersByTime(2000);
-      await flush();
-      expect(player.probe().wants).toBe("home");
-      expect(player.probe().errors).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("waits for the first press to lay the page's bed", async () => {
-    const p = page();
-    p.store.newRun("regular");
-    await flush();
-    expect(p.world.bedsHeard()).toEqual([]);
-    expect(p.player.probe()).toMatchObject({ context: "none", wants: "fight", bed: null });
-    p.press();
-    await flush();
-    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
-  });
-
-  it("is silent with sound off, and plays nothing of a step shown at its end", async () => {
-    const off = page();
-    off.press();
-    off.store.setSettings({ sound: false });
-    off.store.newRun("regular");
-    await flush();
-    expect(off.world.bedsHeard()).toEqual([]);
-    await off.run(off.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
-    expect(off.world.started.filter((s) => s.heard && !s.loop)).toEqual([]);
-    expect(off.player.probe().log.every((l) => l.outcome === "off")).toBe(true);
-
-    const instant = page("instant");
-    instant.press();
-    instant.store.newRun("regular");
-    await instant.run(instant.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
-    expect(instant.world.started.filter((s) => !s.loop)).toEqual([]);
-    expect(instant.player.probe().log.every((l) => l.outcome === "snap")).toBe(true);
-  });
-
-  it("plays nothing for a game with no table, or with the first shape, which names sounds and no way to make them", () => {
-    const world = new RecordingWorld();
-    const none = testStore({ game: { ...tiny, audio: null } as GameClient<TinyShape> }).store;
-    expect(installAudio(none, world, () => () => undefined)).toBeNull();
-    const first: AudioTable = { beds: { fight: "x" }, sound: () => "x" };
-    const old = testStore({ game: { ...tiny, audio: first } as GameClient<TinyShape> }).store;
-    expect(installAudio(old, world, () => () => undefined)).toBeNull();
-    expect(world.contexts).toBe(0);
-  });
-
-  it("asks each beat's sound once a cue, and the event's alone where it names one", () => {
-    const d = (beats: never[] | readonly { beat: string }[], event: unknown) => ({ cue: { t: "event", event, within: [] }, beats, at: 0, dur: 0, seq: 0, snap: false, replay: 0 }) as never;
-    expect(soundsOf(TABLE, d([{ beat: "hit" }, { beat: "pose" }], { e: "hit" }))).toEqual([{ sound: "strike", from: "event" }]);
-    expect(soundsOf(TABLE, d([{ beat: "card" }, { beat: "card" }, { beat: "defeat" }], { e: "drew" }))).toEqual([
-      { sound: "card", from: "beat" },
-      { sound: "fall", from: "beat" },
-    ]);
-  });
-
-  it("reads the volumes as stored, and keeps a stored number out of range as the default", async () => {
-    const { parseSettings } = await import("../src/session/save.ts");
-    expect(parseSettings({ sound: false, music: 0.35, effects: 2 })).toMatchObject({ sound: false, music: 0.35, effects: DEFAULT_SETTINGS.effects });
-  });
+// 2026-12-23 and 24: the first press, often the first card lifted, stood still for 57 to 228 ms while the machine was asked
+// for its sound; and with a loop under its title it was heard 430 to 840 ms late.
+it("the first press finds the sound made: loops, takes and context, those of the interface first, and once no picture is awaited", async () => {
+  const drawn: string[] = [];
+  let calm = (): void => {};
+  class Busy extends RecordingWorld {
+    calm = () => new Promise<void>((go) => (calm = go));
+    override take(sound: AudioSound, variant: number, rate: number) { drawn.push(sound.bus); return super.take(sound, variant, rate); }
+    override loop(bed: ReturnType<typeof loop>, rate: number) { drawn.push("loop"); return super.loop(bed, rate); }
+  }
+  const p = page({ sounds: { blow: BLOW, tick: tone("ui"), knock: tone("ui") }, bed: () => "sea" }, { world: new Busy() });
+  await flush();
+  expect(drawn).toEqual([]);
+  calm();
+  await flush();
+  expect([drawn.slice(0, 3), p.world.contexts, p.world.started]).toEqual([["ui", "ui", "loop"], 1, []]);
+  const made = drawn.length;
+  await p.press();
+  expect([p.beds(), drawn.length, p.world.contexts]).toEqual([[BEDS.sea], made, 1]);
 });

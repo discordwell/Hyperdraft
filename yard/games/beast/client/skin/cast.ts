@@ -184,7 +184,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, goes: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null };
   let last = 0;
   // Where the stage had it last, in its own heights: it is moved before it is animated (cinema/scene.tsx `place`).
   let place: number | null = null;
@@ -461,11 +461,13 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     mood.down = pose?.down ?? 0;
     mood.flees = pose?.flees ?? 0;
     mood.across = own === null ? 0 : pose?.across ?? 0;
+    mood.steps = own === null ? 0 : pose?.steps ?? 0;
     mood.seeks = pose?.seeks ?? 0;
     mood.comes = pose?.comes ?? null;
     mood.lays = pose?.lays ?? null;
     mood.hatches = pose?.hatches ?? null;
     mood.throws = pose?.throws ?? null;
+    mood.grasps = pose?.grasps ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;

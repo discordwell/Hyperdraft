@@ -13,6 +13,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -24,9 +25,10 @@ import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
 import type { BeastState, CageThing, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import { READ } from "../skin.tsx";
 
 /** The drain's room with `kind` alone in the hand and picked, and the phone's page as it then draws. */
-function picked(kind: KindKey, upgraded: boolean) {
+function picked(kind: KindKey, upgraded: boolean, { w, h, text }: { readonly w: number; readonly h: number; readonly text: TextSize } = { w: 712, h: 300, text: "normal" }) {
   const s = cloneState(encounterState(game, { caseId: pieceCaseId({ key: "drain" }), difficulty: "regular", soured: false, deck: [kind, "surprise", "put_up_bars"].map((k, i) => ({ card: kindId(k as KindKey), upgraded: upgraded && i === 0 })), relics: [], flags: [], hp: 70 }, 4)) as BeastState;
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   const p = s.screen.enc.piles;
@@ -35,11 +37,11 @@ function picked(kind: KindKey, upgraded: boolean) {
   p.hand = [{ uid, paired: false }];
   p.unseen = all.filter((u) => u !== uid);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
+  store.setSettings({ speed: "instant", text });
   store.loadFixture(s);
   store.settleNow();
   store.send({ kind: "local", msg: { t: "aim", card: uid as unknown as number } });
-  const box = boxFor({ w: 712, h: 300 }, "phone");
+  const box = boxFor({ w, h }, "phone");
   if (!box.ok) throw new Error("no phone box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: box.box }))).replace(/<title>[^<]*<\/title>/g, "");
   return { s, uid, page };
@@ -116,4 +118,14 @@ it("says a thing's Fright on its line, and never its name and its rule again", (
   expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
   expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at, so he pushes 2 harder\.$/);
   expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
+});
+
+// Two joined changes met here (2026-12-24): with the words larger a line that has the room was laid out for large numbers, and drew the small ones.
+it("has a line's numbers as large as its layout holds them, with the player's words larger", () => {
+  const drawn = (text: TextSize): readonly number[] => {
+    const { s, page } = picked("surprise", false, { w: 844, h: 390, text });
+    return engine.observe(s).turn!.cage.things.map((x) => Number(/font-size:([\d.]+)px[^>]*>\/</.exec(plate(page, x.uid))![1]));
+  };
+  expect(Math.max(...drawn("normal"))).toBeLessThan(READ);
+  expect(drawn("largest")).toContain(READ);
 });

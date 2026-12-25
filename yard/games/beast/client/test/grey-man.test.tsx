@@ -20,7 +20,7 @@ import type { BeastEvent, BeastState, CageTold, Model, Shape } from "../shape.ts
 import { ZONE, thingFigure } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
 import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS, WIPES } from "../skin/room-acts.ts";
-import { hisDark } from "../his-lights.tsx";
+import { handLit, hisDark } from "../his-lights.tsx";
 import { toldAfter } from "../slice.tsx";
 import { hisLamps, sceneWith, withTaken } from "../table.tsx";
 
@@ -249,5 +249,16 @@ describe("Wipe It Clean", () => {
     expect(hisDark(null, "sunk", WIPES.sunk).him, "and he is seen where he stands then").toBeLessThan(0.3);
     expect(hisDark("out", null, WIPES.back + WIPES.up)).toEqual({ him: 0, room: 0 });
     expect(hisDark("sunk", "out", 0)).toEqual({ him: DARK, room: DARK });
+  });
+
+  // Regression (filmed, 2026-12-24): his hardest blow was 1.4 s of black with a number in it.
+  it("shows in that dark his hand laid on the Beast and the blow, and nothing of him on his way there or back", () => {
+    const him = { across: -2, up: 0, tall: 1 }, at = (t: number) => ROOM_ACTS.wipesClean.at(t, him);
+    expect([0, 200, WIPES.hand, WIPES.gone, WIPES.home].map(handLit)).toEqual([0, 0, 0, 0, 0]);
+    expect(handLit(WIPES.hit)).toBeGreaterThan(0.85);
+    expect([at(WIPES.hand).attack! < 0.5, at(WIPES.on).attack, at(WIPES.gone).attack]).toEqual([true, 1, 1]);
+    expect([at(199), at(WIPES.home)]).toEqual([{}, {}]);
+    expect(Math.abs(at(WIPES.hit).across!), "pressed further onto him as it lands").toBeLessThan(Math.abs(him.across));
+    expect(Math.abs(at(WIPES.hit).across!)).toBeGreaterThan(Math.abs(at(WIPES.on).across!));
   });
 });

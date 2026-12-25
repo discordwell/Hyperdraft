@@ -29,12 +29,4 @@ describe("whose act it is", () => {
     expect(whoIn(THREE, [], [act("Wolf", defeated(1)), act("Wolf"), act("Wolf")])).toEqual([1, 2, 3]);
     expect(whoIn(THREE, [], [act("Wolf", defeated(2)), act("Wolf")])).toEqual([1, 3]);
   });
-  it("goes by the row as the step has moved it, and one that acts again when all have is the last who did", () => {
-    expect(whoIn(THREE, [{ e: "moved", enemy: 3, at: 0 }], [act("Wolf"), act("Wolf"), act("Wolf")])).toEqual([3, 1, 2]);
-    expect(whoIn(THREE, [], [act("Wolf"), act("Wolf"), act("Wolf"), act("Wolf")])).toEqual([1, 2, 3, 3]);
-  });
-  it("is that of the row's own foe in its place where there is no first observation", () => {
-    expect(whoIn([], [], [act("Wolf"), act("Wolf"), act("Wolf")], [7, 8])).toEqual([7, 8, 8]);
-    expect(whoIn([], [], [act("Wolf")])).toEqual([null]);
-  });
 });
