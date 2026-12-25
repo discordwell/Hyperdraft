@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Every cat at a full bowl shows its face', at: '2026-12-25T01:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'A Flagship close to sinking burns, smokes and lists', at: '2026-12-25T01:30:44Z' } },
+    news: { said: 'Your Sea Scout finds the boat you touch', at: '2026-12-25T01:40:49Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The door is the house at night', at: '2026-12-25T01:09:13Z' } },
