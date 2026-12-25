@@ -4,7 +4,7 @@
 // Plain pages from the shell's parts: a game replaces each with its own, one at a time. Every legal action has one
 // control on its page.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardFaceView, CardId, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
@@ -30,9 +30,10 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { DeskPage, deskOf } from "./desk.tsx";
+import { DEVELOPERS } from "../content/developers.ts";
+import { DeskPage, deskOf, sleeperOf } from "./desk.tsx";
+import { givesOf } from "./gives.ts";
 import { EventPage, eventOf } from "./event.tsx";
-import { NIGHT } from "./skin.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
 import { moves } from "./ink.tsx";
@@ -229,6 +230,15 @@ function Rest(props: Dressed) {
   );
 }
 
+const deskProps = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone", act: pageObs(p.model)?.run.act ?? 1, paid: p.model.paid });
+
+/** A present was left: the desk as it happens, over whatever page comes next. It goes by itself, or by a press. */
+function LeftOver(props: Dressed) {
+  const { left, shell } = props.model, who = DEVELOPERS.find((d) => d.id === left?.who);
+  if (left === null || who === undefined) return null;
+  return <DeskPage {...deskProps(props)} who={who} sack={0} phase={{ at: "left", gives: left.gives, moves: moves(levelOf(shell.settings.motion)), onGo: () => props.send({ kind: "local", msg: { t: "leftSeen" } }) }} />;
+}
+
 function Reward(props: Dressed) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
@@ -236,6 +246,14 @@ function Reward(props: Dressed) {
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
+  const at = sleeperOf(props.model), skip = legal.find((l) => l.action.t === "skipCard" || l.action.t === "leaveRelic")?.key ?? null;
+  if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
+    return (
+      <>
+        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip }} />
+        <Bar {...props} />
+      </>
+    );
   return (
     <>
       <Bar {...props} />
@@ -394,7 +412,7 @@ export function Study(props: Dressed) {
 /** Something on the road, and a choice with a price (event.tsx). */
 function Event(props: Dressed) {
   const at = eventOf(props.model), desk = deskOf(props.model);
-  if (desk !== null) return <><Bar {...props} /><Body region="desk" window={windowOf(props)}><div className="col" style={{ gap: 26, alignItems: "center", ...NIGHT } as CSSProperties}><DeskPage at={desk} /></div></Body></>;
+  if (desk !== null) return <><DeskPage {...deskProps(props)} who={desk.who} sack={desk.sack} phase={{ at: "ask", leave: desk.leave?.key ?? null, keep: desk.keep.key, gives: desk.leave?.gives ?? givesOf(desk.who) }} /><Bar {...props} /></>;
   if (at === null) return null;
   return (
     <>
@@ -523,7 +541,7 @@ const LISTS: readonly string[] = ["deck", "draw", "discard"];
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
-  const sceneView = at(SceneOver);
+  const sceneView = at(SceneOver), leftView = at(LeftOver);
   return {
     title: (p) => <TitlePage box={p.box} level={levelOf(p.model.shell.settings.motion)} />,
     run: at(Run),
@@ -540,7 +558,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
-    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
+    over: (m) => (m.left !== null ? { name: "left", view: leftView } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };

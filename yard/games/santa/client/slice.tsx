@@ -8,9 +8,10 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Log, Slice } from "../../../packages/shell/src/game.ts";
 import type { Dug, Local, Shape } from "./engine.tsx";
+import { sleeperOf } from "./desk.tsx";
 import { dugOf } from "./grid.tsx";
 
-const NONE: Local = { aim: null, dug: [], rest: null, scene: 0, fired: null };
+const NONE: Local = { aim: null, dug: [], rest: null, scene: 0, fired: null, paid: null, left: null };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -50,7 +51,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, fired: i.local.fired, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, fired: i.local.fired, paid: i.local.paid, left: i.local.left, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -61,6 +62,8 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: { heal: msg.heal } };
       case "restSeen":
         return { ...local, rest: null };
+      case "leftSeen":
+        return { ...local, left: null };
       case "scene":
         return { ...local, scene: local.scene + 1 };
     }
@@ -72,7 +75,10 @@ export const slice: Slice<Shape> = {
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next. What an event heals is no rest.
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" || step.action.t === "mech" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0, fired: null };
+    const won = step.before.screen.view === "encounter" && step.after.screen.view !== "encounter", at = sleeperOf({ obs: step.before, shown: null });
+    const offer = step.before.screen.view === "board" ? step.before.screen.hub?.find((h) => `${h.key}` === `${step.key}` && h.key.endsWith("desk:leave")) : undefined;
+    const paid = won ? step.after.run.gold - step.before.run.gold : step.before.screen.view === "reward" ? local.paid : null;
+    return { paid, left: offer === undefined || at === null ? null : { who: at.who.id, gives: offer.gives ?? "" }, aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0, fired: null };
   },
   // A card in play lights as it does something: counted, so the same one twice lights twice.
   onCue: ({ cue }, local) =>
