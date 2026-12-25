@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, effectiveSymbols, faceOf, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
+import { activeTriggers, effectiveSymbols, faceOf, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
 import { endTurnSpend, giveOver, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
