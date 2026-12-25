@@ -10,7 +10,7 @@ import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js
 import { voice } from './voice.js'
 import { BAYS, HERS, MOUTH } from './line.js'
 import { tears as opened } from './seam.js'
-import { fresh, openFrom, placed, put as wounds, torn } from './scars.js'
+import { fresh, openFrom, placed, put as wounds, torn, sized } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
 import { CAPTAINS } from './captains.js'
@@ -74,7 +74,7 @@ export function hole(p, at, bay = -1) { const b = p.bays[bay], [x, z] = b ? [b.x
 /** A blow that takes hull leaves its torn place for the rest of the match, hot for as long as COOLS and then dark (the lead, 2026-12-23: scars.js). What nobody saw land, because a press cut it short, lies where it put her lamps out; what is mended closes, the last one first. */
 const COOLS = 4
 function tears(p, x, z, part, t0 = clock) { const k = p.holes.filter((h) => Math.hypot(h.x0 - x, h.z0 - z) < 14).length; p.holes.push({ ...torn(x, z, part * (p.whole || LIGHTS), k, p.build.line?.side ?? HERS.side), x0: x, z0: z, part, t0 }) }
-function tore(p, had, dark) { const more = p.at0.hurt - had, at = p.dark.slice(dark); if (more > 1e-6) for (const i of at.length ? at : p.dark.slice(-1)) tears(p, DISTRICTS[i].x, DISTRICTS[i].z, more / (at.length || 1), clock - LONG); else for (let n = p.holes.reduce((s, h) => s + h.part, 0) - p.at0.hurt; n > 1e-6 && p.holes.length; ) { const h = p.holes.at(-1); if (h.part > n + 1e-6) { h.part -= n; break } n -= h.part; p.holes.pop() } }
+function tore(p, had, dark) { const more = p.at0.hurt - had, at = p.dark.slice(dark); if (more > 1e-6) for (const i of at.length ? at : p.dark.slice(-1)) tears(p, DISTRICTS[i].x, DISTRICTS[i].z, more / (at.length || 1), clock - LONG); else for (let n = p.holes.reduce((s, h) => s + h.part, 0) - p.at0.hurt; n > 1e-6 && p.holes.length; ) { const h = p.holes.at(-1); if (h.part > n + 1e-6) { h.part -= n; h.r = sized(h.part * (p.whole || LIGHTS)); break } n -= h.part; p.holes.pop() } }
 /** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. over: it is what she runs over, and she does not notice. held: what lies in the bay has taken it.
  *  bay: which bay it came to, -1 for her bow and her stern. armor: she threw all of it off. lost: what lay in that bay is gone. holds: she stands with her last mark whatever strikes her. open: nothing goes in or out there until it is mended; it stays black and open.
  *  by: what struck, a kind or a card. Gives where it was, which districts it burns out one after another, and `burst`, the bay that goes up, for ../pieces/hurt.js. */
@@ -229,7 +229,7 @@ export function pose(p, o = {}) { const had = p.at0.hurt, dark = p.dark.length; 
 /** So many marks of her hull are left, and at once: for whoever shows her while nothing strikes her (../board/chart.js). Whether that is news */
 export function marks(p, hull, of) { const hurt = 1 - hull / of; if (p.whole === of && Math.abs(p.at0.hurt - hurt) < 1e-6) return false; p.whole = of; p.lean = p.shown = null; pose(p, { hurt }); return true }
 /** Every wound of a run, at its place (scars.js): list as ../shadow/wounds.mjs gives it; missing: so much of her hull is not mended; burns: the last of them does. Gives where each is, in her own frame. None of them, and she is as she was */
-export function scars(p, list, { missing = 0, burns = false } = {}) { p.holes = []; const all = placed(list, p.build.line?.side ?? HERS.side); wounds(p.uni, all, { open: openFrom(list, missing), burns: burns ? list.length - 1 : -1 }, p.at0.turn); return all }
+export function scars(p, list, { missing = 0, burns = false } = {}) { p.holes = []; p.torn = false; const all = placed(list, p.build.line?.side ?? HERS.side); wounds(p.uni, all, { open: openFrom(list, missing), burns: burns ? list.length - 1 : -1 }, p.at0.turn); return all }
 /** where such a place is in the world, on whichever piece of her it is when she is broken */
 export function spot(p, { x, z }, y = p.build.deck + 6) { p.updateMatrixWorld(true); const g = p.end?.all.visible && p.end.pieces.find((q) => x > q.from1 && x <= q.to1); return (g ? g.children[0] : p.sway).localToWorld(V(x, y, z)) }
 /** the parts that are bolted to her: [{ id, bay: 0 to 5 }], fit.js. Whether that is news */
@@ -326,7 +326,8 @@ function live(p, dt) {
   rolled(p, dt); snaps(p); p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  if (p.holes.length || p.open || p.uni.uScars.value.x < 0) fresh(p.uni, [...p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), ...opened(p, clock)], p.at0.turn); plating(p); doors(p, dt); warms(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  if (p.near) p.close = Math.min(1, (p.close ?? 0) + dt / 0.8); else p.close = 0
+  if (p.holes.length || p.open || p.torn) { p.torn = !!(p.holes.length || p.open); fresh(p.uni, [...p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), ...opened(p, clock)], p.at0.turn, p.close) } plating(p); doors(p, dt); warms(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
 /** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
 const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)

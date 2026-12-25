@@ -366,7 +366,7 @@ export function makeRoad(table, toy, words) {
     return `<div class="hangs lists" style="--beam:${Math.round(box.beam)}px;--how:${phone ? 38 : Math.round(box.top)}px;--from:${Math.round(box.top)}px"><h3 class="title">${build ? 'Build a lost ship again' : 'Strike one card off'}${priced(price)}</h3>${html}</div>`
   }
   /** Whom she has met here, and that it is over. (The lead, 2026-12-23, after a stranger took "Closing In: broken" for a fault on her: "Say 'Closing In is beaten.'") */
-  const beat = () => { const q = R.stopAt(s); return s.here.won.away ? `${who(q.id).name} got away` : q.kind === 'fight' ? `${T.trades[q.trade]} ${q.trade < 2 ? 'are' : 'is'} beaten` : `${who(q.id).name} is beaten` }
+  const beat = () => { const q = R.stopAt(s); return s.here.won.away ? `${who(q.id).name} got away` : q.kind === 'fight' ? `${T.trades[q.trade]}: all beaten` /* "Ordnance is beaten" read as if a card of hers had lost (a fresh player, 2026-12-24) */ : `${who(q.id).name} is beaten` }
   /** A ship of theirs by its name: a small foe, or one that a captain has sent out. */
   const called = (id) => (words.kinds?.[id] ?? card(id)).name
   /** Of every card that is taken or bought. */
