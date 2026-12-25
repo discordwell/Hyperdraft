@@ -16,10 +16,12 @@ const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: tr
   mock: { tall: 1.14 }, parcel: { tall: 0.3 }, debt: { tall: 1 }, bottleneck: { tall: 1.06 }, car: { tall: 0.34 }, consensus: { tall: 1.14 },
   cron: { tall: 1.14 }, leak: { tall: 0.56 }, zombie: { tall: 0.64 }, body: { tall: 0.34 }, cookie: { tall: 0.84 }, spam: { tall: 1.02 }, heisenbug: { tall: 0.74 }, watchdog: { tall: 0.74 }, daemon: { tall: 0.6 },
   timeout_small: { tall: 0.4, hangs: true }, timeout: { tall: 0.54, hangs: true }, timeout_big: { tall: 0.68, hangs: true }, firewall: { tall: 1.14 }, captcha: { tall: 1.14 },
+  phish: { tall: 0.46 }, creep: { tall: 0.96 }, shoot: { tall: 0.5 }, garbage: { tall: 0.62 }, deadlock: { tall: 0.5 }, recursion: { tall: 0.62 }, recursion_mid: { tall: 0.48 }, recursion_small: { tall: 0.36 }, recursion_last: { tall: 0.26 }, rollback: { tall: 1.06 }, fork: { tall: 0.36 }, stairs: { tall: 0.8 },
+  loop: { tall: 0.7 }, zone: { tall: 1 }, globe: { tall: 1.08 }, cloud: { tall: 1.06 }, queen: { tall: 0.8 }, ant: { tall: 0.3 },
 };
 
 /** Whose picture stands for a foe: three icicles are one picture in three sizes, the snowman lying down is the snowman, two heads are one goose. */
-const SAME: Readonly<Record<string, string>> = { timeout_small: "timeout", timeout_big: "timeout", body: "zombie", merge2: "merge" };
+const SAME: Readonly<Record<string, string>> = { timeout_small: "timeout", timeout_big: "timeout", body: "zombie", merge2: "merge", recursion_mid: "recursion", recursion_small: "recursion", recursion_last: "recursion", lights_green: "lights", lights_white: "lights" };
 export const pictureOf = (enemy: string): string => SAME[enemy] ?? enemy;
 
 /**
@@ -30,9 +32,10 @@ export const pictureOf = (enemy: string): string => SAME[enemy] ?? enemy;
 type Whole = { readonly tall: number; readonly part: (b: Body) => number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1 }[] };
 export const WHOLES: Readonly<Record<string, Whole>> = {
   merge: { tall: 1.12, part: (b) => (b.enemy === "merge" ? 0 : 1), at: [{ x: -0.36, up: 0.82 }, { x: 0.36, up: 1 }] },
+  lights: { tall: 1.26, part: (b) => ["lights", "lights_green", "lights_white"].indexOf(b.enemy), at: [{ x: -0.44, up: 0.9 }, { x: 0, up: 0.9 }, { x: 0.44, up: 0.9 }] },
   legacy: { tall: 1.3, part: (b) => b.uid % 4, at: [{ x: -0.2, up: 0.74, side: -1 }, { x: 0.2, up: 0.74, side: 1 }, { x: -0.2, up: 0.34, side: -1 }, { x: 0.2, up: 0.34, side: 1 }] },
 };
-export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy in WHOLES ? enemy : null);
+export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy.startsWith("lights_") ? "lights" : enemy in WHOLES ? enemy : null);
 
 /** Which painted pose stands for a pose the stage asks of him: his two blows by turns. The way back out of a hit is the hit once more, or it is over before it is seen. */
 export const HIS: Readonly<Record<string, string>> = { idle: "rest", play: "act", attack: "swing", attack2: "act", guard: "guard", hit: "hit", recover: "hit", open: "open", dry: "dry" };

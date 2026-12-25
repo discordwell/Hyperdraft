@@ -179,8 +179,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // The dog takes a card out of the hand: asked for by its button, the hand answers it as it answers any pick.
   const mech = (payload: string): ActionKey | null => m.legal.find((x) => x.action.t === "mech" && x.action.payload === payload)?.key ?? null;
   // So does the one that stays there with Fable in front.
-  const gives = { feed: held.hand.some((h) => mech(`feed:${h.uid}`) !== null), hold: held.hand.some((h) => mech(`hold:${h.uid}`) !== null) };
-  const [asked, setAsked] = useState<"feed" | "hold" | null>(null), asks = asked !== null && choice === null && gives[asked] ? asked : null, rule = (o as Tried).rule;
+  const gives = { feed: held.hand.some((h) => mech(`feed:${h.uid}`) !== null), hold: held.hand.some((h) => mech(`hold:${h.uid}`) !== null), up: held.hand.some((h) => mech(`up:${h.uid}`) !== null) };
+  const [asked, setAsked] = useState<"feed" | "hold" | "up" | null>(null), asks = asked !== null && choice === null && gives[asked] ? asked : null, rule = (o as Tried).rule;
   useEscape(() => setAsked(null), asks !== null);
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const cards = held.hand.map((h): HandCard => {
@@ -194,7 +194,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries;
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
-  const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = ((((counted - 1 - Math.max(0, turn - enc.turn)) % 3) + 3) % 3) + 1;
+  const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
   const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
   const sack = countOf(o, "sack") ?? 0, open = choice === null ? mech("open") : null;
   const [up, setUp] = useTaken(open);
@@ -238,6 +238,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
             {rule?.hidden.includes(e.uid) === true && <span className="tip" style={{ position: "absolute", left: f.left + f.width * 0.76, top: f.feet.y - f.height * 0.5, transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Gone till next turn</span>}
             {e.enemy === "cookie" && <span style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><ActionButton actionKey={mech(`accept:${e.uid}`)} control="accept" reason="Not enough cookies" style={{ whiteSpace: "nowrap", minHeight: phone ? 44 : 48 }}>ACCEPT: 12 COOKIES</ActionButton></span>}
             {e.enemy === "watchdog" && gives.feed && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="feed" selected={asks === "feed"} onClick={() => setAsked(asks === "feed" ? null : "feed")} style={{ whiteSpace: "nowrap" }}>{asks === "feed" ? "KEEP THEM" : "GIVE IT A CARD"}</UiButton></span>}
+            {e.enemy === "cloud" && gives.up && <span style={{ position: "absolute", left: phone ? Math.min(f.left + f.width * 0.86, l.window.w - 72) : f.feet.x, top: f.feet.y - (phone ? 24 : 30), transform: "translate(-50%, -50%)", zIndex: "var(--z-live)" }}><UiButton control="up" selected={asks === "up"} onClick={() => setAsked(asks === "up" ? null : "up")} style={{ whiteSpace: "nowrap" }}>{asks === "up" ? "KEEP THEM" : "SEND A CARD UP"}</UiButton></span>}
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid], shut = e.enemy === "firewall" && after === e.hp && held.hand.find((h) => h.uid === heldUid)?.type === "attack";
               if (shut) return <PlaySays key={w.key as string} says="Its door is shut" x={f.feet.x} y={f.plate.y - 44} />;
@@ -292,7 +293,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
         row={l.hand}
         spots={layHand(cards.length, l.hand.w, l.cards)}
         table={{ rect: l.ground, says: "the table" }}
-        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice)}
+        ask={asks === "feed" ? "Give it a card: it lies down for this turn" : asks === "up" ? "Send a card up: it comes back at the reset and uses nothing" : asks === "hold" ? "Which one stays in your hand as the turn ends?" : choice === null ? undefined : askOf(choice)}
         places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
       />
     </div>
