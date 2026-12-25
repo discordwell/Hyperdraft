@@ -114,6 +114,15 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
   }, [sel, nth] as const);
 }
 
+/** How long a list has to stand, once a thing of it was brought into sight: what it held back takes a press from the frame it is seen to move (ui/ScrollMore.tsx `moveWhole`). */
+const STANDS_MS = 500;
+/** The same point, waited for where the thing has only just come into sight. */
+async function pointOn(page: Page, sel: string, nth: number): ReturnType<typeof seenPoint> {
+  let p = await seenPoint(page, sel, nth);
+  if (p === null) await until(page, async () => (p = await seenPoint(page, sel, nth)) !== null, STANDS_MS);
+  return p;
+}
+
 /**
  * What makes the gestures: the mouse and the keyboard (the desk), or a finger and nothing else (a phone). `held`: whoever
  * plays holds the whole page to a copy of the game after every action (loops/whole.ts), so an action that a control on the
@@ -135,7 +144,7 @@ export async function tapOn(page: Page, finger: Finger, sel: string, nth = 0): P
   const el = nth < 0 ? page.locator(sel).nth(nth + (await page.locator(sel).count())) : page.locator(sel).nth(nth);
   if ((await page.locator(sel).count()) === 0) throw new Error(`nothing on the page is ${sel}`);
   await el.scrollIntoViewIfNeeded();
-  const p = await seenPoint(page, sel, nth);
+  const p = await pointOn(page, sel, nth);
   if (p === null) throw new Error(`${sel} is drawn where no point of it can be pressed`);
   await tap(finger, p);
 }
@@ -243,7 +252,7 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   const control = page.locator(s).nth(nth);
   await control.scrollIntoViewIfNeeded();
   if (by.kind === "touch") await lain(page, s, nth);
-  const p = await seenPoint(page, s, nth);
+  const p = await pointOn(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
   await free(page, p);
   await before?.({ x: p.x, y: p.y });
