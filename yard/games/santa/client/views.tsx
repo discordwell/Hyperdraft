@@ -35,7 +35,7 @@ import { DawnPage } from "./dawn.tsx";
 import { WonPage, useWon } from "./won.tsx";
 import { moves } from "./ink.tsx";
 import { nightOf } from "./people.ts";
-import { HourBack, MachinePage, PassPage, TablePage } from "./places.tsx";
+import { HourBack, MachinePage, OfficePage, TablePage } from "./places.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { StablePage, isStable } from "./stable.tsx";
@@ -112,10 +112,10 @@ const Offered = (props: { readonly cards: readonly { readonly face: CardFaceView
 
 const placeAt = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phone", act: pageObs(p.model)?.run.act ?? 1 });
 
-/** The road: the hut on the pass while the run rests at one, and else the roofs. */
+/** The road: the office while the run rests at one, and else the map. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = (what: string) => props.model.legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><PassPage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && (off("rest") !== null || off("study") !== null)) return <><OfficePage {...placeAt(props)} rest={off("rest")} study={off("study")} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}

@@ -30,7 +30,7 @@ PLACES = {"ridge": "asks/key/ridge.webp", "cover": "cover/cover.webp"}
 # The orders' names for two events that the rules call otherwise, and the places that are no event; every other place is the event of its name.
 EVENT = {"secret": "box", "drawer": "later"}
 def place(stem):
-    m = re.fullmatch(r"(shop|rest|hands)-(\d)", stem)
+    m = re.fullmatch(r"(shop|office|hands)-(\d)", stem)
     return f"{m[1]}.{m[2]}" if m else stem if stem in ("won", "lost", "lastroof", "stable") else f"event.{EVENT.get(stem, stem)}"
 
 # Fitted far too small against their rest: these stay as they were painted.
@@ -188,7 +188,8 @@ def main():
         if made(f"reindeer.{p.stem[5:]}", p): continue
         im = Image.open(p).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox())
         im.thumbnail((660, 660), Image.LANCZOS); rows[f"reindeer.{p.stem[5:]}"] = im
-    places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}"))}
+    places = {k: RUN / f for k, f in PLACES.items()} | {(f"desk.{p.stem}" if d == "desks" else place(p.stem)): p for d in ("desks", "places", "end") for e in ("png", "webp") for p in sorted((RUN / d).glob(f"*.{e}")) if not p.stem.startswith("rest-")}
+    places |= {place(p.stem): p for p in sorted((RUN / "town/him").glob("office-*.webp"))}
     for k, p in places.items():
         if p.exists() and not made(k, p): im = Image.open(p).convert("RGB"); im.thumbnail((1920, 1920), Image.LANCZOS); rows[k] = im
     # Behind the last roof only the windows of who got one are lit, and the page draws them. The end begins with the world still dark and the light in his basket.
