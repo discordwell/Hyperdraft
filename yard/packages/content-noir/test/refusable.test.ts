@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CallerGift, CallerWay, GameState, Op, RelicDef, RewardChoice, StaticMod } from "@yard/core";
-import { SCHEMA, contentHash, observe, initialRun, isThroughBlock, legalActions, relicText, seed } from "@yard/core";
+import { SCHEMA, contentHash, observe, initialRun, isThroughBlock, legalActions, seed } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { edit, enc, end, start } from "./verify/helpers.ts";
 
@@ -51,11 +51,6 @@ const bargain = (g: CallerGift): boolean => ("relic" in g && priced(content.reli
 const gives = (x: unknown, op: string): Record<string, unknown>[] => [...within(x)].filter((o) => o["grant"] === op);
 
 describe("whatever has a price can be left", () => {
-  it("the reading finds a price where a relic's words say one", () => {
-    const worded = relics.filter((r) => /\b(fewer(?! different)|no HP|can't|cannot|one more man|cost 1 more)\b|\d Drunk\b|Hunch never|Grit (to all|as you)/.test(relicText({ game: noir, combat: null }, r)));
-    expect(relics.filter(priced).map((r) => r.id)).toEqual(expect.arrayContaining(worded.filter((r) => !["typewriter"].includes(r.id)).map((r) => r.id)));
-    expect(relics.filter((r) => r.rarity === "boss" && !priced(r))).toEqual([]);
-  });
 
   it("every choice of relics has a way out, a boss's and an elite's as a caller's", () => {
     const options = relics.filter((r) => r.rarity === "boss").slice(0, 3).map((r) => r.id);

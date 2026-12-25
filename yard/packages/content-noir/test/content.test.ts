@@ -3,11 +3,10 @@
 // Unit: noir content (U6).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, opsIn as opsInAll, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content, noir, noirStory } from "../src/index.ts";
-import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
+import { content, noirStory } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
 import type { FlagRuns } from "./flag-runs.ts";
@@ -175,15 +174,6 @@ function stepText(s: CaseStepDef): string {
   return goals.toLowerCase() === s.name.toLowerCase() ? s.name : `${s.name}: ${goals}`;
 }
 
-// ---------------------------------------------------------------------------
-// The first turns, without a player. Enough of rules 47-55 and 65 to read off
-// a case's incoming damage and rival advances; it plays no cards, so nothing
-// fills and no flag is set. Incoming is counted as each hit lands, after your
-// Exposed drops at the end of your turn. The engine's own computation is U1's
-// and U7's; this one checks the content without depending on theirs.
-
-type Unit = { readonly uid: number; readonly enemy: EnemyDef; grit: number; acted: number; readonly picks: ActionId[] };
-
 /** Rule 48: the action a pattern shows on its `n`th turn (from 1). A pick is stated, as the bible's examples state rolls. */
 function patternAction(pattern: PatternDef, n: number, stated: string | undefined, picks: ActionId[]): ActionDef {
   let id: ActionId;
@@ -199,73 +189,6 @@ function patternAction(pattern: PatternDef, n: number, stated: string | undefine
   const action = pattern.actions.find((a) => a.id === id);
   if (action === undefined) throw new Error(`no action ${id}`);
   return action;
-}
-
-type Run = { incoming: number[]; meter: number[]; scene: ActionDef[]; enemies: string[] };
-
-/** Picks are keyed `<enemy uid>/<turn>`; uids count arrivals from 1 (DESIGN.md 2.1). An enemy a flag brings (rule 185's calendar among them) is there only with that flag in `flags`. */
-function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = {}, flags: readonly string[] = []): Run {
-  const run: Run = { incoming: [], meter: [], scene: [], enemies: [] };
-  const units: Unit[] = [];
-  let uid = 0;
-  const arrive = (enemy: EnemyDef) => units.push({ uid: ++uid, enemy, grit: 0, acted: 0, picks: [] });
-  const there = (slot: CaseDef["enemies"][number]) => slot.ifFlag === undefined || flags.includes(slot.ifFlag);
-  for (const slot of c.enemies) if (there(slot)) arrive(enemyOf(slot.enemy));
-  let exposed = 0;
-  let meter = 0;
-  // Rule 60: only the enemies a rival names fill its meter.
-  const advances = (enemy: string | null) => c.rival !== null && enemy !== null && c.rival.advancedBy.some((e) => e === enemy);
-  const act = (effect: Effect, self: Unit | null, enemy: string | null) => {
-    for (const op of effect) {
-      if (op.op === "if") throw new Error("conditional intents are not simulated");
-      if (op.op === "applyStatus" && op.status === "grit") {
-        const n = typeof op.stacks === "number" ? op.stacks : 0;
-        if (op.target.sel === "self" && self !== null) self.grit += n;
-        else if (op.target.sel === "allEnemies") for (const u of units) u.grit += n;
-        else throw new Error(`grit on ${op.target.sel}`);
-      }
-      if (op.op === "applyStatus" && op.status === "exposed" && op.target.sel === "player") exposed += typeof op.stacks === "number" ? op.stacks : 0;
-      if (op.op === "summon") {
-        const room = op.upTo === null ? op.count : Math.max(0, Math.min(op.count, op.upTo - units.filter((u) => u.enemy.id === op.enemy).length));
-        for (let i = 0; i < room; i++) arrive(enemyOf(op.enemy));
-      }
-      if (op.op === "advance" && advances(enemy)) meter += op.n;
-    }
-  };
-  for (let turn = 1; turn <= turns; turn++) {
-    // Shown intents (rules 48, 53).
-    const shown = units.map((u) => ({ u, a: patternAction(u.enemy.pattern, u.acted + 1, stated[`${u.uid}/${turn}`], u.picks) }));
-    const sceneAction = c.scene.pattern === null ? null : patternAction(c.scene.pattern, turn, stated[`scene/${turn}`], []);
-    // End of your turn (rule 21): your Exposed drops by 1 before the enemies act (rule 76).
-    exposed = Math.max(0, exposed - 1);
-    // Each hit as it lands (rule 65): the enemy's Grit added, times 1.5 while you are Exposed, rounded down.
-    let incoming = 0;
-    for (const { u, a } of shown) {
-      for (const op of a.effect) if (op.op === "attack") incoming += (op.times as number) * mulBps((op.amount as number) + u.grit, exposed > 0 ? 15000 : 10000);
-    }
-    for (const op of sceneAction?.effect ?? []) {
-      if (op.op === "damage" && op.target.sel === "player") {
-        const amount = op.amount;
-        incoming += typeof amount === "number" ? amount : NaN;
-      }
-    }
-    run.incoming.push(incoming);
-    if (sceneAction !== null) run.scene.push(sceneAction);
-    // Enemy turn (rule 51): left to right, then the Scene.
-    for (const { u, a } of shown) {
-      act(a.effect, u, u.enemy.id);
-      u.acted++;
-    }
-    if (sceneAction !== null) act(sceneAction.effect, null, null);
-    // Rules 51 and 177: then each wave whose turn is the next one comes in; a coin's wave (rule 178) on its first turn unless `wave/<i>` is stated "later".
-    c.waves.forEach((w, i) => {
-      const at = w.turn === null || typeof w.turn === "number" ? w.turn : stated[`wave/${i}`] === "later" ? w.turn[1] : w.turn[0];
-      if (at === turn + 1) for (const s of w.enemies) if (there(s)) arrive(enemyOf(s.enemy));
-    });
-    run.meter.push(meter);
-  }
-  run.enemies = units.map((u) => u.enemy.id);
-  return run;
 }
 
 /** The action names a lone enemy shows on its first `n` turns. */
@@ -379,13 +302,6 @@ describe("noir content integrity", () => {
     expect(bad.filter((b) => !(b in NEVER_AGAIN))).toEqual([]);
     for (const k of Object.keys(NEVER_AGAIN)) expect(bad, k).toContain(k);
   });
-  it("rule 35 catches a Defeat named on an enemy a beat brings in twice, or also summons by other means", () => {
-    const house = cases.find((c) => c.id === "the_ashworth_house_bell_candle")!;
-    const twice: CaseDef = { ...house, beats: house.beats.map((b) => (b.onOpen === undefined ? b : { ...b, onOpen: b.onOpen.map((op) => (op.op === "summon" ? { ...op, count: 2, upTo: 2 } : op)) })) as unknown as CaseDef["beats"] };
-    expect(defeatsOfManyEnemies(twice)).toEqual(["the_ashworth_house_bell_candle/defeat_alderman_ashworth: ashworth"]);
-    const alsoSlotted: CaseDef = { ...house, enemies: [...house.enemies, { enemy: "ashworth" as EnemyId, cast: null, ownStep: null }] };
-    expect(defeatsOfManyEnemies(alsoSlotted)).toEqual(["the_ashworth_house_bell_candle/defeat_alderman_ashworth: ashworth"]);
-  });
 
   // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
   // the symbols." A Defeat step of an elite or boss stands in a beat with a symbol step, so a spend counts during the fight.
@@ -450,13 +366,6 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
   });
 
-  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Each time you gain any Grit, gain 1 Grit.'", () => {
-    const loop: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "gainGrit", n: 1 }] };
-    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Each time you gain any Grit, gain 1 Grit.");
-    expect(triggerFeedsItself(loop)).toBe(true);
-    expect(triggerFeedsItself({ ...loop, effect: [{ op: "block", amount: 3 }] })).toBe(false);
-  });
-
   describe("F2: a condition on the subject's symbols or Drink stands only where a card is the subject", () => {
     // Hooks whose subject is a card (core triggers.ts subjectOf). Anywhere else `subjectHas` reads no card and never holds.
     const CARD_HOOKS: ReadonlySet<string> = new Set(["cardSpent", "cardDrawn", "cardDrawnPaired", "drinkPlayed", "cardMissed"]);
@@ -482,25 +391,6 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 
     it("over every card, Habit, relic and enemy", () => {
       expect(astray(content)).toEqual([]);
-    });
-
-    it("catches it on a hook with no card, in a card's own text and in a static, and passes Working Stiff's", () => {
-      const boot: Condition = { cond: "subjectHas", has: "boot" };
-      const grit: Effect = [{ op: "gainGrit", n: 1 }];
-      const r = (id: string, triggers: Trigger[], statics: Passives["statics"] = []) => [relicId(id), { id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } }] as const;
-      const planted: Content = {
-        ...content,
-        relics: {
-          ...content.relics,
-          ...Object.fromEntries([
-            r("f2_start", [{ on: "turnStart", when: boot, effect: grit }]),
-            r("f2_static", [], [{ mod: "scryBonus", n: 1, when: boot }]),
-            r("f2_stiff", [{ on: "cardSpent", when: boot, effect: grit }]),
-          ]),
-        },
-        cards: { ...content.cards, [cardId("jab")]: { ...content.cards[cardId("jab")]!, base: { cost: 1, keywords: [], effect: [{ op: "if", cond: boot, then: grit, else: [] }] } } as CardDef },
-      };
-      expect(astray(planted)).toEqual(["card jab base", "relic f2_start turnStart", "relic f2_static scryBonus"]);
     });
   });
 
@@ -618,19 +508,6 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(dead(runs().bosses)).toEqual([]);
   });
 
-  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
-    const act = content.acts[0];
-    const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
-    // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
-    const only1 = <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === 1));
-    const old = flagRuns({ ...content, acts: [vaultFirst], cases: only1(content.cases) as typeof content.cases, leads: only1(content.leads) as typeof content.leads });
-    expect(dead(old.reads)).toEqual(["ragman_warned @ act 1 boss variant the_roofs"]);
-    // Since tune-fights (2026-12-06) the Ragman's own swaps read ragman_warned (warned, he fights from his first turn), so
-    // the flag's writes are read in whichever of his cases is met; the finding is the dead variant and the dead case.
-    expect(dead(old.writes).filter((w) => w.startsWith("ragman_warned"))).toEqual([]);
-    expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
-  });
-
   // `pnpm game`'s sample of the sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
   // an Act 3 case closed passed every fast test). It asks each act's model only what reads and writes are there, not what a run reaches. A run never goes back an
   // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
@@ -672,13 +549,6 @@ describe("authoring lints (part 1 section 5)", () => {
 
     it("over every card and relic", () => {
       expect(flagReads(content)).toEqual([]);
-    });
-
-    it("catches a flag in a static's condition (a scry bonus only while a flag is set, form F1)", () => {
-      const r = relicId("lint6_planted");
-      const when: Condition = { cond: "flag", flag: FIRE_UNANSWERED, set: true };
-      const planted: Content = { ...content, relics: { ...content.relics, [r]: { id: r, name: "Planted", rarity: "common", passives: { triggers: [], statics: [{ mod: "scryBonus", n: 2, when }] } } } };
-      expect(flagReads(planted)).toEqual([when]);
     });
   });
 

@@ -47,11 +47,11 @@ const rooms: readonly Room[] = [
   {
     case: "down_number_nine",
     as: (s) => {
-      const steps = progressSteps(enc(s).progress), cage = steps.at(-1)!;
-      for (const st of steps) if (st !== cage && st !== enc(s).progress.optional) st.filled = true;
+      const steps = progressSteps(enc(s).progress);
+      for (const st of steps.slice(0, -1)) st.filled = true;
       enc(s).mech["case"] = { out: 3, up: 0 };
       enc(s).turn = 2;
-      cage.placed = 0;
+      steps.at(-1)!.placed = 0;
     },
   },
   // A Quiet Job with a man put down pays nothing. It paid the whole fee once he had got up again (found in play, 25 December 2026).
