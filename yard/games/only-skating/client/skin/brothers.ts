@@ -63,6 +63,8 @@ function torso(p: T.Group, stripe: number): T.Group {
     loft(on, one, [[a[0]-down, a[1], a[2], 0, a[3]], [mid-down+.2, half(1)+.5, half(2)+.5, 0, half(3)]], .96, .006);
     loft(on, two, [[mid-down, half(1)+.5, half(2)+.5, 0, half(3)], [b[0]-down+.2, b[1], b[2], 0, b[3]]], .96, .006);
   }
+  // His seat, round between his legs.
+  egg(p, stripe, 0, -13, 1, 25, 12.5, 20);
   // Where he bends he is one belly, whichever way.
   egg(p, stripe, 0, WAIST-1, 5.4, 37.4, 11, 34.4); egg(chest, stripe, 0, 1, 5.4, 37.2, 13, 34.2);
   // Two straps of it over his shoulders, and a lifter's belt under all that.

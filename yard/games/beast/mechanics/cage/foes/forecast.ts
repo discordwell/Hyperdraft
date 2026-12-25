@@ -5,6 +5,7 @@ import type { EncSim, GameEvent, MechEvent } from "../../../../../packages/core/
 import { cloneState, createLog, encSim, forecastTurn } from "../../../../../packages/core/src/index.ts";
 import type { CageState, FoeSign } from "../../types.ts";
 import { CAGE, OUT_KINDS } from "../../types.ts";
+import { strikeAlone, strikesAlone } from "../ops/dread.ts";
 import { pointOf } from "../point.ts";
 import { foesWalk, foesWalkIn } from "./index.ts";
 import { SIGN } from "./words.ts";
@@ -12,12 +13,13 @@ import { SIGN } from "./words.ts";
 const cageIn = (es: EncSim): CageState => es.enc.mech![CAGE] as unknown as CageState;
 
 /**
- * The fight as the door at the turn's end will judge it: a copy with what walks in and what is taken out done, or the
- * fight itself where nothing on the board does either.
+ * The fight as the door at the turn's end will judge it: a copy with what Monster in the Vents frightens, what walks in and what is
+ * taken out done, or the fight itself where nothing in it does any of these.
  */
 export function atTheDoor(es: EncSim): EncSim {
-  if (!foesWalkIn(cageIn(es))) return es;
+  if (!foesWalkIn(cageIn(es)) && !strikesAlone(cageIn(es))) return es;
   const copy = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  strikeAlone(pointOf(copy, cageIn(copy)));
   foesWalk(pointOf(copy, cageIn(copy)));
   return copy;
 }
@@ -29,10 +31,21 @@ export function signIn(e: GameEvent | MechEvent): FoeSign | null {
   return m.by === CAGE && m.ev === SIGN ? ((m.about?.own ?? null) as unknown as FoeSign | null) : null;
 }
 
-/** The thing an event says got out of the cage by a thing's own rule, or null. */
+/** What a card says as it lets a thing out of the cage: Not You and Force It Shut, and Fire Drill, which has each run back in. */
+const LETS_OUT: ReadonlySet<string> = new Set(["build:released", "build:releasedNear", "crowd:drill"]);
+
+/** The thing an event says got out of the cage, by a thing's own rule or a card's word, or null. */
 export function outIn(e: GameEvent | MechEvent): number | null {
+  const m = e as MechEvent;
+  if (m.by === CAGE && LETS_OUT.has(m.ev)) return (m.about?.foe as unknown as number | undefined) ?? null;
   const sign = signIn(e);
   return sign !== null && (OUT_KINDS as readonly string[]).includes(sign.kind) && "thing" in sign.on ? sign.on.thing : null;
+}
+
+/** Who steps back into the cage out of a cell by a card of his (Group Photo, 2026-12-24): its uid now, and the one it was shut in under. Null for any other event. */
+export function backIn(e: GameEvent): { readonly uid: number; readonly was: number } | null {
+  // At the end of its nerve, as nobody else who comes in is: a cell a thing burns open lets it out loose.
+  return e.e === "arrived" && e.was !== undefined && e.hp === 0 ? { uid: e.enemy as unknown as number, was: e.was as unknown as number } : null;
 }
 
 /** Every sign of the turn's end and of the things' moves after it, in order, as ending the turn on `payload` now would play them. */

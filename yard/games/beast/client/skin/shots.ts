@@ -59,7 +59,7 @@ type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 export const SHOTS: Readonly<Record<string, Row>> = {
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
-  dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
+  dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.77, 0.24, 0.42], [0.93, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.8, 0.46, 0.74]], marks: [["dash", 0.95, 0.4, 0.4]] }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
 };
@@ -102,7 +102,7 @@ export function stagedShot(staged: Staged): Shot {
 }
 
 /** The cards that have no picture of their own yet, and whose they show until it comes. */
-export const BORROWED: Readonly<Record<string, string>> = { foot_in_the_door: "steel_bars", traffic_jam: "packed_house", stampede: "mosh_pit", hold_it_in: "quiet_set", just_a_rehearsal: "night_shift", pay_you_to_get_in: "bet_cant" };
+export const BORROWED: Readonly<Record<string, string>> = { foot_in_the_door: "steel_bars", traffic_jam: "packed_house", stampede: "mosh_pit", hold_it_in: "quiet_set", just_a_rehearsal: "night_shift", pay_you_to_get_in: "bet_cant", leave_the_light_on: "across_hall" };
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {

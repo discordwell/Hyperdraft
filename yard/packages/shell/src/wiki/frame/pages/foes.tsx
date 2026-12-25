@@ -149,7 +149,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             return (
               <div key={i} className={cls("wk-trow", l.row.foe === props.me && "wk-me")}>
                 <To to={`e:${l.row.foe}`} className="wk-tw">
-                  <Pic pic={`e:${l.row.foe}`} w={46} h={52} />
+                  <Pic pic={`e:${l.row.foe}`} w={46} h={52} nth={l.nth} />
                   <b>
                     {f?.name}
                     {l.of > 1 && <i>{NTH[l.nth]}</i>}
@@ -279,7 +279,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const by = neighbours(w, f), at = SCENE[form];
   /** The event this fight is told as, whose choices lead into it. */
   const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
-  const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, at.others);
+  const beside = [...others.map((o) => ({ o, nth: 0 })), ...Array.from({ length: Math.max(0, twins - 1) }, (_, i) => ({ o: f, nth: i + 1 }))].slice(0, at.others);
   const step = (id: string, on: boolean) => (
     <To to={`e:${id}`} className={cls("wk-step", on ? "wk-step-on" : "wk-step-back")} title={entry(w, "e", id)?.name ?? ""}>
       <FrameSign name="on" size={form !== "desk" ? 24 : 34} />
@@ -293,9 +293,9 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         {by !== null && step(by.on, true)}
         <div className="wk-figs">
           <Pic pic={`e:${f.id}`} w={Math.round(at.foe * 1.25)} h={at.foe} alt={f.name} />
-          {beside.map((o, i) => (
+          {beside.map(({ o, nth }, i) => (
             <To key={i} to={`e:${o.id}`} title={o.name}>
-              <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} />
+              <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} nth={nth} />
             </To>
           ))}
         </div>

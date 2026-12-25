@@ -51,14 +51,16 @@ describe("a room one hand long, on its page", () => {
 // Regression (a fresh player on Hard, 2026-12-22, shot 0042): Hype's words said that some cards use it, and never for what.
 describe("Hype's words", () => {
   it("name every kind of thing the pack's cards get more of for the Hype he has", () => {
-    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /more Fright/, [T.bars]: /bars/, [T.block]: /Block/, draw: /cards some cards give/ };
+    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /more Fright/, [T.block]: /Block/ };
     const words = Object.values(CARD_WORDS).filter((w) => w.reads?.includes(T.hype) === true);
     // Fright past a nerve is panic: the card frightens. One that makes Hype of Hype gives more of the count itself.
     const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
-    expect([...kinds].sort()).toEqual([T.block, T.bars, T.fright].sort());
-    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
+    expect([...kinds].sort()).toEqual([T.block, T.fright].sort());
     const row = terms.terms.find((t) => t.id === T.hype)!;
-    for (const k of [...kinds, "draw"]) expect(row.short, k).toMatch(said[k]!);
+    for (const k of kinds) expect(row.short, k).toMatch(said[k]!);
+    // Crowd Barrier's, which makes nothing of it: the door is held with it.
+    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
+    expect(row.short).toMatch(/holds the door/);
   });
 });
 
@@ -173,6 +175,7 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
     bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
     betTight: ["only a few to spare", `A bet on bars to spare pays ${dare.tightPays}`],
     betClean: ["that the cage is calm", `one on a calm cage ${dare.cleanPays}`],
+    betEmpty: ["that your hand is empty", `one on an empty hand ${dare.emptyPays}`],
   };
   expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
 });

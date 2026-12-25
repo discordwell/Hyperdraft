@@ -176,6 +176,8 @@ export default defineGame<Shape>({
   numbers,
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
+  // An act is a layer dug down from its top, on a kept run's page as on the map (grid.tsx).
+  kept: { map: "down" },
   runSaid,
   goesOn,
   stood,

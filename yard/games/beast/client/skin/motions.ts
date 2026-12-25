@@ -41,13 +41,15 @@ export type Stance = {
   readonly liftFar: number;
   /** How wide he stands. */
   readonly wide: number;
+  /** How far he holds both palms out to us with nothing in them, as he does in his No (no.ts), 0 to 1. */
+  readonly empty: number;
   /** How what he holds is turned, in the picture: toward us, about its upright, and in the picture's plane. */
   readonly held: Spot;
 };
 
 export const READY: Stance = {
   yaw: 0.55, lean: 0, bow: 0.04, twist: 0, nod: 0, turn: 0, tilt: 0, jaw: 0.1, eyes: 1, crouch: 0, up: 0, roll: 0, pitch: 0,
-  near: [38, -8, 24], far: [-36, -8, 20], curl: 0.4, stepNear: 0, stepFar: 0, liftNear: 0, liftFar: 0, wide: 0, held: [0, 0, 0],
+  near: [38, -8, 24], far: [-36, -8, 20], curl: 0.4, stepNear: 0, stepFar: 0, liftNear: 0, liftFar: 0, wide: 0, empty: 0, held: [0, 0, 0],
 };
 const st = (over: Partial<Stance>): Stance => ({ ...READY, ...over });
 
@@ -115,7 +117,7 @@ const hopOf = (m: Moment): number => { const u = (m.t - 0.15) / 0.18; return u >
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
   | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears"
-  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "sits";
+  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "sits" | "empty";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -151,6 +153,13 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
       const w = m.o > 0 ? sin(m.o * PI * 5) * max(0, 1 - 1.3 * m.o) : 0;
       s.lean += 0.24 * w; s.near[0] += 10 * w; s.far[0] += 10 * w; s.held[2] -= 0.5 * w; s.up += 0.05 * abs(w);
     },
+  },
+  // Both hands shut before him, and then both palms out to us, his shoulders up: there is nothing in them (his No's hands, as asked 2026-12-25).
+  empty: {
+    go: "run", stand: "home", fly: "none", grip: "near", lens: true,
+    wind: st({ yaw: 0.1, crouch: 0.35, bow: 0.14, jaw: 0.1, eyes: 0.9, near: [15, 4, 36], far: [-15, 4, 36], curl: 1.3 }),
+    hit: st({ yaw: 0, crouch: -0.2, tilt: 0.16, jaw: 0.55, eyes: 1.25, near: [48, 8, 26], far: [-48, 8, 26], curl: 0, wide: 0.3, empty: 1 }),
+    hold: st({ yaw: 0, tilt: 0.16, jaw: 0.4, eyes: 1.15, near: [47, 6, 26], far: [-47, 6, 26], curl: 0, wide: 0.25, empty: 1 }),
   },
   // Holds it out, winces, and it goes off.
   pop: {

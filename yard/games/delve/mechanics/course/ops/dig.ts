@@ -135,7 +135,8 @@ export function packOre(x: FireCtx, n: number, about: About): void {
  * keeps the books: the seam's dug; the ore beyond it (all of it with `along`, else what passes the seam's own; Mother
  * Lode's counts); Ore Cart's ore; heard, or quiet under a Muffle; and while a thing with `oreHits` stands, each ore hits,
  * as often as a Mother Lode has it count.
- * Then the Guard the card before it owes for the dig (Brace).
+ * Then the Guard the card before it owes for the dig (Brace), and the ore a keepsake shakes loose beside it (keepsakes.ts
+ * point `dig`: Pick Strap).
  */
 function take(x: FireCtx, got: number, along: boolean): void {
   const { c, port } = x;
@@ -161,6 +162,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
     owed.paid = true;
     port.guard(owed.n, owed.by);
   }
+  shakeLoose(x, atPoint("dig", { c, n: got, card: x.s.card, data: x.s.data, block: x.b, held: heldBy(x.r) }), keepsakeId("strap") as RelicId);
 }
 
 /**
@@ -184,15 +186,11 @@ export function shakeLoose(x: FireCtx, n: number, by?: RelicId): void {
 const digMore = (x: FireCtx): number =>
   x.c.built.filter(works).reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, standingTier(b)) : n), sum), 0);
 
-/**
- * The card on the face digs (2.9): `digs` x D at its tier, and what a Prospector's Lamp adds, up to the ore left. A keepsake may shake ore loose beside the
- * dig (keepsakes.ts point `dig`: Pick Strap).
- */
+/** The card on the face digs (2.9): `digs` x D at its tier, and what a Prospector's Lamp adds, up to the ore left. */
 export function dig(x: FireCtx): void {
   const held = heldBy(x.r);
   const got = Math.min(digsOf(x.s.card, x.s.data, held) * digAt(x.r.t, x.tier) + digMore(x), x.c.seam.ore);
   take(x, got, x.b >= 0 && x.w.faceAt[x.b] === true);
-  shakeLoose(x, atPoint("dig", { c: x.c, n: got, card: x.s.card, data: x.s.data, block: x.b, held }), keepsakeId("strap") as RelicId);
 }
 
 // ---- the leaf's sizes of the player, not rules --------------------------------------------------------------------

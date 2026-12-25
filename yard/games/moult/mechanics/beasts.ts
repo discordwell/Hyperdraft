@@ -252,21 +252,23 @@ function shown(es: EncSim, s: S): void {
 }
 
 /**
- * From which act on a foe, but not in the last fight, hits once more with every plain attack on Hard, and one that hit once hits twice for two thirds as much. 2026-12-24:
+ * From which act on a foe hits once more with every plain attack on Hard, and one that hit once hits twice for two thirds as much. 2026-12-24:
  * a good deck lost nothing in most rooms of the last act, with its foes half as strong again too. What it answers with (Here It Comes, Rather
- * the Arm, Oiled Silk) is an answer to one blow, however hard. The hard fights there ended none of 30 good decks until theirs did it too.
+ * the Arm, Oiled Silk) is an answer to one blow, however hard. The hard fights there ended none of 30 good decks until theirs did it too, and Loy 6 of 75, now 13.
  */
 export const ONCE_MORE = 3;
-const onceMore = (es: EncSim, { flags }: Pick<FoeAttack, "flags">): boolean => es.run.difficulty === "hard" && es.run.act >= ONCE_MORE && flags.length === 0 && caseDef(es.game.content, es.enc.caseId).tier !== "boss";
+/** Loy reaches once for the shell he runs for: a second stroke would be on that one. */
+const REACHES_ONCE = "takes_cast";
+const onceMore = (es: EncSim, move: string, { flags }: Pick<FoeAttack, "flags">): boolean => es.run.difficulty === "hard" && es.run.act >= ONCE_MORE && flags.length === 0 && move !== REACHES_ONCE;
 /** What one hit of this move comes to by the beast's own rules, before statuses. */
 function sized(a: At, move: string, as: FoeAttack): number {
   let n = as.amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);
   ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
-  return as.times === 1 && onceMore(a.es, as) ? Math.round((2 * n) / 3) : n;
+  return as.times === 1 && onceMore(a.es, move, as) ? Math.round((2 * n) / 3) : n;
 }
 /** How many times a move of it hits. What comes beside a blow, or past her Shell, comes as often as it did. */
 function again(a: At, move: string, as: FoeAttack): number {
-  let n = as.times + (onceMore(a.es, as) ? 1 : 0);
+  let n = as.times + (onceMore(a.es, move, as) ? 1 : 0);
   ask(a, (rule, r) => void (n = rule.again?.(a, r, move, n) ?? n));
   return n;
 }

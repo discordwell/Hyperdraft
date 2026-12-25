@@ -21,10 +21,11 @@ export const ENORMOUS_TROUSERS: DealFile = {
     "economy.playsPerTurn.shownFrom": 0,
   },
   // What only draws, or counts what is drawn, finds nothing here; Wait For It would be free every turn, and what Just a
-  // Rehearsal took back could not be played again. The Big Reveal
-  // has no draw pile to look through, and the five before it but Just a Rehearsal are better upgraded by what they draw alone.
+  // Rehearsal took back could not be played again. The Big Reveal has no draw pile to look through, and the six before
+  // it but Just a Rehearsal are better upgraded by what they draw alone. Six cards a turn empty no such hand for Nothing
+  // Up My Sleeve.
   leaves: [
-    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "just_a_rehearsal", "got_your_nose", "big_reveal"] as const).map(kindId),
+    ...(["read_rules", "previously_on", "head_count", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "nothing_up", "wait_for_it", "trick_or_treat", "going_live", "jumble_sale", "megaphone", "just_a_rehearsal", "got_your_nose", "big_reveal"] as const).map(kindId),
     ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
   ],
 };

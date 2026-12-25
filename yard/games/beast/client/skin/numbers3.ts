@@ -3,53 +3,15 @@ import type { Build, Piece } from './kit.ts';
 import { coat, sides } from './kit.ts';
 import { claws, foot } from './bare.ts';
 import { drill, like } from './drill.ts';
-import { block, cloth, flat, folds, lit, loft, man, type Fold, type Pose, type Ring } from './man.ts';
+import { block, cloth, folds, lit, loft, man, type Pose, type Ring } from './man.ts';
 import { EASY } from './mtf.ts';
 import type { Bead } from './soft.ts';
 import { Soft } from './soft.ts';
 import { hound } from './units3.ts';
 
-// The largest of them (2026-12-24): SCP-173 made again of raw concrete, SCP-2662, who only wants to be left alone, and
-// SCP-023, a dog as tall as a man's chest with fires for eyes.
-const { sin, cos, abs, max, min, PI, floor, exp } = Math;
-
-// ---- SCP-173 ------------------------------------------------------------------------------------------------------------
-
-const CONCRETE = coat(0x9a958a, -.55, .05), DAMP = coat(0x726d64, -.55, .04), PIT = coat(0x3f3b36, -.6, .01), REBAR = coat(0x7a3d22, .3, .05), SPRAY = coat(0x4f6b45, -.5, .1), RUSTY = coat(0x9a3b20, -.5, .1);
-/** The marks of the boards it was poured between, pits, and a skin nobody smoothed. */
-const poured = (seed: number, deep = 1): Fold => (a, _t, y) => deep * (.5 * sin(a * 2 + y * .13 + seed) + .4 * sin(a * 3 - y * .21 + seed * 2) - 1.5 * max(0, sin(a * 5 + y * .9 + seed)) ** 18);
-const sculpture: Build = kit => {
-  const { body, joint } = kit; kit.turn(0);
-  const trunk = joint(body, 0, 0, 0), head = joint(trunk, 0, 62, 5);
-  trunk.shape(CONCRETE, flat(loft([[16, 14.4, 12, 0, 5], [26, 16.6, 14, 1, 5], [40, 15.4, 13.6, 1, 4.4], [54, 17.4, 13, 0, 5], [64, 16, 11.6, 0, 4.4], [68, 9, 8, 0, 3]], { round: 22, steps: 2, fold: poured(1) })), 0, 0, 0);
-  trunk.shape(DAMP, loft([[16, 15.4, 12.4, 0, 3], [20, 16.4, 13.4, .3, 3], [23, 16.6, 13.8, .6, 2.9]], { round: 26, steps: 3, fold: poured(1) }), 0, 0, 0);
-  // Two stubs it stands on, and two it has for arms, each with the rods come through.
-  const stumps = sides.map(side => { const leg = joint(body, side * 8.6, 18, 0); leg.shape(CONCRETE, flat(loft([[4, 6, 6.6, 0, 2.6], [-4, 6.8, 7.4, 0, 2.6], [-13, 6.6, 7.6, .6, 2.8], [-18, 8, 10, 2, 3]], { round: 18, steps: 3, fold: poured(side + 3, .8) })), 0, 0, 0); leg.shape(DAMP, loft([[-15, 7.6, 9.2, 1.6, 3], [-18.2, 8.3, 10.4, 2, 3]], { round: 18, steps: 2 }), 0, 0, 0); return leg; });
-  const arms = sides.map(side => { const arm = joint(trunk, side * 16, 56, 2); arm.shape(CONCRETE, flat(loft([[4, 4.6, 5, 0, 2.6], [-2, 6, 6.4, 0, 2.6], [-12, 5.2, 5.4, 1, 2.6], [-20, 4.8, 4.8, 2, 2.6]], { round: 16, steps: 3, fold: poured(side + 6, .8) })), 0, 0, 0); arm.shape(DAMP, new THREE.CylinderGeometry(4.4, 4.7, 1.2, 14), 0, -20, 2); for (const [x, z, l, b] of [[-2, 1, 6, .8], [2, 3.4, 8.4, -.6], [.6, 0, 5, 1.6]] as const) arm.cord(REBAR, .72, [x, -18, z], [x, -20 - l * .6, z], [x + b, -20 - l, z + 1.4]); return arm; });
-  trunk.cord(REBAR, .8, [13, 44, 10], [17, 40, 13], [16, 34, 14], [12, 31, 13]); trunk.cord(REBAR, .8, [-9, 28, 14], [-12, 25, 16.4], [-14, 20, 15.4]);
-  // A head too big and set too low, and a face somebody sprayed on it: two green rings and what was a mouth, in rust red, run while it was wet.
-  head.shape(CONCRETE, flat(loft([[-12, 8, 8, 1, 3], [-8.4, 14, 12.6, 1, 3], [2, 17.6, 15.4, .6, 2.9], [14, 18.4, 15, 0, 2.9], [22, 15.4, 12.8, -.6, 2.8], [26, 9, 7.4, -1, 2.6], [27, 1, 1, -1]], { round: 26, steps: 2, fold: poured(9, .8) })), 0, 0, 0);
-  for (const [x, z, l] of [[4, -2, 7], [-6, 1, 4.6], [9, -4, 5]] as const) head.cord(REBAR, .8, [x, 24, z], [x + .4, 25 + l * .7, z], [x + 2, 25 + l, z + 1]);
-  const at = (x: number, y: number): number => { const w = 18.2, u = max(-1, min(1, x / w)); return 15.4 * (1 - abs(u) ** 2.7) ** (1 / 2.7) + .55 - .012 * (y - 5) ** 2; };
-  const dab = (c: number, x: number, y: number, r: number, s = 1): void => { const slope = Math.atan2(at(x + .2, y) - at(x - .2, y), .4); head.shape(c, new THREE.SphereGeometry(1, 9, 6).scale(r, r * s, .28).rotateY(-slope), x, y, at(x, y)); };
-  for (const side of sides) { const cx = side * 7.6, cy = 8.8 - side * 1.6; for (let k = 0; k < 58; k++) { const a = k / 58 * 2 * PI, r = 4.7 + .35 * sin(a * 2 + side) + .3 * sin(k * 5.1); dab(SPRAY, cx + r * cos(a), cy + r * 1.05 * sin(a), 1 + .35 * abs(sin(k * 2.3))); } for (const [x, l] of [[-3, 9], [.6, 14], [3.2, 6]] as const) for (let k = 0; k < l * 1.6; k++) dab(SPRAY, cx + x + .2 * sin(k), cy - 4.6 - k * .62, .52 * (1 - k / (l * 3)), 1.2); dab(PIT, cx, cy, 1.5); for (let k = 0; k < 14; k++) dab(SPRAY, cx + 7.4 * cos(k * 2.4), cy + 7 * sin(k * 2.4), .34 + .2 * abs(sin(k))); }
-  for (let k = 0; k <= 46; k++) { const u = k / 46 * 2 - 1, x = u * 7.6 - .8; dab(RUSTY, x, -3.2 - 3 * u * u + .9 * sin(k * 1.9) - (k % 3) * .7, 1.1 + .5 * abs(sin(k * 2.9))); if (k % 4 === 1) for (let j = 0; j < 7 + k * 3 % 9; j++) dab(RUSTY, x + .16 * sin(j), -5.4 - 3 * u * u - j * .62, .5 * (1 - j / 24), 1.2); }
-  // The scrape it leaves in the floor behind it, and what is broken off it as it is struck.
-  const scrape = joint(body); for (let k = 0; k < 9; k++) scrape.shape(k % 2 ? DAMP : CONCRETE, block(3 + k % 3 * 2, .3, 2 + k % 2, .05), 18 + k * 3.6, .1, -6 + 5 * sin(k * 2.2)); for (const z of [-7, 6]) scrape.shape(PIT, block(32, .16, 1.2, .02), 32, .1, z);
-  const chips = Array.from({ length: 10 }, (_, k) => { const c = joint(body); c.shape(k % 3 ? CONCRETE : DAMP, flat(new THREE.DodecahedronGeometry(1.2 + k % 3 * .7)), 0, 0, 0); return c; });
-  kit.face(head, 0);
-  // Nobody sees it move: it is so, and then it is otherwise; looked at, it is caught in the middle of a step.
-  const ways = [[.1, .16, -.1, 0], [-.22, -.24, .14, .5], [.34, .06, .24, -.4]] as const;
-  kit.move((time, attack, hit) => {
-    const still = kit.stands('watched', time) > 0, grabs = attack > .54, k = still ? 1 : floor(((time + 1.9) % 9) / 3), [turn, lean, tilt, reach] = grabs ? [-.42, .2, -.08, 2.2] as const : ways[k]!;
-    body.rotation.set(0, turn - .1, 0); body.position.x = grabs ? -6 : -k * 2.4;
-    trunk.rotation.set(grabs ? .22 : .04, 0, lean * .5); head.rotation.set(grabs ? .12 : .05, -turn * .5, tilt);
-    arms.forEach((arm, j) => arm.rotation.set(-(grabs ? 1.35 - .3 * j : max(0, reach) * (j === 0 ? 1.6 : .5) + .12), 0, (j === 0 ? -1 : 1) * (grabs ? .1 : .2 + .2 * k)));
-    stumps.forEach((leg, j) => { const steps = still && j === 0; leg.rotation.x = steps ? -.5 : 0; leg.position.y = steps ? 20.6 : 18; });
-    chips.forEach((c, j) => { const u = 1 - hit; c.visible = hit > 0; c.position.set((j % 2 ? 1 : -1) * (12 + (30 + 9 * sin(j * 4)) * u), 30 + j * 5 + 22 * sin(u * PI) - 30 * u, 16); c.rotation.set(j + u * 6, j * 2 + u * 4, 0); });
-    scrape.visible = !still;
-  });
-};
+// The largest of them (2026-12-24): SCP-2662, who only wants to be left alone, and SCP-023, a dog as tall as a man's chest with
+// fires for eyes.
+const { sin, cos, abs, max, PI, exp } = Math;
 
 // ---- SCP-2662 -----------------------------------------------------------------------------------------------------------
 
@@ -105,4 +67,4 @@ const giant: Build = kit => {
     beard.forEach((n, k) => { const u = k / 8 * 2 - 1; chin.copy(him.at('head', [u * 8, 1.6 - 2 * abs(u), 14.4 - 3.4 * u * u])); skin.lay(n, Array.from({ length: 5 }, (_, j): Bead => { const v = j / 4; return [chin.x + u * 4 * v + 2.4 * sin(time * 1.3 + k * 1.7 + v * 3) * v, chin.y - (13 - 3 * abs(u)) * v, chin.z + 3 * v - 5 * v * v, 1.9 * (1 - .7 * v) + .1, 1.9 * (1 - .7 * v) + .1]; })); });
   });
 };
-export const NUMBERS_THREE: Readonly<Record<string, Build>> = { scp_173: sculpture, runner: giant, a3_runner: giant, a3_extra_dog: kit => hound(kit, { wild: true, sits: true }), a3_extra_dog_up: kit => hound(kit, { wild: true, sits: false }) };
+export const NUMBERS_THREE: Readonly<Record<string, Build>> = { runner: giant, a3_runner: giant, a3_extra_dog: kit => hound(kit, { wild: true, sits: true }), a3_extra_dog_up: kit => hound(kit, { wild: true, sits: false }) };

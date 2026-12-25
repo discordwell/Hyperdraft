@@ -32,6 +32,7 @@ import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
+import { WRITES, writeTable } from "./write-table.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
 import { DOORMAN_DRAWN } from "../skin/after_you.ts";
@@ -264,14 +265,18 @@ const castReach = (key: string): number => {
 };
 
 describe("the room a figure of the cast is given", () => {
-  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure.
+  // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
+  const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+
+  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure; write-table.ts has
+  // the command that writes them all.
   it("is as wide as it stands", () => {
-    expect(Object.fromEntries(Object.keys(CAST_REACH).map((key) => [key, castReach(key)]))).toEqual(CAST_REACH);
+    const measured = (of: readonly string[]) => Object.fromEntries(of.map((key) => [key, castReach(key)]));
+    if (WRITES) return writeTable("reach.ts", "CAST_REACH", measured([...new Set([...Object.keys(CAST_REACH), ...keys.filter((key) => FIRST_REACH[key] === undefined)])]));
+    expect(measured(Object.keys(CAST_REACH))).toEqual(CAST_REACH);
   });
 
-  it("is its own for every figure but the first ones, which keep the room their pictures had", () => {
-    // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
-    const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+  it.skipIf(WRITES)("is its own for every figure but the first ones, which keep the room their pictures had", () => {
     for (const key of keys) if (FIRST_REACH[key] === undefined) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });

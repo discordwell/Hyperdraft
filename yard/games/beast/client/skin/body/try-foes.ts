@@ -5,11 +5,14 @@
 //   http://localhost:5242/?foe=all             all of them, every move at five moments (&only=runs,caged and &yaw=60 for a few, and from the side)
 //   http://localhost:5242/?foe=guard,hands     some of them
 //   &rig                                       the ones drawn in code, whose bones the bodies go by
+//   http://localhost:5242/?foe=a3_scp_682      anybody else of the cast, by its key behind `enemy/beast_` (or `enemy/`), drawn in code or not
+//   &so=cranes,tiny &acts=lays,rams:-3         its own ways to stand, and its own acts (foe-acts.ts; behind the colon how far to its right it goes, in its heights)
+//   &wide=2 &px=260                            for one that is broader than it is high; larger
 
 import * as THREE from "three";
 import { light } from "../../../../../packages/shell/src/cinema/scene.tsx";
 import type { Act, Told } from "../../../../../packages/shell/src/stage/director.ts";
-import { makeCast } from "../cast.ts";
+import { castKind, makeCast } from "../cast.ts";
 import { BURSTS, FLEES, RUNS_OFF, foeActOf, stanced, type Stance } from "../foe-acts.ts";
 import { dressedAs } from "../prisoners.ts";
 import { LAMPS } from "../theatre.tsx";
@@ -65,15 +68,24 @@ function stood(key: string, m: Moment): THREE.Object3D {
   return root;
 }
 
+/** The key it has on the stage, or null for a name the cast does not know. */
+const keyOf = (id: string): string | null => [`enemy/beast_${id}`, `enemy/${id}`].find((key) => castKind(key) !== null) ?? null;
+
 export async function tryFoes(): Promise<void> {
   const asked = new URLSearchParams(location.search), page = document.createElement("div"), canvas = document.createElement("canvas");
   page.style.cssText = "position:fixed;inset:0;z-index:99999;background:#14263a;color:#eef3f6;font:13px/1.4 system-ui;overflow:auto";
   document.body.append(page);
-  const want = asked.get("foe")!, ids = (Object.keys(FOES) as FoeId[]).filter((id) => (want === "all" || want === "" || want.split(",").includes(id)) && hasFoe(id));
-  await Promise.all(ids.map(foeHere));
-  if (asked.has("rig")) for (const id of ids) foeIs(id, null);
-  const only = asked.get("only")?.split(",") ?? null, rows = ids.flatMap((id) => Object.entries({ ...MOVES, ...RULES[id] }).filter(([name]) => only === null || only.includes(name)).map(([name, at]) => ({ id, name, at })));
-  const high = Number(asked.get("px") ?? 150), wide = Math.round(high * 1.12), per = Math.max(1, Math.floor(innerWidth / (wide * 5))), w = wide * 5 * per, h = high * Math.ceil(rows.length / per), half = 0.68;
+  const want = asked.get("foe")!, listed = (name: string): readonly string[] => asked.get(name)?.split(",").filter((one) => one !== "") ?? [];
+  const isFoe = (id: string): id is FoeId => Object.hasOwn(FOES, id) && hasFoe(id as FoeId);
+  const ids = want === "all" || want === "" ? Object.keys(FOES).filter(isFoe) : want.split(",").filter((id) => keyOf(id) !== null), files = ids.filter(isFoe);
+  await Promise.all(files.map(foeHere));
+  if (asked.has("rig")) for (const id of files) foeIs(id, null);
+  const own = Object.fromEntries([
+    ...listed("so").map((so) => [so, five([0.05, 0.2, 0.6, 1.6, 3], (x) => ({ time: 1 + x, so: so as Stance, since: 1 }))] as const),
+    ...listed("acts").map((one) => { const [name, to] = one.split(":") as [string, string?]; return [name, acts(name, to === undefined ? null : Number(to))] as const; }),
+  ]);
+  const only = asked.has("only") ? [...listed("only"), ...Object.keys(own)] : null, rows = ids.flatMap((id) => Object.entries({ ...MOVES, ...(isFoe(id) ? RULES[id] : {}), ...own }).filter(([name]) => only === null || only.includes(name)).map(([name, at]) => ({ id, name, at })));
+  const high = Number(asked.get("px") ?? 150), wide = Math.round(high * 1.12 * Number(asked.get("wide") ?? 1)), per = Math.max(1, Math.floor(innerWidth / (wide * 5))), w = wide * 5 * per, h = high * Math.ceil(rows.length / per), half = 0.68;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), eye = new THREE.OrthographicCamera((-half * wide) / high, (half * wide) / high, half + 0.14, -half + 0.14, 0.01, 50);
   renderer.setPixelRatio(1);
   renderer.setSize(w, h);
@@ -81,7 +93,7 @@ export async function tryFoes(): Promise<void> {
   light(scene, LAMPS);
   eye.position.z = 10;
   rows.forEach(({ id, at }, r) => at.forEach((m, k) => {
-    const one = stood(dressedAs(`enemy/beast_${id}`, k), m), x = ((r % per) * 5 + k) * wide, y = h - (Math.floor(r / per) + 1) * high;
+    const one = stood(dressedAs(keyOf(id)!, k), m), x = ((r % per) * 5 + k) * wide, y = h - (Math.floor(r / per) + 1) * high;
     one.rotation.y += THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
     scene.add(one);
     renderer.setViewport(x, y, wide, high);
@@ -94,5 +106,5 @@ export async function tryFoes(): Promise<void> {
   names.textContent = rows.map(({ id, name }, r) => `${Math.floor(r / per) + 1}.${(r % per) + 1} ${id} ${name}`).join("   ");
   page.append(canvas, names);
   page.dataset["ready"] = String(rows.length);
-  if (ids.some((id) => foeNow(id) === null) && !asked.has("rig")) names.prepend("Some of them have no body here. ");
+  if (files.some((id) => foeNow(id) === null) && !asked.has("rig")) names.prepend("Some of them have no body here. ");
 }

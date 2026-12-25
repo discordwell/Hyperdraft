@@ -4,8 +4,11 @@
 
 import type { CageState } from "../types.ts";
 
-/** The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never here. */
-const caged = (s: CageState): number => s.cells.reduce((n, c) => n + c.kinds.length, 0);
+/**
+ * The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never here. One that was in a
+ * cell and is in the room again (a burned cell's, Group Photo's: `opened`) has been caged all the same.
+ */
+const caged = (s: CageState): number => s.cells.reduce((n, c) => n + c.kinds.length, 0) + (s.opened?.length ?? 0);
 
 /** 0 to 1; null for a fight that writes none. */
 export const progressOf = (s: CageState): number | null => (s.written <= 0 ? null : Math.max(s.reached ?? 0, Math.min(1, caged(s) / s.written)));

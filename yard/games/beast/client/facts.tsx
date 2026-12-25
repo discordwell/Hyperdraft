@@ -35,6 +35,7 @@ import type { FightKey } from "../content/keys.ts";
 import { BAG, COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
+import type { Housed } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
@@ -52,7 +53,7 @@ import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf } from "./from-far.ts";
 import { listAsked } from "./card-now.ts";
 import { heldNow } from "./table.tsx";
-import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, namesAll, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -189,7 +190,7 @@ export const facts: FactsTable<Shape> = {
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
-    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
+    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in Wait For It's box
     // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
     // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
@@ -198,7 +199,7 @@ export const facts: FactsTable<Shape> = {
     const toPlay = playsLeft(gameAt(o), e);
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
-    // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
+    // would say that ending the choice frees four cards (a choice's DONE, 2026-12-22).
     if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, false, toPlay)?.n ?? 0;
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
@@ -206,7 +207,7 @@ export const facts: FactsTable<Shape> = {
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
       Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     }
-    if (e.pending !== null && e.pending.choice !== "scryPlace" && e.pending.list === undefined) t["choice-left"] = e.pending.remaining;
+    if (e.pending !== null && e.pending.choice !== "scryPlace" && e.pending.list === undefined && !namesAll(e.pending.own?.ev)) t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
@@ -225,13 +226,13 @@ export const facts: FactsTable<Shape> = {
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
-    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
+    dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.empty ?? d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes in all, the things it lets out and the bars it breaks or leaves.
     for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile, used up, in the Cardboard Box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up, in Wait For It's box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -520,7 +521,7 @@ function fightOut(s: S, turns = 30): S {
 // ---- runs and fights ---------------------------------------------------------------------------------------------------
 
 /** A new run's setup for a moment: its seed, Regular unless asked, under the variant the page plays, a deck in place of the starter. */
-type Setup = { readonly variant: string | null; readonly seed: number; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly KindKey[] };
+type Setup = { readonly variant: string | null; readonly seed: number; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly KindKey[]; /** Who moved out of the fight before (You Won a House!). */ readonly housed?: readonly Housed[] };
 
 /**
  * A new run put into one of the pack's fights, its first turn, as the run layer enters it: core's `newRun` (the engine's
@@ -536,6 +537,7 @@ function enter(c: CaseDef, setup: Setup): S {
     ...(setup.deck === undefined ? {} : { deck: setup.deck.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) }),
   });
   if (s.run.map !== undefined) delete s.run.map.scenes;
+  if (setup.housed !== undefined) s.run.mech = { ...s.run.mech, [CAGE]: { cells: [], ...(s.run.mech?.[CAGE] as object | undefined), housed: setup.housed } as never };
   if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== c.id) startEncounter({ game: played(s), state: s, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== c.id || s.screen.enc.outcome !== null) throw new Missed(`${c.id} does not open`);
   return s;
@@ -1169,14 +1171,14 @@ export function script(variant: string | null = null): { readonly frames: readon
     if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Give It Away opened no choice");
     push("fight-choice", t);
   });
-  // Cardboard Box (2026-12-22): the cage's own choice from the hand, then a card in the box, in none of his piles.
-  moment("a card in the box", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "cardboard_box"] }, ["Cardboard Box", "Duck"]);
-    const asked = play(s, "Cardboard Box");
-    push("fight-box", asked);
+  // Clear the Shelves (2026-12-24): the cage's own choice from the hand, each card with what its name uses up.
+  moment("a name to use up", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "clear_shelves"] }, ["Clear the Shelves", "Duck"]);
+    const asked = play(s, "Clear the Shelves");
+    push("fight-name", asked);
     const t = press(asked, chooseKey(asked, "Duck"));
-    if (fightOf(packObs(t))?.standing?.length !== 1) throw new Missed("no card went in the box");
-    push("fight-boxed", t);
+    if ((fightOf(packObs(t))?.exhausted.length ?? 0) < 2) throw new Missed("no name was used up");
+    push("fight-named", t);
   });
 
   // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while
@@ -1195,11 +1197,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("dare", play(s, "Last to Leave"));
   });
 
-  // Hype and the turn's Loud (2.9, 3.2, 8.2): Trending's Hype, which the card itself reads, then Hype Man's big Loud on
-  // the speaker, in a deck that holds Echo, which reads the noise. The cage shows each count only in a deck with a
+  // Hype and the turn's Loud (2.9, 3.2, 8.2): Trending's Hype, then Hype Man's big Loud on the speaker, in a deck that
+  // holds Worth the Hype, which reads the one, and Echo, which reads the other. The cage shows each count only in a deck with a
   // card that reads it (words.ts `hypeShown`, `noiseUsable`), and Hello, Everybody! is under the big line since T5 r9.
   moment("Hype and the turn's Loud", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Trending", "Hype Man", "Echo"]);
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn", "unboxing"] }, ["Trending", "Hype Man", "Echo"]);
     const t = play(play(s, "Trending"), "Hype Man");
     const cage = cageIn(t);
     if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the turn's Loud is not shown");
@@ -1260,6 +1262,13 @@ export function script(variant: string | null = null): { readonly frames: readon
       if (name === tug ? cageIn(s)?.door.short === 0 : engine.observe(s).turn?.previews[playKey(s, name, large)]?.swaps?.out !== small) throw new Missed(`${name} has nothing to do`);
       push(id, s);
     });
+  // And Switcheroo at a boss alone, with nobody in the cage: his bars are up and he is in there himself, so the cage stands over him.
+  moment("he hides in the cage", () => {
+    let s = enterHolding(fight("boss_2006"), { variant, deck: threeNew }, [switcheroo, "Put Up Bars", "Duck"]);
+    for (const name of ["Put Up Bars", switcheroo]) s = play(s, name);
+    if (cageIn(s)?.heHides !== true) throw new Missed("he is not in the cage");
+    push("card-switcheroo-hides", s);
+  });
 
   // The three of the door (2026-12-24), as those above: his bars go up in the first turn, and in the second small scares run the
   // little ones in, with the card in his hand. One waits behind bars that hold, for Foot in the Door; two push harder together
@@ -1285,6 +1294,25 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       throw new Missed(`${name} has nothing to do`);
     });
+
+  // The two large ones (2026-12-24): Group Photo once two doors have shut and somebody is loose still, You Won a House! in a
+  // first hand, and the fight after it: who moved out stands in the row, and of the better card one is in the cage already.
+  const [photo, house] = [KINDS["group_photo"].name, KINDS["house"].name];
+  moment(photo, () => {
+    const deck: KindKey[] = [...STARTER, "group_photo", "surprise", "surprise", "put_up_bars"];
+    for (let n = 1; n < 200; n++) {
+      let s = enter(fight("third_chair"), { variant, seed: n, deck });
+      for (let t = 0; t < 6 && inFight(s); t++) {
+        // Where nobody has the door in his hand: they are in the cage once it is down, and push.
+        const inHand = handOf(s).find((h) => h.name === photo)?.uid, then = engine.observe(s).turn?.previews[`play:${inHand}`];
+        if ((then?.returns?.length ?? 0) > 1 && then!.push > 0 && (cageIn(s)?.pays.shut.length ?? 0) > 1 && cageIn(s)!.things.some((x) => !x.inCage)) return push("card-group-photo", s);
+        s = turnBy(s);
+      }
+    }
+    throw new Missed(`${photo} has nobody to bring back`);
+  });
+  moment(house, () => push("card-house", enterHolding(fight("third_chair"), { variant, deck: [...STARTER, "house"] }, [house])));
+  moment(`the fight after ${house}`, () => push("moved-in", enter(fight("chairs"), { variant, seed: RUN_SEED, housed: [{ enemy: "beast_captain" }, { enemy: "beast_hands", caged: true }] })));
 
   // His block between fights with a cell of a hundred days (synthesis 5): The Tenant run in and shut by A Hundred Days,
   // the room cleared, its card taken, and the plan with his block on it.
