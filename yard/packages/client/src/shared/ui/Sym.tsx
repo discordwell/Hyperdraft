@@ -410,14 +410,14 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
-export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
   // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
   const px = Math.max(12, 14 * u);
   return (
-    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
-        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : "empty";
+        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : i < props.placed + props.ghost + (props.owed ?? 0) ? "owed" : "empty";
         return (
           <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
@@ -429,6 +429,7 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
                 <circle cx="12" cy="12" r="4.8" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.6 }} />
               </>
             )}
+            {kind === "owed" && <circle cx="12" cy="12" r="8.8" strokeDasharray="5.6 3.6" style={{ fill: "none", stroke: "var(--mark)", strokeWidth: 4 }} />}
             {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}
           </svg>
         );
