@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 // How large the words stand, as the player has it (game.ts `Settings.text`): every size of the shell's (theme/css.ts
 // `--fs-*`), and any size a game says by `asText`. A card's words are none of them: they go by the card's own fitting.
 // The title's first script and the wiki's frame read this too, so it hangs on nothing.
@@ -26,6 +27,12 @@ export const textFactor = (text: TextSize): number => 1 + TEXT_MORE[text];
 /** A sheet whose sizes are written in px, each of them the player's but in the rules whose selector is one of `still`. */
 export const sheetAsText = (css: string, still?: RegExp): string =>
   css.replace(/([^{}]*)\{([^{}]*)\}/g, (rule, on: string, says: string) => (still?.test(on) ? rule : `${on}{${says.replace(/(font-size: ?|font: ?(?:[^;()]|var\([\w-]+\))*?)(\d+(?:\.\d+)?)px/g, (_, said: string, px: string) => said + asText(Number(px)))}}`));
+
+/** What the page says of it, for a part that knows none of the shell's stores. With no page, the normal size. */
+export function textShown(root: Pick<HTMLElement, "getAttribute"> | undefined = globalThis.document?.documentElement): TextSize {
+  const said = root?.getAttribute(TEXT_ATTR);
+  return said === "large" || said === "largest" ? said : "normal";
+}
 
 /** Says it on the page; whether that is news there. */
 export function showText(text: TextSize, root: HTMLElement = document.documentElement): boolean {

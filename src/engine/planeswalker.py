@@ -452,9 +452,8 @@ def make_planeswalker_setup(
     # A loyalty cost that removes the last counter: the planeswalker goes
     # as the cost is paid. No player gets priority between the cost and the
     # state-based check, so this is the check's result, early; it keeps
-    # callers that activate and play on without a check (the Ral emblem
-    # tests of tests/test_planeswalker_deep.py) as they were. Damage and
-    # every other removal wait for the check (CR 704.5i).
+    # callers that activate and play on without a check as they were.
+    # Damage and every other removal wait for the check (CR 704.5i).
     # ------------------------------------------------------------------
     def _cost_filter(event: Event, state: GameState) -> bool:
         return (

@@ -79,20 +79,3 @@ def bootstrap() -> None:
             "strategy-doc bootstrap: seeded=%d skipped=%d (preserved existing)",
             seeded, skipped,
         )
-
-
-def read_strategy(mode: str) -> str | None:
-    """Return the current persistent strategy doc for a mode, or None if absent."""
-    writable = WRITABLE_DIR / f"{mode}.md"
-    if writable.exists():
-        try:
-            return writable.read_text()
-        except OSError as e:
-            log.warning("could not read %s: %s", writable, e)
-    baseline = BASELINE_DIR / f"{mode}.md"
-    if baseline.exists():
-        try:
-            return baseline.read_text()
-        except OSError as e:
-            log.warning("could not read %s: %s", baseline, e)
-    return None

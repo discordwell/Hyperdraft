@@ -136,12 +136,6 @@ def get_git_sha() -> str:
     return _git_sha_cache
 
 
-def reset_git_sha_cache_for_test() -> None:
-    """Test helper — clear the cache so tests can monkeypatch the result."""
-    global _git_sha_cache
-    _git_sha_cache = None
-
-
 # =============================================================================
 # Per-match metadata: written once at file creation.
 # =============================================================================

@@ -13,7 +13,7 @@ const MOST = 5;
 /** `spends`: what is held would take it, or the step would end; `makes`: what is held would make it. */
 export interface Bit { of: string; n: number; how?: 'spends' | 'makes' }
 
-export function looseOf(is: Side['pool'] = {}, then: Side['pool'] = is): Bit[] {
+function looseOf(is: Side['pool'] = {}, then: Side['pool'] = is): Bit[] {
   const kinds = KINDS.map((of) => ({ of, now: is[of] ?? 0, next: then[of] ?? 0 })).filter((k) => k.now || k.next);
   if (kinds.reduce((sum, k) => sum + Math.max(k.now, k.next), 0) > MOST) return kinds.map(({ of, now, next }) => ({ of, n: now || next, how: !now ? 'makes' : !next ? 'spends' : undefined }));
   return kinds.flatMap(({ of, now, next }) => Array.from({ length: Math.max(now, next) }, (_, i) => ({ of, n: 1, how: i >= now ? 'makes' as const : i >= next ? 'spends' as const : undefined })));

@@ -10,14 +10,14 @@ import type { AnyEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import type { LitThing } from "../../lit-thing.ts";
 import { CardBox, Gl, Head, Pic, Plain, To, TurnSigns, useListWide, useShut } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
-import { cap, headOf, lineOf, once, picOf } from "../made.ts";
+import { cap, headOf, lineOf, nameAt, once, picOf, tierOf } from "../made.ts";
 import { fewTurns, nowSaid } from "../Peek.tsx";
 import type { LitPage } from "../state.ts";
-import { useFrame } from "../state.ts";
+import { pageOfLit, useFrame } from "../state.ts";
 import { readingOrder } from "../Table.tsx";
 
 /** One entry on the page, and all that leads to it there. */
-export type Row = { readonly to: string; readonly things: readonly LitThing[]; /** So many cards of one kind and one level lie there. */ readonly n?: number; readonly tier?: number };
+export type Row = { readonly to: string; readonly way?: string; readonly things: readonly LitThing[]; /** So many cards of one kind and one level lie there. */ readonly n?: number; readonly tier?: number };
 export type FoeRow = Row & {
   /** What one reads beside it: its health, as the page has it. */
   readonly worn: string | null;
@@ -42,8 +42,12 @@ export function wornBy(t: Pick<LitThing, "wears">, name: string): string | null 
   return /\p{L}/u.test(bare) ? null : (healthBy({ wears: bare }) ?? /[+−-]?\d+/.exec(bare)?.[0] ?? null);
 }
 
-/** As many rows as there are entries among them, in the order they are lit. */
-const rowsOf = (things: readonly LitThing[]): readonly Row[] => once(things.map((t) => t.to)).map((to) => ({ to, things: things.filter((t) => t.to === to) }));
+/** As many rows as there are entries among them, and ways of one, in the order they are lit. */
+const rowsOf = (things: readonly LitThing[]): readonly Row[] =>
+  once(things.map(pageOfLit)).map((page) => {
+    const its = things.filter((t) => pageOfLit(t) === page), { to, way } = its[0]!;
+    return { to, ...(way === undefined ? {} : { way }), things: its };
+  });
 
 /** The heads the page has of its own, in the order they come, each with what is lit under it and then what lies there undrawn. */
 function headsOf(w: Wiki, headed: readonly LitThing[], piles: LitPage["piles"] = []): Gathered["heads"] {
@@ -56,8 +60,6 @@ function headsOf(w: Wiki, headed: readonly LitThing[], piles: LitPage["piles"] =
   for (const p of piles) for (const x of p.things) if (w.at.has(x.to)) put(p.name, x.to, x.tier ?? 0);
   return [...heads].map(([name, rows]) => ({ name, rows: [...rows.values()] }));
 }
-
-const tierOf = (t: LitThing): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
 
 export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
   const foes = lit.things.filter((t) => t.to.startsWith("e:")), whose = new Set(foes.flatMap((t) => t.who ?? []));
@@ -96,9 +98,6 @@ export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
 
 const WHEN = ["Now", "Next"] as const;
 
-/** A card as it is called on that level. */
-const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
-
 /** What a row says: what the page says of the thing now, where all that leads to its entry there says the same. */
 function saidOf(x: AnyEntry, { things, tier = 0 }: Row): { readonly name: string; readonly worn: string | null; readonly line: string } {
   const [one] = things, name = cap(nameAt(x, tier));
@@ -113,7 +112,7 @@ function RowOf(props: { readonly row: Row; readonly small?: boolean }) {
   if (x === undefined) return null;
   const hidden = shut(x) !== null, { name, worn, line } = saidOf(x, props.row), size = props.small === true ? 26 : form === "desk" ? 48 : 40, pic = picOf(w, to);
   return (
-    <div className={props.small === true ? "wk-relic wk-hangs" : "wk-relic"} data-wk-to={to} role="link" tabIndex={0} {...(hidden ? { "data-wk-opens": "" } : {})}>
+    <div className={props.small === true ? "wk-relic wk-hangs" : "wk-relic"} data-wk-to={pageOfLit(props.row)} role="link" tabIndex={0} {...(hidden ? { "data-wk-opens": "" } : {})}>
       {pic === null ? <Gl name={undefined} size={size} /> : <Pic pic={pic} w={size} h={size} />}
       <div>
         <b>
@@ -171,7 +170,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
   const alone = foes.length + cards.length + laid.length + heads.length === 0;
   return (
     <div className="wk-nowpage">
-      <Head name={fight?.name ?? "On the page"}>{lit.fight !== null && <p>Turn {lit.fight.turn}</p>}</Head>
+      <Head name={fight?.name ?? "On the page"}>{lit.fight !== null && <p>{lit.fight.says ?? `Turn ${lit.fight.turn}`}</p>}</Head>
       {alone && rest.length === 0 && <p className="wk-big">Nothing here has a page of its own.</p>}
       {foes.length > 0 && (
         <div className="wk-nfs">
@@ -210,7 +209,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
                     </ol>
                   )}
                   {f.on.map((r) => (
-                    <RowOf key={r.to} row={r} small />
+                    <RowOf key={pageOfLit(r)} row={r} small />
                   ))}
                 </div>
               </div>
@@ -234,7 +233,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
         <Part name="In play">
           <div className="wk-rg">
             {laid.map((r) => (
-              <RowOf key={r.to} row={r} />
+              <RowOf key={pageOfLit(r)} row={r} />
             ))}
           </div>
         </Part>
@@ -244,7 +243,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
         <Part name={alone ? null : "Also here"}>
           <div className="wk-rg">
             {rest.map((r) => (
-              <RowOf key={r.to} row={r} />
+              <RowOf key={pageOfLit(r)} row={r} />
             ))}
           </div>
         </Part>

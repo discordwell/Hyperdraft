@@ -8,6 +8,8 @@ export type LitKind = "card" | "foe" | "thing" | "sign";
 export type LitThing = {
   /** Its page. */
   readonly to: string;
+  /** It is one of that page's ways, a step of the case it tells of: the page tells it first (entries.ts `wayAt`). */
+  readonly way?: string;
   readonly kind: LitKind;
   /** What is drawn of it, part beside part (a figure and the plate at its feet). Of each the first that is still drawn counts: a card held up, and then the same card in its row. */
   readonly parts: readonly (readonly Element[])[];
@@ -24,6 +26,8 @@ export type LitThing = {
   readonly zone?: string;
   /** Whose it is in the fight, a figure's id: "e2". */
   readonly who?: string;
+  /** It is a stop of the run's map: all of it is its sign, so no name is written over it, not its own either. */
+  readonly stop?: true;
   /** The head it stands under where the page is read as a list: "Yours", "Theirs". Absent: with the hand, with what is laid or with the rest, by what it is. */
   readonly under?: string;
   /** It is a sign of what that figure means to do, which the game says by itself (frame/state.ts `LitPage.over`). */
