@@ -4,7 +4,7 @@ import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, ru
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING, holdsRule } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import {BALL, NEXT, PLAYER, SELF, comeIn, kindOf, mends, might, plates, say, shows, soft, spare, unit, yourTurn} from "./own.ts";
+import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -26,12 +26,10 @@ export type WoodRule =
   | { readonly is: "halves"; readonly wears: number }
   /** By the move of its order: what comes in its place while she is Soft. */
   | { readonly is: "either"; readonly soft: Readonly<Record<string, string>> }
-  /** `casts`: it throws her old shell at her where there is more in that than on her. */
-  | { readonly is: "throws"; readonly casts?: true }
+  | { readonly is: "throws" }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly then: string }
-  /** `left`: with less Shell than this on as it is done with her, she is a limb short. `in`: the move in place of which it carries her off once she has no limb to spare; absent, any. */
-  | { readonly is: "limbs"; readonly left: number; readonly in?: string }
+  | { readonly is: "limbs"; /** With less Shell than this on as it is done with her, she is a limb short. */ readonly left: number }
   /**
    * A ball between her and it, `far` damage from the one to the other. It begins `from` short of the beast, comes `back` toward her with
    * each of its moves, and weighs `heavy`, and `more` each time it has come back. `over`: by the move, what that is when the ball gets to her.
@@ -43,7 +41,7 @@ export type WoodRule =
 type Ball = Extract<WoodRule, { readonly is: "ball" }>;
 /** The rule of this kind that this beast has. */
 const ruleIn = <K extends WoodRule["is"]>(a: At, is: K): Extract<WoodRule, { readonly is: K }> | null => {
-  const data = kindOf(a.es, a.e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly WoodRule[] } | undefined;
+  const data = enemyDef(a.es.game.content, a.e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly WoodRule[] } | undefined;
   return (data?.rules.find((r) => r.is === is) as Extract<WoodRule, { readonly is: K }> | undefined) ?? null;
 };
 const ballOf = (a: At): Ball | null => ruleIn(a, "ball"), pairsOf = (a: At) => ruleIn(a, "pairs");
@@ -88,9 +86,9 @@ export const WOOD: Table<WoodRule> = {
     struck(a, r) {
       const { es, e, mine } = a;
       if (shows(e) !== r.on || !yourTurn(es) || e.justIn || e.hp <= 0) return;
-      const op = opsIn(kindOf(es, e.enemy).pattern.actions.find((x) => (x.id as string) === r.on)!.effect).find((o) => o.op === "attack");
+      const op = opsIn(enemyDef(es.game.content, e.enemy).pattern.actions.find((x) => (x.id as string) === r.on)!.effect).find((o) => o.op === "attack");
       if (op === undefined || op.op !== "attack" || typeof op.amount !== "number") return;
-      const data = kindOf(es, e.enemy).mech?.[MOULT] as unknown as { readonly grows: Readonly<Record<string, number>> };
+      const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly grows: Readonly<Record<string, number>> };
       const bite = op.amount + (data.grows[r.on] ?? 0) * (mine.made[r.on] ?? 0);
       mine.made[r.on] = (mine.made[r.on] ?? 0) + 1;
       showMove(es, e.uid, actionId("spent"));
@@ -261,13 +259,12 @@ export const WOOD: Table<WoodRule> = {
   throws: {
     words: {
       name: "The fall",
-      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell plus its Might. If your old shell has more in it, it throws that instead." : "When it throws you, you lose health equal to the Shell you are wearing, plus its Might."),
+      says: () => "When it throws you, you lose health equal to the Shell you are wearing, plus its Might.",
     },
     live: true,
-    // 2026-12-24: 44 of 73 decks lost nothing to it. A moult in the turn it throws was always the answer; now that leaves something to throw.
-    put: (a, r, picked) => (r.casts === true && picked === "throws" && a.s.cast > a.es.enc.player.block ? "tosses" : null),
-    size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : move === "tosses" ? a.mine.n || a.s.cast : n),
-    acted: (a, _r, move) => void (move === "tosses" && (a.mine.n = 0)),
+    // A moult in the turn it throws is the answer. For a day that left it her old shell to throw at her (2026-12-24): somebody new, who had just
+    // found out, was hit all the same, and it ended 6 of 8 of them when every other boss here had grown kinder (players, 2026-12-25).
+    size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
   },
   rasps: {
     // "It puts on the Shell it rasps off you": its Dart took 31, and it put on none (the sixth newcomer, 2026-12-24).
@@ -308,9 +305,9 @@ export const WOOD: Table<WoodRule> = {
   },
   // done: a hit of its move has landed on her.
   limbs: {
-    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare ${r.in === undefined ? "it" : "its Sting"} carries you off, until you moult.` },
+    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare its Sting carries you off, until you moult.` },
     live: true,
-    // 2026-12-25: carrying her off every turn once she had no limb to spare, it ended 26 of 41 decks of somebody new on Hard. In place of
+    // 2026-12-25: it carried her off every turn once she had no limb to spare, and ended 26 of 41 decks of somebody new. In place of
     // its Sting, which it circles before, it ends 13.
     put: carries, ahead: carries,
     landed: (a) => void (a.mine.done = true),
@@ -361,21 +358,12 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
-/** What the Hornet does once she has no limb to spare. */
-function carries(a: At, r: { readonly in?: string }, picked: string): string | null { return spare(a) || (r.in !== undefined && picked !== r.in) ? null : "carries"; }
+/** The Hornet's Sting, once she has no limb to spare. */
+function carries(a: At, _r: unknown, picked: string): string | null { return picked !== "sting" || spare(a) ? null : "carries"; }
 /** The Might in so much Shell that the Slater sheds: what it still had on from its last turn counts double. */
 const shedGives = (a: At, sheds: number): number => Math.floor((sheds + Math.min(sheds, a.mine.n)) / TUNING.per);
 
 export const WOOD_DEEDS = {
-  tosses: {
-    says: () => "throws your old shell at you",
-    now: (a) => a.s.cast,
-    does(a, now) {
-      Object.assign(a.mine, { n: now });
-      a.s.cast = 0;
-      say(a, "takesCast", now, null);
-    },
-  },
   winds: { ...NEXT, says: (n) => (n > 0 ? NEXT.says(n) : "winds up") },
   // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
   looks: NEXT, behind: NEXT, ropes: NEXT,

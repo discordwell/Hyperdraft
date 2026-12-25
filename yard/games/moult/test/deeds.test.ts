@@ -64,21 +64,10 @@ describe("The Stag", () => {
     showMove(encSim({ game, state, log: createLog(false) }), stag.uid, actionId("throws"));
     return state;
   };
-  const cast = (state: GameState): number => (enc(state).mech!["moult"] as unknown as { cast: number }).cast;
 
-  it("throws at her the shell she has moulted out of, and it hits for what is in it", () => {
+  it("throws her for what she wears, and one who has climbed out for nothing", () => {
     const worn = thrown(20), out = moult(worn);
-    expect([shows(worn, "stag"), shows(out, "stag"), cast(out)]).toEqual(["throws", "tosses", 20]);
-    expect(cost(worn, MOULTS)).toEqual({ said: 20, is: 20 });
-    // New Shell stops it as it stops any blow, and the old one is gone.
-    const least = cost(out, card(out, "plate"));
-    expect([least.is, least.said]).toEqual([20 - enc(play(out, "plate")).player.block, least.is]);
-    expect(cast(ended(out))).toBe(0);
-  });
-
-  it("throws her when she wears as much as lies there", () => {
-    const out = moult(thrown(12)), dressed = play(play(out, "plate"), "plate"), on = enc(dressed).player.block;
-    expect([on >= 12, shows(dressed, "stag"), dressed.run.hp - ended(dressed).run.hp]).toEqual([true, "throws", on]);
+    expect([worn, out].map((state) => state.run.hp - ended(state).run.hp)).toEqual([20, 0]);
   });
 });
 

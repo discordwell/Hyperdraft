@@ -2,9 +2,9 @@
 // the small things several of them do. The rules themselves are in wood.ts, hasp.ts and king.ts, an act each, and the last fight's in loy.ts; what asks
 // them is ../beasts.ts.
 
-import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, Json, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, fact, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
-import type { BeastData, Rule } from "../beasts.ts";
+import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
@@ -291,15 +291,6 @@ export function several(n: number, name: string, more = false): string {
   if (n === 1) return `${more ? "one more" : /^[AEIO]/.test(name) ? "an" : "a"} ${name}`;
   return `${["two", "three", "four"][n - 2] ?? n}${more ? " more" : ""} ${MANY[name] ?? `${name}s`}`;
 }
-/** A foe as Hard has it: its blows, its rules and what they grow by, where it has others there (content/foes/kit.ts `Beast.hard`). */
-const asOnHard = fact((def: EnemyDef): EnemyDef => {
-  const data = def.mech?.[MOULT] as unknown as BeastData | undefined;
-  if (data?.hard === undefined) return def;
-  const actions = def.pattern.actions.map((a) => (a.hardEffect === undefined ? a : { ...a, effect: a.hardEffect })) as unknown as EnemyDef["pattern"]["actions"];
-  return { ...def, pattern: { ...def.pattern, actions }, mech: { ...def.mech, [MOULT]: { ...data, ...data.hard } as unknown as Json } };
-});
-/** The kind of a foe as this run has it. Whoever reads a number of its moves or its rules asks here. */
-export const kindOf = (es: EncSim, id: EnemyId): EnemyDef => { const def = enemyDef(es.game.content, id); return es.run.difficulty === "hard" ? asOnHard(def) : def; };
 export const nameOf = (es: EncSim, e: Pick<EnemyState, "enemy">): string => enemyDef(es.game.content, e.enemy).name;
 export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enemy as EnemyId, { origin: arrivalOrigin(es, enemy as EnemyId), cast: null, ownStep: null, from: null });
 export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es.run, card).name;

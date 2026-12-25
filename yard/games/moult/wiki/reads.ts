@@ -58,8 +58,8 @@ const inPlay = (id: string): readonly StaticMod[] => { const c = content.cards[c
 
 const moveOf = (id: string, move: string): ActionDef => foeDef(id).pattern.actions.find((a) => (a.id as string) === move) ?? none(`${id} has no ${move}`);
 /** The hits of a foe's move the first time it comes, one after another. */
-export const blowsOf = (id: string, move: string, hard = false): readonly number[] =>
-  opsIn((({ effect, hardEffect = effect }) => (hard ? hardEffect : effect))(moveOf(id, move))).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? Array.from({ length: o.times }, () => o.amount as number) : []));
+export const blowsOf = (id: string, move: string): readonly number[] =>
+  opsIn(moveOf(id, move).effect).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? Array.from({ length: o.times }, () => o.amount as number) : []));
 export const blowOf = (id: string, move: string): number => blowsOf(id, move)[0] ?? none(`${id} hits nobody in ${move}`);
 /** A foe's rule, for the numbers in it. */
 export function ruleOf<K extends Rule["is"]>(id: string, is: K): Extract<Rule, { readonly is: K }> {
