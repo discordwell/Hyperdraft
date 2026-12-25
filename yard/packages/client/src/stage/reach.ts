@@ -35,8 +35,8 @@ export type StageReach = {
   readonly leaves: () => readonly { readonly ms: number; readonly less: number }[];
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
   readonly enters: (uid: number) => void;
-  /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */
-  readonly foot: (uid: number) => Foot | null;
+  /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). Of Augie only as he goes out of the room for good: null while he is in it. */
+  readonly foot: (who: "augie" | number) => Foot | null;
 };
 
 /** A thing told of a store, and whoever listens for it. */
