@@ -54,6 +54,8 @@ ART_STATUS = re.compile(rf"art/({STYLE.pattern})/status\.json")
 # What runs or dresses a page: an old one under a new page is a broken page, so it is asked for before it is used.
 SCRIPTS = (".js", ".css", ".wasm")
 ADDRESS = re.compile(rf"/roguelike/({NAME.pattern})(?:/(.*))?", re.DOTALL)
+#: What one says aloud or types off a film: /santa is /roguelike/santa/. Only a game that is live has one.
+SHORT = re.compile(rf"/({NAME.pattern})/?")
 
 
 def _images(folder: Path) -> dict[str, str]:
@@ -130,11 +132,14 @@ class GamePages(BaseRoute):
         self.shelf = shelf
 
     def matches(self, scope: Scope) -> tuple[Match, Scope]:
-        address = ADDRESS.fullmatch(scope["path"]) if scope["type"] == "http" else None
-        game = self.shelf.now().find(address.group(1)) if address else None
-        if address is None or game is None:
+        path = scope["path"] if scope["type"] == "http" else ""
+        address = ADDRESS.fullmatch(path)
+        short = None if address else SHORT.fullmatch(path)
+        named = address or short
+        game = self.shelf.now().find(named.group(1)) if named else None
+        if named is None or game is None:
             return Match.NONE, {}
-        return Match.FULL, {"game": game, "asked": address.group(1), "name": address.group(2)}
+        return Match.FULL, {"game": game, "asked": named.group(1), "name": address.group(2) if address else None}
 
     async def handle(self, scope: Scope, receive: Receive, send: Send) -> None:
         await answer(Request(scope), scope["game"], scope["asked"], scope["name"])(scope, receive, send)
