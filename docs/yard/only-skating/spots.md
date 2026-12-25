@@ -495,7 +495,7 @@ counted: [hard-round-2.md](hard-round-2.md).
   by the drag alone ([act3-asks.md](act3-asks.md)).
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
-> **Land on a Crawler and its hole caves in: no more come out of that one.**
+> **The hole your landing stops in caves in: no more come out of that one.**
 - **On the stage:** she rides what is left of a concrete landing with a bite out of it, teeth marks and all. Named
   first: the `holes`, three places where it sags. The one her landing stops in goes in like a biscuit. There is a
   rustle, and then there isn't.

@@ -266,7 +266,7 @@ function comesTo(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nu
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));
-    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for the mark` });
+    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for Off Balance` });
   }
   if (s.sand > 0) {
     const n = Math.min(deals, s.sand);

@@ -235,7 +235,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     if (x === CAUGHT) spared("land", x, d, out);
     // What would have hurt her is told, and the last word on it is that nothing does.
     else if (p.words.endsWith(CAUGHT) && HURTS.test(x)) read = true;
-    else if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|The mark) takes /.test(x))) read = true;
+    else if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|Off Balance) takes /.test(x))) read = true;
     else if ((m = /^(.+) stands at (\d+)\.$/.exec(x)) !== null) {
       // Where what comes first has felled him, the landing is on the next one, and that one is named.
       if (foe !== null && hp.get(foe) !== Number(m[2]) && !(felled.has(foe) && [...hp.values()].includes(Number(m[2]))) && !won && !dead) out("land/stands-at", `"${x}", and he stood at ${hp.get(foe)}`);
