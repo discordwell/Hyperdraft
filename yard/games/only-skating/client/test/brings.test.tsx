@@ -173,6 +173,25 @@ describe("what a card brings to the multiplier", () => {
     expect(from).toBe(timesOn(s));
     expect(by[0]!.adds).toBeGreaterThan(by[2]!.adds);
   });
+  // Regression (2026-12-25, somebody who foretold every line of Act 1): at the Town Clock an Ollie in the hand said +1.59 and over
+  // the line +0.59, and the line seemed to have begun at the hour it had by then. So did all that a card brings beside its symbols.
+  it("is over the line what it was as each was played, and the line begins where it began: with an hour, a Grip, a card's own words", () => {
+    const hands = plantHand(start(), ["ambidextrous"]), grips = act(game, hands, playsOf(hands, handUid(hands, "ambidextrous"))[0]!).state;
+    const lines: readonly (readonly [GameState, readonly CardKey[]])[] = [[fightAt("a1-clock"), ["windmill", "ollie", "nose_grab"]], [grips, ["windmill", "nose_grab"]], [start(), ["windmill", "break_a_leg", "nose_grab"]], [start(), ["windmill", "any_second_now"]]];
+    for (const [ground, hand] of lines) {
+      const at = [edit(game, plantHand(ground, hand), (es) => void (es.enc.player.energy = 9))];
+      for (const k of hand) at.push(act(game, at.at(-1)!, playsOf(at.at(-1)!, handUid(at.at(-1)!, k))[0]!).state);
+      const { from, by } = broughtBy(viewIn(at.at(-1)!).times), stood = at.map(timesOn);
+      expect([from, ...by.map((p) => p.adds)], hand.join()).toEqual([stood[0], ...hand.map((_, i) => Number((stood[i + 1]! - stood[i]!).toFixed(2)))]);
+    }
+  });
+  it("leaves the line's beginning as it was where a card turns the whole bar", () => {
+    const s = edit(game, lay(start(), ["windmill", "kickflip"], ["windmill", "kickflip"]), (es) => void (es.enc.player.energy = 9));
+    for (const k of ["ledge_hog", "revert"] as const) {
+      const hand = plantHand(s, [k]);
+      expect(broughtBy(viewIn(act(game, hand, playsOf(hand, handUid(hand, k))[0]!).state).times).from, k).toBe(broughtBy(viewIn(s).times).from);
+    }
+  });
 });
 /** Whether what the multiplier is then is not hers to know: it goes by a card nobody has seen. */
 const unknown = (p: Played | null): boolean => p === null || JSON.stringify([p.line.parts, p.line.cards]).includes(UNSURE);

@@ -403,6 +403,8 @@ export type LineCard = {
   readonly put: Bar;
   /** What its own words put on the bar besides, for its sticker to say (`LineView.cards`); no rule reads it. */
   also?: Bar;
+  /** The Grip its own words gave besides its hand tricks', for its sticker to say what it brought where Grip multiplies (`landing.ts` `lineWith`); no rule reads it. */
+  grips?: number;
   /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
   readonly stale?: true;
   /** How much of itself it counts for, where that is less than the whole: the same card again in one line (`line/stale.ts`). */
