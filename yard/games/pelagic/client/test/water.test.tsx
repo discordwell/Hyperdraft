@@ -82,6 +82,19 @@ describe("a fish let go", () => {
     }
   });
 
+  // Regression (a run played in a browser, 2026-12-25): with three of hers before one strike the place lit for the fourth lay on
+  // the strike beside it, and one let go there guarded that one.
+  it("guards the strike whose lit place it is let go on, however many stand there already", () => {
+    const s = stateOf(new Water({ hunt: "a1-tiger", floor: Array<string>(6).fill("rockfish") }).end()), seen = new Set<number>();
+    for (const box of BOTH) for (const { way: { lane: { ref } } } of into(s, box).scene.lanes.values()) for (let there = 0; there < 6; there++) {
+      const { b, u, scene } = into(s, box, (q) => ({ ...q, fish: q.fish.map((x, i) => (i < there ? { ...x, order: { kind: "g", guards: ref } } : x)) })), f = b.fish.at(-1)!;
+      scene.may = () => true;
+      expect(placeAt(scene, guardSpot(scene.lanes.get(ref)!.way, there, there + 1, u), f, null)?.order, `${there} before ${ref} on a ${box.form}`).toEqual({ kind: "g", guards: ref });
+      seen.add(scene.lanes.size);
+    }
+    expect(Math.min(...seen)).toBeGreaterThan(1);
+  });
+
   // Regressions: a new one led to the hand said nothing there (a stranger, 2026-12-23), nor did one with no Rise (2026-12-24); on a
   // hunt's first turn he led two fry into the strikes of the next, and nothing said a word (a stranger, 2026-12-24).
   it("says why it may not go to the hand, and that a strike comes only next turn", () => {
