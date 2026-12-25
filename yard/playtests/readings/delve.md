@@ -1,4 +1,4 @@
-# Delve!: Bad Air and The Low Gallery made harder (9aa85a4b8, live since 04:14), read by 07:07 UTC on 25 December 2026
+# Delve!: Bad Air and The Low Gallery made harder (9aa85a4b8; aa992c158, live since 06:58, plays the same), read by 07:07 UTC on 25 December 2026
 
 - **For a good player it is as hard as before.** The strongest test player won 15 of 40 runs and the one that chooses as people do 13 of 40; on the build before, on the same starts, 18 and 13. A beginner won 1 of 40.
 - **Act 1 is right.** It ends nobody who thinks a turn ahead, and 13 of 40 beginners.
