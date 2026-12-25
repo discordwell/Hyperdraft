@@ -95,8 +95,8 @@ def test_boats_and_orders_as_the_wiki_tells_it():
     C.do(s, Move("play", "Chart Plot"))
     assert [h.id for h in s.sides[0].standing] == ["Wolfpack Doctrine"] and s.sides[0].wreck[-1].id == "Chart Plot"
     C.do(s, Move("launch", "Magnetic Mine", depth=DEEP))
+    assert Move("launch", "Sea Scout", depth=DEEP) in C.moves(s), "nobody is dark, and it can be launched all the same"
     C.do(s, Move("launch", "Sea Scout", depth=DEEP))
-    assert "Sea Scout" in s.boats, "nobody is dark, and it is launched all the same"
     s.hide(s.boats["f1"])
     assert "play" not in kinds(s, "Heavy Torpedo"), "it sees nobody to hit"
     C.do(s, END)
