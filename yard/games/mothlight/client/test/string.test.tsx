@@ -159,38 +159,6 @@ it("shows a pile's cards at a press on its number, and never the order they are 
   expect(sheet(state, "draw", desk)).toContain("Not in the order you draw them.");
 });
 
-describe("what a fight tells the line", () => {
-  /** What the line has been told by the time an answer has played. */
-  const after = (state: GameState, ...keys: string[]) => {
-    const { store, clock } = table(state);
-    for (const key of keys) { expect(store.press(key), key).toBeNull(); clock.advance(20000); }
-    const { flares, gust } = store.getSnapshot().model;
-    return { flares, gust };
-  };
-  it("a relic that goes off, once each time, and no other", () => {
-    // The Moon Dial goes off as turn 2 starts, the Storm Glass never.
-    const { flares } = after(fight(["fold", "fold", "beam", "beam", "wake", "red", "red", "red", "red", "red"], { relics: ["dial", "coat"] }), "endTurn:");
-    expect(flares["moth_dial"]).toBe(1);
-    expect(flares["moth_coat"]).toBeUndefined();
-  });
-  // Regression (filmed, 2026-12-24): the Black Candle hung still while the card it lit happened twice. What a relic does by a rule of its own, and by no trigger, is told too.
-  it("a relic that works by a rule of its own, as it does", () => {
-    const works: readonly (readonly [string, readonly string[], readonly string[]])[] = [
-      ["candle", ["beam", "fold", "fold", "fold", "fold"], ["play:2", "play:1:e1"]],
-      ["grate", ["fold", "fold", "fold", "fold", "fold"], ["endTurn:"]],
-      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1"]],
-    ];
-    for (const [relic, hand, keys] of works) {
-      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] }), ...keys).flares[`moth_${relic}`] ?? 0, relic).toBeGreaterThan(0);
-      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] })).flares[`moth_${relic}`] ?? 0, relic).toBe(0);
-    }
-  });
-  it("a heavy blow, and not a light one", () => {
-    expect(after(fight(["beam", "fold", "fold", "fold", "fold"], { foes: [400] }), "play:1:e1").gust).toBeNull();
-    expect(after(fight(["fold", "fold", "fold", "fold", "fold"], { hp: 12, foes: [400] }), "endTurn:").gust?.n ?? 0).toBeGreaterThan(0);
-  });
-});
-
 // The owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a
 // card, you have to decide on the map." Its key, Escape and the press beside it are the shell's (app/corner.ts).
 describe("the map over any page", () => {

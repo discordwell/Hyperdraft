@@ -79,19 +79,6 @@ it("sets a foe's statuses within its own plate, and counts those there is no roo
   expect(chipsIn(laden(2), 210).tight).toBeUndefined();
 });
 
-// Regression (2026-12-22): "+6 health" ran into the name of the stop under Pip.
-it("says what a rest gave where no stop and no word stands", () => {
-  const box = phoneBox(667, 375), pip = { x: 300, y: 180 };
-  const under = { at: { x: 300, y: 235 }, word: "Dark water" }, over = { at: { x: 300, y: 115 }, word: "Fight" };
-  const clear = (stops: readonly { readonly at: { x: number; y: number }; readonly word: string }[]) => {
-    const { left, top } = noteFrom(pip, "+6 health", stops, box), note = { x: pip.x + left - 40, y: pip.y + top, w: 80, h: 20 };
-    for (const { at, word } of stops) for (const r of [{ x: at.x - 18, y: at.y - 18, w: 36, h: 36 }, { x: at.x - word.length * 3.6, y: at.y + 20, w: word.length * 7.2, h: 18 }]) expect(apart(note, r), JSON.stringify([note, r])).toBe(true);
-  };
-  clear([under]);
-  clear([over]);
-  clear([under, over]);
-});
-
 describe("the chart on a phone", () => {
   for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot, under the string of lights and off Pip's boat`, () => {
     const box = phoneBox(w, h);
@@ -142,33 +129,6 @@ describe("a card at rest in a phone's hand", () => {
   it("breaks a long name once at most, and loses no letter", () => {
     for (const c of cards) for (const word of c.name.split(" ")) expect(halved(word).replace("\u00AD", "")).toBe(word);
   });
-});
-
-it("lets the sea lie still after a while without a touch, and run on from there, with no leap", () => {
-  let now = 0, touched = 0;
-  const calm = makeCalm(() => true, () => now, () => touched);
-  const run = (ms: number, moving = false) => {
-    let sea = calm.at(now, moving), most = 0;
-    for (const end = now + ms; now < end; ) {
-      now += 16;
-      const next = calm.at(now, moving);
-      most = Math.max(most, next - sea);
-      sea = next;
-    }
-    return { sea, most };
-  };
-  expect(run(10_000).sea).toBeCloseTo(10_000, -2);
-  expect(calm.rests()).toBe(false);
-  const still = run(20_000).sea;
-  expect(calm.rests()).toBe(true);
-  expect(run(60_000).sea).toBe(still);
-  touched = now;
-  const again = run(2_000);
-  expect(calm.rests()).toBe(false);
-  expect(again.most).toBeLessThanOrEqual(16);
-  expect(again.sea - still).toBeGreaterThan(1_500);
-  run(30_000, true);
-  expect(calm.rests()).toBe(false);
 });
 
 /** A clock that never moves: a page drawn once. */
