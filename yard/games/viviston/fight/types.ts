@@ -667,6 +667,8 @@ export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...
 const cutsOf = ({ pieces = 1 }: Pick<FoeKind, "pieces">, max: number): readonly number[] => Array.from({ length: pieces }, (_, i) => Math.floor((max * (pieces - 1 - i)) / pieces));
 /** The least hull this turn can leave it: the end of the piece it was at as the turn began. */
 export const leastHull = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): number => (k.pieces === undefined ? 0 : (cutsOf(k, f.max).find((cut) => cut < f.hull + f.lost) ?? 0));
+/** How much hull a ship can get back at most: a piece that is gone stays gone, whoever mends (found 2026-12-25). */
+export const mendable = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "max">): number => (k.pieces === undefined ? Infinity : ([f.max, ...cutsOf(k, f.max)].findLast((edge) => edge >= f.hull) ?? f.max) - f.hull);
 /** Where a ship in pieces stands: how many it is built of, how many are gone, what the one at stake had, and what this turn can still take of it. 0: it has taken that one, and the next is not to be had before the next turn. */
 export type Pieces = { readonly many: number; readonly gone: number; readonly of: number; readonly left: number };
 export const piecesOf = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): Pieces | null => {

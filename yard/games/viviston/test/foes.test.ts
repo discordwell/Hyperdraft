@@ -159,6 +159,12 @@ describe("a ship on Hard that strikes hardest as it comes", () => {
   });
 });
 
+// The Halcyon mended it back over the edge of the piece that had just gone, every turn, and no grip broke it (found 2026-12-25).
+it("a ship in pieces breaks a piece a turn, though a Halcyon nobody holds mends it", () => {
+  const s = board({ hard: true, hand: ["palm:500"], blood: 9999, foes: ["ram", "hospital"], on: { a0: "f1" } });
+  expect([end(s).over, end(end(s)).over]).toEqual([null, "won"]);
+});
+
 // Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
 describe("The Harrow", () => {
   const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
