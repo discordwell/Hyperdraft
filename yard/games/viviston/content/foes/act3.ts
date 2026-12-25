@@ -2,13 +2,19 @@
 
 import { type Act, type Did, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { row, strewn } from "./common.ts";
+import { AS_IT_COMES, asItComes, IN_PIECES, row, strewn } from "./common.ts";
 
+/** The city goes dark, whoever holds it. */
+const shades = (turn: number, n: { readonly every: number; readonly lights: number }): Act => (turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true });
 /** Whose trouble is it? */
 export const monitor = foe({
   act: 3, blunt: true, hull: 83, pull: 18, wreck: 9, parts: CARRIES.monitor, n: { every: 2, lights: 1, hit: 4, bays: 2 },
   text: "Strikes {bays:word} bays side by side. Shades the city: every {every:nth} turn a light goes out, caught or not.",
-  plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true }],
+  plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), shades(turn, n)],
+  hard: {
+    pieces: 2, text: `${AS_IT_COMES} Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
+    plan: (f, turn, roll, n) => [...asItComes(f, turn, roll, n), shades(turn, n)],
+  },
 });
 
 export const open = (f: { readonly memo?: Readonly<Record<string, unknown>>; readonly acts: readonly { readonly t: string }[] }): boolean => f.memo?.["held"] === 1 || f.acts.some((a) => a.t === "shot");
@@ -48,6 +54,7 @@ export const blockship = foe({
 export const ram = foe({
   act: 3, blunt: true, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 26.5, turns: 3, tires: 2 },
   text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn.",
+  hard: { pieces: 2, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn. ${IN_PIECES}` },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
   on: { tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0) },
 });
@@ -55,8 +62,12 @@ export const ram = foe({
 /** How much can one hand do? */
 export const metIt = (did: readonly Did[], id: string): boolean => did.some((d) => d.verb !== "drop" && (d.on === id || d.at === id));
 export const duellist = foe({
-  act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 20 },
+  act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 20, bays: 1 },
   text: "Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not.",
+  hard: {
+    pieces: 2, n: { hit: 4, bays: 2 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
+    text: `${AS_IT_COMES} Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not. ${IN_PIECES}`,
+  },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {
     turn: (c, f) => { if (c.s.foes.every((g) => g.kind === f.kind)) c.setActs(f, [...f.acts, { t: "leave", always: true }]); },
@@ -69,6 +80,10 @@ export const duellist = foe({
 export const lighter = foe({
   act: 3, blunt: true, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
   text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops the lot.",
+  hard: {
+    pieces: 2, n: { bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops the lot. ${IN_PIECES}`,
+    plan: (f, turn, roll, n) => [{ t: "lift" }, ...asItComes(f, turn, roll, n)],
+  },
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, ...row(roll, n.bays, n.hit)],
 });
 
@@ -78,6 +93,7 @@ const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram
 export const relief = foe({
   act: 3, blunt: true, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 4, bays: 3 },
   text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
+  hard: { pieces: 2, text: `Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot. ${IN_PIECES}` },
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];

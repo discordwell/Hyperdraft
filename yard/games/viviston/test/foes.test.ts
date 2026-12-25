@@ -148,6 +148,17 @@ describe("a ship no hand can grab", () => {
   });
 });
 
+// A strong player broke or held every ship before it had struck once (asked for so, 2026-12-25).
+describe("a ship on Hard that strikes hardest as it comes", () => {
+  const blows = (s: State, i: number): readonly boolean[] => (s.foes[i]?.acts ?? []).filter((a) => a.t === "shot").map((a) => a.always === true);
+  it.each(["boom", "cutter", "monitor", "lighter", "duellist"])("%s: a grip stops all but those first blows, and one that comes later strikes so too", (kind) => {
+    const first = board({ hard: true, hand: ["palm"], foes: ["post", { kind, caught: true }] }), then = end(first), late = end({ ...first, comes: [{ kind, in: 1, slot: 2 }] });
+    expect([blows(first, 1), then.blood < first.blood]).toEqual([[true, true], true]);
+    expect([blows(then, 1), end(then).blood]).toEqual([[false], then.blood]);
+    expect(blows(late, 2)).toEqual([true, true]);
+  });
+});
+
 // Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
 describe("The Harrow", () => {
   const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });

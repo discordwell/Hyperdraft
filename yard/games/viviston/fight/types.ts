@@ -114,6 +114,8 @@ export type Foe = {
   /** The grip that catches it. */
   pull: number;
   readonly slot: number;
+  /** The turn it came in. Left out: it was there from the first, or an older build saved the fight. */
+  since?: number;
   /** The rib it is held in front of. */
   rib: number | null;
   /** It has been held caught through the end of a turn, and can be thrown. */
