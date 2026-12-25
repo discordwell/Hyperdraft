@@ -24,7 +24,7 @@ import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, COMMANDS, COMMANDS_ALL, DRIVES, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, COMMANDS, COMMANDS_ALL, DRIVES, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, STRUTS, foeActOf, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
@@ -191,6 +191,21 @@ describe("the way SCP-3125 strikes him", () => {
         expect(on, `${size}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - ON_HIM.to * him.height);
         expect(nearest(k - 1, 0.5), `${size}: before blow ${k}`).toBeGreaterThan(on + 0.3 * him.height);
       }
+    }
+  });
+});
+
+// Regression (filmed, 2026-12-25): it slid to him and back in an arc, one held pose with its feet in the air, and its hug hugged nobody.
+describe("the way SCP-1048 hugs him", () => {
+  it("walks to him on the floor and stands against his leg with its arms over it as the blow lands", () => {
+    const act = foeActOf(STRUTS)!, to = { across: -3, up: 0, tall: 2 }, way = [60, 120, 180, 240, 300, 360, 420].map((t) => act.at(t, to));
+    expect(Math.max(...way.map((p) => p.up ?? 0))).toBeLessThan(0.03);
+    expect(new Set(way.map((p) => Math.floor(p.steps ?? 0))).size).toBeGreaterThanOrEqual(3);
+    const m = modelOf(foeFight([{ key: "scp_1048", move: "Big Hug" }], ["duck"]).s), who = thingFigure(standing(m)[0]!.uid as unknown as number);
+    for (const { size, box } of BOXES) {
+      const { him, nearest, farthest } = striking(m, who, box, STRUTS, 1);
+      expect(nearest(1, 0), `${size}: its arms are over his leg`).toBeLessThan(him.feet.x + 0.1 * him.height);
+      expect(farthest(1, 0), `${size}: it stands beside him`).toBeGreaterThan(him.feet.x + 0.2 * him.height);
     }
   });
 });
