@@ -269,7 +269,7 @@ function useLoss(left: number): { n: number; nth: number }[] {
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
 /** Where its sign hangs: before its upper half, where hardly a head and no number of a robot comes (the 5 of a baffle lay under a drone's sign while
  * the floor before it was empty; critic-14j, 2026-12-25). `x`: from its middle; a third one's lies beside the hook that hangs there at rest. */
-const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 45 : 212 });
+const signOf = (hall: Hall, who: Who, i: number): { x: number; y: number } => ({ x: i > 1 && !hall.phone ? across(hall, who, 34) - hall.mid : 0, y: hall.phone ? hall.wall - 47 : 212 });
 export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
   const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
   return { w, h: (w * cut.h) / cut.w };
@@ -280,7 +280,7 @@ export function MachineAt({ id, i, who, board, hall, next }: { id: string; i: nu
   const { s, phone } = hall, { w, h: high } = machineSize(card, phone);
   const { x, y } = standsAt(hall, who, i), sign = signOf(hall, who, i);
   return (
-    <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>
+    <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': (phone ? 100 : 290) - i /* behind the row at the wall */ } as CSSProperties}>
       <Cutout card={card} shade className="clk-cast" /><Cutout card={card} />
       <span className="clk-marks" style={{ left: sign.x * s, top: (sign.y - y + high) * s, right: 'auto', width: '100%', fontSize: Math.max(9, (phone ? 9 : 17) * s) }}><Left card={card} next={next} /></span>
     </Thing>
