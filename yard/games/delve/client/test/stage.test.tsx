@@ -2,8 +2,9 @@
 // figures at every step, as skin/theatre.tsx does.
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Beat } from "../../../../packages/shell/src/game.ts";
+import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -28,6 +29,7 @@ import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
 import { figureAspect, plain } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { unitOf } from "../skin/rooms.ts";
 import { SLATE, boardAs, boardAt, boardIn } from "../skin/slate.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
@@ -321,6 +323,12 @@ describe("one who steps in during her Work", () => {
 });
 
 describe("one who waited at the edge and is called in", () => {
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
   /** On Hard, for each kind that waits for a turn somewhere, the first fight it waits in, and on which turn it comes. */
   const waits = (): ReadonlyMap<string, { readonly s: DelveState; readonly on: number }> => {
     const out = new Map<string, { readonly s: DelveState; readonly on: number }>();
@@ -332,31 +340,77 @@ describe("one who waited at the edge and is called in", () => {
     }
     return out;
   };
+  /** Plays those fights until each kind has come in, and calls `at` every `STEP` ms, and `comes` as one is first there who had an outline: `x`, where he is, and the outlines of his kind a step before. */
+  function called(on: { readonly at?: (stage: FightStage, fight: string) => void; readonly comes: (r: Rig, fight: string, x: number, outlines: readonly number[]) => void }) {
+    const came = new Set<string>();
+    for (const [kind, { s, on: turn }] of waits()) {
+      // One fight brings in more than one kind: each is seen once.
+      if (came.has(kind)) continue;
+      const { works, rests } = standing(s), there = new Set<string>();
+      let state = s, outlines: readonly { readonly art: string; readonly x: number }[] = [];
+      const step = (stage: FightStage) => {
+        const now = stage.driver.time.now(), rigs = [...stage.driver.director.rigs.values()];
+        for (const r of rigs.filter((r) => r.kind === "fighter" && !there.has(r.who))) {
+          there.add(r.who);
+          const from = outlines.filter((o) => o.art === plain(r.art)).map((o) => o.x);
+          if (from.length === 0) continue;
+          came.add(plain(r.art).replace("enemy/", ""));
+          on.comes(r, kind, r.slot.final() + (stage["comesOn"](r, now)?.x ?? r.slot.at(now) - r.slot.final()), from);
+        }
+        on.at?.(stage, kind);
+        outlines = rigs.filter((r) => r.kind === "waiting").map((r) => ({ art: plain(r.art), x: r.slot.at(now) }));
+      };
+      for (let n = 1; n < turn; n++) {
+        state = works(state, step);
+        rests(step);
+      }
+    }
+    expect(came.size).toBeGreaterThan(6);
+  }
 
   // Regression (filmed, 2026-12-24): at the Foreman's the Crawler came in from beyond the stage, and his outline stood there
   // beside him and faded for 0.3 s. It was so for everybody with no gait of his own (gaits.ts).
   it("sets out from his own outline, whoever he is, and no outline is seen to go", () => {
-    const wrong = new Set<string>(), came = new Set<string>();
-    for (const [kind, { s, on }] of waits()) {
-      // One fight brings in more than one kind: each is seen once.
-      if (came.has(kind)) continue;
-      const { works } = standing(s), outlines = new Map<string, { readonly art: string; readonly x: number }>(), there = new Set<string>();
-      let state = s;
-      for (let turn = 1; turn < on; turn++) state = works(state, (stage) => {
-        const now = stage.driver.time.now(), rigs = [...stage.driver.director.rigs.values()];
-        for (const r of rigs.filter((r) => r.kind === "fighter" && !there.has(r.who))) {
-          there.add(r.who);
-          const from = [...outlines.values()].filter((o) => o.art === plain(r.art)).map((o) => o.x), x = r.slot.final() + (stage["comesOn"](r, now)?.x ?? r.slot.at(now) - r.slot.final());
-          if (from.length === 0) continue;
-          came.add(plain(r.art).replace("enemy/", ""));
-          if (!from.some((o) => Math.abs(o - x) < 30)) wrong.add(`${plain(r.art)} at ${Math.round(x)}, his outline at ${from.map(Math.round).join(", ")}`);
+    const wrong = new Set<string>();
+    called({
+      comes: (r, _, x, outlines) => {
+        if (!outlines.some((o) => Math.abs(o - x) < 30)) wrong.add(`${plain(r.art)} at ${Math.round(x)}, his outline at ${outlines.map(Math.round).join(", ")}`);
+      },
+      at: (stage, fight) => {
+        for (const r of stage.driver.director.rigs.values()) if (r.kind === "waiting" && r.leaveAt !== null) wrong.add(`${fight}'s fight: the outline of ${plain(r.art)} goes`);
+      },
+    });
+    expect([...wrong]).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): he stood there full size, twice his outline's, from one picture to the next.
+  it("is as large as his outline as he sets out, grows with the way he goes, and is full size at his place", () => {
+    const sizes = new Map<string, { readonly kind: string; readonly all: number[]; home: number | null }>(), wrong = new Set<string>();
+    let n = 0;
+    called({
+      comes: (r, fight) => void sizes.set(`${fight} ${r.who}`, { kind: plain(r.art), all: [sizes.get(`${fight} ${plain(r.art)}`)!.home!], home: null }),
+      at: (stage, fight) => {
+        // While nobody comes a picture now and then is enough, for the outlines.
+        if (n++ % ([...sizes].some(([who, his]) => who.startsWith(`${fight} `) && his.home === null) ? 5 : 40) !== 0) return;
+        const { rigs } = stage.driver.director, unit = unitOf(stage["scene"].rect);
+        for (const f of stage.draw(() => {}, { level: "light", frozen: false }).facts.figures) {
+          const r = rigs.get(f.id as FigureId)!, kind = plain(r.art), high = f.box!.h / unit, off = Math.abs(f.x - r.slot.final());
+          if (r.kind === "waiting") sizes.set(`${fight} ${kind}`, { kind, all: [], home: high });
+          const his = r.kind === "waiting" ? undefined : sizes.get(`${fight} ${f.id}`), was = his?.all.at(-1);
+          // One who hangs from the roof a turn later has his rope in the picture.
+          if (his === undefined || was === undefined || r.art.endsWith("+hangs")) continue;
+          // His legs and his head take a cell or two of it, up and down.
+          if (his.home === null && (high - was > 6 || was - high > 3)) wrong.add(`${kind} is ${high} cells tall after ${was}, ${Math.round(off)} px from his place`);
+          his.all.push(high);
+          if (off < 1) his.home ??= high;
         }
-        for (const r of rigs) if (r.kind === "waiting" && r.leaveAt !== null) wrong.add(`${kind}'s fight: the outline of ${plain(r.art)} goes`);
-        outlines.clear();
-        for (const r of rigs) if (r.kind === "waiting") outlines.set(r.who, { art: plain(r.art), x: r.slot.at(now) });
-      });
+      },
+    });
+    for (const { kind, all, home } of sizes.values()) {
+      if (all.length === 0) continue;
+      const last = all.at(-1)!;
+      if (home === null || Math.abs(home - last) > 3 || last < all[0]! * 1.2) wrong.add(`${kind} is ${home} cells tall at his place, ${last} as he stands there, and his outline was ${all[0]}`);
     }
-    expect(came.size).toBeGreaterThan(6);
     expect([...wrong]).toEqual([]);
   });
 });
