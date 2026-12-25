@@ -50,8 +50,16 @@ export const goesIn = (e: Ev): boolean => e.t === "wound" || e.t === "batter";
 /** What is said of a thing that is pointed at. */
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
+/** How many hands fewer come as a turn begins, and who takes them. */
+export type Fewer = { readonly n: number; readonly by: string };
+export const fewerIn = (events: readonly Ev[], took: (by: string) => string): Fewer | null => {
+  const less = events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
+  return less.length === 0 ? null : { n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => took(String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
+};
+export const fewerSaid = ({ n, by }: Fewer): string => `${n === 1 ? "One hand" : `${n} hands`} fewer${by === "" ? "" : `: ${by}`}.`;
+
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
-export type Next = { readonly hands: readonly [number, number]; /** How many places are taken by hands that stay. */ readonly stay: number; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
+export type Next = { readonly hands: readonly [number, number]; readonly fewer: Fewer | null; /** How many places are taken by hands that stay. */ readonly stay: number; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
 
 /** What a ship says when an icon at it is pointed at: what that icon says first, and then all of its own, nothing twice (asked for so, 2026-12-24). */
 export const withAll = (ship: Told, icon: string): Told => {
