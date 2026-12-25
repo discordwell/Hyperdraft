@@ -2,16 +2,11 @@
 // Bears. What can break here without anybody seeing it: a sheet whose holes are not over its eyes, one that is blown over its
 // head and stays there, a pillar of hair that is seen to move, a limb in the floor, a number that is none.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/big-fur.test.tsx
-// After the sheet's cut, its pins or how SCP-2006 stands have changed, how the sheet lies is written anew by the same command with SHEET=write before it.
 
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { type Figure, makeCast } from "../skin/cast.ts";
 import { BURSTS, FLEES, stanced, type Stance } from "../skin/foe-acts.ts";
-import { lies } from "../skin/big/scp_2006.ts";
-import { HOLES, kept, packed } from "../skin/big/sheet_2006.ts";
 
 type Act = Parameters<Figure["animate"]>[3];
 type Told = Parameters<Figure["animate"]>[4];
@@ -46,34 +41,6 @@ function lowest(root: THREE.Object3D): number {
   });
   return low;
 }
-
-describe("the sheet of SCP-2006", () => {
-  it.runIf(process.env["SHEET"] === "write")("is written down as it lies", () => {
-    writeFileSync(join(import.meta.dirname, "../skin/big/sheet-2006-lies.ts"), `// Never by hand: how the sheet of SCP-2006 lies on it, worked out by \`lies\` (scp_2006.ts) and written by the command at the head of test/big-fur.test.tsx.\nexport const LIES = "${packed(lies())}";\n`);
-  });
-
-  it.skipIf(process.env["SHEET"] === "write")("lies as it would fall on it today", () => {
-    const now = lies(), was = kept();
-    expect(was.length).toBe(now.length);
-    let most = 0;
-    for (let i = 0; i < now.length; i++) most = Math.max(most, Math.abs(now[i]! - was[i]!));
-    expect(most, "the sheet falls another way by now: SHEET=write before this file's command writes it anew").toBeLessThan(0.1);
-  }, 30_000);
-
-  /** How far each of its two holes is from the eye that looks out of it, seen from before, in its heights. */
-  const off = (root: THREE.Object3D): readonly number[] => {
-    const sheet = root.getObjectByName("sheet") as THREE.Mesh, on = sheet.geometry.getAttribute("lies"), at = sheet.geometry.getAttribute("position"), eyes: THREE.Vector3[] = [];
-    root.traverse((x) => { if (x.name === "eye") eyes.push(x.getWorldPosition(new THREE.Vector3())); });
-    return HOLES.map(({ x, y }, k) => {
-      let near = 0, least = Infinity;
-      for (let i = 0; i < on.count; i++) { const d = Math.hypot(on.getX(i) - x, on.getY(i) - y); if (d < least) [least, near] = [d, i]; }
-      const hole = new THREE.Vector3().fromBufferAttribute(at, near).applyMatrix4(sheet.matrixWorld);
-      return Math.hypot(hole.x - eyes[k]!.x, hole.y - eyes[k]!.y);
-    });
-  };
-  /** Its eyes are 1.4 of its 63 high, and its holes 1.4 to 2.6. */
-  const LOOKS_OUT = 0.025;
-});
 
 it("none of the four has a limb in the floor or a point that is nowhere, whatever it does", () => {
   const WAYS: Readonly<Record<string, readonly (Stance | null)[]>> = {

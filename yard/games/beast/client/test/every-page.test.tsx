@@ -213,6 +213,7 @@ describe("O5's name", () => {
   const HER = BOSSES_LATER.enemies.director as string;
 
   it("is a black box and O5 on every page, and in the Site's book", () => {
+    // Found so on 2026-12-25: in the pictures between two acts her name stands over her line in plain letters (film/pages.tsx `Lines`).
     expect(some(all.filter((d) => !d.f.id.startsWith("seam-")).flatMap((d) => bare(d.page).map((x) => `${d.at}: ${x}`)))).toEqual([]);
     expect(all.filter((d) => d.page.includes(O5.slice(0, 3))).length).toBeGreaterThan(3);
     const store = storeAt(null), box = boxAt("desk");

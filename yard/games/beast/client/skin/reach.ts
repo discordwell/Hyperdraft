@@ -1,6 +1,6 @@
 // How far each figure of the 3D cast reaches to either side of its feet at rest, for each unit of its height, as the stage
 // stands it. The fight makes room by these as it lays its page out, and the cast itself comes behind the title (site.tsx),
-// so they are written down here. test/look.test.tsx measures every figure against its line and says the line to write.
+// so they are written down here. test/tables.test.ts writes them anew.
 
 /**
  * How much room over its head a thing's next move is given, in its own heights: how far off the floor one that hops is while his next card misses it
@@ -142,7 +142,7 @@ export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readon
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
  * it stand there: before a blow it leans back, always to the right. The last of a row ends inside the picture by these
- * (table.tsx `closesUp`). test/whole-row.test.tsx measures every one against its line and says the line to write.
+ * (table.tsx `closesUp`). test/tables.test.ts writes them, and whole-row.test.tsx sees where one is short.
  */
 export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_brass": 0.37,
