@@ -25,7 +25,7 @@ import { NextUp } from "../next-up.tsx";
 import { markBurns, overNeeds, overPictures, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
-import { FORMS, boxAt, elements, frame, live, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, elements, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
 
@@ -71,7 +71,7 @@ it("a run won at the Last Park ends on the secret page where the line skated wit
   expect([ends(skated), ends([])]).toEqual(["a4-free", "a4-down"]);
   const pictures = (id: string, told: ReadonlySet<string>) => {
     const store = storeAt(frame(id));
-    client.frames.place(client.frames.scripted().find((f) => f.id === id)!.tags, (i) => store.send(i));
+    client.frames.place(scripted().find((f) => f.id === id)!.tags, (i) => store.send(i));
     return overPictures({ ...store.getSnapshot().model, shell: { told } });
   };
   const none = new Set<string>(), road = pictures("scene-a1-home", none), won = pictures("ending-secret", none), told = new Set([...road, ...won].map(toldAs));

@@ -9,15 +9,14 @@ import { game } from "../../content/index.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { engine } from "../engine.tsx";
-import client from "../index.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { FIG, offerOf, readHub } from "../shape.tsx";
-import { FORMS, boxAt, elements, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, elements, markup, scripted, storeAt } from "./page.tsx";
 
 const seesOf = (s: GameState) => engine.observe(s) as SkateObs;
 /** The gifts of a page's offer, by their keys. */
 const gifts = (s: GameState) => offerOf(seesOf(s)).flatMap(({ key }) => ((r) => (r?.t === "take" ? [{ key: key as string, id: r.id }] : []))(readHub(key as string)));
-const offers = client.frames.scripted().map((f) => f.save as GameState | null).filter((s) => s !== null && gifts(s).length > 0) as readonly GameState[];
+const offers = scripted().map((f) => f.save as GameState | null).filter((s) => s !== null && gifts(s).length > 0) as readonly GameState[];
 const onMap = offers.find((s) => seesOf(s).legal.some((l) => l.action.t === "travel"))!, atRest = offers.find((s) => !seesOf(s).legal.some((l) => l.action.t === "travel"))!;
 /** The last Rest, where a debt would be a Bailiff in the last fight and is paid with health there and then (2026-12-24, a person's whole evening: nobody took one). */
 const last = { ...atRest, run: { ...atRest.run, act: 4, hp: 40, map: { ...atRest.run.map!, act: 4 } } } as GameState;

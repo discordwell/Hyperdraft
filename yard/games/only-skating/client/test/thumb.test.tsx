@@ -5,14 +5,13 @@
 import { afterEach, expect, it } from "vitest";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { OverStage } from "../fight.tsx";
 import { position } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
 import { SHEET } from "../sheet.ts";
 import { ahead, bringsNow } from "../would.ts";
 import type { Form } from "./page.tsx";
-import { FORMS, live, storeAt } from "./page.tsx";
+import { FORMS, live, stands, storeAt } from "./page.tsx";
 
 afterEach(() => setInputKind("mouse"));
 
@@ -21,7 +20,7 @@ const FIGHT = position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless", "
 it("a tap on what lies over the stage plays the card that is up, and nothing while none is", async () => {
   const done: string[] = [];
   for (const takes of ["play:9", null]) {
-    const on = await mounted(<OverStage takes={takes as never} act={(key) => void done.push(key)}><span data-sign="">Old No</span></OverStage>);
+    const on = await stands(<OverStage takes={takes as never} act={(key) => void done.push(key)}><span data-sign="">Old No</span></OverStage>);
     await on.point("data-sign");
     await on.click();
   }

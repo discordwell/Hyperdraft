@@ -2,13 +2,15 @@
 // tooltip"): on every page the client scripts, the title, the settings and the introduction among them, at a desk and on a
 // phone; and a word that has a page of the wiki opens it.
 
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
-import client from "../index.tsx";
 import { position } from "../lesson.ts";
 import { TERM } from "../shape.tsx";
 import type { El } from "./page.tsx";
-import { FORMS, boxAt, elements, live, opened, storeAt, upFrom, whole } from "./page.tsx";
+import { FORMS, boxAt, elements, live, opened, scripted, storeAt, upFrom, whole } from "./page.tsx";
+
+// Somebody who has played no card yet: whoever knows how it is done is not told it any more.
+vi.mock("../played.ts", () => ({ knowsPlaying: () => false, played: () => {} }));
 
 const isControl = ({ tag, attrs }: El): boolean =>
   ["button", "input", "select", "textarea", "summary"].includes(tag) || (tag === "a" && "href" in attrs) || ["data-control", "data-move-on"].some((k) => k in attrs) || attrs["role"] === "button";
@@ -18,7 +20,7 @@ const filling = (e: El): readonly El[] => (e.kids.length === 1 ? [e.kids[0]!, ..
 it.each(FORMS)("every control on every page has words under the pointer (%s)", (form) => {
   const bare = new Set<string>(), box = boxAt(form);
   let read = 0;
-  for (const f of client.frames.scripted()) for (const e of elements(whole(opened(f), box)).filter(isControl)) {
+  for (const f of scripted()) for (const e of elements(whole(opened(f), box)).filter(isControl)) {
     read++;
     if (![...upFrom(e), ...filling(e)].some((x) => (x.attrs["data-tip"] ?? "").trim() !== "")) bare.add(`${f.id}: ${e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.slice(0, 30)}`);
   }

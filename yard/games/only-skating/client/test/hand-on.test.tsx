@@ -3,11 +3,11 @@
 import type { PointerEvent, ReactNode } from "react";
 import { act, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { HandLies } from "../hand-on.ts";
 import { HAND_PLACE, KEPT_MS, SETS_OUT_MS, useHandOn } from "../hand-on.ts";
 import { usePageCame } from "../pointed.ts";
 import { HAND_ROW } from "../table.tsx";
+import { stands } from "./page.tsx";
 
 const ROOM = 1300, IN_HAND = {};
 /** The hand's element, as wide as its row and at the page's left edge. */
@@ -33,7 +33,7 @@ async function handOf(first: readonly number[], rules = HAND_ROW, within = (hand
     lies = on.lay(cards, ROOM, rules, up, false);
     return null;
   };
-  const page = await mounted(within(<Hand />));
+  const page = await stands(within(<Hand />));
   vi.stubGlobal("Element", Place);
   return {
     ...page,

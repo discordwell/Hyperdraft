@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { BrowserClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { RUNS_UP } from "../kerb-line.tsx";
 import { Num } from "../num.tsx";
 import { PACE } from "../pace.ts";
+import { stands } from "./page.tsx";
 
 /** What is painted in each frame, `ms` apart, from the one in which the number goes from `from` to `to`: when, and what it says. */
 async function painted(from: string, to: string, ms: number): Promise<readonly { readonly at: number; readonly says: string }[]> {
@@ -16,7 +16,7 @@ async function painted(from: string, to: string, ms: number): Promise<readonly {
     put = set;
     return <Num now={n} by={{ to: "left", size: 1 }} takes={RUNS_UP} />;
   };
-  const page = await mounted(<Page />);
+  const page = await stands(<Page />);
   Object.assign(document.documentElement.style, { getPropertyValue: () => `${PACE.short}ms` });
   vi.stubGlobal("performance", { now: () => t });
   vi.stubGlobal("requestAnimationFrame", (f: () => void) => asked.push(f));
