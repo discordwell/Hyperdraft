@@ -68,6 +68,33 @@ const ice = (s: Synth, at: number, peak = 1): void => {
   s.burst({ at, dur: 0.012, type: "highpass", freq: 2600, attack: 0.0004, peak });
   for (let i = 0; i < 9; i++) s.modal(at + (i === 0 ? 0 : s.rng() ** 1.6 * 0.22), [{ f: s.between(1900, 5200), decay: s.between(0.03, 0.12), amp: peak * (0.5 - i * 0.04) }]);
 };
+/** Something hard and dry: a claw, a jaw, a key. */
+const clack = (s: Synth, at: number, f: number, peak = 1): void => {
+  const p = s.vary(f, 0.06);
+  s.modal(at, [{ f: p, decay: 0.04, amp: peak }, { f: p * 1.9, decay: 0.024, amp: peak * 0.6 }, { f: p * 3.3, decay: 0.012, amp: peak * 0.35 }]);
+  s.burst({ at, dur: 0.008, type: "highpass", freq: 2200, attack: 0.0004, peak: peak * 0.4 });
+};
+/** Leaves, needles, bristles, slats: many small ones, one after another. */
+const rustle = (s: Synth, at: number, span: number, count: number, low: number, high: number, peak = -4): void => s.grains({ at, span, count, dur: [0.01, 0.034], freq: [low, high], q: 1.3, db: [peak - 10, peak] });
+/** A thing that is swung through the air, loudest as it arrives. */
+const swung = (s: Synth, at: number, dur: number, from: number, to: number, peak = 0.6): void => s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.07), to, q: 0.9, attack: dur * 0.6, peak });
+/** Drops, each higher as it closes. */
+const drops = (s: Synth, at: number, span: number, count: number, peak = 0.25): void => {
+  for (let i = 0; i < count; i++) { const f = s.between(520, 1250); s.tone({ type: "sine", freq: f, to: f * 1.7, at: at + ((i + s.rng() * 0.7) * span) / count, dur: 0.035, peak, attack: 0.002 }); }
+};
+const glass = (s: Synth, at: number, f: number, dur: number, peak = 1): void => {
+  const p = s.vary(f, 0.03);
+  s.modal(at, [{ f: p, decay: dur, amp: peak * 0.7 }, { f: p * 1.61, decay: dur * 0.7, amp: peak * 0.45 }, { f: p * 2.54, decay: dur * 0.4, amp: peak * 0.25 }]);
+};
+/** A motor, up to speed or out of it. */
+const motor = (s: Synth, at: number, dur: number, f: number, to: number, peak = 0.6, through = 640): void => s.chain(s.osc("sawtooth", s.vary(f, 0.03), at, dur, to), s.filter("bandpass", through, 1.1), s.swell(at, dur * 0.12, dur * 0.55, dur * 0.3, peak));
+/** What comes out of a throat: `at` two or three places in it. */
+const throat = (s: Synth, at: number, dur: number, f: number, to: number, places: readonly (readonly [hz: number, amp: number])[]): void => {
+  const o = s.osc("sawtooth", s.vary(f, 0.04), at, dur, to);
+  for (const [hz, amp] of places) s.chain(o, s.filter("bandpass", hz, 6), s.swell(at, 0.012, dur * 0.45, dur * 0.4, amp));
+};
+/** The small loudspeaker of a thing one carries on a belt. */
+const beep = (s: Synth, at: number, f: number, dur: number, peak = 0.5): void => s.chain(s.osc("square", f, at, dur + 0.02), s.filter("lowpass", 2400, 0.8), s.swell(at, 0.003, dur, 0.01, peak));
 
 export const PATCHES = {
   // The limit. One of ten lights goes out: a filament, and its note, shorter than one wants. It comes on: the same note, open. Drawn as the fourth of them.
@@ -152,6 +179,98 @@ export const PATCHES = {
   // A cupboard as high as the house. Something falls over in it, somewhere else.
   "legacy.strikes": fx(1200, 1, (s) => { thump(s, 0, 88, 34, 0.32, 1.1); wood(s, 0, 92, 1, 0.24); creak(s, 0.12, 0.5, 360, 190, 10, 0.5); wood(s, 0.52, 240, 0.4, 0.1); wood(s, 0.61, 310, 0.28, 0.07); iron(s, 0.7, 900, 0.12, 0.12); }),
   "legacy.struck": fx(760, 0, (s) => { wood(s, 0, 128, 1, 0.18); thump(s, 0, 116, 50, 0.15, 0.9); wood(s, 0.29, 270, 0.32, 0.08); iron(s, 0.37, 760, 0.1, 0.1); }),
+  // Act 2. Wet cardboard, and a flap in it.
+  "phish.strikes": fx(420, 0, (s) => { swung(s, 0, 0.1, 500, 1500, 0.5); s.burst({ at: 0.09, dur: 0.05, type: "bandpass", freq: s.vary(820, 0.08), q: 0.6, attack: 0.0008, peak: 1.5 }); thump(s, 0.09, 136, 62, 0.13, 1); rustle(s, 0.12, 0.16, 7, 700, 1900, -8); }),
+  "phish.struck": fx(320, -1, (s) => { s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(560, 0.08), q: 0.7, attack: 0.001, peak: 1.6 }); thump(s, 0, 124, 70, 0.1, 0.8); paper(s, 0.03, 0.12, 6, -10, 2600); }),
+  // A root out of wet earth, and what grows on it.
+  "creep.strikes": fx(520, 0, (s) => { swung(s, 0, 0.14, 380, 1300); wood(s, 0.13, 158, 1, 0.13); thump(s, 0.13, 118, 48, 0.17, 1); rustle(s, 0.17, 0.2, 9, 300, 1100, -5); }),
+  "creep.struck": fx(460, -1, (s) => { wood(s, 0, 196, 0.8, 0.09); thump(s, 0, 126, 58, 0.12, 0.9); creak(s, 0.05, 0.2, 520, 290, 6, 0.5); rustle(s, 0.06, 0.2, 7, 300, 900, -6); }),
+  "shoot.strikes": fx(320, -3, (s) => { swung(s, 0, 0.13, 900, 3200, 0.8); s.burst({ at: 0.12, dur: 0.04, type: "bandpass", freq: 1900, q: 0.8, attack: 0.0008, peak: 1 }); thump(s, 0.12, 190, 110, 0.07, 0.6); }),
+  "shoot.struck": fx(300, -3, (s) => { clack(s, 0, 620, 0.6); s.burst({ at: 0.004, dur: 0.05, type: "bandpass", freq: 1300, to: 700, q: 1.2, attack: 0.001, peak: 1 }); rustle(s, 0.03, 0.14, 8, 1200, 3600, -4); }),
+  // Claws in a bin of tin, and its lid.
+  "garbage.strikes": fx(560, 0, (s) => { rustle(s, 0, 0.1, 7, 2200, 5200, -2); iron(s, 0.1, 392, 0.8, 0.26); thump(s, 0.1, 140, 66, 0.11, 0.8); iron(s, 0.23, 460, 0.3, 0.16); }),
+  "garbage.struck": fx(560, -1, (s) => { thump(s, 0, 132, 64, 0.11, 0.9); iron(s, 0.02, 318, 0.7, 0.32); for (let i = 0; i < 4; i++) iron(s, 0.17 + 0.07 * i * (1 - i * 0.12), 540, 0.26 - i * 0.05, 0.08); }),
+  // A crab: horn on horn.
+  "deadlock.strikes": fx(360, 0, (s) => { clack(s, 0, 540, 0.5); clack(s, 0.1, 430, 1.2); wood(s, 0.1, 300, 0.8, 0.06); thump(s, 0.1, 146, 70, 0.1, 0.9); }),
+  "deadlock.struck": fx(360, -1, (s) => { wood(s, 0, 380, 1, 0.07); clack(s, 0, 690, 0.6); thump(s, 0, 128, 66, 0.1, 0.7); for (let i = 0; i < 5; i++) clack(s, 0.08 + i * 0.034, 1150 + 90 * i, 0.22); }),
+  // Toads, one in the other.
+  "recursion.strikes": fx(460, 0, (s) => { throat(s, 0, 0.17, 74, 128, [[330, 1.7], [760, 1.1], [1500, 0.4]]); s.burst({ at: 0.15, dur: 0.06, type: "bandpass", freq: 760, to: 320, q: 1, attack: 0.001, peak: 1.4 }); thump(s, 0.15, 136, 58, 0.13, 1); drops(s, 0.2, 0.12, 2, 0.2); }),
+  "recursion.struck": fx(340, -1, (s) => { s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 700, to: 300, q: 0.9, attack: 0.001, peak: 1.4 }); thump(s, 0, 118, 66, 0.13, 0.9); throat(s, 0.05, 0.1, 150, 84, [[420, 1], [900, 0.6]]); }),
+  // Sheet steel with air in it, and lead at its foot.
+  "rollback.strikes": fx(1100, 1, (s) => { swung(s, 0, 0.16, 240, 700, 0.5); iron(s, 0.15, 134, 1, 0.75); thump(s, 0.15, 98, 40, 0.24, 1); iron(s, 0.17, 640, 0.18, 0.16); drops(s, 0.3, 0.2, 3, 0.12); }),
+  "rollback.struck": fx(900, 0, (s) => { iron(s, 0, 168, 1, 0.7); thump(s, 0, 122, 56, 0.13, 0.8); }),
+  // One old fork.
+  "fork.strikes": fx(420, -2, (s) => { clack(s, 0, 1500, 0.7); iron(s, 0.004, 1240, 0.5, 0.3); thump(s, 0, 176, 96, 0.07, 0.7); }),
+  "fork.struck": fx(420, -3, (s) => { iron(s, 0, 980, 0.6, 0.26); thump(s, 0, 164, 92, 0.07, 0.6); iron(s, 0.11, 1320, 0.24, 0.12); }),
+  // Wet treads.
+  "stairs.strikes": fx(480, 0, (s) => { wood(s, 0, 236, 1, 0.1); wood(s, 0.09, 178, 1.1, 0.13); thump(s, 0.09, 122, 54, 0.14, 0.9); drops(s, 0.14, 0.2, 5); }),
+  "stairs.struck": fx(460, -1, (s) => { wood(s, 0, 262, 1, 0.07); s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 1500, q: 0.7, attack: 0.0006, peak: 1 }); thump(s, 0, 130, 62, 0.1, 0.7); creak(s, 0.03, 0.12, 760, 420, 5, 0.5); wood(s, 0.2, 420, 0.3, 0.05); }),
+  // Clockwork in tin.
+  "loop.strikes": fx(620, 0, (s) => { for (let i = 0; i < 6; i++) clack(s, i * 0.03, 1300, 0.26 + i * 0.03); iron(s, 0.19, 286, 0.9, 0.22); thump(s, 0.19, 126, 56, 0.14, 1); for (let i = 0; i < 4; i++) clack(s, 0.27 + i * 0.05, 1200, 0.22 - i * 0.04); }),
+  "loop.struck": fx(620, -1, (s) => { iron(s, 0, 340, 0.9, 0.2); thump(s, 0, 134, 66, 0.1, 0.8); sproing(s, 0.03, 240, 0.4, 0.4); for (let i = 0; i < 7; i++) clack(s, 0.06 + 0.012 * i * (i + 1), 1500 - 60 * i, 0.2); }),
+  // A cock, who says that it is morning.
+  "zone.strikes": fx(700, 0, (s) => { throat(s, 0, 0.09, 520, 690, [[1150, 1.4], [2300, 0.9]]); throat(s, 0.1, 0.24, 760, 560, [[1300, 1.6], [2600, 1]]); clack(s, 0.36, 880, 1); thump(s, 0.36, 158, 78, 0.09, 1); }),
+  "zone.struck": fx(420, -1, (s) => { throat(s, 0, 0.08, 640, 430, [[1250, 1], [2400, 0.6]]); thump(s, 0, 146, 74, 0.1, 0.9); rustle(s, 0.03, 0.26, 12, 1400, 3800, -4); }),
+  // A ball of glass as high as a room, and what it throws.
+  "globe.strikes": fx(620, 0, (s) => { swung(s, 0, 0.2, 700, 2600, 0.7); snow(s, 0.18, 1); wood(s, 0.18, 170, 0.7, 0.12); thump(s, 0.18, 114, 48, 0.17, 1); rustle(s, 0.26, 0.24, 8, 1800, 4200, -9); }),
+  "globe.struck": fx(1500, -1, (s) => { glass(s, 0, 466, 1.1, 0.9); clack(s, 0, 1700, 0.5); thump(s, 0, 128, 62, 0.11, 0.6); rustle(s, 0.05, 0.4, 9, 2600, 6000, -14); }),
+  // Water, all of it at once.
+  "cloud.strikes": fx(1500, 1, (s) => { s.burst({ at: 0, dur: 0.03, type: "highpass", freq: 1500, attack: 0.0006, peak: 0.8 }); s.burst({ at: 0, dur: 1.2, type: "lowpass", freq: 620, to: 130, q: 0.7, attack: 0.02, peak: 1.4 }); thump(s, 0.02, 92, 34, 0.4, 0.9); rustle(s, 0.05, 0.7, 60, 1200, 5200, -5); drops(s, 0.2, 0.5, 7, 0.16); }),
+  "cloud.struck": fx(560, -1, (s) => { s.burst({ at: 0, dur: 0.24, type: "bandpass", freq: 1100, to: 360, q: 0.7, attack: 0.006, peak: 1.2 }); thump(s, 0, 112, 60, 0.13, 0.7); drops(s, 0.05, 0.3, 7); }),
+  // The front of a house, three cables and their lamps.
+  "lights.strikes": fx(900, 0, (s) => { swung(s, 0, 0.13, 600, 2200, 0.5); wood(s, 0.12, 128, 1, 0.18); thump(s, 0.12, 104, 44, 0.2, 1); for (let i = 0; i < 6; i++) glass(s, 0.13 + i * 0.045 + s.rng() * 0.02, s.between(1700, 2900), 0.12, 0.24); }),
+  "lights.struck": fx(480, -1, (s) => { s.burst({ at: 0, dur: 0.02, type: "highpass", freq: 2000, attack: 0.0005, peak: 0.6 }); glass(s, 0, 2100, 0.12, 0.5); wood(s, 0, 210, 0.8, 0.1); thump(s, 0, 134, 66, 0.1, 0.7); rustle(s, 0.04, 0.2, 8, 3000, 6400, -8); }),
+  // Horn, and hundreds of leaves on it.
+  "queen.strikes": fx(620, 0, (s) => { rustle(s, 0, 0.22, 26, 1000, 3200, -2); clack(s, 0.2, 380, 1); thump(s, 0.2, 116, 52, 0.15, 1); }),
+  "queen.struck": fx(460, -1, (s) => { wood(s, 0, 262, 0.7, 0.07); thump(s, 0, 120, 60, 0.13, 0.9); rustle(s, 0.02, 0.3, 24, 900, 3000, -2); }),
+  "ant.strikes": fx(420, -1, (s) => { for (let i = 0; i < 9; i++) clack(s, i * 0.022 + s.rng() * 0.01, 1500 + 120 * i, 0.3); thump(s, 0.16, 164, 84, 0.08, 0.9); clack(s, 0.16, 940, 0.8); }),
+  "ant.struck": fx(220, -5, (s) => { clack(s, 0, 1350, 0.8); thump(s, 0, 190, 110, 0.05, 0.4); rustle(s, 0.02, 0.1, 4, 1200, 2800, -6); }),
+
+  // Act 3. A round thing of plastic with brushes, that wants the socket.
+  "race.strikes": fx(520, 0, (s) => { motor(s, 0, 0.24, 70, 190, 0.9, 900); rustle(s, 0, 0.2, 16, 2400, 5200, -8); wood(s, 0.2, 310, 1, 0.06); thump(s, 0.2, 142, 64, 0.11, 1); s.burst({ at: 0.24, dur: 0.03, type: "highpass", freq: 3600, attack: 0.0004, peak: 0.5 }); }),
+  "race.struck": fx(460, -1, (s) => { wood(s, 0, 360, 1, 0.05); thump(s, 0, 132, 68, 0.09, 0.8); motor(s, 0.03, 0.32, 180, 60, 0.6, 900); }),
+  // A copying machine, and one sheet that does not end.
+  "printer.strikes": fx(620, 0, (s) => { motor(s, 0, 0.24, 118, 150, 0.6); s.burst({ at: 0.04, dur: 0.2, type: "bandpass", freq: 1700, to: 3800, q: 0.9, attack: 0.15, peak: 0.6 }); s.burst({ at: 0.24, dur: 0.05, type: "bandpass", freq: 1450, q: 0.6, attack: 0.0007, peak: 1.4 }); thump(s, 0.24, 134, 60, 0.13, 1); }),
+  "printer.struck": fx(420, -1, (s) => { wood(s, 0, 240, 0.8, 0.07); iron(s, 0, 420, 0.3, 0.1); thump(s, 0, 126, 62, 0.1, 0.8); paper(s, 0.05, 0.2, 10, -5, 4200); }),
+  // Bars on a head of steel that goes one way.
+  "turnstile.strikes": fx(620, 0, (s) => { for (let i = 0; i < 4; i++) clack(s, i * 0.032, 980, 0.4); iron(s, 0.13, 372, 1, 0.34); thump(s, 0.13, 128, 58, 0.13, 0.9); }),
+  "turnstile.struck": fx(560, -1, (s) => { iron(s, 0, 448, 1, 0.32); thump(s, 0, 138, 70, 0.09, 0.7); clack(s, 0.12, 900, 0.3); clack(s, 0.19, 900, 0.2); }),
+  // A cabinet full of fans.
+  "balancer.strikes": fx(720, 0, (s) => { motor(s, 0, 0.3, 98, 210, 0.6, 1100); iron(s, 0.24, 152, 0.9, 0.3); thump(s, 0.24, 110, 46, 0.18, 1); rustle(s, 0.25, 0.16, 8, 2000, 4600, -9); }),
+  "balancer.struck": fx(520, -1, (s) => { iron(s, 0, 236, 0.8, 0.2); s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 1900, q: 0.8, attack: 0.0008, peak: 0.7 }); thump(s, 0, 130, 62, 0.1, 0.8); motor(s, 0.02, 0.36, 196, 98, 0.3, 1100); }),
+  // A shutter: forty slats.
+  "update.strikes": fx(900, 1, (s) => { for (let i = 0; i < 9; i++) iron(s, i * 0.022, 620 - 26 * i, 0.3, 0.05); iron(s, 0.21, 116, 1, 0.42); thump(s, 0.21, 100, 40, 0.22, 1); for (let i = 0; i < 4; i++) iron(s, 0.3 + i * 0.05, 470, 0.2 - i * 0.04, 0.05); }),
+  "update.struck": fx(520, -1, (s) => { iron(s, 0, 262, 0.9, 0.18); thump(s, 0, 126, 60, 0.1, 0.8); for (let i = 0; i < 5; i++) iron(s, 0.05 + i * 0.036, 540, 0.24 - i * 0.04, 0.05); }),
+  // A chair on castors.
+  "meeting.strikes": fx(420, -1, (s) => { s.burst({ at: 0, dur: 0.18, type: "bandpass", freq: 420, to: 700, q: 1.4, attack: 0.1, peak: 0.7 }); for (let i = 0; i < 5; i++) clack(s, i * 0.034, 760, 0.16); s.burst({ at: 0.18, dur: 0.07, type: "bandpass", freq: 700, q: 0.6, attack: 0.002, peak: 1.2 }); thump(s, 0.18, 124, 66, 0.11, 0.9); }),
+  "meeting.struck": fx(400, -2, (s) => { s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 900, to: 320, q: 0.7, attack: 0.002, peak: 1 }); thump(s, 0, 116, 66, 0.1, 0.7); clack(s, 0.1, 700, 0.3); clack(s, 0.17, 820, 0.2); }),
+  // A jacket with nobody in it: there is no body in the sound either.
+  "pointer.strikes": fx(420, -1, (s) => { swung(s, 0, 0.16, 420, 1900, 0.9); s.burst({ at: 0.15, dur: 0.045, type: "bandpass", freq: s.vary(1600, 0.08), q: 0.6, attack: 0.0006, peak: 1.6 }); s.tone({ type: "triangle", freq: 330, to: 180, at: 0.15, dur: 0.08, peak: 0.6, attack: 0.001 }); }),
+  "pointer.struck": fx(360, -3, (s) => { s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: s.vary(720, 0.08), to: 260, q: 0.7, attack: 0.004, peak: 1.2 }); s.burst({ at: 0.06, dur: 0.2, type: "bandpass", freq: 420, to: 900, q: 1, attack: 0.1, peak: 0.3 }); }),
+  // The first clock again, with steel in it.
+  "regression.strikes": fx(720, 0, (s) => { wood(s, 0, 214, 1, 0.13); iron(s, 0, 330, 0.6, 0.24); thump(s, 0, 126, 56, 0.14, 0.9); sproing(s, 0.012, s.vary(236, 0.04), 0.6, 0.7); note(s, "tick", 60, 0, 0.6); }),
+  "regression.struck": fx(520, -1, (s) => { wood(s, 0, 256, 1, 0.1); iron(s, 0, 390, 0.4, 0.16); thump(s, 0, 124, 62, 0.11, 0.8); sproing(s, 0.02, s.vary(390, 0.06), 0.34, 0.35); }),
+  // It rings.
+  "pager.strikes": fx(620, -3, (s) => { for (const at of [0, 0.1, 0.2]) beep(s, at, 932, 0.055, 0.6); s.burst({ at: 0.3, dur: 0.22, type: "bandpass", freq: 190, q: 3, attack: 0.02, peak: 1 }); clack(s, 0.3, 1050, 0.8); thump(s, 0.3, 150, 80, 0.08, 0.8); }),
+  "pager.struck": fx(360, -3, (s) => { clack(s, 0, 760, 1); thump(s, 0, 158, 88, 0.07, 0.7); beep(s, 0.05, 880, 0.03, 0.3); clack(s, 0.15, 1200, 0.3); clack(s, 0.21, 1260, 0.2); }),
+  // What a lift hangs on, and what hangs against it.
+  "deadline.strikes": fx(1500, 1, (s) => { creak(s, 0, 0.18, 330, 240, 7, 0.5); iron(s, 0.18, 78, 1.1, 0.95); thump(s, 0.18, 84, 32, 0.34, 1.1); wood(s, 0.18, 150, 0.6, 0.16); iron(s, 0.24, 520, 0.16, 0.3); }),
+  "deadline.struck": fx(1000, 0, (s) => { iron(s, 0, 104, 1, 0.8); thump(s, 0, 112, 50, 0.16, 0.9); sproing(s, 0.03, 148, 0.5, 0.3); }),
+  // Plastic needles, and balls with nothing in them.
+  "mock.strikes": fx(700, 0, (s) => { rustle(s, 0, 0.24, 30, 1600, 4600, -3); thump(s, 0.2, 108, 46, 0.18, 1); iron(s, 0.2, 244, 0.4, 0.2); for (let i = 0; i < 4; i++) clack(s, 0.28 + i * 0.07 * (1 - i * 0.1), 1700, 0.24 - i * 0.04); }),
+  "mock.struck": fx(460, -1, (s) => { thump(s, 0, 122, 60, 0.11, 0.8); wood(s, 0, 250, 0.4, 0.06); rustle(s, 0, 0.2, 22, 1500, 4400, -3); for (let i = 0; i < 3; i++) clack(s, 0.1 + i * 0.07, 1800, 0.2); }),
+  "parcel.struck": fx(260, -3, (s) => { s.modal(0, [{ f: s.vary(300, 0.06), decay: 0.09, amp: 1 }, { f: 470, decay: 0.06, amp: 0.5 }]); s.burst({ at: 0, dur: 0.04, type: "bandpass", freq: 1000, q: 0.7, attack: 0.0008, peak: 0.8 }); paper(s, 0.02, 0.1, 6, -8, 3600); }),
+  // A safe with a drawer.
+  "debt.strikes": fx(1000, 1, (s) => { s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 520, to: 1300, q: 1.6, attack: 0.16, peak: 0.8 }); for (let i = 0; i < 6; i++) clack(s, i * 0.03, 900 + 40 * i, 0.2); iron(s, 0.2, 128, 1, 0.5); thump(s, 0.2, 96, 38, 0.26, 1.1); beep(s, 0.46, 1175, 0.05, 0.1); beep(s, 0.54, 1175, 0.05, 0.1); }),
+  "debt.struck": fx(660, 0, (s) => { iron(s, 0, 142, 0.9, 0.4); thump(s, 0, 112, 50, 0.15, 1); clack(s, 0.12, 1100, 0.2); clack(s, 0.16, 980, 0.16); }),
+  // A barrier across a road, that comes down and does not lie still at once.
+  "bottleneck.strikes": fx(1000, 1, (s) => { swung(s, 0, 0.18, 260, 1000, 0.6); iron(s, 0.17, 172, 0.9, 0.4); wood(s, 0.17, 118, 1, 0.18); thump(s, 0.17, 98, 40, 0.24, 1); for (let i = 0; i < 4; i++) wood(s, 0.36 + 0.12 * i * (1 - i * 0.1), 176, 0.34 - i * 0.07, 0.08); }),
+  "bottleneck.struck": fx(620, 0, (s) => { iron(s, 0, 206, 0.9, 0.36); thump(s, 0, 116, 52, 0.14, 0.9); glass(s, 0.03, 1300, 0.14, 0.2); }),
+  "car.strikes": fx(620, -1, (s) => { motor(s, 0, 0.26, 62, 120, 0.9, 420); for (const f of [349, 440]) s.chain(s.osc("sawtooth", f, 0.02, 0.2), s.filter("bandpass", 1100, 1.2), s.swell(0.02, 0.01, 0.14, 0.04, 0.3)); iron(s, 0.25, 214, 0.8, 0.16); thump(s, 0.25, 118, 50, 0.14, 1); }),
+  "car.struck": fx(460, -2, (s) => { iron(s, 0, 290, 0.8, 0.14); thump(s, 0, 128, 62, 0.1, 0.8); glass(s, 0.02, 1900, 0.08, 0.3); rustle(s, 0.04, 0.2, 8, 2600, 5600, -9); }),
+  // A lattice as high as a tower, its ropes, and what it sends.
+  "consensus.strikes": fx(1100, 1, (s) => { s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2400, q: 3, attack: 0.02, peak: 0.5 }); beep(s, 0.02, 587, 0.09, 0.2); iron(s, 0.18, 196, 1, 0.6); thump(s, 0.18, 98, 40, 0.24, 1); sproing(s, 0.2, 98, 0.7, 0.4); }),
+  "consensus.struck": fx(760, 0, (s) => { iron(s, 0, 294, 0.9, 0.5); thump(s, 0, 126, 58, 0.11, 0.8); sproing(s, 0.02, 146, 0.4, 0.25); }),
   // Krampus: the chain, and the wood of his mask. His basket: wicker, full of light.
   "krampus.strikes": fx(1300, 1, (s) => { thump(s, 0, 98, 36, 0.3, 1.1); wood(s, 0, 164, 0.7, 0.14); for (let i = 0; i < 8; i++) iron(s, i * 0.036 + s.rng() * 0.012, s.between(420, 760), 0.5 - i * 0.045, 0.14); note(s, "chain", 62, 0.1, 0.5); }),
   "krampus.struck": fx(620, 0, (s) => { thump(s, 0, 122, 52, 0.15, 1); wood(s, 0, 236, 0.9, 0.12); for (let i = 0; i < 4; i++) iron(s, 0.03 + i * 0.04, s.between(520, 900), 0.18, 0.1); }),
