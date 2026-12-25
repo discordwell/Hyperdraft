@@ -22,6 +22,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
   one, returns one or denies them one: `HOW.md`, 2.
+- "Anything that skips enemy turns is really good by default!" (12-25) So it is rare or used up, once a fight, and it costs.
+- Of a card that only gathers damage: "are there synergies here? something that wants big combo damage?" (12-25) A combo piece comes with
+  what feeds it and what wants it.
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
 - "Cards should have sort of a distinctive role even if we're doing the basics." (12-22)
 - "Everything, in some sense, is like a potential combo piece." (12-22) Not everything has to be exponential.
