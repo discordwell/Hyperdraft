@@ -5,21 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { legalActions, step } from "@yard/core";
+import { legalActions } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { Session } from "../../src/shared/session/session.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { edit, enc, start } from "../../../protocol/test/truth/helpers.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { edit, enc, end, start } from "../../../protocol/test/truth/helpers.ts";
+import { shown } from "../shared/stands.ts";
 import { assets, phoneFrame, render } from "./helpers.ts";
 
-const storeOn = (state: GameState) => {
-  const t = testStore();
-  t.store.setSettings({ speed: "normal" });
-  t.store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  t.clock.advance(400);
-  return t;
-};
+const storeOn = (state: GameState) => shown(state, { speed: "normal" });
 
 /** Each fight whose painting comes with a later beat, at the hand that opens that beat as the turn ends, and the key that ends it. */
 const opening = Object.values(noir.content.cases).flatMap((c) => {
@@ -30,11 +22,7 @@ const opening = Object.values(noir.content.cases).flatMap((c) => {
 /** The fight, that many turns in. */
 function after(turns: number, id: string): GameState {
   let state = edit(start(noir, { case: id, deck: ["sweet_talk", "sweet_talk", "sweet_talk", "case_file", "case_file", "duck", "jab"] }), (c) => { c.run.hp = c.run.maxHp = 999; });
-  for (let i = 0; i < turns; i++) {
-    const done = step(noir, state, legalActions(noir, state).find((l) => l.action.t === "endTurn")!.action);
-    if (!done.ok) throw new Error("the turn does not end");
-    state = done.state;
-  }
+  for (let i = 0; i < turns; i++) state = end(noir, state);
   return state;
 }
 
@@ -90,13 +78,12 @@ describe("a line said in the middle of a turn, on a phone", () => {
     await assets();
     // The mirror opens on a line of Ashworth's: in the first turn in which his house strikes as well.
     const [id, beat] = opening.find(([id]) => id.startsWith("the_ashworth_house"))!;
-    const turns = [0, 1, 2, 3].map((n) => {
+    let t = null as unknown as ReturnType<typeof storeOn>;
+    for (let n = 0; t === null || !t.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "hit"); n++) {
       const { state, key } = hand(id, beat, n);
-      const t = storeOn(state);
+      t = storeOn(state);
       t.store.press(key);
-      return t;
-    });
-    const t = turns.find((x) => x.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "hit"))!;
+    }
     const spoken: boolean[] = [];
     while (t.store.timeline.busy()) {
       spoken.push(render(t.store, phoneFrame()).includes("data-line"));

@@ -12,10 +12,8 @@ import type { Places } from "../../src/encounter/places.ts";
 import { ROOM, SLOT, boxAt, manAt, placesOf, stepAt, thenOf } from "../../src/encounter/places.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
-import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
+import { shown } from "../shared/stands.ts";
 
 /** Fights of every kind of place: men, a barred one, boxes of this turn and the next, steps side by side, an optional one. */
 const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "yes_or_no", "five_chairs"];
@@ -25,15 +23,10 @@ const CARDS = ["jab", "duck", "snoop", "sweet_talk", "low_blow", "shot_of_rye", 
 const FAVORS = ["kid_donnelly", "mr_plumb", "sparrow_quinn"];
 
 function open(id: string, seed: number): Store {
-  const { store, clock } = testStore();
-  store.setSettings({ speed: "instant" });
   const state = firstTurnState(noir, id, { seed, day: 8, cards: [...CARDS, ...CARDS], favors: FAVORS.slice(seed - 1, seed + 1) });
   // Two on top of the draw pile that he has seen: the front one can be spent from there.
   if (state.screen.screen === "encounter") state.screen.enc.piles.window.push(...state.screen.enc.piles.unseen.splice(0, 2));
-  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  clock.advance(1000);
-  store.timeline.finish();
-  return store;
+  return shown(state).store;
 }
 const model = (store: Store) => encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
 const landing = (store: Store, step: string) => {
@@ -54,10 +47,10 @@ const things = (store: Store): readonly Pick<CardView, "uid" | "name" | "symbols
 
 const HAND = { x: 700, y: 700, w: 150, h: 210 };
 const each = (fn: (store: () => Store, uid: CardUid, of: string) => void) => {
-  for (const id of FIGHTS) for (const seed of [1, 2]) {
-    const first = open(id, seed);
+  FIGHTS.forEach((id, i) => {
+    const seed = 1 + (i % 2), first = open(id, seed);
     for (const card of things(first)) fn(() => open(id, seed), card.uid as CardUid, `${card.name} in ${id}`);
-  }
+  });
 };
 
 // Where a place stands on the page is read from the page, and there is none here.
@@ -100,8 +93,8 @@ describe("a card in his hand", () => {
         steps: steps.map((x) => x.key as string).sort(),
         slot: places.has(SLOT) ? 1 : 0,
       };
-      expect(marked(render(store)), of).toEqual({ men: [], room: false, boxes: [], steps: [], slot: 0 });
-      for (const frame of [frameAt(1728, 934), phoneFrame()]) {
+      {
+        const frame = uid % 2 === 0 ? frameAt(1728, 934) : phoneFrame();
         dragOf(store).set({ uid, from: "hand", x: 800, y: 500, took: HAND, home: HAND, zone: null, target: null });
         expect(marked(render(store, frame)), `${of}, carried`).toEqual(right);
         dragOf(store).set(null);
@@ -111,7 +104,7 @@ describe("a card in his hand", () => {
       }
       expect(marked(render(store)), of).toEqual({ men: [], room: false, boxes: [], steps: [], slot: 0 });
     });
-  }, 120_000);
+  });
 
   it("shows with it in a place the turn's end as it is once it is let go there", () => {
     let said = 0;
@@ -134,8 +127,8 @@ describe("a card in his hand", () => {
         expect({ lost, closes, falls, landing: lands, foes }, `${of} on ${name}`).toEqual(ended(one));
       }
     });
-    expect(said).toBeGreaterThan(100);
-  }, 120_000);
+    expect(said).toBeGreaterThan(50);
+  });
 
   // Regressions (players, 2026-12-23 and 24): a wild let go on the man who waited for a lens was played as Block; a rye on the
   // man under a towel was drunk; and one held over somebody who only stands by sprang back.

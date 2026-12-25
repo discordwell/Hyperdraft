@@ -11,7 +11,8 @@ import { tmpTest } from "./packages/tmp/src/vitest.ts";
 //         worker of its own. A test tagged `sweep` is skipped there.
 //   slow  their slow tests (`*.soak.test.ts`: whole runs, thousands of encounters), which `pnpm game:soak` runs before a
 //         step is called done: `soak` and `sweeps` (the tagged tests).
-//   client the client's tests (`pnpm client:test`), the graphics side's.
+//   client the client's tests (`pnpm client:test`), the graphics side's: `client`, whose files share a worker as `game`'s do,
+//         and `client-isolated`, the files that mock a module, load one afresh or set something before it is loaded.
 // A test that plays runs carries its own timeout; the tiers' defaults are long so that a loaded machine slows a test
 // and never fails it (a worker shared by a dozen builders takes six times as long as an idle one). Which file goes where is read from the files themselves, so a new file needs no line here.
 const YARD = fileURLToPath(new URL(".", import.meta.url));
@@ -36,6 +37,9 @@ const SWEEPS = fastFiles.filter((f) => /tags: \[[^\]]*"sweep"/.test(read(f))).so
 
 const SOAK = globSync([...GAMEPLAY.map((p) => `packages/${p}/test/**/*.soak.test.ts`), "games/*/test/**/*.soak.test.ts"], { cwd: YARD }).sort();
 
+const PAGE = globSync("packages/client/test/**/*.test.ts", { cwd: YARD });
+const ALONE = PAGE.filter((f) => /\bvi\.(?:(?:do)?[mM]ock|hoisted|resetModules)\(/.test(read(f))).sort();
+
 export default defineConfig({
   test: {
     globalSetup: tmpTest.globalSetup,
@@ -54,7 +58,8 @@ export default defineConfig({
       { test: { name: "game-isolated", setupFiles: tmpTest.setupFiles, include: MOCKS, testTimeout: 600_000 } },
       { test: { name: "soak", setupFiles: tmpTest.setupFiles, include: SOAK, testTimeout: 600_000 } },
       { test: { name: "sweeps", setupFiles: tmpTest.setupFiles, include: SWEEPS, testTimeout: 600_000 } },
-      { test: { name: "client", setupFiles: tmpTest.setupFiles, include: ["packages/client/test/**/*.test.ts"], testTimeout: 600_000 } },
+      { test: { name: "client", isolate: false, setupFiles: ["loops/shared-worker.ts", ...tmpTest.setupFiles], include: ["packages/client/test/**/*.test.ts"], exclude: ["**/node_modules/**", ...ALONE], testTimeout: 600_000 } },
+      { test: { name: "client-isolated", setupFiles: tmpTest.setupFiles, include: ALONE, testTimeout: 600_000 } },
     ],
   },
 });

@@ -6,21 +6,17 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardId, CardUid, EncounterState, GameState, StepKey } from "@yard/core";
 import { createCard, parseSpendPayload } from "@yard/core";
-import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Mounted } from "./stage-harness.ts";
-import { endTurnEmpty, mount } from "./stage-harness.ts";
+import { endTurnEmpty, onStage } from "./stage-harness.ts";
 
 /** The fight `id` on its first turn, as `set` leaves it. */
 function fight(id: string, how: NonNullable<Parameters<typeof firstTurnState>[2]>, set: (enc: EncounterState, state: GameState) => void): Mounted {
   const state = firstTurnState(noir, id, how);
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   set(state.screen.enc, state);
-  const m = mount({ prune: true, painted: () => true });
-  m.store.setSettings({ motion: "full" });
-  m.store.load(saveSession(noir, state));
-  m.run(600);
-  return m;
+  return onStage(state);
 }
 
 /** A new `card` of his, in `pile`. */
@@ -60,7 +56,6 @@ function strikes(m: Mounted): { readonly blows: readonly Struck[]; readonly step
 const THREE = "the_back_room_at_dunphys";
 
 describe("his own blows", () => {
-
   // Regression (2026-12-25): Throw the Book at Him asks which cards; the book was gone from his hand while he was asked, and
   // the blows came with his bare fist, he in the punch in one picture and back at his place in the next.
   it("are the rest of the play after a question: with the book he took out, and he stays until the last", () => {

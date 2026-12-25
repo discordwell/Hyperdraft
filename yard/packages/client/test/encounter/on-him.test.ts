@@ -2,26 +2,18 @@
 // stops somebody. That what the page says comes true is truth/foretold.ts; these are places it does not look at.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
-import { observe, parseSpendPayload, spendAction, step } from "@yard/core";
+import type { GameState } from "@yard/core";
+import { observe, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { start } from "../../../content-noir/test/verify/helpers.ts";
-import { edit, enc as stateOf } from "../../../protocol/test/truth/helpers.ts";
+import { edit, enc as stateOf, end } from "../../../protocol/test/truth/helpers.ts";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { stageReach } from "../../src/stage/reach.ts";
-import { testStore } from "../shared/store-runs.ts";
-import { sessionAt } from "../truth/held.ts";
+import { shown } from "../shared/stands.ts";
 import { assets, enc, render } from "./helpers.ts";
 
 beforeAll(assets);
-
-/** The fight as the enemies had one turn of it. */
-function aTurnOn(s: GameState): GameState {
-  const r = step(noir, s, spendAction([]));
-  if (!r.ok) throw new Error("refused");
-  return r.state;
-}
 
 /** Captain Royce alone with every other step full, and `laid` of the eight symbols on him, whatever they are. */
 function royce(laid: number): GameState {
@@ -30,22 +22,13 @@ function royce(laid: number): GameState {
     for (const st of steps(c)) if (st.key !== "defeat_captain_royce") Object.assign(st, { filled: true, placed: 3 });
     stateOf(c).enemies = stateOf(c).enemies.filter((x) => x.enemy === "captain_royce").map((x) => ({ ...x, hp: 48 }));
   });
-  return edit(aTurnOn(s), (c) => void (steps(c).find((x) => x.key === "defeat_captain_royce")!.placed = laid));
-}
-
-function open(state: GameState, speed: "instant" | "normal" = "instant") {
-  const t = testStore();
-  t.store.setSettings({ speed });
-  t.store.load(sessionAt(noir, state));
-  t.clock.advance(1000);
-  t.store.timeline.finish();
-  return t;
+  return edit(end(noir, s), (c) => void (steps(c).find((x) => x.key === "defeat_captain_royce")!.placed = laid));
 }
 
 describe("the symbols laid on Captain Royce", () => {
   // docs/yard/four-dollars/fights.md, rule 4: what a spend leaves to go is what it leaves, and it closes the case where it says 0.
   it("are counted over him: what each spend leaves to go is what it then leaves", () => {
-    const state = royce(6), { store } = open(state);
+    const state = royce(6), { store } = shown(state);
     const left = (attr: string) => Number(new RegExp(`${attr}="(\\d+)"`).exec(render(store))?.[1] ?? 2);
     const said = legalOf(store.getSnapshot().obs, "endTurn").map((l) => {
       const { spend, optionalFirst } = parseSpendPayload(l.action.payload)!;
@@ -64,7 +47,7 @@ describe("the symbols laid on Captain Royce", () => {
   // Regressions (seen on film, 2026-12-24): they flew to his step's tile in the file, at the other end of the page from the
   // man who went down; and what he had no more room for hung over the clip under CASE CLOSED.
   it("fly to his chest, and none of them is left in the air once he is down", () => {
-    const { store, clock } = open(royce(7), "normal");
+    const { store, clock } = shown(royce(7), { speed: "normal" });
     const v = enc(store), him = v.enemies.find((e) => e.enemy === "captain_royce")!.uid;
     stageReach(store).set({ step: () => 0, dash: () => 0, hand: () => null, face: () => null, struck: () => null, wall: () => null, hip: () => null, walks: () => null, strolls: () => 0, leaves: () => [], enters: () => {}, foot: () => null, chest: (who) => (who === him ? { x: 1200, y: 420, w: 120, h: 400, side: -1 } : null) });
     const fx = new EncounterFx(store, () => ({ x: 100, y: 100, w: 20, h: 20 }));
@@ -88,7 +71,7 @@ describe("the symbols laid on Captain Royce", () => {
 
 // Regression (found on the page, 2026-12-24): it stood beside the pause of one whom the card just put on the case makes Hesitate.
 it("whoever will Hesitate for the step your pitch fills has no slot for a card that stops him: Matron Pruce and her charts", () => {
-  const { store } = open(edit(aTurnOn(start(noir, { case: "the_quiet_house", deck: Array<string>(12).fill("case_file"), hp: 70 })), (c) => {
+  const { store } = shown(edit(end(noir, start(noir, { case: "the_quiet_house", deck: Array<string>(12).fill("case_file"), hp: 70 })), (c) => {
     const charts = stateOf(c).progress.beats.flatMap((b) => b.steps).find((st) => st.key === "the_charts")!;
     charts.placed = (charts.def.goals.find((g) => g.goal === "symbols") as { count: number }).count - 1;
   }));

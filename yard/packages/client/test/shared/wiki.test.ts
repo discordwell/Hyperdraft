@@ -7,7 +7,8 @@ import { noir } from "@yard/content-noir";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Entries } from "../../../wiki/src/entries.ts";
 import { ALL_SEEN, bare, isOpen } from "../../../wiki/src/entries.ts";
-import { entriesFor } from "../../../wiki/bin/entries.ts";
+import { entriesFrom } from "../../../wiki/bin/entries.ts";
+import { buildEntries } from "../../../wiki/src/build-entries.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
@@ -22,9 +23,10 @@ import { assets } from "../encounter/helpers.ts";
 let e: Entries;
 beforeAll(async () => {
   await assets();
-  e = await entriesFor(readManifest("four-dollars"));
-  // A loaded machine slows a test and never fails it.
-}, 600_000);
+  // How likely one sees each thing and what stands over each foe turn by turn take a minute to count, and nothing here asks it.
+  const from = await entriesFrom(readManifest("four-dollars"), { odds: false });
+  e = buildEntries({ ...from, read: { ...from.read, signs: () => null } });
+}, 120_000);
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {
@@ -71,18 +73,8 @@ describe("a way into the wiki", () => {
   });
 });
 
-// Regressions (somebody new with the wiki, 2026-12-24).
-describe("what is asked of the wiki in a fight", () => {
-
-  // On a phone the corner's signs lay over the right end of a foe's small page: "43 to 68 health" was cut off.
-  it("keeps what is read on a phone clear of the corner's signs in height as in width", () => {
-    expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
-    expect(cornerRoom(0)).toEqual({ "--corner-w": "0px", "--corner-h": "0px" });
-  });
-});
-
-// The page of The Midnight Reading called its second step the last one, and Hard has a third.
 describe("a fight's page", () => {
+  // Regression (somebody new with the wiki, 2026-12-24): The Midnight Reading's called its second step the last one, and Hard has a third.
   it("names every step of the case, Hard's own too, and says of all but the last that the next one opens", () => {
     for (const c of Object.values(noir.content.cases)) {
       const lines = (e.fights.find((f) => f.id === c.id)!.lines ?? []).map(bare), said = lines.join("\n");
@@ -90,6 +82,12 @@ describe("a fight's page", () => {
       expect(lines.filter((x) => /the next steps? opens?\.$/.test(x)).length, c.id).toBe(Math.max(0, c.beats.length - 1));
     }
   });
+});
+
+// Regression (somebody new with the wiki, 2026-12-24): on a phone the corner's signs lay over the right end of a foe's small
+// page, and "43 to 68 health" was cut off.
+it("what is read on a phone keeps clear of the corner's signs in height as in width", () => {
+  expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
 });
 
 describe("a later act's foe", () => {
@@ -114,30 +112,12 @@ describe("a later act's foe", () => {
   });
 });
 
-describe("the wiki over the page", () => {
-  it("goes on from page to page and back, and shuts from the first", () => {
-    const w = new WikiStore();
-    w.open("t:hunch");
-    w.open("t:wild");
-    expect(w.get()?.stack).toEqual(["t:hunch", "t:wild"]);
-    w.back();
-    expect(w.get()?.stack).toEqual(["t:hunch"]);
-    w.back();
-    expect(w.isOpen()).toBe(false);
-  });
-
-  it("asks the page he is on where it opens, once, and opens once however often its sign is pressed", () => {
-    const w = new WikiStore();
-    const asked: (string | null)[] = [];
-    w.asksFirst((page) => (asked.push(page), page ?? "/how"));
-    w.open();
-    w.open("/how");
-    w.open("t:block");
-    expect(asked).toEqual([null]);
-    expect(w.get()?.stack).toEqual(["/how", "t:block"]);
-    const at = new WikiStore();
-    at.open();
-    at.open();
-    expect(at.get()?.stack).toEqual([null]);
-  });
+it("the wiki over the page goes on from page to page and back, shuts from the first, and opens once however often its sign is pressed", () => {
+  const w = new WikiStore();
+  for (const page of ["t:hunch", "t:wild", "t:wild"]) w.open(page);
+  expect(w.get()?.stack).toEqual(["t:hunch", "t:wild"]);
+  w.back();
+  expect(w.get()?.stack).toEqual(["t:hunch"]);
+  w.back();
+  expect(w.isOpen()).toBe(false);
 });

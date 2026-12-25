@@ -4,7 +4,7 @@
 
 import { noir, noirStory } from "@yard/content-noir";
 import { SCHEMA, contentHash, initialRun, observe, seed } from "@yard/core";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hereOf, stockNext } from "../../src/shared/app/fetch-ahead.ts";
 import { Ahead } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
@@ -29,7 +29,6 @@ function errands() {
 }
 
 describe("the page's errands", () => {
-
   it("starts nothing while the page's own pictures are on their way, and never asks twice", async () => {
     const e = errands();
     const a = new Ahead(() => false);
@@ -48,10 +47,16 @@ describe("the page's errands", () => {
 
 describe("what comes next", () => {
   const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, lesson: false, prologue: null, act: 1, encounter: null, deck: [], offered: [], seam: [], dayOff: false, leads: [], reading: null };
-  const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
+  beforeAll(() => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null));
+  const [lead, other] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
+  /** The first turn of a case's fight. */
+  const fight = (id: string) => {
+    const { screen } = observe(noir, firstTurnState(noir, id));
+    if (screen.view !== "encounter") throw new Error(`${id} did not start`);
+    return screen;
+  };
 
-  it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
-    await painted();
+  it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", () => {
     const next = nextFrom(noir, title);
     const near = filesOf(next.near, 1);
     expect(near[0]).toContain("bg.case.somebodys_been_in_her_room");
@@ -66,10 +71,8 @@ describe("what comes next", () => {
 
   // Regression (the same line, 2026-12-24): the card he had taken stood in the next fight's hand without its picture, 12 KB
   // behind 640 KB of days off.
-  it("on the board and the page before it: the card he has just taken, before the days off", async () => {
-    await painted();
-    const lead = Object.values(noir.content.leads).find((l) => l.act === 1 && l.target.kind === "case")!;
-    for (const here of [{ screen: "reward" as const }, { screen: "board" as const, leads: [lead.id] }]) {
+  it("on the board and the page before it: the card he has just taken, before the days off", () => {
+    for (const here of [{ screen: "reward" as const }, { screen: "board" as const, leads: [lead!.id] }]) {
       const next = nextFrom(noir, { ...title, ...here, deck: ["talk_him_down"] });
       expect(next.soon, here.screen).toContain("small/card/talk_him_down");
       expect(next.far, here.screen).toContain("duty/study");
@@ -78,8 +81,7 @@ describe("what comes next", () => {
 
   // Regression (a stranger on the web, 2026-12-23): the first shop stood for some seconds with six white cards and four
   // white treasures. What it has out is known from the morning.
-  it("on the board, and the fight before it: what the shop has out, small, before the fights' paintings", async () => {
-    await painted();
+  it("on the board, and the fight before it: what the shop has out, small, before the fights' paintings", () => {
     const { store } = testStore();
     const run = { ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: [] }), day: 3 };
     store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } }));
@@ -88,23 +90,15 @@ describe("what comes next", () => {
     const fence = (s.lookDayOff("fence") ?? s.lookClosedDayOff("fence"))?.screen;
     if (fence?.view !== "fence") throw new Error("no shop");
     expect(stock).toEqual([...fence.cards.map((c) => `card/${c.card.card}`), ...fence.relics.map((r) => `relic/${r.relic}`)]);
-    const lead = Object.values(noir.content.leads).find((l) => l.act === 1 && l.target.kind === "case")!;
-    const next = nextFrom(noir, { ...hereOf(store.getSnapshot()), leads: [lead.id], stock });
+    const next = nextFrom(noir, { ...hereOf(store.getSnapshot()), leads: [lead!.id], stock });
     expect(next.soon.slice(0, stock.length)).toEqual(stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k)));
     expect(next.far).toEqual(expect.arrayContaining(stock));
     expect(nextFrom(noir, { ...title, screen: "encounter", encounter: fight(noir.content.acts[0].coldOpens[0]), stock }).far).toContain(stock.at(-1));
   });
 
-  /** The first turn of a case's fight. */
-  const fight = (id: string) => {
-    const { screen } = observe(noir, firstTurnState(noir, id));
-    if (screen.view !== "encounter") throw new Error(`${id} did not start`);
-    return screen;
-  };
-
   // Regression (found in the shop's film, 2026-12-23): the store keeps the last fight's names, and every page after it
   // fetched that fight again: no lead's place, no shop and no night.
-  it("on the board after a fight: the leads, and nothing of the fight that is over", async () => {
+  it("on the board after a fight: the leads, and nothing of the fight that is over", () => {
     const snap = testStore().store.getSnapshot();
     const over = fight(noir.content.acts[0].coldOpens[0]);
     expect(hereOf({ ...snap, screen: "encounter", encounter: over }).encounter).toBe(over);
@@ -112,8 +106,7 @@ describe("what comes next", () => {
   });
 
   // Regression (the film of 2026-12-23): the page of what he takes stood over an empty frame until its pictures came.
-  it("as a fight's last blow plays: what it offers, and what its close shows", async () => {
-    await painted();
+  it("as a fight's last blow plays: what it offers, and what its close shows", () => {
     const shown = noirStory.cases.find((c) => c.picture?.passed !== undefined)!;
     const enc = fight(shown.case);
     const offered = ["card/jab", "relic/fathers_flask"];
@@ -131,12 +124,9 @@ describe("what comes next", () => {
 
   // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
   it("on the board: whoever stands in a lead's fight before what is further off, the lead he is reading about first", async () => {
-    await painted();
-    const [a, b] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
-    const place = (l: typeof a) => noir.content.cases[l!.target.kind === "case" ? l!.target.case : l!.target.routes[0].case]!.place.plate;
-    const next = nextFrom(noir, { ...title, screen: "board", leads: [a!.id, b!.id], reading: b!.id });
+    const next = nextFrom(noir, { ...title, screen: "board", leads: [lead!.id, other!.id], reading: other!.id });
     expect(next.soon).toContain("bodies/char.augie.idle.bin");
-    expect(next.soon[0]).toBe(place(b));
+    expect(next.soon[0]).toBe(noir.content.cases[other!.target.kind === "case" ? other!.target.case : other!.target.routes[0].case]!.place.plate);
     const e = errands();
     const line = new Ahead(() => false);
     line.want(e.make("map"), e.make("shop"), e.make("body.1", "body.2"));

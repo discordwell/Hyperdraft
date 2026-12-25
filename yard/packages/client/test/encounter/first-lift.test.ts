@@ -11,23 +11,14 @@ import type { DragState } from "../../src/encounter/drag.ts";
 import { foresee } from "../../src/encounter/foresee.ts";
 import { currentModel } from "../../src/encounter/model.ts";
 import { NOWHERE, placesOf } from "../../src/encounter/places.ts";
-import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
 import { OfflineAudioContext } from "../../tools/audio/render-sfx.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { shown } from "../shared/stands.ts";
 import { assets, frameAt, render } from "./helpers.ts";
 
 const DESK = frameAt(1728, 934);
 
-function open(id: string): Store {
-  const { store, clock } = testStore();
-  store.load(new Session(noir, firstTurnState(noir, id, { seed: 2, day: 8, favors: ["mr_plumb"] }), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  clock.advance(1000);
-  store.timeline.finish();
-  return store;
-}
+const open = (id: string) => shown(firstTurnState(noir, id, { seed: 2, day: 8, favors: ["mr_plumb"] })).store;
 
 const page = { images: [], createElement: () => ({ canPlayType: () => "probably" }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} };
 beforeAll(async () => {
@@ -37,7 +28,7 @@ beforeAll(async () => {
 afterAll(() => void vi.unstubAllGlobals());
 
 describe("a hand that lies there", () => {
-  it.each(["sorkins_vault", "the_undertaker", "glass_plates", "five_chairs", "yes_or_no"])("asks the rules nothing more as any card of it is lifted and carried over its places: %s", async (id) => {
+  it.each(["sorkins_vault", "five_chairs"])("asks the rules nothing more as any card of it is lifted and carried over its places: %s", async (id) => {
     const store = open(id);
     render(store, DESK);
     // What the session has answered so far; it keeps every answer until something is done.

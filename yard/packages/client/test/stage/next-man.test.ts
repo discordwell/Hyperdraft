@@ -2,11 +2,11 @@
 // stands elsewhere in another coat, and no bar ever fills up again. Regression (2026-12-24): the Ragpicker fell, was gone
 // within a second, and the next stood on his spot, the same picture, 18 of 18 under him.
 
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
-import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { artIdOf } from "../../src/shared/assets/catalog.ts";
 import { KNOWN } from "../../src/shared/assets/known.ts";
@@ -14,7 +14,7 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { FALL_LANDS_MS } from "../../src/shared/theme/weight.ts";
 import { coatOf } from "../../src/stage/coats.ts";
 import type { Mounted } from "./stage-harness.ts";
-import { mount } from "./stage-harness.ts";
+import { onStage } from "./stage-harness.ts";
 
 /** Her Room, on Hard unless `regular` (where he may take back a kill), whoever stands there one blow from falling. */
 function herRoomState(regular?: true): GameState {
@@ -25,21 +25,12 @@ function herRoomState(regular?: true): GameState {
 }
 
 /** The same on the stage and still. */
-function herRoom(o: { readonly reduced?: boolean; readonly regular?: true } = {}): Mounted {
-  const state = herRoomState(o.regular);
-  const m = mount({ prune: true, painted: () => true, ...o });
-  if (o.reduced !== true) m.store.setSettings({ motion: "full" });
-  m.store.load(saveSession(noir, state));
-  m.run(600);
-  return m;
-}
+const herRoom = (o: { readonly reduced?: boolean; readonly regular?: true } = {}): Mounted => onStage(herRoomState(o.regular), o);
 
 const blowAt = (m: Mounted, uid: number): string => {
   const obs = m.store.getSnapshot().obs!;
   const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
-  const l = legalOf(obs, "play").find((x) => x.action.target === uid && noir.content.cards[hand.find((c) => c.uid === x.action.card)!.card]!.type === "attack");
-  if (l === undefined) throw new Error(`no blow at ${uid}`);
-  return l.key;
+  return legalOf(obs, "play").find((x) => x.action.target === uid && noir.content.cards[hand.find((c) => c.uid === x.action.card)!.card]!.type === "attack")!.key;
 };
 const row = (m: Mounted): number[] => m.store.getSnapshot().view!.encounter!.enemies.map((e) => e.uid);
 const rig = (m: Mounted, uid: number) => m.driver()!.director.rigs.get(uid);
@@ -96,8 +87,7 @@ describe("the next man", () => {
     const m = herRoom();
     m.store.press(blowAt(m, 1));
     m.run(32);
-    const l = legalOf(m.store.getSnapshot().obs, "play")[0]!;
-    expect(m.store.press(l.key)).toBeNull();
+    expect(m.store.press(legalOf(m.store.getSnapshot().obs, "play")[0]!.key)).toBeNull();
     m.settle();
     m.run(600);
     expect(m.look(1, m.now())).toMatchObject({ pose: "defeat", alpha: 1 });
@@ -130,18 +120,17 @@ describe("the next man", () => {
 
 /** Once `who` is painted and has a body, as the page learns of him; the manifest says no more of anybody. */
 async function painted(...who: readonly string[]): Promise<void> {
+  const was = [...KNOWN.bodies];
+  onTestFinished(async () => {
+    KNOWN.bodies.clear();
+    for (const b of was) KNOWN.bodies.add(b);
+    await initAssets(noir.content, async () => null, async () => null);
+  });
   for (const id of who) KNOWN.bodies.add(`char.${id}.idle`);
   await initAssets(noir.content, async () => null, async () => ({ stage: { spritePxPerUnit: 1882 }, characters: {}, people: {}, backgrounds: {}, casts: {} }));
 }
 
 describe("the second man of a trade", () => {
-  const was = [...KNOWN.bodies];
-  afterAll(async () => {
-    KNOWN.bodies.clear();
-    for (const b of was) KNOWN.bodies.add(b);
-    await initAssets(noir.content, async () => null, async () => null);
-  });
-
   it("is another person in his own clothes, where he waits, as he comes in and as he fights", async () => {
     await painted("ragpicker", "ragpicker_2");
     const m = herRoom();
@@ -161,9 +150,7 @@ describe("the second man of a trade", () => {
     const l = legalActions(noir, herRoomState()).find((x) => x.key === blowAt(herRoom(), first!))!;
     const r = step(noir, herRoomState(), l.action);
     if (!r.ok) throw new Error("no such blow");
-    const anew = mount({ prune: true, painted: () => true });
-    anew.store.load(saveSession(noir, r.state));
-    anew.run(600);
+    const anew = onStage(r.state);
     expect([row(anew), rig(anew, first! + 1)!.id, rig(anew, first! + 1)!.coat]).toEqual([[first! + 1], "ragpicker_2", 0]);
   });
 });
