@@ -172,6 +172,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - On a slow line neither the run nor the tutorial comes later for the story (up to 8 s, 2026-12-25): gfx/story-planted
 - The script takes the story over on the page he is on, and no pixel moves; not before it can draw the next one (four seconds of words under a dark window, 2026-12-25): early-story, turn, gfx/story, gfx/story-planted
 - A press made just as the script comes leads on from the page he was on, in a game too that has each picture seen first (lost on a phone, 2026-12-25): gfx/story, last-train/opening
+- The page before the script goes though something comes and goes on the script's alone (a cow that chews never did, every other visit, 2026-12-25): gfx/story-planted
 - Nothing of the run's page comes over the story that covers it (dark for half a second as the script came, 2026-12-25): gfx/story-planted
 - SKIP, Escape and the last CONTINUE are kept until the run is there; SKIP waits for no picture of a page he left (2026-12-25): gfx/story-planted
 - A press before the script is heard at once, by the game's sound for it, and never late (two games, 2026-12-25): gfx/story-planted
