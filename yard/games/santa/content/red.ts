@@ -2,7 +2,7 @@
 // (WAYS); all of it is shown beforehand. A deck of this act does about 11 damage or 9 Block with 1 of the limit.
 
 import type { CardFace, CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
-import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, faceOf, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
+import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, faceOf, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
 import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, here, holdBack, holds, inAct, keptOf, move, ruled, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
@@ -56,7 +56,7 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("race", "Race Condition", "regular", 95, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
   foe("printer", "Printer", "regular", 180, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
   foe("turnstile", "Rate Limit", "regular", 80, [], move("push", "Pushes back", "club", strikes(5))),
-  { ...byTheClock("balancer", "Load Balancer", "regular", 125, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))), shares: true },
+  byTheClock("balancer", "Load Balancer", "regular", 125, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
   ruled(foe("update", "Update", "regular", 185, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
   foe("meeting", "Meeting", "regular", 36, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 135, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
@@ -198,6 +198,9 @@ export const WAYS: Readonly<Record<string, Way>> = {
       const cabinets = here(es, "balancer");
       if (fresh && cabinets.length > 0) put(es, { ajar: { uid: cabinets[rollBelow(es.run.seed, key(es, "ajar", es.enc.turn), 0, cabinets.length)]!.uid, turn: es.enc.turn + rollBelow(es.run.seed, key(es, "ajar", es.enc.turn), 1, now(es).left) } });
     },
+    // The engine's own twins (`shares`) feel it as a hit each, and a card would say it hits three times.
+    hit: (es, foe, _, lost) => { for (const e of here(es, "balancer")) if (e.uid !== foe.uid) loseHp(es, { unit: "enemy", uid: e.uid }, lost, BY); },
+    beaten: (es) => void defeatEnemies(es, here(es, "balancer").map((e) => e.uid), "killed"),
     takes: (es, foe, amount) => { const { ajar } = red(es); return ajar?.uid === foe.uid && ajar.turn === es.enc.turn ? amount : Math.ceil(amount / 2); },
     traits: (es, foe) => {
       const { ajar } = red(es), n = ajar?.uid === foe.uid ? ajar.turn - es.enc.turn : -1;
