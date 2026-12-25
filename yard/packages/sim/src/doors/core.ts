@@ -3,7 +3,7 @@
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
 import type { Action, ActionId, Difficulty, EncounterState, EncSim, EnemyState, EnemyUid, EnemyView, Game, GameState, Json, PatternCursor, Seed, StepDef } from "@yard/core";
-import { actionDef, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, step, stepKey, uncompared } from "@yard/core";
+import { actionDef, actionText, blowsToCome, cardUid, clearLine, cloneState, createLog, dealBeside, effectiveAction, encSim, endTurn, enemyDef, enemyUid, finishEndedEncounters, hash32, intentHidden, legalAction, legalActions, mechFoeMove, mechFoeTraits, newRun, observe, opensWithOf, passRowScenes, payloadsOf, redrawPiles, rngKeys, rollBelow, seed, settle, shuffled, step, stepKey, uncompared } from "@yard/core";
 import { renderObservation, spokenName } from "@yard/protocol";
 import type { Bot } from "../bots.ts";
 import type { Doorway, Opened } from "../doors.ts";
@@ -59,7 +59,8 @@ const longer = (game: Game, s: GameState, end: Key): readonly Key[] =>
 //
 // - the seed, and with it every roll to come: it is another one. A room that settles something by the seed and tells it
 //   later (which of three men has the money) has it settled anew until it is told, and kept from then on;
-// - the order of the pile under the cards seen on top of it: shuffled;
+// - the order of the pile under the cards seen on top of it: shuffled; and in a room played with some of the deck (Harrow's
+//   Ten Cards), which cards those are, as far as nobody has seen them;
 // - the move of a foe in the smoke or in the dark, and with it how far he is in his order (core plan.ts `orderOf`: "Its
 //   place in its order is not to be told"): he stands anywhere in it where the page would look as it does;
 // - a move that a random pick chose and nobody saw, one lost to a Hesitate: picked again.
@@ -190,6 +191,11 @@ function deal(game: Game, s: Encounter, { foes, waits, told }: Deals, n: number)
   const dealt = cloneState(s, game) as Encounter;
   redrawPiles(dealt, by);
   const { enc } = dealt.screen;
+  if (enc.undealt !== undefined) {
+    const { unseen } = enc.piles, any = shuffled(by, rngKeys.sampleUnseen(), [...unseen, ...enc.undealt].sort((a, b) => a - b));
+    enc.piles.unseen = any.slice(0, unseen.length);
+    enc.undealt = any.slice(unseen.length);
+  }
   for (let k = 0; k < TRIES; k++) {
     for (const { uid, ways } of foes) if (ways.length > 0) enc.enemies = enc.enemies.map((e) => (e.uid === uid ? stands(e, weighted(ways, by, TRIES * uid + k)) : e));
     if (!waits || blowsToCome(fightOf(game, dealt))) break;
@@ -249,8 +255,9 @@ function seen(game: Game, s: GameState): Seen {
   const o = observe(game, s);
   if (o.screen.view !== "encounter" || !inFight(s)) throw new Error("the fight is over: its page is gone");
   const { turn, block, enemies, energy, energyPerTurn, hand, discard } = o.screen;
-  const { window, unseen } = s.screen.enc.piles;
-  const lies = new Set<number>([...window, ...unseen]);
+  const { piles: { window, unseen }, undealt = [] } = s.screen.enc;
+  // Which cards a room left out is not on the page, so what may lie there is counted.
+  const lies = new Set<number>([...window, ...unseen, ...undealt]);
   // The whole page as the text game writes it, down to the list of what may be done, which `legal` and `says` give.
   const page = renderObservation(o).split("\n");
   return {
