@@ -133,6 +133,8 @@ it("whole fights by any keys through the door are the page's own, and a position
     for (let n = 0; n < 60 && s.over === null; n++) {
       const keys = door.legal(mine), was = JSON.stringify(mine);
       expect(keys, `${id}, key ${n}`).toEqual(rules.legal(s).map((l) => l.key));
+      const few = door.likely!(mine);
+      expect(few, `${id}, key ${n}`).toEqual(keys.filter((k) => few.includes(k) || !k.startsWith("send:")));
       const key = n % 6 === 5 && keys.includes("end") ? "end" : keys[roll(keys.length)]!;
       const d = door.might(mine, n), dealt = JSON.stringify(d);
       const next = door.play(mine, key);

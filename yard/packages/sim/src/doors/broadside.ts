@@ -23,7 +23,7 @@ type Helm = { readonly by: number; readonly in: number };
 type Foe = Place & { readonly id: number; readonly kind: string; readonly hull?: number; aims: number; count: number; to: (Place & { count: number }) | null };
 /** Who is still to come. With `from` nobody has been told where: so far ahead of her, so far to her starboard, that way about. */
 type Late = Partial<Place> & { readonly t: number; readonly kind: string; readonly from?: readonly [number, number, number] };
-type Ship = { readonly id: number; readonly card: string; readonly hull: number; readonly x: number; readonly y: number; readonly held?: number; readonly gone?: boolean; readonly gun?: string; back: unknown };
+type Ship = { readonly id: number; readonly card: string; readonly hull: number; readonly x: number; readonly y: number; readonly held?: number; readonly gone?: boolean; readonly gun?: string; readonly load: number; readonly sent: number; readonly rests: number; back: unknown };
 type Torp = { readonly id: number; readonly kind: string; readonly mine: number; readonly x: number; readonly y: number };
 /** What each of the two great ships has for itself. */
 type Side = Place & {
@@ -101,10 +101,18 @@ type Ships = {
 type Chairs = {
   act(s: Fight, key: Key): boolean;
   helms(s: Fight): readonly Key[];
+  /** What a ship does: works on whom it lies with, once with one load, takes a prize, shoves. */
+  shipOf(card: string): { readonly works: number; readonly once: number; readonly takes: number; readonly shoves: number };
+  /** Where a great ship lies after this turn. */
+  next(b: Side, s: Fight): Place;
 };
 type Match = {
   quick(M: Chairs, s: Fight, keep: number): Fight;
   strikes(M: Chairs, s: Fight): readonly { readonly keys: readonly Key[]; readonly n: number }[];
+};
+type Sends = {
+  look(G: Chairs, s: Fight): unknown;
+  sendings(G: Chairs, s: Fight, p: Ship, look: unknown): readonly { readonly key: Key }[];
 };
 type Duel = { them<T>(s: Fight, fn: (s: Fight) => T): T };
 type Words = {
@@ -161,8 +169,12 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   const S = await at<Ships>("shadow/ships.mjs");
   const { moves } = await at<{ moves(s: Fight, f: Foe, g: Grid, to: unknown, me: number): void }>("shadow/foes.mjs");
   const { M } = await at<{ M: Chairs }>("players/chairs.mjs");
+  const { G: alone } = await at<{ G: Chairs }>("players/game.mjs");
   const { quick, strikes } = await at<Match>("players/match.mjs");
+  const { look, sendings } = await at<Sends>("players/sends.mjs");
   const { WORDS, BAYS } = await at<Words>("shadow/words.mjs");
+
+  const { W, H, D, CARDS } = C;
 
   /** Every place where a foe of this kind comes up in some fight of the game, on either side of her. */
   const places = new Map<string, (readonly [number, number, number])[]>();
@@ -199,8 +211,10 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     s.late = [...s.late.filter((q) => !q.from), ...untold.map(({ t, kind }) => ({ t, kind, from: die.one(places.get(kind)!) }))];
   }
 
-  /** So often he has sealed a swing, of the turns in which he may: once in so many. The captains of 296 fights did in one of five. */
+  /** So often he gives the order to swing, of the turns in which he may: once in so many. The captains of 296 fights did in one of five. */
   const SEALS = 4;
+  /** And so often it is a sealed swing when, his orders given, one of them is seen nowhere: once in so many. */
+  const UNSEEN = 2;
   /** What the page does not show of him. */
   function hide(s: Fight, h: Side, die: Dice): void {
     const seen = h.hand.filter((c) => c.home || c.part || c.uid.includes(".h"));
@@ -217,7 +231,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
       h.orders++;
     }
     const ways = them(s, (his) => [-1, 1].filter((by) => C.canWheel(his, by) && !C.quick(his, by)));
-    if (ways.length > 0 && die.of(SEALS) === 0) them(s, (his) => M.act(his, `wheel:${die.one(ways)}`));
+    if (ways.length > 0 && die.of(UNSEEN) === 0) them(s, (his) => M.act(his, `wheel:${die.one(ways)}`));
   }
 
   // -------------------------------------------------------------------------
@@ -230,21 +244,20 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     s.him?.pile.sort();
     C.end(s);
     if (s.over !== null) return;
-    stray(s, dice(guess, s.turn, FOR.foes));
-    if (s.waits) orders(s, dice(guess, s.turn, FOR.his));
+    stray(s, guess);
+    if (s.waits) answers(s, dice(guess, s.turn, FOR.his));
   }
 
   /**
    * Where each small foe goes after this turn. The rules have one best place for it. Here that one is taken now and then, and it
    * goes to the best of those that are left: a place its box names just as well, for that is how it looks for one.
    */
-  function stray(s: Fight, die: Dice): void {
+  function stray(s: Fight, guess: number): void {
     for (const f of s.foes) {
-      const how = die.of(4);
       const { to } = f;
-      if (how < 2 || to === null || C.FOES[f.kind]!.great || (to.x === f.x && to.y === f.y)) continue;
+      if (dice(guess, s.turn, FOR.foes, f.id).of(2) === 0 || to === null || C.FOES[f.kind]!.great || (to.x === f.x && to.y === f.y)) continue;
       const g = C.grid({ ...s, foes: s.foes.map((q) => (q === f || q.to === null ? q : { ...q, ...q.to })) });
-      for (const [x, y] of C.cellsOf({ ...f, ...to })) g[y * C.W + x] ||= 5;
+      for (const [x, y] of C.cellsOf({ ...f, ...to })) g[y * W + x] ||= 5;
       const other = { ...f };
       moves(s, other, g, C.course(s), 10 + s.foes.indexOf(f));
       f.to = { ...to, x: other.x, y: other.y, face: other.face };
@@ -252,7 +265,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   }
 
   /** His orders of one turn, as rules.mjs lets him give them, by the quick hand with which the game's own captains think of the turns to come; dice for all that it never does. */
-  function orders(s: Fight, die: Dice): void {
+  function answers(s: Fight, die: Dice): void {
     them(s, (his) => {
       S.onward(his);
       hand(his, die);
@@ -262,7 +275,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     S.onward(s);
   }
   function hand(his: Fight, die: Dice): void {
-    const card = die.of(4) === 0 ? his.hand.filter((c) => C.CARDS[c.id]!.order !== undefined && his.orders >= C.costs(his, c)) : [];
+    const card = die.of(4) === 0 ? his.hand.filter((c) => CARDS[c.id]!.order !== undefined && his.orders >= C.costs(his, c)) : [];
     if (card.length > 0) {
       const c = die.one(card), marks = C.marksOf(his, c.id);
       if (marks.length > 0) M.act(his, `card:${c.uid}:${die.one(marks)}`);
@@ -271,12 +284,25 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     if (helm.length > 0) M.act(his, die.one(helm));
     if (die.of(3) === 0) for (const k of strikes(M, his)[1]?.keys ?? []) M.act(his, k);
     quick(M, his, 0);
+    for (const p of his.ships) if (!p.sent && !p.rests && die.of(4) > 0) closer(his, p);
+  }
+  /** What the quick hand leaves where it is, for it reaches nobody yet, his captains send on toward her. */
+  function closer(his: Fight, p: Ship): void {
+    const K = M.shipOf(p.card), her = his.him!;
+    if (!(K.works || (p.load > 0 && K.once) || K.takes || K.shoves) || S.partOf(her, p.x, p.y) !== null) return;
+    const then = M.next(her, his), off = (x: number, y: number): number => Math.abs(x - then.x) + Math.abs(y - then.y);
+    const s = S.recalled(his, p);
+    let best = -1, far = off(p.x, p.y);
+    for (const n of S.ways(s, s.ships.find((q) => q.id === p.id)!).keys()) {
+      const d = off(n % W, Math.floor(n / W));
+      if (d < far) [best, far] = [n, d];
+    }
+    if (best >= 0) M.act(his, `send:s${p.id}:c${(best % W) + his.ox},${Math.floor(best / W) + his.oy}`);
   }
 
   // -------------------------------------------------------------------------
   // What a player asks.
 
-  const { W, H, D, CARDS } = C;
   /** Can ship p come to a place that is good, beside one of these cells or where it is? `to` is what `ways` gives for it. */
   const comes = (p: Ship, cells: readonly Cell[], good: Good, to: Reach): boolean => {
     if (p.held) return false;
@@ -325,6 +351,13 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
     for (const p of s.ships) if (!S.hauled(s, p)) sends(s, p, g, keys);
     return keys;
   }
+  /** The same without the ships that go somewhere for nothing: the game's own players have a reason for each place (players/sends.mjs). */
+  function likely(s: Fight): readonly Key[] {
+    const keys = legal(s);
+    if (s.over !== null || s.waits) return keys;
+    const G = s.him === null ? alone : M, seen = look(G, s), why = new Set(s.ships.flatMap((p) => sendings(G, s, p, seen).map((q) => q.key)));
+    return keys.filter((k) => !k.startsWith("send:") || why.has(k));
+  }
   /** Everywhere that this ship can be sent, reckoned from where it was as the turn began. */
   function sends(now: Fight, sent: Ship, g: Grid, keys: Key[]): void {
     const s = S.recalled(now, sent), p = s === now ? sent : s.ships.find((r) => r.id === sent.id)!, K = CARDS[p.card]!, key = `send:s${p.id}:`;
@@ -358,7 +391,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
       if (guess === undefined) return rules.step(from, key).state;
       if (!from.waits) throw new Error(`cannot ${key}`);
       const s = C.clone(from);
-      orders(s, dice(guess, s.turn, FOR.his));
+      answers(s, dice(guess, s.turn, FOR.his));
       return s;
     }
     if (from.waits) throw new Error(`cannot ${key}: he has yet to give his orders`);
@@ -459,7 +492,7 @@ export async function ponderous(lies: URL = PLAY): Promise<Ponderous> {
   return {
     rules,
     door: {
-      game: "broadside", might, legal, play, over, alike, says, seen,
+      game: "broadside", might, legal, likely, play, over, alike, says, seen,
       ends: (key) => key === "end",
       health: (s) => ({ you: Math.max(0, s.lights), foes: Math.max(0, s.him?.lights ?? 0) + s.foes.reduce((n, f) => n + strength(f), 0) + s.late.reduce((n, q) => n + C.FOES[q.kind]!.size, 0) }),
     },
