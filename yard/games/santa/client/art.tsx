@@ -94,7 +94,8 @@ const bare: Drawn = (size) => svg(size.w, size.h, "");
 const UNSEEN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120"/>')}`;
 
 export const art: ArtTable = {
-  picture: (key) => PICTURES[key.replaceAll("/", ".")]?.url ?? null,
+  // A card that is only there for now (content/given.ts) is the same card.
+  picture: (key) => PICTURES[key.replaceAll("/", ".").replace(/_fornow$/, "")]?.url ?? null,
   figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (posed(key, pose)?.url ?? null)),
   hero: HERO_ART,
   footAt: (key, pose) => (whoOf(key) === null ? null : (posed(key, pose)?.foot ?? null)),
