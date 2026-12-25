@@ -485,7 +485,7 @@ export function onInText(es: EncSim, i: number): string {
 }
 
 /** Rule 176 (ruling 27): the same, part by part, as the screen draws it. */
-function onInParts(es: EncSim, i: number): PartView[] {
+export function onInParts(es: EncSim, i: number): PartView[] {
   const on = onInOf(es, i);
   return on === null ? [] : partsOf({ es, ctx: on.ctx, how: null, now: es }, on.effect);
 }

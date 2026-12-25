@@ -19,7 +19,7 @@ export const SIGN_LOOKS: Looks = {
   drunk: "a spiral over a head", miss: "an arrow over a ring", sweep: "an arrow over three people", dead: "a card half crossed out", refused: "a glass crossed out",
   arrive: "an arrow into a door", again: "two arrows in a circle", flee: "a running man", energy: "a spiky star", tag: "a price tag", cuff: "a pair of handcuffs", owed: "a banknote, a ticket",
   junk: "a card with an X", gift: "a card with a sparkle", pour: "a glass with a plus", hesitate: "two bars, a pause sign", hidden: "a question mark", clock: "a stopwatch, a clock",
-  justIn: "a man on a chair", advance: "an arrow to a flag", rewrite: "a pencil on a line", swap: "arrows left and right", stove: "a fire in a pot", mover: "a box with an arrow", saw: "a hand saw", wheel: "a car tipping over",
+  justIn: "a man on a chair", advance: "an arrow to a flag", rewrite: "a pencil on a line", emptied: "one full circle, one empty", swap: "arrows left and right", stove: "a fire in a pot", mover: "a box with an arrow", saw: "a hand saw", wheel: "a car tipping over",
   ko: "a man knocked down", tick: "a check mark", chevron: "an arrowhead pointing right", plus: "a plus sign", or: "a slash", hat: "a head and shoulders", folder: "a folder with a tick", rout: "two men lying down", meter: "four small squares",
   coin: "a dollar sign", clue: "a folder with a plus", tip: "a note with a clock", heart: "a heart", loss: "a broken heart", maxHp: "a heart inside a heart", heal: "a heart with a plus",
   first: "an arrow to a line", next: "two arrowheads, fast forward", deck: "cards with a diamond", discard: "two loose cards", window: "a card with a man", eye: "a card with an eye", exhaust: "a card with a flame",

@@ -2,8 +2,8 @@
 // Execute: pauses for any number of symbols off the open steps, one at a time (tear.ts); the `torn` count reads how many, of
 // this blow alone where the card's words are done twice. A card that will hit nobody takes none, nor one with nobody left to hit,
 // and with nothing on the open steps nothing is asked.
-// Text: take any number of symbols off the open steps, but not off a person; in a case where any symbol goes on somebody
-// himself in the end (lays.ts): , but not off Captain Royce; in any other: nothing more. Regression (a first player,
+// Text: empty any number of circles on the open steps, but not on a person; in a case where any symbol goes on somebody
+// himself in the end (lays.ts): , but not on Captain Royce; in any other: nothing more. Regression (a first player,
 // 2026-12-25): only the card held over the Ragman said it, and two turns of symbols laid on him for it were lost.
 
 import type { OpModule } from "@yard/core";
@@ -20,6 +20,6 @@ export const takeSymbols: OpModule<"takeSymbols"> = {
     const es = tc.combat?.es;
     const his = es === undefined ? [] : progressSteps(es.enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals)).flatMap((g) => (g.goal === "defeat" && g.symbolWorth !== undefined && typeof g.enemy === "string" ? [g.enemy] : []));
     const who = es === undefined ? "a person" : his[0] === undefined ? null : midSentence(enemyDef(tc.game.content, his[0]).name);
-    return `take any number of symbols off the open steps${who === null ? "" : `, but not off ${who}`}`;
+    return `empty any number of circles on the open steps${who === null ? "" : `, but not on ${who}`}`;
   },
 };

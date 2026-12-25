@@ -418,16 +418,17 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
-export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; readonly label: string; readonly scale?: number }) {
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; /** So many of the last of them, ghosts too, are empty again once this turn is over: red rings their discs fade out of. */ readonly goes?: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
   // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
   const px = Math.max(12, 14 * u);
+  const stay = props.placed + props.ghost - (props.goes ?? 0);
   return (
-    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={(props.goes ?? 0) > 0 ? `${props.label}, ${props.goes} empty again once this turn is over` : props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
         const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : i < props.placed + props.ghost + (props.owed ?? 0) ? "owed" : "empty";
         return (
-          <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+          <svg key={i} data-ring-index={i} data-pip={kind} data-goes={i >= stay && i < props.placed + props.ghost ? "true" : undefined} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
             {kind === "ghost" && (
               // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the staged disc coming into it; a dashed ring
