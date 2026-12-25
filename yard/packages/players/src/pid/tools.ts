@@ -48,8 +48,8 @@ const threads = <T>(what: string, atATime: number, use: (work: Work<Job, Did>) =
 // ---------------------------------------------------------------------------
 // The look.
 
-/** Ways to begin that are played on: many, for his own reckoning of them is poor, and a fight takes him a tenth of a second. By the lift it takes him up to half a second, and a look would take minutes. */
-export const waysAt = (door: FightDoor<Dealt>, f: Dealt): Partial<Search> => ({ ...(f.lift === null ? { few: 24, deals: 32 } : { few: 16, more: 48 }), first: 8, sure: draws(door, f) });
+/** Ways to begin that are played on: many, for his own reckoning of them is poor, and a fight takes him a tenth of a second. By the lift it takes him up to half a second: fewer ways on fewer deals there, or a look takes minutes. */
+export const waysAt = (door: FightDoor<Dealt>, f: Dealt): Partial<Search> => ({ ...(f.lift === null ? { few: 24, first: 8, deals: 32 } : { few: 16, first: 4, more: 32 }), sure: draws(door, f) });
 /** The keys that draw: after one of those not the same can be done on every deal. */
 function draws(door: FightDoor<Dealt>, f: Dealt): Line[] {
   const deals = [1, 2, 3].map((n) => door.might(f, n));
