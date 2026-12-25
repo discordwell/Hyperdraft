@@ -14,7 +14,7 @@ const summon = (enemy: string, upTo: number): Op => ({ op: "summon", enemy: enem
 /** What the harbour buoy has less each time it swings upright; and what a step does that breaks under it. */
 const WORN = 12, STEP = 12;
 /** So many forks the drawer holds. */
-const FORKS = 8;
+const FORKS = 6;
 /** One blow for so much throws the train off its rails. */
 const DERAILS = 18;
 /** The blow that breaks the globe, how much less it takes with each crack, and what a blow does that does not break it. */
@@ -43,10 +43,10 @@ export const FOES: readonly EnemyDef[] = [
 
   foe("loop", "Infinite Loop", "elite", 185, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.
-  ruled(byTheClock("zone", "Time Zone", "elite", 150, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last reset"))))),
+  ruled(byTheClock("zone", "Time Zone", "elite", 135, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last reset"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 120, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
-  byTheClock("cloud", "The Cloud", "boss", 300, [], move("gather", "Gathers", "water", strikes(7), limit("lifts", 1)), move("swell", "Swells", "water", strikes(9), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(12, 3, "card in the cloud")), limit("pours", 0))),
+  byTheClock("cloud", "The Cloud", "boss", 270, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Rains", "water", strikes(each(10, 3, "card in the cloud")), limit("pours", 0))),
   ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 230, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), move("dark", "Dark", null))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 90, [], move("shield", "Glows green", null, limit("greens", 6))), move("dark", "Dark", null)),
   aside(foe("lights_white", "Dependencies, White", "boss", 60, [], move("add", "Glows white", null, limit("lamps", 1))), move("dark", "Dark", null)),
@@ -130,7 +130,7 @@ export const WAYS: Readonly<Record<string, Way>> = {
     traits: (es) => [{ id: "upright", name: "Swings upright", says: `At the reset by the clock it has its health back, all but ${WORN}. A present you open is no reset to it.`, n: now(es).left }],
   },
   fork: {
-    after: (es) => { for (const e of here(es, "fork")) if (here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1); },
+    after: (es) => { for (const e of here(es, "fork")) if (here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp }); },
   },
   stairs: {
     turn: (es, fresh) => {
@@ -240,9 +240,9 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("drawer", "The Open Drawer", "normal", "fork", "fork", "fork", "fork"),
   fight("steps", "The Steps", "normal", "stairs"),
   // What one leaves is taken, and the forks want everything now.
-  fight("galley", "The Galley", "normal", "fork", "fork", ["garbage", 95]),
+  fight("galley", "The Galley", "normal", ["fork", 6], ["fork", 6], ["garbage", 80]),
   // The buoy wants a whole limit, and the forks want it first.
-  fight("river", "High Water", "normal", "fork", "fork", ["rollback", 66]),
+  fight("river", "High Water", "normal", ["fork", 6], ["fork", 6], ["rollback", 60]),
   // So many cards and no more: the dearest of the rest goes into the bin.
   fight("backdoor", "The Back Door", "normal", ["stairs", 90], ["garbage", 90]),
   // A parcel is one card more to count, and uses nothing.
@@ -256,9 +256,9 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("roof", "The Tin Roof", "elite", "zone"),
   fight("snow", "The Guest Room", "elite", "globe"),
   // The reset the buoy waits for comes late, and then early.
-  fight("mooring", "The Mooring", "elite", ["rollback", 58], ["zone", 130]),
+  fight("mooring", "The Mooring", "elite", ["rollback", 50], ["zone", 105]),
   // Small ones that want it now, while one saves up for the one hard blow.
-  fight("toys", "The Playroom", "elite", "fork", "fork", "loop"),
+  fight("toys", "The Playroom", "elite", ["fork", 6], ["fork", 6], ["loop", 130]),
 
   fight("cloud", "The Thunderstorm", "boss", "cloud"),
   fight("lights", "The House Front", "boss", "lights", "lights_green", "lights_white"),

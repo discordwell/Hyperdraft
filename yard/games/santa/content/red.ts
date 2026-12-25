@@ -26,7 +26,7 @@ const FLOORS = 7, SKIPS = 4, STOPS = 30;
 /** What lies in the flap on each of the three turns. */
 const LENDS: Readonly<Record<Turn, number>> = { full: 1, middle: 2, dry: 3 };
 /** So much gets through the toll gate in a turn. */
-const LANE = 60;
+const LANE = 70;
 /** So many lamps are enough for a blow; and what a mast has to lose in one turn to be dark until the reset. */
 const VOTES = 3, DARK = 26;
 
@@ -55,21 +55,21 @@ const key = (es: EncSim, what: string, turn: number): never => `santa/${what}/${
 export const FOES: readonly EnemyDef[] = [
   byTheClock("race", "Race Condition", "regular", 95, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Gets the socket", "club", strikes(12))),
   foe("printer", "Printer", "regular", 180, [], move("print", "Prints it", "club", strikes(each(7, 1, "damage your last card did")), limit("prints", 0))),
-  foe("turnstile", "Rate Limit", "regular", 80, [], move("push", "Pushes back", "club", strikes(5))),
+  foe("turnstile", "Rate Limit", "regular", 60, [], move("push", "Pushes back", "club", strikes(5))),
   byTheClock("balancer", "Load Balancer", "regular", 125, [trait("shared", "One rail", "What one of them loses, all three lose. They fall together.")], move("hum", "Hums", "fist", strikes(4)), move("heat", "Runs hot", "flame", strikes(5)), move("surge", "Surges", "flame", strikes(8))),
   ruled(foe("update", "Update", "regular", 185, [], move("roll", "Comes down a bit", "club", strikes(9)), move("crash", "Is down", "club", strikes(18), limit("skips", 0)), move("lie", "Lies in the way", "club", strikes(8)))),
   foe("meeting", "Meeting", "regular", 36, [], move("talk", "One more thing", "fist", strikes(4))),
   byTheClock("pointer", "Null Pointer", "regular", 135, [], move("wave", "Waves a sleeve", "fist", strikes(9)), move("slap", "Slaps", "fist", strikes(12)), move("grip", "Grips you", "fist", strikes(15))),
   foe("regression", "Regression", "regular", 185, [], move("pass", "Passes", null, holds(12)), move("fail", "Fails", "bite", strikes(24))),
 
-  foe("pager", "Pager", "elite", 130, [], move("ring", "Rings", null, limit("fetches", 1))),
-  ruled(foe("deadline", "Deadline", "elite", 290, [], move("comes", "Comes down a floor", "club", strikes(9)), move("lands", "Is here", "club", strikes(55)))),
-  byTheClock("mock", "Mock", "elite", 250, [], move("shove", "Pushes them in front", "earth", strikes(9), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(11), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(10, 5, "parcel left")), limit("flattens", 0))),
+  foe("pager", "Pager", "elite", 110, [], move("ring", "Rings", null, limit("fetches", 1))),
+  ruled(foe("deadline", "Deadline", "elite", 245, [], move("comes", "Comes down a floor", "club", strikes(7)), move("lands", "Is here", "club", strikes(45)))),
+  byTheClock("mock", "Mock", "elite", 210, [], move("shove", "Pushes them in front", "earth", strikes(7), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(9), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(8, 4, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "It stops one blow, however hard.")], move("stand", "Stands in front", null)),
 
-  byTheClock("debt", "Technical Debt", "boss", 450, [], move("fee", "Takes a fee", "fist", strikes(10)), move("charge", "Takes a charge", "fist", strikes(13)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")))),
-  byTheClock("bottleneck", "Bottleneck", "boss", 370, [], move("drop", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(9), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(7), limit("queues", 2))),
-  ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(9), limit("gone", 0)), move("waits", "Waits", null))),
+  byTheClock("debt", "Technical Debt", "boss", 400, [], move("fee", "Takes a fee", "fist", strikes(10)), move("charge", "Takes a charge", "fist", strikes(13)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")))),
+  byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(9), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(7), limit("queues", 2))),
+  ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(7), limit("gone", 0)), move("waits", "Waits", null))),
   ruled(aside(byTheClock("consensus", "Consensus", "boss", 105, [], move("nod", "It is agreed", "club", strikes(13)), move("motion", "It is agreed", "club", strikes(17)), move("decree", "It is agreed", "club", strikes(31))), move("votes", "Votes", null), move("silent", "Has no vote", null))),
 ];
 
@@ -311,17 +311,17 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("jacket", "The Empty Office", "normal", "pointer"),
   fight("cuckoo", "The Night Shift", "normal", "regression"),
   // One of them is there after so many cards, and after three there are no more.
-  fight("lobby", "The Lobby", "normal", "turnstile", ["race", 120]),
+  fight("lobby", "The Lobby", "normal", "turnstile", ["race", 100]),
   // Three cards, and the last of them is copied.
-  fight("copyshop", "The Copy Room", "normal", ["turnstile", 70], ["printer", 140]),
+  fight("copyshop", "The Copy Room", "normal", ["turnstile", 55], ["printer", 120]),
   // A turn without a card sends the chairs away, and gives the printer nothing to print.
-  fight("minutes", "The Long Table", "normal", "meeting", "meeting", "meeting", ["printer", 120]),
+  fight("minutes", "The Long Table", "normal", "meeting", "meeting", "meeting", ["printer", 100]),
   // To come out at nothing takes many cards, and the robot is there after a few.
-  fight("office", "The Open Office", "normal", ["pointer", 110], ["race", 80]),
+  fight("office", "The Open Office", "normal", ["pointer", 90], ["race", 65]),
   // The turn without a hand is a turn without a card.
-  fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", ["update", 130]),
+  fight("training", "The Training Room", "normal", "meeting", "meeting", "meeting", ["update", 110]),
   // Few cards, and one of them does nothing.
-  fight("reception", "The Reception", "normal", ["turnstile", 70], ["regression", 140]),
+  fight("reception", "The Reception", "normal", ["turnstile", 55], ["regression", 120]),
 
   fight("sill", "The Night Desk", "elite", "meeting", "meeting", "pager"),
   fight("lift", "The Goods Lift", "elite", "deadline"),
@@ -329,7 +329,7 @@ export const FIGHTS: readonly CaseDef[] = [
   // Something small for the pager every turn, and only three cards to do it with.
   fight("gate", "The Side Entrance", "elite", ["turnstile", 95], ["pager", 160]),
   // The parcels want many small blows, and the robot counts them.
-  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", ["mock", 190], ["race", 80]),
+  fight("wrapping", "The Tree in the Hall", "elite", "parcel", "parcel", ["mock", 150], ["race", 60]),
 
   fight("debt", "The Bank", "boss", "debt"),
   fight("bottleneck", "The Toll Gate", "boss", "car", "car", "bottleneck"),

@@ -41,8 +41,8 @@ export const FOES: readonly EnemyDef[] = [
 
 /** The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that. */
 export const LAST_FOES: readonly EnemyDef[] = [
-  byTheClock("krampus_list", "Krampus", "boss", 460, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(0, 4, "name on his list")), limit("reads", 2))),
-  byTheClock("krampus_basket", "Krampus", "boss", 440, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(8, 2, "thing in the basket")))),
+  byTheClock("krampus_list", "Krampus", "boss", 560, [], move("read", "Reads on", null, limit("reads", 2)), move("lick", "Licks the pencil", null, holds(8)), move("roll", "Rolls it up", "club", strikes(each(0, 4, "name on his list")), limit("reads", 2))),
+  byTheClock("krampus_basket", "Krampus", "boss", 540, [], move("pack", "Packs it in", null, holds(8)), move("take", "Reaches over", null, limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(8, 2, "thing in the basket")))),
   foe("basket", "The Basket", "regular", 40, [], move("glow", "Glows", null)),
-  byTheClock("krampus_chain", "Krampus", "boss", 480, [], move("coil", "Coils it round", null, limit("links", 1)), move("hook", "Hooks it on", null, limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(6, 4, "link in the chain")))),
+  byTheClock("krampus_chain", "Krampus", "boss", 580, [], move("coil", "Coils it round", null, limit("links", 1)), move("hook", "Hooks it on", null, limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(6, 4, "link in the chain")))),
 ];
