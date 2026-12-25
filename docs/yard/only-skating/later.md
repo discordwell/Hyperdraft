@@ -15,3 +15,5 @@ player stumbles over it. One line each, the most-met first.
   Most are being painted anew one by one.
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
+- On a phone the Town Clock goes a little past the right edge for half a second as the page of a lost run opens: it is back in its
+  place before the picture has drawn back far enough to hold both.

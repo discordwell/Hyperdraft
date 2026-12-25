@@ -195,7 +195,8 @@ describe("whoever ends a run", () => {
     const out: string[] = [];
     for (const [kind, s] of all) {
       const p = await rides(s, box, PLAIN), { director, time } = p.driver, model = (): Model => p.store.getSnapshot().model as unknown as Model;
-      const both = (): readonly (readonly [FigureId, number, number])[] => [FIG.hero, ...(model().ends?.how === "lost" && model().ends!.by !== null ? [model().ends!.by!] : [])].map((who) => {
+      const by = (): FigureId | null => ((ends) => (ends?.how === "lost" ? ends.by : null))(model().ends);
+      const both = (): readonly (readonly [FigureId, number, number])[] => [FIG.hero, ...[by()].filter((x) => x !== null)].map((who) => {
         const r = director.rigs.get(who), t = time.now();
         return [who, r === undefined || r.leaveAt !== null ? Number.NaN : (r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t))) / r.height, r?.alpha.at(t) ?? 0] as const;
       });
