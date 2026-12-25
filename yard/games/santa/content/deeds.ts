@@ -135,7 +135,8 @@ function playsAtHome(es: EncSim, card: CardUid): void {
   const foe = its(es).sent[card];
   put(es, { sent: without(its(es).sent, card) });
   toHandFree(es, card);
-  if (zoneOf(es.enc, card) !== "hand") return;
+  // The page reads the turn's end ahead while the card that sends them is still being played: nothing is played on that copy.
+  if (zoneOf(es.enc, card) !== "hand" || es.enc.piles.resolving !== null) return;
   if (cannotPlay(es, card) !== null) return toDiscard(es, card);
   const ways = waysOf(es, card), at = ways.filter((w) => w.target === foe), way = ways.length === 1 ? ways[0]! : at.length === 1 ? at[0]! : null;
   if (way !== null) playCard(es, card, way.target, way.how === "" ? undefined : way.how);

@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { away } from "../content/limit.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { ahead, away } from "../content/limit.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...cards, ...Array.from({ length: n - cards.length }, () => "fix")];
@@ -33,6 +34,11 @@ describe("whoever is sent", () => {
     const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, { t: "doneChoosing" } as Action, END);
     expect(health(home)).toBeLessThan(health(s));
     expect(left(home)).toBe(left(s));
+  });
+
+  it("is read ahead while he still chooses whom to send", () => {
+    const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think");
+    expect(() => { observe(game, s); ahead(game, s); }).not.toThrow();
   });
 });
 
