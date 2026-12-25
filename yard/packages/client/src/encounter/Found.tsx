@@ -77,7 +77,18 @@ export function besideBand(from: number, right: number, needs: readonly number[]
 export const hangsFrom = (corner: number, sign: number, health: Rect | undefined, u: number): number =>
   Math.max(corner, sign, health === undefined ? 0 : health.x + health.w) + SLIP.pad * u;
 
-export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; /** Where his health hangs under the band. */ readonly health: Rect | undefined; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
+/**
+ * A slip that hangs under the band at `at`, its first `head` blank: in one row, or in as few as end before the signs over the foes.
+ * On a phone with four on the stage its end lay under the first one's sign (2026-12-25).
+ */
+export function hung(words: string, at: { readonly x: number; readonly y: number; readonly head: number }, signs: readonly Rect[], size: number, u: number, larger: number): Rect & { readonly rows: number } {
+  const box = (rows: number) => ({ rows, x: at.x, y: at.y, w: (lettersIn(words, rows) + HAND.spare) * HAND.wide * size + 2 * SLIP.pad * u, h: SLIP.tall * larger * u + at.head + (rows - 1) * HAND.row * size });
+  const clear = (b: Rect): boolean => signs.every((s) => s.x + s.w < b.x || s.x > b.x + b.w || s.y > b.y + b.h || s.y + s.h < b.y);
+  const all = [1, 2, 3, 4].map(box);
+  return all.find(clear) ?? all[0]!;
+}
+
+export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; /** Where his health hangs under the band. */ readonly health: Rect | undefined; /** The signs over the foes. */ readonly signs: readonly Rect[]; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
   const his = useTextPx(), larger = useTextFactor();
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
@@ -132,13 +143,20 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const size = Math.max(his(SLIP.letters) * u, props.phone ? his(PHONE.text) : 0);
   const { down: tight, w: beside } = besideBand(from, edge.right, slips.map((s) => wordsNeed(s.text, edge.h, size, u)), u * larger);
   const down = edge.ruled || tight;
-  const paper = down ? { top: 0, height: "100%", padding: `${edge.head}px ${SLIP.pad * u}px 0`, whiteSpace: "nowrap" as const } : { top: `${50 * (1 - TALL)}%`, height: `${100 * TALL}%`, padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
+  let next = room.y + edge.full - 2;
+  const under = (text: string) => {
+    const b = hung(text, { x: hangsFrom(room.x, edge.hangs, props.health, u), y: next, head: edge.head }, props.signs, size, u, larger);
+    next += b.h;
+    // In one row it is as wide as its words are, whatever they were reckoned at.
+    return b.rows === 1 ? { left: b.x, top: b.y, width: Math.max(SLIP.line * larger * u, b.w), height: b.h, whiteSpace: "nowrap" as const } : { left: b.x, top: b.y, width: b.w, height: b.h };
+  };
+  const paper = down ? { top: 0, height: "100%", padding: `${edge.head}px ${SLIP.pad * u}px 0` } : { top: `${50 * (1 - TALL)}%`, height: `${100 * TALL}%`, padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
     <>
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: Math.max(SLIP.line * larger * u, wordsNeed(slip.text, 0, size, u)), height: SLIP.tall * larger * u + edge.head }
+          ? under(slip.text)
           : { left: from + beside.slice(0, i).reduce((a, b) => a + b, 0), top: room.y, width: beside[i]!, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.

@@ -12,7 +12,7 @@ export const JUDGE_BIRDSALL: Witness = {
   exactly: `A hard case pays ${OWED.elite} of them and a boss ${OWED.boss}. You can hold ${OWED.rack}. Nobody comes back before everybody has been. Wherever you'd get a relic, somebody owes you one.`,
   deal: {
     name: WITNESS_NAMES["judge-birdsall"],
-    face: "No relics, ever. You start with three people who owe you one, and after every case there's another.",
+    face: "No relics, ever. Three people owe you a favor, each good once, and after every case there's another.",
     sets: {},
     rules: { favorsForRelics: OWED },
   },

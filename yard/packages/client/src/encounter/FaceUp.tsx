@@ -11,7 +11,7 @@ import { BAR, Card, wordsRead } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords, costOn } from "../shared/ui/card/words.ts";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 import { HandTagMark } from "./Holds.tsx";
 import type { EncounterModel, LaidCard } from "./model.ts";
@@ -130,14 +130,14 @@ function Does(props: { readonly does: LaidCard; readonly size: number; readonly 
 
 /** One of them as a tab: its cost, its symbols and its name, and what it does in his hands. A hold reads the whole card. */
 function Tab(props: { readonly face: CardFaceView; readonly index: number; readonly rect: Rect; readonly does: LaidCard | null }) {
-  const { face, rect } = props;
+  const { face, rect } = props, cost = costOn(face, 11);
   const tip = useTip(cardWords(face));
   return (
     <div style={at(rect, { zIndex: 1 })}>
       <div {...tip} data-face-up={props.index} aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" }}>
         <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 11, lineHeight: 1 }}>
-            {face.cost ?? "\u2013"}
+          <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: cost?.px ?? 11, lineHeight: 1 }}>
+            {cost?.text ?? "\u2013"}
           </span>
           <Symbols symbols={face.symbols} size={tabLines(rect.w, face.symbols.length).size} gap={1} />
         </span>

@@ -64,6 +64,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
 [data-along][data-coming] { opacity: 0; transition: none; }
+.enc-say[data-along][data-coming] { opacity: 1; translate: none; }
 /* What a foe is about to do swells as he does it and is gone as his blow lands; his next comes down on him once all have struck (fx.ts deed). */
 [data-intent-of] { transition: opacity calc(90ms * var(--pace)), scale calc(90ms * var(--pace)) var(--ease-out); }
 [data-intent-of]:is([data-deed="does"], [data-deed="done"]) { scale: 1.15; }

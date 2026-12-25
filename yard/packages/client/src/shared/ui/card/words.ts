@@ -19,6 +19,12 @@ export function cardLine(f: CardFaceView): string {
   return ways === "" ? what : `${what} ${ways[0]!.toUpperCase()}${ways.slice(1)}.`;
 }
 
+/** Its cost as its corner has it, money with its sign, in letters of `px`; null for a card with none. */
+export function costOn(f: Pick<CardFaceView, "cost" | "paysGold">, px: number): { readonly text: string; readonly px: number } | null {
+  if (f.cost === null) return null;
+  return f.paysGold === true && f.cost !== 0 ? { text: `$${f.cost}`, px: Math.round(px * (f.cost < 10 ? 0.85 : 0.7)) } : { text: `${f.cost}`, px };
+}
+
 /** A card's upgrades as they stand behind its name: "+", and one more for each further one; nothing on a card as it came. */
 export const plusOf = (f: Pick<CardFaceView, "tierMark">): string => "+".repeat(f.tierMark.plus);
 

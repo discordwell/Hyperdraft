@@ -340,7 +340,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     ...(uses("energy") ? [v.oneStore === true ? `Energy ${v.energy}, and a turn adds ${v.energyPerTurn === 0 ? "none" : v.energyPerTurn}` : `Energy ${v.energy}/${v.energyPerTurn}`] : []),
     ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
-    ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}${v.pastLimit === true ? " (you can go past it: for each card more, the first of them who hasn't moved goes first)" : ""}`] : []),
+    ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}${v.pastLimit === undefined ? "" : v.pastLimit.length === 0 ? " (you can go past it, and nobody is left to go first for it)" : " (you can go past it: for each card more, the first of them who hasn't moved goes first)"}`] : []),
   ];
   const st = statusText(v.statuses, names.statuses, false, true, w);
   if (st !== "") you.push(st);

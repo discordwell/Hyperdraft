@@ -8,6 +8,7 @@ bg.case.both_sides_of_the_street.webp -filter -diff -merge
 bg.case.box_forty_one.webp -filter -diff -merge
 bg.case.bread_over_the_wall.webp -filter -diff -merge
 bg.case.captain_royce.webp -filter -diff -merge
+bg.case.chalk_on_the_water_tower.webp -filter -diff -merge
 bg.case.coffee_on_the_picket_line_act2.webp -filter -diff -merge
 bg.case.crates_off_the_molly_b.webp -filter -diff -merge
 bg.case.cuffed_to_the_witness.webp -filter -diff -merge
@@ -464,6 +465,8 @@ char.roy_dolan.attack.webp -filter -diff -merge
 char.roy_dolan.defeat.webp -filter -diff -merge
 char.roy_dolan.idle.webp -filter -diff -merge
 char.sawyer_1.idle.webp -filter -diff -merge
+char.sawyer_2.attack.webp -filter -diff -merge
+char.sawyer_2.hit.webp -filter -diff -merge
 char.sawyer_2.idle.webp -filter -diff -merge
 char.seance_banker.idle.webp -filter -diff -merge
 char.seance_colonel.idle.webp -filter -diff -merge
@@ -518,6 +521,7 @@ char.window_dummy_2.idle.webp -filter -diff -merge
 close.coffee.webp -filter -diff -merge
 close.picket.webp -filter -diff -merge
 close.study.webp -filter -diff -merge
+close.water_tower.fought.webp -filter -diff -merge
 dayoff.barber.webp -filter -diff -merge
 dayoff.coat_check.webp -filter -diff -merge
 dayoff.cobbler.webp -filter -diff -merge
@@ -535,6 +539,7 @@ dayoff.rent_call.webp -filter -diff -merge
 dayoff.sal_landing.webp -filter -diff -merge
 dayoff.sals_table.webp -filter -diff -merge
 dayoff.strike_hat.webp -filter -diff -merge
+dayoff.study.a3.webp -filter -diff -merge
 dayoff.tattoos.webp -filter -diff -merge
 dayoff.tonic.webp -filter -diff -merge
 dayoff.toole_table.webp -filter -diff -merge
@@ -590,6 +595,3 @@ relic.the_first_call.webp -filter -diff -merge
 relic.the_local_goes_in_first.webp -filter -diff -merge
 relic.the_man_from_the_window.webp -filter -diff -merge
 relic.your_picture_in_the_ledger.webp -filter -diff -merge
-bg.case.chalk_on_the_water_tower.webp -filter -diff -merge
-close.water_tower.fought.webp -filter -diff -merge
-dayoff.study.a3.webp -filter -diff -merge
