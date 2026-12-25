@@ -2,6 +2,7 @@
 // it is worth asking.
 
 import type { CardUid, Sym } from "@yard/core";
+import { takesMore } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import type { EncounterModel } from "./model.ts";
 
@@ -14,7 +15,7 @@ export type HunchWith = { readonly card: CardUid; readonly wilds: number };
 
 /** The first card still in the hand whose spend beside `staged` makes a Hunch, and its wilds; null when none does. */
 export function hunchWith(m: EncounterModel, session: Pick<Session, "plan"> | null, staged: readonly CardUid[], spendable: ReadonlySet<number>): HunchWith | null {
-  if (session === null || staged.length >= m.enc.spendLimit) return null;
+  if (session === null || !takesMore(m.enc, staged.length)) return null;
   const early = new Set((m.enc.early ?? []).flat().filter((s): s is Sym => s !== "wild"));
   const has = new Set([...early, ...kindsOf(m, staged)]).size;
   if ((session.plan(staged, false)?.landing.hunch ?? 0) > 0) return null;
@@ -31,7 +32,7 @@ export function hunchWith(m: EncounterModel, session: Pick<Session, "plan"> | nu
 
 /** Two cards of the hand that are a Hunch together, and its wilds. */
 export function hunchPair(m: EncounterModel, session: Pick<Session, "plan"> | null, spendable: ReadonlySet<number>): { readonly cards: readonly [CardUid, CardUid]; readonly wilds: number } | null {
-  if (m.enc.spendLimit < 2) return null;
+  if (!takesMore(m.enc, 1)) return null;
   for (const { uid } of m.hand) {
     if (!spendable.has(uid)) continue;
     const other = hunchWith(m, session, [uid], spendable);

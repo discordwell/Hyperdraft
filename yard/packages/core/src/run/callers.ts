@@ -305,18 +305,18 @@ export function promisesOf(game: Game, run: RunState): readonly PromiseView[] {
 
 // ---- about what it is worth, for the test players: in gold, 6 to a point of health ----------------------------------
 
-const HEALTH = 6;
+export const GOLD_A_HEALTH = 6;
 /** Somebody who owes you one. */
 const A_FAVOR = 54;
 
 /** What healing `n` is worth today: no more than is missing, and twice that below half. */
-const healWorth = (run: RunState, n: number): number => HEALTH * Math.min(n, run.maxHp - run.hp) * (run.hp * 2 < run.maxHp ? 2 : 1);
+const healWorth = (run: RunState, n: number): number => GOLD_A_HEALTH * Math.min(n, run.maxHp - run.hp) * (run.hp * 2 < run.maxHp ? 2 : 1);
 
 export function giftWorth(game: Game, run: RunState, g: CallerGift): number {
   if (owedInstead(game, g)) return A_FAVOR;
   if ("gold" in g) return g.gold;
   if ("heal" in g) return healWorth(run, g.heal === "all" ? run.maxHp : g.heal);
-  if ("maxHp" in g) return HEALTH * g.maxHp;
+  if ("maxHp" in g) return GOLD_A_HEALTH * g.maxHp;
   // The oldest is a starting card, better gone; the newest may be one you picked.
   if ("cuts" in g) return oldAndNew(game, run).reduce((t, c) => t + (game.content.starterDeck.includes(c.card) ? 48 : -54), 0);
   if ("work" in g) return (g.n ?? 1) * (g.work === "remove" ? 48 : 54);
@@ -338,8 +338,8 @@ export function giftWorth(game: Game, run: RunState, g: CallerGift): number {
 
 function priceWorth(p: CallerPrice): number {
   if ("gold" in p) return p.gold;
-  if ("maxHp" in p) return HEALTH * p.maxHp;
-  if ("hp" in p) return HEALTH * p.hp;
+  if ("maxHp" in p) return GOLD_A_HEALTH * p.maxHp;
+  if ("hp" in p) return GOLD_A_HEALTH * p.hp;
   if ("relic" in p) return 78;
   if ("card" in p) return p.card === "best" ? 72 : 12;
   if ("favor" in p) return A_FAVOR;
