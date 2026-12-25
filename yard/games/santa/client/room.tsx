@@ -14,6 +14,8 @@ import { PICTURES, type Picture } from "./painted.ts";
 const ROOM: Readonly<Record<string, string>> = {
   first: "living", clock: "hall", puddle: "kitchen", cellar: "cellar", pantry: "kitchen", door: "hall", both: "kitchen", table: "living", parlour: "living", porch: "porch", landing: "hall",
   mat: "hall", hall: "hall", attic: "loft", web: "workshop", eaves: "loft", yard: "porch", kennel: "porch", boiler: "cellar", fireplace: "gable", window: "gable", legacy: "gable",
+  mailbox: "veranda", slats: "stilts", bins: "stilts", veranda: "veranda", stilts: "stilts", boathouse: "boathouse", drawer: "galley", steps: "veranda", galley: "galley", river: "boathouse", backdoor: "galley", school: "school", lounge: "lounge", patio: "patio",
+  fir: "lounge", roof: "patio", snow: "lounge", mooring: "boathouse", toys: "school", cloud: "market", lights: "market", queen: "market",
 };
 /**
  * `stands`: the row of a painted room that everybody stands on, as a share of its height, in front of all that stands at its wall. `pane`: the
