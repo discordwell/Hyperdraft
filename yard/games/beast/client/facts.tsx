@@ -1304,7 +1304,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment(photo, () => {
     const deck: KindKey[] = [...STARTER, "group_photo", "surprise", "surprise", "put_up_bars"];
     for (let n = 1; n < 200; n++) {
-      let s = enter(fight("three_prisoners"), { variant, seed: n, deck });
+      let s = enter(fight("showers"), { variant, seed: n, deck });
       for (let t = 0; t < 6 && inFight(s); t++) {
         // Where nobody has the door in his hand: they are in the cage once it is down, and push.
         const inHand = handOf(s).find((h) => h.name === photo)?.uid, then = engine.observe(s).turn?.previews[`play:${inHand}`];

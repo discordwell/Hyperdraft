@@ -926,7 +926,7 @@ describe("SCP-914's booths", () => {
     const done = { ...f, s: edit(f.s, (_, c) => void (c.foes![f.things[0]!]!.copies = 2), f.game) };
     const makes = (of: FoeFight, held: number | null = null) => drawn(page(of, held), "data-makes").map((m) => m.v);
     expect([makes(f, 0), makes(done, 0), makes(playIn(f, 0, 0)), makes(playIn(done, 0, 0))]).toEqual([["copy"], ["nothing"], ["copy"], ["nothing"]]);
-    expect(page(playIn(done, 0, 0))).toContain("Two copies have walked out of it");
+    expect(page(playIn(done, 0, 0))).toContain("Two Wrong Copies have come out in this fight");
   });
 
   // Regression (2026-12-22, played under One More Crisp): shut in and bursting out, it upgraded a card with nothing said.
