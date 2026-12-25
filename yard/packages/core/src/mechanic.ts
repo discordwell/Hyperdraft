@@ -134,6 +134,8 @@ export type FoeRules<S = Json> = {
    * `bleed`): 0, and it loses nothing. Absent: the stacks. It may change what the module keeps of the foe.
    */
   readonly bleeds?: (es: EncSim, s: S, foe: EnemyUid, n: number) => number;
+  /** Its health has come to 0, whatever took it: true, and it does not fall. The rule has given it health again and done what that was worth. */
+  readonly emptied?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -846,9 +848,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly counter?: (es: EncSim, s: S, of: string, ctx: EffectCtx) => number;
   /**
    * As a card is played, once its cost is paid (`cost`, 0 for a card that was free): what the play then does, `effect`
-   * being the card's own.
+   * being the card's own. `given`: it lay in the hand for nothing (`HandCard.free`).
    */
-  readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect) => Effect;
+  readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect, given: boolean) => Effect;
   /** What a card of this run does, where something the run holds changes it: every card of a kind, or one alone by its uid. Defining only; it reads the run alone. */
   readonly face?: (run: RunState, card: CardId, face: CardFace, uid: CardUid) => CardFace;
   /** What the module adds to each hit of the player's attack on `foe`, before the statuses that raise or lower it. */
@@ -1635,11 +1637,11 @@ export function mechCount(es: EncSim, id: MechanicId, of: string, ctx: EffectCtx
   return m.counter(es, mechState(es, m), of, ctx);
 }
 
-export function mechPlaying(es: EncSim, card: CardUid, cost: number, effect: Effect): Effect {
+export function mechPlaying(es: EncSim, card: CardUid, cost: number, effect: Effect, given: boolean): Effect {
   let out = effect;
   for (const m of modulesOf(es.game)) {
     const playing = m.playing;
-    if (playing !== undefined) out = ask(es, m, "playing", playing, card, cost, out);
+    if (playing !== undefined) out = ask(es, m, "playing", playing, card, cost, out, given);
   }
   return out;
 }
@@ -2162,6 +2164,11 @@ export function mechFoeBleeds(es: EncSim, foe: EnemyUid, stacks: number): number
     if (rule !== undefined) n = Math.max(0, askFoe(es, m, "bleeds", rule, foe, n));
   }
   return n;
+}
+
+/** Whether a rule keeps this foe up, whose health has come to 0 (`FoeRules.emptied`). */
+export function mechFoeStands(es: EncSim, foe: EnemyUid): boolean {
+  return foeRulers(es).some((m) => { const rule = m.foes?.emptied; return rule !== undefined && askFoe(es, m, "emptied", rule, foe); });
 }
 
 /** One of your hits has met this foe (`FoeRules.struck`). */

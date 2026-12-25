@@ -33,11 +33,11 @@ const SIZE = { desk: { when: [268, 128, 22], put: [80, 104, 8], gives: [158, 128
 export function platesOf(legal: readonly Legal<Shape>[], names: Readonly<Record<string, string>>, on: { readonly x: number; readonly y: number; readonly w: number; readonly phone: boolean }): readonly Plate[] {
   const all = legal.flatMap(({ key, action: a }) => (a.t === "play" && placeOf(legal, a).startsWith("way:") ? [{ key, a, says: names[key as string] ?? "" }] : []));
   return [...new Set(all.map((p) => p.a.card))].flatMap((card): Plate[] => {
-    const its = all.filter((p) => p.a.card === card), is = its.every((p) => p.says.startsWith("Put in ")) ? "put" : its.every((p) => p.says.includes(": ")) ? "when" : "gives";
+    const its = all.filter((p) => p.a.card === card), is = its.every((p) => p.says.startsWith("Pay ")) ? "put" : its.every((p) => p.says.includes(": ")) ? "when" : "gives";
     const row = is === "put" ? [...its].sort((p, q) => Number(p.a.how) - Number(q.a.how)) : its, [w, h, gap] = SIZE[on.phone ? "phone" : "desk"][is];
     const across = Math.max(1, Math.floor((on.w + gap) / (w + gap))), rows = Math.ceil(row.length / across);
     return row.map(({ key, a, says }, i) => {
-      const r = Math.floor(i / across), n = Math.min(across, row.length - r * across), line = says === "" ? "Open one out of the sack" : says;
+      const r = Math.floor(i / across), n = Math.min(across, row.length - r * across), line = says === "" ? "Open one from your sack" : says;
       return { name: placeOf(legal, a), says: line, line: `${line}.`, uid: card as unknown as number, key, is, rect: { x: on.x - (n * (w + gap) - gap) / 2 + (i % across) * (w + gap), y: on.y - h / 2 - (rows - 1 - r) * (h + gap), w, h } };
     });
   });
@@ -84,7 +84,7 @@ export function TakeOne(props: { readonly list: ListView; readonly words: { read
           cards={cards}
           zone="choice"
           act={{ word: words.pick, title: words.pick }}
-          over={<h1 className="display" style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 22, fontSize: phone ? "var(--fs-lg)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{list.title}{!phone && props.left !== null && <LimitStrip left={props.left} h={24} label={`${props.left} of your limit left`} />}</h1>}
+          over={<h1 className="display" style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 22, fontSize: phone ? "var(--fs-lg)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{list.title}{!phone && props.left !== null && <LimitStrip left={props.left} h={24} label={`${props.left} tokens left`} />}</h1>}
           under={back !== null && <ActionButton actionKey={back} className="i-press" attrs={{ "data-quiet": "" }}>{words.done}</ActionButton>}
         />
       </TablePage>

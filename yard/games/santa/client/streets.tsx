@@ -2,7 +2,7 @@
 import type { Board, Street } from "./board.ts";
 import type { Size } from "./ink.tsx";
 import { Sheet, ridge, rnd } from "./ink.tsx";
-import { GROUND, TOWN } from "./town.ts";
+import { HORIZON, TOWN } from "./town.ts";
 
 const n1 = (n: number): number => Math.round(n * 10) / 10;
 
@@ -14,7 +14,7 @@ export function Ground({ board, bar, size }: { readonly board: Board; readonly b
     return `M${n1(x)} ${n1(y)}q${n1(l * 0.36)} ${n1(-l * 0.1)} ${n1(l)} 0q${n1(-l * 0.42)} ${n1(l * 0.06)} ${n1(-l)} 0`;
   };
   return <>
-    <img src={GROUND[area]} alt="" draggable={false} style={{ position: "absolute", top: bar, width: w, height: (horizon - bar) / (area === "city" ? 0.14 : 0.13), pointerEvents: "none", filter: "brightness(.78)" }} />
+    <img src={HORIZON[area]} alt="" draggable={false} style={{ position: "absolute", top: bar, width: w, height: (horizon - bar) / (area === "city" ? 0.14 : 0.13), pointerEvents: "none", filter: "brightness(.78)" }} />
     <Sheet size={size}>
       <defs><linearGradient id="i-field" x2="0" y2="1"><stop stopColor="var(--snow-0)" /><stop offset=".45" stopColor="var(--snow-2)" /><stop offset="1" stopColor="var(--snow-3)" /></linearGradient></defs>
       <path d={`${edge}V${h + 2}H${-50 * u}Z`} stroke="var(--night-deep)" strokeWidth={3 * u} fill="url(#i-field)" />

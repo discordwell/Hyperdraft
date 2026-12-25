@@ -13,7 +13,7 @@ const legal = (s: GameState): readonly Action[] => observe(game, s).legal.map((l
 const parts = (page: string, from: string): readonly string[] => page.split(from).slice(1);
 /** The cards of the hand by uid: the number on each, and whether a mark that pays for it hangs there. */
 const cards = (page: string) => new Map(parts(page, 'data-card-uid="').filter((c) => c.includes('data-card-zone="hand"')).map((c) => [parseInt(c, 10), { n: Number(/santa-cost[^>]*>(\d+)/.exec(c)?.[1]), paid: c.includes("costs 0 now") }]));
-/** So many more cards the marks beside the limit pay for. */
+/** So many more cards the marks beside the tokens pay for. */
 const marks = (page: string): number => parts(page, 'data-region="marks"').reduce((n, m) => n + Number(/aria-label="[^"]*: (\d+)"/.exec(m)![1]), 0);
 
 /** Two turns with a card sent up in each, and what the cloud holds comes down. */
@@ -22,7 +22,7 @@ function rained(relics: readonly string[]): GameState {
   s = after(s, press(`up:${held(s, "fix")!}`), END);
   return after(s, END, END);
 }
-/** Two cards were sent to somebody who is beaten before they are back, and there are several others to play them on. */
+/** Two cards were sent to somebody who is dead before they are back, and there are several others to play them on. */
 function cameHome(relics: readonly string[]): GameState {
   let s = into("boardroom", ["fan", "fix", "fix", "fix", "check"], relics);
   const [foe] = enc(s).enemies, at = (card: string): Action => legal(s).find((a) => a.t === "play" && a.card === held(s, card) && a.target === foe!.uid)!;
@@ -33,7 +33,7 @@ function cameHome(relics: readonly string[]): GameState {
   return after(s, at("fix"), END);
 }
 
-it("a card shows what it uses of the limit, also one that somebody gave back or that came home", () => {
+it("a card shows how many tokens it costs, also one that somebody gave back or that came back", () => {
   for (const [comes, back] of [[rained, ["fix", "freeze"]], [cameHome, ["fix"]]] as const) for (const relics of [[], ["haiku"], ["candle", "haiku"]]) {
     const s = comes(relics), page = drawn(s), hand = cards(page), free = new Set<string>();
     expect(hand.size).toBe(enc(s).piles.hand.length);
