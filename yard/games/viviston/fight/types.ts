@@ -833,6 +833,8 @@ export interface C {
   // --- verbs: things ---
   /** Something new. `in`: it is in that hand; else it stands at `rib` if `stands`, else it drifts. */
   wreck(of: string, x: number, how?: Put): SeenThing;
+  /** `by` cuts this wreck in two, each with half its number and worth what the whole was: what drifts then is the other half. undefined: it is no wreck, or a half already. */
+  halve(x: SeenThing, by: Hand): SeenThing | undefined;
   shell(x: number, how?: Put): SeenThing;
   /** A plate. */
   guard(rib: number | null, x: number, how?: Put): SeenThing;

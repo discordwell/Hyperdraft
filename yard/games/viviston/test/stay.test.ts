@@ -13,8 +13,7 @@ const kept = (s: State): readonly string[] => {
 };
 /** What the one has beyond the other. */
 const beyond = (a: readonly string[], b: readonly string[]): string[] => { const left = [...b]; return a.filter((x) => { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); return i < 0; }); };
-// The Breaker's Saw still waits to be drawn; its new rule is the next to come.
-const every = Object.values(PARTS).filter((p) => p.brief !== true && p.id !== "fishSlice").flatMap((p) => ("own" in p ? ["", "+own", "+metal", "+both"] : [""]).map((way) => `${p.id}${way}`));
+const every = Object.values(PARTS).filter((p) => p.brief !== true).flatMap((p) => ("own" in p ? ["", "+own", "+metal", "+both"] : [""]).map((way) => `${p.id}${way}`));
 /** One ship that does nothing, and a hand that breaks it as soon as she wants. The other hands are strong enough not to tire. */
 const at = (rank: State["rank"], hand: string, o: Omit<Board, "foes" | "hand"> = {}): State => {
   const s = board({ ...o, hand: ["palm:900", ...(o.deck === undefined ? [`${hand}:40`] : [])], foes: [{ hull: 300, pull: 9 }] });

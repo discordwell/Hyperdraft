@@ -103,9 +103,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Breaker's Saw (`fishSlice`), off a Melk breaking ship, sold at a dock
 - **Was:** the disc with which the Melk take captured ships apart.
 - **Joined:** a collar on either side of its axle. A bed of muscle lies under it to carry a wreck along.
-- **Moves:** the hand takes hold of a wreck or a caught ship, and the disc runs up until its teeth are one bright edge. As the turn ends, once a fight, the bed draws the wreck through it from end to end, and two equal halves lie there.
+- **Moves:** the hand takes hold of a wreck or a caught ship, and the disc runs up until its teeth are one bright edge. As the first ship of a fight breaks it is there at once, the bed draws the wreck through it, and there are two equal halves: it holds one.
 - **Outline:** a large toothed disc standing upright between two collars.
-- **Own, Full Strip:** the bed of muscle has grown longer and brings every wreck in her other hands to the same disc.
+- **Own, Full Strip:** the bed of muscle has grown longer, and it comes for the wreck of every other ship, too.
 - **Metal, Loose Plate:** the disc cuts during the fight too, and a plate as large as the squeeze drifts off the ship.
 
 ### Slow Fuse (`stillTicking`), off a Fuse
