@@ -4,7 +4,7 @@
 // It draws the shell's map facts (page.ts `MapFacts`) with the attributes of the shell's own map (ui/RunMap.tsx).
 
 import type { CSSProperties, FocusEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -38,7 +38,7 @@ function Waits({ who, at }: { readonly who: string; readonly at: Box }) {
 }
 
 /** What binds a piece to the snow, on its box: a flat shadow under its foot, away from the moon. */
-const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden="true" style={{ position: "absolute", left: piece.w * s * 0.03, width: piece.w * s * 1.02, top: piece.foot * s - 9 * s, height: 34 * s, borderRadius: "50%", background: "var(--night-deep)", opacity: 0.42, pointerEvents: "none" }} />;
+const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden="true" style={{ position: "absolute", left: piece.w * s * 0.03, width: piece.w * s * 1.02, top: piece.foot * s - 9 * s, height: 34 * s, borderRadius: "50%", background: "var(--night-deep)", opacity: 0.53, pointerEvents: "none" }} />;
 
 // (the owner, 2026-12-25: "a snowman in front of every Elite") Turn the houses so his place on the right is clear of the sleeper.
 const SNOWMEN = {
@@ -48,18 +48,18 @@ const SNOWMEN = {
 };
 function Snowman({ area, u }: { readonly area: Area; readonly u: number }) {
   return <g transform={`scale(${u})`}>
-    <ellipse cx="39" cy="6" rx="15" ry="4" fill="var(--night-deep)" opacity=".6" />
-    <image href={SNOWMEN[area]} x="19" y="-41" width="38" height="49" />
+    <ellipse cx="35" cy="4" rx="15" ry="4" fill="var(--night-deep)" opacity=".6" />
+    <image pointerEvents="all" href={SNOWMEN[area]} x="18" y="-43" width="34" height="48" />
   </g>;
 }
 
 /** Planted at the left of the door. The instruction goes on the cloth above the roof. */
-function Flag({ high, open, u }: { readonly high: number; readonly open: boolean; readonly u: number }) {
-  const tall = Math.max(72, high / u + 31);
-  return <g transform={`scale(${u}) translate(-46 4)`}>
+function Flag({ at, open, u }: { readonly at: Lot; readonly open: boolean; readonly u: number }) {
+  const room = (at.pole ?? Infinity) / u, tall = Math.min(room + 2, Math.max(72, boxOf(at).h / u + 30));
+  return <g transform={`scale(${u / at.s}) translate(-46 4)`}>
     <path d={`M0 0V${-tall}`} stroke="var(--k)" strokeWidth="5" strokeLinecap="round" />
     <path d={`M-1 -3V${-tall}`} stroke="var(--sheet)" strokeWidth="1.4" />
-    <g transform={`translate(0 ${-tall})`}>
+    <g transform={`translate(0 ${-tall}) scale(1 ${tall < 76 ? .8 : 1})`} pointerEvents="all">
       <Ink d={open ? "M1 0Q16 -4 40 -1L72 0L64 13L72 26H1Z" : "M1 0Q16 -4 48 2L38 14L45 26Q23 21 1 26Z"} fill="#d42c31" w={2.6} />
       {open && <text x="31" y="19.5" textAnchor="middle" fill="white" fontSize="21" fontWeight="800" fontFamily="var(--font-body)">Go in</text>}
     </g>
@@ -96,7 +96,7 @@ function Stop(p: StopProps) {
         {p.after !== null && <g transform={`translate(${n1(piece.w / 2)} ${piece.foot + 4}) scale(2.2)`}><Prints row={at.row} /></g>}
         <g transform={`translate(${piece.w / 2} ${piece.foot})`}>
           {s.kind === "hard" && <Snowman area={p.area} u={p.u / at.s} />}
-          {p.planned && <Flag high={box.h / at.s} open={open} u={p.u / at.s} />}
+          {p.planned && <Flag at={at} open={open} u={p.u} />}
         </g>
       </svg>
     </span>
@@ -112,7 +112,7 @@ function Stop(p: StopProps) {
 
 const CSS = `
 .i-page button.i-stop, .i-page button.i-stop:hover, .i-page button.i-stop:focus-visible { outline: none; -webkit-tap-highlight-color: transparent; }
-:root[data-input="keys"] .i-page button.i-stop:focus::after { content: ""; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); width: 0; height: 0; border: 11px solid transparent; border-top: 16px solid var(--sheet); filter: drop-shadow(0 3px 0 var(--k)); }
+:root[data-input="keys"] .i-page button.i-stop:focus::after { content: ""; position: absolute; right: -8px; top: -5px; width: 0; height: 0; border: 12px solid transparent; border-top: 19px solid var(--sheet); transform: rotate(40deg); filter: drop-shadow(0 3px 0 var(--k)) drop-shadow(0 -2px 0 var(--k)); pointer-events: none; }
 @keyframes i-veil { from { opacity: 0; } }
 .i-name { position: absolute; transform: translateX(-50%); z-index: 171; white-space: nowrap; font: 700 var(--name)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
 .i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 .32em 1px; }
@@ -162,15 +162,15 @@ function usePointed(): readonly [string | null, { readonly onPointerOver: (e: Po
 export type RoofsProps = { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly size: Size; readonly act: number; readonly night: Night; readonly phone: boolean; readonly moves: boolean; /** Looked at from another page: nothing goes out as it comes. */ readonly still?: boolean; /** What the way into this act has given back of his minutes. */ readonly back?: number | null; readonly children?: ReactNode };
 
 export function Roofs(props: RoofsProps) {
-  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = boardOf(map, props.act, size, bar), { u, curb } = l, [course, toggle] = useCourse(map);
+  const { map, open, size, night } = props, { w, h } = size, bar = props.still === true ? 0 : props.phone ? 48 : 36, l = useMemo(() => boardOf(map, props.act, { w, h }, bar), [map, props.act, w, h, bar]), { u, curb } = l, [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s])), next = new Set<string>(map.next?.length ? map.next : (map.after ?? Object.keys(open))), hereAt = map.at === null ? null : l.at(map.at), hereRow = map.at === null ? -1 : (byId.get(map.at)?.row ?? 0);
   const lived = (s: MapStopFacts) => HOMES.includes(placeOf(s.kind)), litOf = (s: MapStopFacts): boolean => { const d = night.at(s.id); return d !== null && s.been === "taken" && night.got(d.id); };
   // One house behind him: Krampus has been in all he was in before that one, and comes to it as the page does.
   const visited = map.stops.filter((s) => lived(s) && s.been === "taken" && s.id !== map.at).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)), his = visited.at(-1), comes = his !== undefined && his.row === hereRow - 1;
   const afterOf = (s: MapStopFacts): StopProps["after"] => (s === his ? "comes" : visited.includes(s) ? "was" : null);
-  const pulls = night.pulls, sl = (hereAt === null ? 0.66 : Math.min(0.44, 123 / sleighLong(pulls.length))) * u;
-  const slAt = hereAt === null ? { x: w * 0.052, y: bar + 89 * u } : { x: Math.max(60 * sl, hereAt.x - (sleighLong(pulls.length) / 2 - 48) * sl), y: hereAt.y + curb + 19 * u };
-  const high = 78 * u, kAt = his === undefined ? { x: 18 * u, y: h - 6 * u } : { x: l.at(his.id).x - 47 * u, y: l.at(his.id).y + 7 * u };
+  const pulls = night.pulls, sl = (hereAt === null ? 0.59 : Math.min(0.40, 115 / sleighLong(pulls.length))) * u;
+  const slAt = hereAt === null ? { x: w * 0.052, y: bar + 79 * u } : { x: Math.max(60 * sl, hereAt.x - (sleighLong(pulls.length) / 2 - 48) * sl), y: hereAt.y + curb + 20 * u };
+  const high = 78 * u, kAt = his === undefined ? l.behind : { x: l.at(his.id).x - 47 * u, y: l.at(his.id).y + 7 * u };
   const can = reach([...next], map.paths);
   const paths = l.streets.map((p): Road => {
     const { a, b } = p, walked = (a === "" || byId.get(a)?.been === "taken") && byId.get(b)?.been === "taken";
@@ -207,7 +207,7 @@ export function Roofs(props: RoofsProps) {
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
       <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: bar + 6 * u, zIndex: 3 }} />
-      <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 170 }}><Sleigh team={pulls} lamp={1} /></Piece>
+      <Piece x={slAt.x} y={slAt.y} s={sl} style={{ zIndex: 170, "--glow": "var(--spent)" } as CSSProperties}><Sleigh team={pulls} lamp={1} /></Piece>
       {map.at === null && (props.back ?? 0) > 0 && <span className="i-note" role="status" style={{ position: "absolute", left: props.phone ? 160 : 20, top: props.phone ? 58 : 46, zIndex: 172, padding: props.phone ? "2px 10px 3px" : "5px 14px 6px", fontFamily: "var(--font-body)", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.25 }}>On the way here you got {props.back} minutes back.</span>}
       {props.children}
     </Page>
