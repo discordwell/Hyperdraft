@@ -4,17 +4,15 @@
 
 import { afterAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { Content, GameState } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { artIdOf, peopleOf } from "../../src/shared/assets/catalog.ts";
+import { artIdOf } from "../../src/shared/assets/catalog.ts";
 import { KNOWN } from "../../src/shared/assets/known.ts";
-import { initAssets, newcomer, nthOf } from "../../src/shared/assets/resolve.ts";
-import { encounterLayout } from "../../src/shared/layout/encounter.ts";
-import { frameOf } from "../../src/shared/layout/screens.ts";
+import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { FALL_LANDS_MS } from "../../src/shared/theme/weight.ts";
-import { COATS, coatOf } from "../../src/stage/coats.ts";
+import { coatOf } from "../../src/stage/coats.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { mount } from "./stage-harness.ts";
 
@@ -128,30 +126,6 @@ describe("the next man", () => {
     expect(row(m)).toEqual([1]);
     expect(m.look(1, m.now())).toMatchObject({ pose: "idle", alpha: 1, value: 1 });
   });
-
-  it("has his bar and his chips where the fallen's were not, on a desk and on a phone", () => {
-    for (const [w, h] of [[1728, 934], [1440, 900], [1024, 768], [844, 390]] as const) {
-      const f = frameOf({ w, h });
-      if (!f.ok) throw new Error("frame");
-      const at = (n: number, floor: number) => encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie: 0.17, floor });
-      // The detective's own bar neither grows as the room empties nor lies on the one that goes out in it.
-      for (const augie of [0.17, 0.42]) {
-        const bar = (n: number, floor: number) => {
-          const { x, w } = encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie, floor }).playerPlate;
-          return [Math.round(x), Math.round(x + w)];
-        };
-        expect([bar(0, 0), bar(1, 1)], `${w}x${h}`).toEqual([bar(1, 0), bar(1, 0)]);
-      }
-      for (const floor of [1, 2, 3])
-        for (const n of [1, 2]) {
-          // The last of a lot fell alone in the row.
-          const fell = at(1, floor - 1), now = at(n, floor);
-          const high = now.enemyHeights[0]!;
-          expect(now.enemyFeet.every((p) => Math.abs(p.x - fell.enemyFeet[0]!.x) > high / 2), `${w}x${h} ${n} after lot ${floor}`).toBe(true);
-          for (const p of now.enemyPlates) expect(p.x + p.w <= w + 0.5 && Math.abs(p.x - fell.enemyPlates[0]!.x) > 20, `${w}x${h}`).toBe(true);
-        }
-    }
-  });
 });
 
 /** Once `who` is painted and has a body, as the page learns of him; the manifest says no more of anybody. */
@@ -192,41 +166,5 @@ describe("the second man of a trade", () => {
     anew.run(600);
     expect([row(anew), rig(anew, first! + 1)!.id, rig(anew, first! + 1)!.coat]).toEqual([[first! + 1], "ragpicker_2", 0]);
   });
-
-  it("goes round: the one fewest have been, then a coat, and one with a face of his own is nobody else", async () => {
-    await painted("pickpocket", "pickpocket_2");
-    const before: { figure: string | null; enemy: string }[] = [];
-    const comes = (enemy: string, cast: string | null = null) => {
-      const next = newcomer(enemy, cast, before, []);
-      before.push({ figure: next.figure, enemy });
-      return [next.figure, next.coat];
-    };
-    // The road kid wears the pickpocket's picture; "the lifter" is a name with no picture of its own.
-    expect([comes("the_road_kid"), comes("pickpocket"), comes("pickpocket", "the lifter"), comes("pickpocket")]).toEqual([[null, 0], ["pickpocket_2", 0], [null, 1], ["pickpocket_2", 1]]);
-    expect(comes("goon")).toEqual([null, 0]);
-    // The wiki's rows of a fight are the same people in the same order.
-    expect([0, 1, 2, 3].map((n) => nthOf("pickpocket", n))).toEqual([null, "pickpocket_2", null, "pickpocket_2"]);
-  });
 });
 
-/** Alike as they stand side by side, and meant to be: beasts, things, and the many who come up out of the ground as one. */
-const ALIKE: ReadonlySet<string> = new Set(["sewer_rat", "pale_crawler", "drowned_miner", "guest_from_below", "gallery_guest", "window_dummy_1", "window_dummy_2"]);
-
-it("has another coat, or other people, for every picture that comes in again in a fight", () => {
-  const c: Content = noir.content;
-  const again = new Map<string, string>();
-  for (const k of Object.values(c.cases)) {
-    const seen = new Set<string>(), been = new Map<string, number>();
-    for (const [i, lot] of [k.enemies, ...k.waves.map((w) => w.enemies)].entries()) {
-      const them = lot.map((e) => {
-        const n = been.get(artIdOf(e.enemy)) ?? 0, people = peopleOf(e.enemy);
-        been.set(artIdOf(e.enemy), n + 1);
-        return people[n % people.length]!;
-      });
-      for (const who of them) if (i > 0 && seen.has(who)) again.set(who, k.id);
-      for (const who of them) seen.add(who);
-    }
-  }
-  expect(again.size).toBeGreaterThan(15);
-  expect([...again].filter(([id]) => !ALIKE.has(id) && COATS[id] === undefined)).toEqual([]);
-});

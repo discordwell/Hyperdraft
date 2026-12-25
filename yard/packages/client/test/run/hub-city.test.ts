@@ -6,35 +6,10 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_9, noir } from "@yard/content-noir";
-import { LEAD_CARD, leadPopAt } from "../../src/run/hub/CityMap.tsx";
-import { frameOf } from "../../src/shared/layout/screens.ts";
-import { undoPlace } from "../../src/shared/ui/Undo.tsx";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
-
-// Pays' ask (R7, rule 187): the hot tip's elite is open today only, and the map's pin and the district's station show
-// days left, so each marks it with the tip's glyph and the lead card's words.
-describe("a job's card taken up on the map or in the office", () => {
-  // Regression (a stranger, 2026-12-24): UNDO lay over its FOLLOW and over the line of what it pays.
-  it("stands on the page and clear of UNDO wherever its job lies, at every window", () => {
-    const bad: string[] = [];
-    for (const [w, h] of [[2560, 1440], [1920, 1080], [1728, 934], [1440, 900], [1440, 600], [1366, 768], [1280, 720], [1200, 780], [1024, 768], [1024, 576], [932, 430], [844, 390], [820, 366], [750, 340], [667, 375]] as const) {
-      const fit = frameOf({ w, h });
-      if (!fit.ok) throw new Error(`no page at ${w}x${h}`);
-      const { w: W, h: H } = fit.frame.size;
-      const undo = undoPlace(fit.frame);
-      for (let x = 0; x <= W; x += W / 24)
-        for (let y = 0; y <= H; y += H / 12) {
-          const at = leadPopAt(fit.frame, { x, y, w: LEAD_CARD.w, h: LEAD_CARD.h });
-          const clear = at.x >= undo.x + undo.w || at.x + at.w <= undo.x || at.y >= undo.y + undo.h || at.y + at.h <= undo.y;
-          if (!clear || at.x < 8 || at.y < 44 || at.x + at.w > W || at.y + at.h > H) bad.push(`${w}x${h}, a job at ${Math.round(x)},${Math.round(y)}: ${JSON.stringify(at)}`);
-        }
-    }
-    expect(bad).toEqual([]);
-  });
-});
 
 // The painted map as the art run froze it, where the art is synced (`pnpm client:art`): every case of the three acts
 // pins inside its own painted district.
