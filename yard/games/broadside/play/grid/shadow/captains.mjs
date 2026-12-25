@@ -57,7 +57,8 @@ export const CAPTAINS = [[
     ...comes(5, like('ram', { near: 3, pull: 5, care: 5, bite: 13, guns: 3, bow: 0, wish: { meet: 24, fresh: 30 } })),
     does: 'He comes bow on, and turns a long side to you when his bow is worn.',
     asks: 'He comes bow on, and once his bow is worn he turns a long side to you. Behind Seal the Bays his bow does not wear and nothing leaves his bays, often two or three turns running: save what is strong for a turn in which they are open.',
-    again: { now: 'Now he has Bulkheads: no single turn costs him much.', parts: ['plates', 'bulkheads'], deck: [...n(2, 'gun', 'grapple', 'corvette'), ...n(1, 'seal', 'seal2', 'close', 'close2', 'corvette2', 'torpedo2', 'fighters')] },
+    again: { now: 'Now he has Bulkheads: no single turn costs him much.', parts: ['plates', 'bulkheads'], deck: [...n(2, 'gun', 'grapple', 'corvette'), ...n(1, 'seal', 'seal2', 'close', 'close2', 'corvette2', 'torpedo2', 'fighters')],
+      hard: { now: 'His Boarders come to shut your bays.', foes: [[0, 'boarder', 9, -6], [0, 'boarder', 9, 6]] } },
     deck: [...n(2, 'seal', 'close', 'gun', 'grapple', 'corvette2'), ...n(1, 'corvette', 'torpedo', 'fighters')] /* three Seal the Bays among twelve, and he was sealed in every turn. Two of his Corvettes are bettered since a Grapple holds from the next turn only (letter 40 of the lead, 23 December): 2.7 of 12 before, 1.8 with that, 2.6 with them */ },
   { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 8, pull: 0.6, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, ...comes(5, like('ram', { near: 4, pull: 4, care: 6, bite: 12, ram: 30, wish: { meet: 14, facing: 8 } }), 8), far: 2, at: [11, -9, 1], rubble: [...rock(4, -5), ...rock(8, -5), ...rock(12, -5)], // he went along beside her behind his rubble and got away in 13 of 14 matches
     does: 'He waits behind rubble with mines before it, and comes out as you go by.',
