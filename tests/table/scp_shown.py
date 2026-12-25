@@ -1,8 +1,8 @@
 """Every card of the guards, opened in every way there is, and every monster locked up: the rules' own account of it, as the thieves are told it, is written
 down in ``frontend/src/table/recorded/scp-shown.json``, and there no head and no line the page writes over a card may say what the card is not
-(``games/scp/shown.test.tsx``). "Not a monster" stood over The Concrete Saint as it burned the last card (2026-12-24).
+(``games/scp/promises.test.tsx``). ``test_scp_promises.py`` sees to it that it is what the rules say today.
 
-    python -m tests.table.test_scp_shown    writes it down anew
+    python -m tests.table.scp_shown    writes it down anew
 """
 from __future__ import annotations
 
@@ -14,10 +14,9 @@ from src.ai.scp.port import Game
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
 from src.table.games.scp import GAME, SCP
-from tests.ai.scp.test_rules import site
-from tests.client import client_source
+from tests.table.scp_site import site
 
-HERE = Path(__file__).parents[2] / "frontend/src/table/recorded/scp-shown.json"
+WRITTEN = Path(__file__).parents[2] / "frontend/src/table/recorded/scp-shown.json"
 PLACE = 2
 #: Where it lies, the cards in the thieves' hand, their money, and what is different besides.
 OPENED = {"in a cell": (PLACE, 5, 9, ""), "in a cell, without money": (PLACE, 5, 0, ""), "in a cell, with one card": (PLACE, 1, 9, ""),
@@ -84,13 +83,9 @@ def written() -> dict[str, Any]:
     return out
 
 
-def _lines(all_of: dict[str, Any]) -> str:
+def lines(all_of: dict[str, Any]) -> str:
     return "{\n" + ",\n".join(f"{json.dumps(name)}: {json.dumps(it, separators=(',', ':'))}" for name, it in all_of.items()) + "\n}\n"
 
 
-def test_what_the_page_is_tested_with_is_what_the_rules_say():
-    assert json.loads(client_source("recorded/scp-shown.json")) == json.loads(_lines(written())), "write it down anew: python -m tests.table.test_scp_shown"
-
-
 if __name__ == "__main__":
-    HERE.write_text(_lines(written()))
+    WRITTEN.write_text(lines(written()))

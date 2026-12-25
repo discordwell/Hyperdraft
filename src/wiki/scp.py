@@ -1,7 +1,7 @@
 """The SCP wiki: the rules with their small questions, the words, every card with its picture, the eight decks.
 
 `build()` reads the core (`src/engine/scp_core.py`), the cards and the decks (`src/cards/scp/`). Every number comes through
-a `{NAME}` slot out of `constants()`. `tests/table/test_scp_wiki.py` plays what the manual says.
+a `{NAME}` slot out of `constants()`. `tests/table/test_scp_rules.py` plays what the manual says.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from src.table.games.scp import art
 from . import render, schema
 
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-_TESTS = "tests/table/test_scp_wiki.py::"
+_TESTS = "tests/table/test_scp_rules.py::"
 FRONT = C.BOOK["front"]
 
 
@@ -67,7 +67,7 @@ MANUAL = (
          "what is a cell", "the numbered rooms", "the four rooms", "what are the four windows"),
         ("What is behind the curtain?", "A monster that the thieves can steal, or a lie that burns their cards. Only the guards know which.",
          "what is in a cell", "what is in the box", "what is under the red curtain", "whats behind the red curtain", "whats behind the red curtain in room 1"),
-    ), "test_what_lies_in_a_cell"),
+    ), "test_the_guards_turn"),
     ("guards", "The guards' turn", (
         "You draw a card and have {GUARDS_ACT} actions. With one action you lay a card in an empty cell, or put a door before a place, "
         "or play a card, or put {ONE} heat on a laid card, or gain {GAIN} money, or draw a card.",
@@ -177,7 +177,7 @@ MANUAL = (
         ("Can I keep a break-in for later?", "No. Unused actions are gone.", "save my actions for next turn", "do unused actions carry over", "keep an action"),
         ("Why must I throw cards away?", "You may keep {HAND} at the end of your turn.",
          "it wants me to throw cards away", "too many cards", "discard", "hand limit", "how many cards can i hold"),
-    ), "test_the_end_of_a_turn"),
+    ), "test_the_thieves_turn"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says there. The number beside it is always what holds now.",
         "Both sides have {{coin}}money, {{card}}cards, {{deck}}a deck and {{bin}}what they have thrown away. {{bulb}}One action of the guards, "
@@ -196,7 +196,7 @@ MANUAL = (
     ), (
         ("What is the small number that comes over another?", "What that one will be after the move you are about to make.", "little number above the number", "what is the second number", "number that pops up when i drag"),
         ("Why is the coin on a card red?", "You do not have the money for it now.", "red coin", "the cost of my card is red", "cost is shown in red"),
-    ), "test_the_signs_as_the_wiki_tells_them"),
+    ), "test_the_signs_on_the_cards_say_what_their_words_say"),
 )
 
 _BY_ID = {id: proof for id, _heading, _paragraphs, _questions, proof in MANUAL}

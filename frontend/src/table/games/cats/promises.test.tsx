@@ -2,17 +2,18 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
-import { beatOf } from './beats';
+import { beatOf, whyWon } from './beats';
 import type { Answered, Bet, Span } from './bets';
 import { sharesOf, uncounted, type Gains } from './count';
 import { Painted } from './Drawn';
+import cats from './index';
 import { CROWD, layoutOf, type Area } from './layout';
 import { comesTrue, type Fared } from './Marks';
 import { tellOf, turningOf, type Round } from './rounds';
 import { PlaceSign } from './Signs';
 import { Stander, useSpots } from './Stage';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, House, Who } from './types';
+import type { CatCard, CatsBoard, House, Trick, Who } from './types';
 
 vi.mock('./bake', async (real) => ({ ...(await real<object>()), bake: () => Promise.resolve() }));
 vi.mock('./Drawn', async (real) => ({ ...(await real<object>()), Cat: () => null, Drawing: () => null }));
@@ -87,12 +88,12 @@ it('a ticket over a cat you lead goes from what is sure to the best that may com
     const answered: Answered = { you: { points: you, better: 0 }, foe: { points: foe, better: 0 } }, bet = { rivals: [], won, lost, asks: [], answered };
     [holds, board] = [{ source: 'bun', picked: [] }, boardOf({ phase: 'answer', leader: 'foe', trick: { covered: false, place: 'bowl' }, bets: { bun: { couch: bet, sunbeam: bet, bowl: bet } } })];
     const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over="bowl" />)}</>);
-    const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => t.getAttribute('aria-label'));
+    const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => `${t.dataset.way} ${t.getAttribute('aria-label')}`);
     unmount();
     return all;
   };
-  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['+2 to 24', '0 to +5']);
-  expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['+3', '+5']);
+  expect(told(ends([0, 2, 24], [0, 0, 0]), ends([0, 0, 0], [0, 6, 9]), 2, 5)).toEqual(['good +2 to 24', 'bad 0 to +5']);
+  expect(told(ends([3, 3, 3], [5, 5, 5]), null, 3, 5)).toEqual(['good +3', 'bad +5']);
 });
 
 // R, 23 (ADDENDUM-55): a sign must not say the wrong thing. Beside a fight the signs that come true are lit, and none before it is known; the couches of a cat
@@ -103,6 +104,19 @@ it('the signs beside a fight are lit by what comes true in it', () => {
   expect(all('{torn}When he loses, {plate:+4}4 points.', {}, { won: false }, { won: null }, { won: false, hushed: true })).toEqual([false, true, null, false]);
   expect(all('{sofa}On the couch {brass:+3}3 better.', {}, { place: 'bowl' })).toEqual([true, false]);
   expect(all('{sofa:theirs}On their couch', { theirs: true }, { theirs: true, place: 'bowl' }, { place: 'bowl' })).toEqual([true, false, true]);
+});
+
+// The same in words: why somebody won, how a cat of the hand would do, and whose couch it is that counts.
+it('the log and the card of a cat give the reason that the rules gave', () => {
+  const trick = { by: 'foe', lead: 'carnage', answer: 'mayhem', winner: 'foe', number: 6, parts: [['number', 4], ['couch', 2]], answer_number: 5, answer_parts: [['number', 7], ['couch', -2]] } as unknown as Trick;
+  const said = (id: string, mark: object = {}, more: object = { trick }) => { const now = boardOf({ cards: { ...cardsOf('carnage', 'mayhem', 'bun') }, marks: { bun: mark }, ...more }); return cats.about!(now.cards[id], id, now).now; };
+  for (const why of ['tie', 'smaller', 'bigger'] as const) expect(whyWon({ ...trick, why }, boardOf({}))).toMatch(new RegExp(`\\b${why}\\b`, 'i'));
+  for (const winner of ['you', 'foe'] as const) expect(whyWon({ ...trick, why: 'power', winner }, boardOf({ cards: { carnage: { text: 'foe' }, mayhem: { text: 'you' } } }))).toBe(winner); // the winner's own words
+  expect([said('carnage'), said('mayhem')]).toEqual(['Now 6: 4, +2 their couch.', 'Now 5: 7, −2 your couch.']);
+  for (const wins of [true, false]) for (const [why, words] of [['tie', /on a tie/], ['smaller', /smaller number wins/], ['bigger', /4 to 6\.$/], ['power', wins ? /by its power/ : /by their power/]] as const) {
+    expect(said('bun', { wins, why, number: 4, against: 6 })).toMatch(words);
+    expect(said('bun', { wins, why, number: 4, against: 6 })).toMatch(wins ? /^It wins/ : /^It loses/);
+  }
 });
 
 // --- How a round is told -----------------------------------------------------------------------------------------------------------------
@@ -157,6 +171,10 @@ it('over a round is the head of the cat its line tells of, also where cats chang
     { foe: 5, lead: 'carnage', answer: 'doctor', beats: sends('doctor', 'foe'), without: { cats: { doctor: 0 }, sick: {}, won: 5 } }, { foe: 5, lead: 'mayhem', answer: 'mittens', beats: sends('mayhem', 'you') },
     { foe: 5, lead: 'mayhem', answer: 'mittens', beats: [{ kind: 'leaves', cat: 'mittens', side: 'you' }] }, { foe: 5, lead: 'mayhem', answer: 'mittens' }])} />);
   expect(heads(container)).toEqual(['doctor', 'mayhem', 'mittens', 'mayhem']);
+  container.querySelectorAll('.cats-story-rounds button').forEach((round, i) => {
+    fireEvent(round, Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType: 'mouse' }));
+    expect(container.querySelector('.cats-story-line')!.textContent).toMatch(new RegExp(`^Round ${i + 1}: .*${NAMES[heads(container)[i]!]}`));
+  });
 });
 
 // A finger reads a round first, and goes back to the one it has read.

@@ -18,7 +18,7 @@ import { drawn, list, num, type Card, type FinanceBoard } from './types';
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
 
 /** What a touch on a slip, or on the place for one, does; or why it does nothing. */
-export const slipDoes = ({ kind, x, why_not }: Move): string =>
+const slipDoes = ({ kind, x, why_not }: Move): string =>
   kind === 'borrow' ? `Room for Debt. Touch it to borrow ${x}: ${x} Cash now, and ${x} more Attack.`
     : why_not === null ? 'A Debt. Touch it to pay it back for 1 Cash.' : `A Debt. ${why_not}.`;
 

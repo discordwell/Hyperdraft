@@ -179,6 +179,27 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert "their couch" in take.label and "your couch" in heard(t.h, take)
 
 
+# The sign between the two cats says which number wins, and the lesson names cats that really win, those that bring both home, and when none does.
+def test_the_sign_and_the_lesson_say_who_really_wins():
+    for lead, number in (("scrappy:5", "smaller"), ("fluffy:5", "bigger"), ("sleek:12", "bigger")):
+        t = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch")
+        board, wins, both = GAME.board(t.h, "p2"), [], []
+        for answer in ("sleek:3", "sleek:9"):
+            after = Table(f"{lead} {CALM}", "sleek:3 sleek:9").lead(lead, "couch").answer(answer)
+            wins += [cat_id(t.cat(answer, 1))] * (answer in after.at(1, "couch"))
+            both += [cat_id(t.cat(answer, 1))] * ({answer, lead} <= after.at(1, "couch"))
+        assert number in board["cards"]["stake"]["name"], lead
+        assert (board["you"]["takes"], board["you"]["both"], board["you"]["loses"]) == (wins, both, not wins), lead
+
+
+# Whoever answers a cat under the blanket is told which ones it may be: a Sneaky one nobody has seen, and one that hides its place only where none is named.
+def test_what_may_lie_under_the_blanket():
+    for led, may in (("knives", {"knives", "sneaky:5"}), ("unobserved", {"unobserved"})):
+        h = Table("knives unobserved sneaky:5 fluffy:4", "sleek:7 sleek:6").lead(led, "couch").h
+        told = GAME.board(h, "p2")["bets"]
+        assert len(told) == 2 and all({who for who, *_ in bet["rivals"]} == may for bet in told.values())
+
+
 # ── How a round is told ──────────────────────────────────────────────────────
 
 GOES = ("lies", "moves", "leaves", "visits", "returns")
@@ -294,6 +315,7 @@ def test_what_a_place_and_the_basket_say_is_so():
                 for place in (E.SUNBEAM, E.BOWL):
                     card, points = board["cards"][f"{who}_{E.PLACES[place]}"], E.points(h, side)[E.PLACES[place]]
                     text = card["text"]
+                    assert f"{'your' if side == 0 else 'their'} {E.PLACES[place]}" in text
                     many = len(h.lie[side][place]) + sum(m.count(" and ") + 1 for m in re.findall(r"([^.]+) counts? (?:as two|here too)", text))
                     sick, own = re.search(r"holds \d+: all are sick, and each costs (\d+)", text), re.search(r"Cinnamon Bun is worth (\d+)", text)
                     each = -int(sick[1]) if sick else int(re.match(r"\d+", text)[0])

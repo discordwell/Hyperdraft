@@ -70,7 +70,7 @@ function Lines({ pairs, under }: { pairs: { from: string; to: string; kind: stri
 const ATTACKED = 'hyperdraft:finance:attacked';
 /** How one blocks is said at the first attack somebody meets, and never again (the lesson does not come to it): after that the line at
  *  the top says "They attack", and whoever can step in is lit. */
-export function HowToBlock() {
+function HowToBlock() {
   const { board, table, hold } = usePlay<FinanceBoard>(), asked = board.phase === 'block' && table.yours;
   const [met, setMet] = useState(() => read(ATTACKED, false)), was = useRef(asked);
   useEffect(() => {
