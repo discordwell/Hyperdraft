@@ -76,6 +76,5 @@ How a game's tests call them, in `tests/cards/<game>/test_wiki.py`:
         assert proof_faults(<game>.build()) == []
 
 Checks 1 and 2 run in the census; check 3 runs inside each card test as it
-passes. `tests/wiki/test_wiki_checks.py` shows each check failing on a planted
-fault and passing on its twin.
+passes.
 """

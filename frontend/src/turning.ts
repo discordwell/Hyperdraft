@@ -51,7 +51,9 @@ let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn th
 /** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
  * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
  * the meantime, so what a board draws by itself is not waited for yet, but for what comes all the same and says so
- * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself. */
+ * (`data-arriving="unseen"`: a worker paints it). `most`: how long its pictures may take, `page`: the page itself.
+ * Only what gets there by itself, seen or not, may say that it is arriving. What waits for the page to be seen (`useCovered`) says `data-begins`: the
+ * first hand waits for that, the page does not. Clankers' crane said the one for the other, and the two waited for each other for 1.5 s at every match. */
 export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS): Promise<void> {
   const began = performance.now();
   while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving], [data-arriving=unseen]' : '[data-arriving]') && performance.now() - began < page) await sleep(16);
@@ -95,7 +97,7 @@ const looks = (look: () => void) => {
   return () => void lookers.delete(look);
 };
 /** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen.
- * The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
+ * It never holds the page back meanwhile: `data-begins` and not `data-arriving` (`stands`). The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
 export function useCovered(): boolean {
   const on = useSyncExternalStore(looks, isTurning), under = useRef(on);
   if (!on) under.current = false;
@@ -105,6 +107,11 @@ export function useCovered(): boolean {
 /** What of the old page becomes what of the new one: the box that was pressed on the shelf opens into the picture of its door. */
 const SAME = 'page-picture';
 const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
+
+const isAs = (a: Element, b: Element): boolean => {
+  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  return p.width > 0 && (['x', 'y', 'width', 'height'] as const).every((of) => Math.abs(p[of] - q[of]) < 1);
+};
 
 let hung: Promise<unknown> | null = null;
 /** A game has something of its own over the whole page (a curtain), and `shut` is when it covers it: until that is taken away (`null`) a page is
@@ -162,6 +169,13 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
     await stands(true);
     const door = opens && document.querySelector('.t-door');
     if (!door) return;
+    // A door that is one picture from edge to edge opens as that, with all that is on it: its figures and boards stood over the other boxes of the shelf while the land still grew (critic 14i, 2026-12-25).
+    const land = [...door.children].find((el) => el.matches('.t-door-picture'));
+    if (land && isAs(land, door)) {
+      sameOn(door);
+      named.push(door);
+      return;
+    }
     // Its words lie over the picture while it opens. What has no size of its own, because all of it is placed on the page, is not taken along: each of its parts is.
     [...door.children].flatMap((el) => (el.clientHeight || !el.children.length ? [el] : [...el.children])).forEach((el, i) => {
       sameOn(el, el.matches('.t-door-picture') ? SAME : `page-words-${i}`);

@@ -1,6 +1,6 @@
 /**
  * What the wiki's list of a table holds, in every game, on boards out of the middle of played matches (`recorded/middle/<game>.json`, written by
- * `scripts/table/ends.py --middle`). That such a board itself shows nothing hidden is held by `tests/table/test_lies.py`.
+ * `scripts/table/ends.py --middle`). That such a board itself shows nothing hidden is held by `tests/table/test_what_a_match_promises.py`.
  */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';

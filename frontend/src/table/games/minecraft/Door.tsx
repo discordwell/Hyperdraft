@@ -143,7 +143,7 @@ export function Leader({ deck: { id }, yours }: { deck: Deck; yours: boolean }) 
       { transform: 'scale(1.07, .91)', offset: (LANDS_MS + 60) / 430, easing: 'ease-out' }, { transform: 'none' },
     ], { duration: 430 });
   }, [id, heard, yours]);
-  return <span className="mc-leader"><i className="mc-shadow" /><span ref={own} className="mc-leader-on"><Lit key={id} of={(l) => leader(id, yours, l)} className="mc-leader-lit" /></span></span>;
+  return <span className="mc-leader" data-deck={id}><i className="mc-shadow" /><span ref={own} className="mc-leader-on"><Lit key={id} of={(l) => leader(id, yours, l)} className="mc-leader-lit" /></span></span>;
 }
 
 /** One who can be chosen, small, in the colours of the side they stand on (`door.css`). Whoever is chosen has gone forward, and their square waits for them. */

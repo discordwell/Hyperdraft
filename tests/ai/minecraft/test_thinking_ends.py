@@ -57,7 +57,7 @@ def test_a_turn_is_looked_through_only_so_far(copied, monkeypatch):
     assert lines and all(line[-1] == ("end",) for _, line, _ in lines)
 
 
-# Two matches a person played against Hard on a slow machine (2026-12-24): their decks and seed, and the moves.
+# Matches a person played against Hard (two on a slow machine, 2026-12-24, one on 2026-12-25): their decks and seed, and the moves.
 PLAYED = {
     "raider": (("compleated", "raider"), 769515086, (
         "mine:2 play:a10:lane2 end mine:2 play:b17:lane2 play:b08:lane2 end mine:0 play:a26:b17 strike:a10:b17 play:a07:lane2 "
@@ -70,6 +70,15 @@ PLAYED = {
         "play:a07:lane1 strike:a07:base strike:a02:base end mine:2 play:b13:lane2 strike:b04:base play:b00:lane0 end "
         "strike:a07:base strike:a04:b00 mine:2 play:a11:sq6 craft:sword strike:a02:base strike:a01:base end"
     )),
+    "miner": (("miner", "compleated"), 178478380, (
+        "mine:0 play:a03:lane2 work:a03 play:a00:lane0 play:a04:lane2 play:a19 end mine:2 play:b23:a03 end hit:2:a03 "
+        "strike:a04:base play:a05:lane2 work:a00 craft:torch:sq3 craft:torch:sq5 craft:torch:sq1 end mine:2 play:b14:sq6 end "
+        "work:a04 craft:sword hit:0:base play:a02:lane0 strike:a00:base strike:a02:base strike:a05:you end mine:0 "
+        "play:b19:lane1 end work:a02 hit:2:base strike:a00:you strike:a04:base end strike:b19:base mine:2 play:b27:lane1 "
+        "play:b11:foe1 end hit:2:you strike:a00:base strike:a02:base strike:a04:you strike:a05:you end strike:b19:base "
+        "strike:b27:base mine:1 play:b15:sq8 strike:b11:you end work:a04 work:a02 hit:1:b11 play:a12:lane1 play:a06:lane1 "
+        "strike:a00:base end"
+    )),
 }
 
 
@@ -81,14 +90,20 @@ THEN = {name: [card for card in twice for _ in range(2)] + rest for name, twice,
                  "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"), ["Wither Skeleton"] + ["Lost Soul"] * 3))}
 
 
-@pytest.mark.parametrize("match, at", [("raider", 31), ("raider", 42), ("builder", 28)])
-def test_hard_plays_its_turn_to_the_end_when_its_time_is_gone(match, at):
-    """It ended its turn with a mob in hand it could pay for and a strike not made, since its time was up in the middle of
-    a line. Without any time at all its turn is still worth as much as Regular's, and nothing is left that would help."""
+def played(match: str, at: int):
+    """That match after so many moves."""
     decks, seed, moves = PLAYED[match]
     game = registry.new_game(tuple({**registry.DECKS, **THEN}[d] for d in decks), seed)
     for move in moves.split()[:at]:
         PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == move))
+    return game
+
+
+@pytest.mark.parametrize("match, at", [("raider", 31), ("raider", 42), ("builder", 28)])
+def test_hard_plays_its_turn_to_the_end_when_its_time_is_gone(match, at):
+    """It ended its turn with a mob in hand it could pay for and a strike not made, since its time was up in the middle of
+    a line. Without any time at all its turn is still worth as much as Regular's, and nothing is left that would help."""
+    game = played(match, at)
     seat, worth = C.to_move(game.world), {}
     for level, spent in (("regular", 0.0), ("hard", 1.0)):
         line = bot.plan(game.world, seat, bot.LEVELS[level], random.Random(1), lambda: spent)
@@ -102,6 +117,17 @@ def test_hard_plays_its_turn_to_the_end_when_its_time_is_gone(match, at):
             c = w.copy()
             C.apply(c, act)
             assert bot.value(c, seat) <= worth["hard"], act
+
+
+def test_hard_does_not_end_its_turn_where_what_lies_open_fells_it():
+    """At 3 health it went alone into the cave beside the Allay that then felled it, and there were turns to live by: it had
+    looked for their win for 300 moves, found none, and believed that there was none (critic 14i, 2026-12-25)."""
+    w = played("miner", 61).world
+    seat = w.me
+    for act in bot.plan(w, seat, bot.LEVELS["hard"], random.Random(0), float):
+        C.apply(w, act)
+    assert w.over is None and w.me != seat
+    assert win.winning(win.seen(w, seat), 20_000) is None
 
 
 @pytest.mark.parametrize("creeper", ["Creeper", "Hidden Creeper"])

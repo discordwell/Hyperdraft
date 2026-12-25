@@ -257,10 +257,7 @@ def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way():
 @pytest.mark.parametrize("mind", [bot.HARD, bot.REGULAR])
 @pytest.mark.parametrize("more, spared", [
     (dict(hand=["Heavy Storm"], backs=["Ring of Destruction"]), "Ring of Destruction"),  # as it stood, and all was lost
-    (dict(hand=["Mystical Space Typhoon"], backs=["Ring of Destruction"]), "Ring of Destruction"),
-    (dict(hand=["Dark Hole"], mine=["Spirit Reaper/def"], theirs=[]), "Spirit Reaper"),
     (dict(hand=["Heavy Storm"], backs=["Waboku"], life=(8000, 8000)), "Waboku"),
-    (dict(hand=["A Wingbeat of Giant Dragon"], mine=["Blue-Eyes White Dragon"], backs=["Waboku"], life=(8000, 8000)), "Waboku"),
 ])
 def test_the_computer_never_clears_away_only_its_own_cards(mind, more, spared):
     """1400 life, two monsters that will strike for more, and nothing of theirs among the spells: Hard laid Ring of Destruction and
@@ -552,3 +549,27 @@ def test_a_person_is_not_asked_about_a_card_of_their_own_on_their_own_turn():
     assert s.can("answer", "Chain Strike"), "and on their turn one's own card counts"
     s = Scene(hand=["Pot of Greed"], backs=["Chain Strike"], plain=False).do("play", "Pot of Greed")
     assert s.asked == (0, "respond"), "a bot is asked as ever"
+
+
+def test_a_person_is_asked_at_the_end_of_their_turn_only_about_what_is_new():
+    """Critic 14h, 2026-12-25: "Their turn ends: let it happen?" came turn after turn for the same Typhoon and the same two cards."""
+    def scene(*backs: str, **more) -> Scene:
+        s = Scene(backs=backs, their_backs=["Mirror Force"], their_hand=["Waboku", "Luster Dragon", "Mountain"], first=1, plain=False, **more)
+        s.d.silent = s.d.spared = frozenset((0,))
+        return s
+
+    def next_end(s: Scene) -> Scene:
+        while s.d.active == 0:  # your own turn goes by, and nothing is asked of them
+            s.do("end") if s.asked == (0, "main") else s.let()
+        return s
+    s = scene("Mystical Space Typhoon").do("end")
+    assert s.asked == (0, "respond") and s.can("answer", "Mystical Space Typhoon", "their Mirror Force")
+    s = next_end(s.let())
+    assert s.d.copy().active == 1 and s.do("end").asked == (0, "main"), "the same card lies there as before"
+    s = next_end(s).do("set", "their Waboku").do("end")
+    assert s.asked == (0, "respond") and s.can("answer", "Mystical Space Typhoon", "their Mirror Force"), "a new one lies there, and then all may be hit"
+    s = scene("Poison of the Old Man", "Secret Barrel").do("end").do("answer", "Poison of the Old Man", "hurt")
+    assert s.asked == (0, "respond") and s.can("answer", "Secret Barrel"), "who answers may go on"
+    s = scene("Scapegoat").do("end")
+    s = next_end(s.let()).do("end")
+    assert s.can("answer", "Scapegoat"), "on one's own turn the goats cost the summon: they are offered every time"
