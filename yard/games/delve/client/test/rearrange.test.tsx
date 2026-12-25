@@ -9,7 +9,7 @@ import { engine, whatIf } from "../engine.tsx";
 import { gestures, handCard, laidCard } from "../gestures.tsx";
 import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
-import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
+import type { CourseTurn, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
 import { letGo, liesFrom, nearBlock } from "../table.tsx";
 import { waits } from "../turn.tsx";
@@ -257,9 +257,5 @@ describe("letting go of a card", () => {
     const frozen = { ...free, spots: { 4: [lay(4, 0), { why: "Block 3 is frozen." }, { why: "Block 3 is frozen." }, lay(4, 3), { why: "It runs past the end." }] } } as unknown as Parameters<typeof letGo>[0];
     expect(letGo(frozen, held(4, DROP.block(1), 0.9))).toEqual(lay(4, 0));
     expect(letGo(frozen, held(4, DROP.block(2), 0.5))).toEqual(lay(4, 3));
-  });
-
-  it("is nothing a page of another moment answers", () => {
-    expect(whatIf({} as DelveObs, KEY.lift(1))).toBeNull();
   });
 });

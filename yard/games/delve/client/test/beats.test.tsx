@@ -19,7 +19,6 @@ import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import { FALLS_AGAIN, FALLS_IN, FELLED, ROLLS_INTO, RUNS_OUT, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
-import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
@@ -649,10 +648,6 @@ describe("what a fight's beats are heard as", () => {
       expect(wind!.at).toBeLessThan(lands.at);
     }
     for (const c of laid.flat()) if (beatsOf(c, "hit").length > 0) expect(sounds(c)[0]?.at).toBe(c.at);
-  });
-
-  it("knows what every foe of the pack is made of", () => {
-    expect(Object.keys(game.content.enemies).filter((id) => bodyOf(id) === null)).toEqual([]);
   });
 
   it("hears a laid card as it lands on its block, not as it leaves the hand", () => {

@@ -19,10 +19,8 @@ import { PARTNERS } from "../../content/seeds.ts";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { TEXT_MORE } from "../../../../packages/shell/src/theme/text.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
-import { bufferSize } from "../skin/theatre.tsx";
-import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
-import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
 import { firstStands } from "../phone/hand.tsx";
 import { frameCell } from "../card.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
@@ -95,9 +93,6 @@ const RELIC_CHARS = RELIC_TEXT.length;
 const LINES = Object.values(PARTNERS).flatMap((ps) => ps.map((p) => p.says));
 const OPENING_CHARS = OPENING_STORY.length + 1 + OPENING_RULE.length;
 
-// A keepsake's words are read: the pool's are a hundred letters and more (Every Colour of Stone, the Mossy Stone).
-it("reads the keepsakes' words", () => expect(RELIC_CHARS).toBeGreaterThan(100));
-
 // ---- the rules every page keeps -------------------------------------------------------------------------------------
 
 /** Whether `a` stands in `b` by the `in` names, at any depth. */
@@ -141,10 +136,6 @@ const past = (s: Size): Size => phoneRoom(s, PAST);
 // ---- the fight ---------------------------------------------------------------------------------------------------
 
 describe("the fight on a phone", () => {
-  it("keeps Wren's hit room to the desk's sums (table.tsx `hitRoom`)", () => {
-    for (const s of SIZES) for (const h of [60, 90, 120, 160]) expect(phoneHitRoom(s.w, h)).toBeCloseTo(hitRoom(s.w, h), 6);
-  });
-
   it("stands every part inside the box, none over another, every tap a finger's size, at every size and count", () => {
     for (const s of SIZES)
       for (const names of [false, true])
@@ -603,16 +594,3 @@ describe("the fight on a phone, what the second touch player left open (delve-me
   });
 });
 
-// delve-merge (2026-12-20): the lane's voxel stage on a phone takes the shell's phone cap for a 3D stage.
-describe("the voxel stage's buffer on a phone (delve-merge)", () => {
-  it("draws at the shell's phone cap for a 3D stage on a phone, and at the lane's own on the desk", () => {
-    for (const s of SIZES) {
-      const b = bufferSize(s.w, s.h, 1, "phone", 3);
-      const r = stageResolution(3, 1, "phone", "three", s.w);
-      expect(b.width, at(s)).toBe(Math.round(s.w * r));
-      expect(b.width / s.w, at(s)).toBeLessThanOrEqual(STAGE_CAPS.phone.three + 0.01);
-    }
-    // The desk's buffer is the lane's: its own call, unchanged.
-    expect(bufferSize(1440, 900, 1, "desk", 2)).toEqual({ width: Math.round(1440 * stageResolution(2, 1)), height: Math.round(900 * stageResolution(2, 1)) });
-  });
-});

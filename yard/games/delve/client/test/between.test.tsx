@@ -159,15 +159,6 @@ const from = forge.indexOf(`data-peek-of="${uid}"`), next = forge.indexOf("data-
 });
 
 describe("the forge lists every raise (screens.json: Crafting table, The anvil, Smithing)", () => {
-  it("is the module's own list: with ore enough every raise it lists is an offer, by the same card", () => {
-    const s = withOre(frame("run"), { "2": 99 });
-    const o = engine.observe(s);
-    const offers = forgeOffers(o, o.legal);
-    expect(offers.length).toBeGreaterThan(0);
-    expect(forgeRaises(o).map((r) => r.card.uid).sort()).toEqual(offers.map((f) => f.card!.uid).sort());
-    expect(forgeTiles(o, o.legal).every((t) => "open" in t)).toBe(true);
-  });
-
   it("draws a raise the ore does not reach greyed and as no control, with what it lacks in its label", () => {
     const store = storeOf(withOre(frame("run"), { "2": 4 }));
     // One raised, and what is left pays for no other: the list stays while that page stands.

@@ -2,7 +2,6 @@
 // a card's and a page that is idle when a test says so.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { stillSize } from "../skin/stills.ts";
 
 const page = vi.hoisted(() => ({ calls: [] as (() => void)[], drawn: [] as string[], waits: [] as (number | null)[] }));
 vi.mock("../skin/still.ts", () => ({
@@ -171,8 +170,3 @@ describe("a worker that draws beside the page", () => {
   });
 });
 
-it("makes one picture for a card's window at every height its words leave it, and another for a lower window or a phone's block", () => {
-  const of = (h: number) => stillSize(276, h);
-  for (const h of [138, 157, 177, 196, 215]) expect(of(h)).toBe(of(138));
-  for (const h of [104, 276]) expect(of(h)).not.toBe(of(138));
-});

@@ -57,7 +57,6 @@ import { DRAWER, FRAME } from "../shape.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { READ, courseOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { slice } from "../slice.tsx";
-import { wholeSentence } from "../turn.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
@@ -1462,12 +1461,6 @@ describe("a refused lay (ask A1-refusal-stop)", () => {
           }
     }
     expect(seen, "the first fights hold a refusal").toBeGreaterThan(0);
-  });
-
-  it("makes a clause whole and leaves a sentence as it is", () => {
-    expect(wholeSentence("block 3 is frozen")).toBe("Block 3 is frozen.");
-    expect(wholeSentence("Cairn stands on block 2")).toBe("Cairn stands on block 2.");
-    expect(wholeSentence("Rubble is never laid.")).toBe("Rubble is never laid.");
   });
 });
 

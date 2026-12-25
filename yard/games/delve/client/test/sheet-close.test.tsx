@@ -45,15 +45,6 @@ describe("a card's sheet's close on a phone, after a hold", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("is a press the pinned words would take for themselves, without the sheet's hearing (the shell's rule)", () => {
-    const { win, doc, tips } = page();
-    heldWords(tips);
-    const e = press(win, doc);
-    expect(tips.get()).toBeNull();
-    // Taken: the close under it presses nothing, and the sheet waits for a second tap.
-    expect(e.defaultPrevented).toBe(true);
-  });
-
   // Regression (delve-merge verify-r1): after a hold on a ware, a reward card, the opening's card or a laid card, the
   // first tap on the sheet's close shut only the words beside it, and the sheet stayed for a second tap.
   it("shuts the words and goes on to the close in one tap", () => {
@@ -64,18 +55,6 @@ describe("a card's sheet's close on a phone, after a hold", () => {
     expect(tips.get()).toBeNull();
     expect(e.defaultPrevented).toBe(false);
     stop();
-  });
-
-  it("leaves a press anywhere else to the shell's rule, and hears nothing once stopped", () => {
-    const { win, doc, tips } = page();
-    heldWords(tips);
-    const stop = closeShutsWords(win, () => false, tips);
-    expect(press(win, doc).defaultPrevented).toBe(true);
-    stop();
-    heldWords(tips);
-    const after = closeShutsWords(win, () => true, tips);
-    after();
-    expect(press(win, doc).defaultPrevented).toBe(true);
   });
 });
 

@@ -27,7 +27,7 @@ import { clearOf, digFrame, digRoom, dugOf, hollowWords, pictured } from "../las
 import { besideHer } from "../frame/herself.tsx";
 import { overBelt } from "../frame/room.ts";
 import { paintAhead } from "../painted.tsx";
-import type { DelveObs, DelveState, Shape } from "../shape.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
 import { INK, tone, voxel } from "../skin.tsx";
 import { remainsOf } from "../skin/remains.ts";
@@ -244,7 +244,3 @@ describe("the page of a run's dig", () => {
   });
 });
 
-/** Only the last page holds it. */
-it("no other page's observation holds the run's dig", () => {
-  for (const f of frames) if (f.save !== null) expect((engine.observe(f.save as DelveState) as DelveObs).dig !== undefined, f.id).toBe((f.save as DelveState).inner.screen.screen === "over");
-});

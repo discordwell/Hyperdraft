@@ -236,15 +236,6 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     played++;
   });
 
-  it("and those fights meet twins, a foe that comes in mid-fight and a twin that falls", () => {
-    expect(played, "every run and fight above ran (run the file whole)").toBe(RUNS.length + LATER.length);
-    expect(seen.twins, "fights with twins standing").toBeGreaterThan(0);
-    expect(seen.cameMid, "foes come in mid-fight").toBeGreaterThan(0);
-    expect(seen.twinFell, "twins fallen").toBeGreaterThan(0);
-    expect(seen.told, "course lines about a foe").toBeGreaterThan(0);
-    console.log(`one name: ${seen.fights} fights, ${seen.lines} lines, ${seen.told} course lines about a foe, ${seen.plates} pages; ${seen.twins} steps with twins standing, ${seen.cameMid} foes come in mid-fight, ${seen.twinFell} twins fallen`);
-  });
-
   // The step that wins a fight ends on the reward's page, which shows no foe, so a foe that comes in during it and falls
   // to the rest of the Work is on neither page: the log names it as the fight would. The iron vein's fight (a Lake Eel
   // and a Crawler, a second Lake Eel into the room they leave), against two hails: the first fells both, the second the

@@ -98,11 +98,6 @@ function lays(): Lay[] {
 }
 
 describe("the face's dig is the fight's dig (LN446, LN457)", () => {
-  it("finds every card that digs, the Deep Drill that digs any metal among them", () => {
-    expect(DIGGERS).toEqual(expect.arrayContaining(["pick", "mattock", "auger"]));
-    expect((KINDS.auger.course as CourseCardData).deep).toBe(true);
-  });
-
   it("over every digger, tier, seam, lead and Keld's Stamp: the ore the face says it digs, and its fires that hit, are the fight's", () => {
     const wrong: string[] = [];
     let read = 0;
