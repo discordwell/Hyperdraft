@@ -65,6 +65,9 @@ it("whoever falls lies on what he stood on", () => {
     m.play([act(strike(["e1"], { past: true }), { e: "fell", who: "e1", amount: 12 }), { e: "count", ms: 100 }]);
     m.settle();
     expect(d.liesOn(d.rigs.get("e1")!, m.now() + 1500), `one who stood at ${x}, ${y}`).toMatchObject({ down: 1, y: floor });
+    if (floor === 650) continue;
+    const lies = m.look("e1", m.now() + 1500)!.x;
+    expect([lies - 60 >= 950, lies + 60 <= 1250], `whole on it, at ${Math.round(lies)}`).toEqual([true, true]);
   }
 });
 
