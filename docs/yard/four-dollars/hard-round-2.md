@@ -377,7 +377,7 @@ The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and n
 | With a person's habits | 15 | 0, 13, 12 | 4, 9, 11 |
 | A clever newcomer's first run | 4 | 4, 24, 8 | 8, 20, 20 |
 
-First runs are where they should be: forty runs cannot tell 10 of 100 from the 8 asked for. The other two still win about twice as often as they should. No room stands out as the one that ends them. Down Number Nine ends most in all, 3 of the 20 strong runs that met it and 4 of 16 first ones. So the row for 14 to 17 below is the one it landed in. Its third man was passed over for three rooms that ask a question, because a question reaches the one with habits too.
+First runs are where they should be: forty runs cannot tell 10 of 100 from the 8 asked for. The other two still win about twice as often as they should. No room stands out as the one that ends them. Down Number Nine ends most in all, 3 of the 20 strong runs that met it and 4 of 16 first ones. So the row for 14 to 17 below is the one it landed in. In place of its third man, three of the free rooms get a question each. The yardstick gives them about 5 of 100 together, which would leave both a little over what is wanted, so count again after them.
 
 | The strongest wins, of 40 | What to turn |
 | --- | --- |
