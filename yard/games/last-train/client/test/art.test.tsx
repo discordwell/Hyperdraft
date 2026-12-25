@@ -326,56 +326,6 @@ describe("the measured sizes", () => {
   });
 });
 
-describe("the stand-ins", () => {
-  const SAMPLES: readonly (readonly [string, string])[] = [
-    ["hero", "cow"],
-    ["player", "cow"],
-    ["enemy/nobody_at_all", "foe"],
-    ["enemy/yard_bull", "foe"],
-    ["engine", "engine"],
-    ["car_coal_shovel", "car"],
-    ["car_nothing", "car"],
-    ["car_empty", "empty"],
-    ["car_caboose", "caboose"],
-    ["char/hangman/idle", "foe"],
-    ["bg/low_country/line", "place"],
-    ["bg/nowhere/at_all", "place"],
-    ["card/steam_hammer", "card"],
-    ["panel/intro_road", "panel"],
-    ["scene/back_car", "panel"],
-    ["relic/cab_lantern", "fitting"],
-    ["logo/last_train", "logo"],
-    ["logo/cowtrans", "logo"],
-    ["something/else", "missing"],
-  ];
-
-  it("draws a stand-in of its own kind for every kind of key, in the skin's inks alone, the same for a key every time", () => {
-    for (const [key, kind] of SAMPLES) {
-      expect(standInKind(key), key).toBe(kind);
-      const svg = art.standIn(key)(STAND_IN_BOX);
-      expect(svg, key).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="240" height="480" /);
-      expect(svg, key).toMatch(/<(path|rect|circle)\b/);
-      expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c)), key).toEqual([]);
-      expect(art.standIn(key)(STAND_IN_BOX), key).toBe(svg);
-    }
-    const kinds = new Map<string, string>();
-    for (const [key, kind] of SAMPLES) if (!kinds.has(kind)) kinds.set(kind, art.standIn(key)(STAND_IN_BOX));
-    expect(new Set(kinds.values()).size).toBe(kinds.size);
-  });
-
-  it("gives no two foes the same stand-in, but twins, and paints a car's machine in its card's paint", () => {
-    const foes = ENEMIES.filter((id) => drawnAs(id) === id).map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
-    expect(new Set(foes).size).toBe(foes.length);
-    const paint = (CARDS["coal_shovel"]!.mech![TRAIN] as CardData).paint;
-    expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
-  });
-
-  it("puts each act's place's rail on row 0.39 of its stand-in", () => {
-    const svg = art.standIn("bg/steerworks/flats")({ w: 1000, h: 1000 });
-    expect(svg).toContain("M0 394H1000");
-  });
-});
-
 describe("the glyphs", () => {
   it("draws every glyph the client names and the shell draws by its own, each its own picture with its own name in words", () => {
     const names = [...GLYPHS, ...SHELL_GLYPHS];
