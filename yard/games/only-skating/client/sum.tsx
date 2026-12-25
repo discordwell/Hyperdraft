@@ -206,8 +206,12 @@ export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | nul
       watching = false;
     };
   }, [store, on]);
+  return at === null ? null : sinceOf(store, at);
+}
+/** The same at any moment, for what is not written on the page: null once its replay is over. */
+export function sinceOf(store: ReturnType<typeof useStore>, at: Pick<Landed, "replay" | "at">): number | null {
   const p = store.replayer.progress();
-  return at === null || p === null || p.replay !== at.replay ? null : (p.t - at.at) / (p.factor || 1);
+  return p === null || p.replay !== at.replay ? null : (p.t - at.at) / (p.factor || 1);
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */

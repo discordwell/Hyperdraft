@@ -18,8 +18,8 @@ import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
-import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
-import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
+import { edit, endTurn, fightOf, firstLanding } from "../../test/helpers/fight.ts";
+import { lineFor, spotFight, toCome, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
 import { Fight, handNote, stampOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { hangsHere } from "../hung.tsx";
@@ -170,7 +170,7 @@ describe("the words under a kind a place favours", () => {
     let named = 0, pays = 0;
     for (const key of Object.keys(FIGHTS)) {
       const bare = spotOf(key), hers = spotOf(key, { parts: ["locals_only"] });
-      expect(hers.readBy).toEqual({ part: true, card: false });
+      expect(hers.readBy).toEqual({ part: true, card: null });
       for (const k of hers.kinds) {
         const line = favourLine(hers, k);
         expect(line, `${key}: ${k}`).not.toMatch(/debt|something of yours/);
@@ -381,6 +381,13 @@ it("marks each card in the hand that the place would not count, and says why und
   for (const h of hand) expect(stampOf(h, mech)).toEqual(skipped[String(h.uid)] === undefined ? null : { glyph: "no-trick", says: null, line: skipped[String(h.uid)] });
   for (const h of hand) expect(handNote(h, mech, stampOf(h, mech))).toBe(skipped[String(h.uid)]);
   for (const at of PAGES) expect(drawn(s, at).match(/data-stale=""[^>]*>(?:<[^>]*>)?<[^>]*data-glyph="no-trick"/g)).toHaveLength(Object.keys(skipped).length);
+});
+
+// Regression (played by hand on Hard, 2026-12-25): with four running at the Floating Man's, NEXT still showed who would step in at one left, and his 15. Nobody came.
+it("crosses out whoever is still to come while the line does the trick after which nobody comes", () => {
+  const [three, four] = ([[1, 6, 9], [1, 6, 9, 12]] as const).map((worth) => tricksFor(unhurt(spotFight("a2-air")), worth.map((n) => [n, "flip"] as const))) as [GameState, GameState];
+  for (const at of PAGES) expect([three, four].map((s) => drawn(s, at).includes("data-stays-out"))).toEqual([false, true]);
+  expect([three, four].map((s) => toCome(endTurn(game, s, firstLanding(game, s)).state) === 0)).toEqual([false, true]);
 });
 
 describe("a page of a fight", () => {
