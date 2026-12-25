@@ -346,6 +346,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
     ...betterBy(land ?? thing),
     ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
+    ...(r.won || ((land ?? thing)?.landing.keeps?.hand.length ?? 0) === 0 ? {} : { fromHand: (land ?? thing)!.landing.keeps!.hand }),
     ...(r.won || land?.besides === undefined ? {} : { besides: land.besides }),
     ...(did !== undefined && did.later === undefined && row?.alone === true ? { alone: true as const } : {}),
     ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),

@@ -102,7 +102,7 @@ import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING, darkened, scoresNothing } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
-import { deedGlyph, pileShuts, shutsNext, stampNext } from "./shut-out.tsx";
+import { deedGlyph, pileShuts, shutsNext, stampKept, stampNext } from "./shut-out.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, Owes, asksSize, asksThen, debtOn, overHis, pricesOver } from "./asks.tsx";
@@ -1004,7 +1004,7 @@ export function Fight(props: Props) {
    * What a card of hers shows, in the hand and carried alike: its coin (would.ts `coinOf`) and its numbers as they are now.
    */
   const shows = (h: HandCard) => {
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
+    const stamp = stampKept(pointed, h.uid) ?? stampOf(h, mech, holdsPart(o, "locals_only")) ?? stampNext(shut, h.uid), cost = coinOf(h, mech?.line, would, h.uid === looksAt);
     return { stamp, drawn: withIdle(stamped(faceOf(cost === h.cost ? h : { ...h, cost }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);

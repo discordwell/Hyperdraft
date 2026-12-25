@@ -704,8 +704,8 @@ export type Landing = {
   readonly rest?: { readonly foe: number; readonly n: number };
   /** On a thing: what the line came to, before the thing made of it what each of them gets (`deals`). */
   readonly comes?: number;
-  /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
-  readonly keeps?: number;
+  /** It puts the Receiver down, or brings it out of her, and so many cards of the line are its for a turn; `hand`: those of them that have come round again and lie in her hand, by uid. */
+  readonly keeps?: { readonly n: number; readonly hand: readonly number[] };
   /** The spot's trick, where this landing does it. */
   readonly trick?: SpotDid;
 };

@@ -273,9 +273,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
  * 2026-12-25): LAND told of the first only where the second would have come, and thirteen cards were gone for a turn.
  */
 function pileWords(es: EncSim, s: LineState, landing: Landing): string | null {
-  const kept = landing.keeps ?? 0;
+  const { n: kept, hand } = landing.keeps ?? { n: 0, hand: [] };
   if (landing.endsFight) return null;
-  if (kept > 0) return `The Receiver keeps the ${kept === 1 ? "card" : `${numberWord(kept)} cards`} you land until your next turn ends.`;
+  if (kept > 0) return `The Receiver keeps the ${kept === 1 ? "card" : `${numberWord(kept)} cards`} you land until your next turn ends${hand.length === 0 ? "" : `, ${kept === 1 ? "" : `${hand.length === kept ? "all" : numberWord(hand.length)} of them `}out of your hand`}.`;
   return s.cards.some((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "topAll"))) ? "The line goes back on top of your draw pile." : null;
 }
 

@@ -142,7 +142,7 @@ types clean and its tests green:
 6. Until she has answered no card is played and no turn ends, as with the crowd's question. The deck, the map and the wiki
    open.
 7. The landing that wins the fight costs nothing.
-8. It still keeps the cards of a landing for a turn, and all else it does stays.
+8. It still keeps the cards of a landing for a turn, out of her hand too where one has come round again, and all else it does stays.
 
 **What it says.**
 
@@ -152,7 +152,7 @@ types clean and its tests green:
 | The sentence as the fight begins | | "Each time it gets up you give it one of four things, each only once." |
 | The sign, once that has folded | ×4, how many it still wants; the splash on her plaster with a question mark; gets up | "It gets up four times and asks as your next turn starts, past your Block. No landing reaches it till then, and it keeps the cards you land till that turn ends." And a row for each thing it hasn't had |
 | Those rows | −10; −12; −19; the picture of a hit | "10 health, whatever you do." "2 health for each trick of the line that puts it down: six so far." "A quarter of the health you have then, and you have 78." "Its next hit, and then it makes no move that turn. Its hits grow each turn." |
-| LAND and RIDE ON, where it gets up by it | the clock and the splash with the least it will want | "The Receiver wants 10 health or more as your next turn starts." On LAND before that "The Receiver keeps the six cards you land until your next turn ends." Where she won't have more than that: "…, and you won't have more." With Bail Money: "…, and you won't have more: Bail Money pays, and you stand up at 60." |
+| LAND and RIDE ON, where it gets up by it | the clock and the splash with the least it will want | "The Receiver wants 10 health or more as your next turn starts." On LAND before that "The Receiver keeps the six cards you land until your next turn ends." Where some of them have come round again and lie in her hand: "…, two of them out of your hand", and those cards have the sign of a card taken while that LAND is pointed at. Where she won't have more than that: "…, and you won't have more." With Bail Money: "…, and you won't have more: Bail Money pays, and you stand up at 60." |
 | The question, over the stage | a slip for each thing it hasn't had: its name, the price, and what that is made of: 6 tricks × 2, 1/4 × 78. Under its hit the sign for no move | "It's on its feet. What do you give it?" Under the slips "Each only once: what you don't give now, it asks for later." Under the last one "That's the last thing it wants." |
 | A slip, pointed at or held | | "10 health, whatever you do." "2 health for each trick of the line that put it down: six." "A quarter of the 78 health you have. It never takes the last of it." "The 35 it's about to hit you for, and then it makes no move this turn. Its hits grow each turn you wait." |
 | Anything else pressed before that | | "The Receiver is up and wants something. Give it that first." |

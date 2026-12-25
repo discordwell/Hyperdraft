@@ -207,10 +207,16 @@ export function standsAgain(es: EncSim, s: LineState, fallen: FallenFoe): boolea
   return true;
 }
 
-/** The cards of the line it would take with a landing that puts it down: each of hers once, but one that is used up by being played, or that is landing the line this moment. */
-export function wouldTake(es: EncSim, cards: LineState["cards"]): readonly CardUid[] {
+/** The cards of the line it would take with a landing that puts it down, out of her hand too (or the same line could be said again next turn): each of hers once, but one that is used up by being played, or that is landing the line this moment. */
+function wouldTake(es: EncSim, cards: LineState["cards"]): readonly CardUid[] {
   const { exhausted, habits, resolving } = es.enc.piles;
   return [...new Set(cards.map((c) => c.uid as CardUid))].filter((uid) => es.run.deck[uid] !== undefined && uid !== resolving && !exhausted.includes(uid) && !habits.includes(uid));
+}
+
+/** Every card she has out as it stands up, each once: those of the line, which it takes wherever they lie (`held`: in her hand, for they have come round again), and the others in her hand. */
+export function cardsOut(es: EncSim, cards: LineState["cards"]): { readonly takes: readonly CardUid[]; readonly held: readonly CardUid[]; readonly hand: readonly CardUid[] } {
+  const takes = wouldTake(es, cards), hand = es.enc.piles.hand.map((c) => c.uid);
+  return { takes, held: hand.filter((uid) => takes.includes(uid)), hand: hand.filter((uid) => !takes.includes(uid)) };
 }
 
 /** What a landing that puts it down costs her: the health it hits her for with so many cards, those it takes and those in her hand; no more than its turn's top leaves beside the move it still makes. */
