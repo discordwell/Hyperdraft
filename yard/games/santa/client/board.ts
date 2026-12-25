@@ -17,7 +17,7 @@ import { TOWN } from "./town.ts";
 export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ? "city" : "village");
 
 /** How large the kinds of piece are drawn at most, wide and high, in px of a page 1440 wide; a thing is `THING` of its own px. */
-const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [113, 86], tall: [124, 116], office: [108, 80], skylight: [109, 80], machine: [66, 76], last: [238, 178] };
+const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [113, 86], tall: [124, 116], office: [108, 80], skylight: [109, 80], machine: [66, 76], last: [230, 174] };
 const THING = 0.36;
 /** The street, wide without its edges. */
 const WIDE = 24;
@@ -90,7 +90,7 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
   const ground = { top: bar, h: Math.max(h - bar, (w * 941) / 1672 / 1.27) }, snow = bar + ground.h * (area === "village" ? 0.17 : 0.16);
   const last = map.stops.find((s) => s.kind === LAST_STOP), rows = Math.max(0, ...map.stops.filter((s) => s !== last).map((s) => s.row ?? 0));
   const columns = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r && s !== last).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
-  const few = rows < 3, left = few ? w * 0.3 : 104 * u, right = few ? w * 0.4 : w - 296 * u, pitch = (right - left) / Math.max(1, rows);
+  const few = rows < 3, left = few ? w * 0.3 : 104 * u, right = few ? w * 0.4 : w - 314 * u, pitch = (right - left) / Math.max(1, rows);
 
   // Which painted house: the least used of its kind, never one that stands beside it, and the second time turned round. Two floors have their window at
   // the left and the door at the right of it, for the snowman stands beside the door.
@@ -139,15 +139,16 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
   // The very last house is a plain one with one floor, drawn as large as the great ones.
   if (last !== undefined) {
     const ways = columns.at(-1)!.map((s) => y.get(s.id)!), piece = act >= 4 ? TOWN.village["cabin"]! : piecesOf(area, "last")[0]![1], s = act >= 4 ? 0.62 * u : size(piece), mean = ways.reduce((a, b) => a + b, 0) / Math.max(1, ways.length);
-    const line = area === "city" && ways.length > 1 ? ways.reduce((a, b) => (Math.abs(b - mean - 30 * u) < Math.abs(a - mean - 30 * u) ? b : a)) : few ? h * 0.72 : mean + 36 * u;
-    const v = Math.min(foot, Math.max(line, bar + 128 * u + piece.foot * s)); at.set(last.id, { x: few ? w * 0.7 : w - 122 * u, y: v, s, row: deep(v), piece, flip: false });
+    // Level with one of the last doors, so that the avenue takes the others up and that one straight.
+    const line = few ? h * 0.72 : ways.reduce((a, b) => (Math.abs(b - mean - 30 * u) < Math.abs(a - mean - 30 * u) ? b : a));
+    const v = Math.min(foot, Math.max(line, bar + 128 * u + piece.foot * s)); at.set(last.id, { x: few ? w * 0.7 : w - 118 * u, y: v, s, row: deep(v), piece, flip: false });
   }
 
   const tall = (id: string): boolean => at.get(id)?.piece.kind === "tall", snowman = (id: string) => { const l = at.get(id); return l === undefined || !tall(id) ? null : { x: l.x + (l.piece.w * l.s) / 2 - 11 * u, y: l.y + 4 * u, h: 64 * u }; };
   const doorOf = (id: string): Door => { const l = at.get(id)!; return { id, x: l.x, y: l.y + front, half: (l.piece.w * l.s) / 2 }; };
   // A house as a street must go round it: its picture without the empty corners, and its snowman.
   const walls = [...at].flatMap(([id, l]) => { const b = boxOf(l), m = snowman(id); const flat = area === "city" ? 0.03 : 0.15, eave = l.piece.kind === "tall" ? 0.3 : 0.42; return [{ x: b.x + b.w * 0.03, y: b.y + b.h * eave, w: b.w * 0.94, h: b.h * (0.99 - eave) }, { x: b.x + b.w * flat, y: b.y + b.h * 0.05, w: b.w * (1 - 2 * flat), h: b.h * eave }, ...(m === null ? [] : [{ x: m.x - 15 * u, y: m.y - m.h, w: 30 * u, h: m.h }])]; });
-  const streets = new Map<string, Street>(layStreets(area, map.paths.flatMap(([a, b]) => (at.has(a) && at.has(b) ? [[doorOf(a), doorOf(b)] as const] : [])), walls, wide, u, seed, last === undefined || few ? null : { id: last.id, by: (right + 58 * u + at.get(last.id)!.x - 114 * u) / 2 + 2 * u }).map((s) => [`${s.from}>${s.to}`, s]));
+  const streets = new Map<string, Street>(layStreets(area, map.paths.flatMap(([a, b]) => (at.has(a) && at.has(b) ? [[doorOf(a), doorOf(b)] as const] : [])), walls, wide, u, seed, last === undefined || few ? null : { id: last.id, by: w - 246 * u }).map((s) => [`${s.from}>${s.to}`, s]));
   // Into the act from where he waits: one lane down the left side, and from it one to each first door.
   const start: Pt = few ? [w * 0.12, y.get(columns[0]![0]!.id)! + front] : [24 * u, snow + 34 * u];
   for (const s of columns[0]!) {
@@ -160,7 +161,7 @@ function build(map: MapFacts, act: number, { w, h }: Size, bar: number): Board {
   const taken: Box[] = [...at.values()].map((l) => { const b = boxOf(l); return { x: b.x, y: b.y - sign, w: b.w, h: b.h + sign }; });
   for (const s of map.stops) { const m = snowman(s.id); if (m !== null) taken.push({ x: m.x - 17 * u, y: m.y - m.h, w: 34 * u, h: m.h }); }
   // The sack's corner, the sleigh's, and Krampus's.
-  taken.push({ x: w - 190 * u, y: 0, w: 190 * u, h: bar + 118 * u }, { x: 0, y: 0, w: 190 * u, h: snow + 48 * u });
+  taken.push({ x: w - 190 * u, y: 0, w: 190 * u, h: Math.max(bar, 50) + 130 * u }, { x: 0, y: 0, w: 190 * u, h: snow + 48 * u });
   // Where a street lies, in squares.
   const cell = 6 * u, wideC = Math.ceil(w / cell) + 1, highC = Math.ceil(h / cell) + 8, streetC = new Uint8Array(wideC * (highC + 1)), reachC = Math.ceil((wide / 2 + 3 * u) / cell);
   for (const [x, v] of trodden) { const cx = Math.round(x / cell), cy = Math.round(v / cell); for (let i = -reachC; i <= reachC; i++) for (let k = -reachC; k <= reachC; k++) if ((i * i + k * k) * cell * cell <= (wide / 2 + 5 * u) ** 2) { if (cx + i >= 0 && cx + i < wideC && cy + k >= 0 && cy + k <= highC) streetC[(cy + k) * wideC + cx + i] = 1; } }

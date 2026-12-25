@@ -50,7 +50,7 @@ const Shadow = ({ at: { piece, s } }: { readonly at: Lot }) => <span aria-hidden
 
 // ---- a stop --------------------------------------------------------------------------------------------------------------------
 
-type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly marked: boolean; /** No street leads there any more from where he is. */ readonly lost: boolean; readonly man: { readonly x: number; readonly y: number; readonly h: number } | null; readonly area: Area; readonly u: number; readonly press: (id: string) => void; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
+type StopProps = { readonly stop: MapStopFacts; readonly map: MapFacts; readonly at: Lot; readonly z: number; readonly actionKey: ActionKey | undefined; readonly place: Place; readonly who: Developer | null; readonly lit: boolean; readonly goes: boolean; readonly marked: boolean; /** No street leads there any more from where he is. */ readonly lost: boolean; readonly man: { readonly x: number; readonly y: number; readonly h: number } | null; readonly area: Area; readonly u: number; /** How far before its foot the middle of the street is. */ readonly front: number; readonly press: (id: string) => void; /** Where the one way on from it leads, if there is only one. */ readonly only: string | null; /** Krampus has been in there since, or comes to it now. */ readonly after: "was" | "comes" | null };
 
 function wordsOf(p: StopProps, word: string): { readonly title: string; readonly line: string } {
   const { stop: s, who, place } = p, { name: _, ...unnamed } = s, told = stopTold({ place, word, name: s.name, pays: stopSays(s), line: stopLine(unnamed), been: s.been, who, lit: p.lit, krampus: p.after !== null, only: p.only });
@@ -80,7 +80,9 @@ function Stop(p: StopProps) {
         {p.man !== null && <image href={SNOWMAN[p.area]} x={n1((p.man.x - p.man.h / 2 - box.x) / at.s)} y={n1((p.man.y - p.man.h - box.y) / at.s)} width={n1(p.man.h / at.s)} height={n1(p.man.h / at.s)} preserveAspectRatio="xMidYMax meet" />}
         <path className="i-key" d={`M${n1(piece.w / 2)} ${n1(-34 * k)}l${n1(-15 * k)} ${n1(-20 * k)}h${n1(9 * k)}v${n1(-18 * k)}h${n1(12 * k)}v${n1(18 * k)}h${n1(9 * k)}Z`} fill="var(--coat)" stroke="var(--k)" strokeWidth={3 * k} strokeLinejoin="round" />
       </svg>
-    </span></>
+    </span>
+      {/* What the second press does, on the street before the door, where no explanation covers it. */}
+      {open && p.marked && <span className="i-goes" style={{ left: box.w / 2 + 6 * p.u, top: piece.foot * at.s + p.front }}>Go in</span>}</>
   );
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(here ? { "aria-current": "location" } : {}) };
   const style = { position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, zIndex: p.z } as const, label = who === null ? word : `${who.name}, ${word}`;
@@ -108,7 +110,7 @@ const CSS = `
 .i-name { position: absolute; transform: translate(-50%, -100%); z-index: 171; white-space: nowrap; font: 700 var(--fs-md)/1.1 var(--font-body); color: var(--k); pointer-events: none; }
 .i-name > span { background: var(--sheet); border: 2px solid var(--k); padding: 0 6px 1px; }
 .i-name[data-lit] > span { background: var(--glow); }
-.i-name > .i-goes { background: var(--coat); color: var(--sheet); padding: 0 8px 1px; margin-left: -2px; }
+.i-page button.i-stop > .i-goes { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 var(--fs-md)/1.15 var(--font-body); background: #d3262e; color: #fff; border: 2px solid var(--k); padding: 1px 9px 2px; }
 @keyframes i-step { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
 `;
 
@@ -204,10 +206,10 @@ export function Roofs(props: RoofsProps) {
       {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.idle === true ? t.piece.dark : t.piece.lit} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined, ...(t.idle === true ? SUNK : {}) }} /></span>; })}
       {/* The streets by what is pointed at, and the houses on them, over the rest of the night, which is dimmed: those there are the brightest. */}
       {on !== null && <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 60, background: "var(--night-deep)", opacity: 0.66, pointerEvents: "none", animation: "i-veil 120ms linear" }} />}
-      {on !== null && <Sheet size={size} style={{ zIndex: 61 }}><Roads area={l.area} roads={[...into.filter((p) => p.how === "next" && there!.has(p.b)), ...paths.filter((p) => isOn(p))].map((p) => roadOf(p, there!.has(p.b) ? "next" : "ahead"))} wide={l.wide} u={u} /></Sheet>}
-      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} marked={marked.includes(s.id) && can.has(s.id)} lost={s.been !== "taken" && s.id !== map.at && !can.has(s.id)} man={l.snowman(s.id)} area={l.area} u={u} press={press} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
+      {on !== null && <Sheet size={size} style={{ zIndex: 61 }}><Roads area={l.area} roads={[...into.filter((p) => p.how === "next" && there!.has(p.b)), ...paths.filter((p) => isOn(p))].map((p) => roadOf(p, there!.has(p.b) ? "next" : "ahead"))} wide={l.wide} u={u} over /></Sheet>}
+      <div {...points} style={{ display: "contents" }}>{map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lot = l.at(s.id); return <Stop key={s.id} stop={s} map={map} at={lot} z={zOf(lot.y, upOf(s))} actionKey={open[s.id]} place={placeOf(s.kind)} who={who} lit={litOf(s)} goes={props.still !== true && props.moves && who !== null && !litOf(s) && (s === his ? comes : s.row === hereRow && s.been === "passed")} marked={marked.includes(s.id) && can.has(s.id)} lost={s.been !== "taken" && s.id !== map.at && !can.has(s.id)} man={l.snowman(s.id)} area={l.area} u={u} front={l.wide / 2 + 6 * u} press={press} only={onlyOf(s)} after={afterOf(s)} />; })}</div>
       {/* The names stand over the roofs. */}
-      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id); const goes = open[s.id] !== undefined && marked.includes(s.id), named = who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)); return (named || goes) && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top: boxOf(lot).y - 1 * u }}>{named && <span>{who!.name}</span>}{goes && <span className="i-goes">Go in</span>}</span>; })}
+      {map.stops.map((s) => { const who = lived(s) ? night.at(s.id) : null, lit = litOf(s), lot = l.at(s.id); const named = who !== null && (on === null ? lit || open[s.id] !== undefined : on.has(s.id)); return named && <span key={s.id} className="i-name" data-lit={lit ? "" : undefined} style={{ left: lot.x, top: boxOf(lot).y - 1 * u }}><span>{who!.name}</span></span>; })}
       {/* In the last act he is in the house already: his shape is in its window. */}
       {props.act < 4 && <Follows {...kAt} z={his === undefined ? 169 : 59} high={high} night={night} />}
       <SackNow n={night.sack} w={props.phone ? 62 : 118 * u} style={{ right: w * 0.03, top: props.phone ? 54 : 50, zIndex: 3 }} />

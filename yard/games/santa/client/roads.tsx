@@ -20,6 +20,9 @@ const BEDS: Readonly<Record<Area, Ground>> = {
 };
 export const NEXT = { bed: "#ffffff", line: "#b9c8ec" } as const;
 
+/** The same where the rest of the night is dimmed: what can be reached from there is pale, for dark on dark is lost. */
+const OVER = { bed: "#7d95e8", edge: "#0b1433", line: "#4b61b4" } as const;
+
 /** The crossing before a city door. */
 const crossing = ([x, y]: Pt, wide: number): string => [-0.36, -0.12, 0.12, 0.36].map((k) => `M${n1(x - wide * 0.24)} ${n1(y + wide * k)}h${n1(wide * 0.48)}`).join("");
 
@@ -30,8 +33,8 @@ function arrow(points: readonly Pt[], u: number): string {
   return `M${at(-3, -6)}L${at(4, 0)}L${at(-3, 6)}`;
 }
 
-export function Roads(props: { readonly area: Area; readonly roads: readonly Road[]; readonly wide: number; readonly u: number; /** Pointed at: what lies further on is drawn as wide, but not as bright. */ readonly over?: boolean }): ReactNode {
-  const { area, roads, wide, u } = props, ink = BEDS[area], of = (...how: readonly Going[]) => roads.filter((r) => how.includes(r.how));
+export function Roads(props: { readonly area: Area; readonly roads: readonly Road[]; readonly wide: number; readonly u: number; /** Over the dimmed night, by what is pointed at. */ readonly over?: boolean }): ReactNode {
+  const { area, roads, wide, u } = props, ink = props.over === true ? { ...BEDS[area], ...OVER } : BEDS[area], of = (...how: readonly Going[]) => roads.filter((r) => how.includes(r.how));
   const lay = (all: readonly Road[], stroke: string, w: number, more: object = {}): ReactNode => all.map((r) => <path key={r.key} d={r.street.d} stroke={stroke} strokeWidth={n1(w)} {...more} />);
   const gone = of("gone"), open = of("ahead", "walked"), walked = of("walked"), next = of("next"), marked = roads.filter((r) => r.marked === true);
   return (
