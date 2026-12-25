@@ -5,35 +5,18 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { DealBook } from "@yard/core";
-import { NO_DEALS, dealsOf, parseSpendPayload } from "@yard/core";
+import { NO_DEALS, dealsOf } from "@yard/core";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { storedPast } from "../../src/shared/session/past.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Told } from "../../src/run/again.ts";
 import { calledFirst } from "../../src/run/again.ts";
 import { render } from "../encounter/helpers.ts";
+import { lose } from "../shared/ends.ts";
+import { testStore } from "../shared/store-runs.ts";
 
-function open(storage: KeyValueStore = memoryStore()): { readonly store: Store; readonly clock: ManualClock; readonly storage: KeyValueStore } {
-  const clock = new ManualClock();
-  const store = new Store({ game: noir, clock, storage, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "instant" });
-  return { store, clock, storage };
-}
-
-/** Loses the run on the page: every turn ends with nothing spent. */
-function lose(store: Store, clock: ManualClock): void {
-  for (let i = 0; i < 5; i++) store.advancePrologue(true);
-  for (let i = 0; i < 3000 && store.getSnapshot().screen !== "room9"; i++) {
-    clock.advance(400);
-    const o = store.getSnapshot().obs!;
-    const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
-    expect(store.press(key)).toBeNull();
-  }
-  expect(store.getSnapshot().screen).toBe("room9");
-}
+const open = (storage: KeyValueStore = memoryStore()) => ({ ...testStore(noir, storage), storage });
 
 const PLAIN: Told = { days: 36, byFists: 2, gold: 40, relics: 9, cards: 20, threwAway: true, shopped: true, drinks: 1 };
 const deals = dealsOf(noir);
@@ -52,7 +35,8 @@ describe("who is called next", () => {
   it("is nobody who told this run or the one before, and nobody he called the last time", () => {
     const long = { ...PLAIN, cards: 35, threwAway: false };
     expect(calledFirst(deals, signed(), long, { tellers: [null] })?.id).toBe("mrs-abernathy");
-    expect(calledFirst(deals, signed("june"), long, { tellers: ["june", "mrs-abernathy"], before: "mrs-abernathy" })).toBeNull();
+    expect(calledFirst(deals, signed(), long, { tellers: [null, "mrs-abernathy"] })?.id).toBe("june");
+    expect(calledFirst(deals, signed(), long, { tellers: ["june"], before: "mrs-abernathy" })).toBeNull();
     expect(calledFirst(deals, signed(), long, { tellers: [null, null], before: "mrs-abernathy" })?.id).toBe("june");
     // The page read again after a reload says what it said.
     expect(calledFirst(deals, signed(), long, { tellers: [null], called: "mrs-abernathy" })?.id).toBe("mrs-abernathy");
@@ -101,7 +85,7 @@ describe("a run as a witness tells it", () => {
     const back = open(storage).store;
     expect(back.continueRun()).toBe(true);
     expect(back.getSnapshot().obs!.run.tuning?.name).toBe("deal-dot");
-    lose(store, clock);
+    lose({ store, clock });
     expect(storedPast(storage)!.streaks.hard.runs).toBe(1);
     expect(store.getSnapshot().profile.deals).toMatchObject({ runs: { dot: { ended: 1, won: 0 } } });
     expect(render(store)).toContain("the way Dot Pruitt tells it");

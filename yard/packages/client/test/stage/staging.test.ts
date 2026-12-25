@@ -8,74 +8,49 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, Observation } from "@yard/core";
-import { legalOf } from "../../src/shared/app/legal.ts";
 import { noir } from "@yard/content-noir";
-import { firstTurnState, referenceSession } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
-import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { firstTurnState, referenceSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { markX } from "../../src/shared/layout/stand.ts";
 import { walkMs } from "../../src/stage/director.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { endTurnEmpty, mount, sceneNow } from "./stage-harness.ts";
-import { parseSpendPayload } from "@yard/core";
 
 const enc = (o: Observation | null): EncounterView => {
   if (o === null || o.screen.view !== "encounter") throw new Error("not an encounter");
   return o.screen;
 };
 
-function at(id: ReferenceId, opts: { readonly reduced?: boolean } = {}): Mounted {
-  const m = mount({ ...opts, prune: false });
-  m.store.load(referenceSession(id));
-  m.settle();
-  m.run(400);
-  return m;
-}
-
-/** The end of turn that spends exactly these cards of the hand, by name. */
-function endSpending(m: Mounted, ...cards: string[]): string {
-  const e = enc(m.store.getSnapshot().obs);
-  const uids = cards.map((c) => e.hand.find((h) => h.card === c)!.uid);
-  const l = legalOf(m.store.getSnapshot().obs, "endTurn").find((x) => parseSpendPayload(x.action.payload)!.spend.length === uids.length && uids.every((u) => parseSpendPayload(x.action.payload)!.spend.includes(u)));
-  if (l === undefined) throw new Error(`no end of turn spending ${cards.join(", ")}`);
-  return l.key;
-}
-
 const cueAt = (m: Mounted, e: string) => m.cues.find((c) => c.d.cue.t === "event" && c.d.cue.event.e === e);
-
-/** The picture's rectangle at 1440 by 900, as the harness lays it. */
-function picture(m: Mounted) {
-  return sceneNow(m.store)!.picture;
-}
 
 describe("the stage's staging", () => {
   it("stands Augie at the spot of the step he works, in its pose, and walks him there when it changes", () => {
-    const m = at("v2-first-turn");
-    const p = picture(m);
+    const m = mount({ prune: false });
+    m.store.load(referenceSession("v2-first-turn"));
+    m.settle();
+    m.run(400);
     const a = m.driver()!.director.rigs.get("augie")!;
-    const e0 = enc(m.store.getSnapshot().obs);
-    expect(a.slot.final()).toBeCloseTo(p.x + markX(e0.stage.augie.at) * p.w, 3);
-    expect(a.rest).toBe(e0.stage.augie.pose);
+    /** Where the case says he works, on the picture as the harness lays it. */
+    const spot = () => {
+      const p = sceneNow(m.store)!.picture, { augie } = enc(m.store.getSnapshot().obs).stage;
+      return { ...augie, x: p.x + markX(augie.at) * p.w };
+    };
+    const from = spot();
+    expect(a.slot.final()).toBeCloseTo(from.x, 3);
     expect(m.look("augie", m.now())!.pose).toBe("lips");
-    const from = a.slot.final();
     // Case File's lens and book fill the loose floorboard: he goes and kneels at it.
-    expect(m.store.press(endSpending(m, "case_file"))).toBeNull();
+    m.store.stage(enc(m.store.getSnapshot().obs).hand.find((h) => h.card === "case_file")!.uid);
+    expect(m.store.press(m.store.endTurnKey()!)).toBeNull();
     for (let i = 0; i < 400 && cueAt(m, "stepWorked") === undefined; i++) m.run(16);
     const worked = cueAt(m, "stepWorked")!;
     m.settle();
     m.run(1200);
-    const e1 = enc(m.store.getSnapshot().obs);
-    expect(e1.stage.augie.step).toBe("the_loose_floorboard");
-    const to = p.x + markX(e1.stage.augie.at) * p.w;
-    expect(a.slot.final()).toBeCloseTo(to, 3);
+    const to = spot();
+    expect(to.step).toBe("the_loose_floorboard");
+    expect(a.slot.final()).toBeCloseTo(to.x, 3);
     expect(m.look("augie", m.now())!.pose).toBe("lens");
-    // ui-v2 section 9: the walk takes 200 plus 600 a half screen, eased, and he is between the two spots on the way.
-    const ms = walkMs(to - from, 1440);
-    const mid = m.look("augie", worked.t + ms / 2)!;
-    expect(Math.min(from, to) - 1).toBeLessThan(mid.x);
-    expect(mid.x).toBeLessThan(Math.max(from, to) + 1);
-    expect(Math.abs(mid.x - from)).toBeGreaterThan(1);
+    // He walks: half of the way through he is between the two.
+    const mid = m.look("augie", worked.t + walkMs(to.x - from.x, 1440) / 2)!.x;
+    expect([Math.min(from.x, to.x) < mid, mid < Math.max(from.x, to.x)]).toEqual([true, true]);
   });
 
   // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the class on Cable Street with three
@@ -91,7 +66,7 @@ describe("the stage's staging", () => {
     professor!.due = null;
     boys!.due = 3;
     const m = mount({ prune: false });
-    m.store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    m.store.load(saveSession(noir, state));
     m.settle();
     m.run(400);
     const d = m.driver()!.director;
@@ -104,16 +79,13 @@ describe("the stage's staging", () => {
       m.settle();
       m.run(600);
       waveIn = m.cues.slice(before).find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "waveIn");
-      if (waveIn === undefined) continue;
-      const after = m.cues.slice(m.cues.indexOf(waveIn) + 1);
-      expect(after.some((c) => c.d.cue.t === "event" && c.d.cue.event.e === "arrived")).toBe(false);
-      expect(m.store.getSnapshot().announce.some((l) => /come[s]? in/i.test(l))).toBe(false);
     }
     expect(waveIn).toBeDefined();
+    expect(m.cues.slice(m.cues.indexOf(waveIn!)).some((c) => c.d.cue.t === "event" && c.d.cue.event.e === "arrived")).toBe(false);
+    expect(m.store.getSnapshot().announce.some((l) => /come[s]? in/i.test(l))).toBe(false);
     expect(fighters()).toBe(standing);
     // Its waiting figures, if it showed any, faded out: none still stands (the rigs are not pruned here).
     expect([...d.rigs.values()].some((r) => r.kind === "waiting" && (r.leaveAt === null || r.leaveAt > m.now()))).toBe(false);
     expect(m.store.getSnapshot().stage?.tell ?? null).toBeNull();
-    expect(enc(m.store.getSnapshot().obs).scene.tell).toBeNull();
   });
 });

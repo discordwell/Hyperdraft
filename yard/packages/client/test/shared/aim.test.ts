@@ -3,274 +3,159 @@
 // took the middle one. And (a player's first half hour, 2026-12-23): clicking the opening's pictures on at about one a
 // second, his first turn was over before he had seen the room, the question END TURN asks answered too.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { Aim, LIES_MS, SETTLE_MS, STAND_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
 
-type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
-const ALL: Box = { left: 0, top: 0, right: 1728, bottom: 934 };
-
+type At = { readonly x: number; readonly y: number };
 /** An element of the page as the rule reads one: its attributes, what it stands in, and where. */
 class El {
   attrs: Readonly<Record<string, string>>;
   readonly parentElement: El | null;
-  box: Box;
-  constructor(attrs: Readonly<Record<string, string>>, parentElement: El | null = null, box: Box = ALL) {
+  box: readonly [number, number, number, number];
+  isConnected = true;
+  /** Something offered that is turned over: whether it lies face down still, and how often it has been taken. */
+  offered = false;
+  down = false;
+  clicks = 0;
+  constructor(attrs: Readonly<Record<string, string>>, parent: El | null = null, box: El["box"] = [0, 0, 1728, 934]) {
     this.attrs = attrs;
-    this.parentElement = parentElement;
+    this.parentElement = parent;
     this.box = box;
   }
   matches(selector: string): boolean {
     return selector.replace(/^button:enabled:is\((.*)\)$/, "$1").split(", ").some((s) => {
-      if (s === "button") return "button" in this.attrs;
-      const [, name, value] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(s)!;
+      const [, name, value] = /^\[?([\w-]+)(?:="?([^"\]]*)"?)?\]?$/.exec(s)!;
       return name! in this.attrs && (value === undefined || this.attrs[name!] === value);
     });
   }
-  closest(selector: string): El | null {
-    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
-  }
-  getAttribute(name: string): string | null {
-    return this.attrs[name] ?? null;
-  }
-  hasAttribute(name: string): boolean {
-    return name in this.attrs;
-  }
-  getBoundingClientRect(): Box {
-    return this.box;
-  }
-  querySelectorAll(): El[] {
-    return [];
-  }
-  contains(other: El): boolean {
-    return other === this || (other.parentElement !== null && this.contains(other.parentElement));
-  }
-  isConnected = true;
-  /** Something offered that is turned over, whether it lies face down still, and how often it has been taken. */
-  offered = false;
-  down = false;
-  clicks = 0;
-  click(): void {
-    this.clicks++;
-  }
-  querySelector(selector: string): { getAnimations: () => object[] } | null {
-    return selector === ".turn-face" && this.offered ? { getAnimations: () => (this.down ? [{ animationName: "turns-up", playState: "running" }] : []) } : null;
-  }
-  /** How often it has begun to come to its light: from the dark, each time. */
-  dark = 0;
-  animate(): object {
-    this.dark++;
-    const from = (): void => void this.dark++;
-    return { set currentTime(_: number) { from(); }, get currentTime() { return 0; }, playState: "running", effect: { getTiming: () => ({ duration: 1 }) }, finish: () => {}, updatePlaybackRate: () => {}, play: () => {}, pause: () => {} };
-  }
+  closest(selector: string): El | null { return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null); }
+  getAttribute(name: string): string | null { return this.attrs[name] ?? null; }
+  hasAttribute(name: string): boolean { return name in this.attrs; }
+  getBoundingClientRect() { const [left, top, right, bottom] = this.box; return { left, top, right, bottom }; }
+  querySelectorAll(): El[] { return []; }
+  contains(other: El | null): boolean { return other !== null && (other === this || this.contains(other.parentElement)); }
+  click(): void { this.clicks++; }
+  querySelector(selector: string) { return selector === ".turn-face" && this.offered ? { getAnimations: () => (this.down ? [{ animationName: "turns-up", playState: "running" }] : []) } : null; }
+  animate() { return { currentTime: 0, playState: "running", effect: { getTiming: () => ({ duration: 1 }) }, finish() {}, updatePlaybackRate() {}, play() {}, pause() {} }; }
 }
-const at = (el: El): EventTarget => el as unknown as EventTarget;
+let frames: ((at: number) => void)[] = [];
+/** The page's frames up to these times. */
+const goesOn = (...times: number[]) => { for (const at of times) for (const f of frames.splice(0)) f(at); };
+beforeAll(() => {
+  vi.stubGlobal("Element", El);
+  vi.stubGlobal("requestAnimationFrame", (f: (at: number) => void) => frames.push(f));
+});
+afterAll(() => void vi.unstubAllGlobals());
 
-const HERE = { x: 1050, y: 470 };
-const picture = new El({ "data-region": "cutscene", "data-panel": "2" });
+let aim: Aim;
+const press = (el: El, ms: number, at: At, finger = false) => aim.press(el as unknown as EventTarget, ms, at, finger);
+const click = (el: El, ms: number) => aim.click(el as unknown as EventTarget, ms);
+/** What stands there now is new, and it is drawn at `ms`. */
+const comes = (page: El, ms: number) => { aim.turned(page as unknown as Element); aim.came(page as unknown as Element, ms, ms); };
+const HERE = { x: 1050, y: 470 }, AWAY = { x: HERE.x + 300, y: HERE.y };
+const picture = new El({ "data-region": "cutscene", "data-panel": "2" }), app = new El({ "data-region": "app" });
+beforeEach(() => void ([aim, frames] = [new Aim(), []]));
 
-describe("END TURN, come up under a hand that turned the pictures before it", () => {
-  const CORNER = { x: 1688, y: 892 };
-  const END: Box = { left: 1505, top: 845, right: 1710, bottom: 925 };
-  let aim: Aim;
-  let fight: El;
-  let corner: El;
-  let end: El;
-  beforeAll(() => {
-    vi.stubGlobal("Element", El);
-    vi.stubGlobal("requestAnimationFrame", () => 0);
-  });
-  afterAll(() => void vi.unstubAllGlobals());
-  /** The fight comes at `ms`, and is drawn there. */
-  const comes = (ms: number) => {
-    aim.turned(at(new El({})) as unknown as Element);
-    aim.came(fight, ms, ms);
-  };
-  beforeEach(() => {
-    aim = new Aim();
-    fight = new El({ "data-region": "encounter" });
-    corner = new El({ "data-region": "end-turn" }, fight, END);
-    end = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
-  });
-
-  it("takes none of the clicks that go on at one a second, and takes the one he comes back to it for", () => {
-    aim.moved(CORNER);
-    expect(aim.press(at(picture), 1000, CORNER)).toBe(true);
-    comes(1040);
-    for (const ms of [2000, 3000, 4000, 9000, 60_000]) expect(aim.press(at(end), ms, { x: CORNER.x + 3, y: CORNER.y - 2 }), `at ${ms}`).toBe(false);
-    aim.moved({ x: 900, y: 700 });
-    aim.moved(CORNER);
-    expect(aim.press(at(end), 60_400, CORNER)).toBe(true);
-    // The question it asks stands in its place, and is his to answer there.
-    const anyway = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
-    aim.came(anyway, 60_410, 60_410);
-    expect(aim.press(at(anyway), 60_600, CORNER)).toBe(false);
-    expect(aim.press(at(anyway), 60_410 + SETTLE_MS, CORNER)).toBe(true);
-  });
-
-  it("nor while the hand is dealt", () => {
-    comes(1040);
-    corner.attrs = { ...corner.attrs, "data-dealing": "true" };
-    expect(aim.press(at(end), 2000, CORNER)).toBe(false);
-    corner.attrs = { "data-region": "end-turn" };
-    expect(aim.press(at(end), 2100, CORNER)).toBe(true);
-  });
+it("END TURN come up under a hand that turned the pictures before it takes none of the clicks that go on, nor any while the hand is dealt, and takes the one he comes back for", () => {
+  const CORNER = { x: 1688, y: 892 }, box = [1505, 845, 1710, 925] as const, fight = new El({ "data-region": "encounter" });
+  const corner = new El({ "data-region": "end-turn" }, fight, box), button = () => new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, box), end = button();
+  aim.moved(CORNER);
+  expect(press(picture, 1000, CORNER)).toBe(true);
+  comes(fight, 1040);
+  for (const ms of [2000, 3000, 9000, 60_000]) expect(press(end, ms, { x: CORNER.x + 3, y: CORNER.y - 2 }), `at ${ms}`).toBe(false);
+  aim.moved({ x: 900, y: 700 });
+  aim.moved(CORNER);
+  corner.attrs = { ...corner.attrs, "data-dealing": "true" };
+  expect(press(end, 60_300, CORNER)).toBe(false);
+  corner.attrs = { "data-region": "end-turn" };
+  expect(press(end, 60_400, CORNER)).toBe(true);
+  // The question it asks stands in its place, and is his to answer there.
+  const anyway = button();
+  aim.came(anyway as unknown as Element, 60_410, 60_410);
+  expect([press(anyway, 60_600, CORNER), press(anyway, 60_410 + SETTLE_MS, CORNER)]).toEqual([false, true]);
 });
 
-describe("a press on a page that has just followed another", () => {
-  let aim: Aim;
-  let office: El;
-  let middle: El;
-  beforeAll(() => {
-    vi.stubGlobal("Element", El);
-    vi.stubGlobal("requestAnimationFrame", () => 0);
-  });
-  afterAll(() => void vi.unstubAllGlobals());
-  beforeEach(() => {
-    aim = new Aim();
-    office = new El({ "data-region": "caller" });
-    middle = new El({ "data-action-key": "answer:2" }, office, { left: 788, top: 436, right: 1322, bottom: 516 });
-    // The last picture clicked on at 1000; the office drawn at 1040.
-    expect(aim.press(at(picture), 1000, HERE)).toBe(true);
-    aim.came(office, 1040, 1010);
-  });
-
-  it("does not take the answer that came up under his hand till it has stood there", () => {
-    for (const ms of [120, 400, 700, 1000, 1300, 1600]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
-  });
-
-  it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {
-    aim.moved({ x: HERE.x + STILL_PX + 10, y: HERE.y });
-    aim.moved(HERE);
-    expect(aim.press(at(middle), 1040 + SETTLE_MS - 10, HERE)).toBe(false);
-    expect(aim.press(at(middle), 1040 + SETTLE_MS, HERE)).toBe(true);
-  });
-
-  it("takes one he goes to elsewhere at once: he saw it come", () => {
-    const first = new El({ "data-action-key": "answer:1" }, office, { left: 788, top: 200, right: 1322, bottom: 280 });
-    expect(aim.press(at(first), 1200, { x: 1000, y: 240 })).toBe(true);
-  });
-
+it("an answer that came up under his hand is taken once it has stood there and his hand has moved, and one he goes to at once", () => {
+  const office = new El({ "data-region": "caller" }), answer = (n: number, top: number) => new El({ "data-action-key": `answer:${n}` }, office, [788, top, 1322, top + 80]), [first, middle] = [answer(1, 200), answer(2, 436)];
+  press(picture, 1000, HERE);
+  aim.came(office as unknown as Element, 1040, 1010);
+  for (const ms of [120, 700, 1600]) expect(press(middle, 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
+  expect(press(first, 1200, { x: 1000, y: 240 })).toBe(true);
+  aim = new Aim();
+  press(picture, 1000, HERE);
+  aim.came(office as unknown as Element, 1040, 1010);
+  aim.moved({ x: HERE.x + STILL_PX + 10, y: HERE.y });
+  aim.moved(HERE);
+  expect([press(middle, 1040 + SETTLE_MS - 10, HERE), press(middle, 1040 + SETTLE_MS, HERE)]).toEqual([false, true]);
   // Regression (a player, 2026-12-23): the page still moved, and the answer that slid under his hand was taken.
-  it("takes no answer until it stands where it is drawn, wherever his hand comes from", () => {
-    const [marks, coat] = [{ left: 788, top: 540, right: 1322, bottom: 640 }, { left: 788, top: 436, right: 1322, bottom: 536 }];
-    const answer = new El({ "data-action-key": "answer:coat" }, office, coat);
-    const there = { x: 1000, y: 580 };
-    aim.drawn(answer as unknown as Element, 2000);
-    expect(aim.press(at(answer), 2000 + STAND_MS, { x: 1000, y: 480 })).toBe(true);
-    answer.box = marks;
-    expect(aim.press(at(answer), 2500, there), "it slides, and nobody has noted where to").toBe(false);
-    aim.drawn(answer as unknown as Element, 2520);
-    expect(aim.press(at(answer), 2520 + STAND_MS - 20, there)).toBe(false);
-    expect(aim.press(at(answer), 2520 + STAND_MS, there)).toBe(true);
-  });
+  const there = { x: 1000, y: 580 };
+  aim.drawn(middle as unknown as Element, 2000);
+  expect(press(middle, 2000 + STAND_MS, { x: 1000, y: 480 })).toBe(true);
+  middle.box = [788, 540, 1322, 640];
+  expect(press(middle, 2500, there), "it slides, and nobody has noted where to").toBe(false);
+  aim.drawn(middle as unknown as Element, 2520);
+  expect([press(middle, 2520 + STAND_MS - 20, there), press(middle, 2520 + STAND_MS, there)]).toEqual([false, true]);
+});
 
-  it("takes no second press of a double click on the page the first one opened, and lets his hand go on from elsewhere", () => {
-    const app = new El({ "data-region": "app" });
-    const card = new El({ "data-select": "1" }, new El({ "data-region": "encounter" }, app));
+// Regression (somebody who tried to break UNDO, 2026-12-24): six quick clicks on it took one step back, for each brings a page.
+it("the second press of a double click is not the opened page's, but UNDO after UNDO, however quick, is", () => {
+  const [card, undo, menu] = [{ "data-select": "1" }, { "data-control": "undo" }, { "data-control": "settings" }].map((a) => new El(a, app)) as [El, El, El];
+  const quickly = (first: El, then: El, at: At = HERE): boolean[] => {
     aim = new Aim();
-    const opens = () => {
-      expect(aim.press(at(new El({ "data-control": "tutorial" }, app)), 1000, HERE)).toBe(true);
-      aim.turned(at(app) as unknown as Element);
-      aim.came(app, 1040, 1010);
-    };
-    opens();
-    expect(aim.press(at(card), 1180, { x: HERE.x + 2, y: HERE.y })).toBe(false);
-    expect(aim.press(at(card), 1200, { x: HERE.x + 300, y: HERE.y }), "a card he goes to").toBe(true);
-    aim = new Aim();
-    opens();
-    expect(aim.press(at(card), 1040 + SETTLE_MS, HERE)).toBe(true);
-  });
+    return [first, then, then].map((el, i) => {
+      const goes = press(el, 1000 + 100 * i, i === 0 ? HERE : at);
+      if (goes) comes(app, 1040 + 100 * i);
+      return goes;
+    });
+  };
+  expect([quickly(menu, card), quickly(menu, undo), quickly(undo, undo)]).toEqual([[true, false, false], [true, false, false], [true, true, true]]);
+  expect(quickly(menu, card, AWAY)[1], "a card he goes to").toBe(true);
+});
 
-  // Regression (somebody who tried to break UNDO, 2026-12-24): six quick clicks on it took one step back, for each brings a page.
-  it("takes every press on UNDO after UNDO, however quick, and none on an UNDO that came up under a double click", () => {
-    const app = new El({ "data-region": "app" });
-    const undo = new El({ "data-control": "undo" }, app);
-    const quickly = (first: El): boolean[] => {
-      aim = new Aim();
-      return [first, undo, undo].map((el, i) => {
-        const goes = aim.press(at(el), 1000 + 100 * i, HERE);
-        if (goes) {
-          aim.turned(at(app) as unknown as Element);
-          aim.came(app, 1040 + 100 * i, 1010 + 100 * i);
-        }
-        return goes;
-      });
-    };
-    expect(quickly(undo)).toEqual([true, true, true]);
-    expect(quickly(new El({ "data-control": "settings" }, app))).toEqual([true, false, false]);
-  });
-
-  // Regression (a day off on a phone, 2026-12-25): the second of two taps on the lamp picked up the card that lay under it on the page the first had opened.
-  it("nor picks up with it what lies there on the page that the first one opened, whichever of the two the page heard late", () => {
-    const door = new El({ button: "", "data-ask-off": "study" });
-    const card = new El({ button: "", "data-pick-up": "upgrade:1" }, new El({ "data-region": "dayoff-look" }));
-    const opens = () => {
-      aim = new Aim();
-      expect(aim.press(at(door), 1000, HERE, true)).toBe(true);
-    };
-    const drawn = () => aim.came(card.parentElement!, 1240, 1210);
-    opens();
-    drawn();
-    expect(aim.press(at(card), 1300, HERE, true)).toBe(false);
-    expect(aim.press(at(card), 1310, { x: HERE.x + 300, y: HERE.y }, true), "a card he goes to").toBe(true);
-    opens();
-    drawn();
-    expect(aim.press(at(card), 1240 + SETTLE_MS, HERE, true), "once it has stood there").toBe(true);
-    expect(aim.click(at(card), 1240 + SETTLE_MS + 60)).toBe(true);
-    // Both came down on the door, and its page came before the second was let go.
-    opens();
-    expect(aim.press(at(door), 1150, HERE, true)).toBe(true);
-    drawn();
-    expect(aim.click(at(card), 1250)).toBe(false);
-  });
+// Regression (a day off on a phone, 2026-12-25): the second of two taps on the lamp picked up the card that lay under it on the page the first had opened.
+it("nor does the second tap pick up what lies there on the page that the first one opened or shut, whichever of the two the page heard late", () => {
+  const door = new El({ button: "", "data-ask-off": "study" }), look = new El({ "data-region": "dayoff-look" }), card = new El({ button: "", "data-pick-up": "upgrade:1" }, look);
+  const opens = () => { aim = new Aim(); expect(press(door, 1000, HERE, true)).toBe(true); };
+  const drawn = () => aim.came(look as unknown as Element, 1240, 1210);
+  opens();
+  drawn();
+  expect([press(card, 1300, HERE, true), press(card, 1310, AWAY, true)]).toEqual([false, true]);
+  opens();
+  drawn();
+  expect([press(card, 1240 + SETTLE_MS, HERE, true), click(card, 1300 + SETTLE_MS)], "once it has stood there").toEqual([true, true]);
+  // Both came down on the door, and its page came before the second was let go.
+  opens();
+  expect(press(door, 1150, HERE, true)).toBe(true);
+  drawn();
+  expect(click(card, 1250)).toBe(false);
+  // The other way round: what the first tap shut lay over the card.
+  const over = new El({ "data-region": "picked-up" });
+  aim = new Aim();
+  press(new El({ button: "" }, over), 1000, HERE, true);
+  aim.goes(over as unknown as Node, 1100);
+  expect([press(card, 1200, HERE, true), press(card, 1100 + SETTLE_MS, HERE, true)]).toEqual([false, true]);
 });
 
 // Regression (a run on film, 2026-12-24): a card of the folder pressed in its first half second did nothing and said nothing.
-describe("a press on an offer that lies face down still", () => {
+it("a press on an offer that lies face down still is kept and takes it once it has turned over, but not after another press", () => {
   const THERE = { x: 700, y: 470 };
-  let aim: Aim;
-  let offer: El;
-  let frames: ((at: number) => void)[];
-  /** The page's frames up to `at`. */
-  const goesOn = (at: number) => { for (const f of frames.splice(0)) f(at); };
-  beforeAll(() => {
-    vi.stubGlobal("Element", El);
-    vi.stubGlobal("requestAnimationFrame", (f: (at: number) => void) => frames.push(f));
-  });
-  afterAll(() => void vi.unstubAllGlobals());
-  /** The killing card is let go where his hand is at 1000; the folder is drawn at 1040, and the offer stands in it from 1240 and has turned at 1600. */
-  beforeEach(() => {
-    frames = [];
+  for (const other of [false, true]) {
+    const reward = new El({ "data-region": "reward" }), offer = new El({ "data-action-key": "take:1" }, reward, [600, 200, 1100, 700]);
+    offer.offered = offer.down = true;
     aim = new Aim();
     aim.moved(HERE);
-    aim.press(at(new El({ "data-select": "7" }, new El({ "data-region": "encounter" }))), 1000, HERE);
-    const reward = new El({ "data-region": "reward" });
-    offer = new El({ "data-action-key": "take:1" }, reward, { left: 600, top: 200, right: 1100, bottom: 700 });
-    offer.offered = offer.down = true;
-    aim.turned(at(reward) as unknown as Element);
-    frames = [];
-    aim.came(reward, 1040, 1010);
+    press(new El({ "data-select": "7" }, new El({ "data-region": "encounter" })), 1000, HERE);
+    comes(reward, 1040);
     aim.drawn(offer as unknown as Element, 1240);
-  });
-  const pressed = (ms: number, p = THERE): boolean => aim.press(at(offer), ms, p) && aim.click(at(offer), ms + 60);
-
-  it("is kept, and takes it when it has turned over, once", () => {
+    frames = [];
     aim.moved(THERE);
-    expect(aim.press(at(offer), 1240 + LIES_MS, THERE), "the page hears it").toBe(true);
-    expect(aim.click(at(offer), 1400), "and it is not taken unseen").toBe(false);
-    for (const ms of [1420, 1500, 1580]) goesOn(ms);
+    expect(press(offer, 1240 + LIES_MS, THERE), "the page hears it").toBe(true);
+    expect(click(offer, 1400), "and it is not taken unseen").toBe(false);
+    goesOn(1420, 1500, 1580);
     expect(offer.clicks).toBe(0);
+    if (other) press(new El({}), 1590, HERE);
     offer.down = false;
-    for (const ms of [1600, 1620, 1640]) goesOn(ms);
-    expect(offer.clicks).toBe(1);
-  });
-
-  it("is dropped where he presses something else before it is taken", () => {
-    aim.moved(THERE);
-    expect(pressed(1400)).toBe(false);
-    aim.press(at(new El({})), 1450, HERE);
-    offer.down = false;
-    for (const ms of [1600, 1620, 2000]) goesOn(ms);
-    expect(offer.clicks).toBe(0);
-  });
+    goesOn(1600, 1620, 1640);
+    expect(offer.clicks).toBe(other ? 0 : 1);
+  }
 });

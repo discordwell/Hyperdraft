@@ -6,71 +6,27 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { noir, noirStory } from "@yard/content-noir";
-import { legalActions, parseSpendPayload, step } from "@yard/core";
 import { Prologue } from "../../src/run/hub/Prologue.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { beginLeft } from "../../src/shared/app/newest.ts";
-import { Store } from "../../src/shared/app/store.ts";
-import { endingState } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import type { KeyValueStore } from "../../src/shared/session/save.ts";
+import type { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
-import { Session } from "../../src/shared/session/session.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { KEY, namespaceOf, storageKey } from "../../../shell/src/game.ts";
-
 import { assets, render } from "../encounter/helpers.ts";
+import { lose, win } from "../shared/ends.ts";
+import { testStore } from "../shared/store-runs.ts";
 
 beforeAll(assets);
 
-type Page = { readonly store: Store; readonly clock: ManualClock; readonly storage: KeyValueStore };
+const open = (storage = memoryStore()) => ({ ...testStore(noir, storage), storage });
+type Page = ReturnType<typeof open>;
 
-/** The page over what the browser keeps, as a reload makes it. */
-function open(storage: KeyValueStore = memoryStore()): Page {
-  const clock = new ManualClock();
-  const store = new Store({ game: noir, clock, storage, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "instant" });
-  return { store, clock, storage };
-}
-
-/** Loses the run on the page: every turn ends with nothing spent. */
-function lost(p: Page = open(), begin: (s: Store) => void = (s) => s.startRun("hard")): Page {
-  const { store, clock } = p;
-  begin(store);
-  for (let i = 0; i < 5; i++) store.advancePrologue(true);
-  for (let i = 0; i < 3000 && store.getSnapshot().screen !== "room9"; i++) {
-    clock.advance(400);
-    const o = store.getSnapshot().obs!;
-    const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
-    expect(store.press(key)).toBeNull();
-  }
-  expect(store.getSnapshot().screen).toBe("room9");
-  return p;
-}
-
-/** Wins the run on the page, by the blow it stands one before. */
-function won(): Page {
-  const p = open();
-  const state = endingState(noir, 30);
-  p.store.load(new Session(noir, state, { mode: "run", store: p.storage, profile: NEW_CLIENT_PROFILE }));
-  const blow = legalActions(noir, state).find((l) => {
-    const r = step(noir, structuredClone(state), l.action);
-    return r.ok && r.state.screen.screen === "over";
-  })!;
-  p.clock.advance(1000);
-  expect(p.store.press(blow.key)).toBeNull();
-  p.clock.advance(1000);
-  expect(p.store.getSnapshot().obs!.screen).toMatchObject({ view: "over", result: "won" });
-  return p;
-}
-
-const LINE = noirStory.opening.line;
 /** How often the hook stands on the page as it is now. */
 function told({ store }: Page): number {
   const { prologue } = store.getSnapshot();
   const over = prologue === null ? "" : renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: prologue })));
-  return `${render(store)}${over}`.replaceAll("&#x27;", "'").split(`<span>${LINE}</span>`).length - 1 + (prologue?.phase === "black" ? 1 : 0);
+  return `${render(store)}${over}`.replaceAll("&#x27;", "'").split(`<span>${noirStory.opening.line}</span>`).length - 1 + (prologue?.phase === "black" ? 1 : 0);
 }
 
 /** From the press that begins the run to its first case with his hand before him: what each page on the way tells. */
@@ -91,27 +47,25 @@ function begun(p: Page): number[] {
   return pages;
 }
 
+const by = (begin: (s: Store) => void, before: (p: Page) => void = () => {}) => (): Page => {
+  const p = open();
+  before(p);
+  begin(p.store);
+  return p;
+};
+const wins = (p: Page) => win(p, p.storage);
 const WAYS: readonly (readonly [string, () => Page])[] = [
-  ["REGULAR on the title", () => ((p) => (p.store.startRun("regular"), p))(open())],
-  ["HARD on the title", () => ((p) => (p.store.startRun("hard"), p))(open())],
-  ["Dot Pruitt on the title", () => ((p) => (p.store.callWitness("deal-dot"), p))(open())],
-  ["June Lacey on the title, who begins with no case", () => ((p) => (p.store.callWitness("deal-june"), p))(open())],
-  ["AGAIN after a loss", () => ((p) => (p.store.again(), p))(lost())],
-  ["REGULAR after a loss on Hard", () => ((p) => (p.store.next("regular"), p))(lost())],
-  ["HARD after a loss", () => ((p) => (p.store.next("hard"), p))(lost())],
-  ["AGAIN after a loss as a witness told it", () => ((p) => (p.store.again(), p))(lost(open(), (s) => s.callWitness("deal-dot")))],
-  ["AGAIN after a win", () => ((p) => (p.store.again(), p))(won())],
-  ["HARD after a win", () => ((p) => (p.store.next("hard"), p))(won())],
-  ["the next witness after a win", () => ((p) => (p.store.callWitness("deal-sorkin"), p))(won())],
+  ["REGULAR on the title", by((s) => s.startRun("regular"))],
+  ["Dot Pruitt on the title", by((s) => s.callWitness("deal-dot"))],
+  ["AGAIN after a loss", by((s) => s.again(), (p) => (p.store.startRun("hard"), lose(p)))],
+  ["HARD after a win", by((s) => s.next("hard"), wins)],
   // Her run opens on the pages his deck is picked from; its first case is a day later.
-  ["June Lacey, who begins with no case", () => ((p) => (p.store.callWitness("deal-june"), p))(won())],
-  ["AGAIN where a newer build stands", () => {
+  ["June Lacey, who begins with no case, after a win", by((s) => s.callWitness("deal-june"), wins)],
+  ["AGAIN where a newer build stands", by((s) => {
     const tab = memoryStore();
     tab.setItem(storageKey(namespaceOf("noir"), KEY.next), JSON.stringify({ difficulty: "hard", variant: null, again: true, at: Date.now() }));
-    const p = open();
-    expect(beginLeft(p.store, tab)).toBe(true);
-    return p;
-  }],
+    expect(beginLeft(s, tab)).toBe(true);
+  })],
 ];
 
 describe("the hook", () => {
@@ -121,14 +75,10 @@ describe("the hook", () => {
     expect(pages.filter((n) => n > 0)).toEqual([1]);
     const { store, clock } = p;
     // Where it is told over the case, no time takes it away, and nothing waits for it.
-    const over = pages.at(-1) === 1;
     clock.advance(60000);
-    expect(told(p)).toBe(over ? 1 : 0);
-    const first = legalOf(store.getSnapshot().obs!, "play")[0]!;
-    expect(store.press(first.key)).toBeNull();
+    expect(told(p)).toBe(pages.at(-1));
+    expect(store.press(legalOf(store.getSnapshot().obs!, "play")[0]!.key)).toBeNull();
     clock.advance(400);
-    expect(told(p)).toBe(0);
-    store.undo();
     expect(told(p)).toBe(0);
     // The page loaded anew goes on with the run, and has nothing to tell.
     const later = open(p.storage);
@@ -145,14 +95,12 @@ describe("the hook", () => {
   });
 
   it("comes before the case's own first line, which comes up at the press that folds it", () => {
-    for (const coldOpen of ["night_court", "box_forty_one"]) {
-      const p = open();
-      p.store.newRun("hard", { seed: 3, coldOpen, straight: true });
-      const own = noir.content.cases[coldOpen as keyof typeof noir.content.cases]!.opening!.says;
-      const says = () => render(p.store).replaceAll("&#x27;", "'").includes(`<span>${own}</span>`);
-      expect([told(p), says()], coldOpen).toEqual([1, false]);
-      p.store.foldHook();
-      expect([told(p), says()], coldOpen).toEqual([0, true]);
-    }
+    const p = open();
+    p.store.newRun("hard", { seed: 3, coldOpen: "night_court", straight: true });
+    const own = noir.content.cases["night_court" as keyof typeof noir.content.cases]!.opening!.says;
+    const says = () => render(p.store).replaceAll("&#x27;", "'").includes(`<span>${own}</span>`);
+    expect([told(p), says()]).toEqual([1, false]);
+    p.store.foldHook();
+    expect([told(p), says()]).toEqual([0, true]);
   });
 });

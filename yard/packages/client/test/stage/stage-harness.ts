@@ -6,6 +6,7 @@
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { augieOf, rowOf, splitRow } from "../../src/encounter/model.ts";
@@ -23,6 +24,7 @@ import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
 import { stageReach } from "../../src/stage/reach.ts";
 import { testStore } from "../shared/store-runs.ts";
+import type { GameState } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
 
 export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" } as const;
@@ -130,6 +132,15 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
     },
   };
   sync();
+  return m;
+}
+
+/** A fight as `state` has it, on the page with every painting there is and every motion but where he wants none, and still. */
+export function onStage(state: GameState, opts: Parameters<typeof mount>[0] = {}): Mounted {
+  const m = mount({ prune: true, painted: () => true, ...opts });
+  if (opts.reduced !== true) m.store.setSettings({ motion: "full" });
+  m.store.load(saveSession(noir, state));
+  m.run(600);
   return m;
 }
 

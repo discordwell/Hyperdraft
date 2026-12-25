@@ -7,10 +7,9 @@ import { noir } from "@yard/content-noir";
 import type { Stood } from "../../src/encounter/LineBubble.tsx";
 import { bubblePlace, clearPlace, faceBox, headDrawn, speakerHead } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { firstTurnSession, firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { frameOf } from "../../src/shared/layout/screens.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { shown } from "../shared/stands.ts";
 import { assets, frameAt } from "./helpers.ts";
 
 /** A line of an enemy's in the picture, whether or not his case has one to say. */
@@ -22,22 +21,18 @@ const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y
 // picture to the next, and pointed at Augie's face.
 it("a line that is up stays on the side of its speaker it is on, as the row closes up", async () => {
   await assets();
-  const f = frameOf({ w: 1728, h: 934 });
-  if (!f.ok) throw new Error("no frame");
   let seen = 0;
   const hops: string[] = [];
-  for (const id of Object.keys(noir.content.cases)) {
+  for (const { id, enemies } of Object.values(noir.content.cases)) {
+    if (enemies.length < 3) continue;
     const model = (gone: number | null) => {
       const state = firstTurnState(noir, id, {});
       if (state.screen.screen !== "encounter") return null;
       if (gone !== null) state.screen.enc.enemies.splice(gone, 1);
-      const t = testStore();
-      t.store.load(saveSession(noir, state));
-      t.clock.advance(400);
-      return encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+      return encounterModel(shown(state).store.getSnapshot(), frameAt(1728, 934), noir.content);
     };
     const m = model(null);
-    if (m === null || m.pv.enemies.length < 3) continue;
+    if (m === null) continue;
     const [w, h] = [300 * m.layout.u, 62 * m.layout.u];
     for (const speaker of m.pv.enemies) {
       const kind = m.kindOf(speaker.uid)!;
@@ -71,10 +66,7 @@ it("a line that is up stays on the side of its speaker it is on, as the row clos
 // crouch, but until its body has come over the line he stands there, and the tail of his line ended on his belly.
 it("the tail of Augie's line ends at his face as the stage draws him, standing where his step has him crouch", async () => {
   await assets();
-  const { store, clock } = testStore();
-  store.load(firstTurnSession(noir, "five_chairs"));
-  clock.advance(400);
-  const at = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
+  const at = encounterModel(shown(firstTurnState(noir, "five_chairs")).store.getSnapshot(), frameAt(1728, 934), noir.content)!;
   const { feet, height } = at.layout.augie;
   expect(at.augie.pose).toBe("lens");
   // His face as the stage has it (stage/app.ts `face`).

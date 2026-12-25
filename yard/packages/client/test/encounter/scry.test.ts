@@ -13,7 +13,7 @@ import { trackInput } from "../../src/shared/app/input.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt } from "./helpers.ts";
 

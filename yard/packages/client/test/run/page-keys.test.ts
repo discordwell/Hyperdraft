@@ -11,7 +11,7 @@ import type { Store } from "../../src/shared/app/store.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { MapOver } from "../../src/run/hub/MapOver.tsx";
 import { RESTS_MS, titleComes } from "../../src/run/title-key.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { assets, enc, frameAt, s1 } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";

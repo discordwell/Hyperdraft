@@ -14,7 +14,7 @@ import { PhoneHand } from "../../src/encounter/PhoneHand.tsx";
 import { ScryPanel } from "../../src/encounter/ScryPanel.tsx";
 import { arrangerOf, pick, scryGeometry, shift, slotRect, trayRect } from "../../src/encounter/scry.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, phoneFrame, s1, uidOf } from "./helpers.ts";
 

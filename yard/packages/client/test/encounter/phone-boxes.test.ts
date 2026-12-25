@@ -11,11 +11,9 @@ import { encounterModel } from "../../src/encounter/model.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
 import { end } from "../../../protocol/test/truth/helpers.ts";
-import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, phoneFrame, render } from "./helpers.ts";
+import { shown } from "../shared/stands.ts";
 
 // The figures as tall as they are painted: whose head rises into the signs' lane goes by that.
 beforeAll(async () => {
@@ -23,12 +21,7 @@ beforeAll(async () => {
   await initAssets(noir.content, async () => null, async () => JSON.parse(readFileSync(new URL("../../art/manifest.json", import.meta.url), "utf8")));
 });
 
-function on(state: GameState): Store {
-  const { store, clock } = testStore();
-  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  clock.advance(400);
-  return store;
-}
+const on = (state: GameState): Store => shown(state).store;
 
 describe("a card raised on a phone whose symbol stops somebody", () => {
   /** The Raid Wagon on Hard, whose sergeant shows his move on the case a turn early and is stopped by lips, and what stands beside a raised card there. */

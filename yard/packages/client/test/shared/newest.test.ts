@@ -5,16 +5,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { noir } from "@yard/content-noir";
-import { parseSpendPayload } from "@yard/core";
 import type { BuildFile } from "../../../shell/src/app/build.ts";
 import { GOES_MS, HOLDS_MS, LINGERS_MS, WAIT_MS, newestBuild } from "../../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../../shell/src/game.ts";
-import { legalOf } from "../../src/shared/app/legal.ts";
 import { beginLeft, idle, looksAhead } from "../../src/shared/app/newest.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { storedPast } from "../../src/shared/session/past.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { lose } from "./ends.ts";
 
 const A: BuildFile = { commit: "aaaaaaaa", page: "assets/index-aaaaaaaa.js" };
 const B: BuildFile = { commit: "bbbbbbbb", page: "assets/index-bbbbbbbb.js" };
@@ -58,20 +57,6 @@ function browser() {
   };
   return { storage, site, open };
 }
-type Page = ReturnType<ReturnType<typeof browser>["open"]>;
-
-/** Loses the run on the page: every turn ends with nothing spent. */
-function lose({ store, clock }: Page): void {
-  for (let i = 0; i < 5; i++) store.advancePrologue(true);
-  for (let i = 0; i < 3000 && store.getSnapshot().screen !== "room9"; i++) {
-    clock.advance(400);
-    const o = store.getSnapshot().obs!;
-    const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
-    expect(store.press(key)).toBeNull();
-  }
-  expect(store.getSnapshot().screen).toBe("room9");
-}
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 const pass = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
