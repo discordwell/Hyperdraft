@@ -33,7 +33,7 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Lit } from "./stopped.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { ActMarks, BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
+import type { ActMarks, BarRead, BlessingId, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -132,8 +132,8 @@ export type End = {
   /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
   readonly gone?: string;
-  /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
-  readonly collects?: { readonly n: number; readonly blow: Blow | null };
+  /** A landing that leaves her Block to the Receiver (`by`): how much it takes, and how much is on it then (`LandPrice.collected`). */
+  readonly collects?: { readonly by: number; readonly n: number; readonly wears: number };
   /** A landing the Receiver answers with her cards: how many of those she lands hit her, and how many still in her hand (`LandPrice.cards`). */
   readonly cards?: HitCards;
   /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */

@@ -47,6 +47,7 @@ import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, hangs, lendHealth, wh
 import { wornNow } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
+import { takesBlockWords } from "./say.ts";
 
 // ---- names -------------------------------------------------------------------------------------------------------------
 
@@ -256,7 +257,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   // So is what those it leaves standing do to the place.
   const heard = spotHearsLandings(es, s);
   const c = goesOn || cleared || (atHer(es) === undefined && velvetOf(es) === null && !heard) ? null : run();
-  if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
+  if (c !== null && c.collected > 0) words.push(collectedWords(c));
   if (c?.wants != null) words.push(wantsWords(c.wants));
   // And so is what the place does for what her cards make of those it leaves standing: Dominoes fells the Sergeant, and his men go home.
   const quiet = goesOn || cleared || landing.trick !== undefined, did = quiet ? [] : run().heard.filter((h) => heard || (h.ev === LINE_EV.spotDone && h.at === "end"));
@@ -264,7 +265,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (then !== null) words.push(then.says);
   if (s.bailed) words.push(CAUGHT);
   const signs = c === null || !heard ? [] : spotSigns(es, s, c.heard);
-  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), ...(c?.wants == null ? {} : { wants: c.wants }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hit === true ? { hook: true as const } : {}), ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }) };
+  return { ...(signs.length === 0 ? {} : { signs }), ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(c.wears === null ? {} : { wears: c.wears }) }), ...(c?.wants == null ? {} : { wants: c.wants }), payload, foe: aim, words: words.join(" "), ...(beside === null ? {} : { beside }), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(besides === "" ? {} : { besides }), ...(costs === null ? {} : { costs: costs.says, ...(costs.hit === true ? { hook: true as const } : {}), ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(lets === null || !comesToMuch(lets) ? {} : { arrives: lets }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }), ...(notches === null ? {} : { notches }), ...(pile === null ? {} : { pile }) };
 }
 
 /**
@@ -440,11 +441,9 @@ function named(es: EncSim, uid: number): string {
   return e === undefined ? "a foe" : foeName(es, e);
 }
 
-/** What the Receiver takes of her Block after this end, and what it then hits for: said of a landing, and of a ride. */
-const collectedWords = (n: number, then: Blow | null): string => {
-  const hits = then === null ? "" : `, and ${then.times === 1 ? "hits you" : then.times === 2 ? "hits you twice" : `hits you ${numberWord(then.times)} times`} for ${then.n} next turn`;
-  return `It takes the ${n} Block you have left${hits}.`;
-};
+/** What the Receiver takes of her Block after this end, what it wears and what it hits for then: said of a landing, and of a ride. */
+const collectedWords = ({ collected, wears, nextBlow: then }: Pick<EndCopy, "collected" | "wears" | "nextBlow">): string =>
+  takesBlockWords("It", collected, wears?.n ?? collected, ...(then === null ? [] : [`hits you${then.times === 1 ? "" : then.times === 2 ? " twice" : ` ${numberWord(then.times)} times`} for ${then.n} next turn`]));
 
 // ---- the Ride on button (2.4, promise 4) ----------------------------------------------------------------------------------
 
@@ -459,6 +458,8 @@ type EndCopy = {
   readonly energy: number | null;
   readonly collected: number;
   readonly nextBlow: Blow | null;
+  /** The Block on it then, and whose uid that is; null with it out of the fight. */
+  readonly wears: { readonly by: number; readonly n: number } | null;
   /** The least the Receiver asks for as her next turn starts, where this end gets it up. */
   readonly wants: Wants | null;
   /** Those who then show the move they show now, by uid. */
@@ -524,10 +525,10 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   if (!ends) stand();
   const mid = copyOf(lineOf(copy));
   const collected = (): number => heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
-  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, wants: null, again: [], heard, comes, stands, purse, stays };
+  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, wears: null, wants: null, again: [], heard, comes, stands, purse, stays };
   startPlayerTurn(copy);
   const who = copy.enc.outcome === null ? atHer(copy) : undefined;
-  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), wants: ((l) => (l === null ? null : tollLeast(copy, l, LENT)))(lineOf(copy)), again: copy.enc.outcome === null ? copy.enc.enemies.flatMap((e) => (moveOf(copy, e) !== null && moves.get(e.uid) === moveOf(copy, e) ? [e.uid as number] : [])) : [], heard, comes, stands, purse, stays };
+  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), wears: who === undefined ? null : { by: who.uid as number, n: who.block }, wants: ((l) => (l === null ? null : tollLeast(copy, l, LENT)))(lineOf(copy)), again: copy.enc.outcome === null ? copy.enc.enemies.flatMap((e) => (moveOf(copy, e) !== null && moves.get(e.uid) === moveOf(copy, e) ? [e.uid as number] : [])) : [], heard, comes, stands, purse, stays };
 }
 
 /** A price that says only `words`: no end of the turn now, or a ride she may not take. */
@@ -625,7 +626,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   words.push(...stampWords(rides.es, rides.s));
   if (tricks > 0) words.push(`Your tricks spend ${tricks} Grip.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
-  if (c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
+  if (c.collected > 0) words.push(collectedWords(c));
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);

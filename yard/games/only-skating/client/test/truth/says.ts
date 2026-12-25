@@ -261,7 +261,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if (BESIDE.test(x)) beside("land", x, d, out);
     else if ((m = /^(\d+) coin in the hat\.$/.exec(x)) !== null) {
       if (!own.some((y) => y.e.e === "gold" && y.e.delta === Number(m![1]))) out("land/hat", `"${x}", and the coin was ${own.flatMap((y) => (y.e.e === "gold" ? [y.e.delta] : []))}`);
-    } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) {
+    } else if ((m = TAKES_BLOCK.exec(x)) !== null) {
       collects("land", x, m, d, out);
     } else if (/^Fells /.test(x) || /^Your turn goes on\.$/.test(x) || /let(s|) (one|two|three|\d+) go\.$|each let one go\.$|debts go: /.test(x) || /^A new best line: |^A (high five|fist bump) and \d+ coin\.$/.test(x)) read = true;
     else if (/^Whoever is left goes home\.$/.test(x)) {
@@ -372,17 +372,19 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
   return Object.entries(lineIn(g, now).notches).flatMap(([uid, n]) => (n > (before[Number(uid)] ?? 0) ? [{ uid: Number(uid), n: n - (before[Number(uid)] ?? 0) }] : []));
 }
 
-/** What the Receiver takes of her Block, and what it shows for that. */
+/** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
+const TAKES_BLOCK = /^It takes the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
-  if (m[3] === undefined) return;
-  const times = m[2] === undefined ? 1 : m[2] === "twice" ? 2 : numOf(m[2].replace(" times", ""));
+  if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  if (m[4] === undefined) return;
+  const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
   // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.
   if (d.to.run.relics.some((r) => String(r) === "pit_pass")) return;
   const shows = shownBy(engine.observe(d.to)).map((h) => `${h.n}x${h.times}`);
-  if (!shows.includes(`${m[3]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
+  if (!shows.includes(`${m[4]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
 }
 
 /** The cards the Inspector turns as turn 1 ends: each by its name, into a free one more of the last of them. */
@@ -444,7 +446,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if (BESIDE.test(x)) beside("ride", x, d, out);
     else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1])) out("ride/hanging", `"${x}"`);
-    } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) collects("ride", x, m, d, out);
+    } else if ((m = TAKES_BLOCK.exec(x)) !== null) collects("ride", x, m, d, out);
     else if ((m = /^Every foe takes (\d+)\.$/.exec(x)) !== null) {
       const hits = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "enemy" && y.e.delta < 0 ? [-y.e.delta] : y.e.e === "hit" && y.e.target.unit === "enemy" ? [y.e.amount] : []));
       // One with less than that left, by then, falls to it.

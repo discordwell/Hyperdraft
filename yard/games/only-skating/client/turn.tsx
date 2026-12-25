@@ -335,7 +335,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...debts,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
-    ...(land?.collected === undefined || r.won ? {} : { collects: { n: land.collected, blow: land.nextBlow ?? null } }),
+    ...(land?.collected === undefined || land.wears === undefined || r.won ? {} : { collects: { by: land.wears.by, n: land.collected, wears: land.wears.n } }),
     ...(land?.cards === undefined || r.won ? {} : { cards: land.cards }),
     brings: land?.brings ?? false,
     wins: r.won,
