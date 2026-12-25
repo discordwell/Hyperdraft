@@ -20,6 +20,10 @@ export type RenderOptions = {
    * are exactly every set of 1 to k of some cards; otherwise lists each.
    */
   readonly compactSpends?: boolean;
+  /** The reader is told every word of the game once, beside the screen (players words.ts): the statuses' notes stay out. */
+  readonly wordsTold?: boolean;
+  /** What each move of a foe's order does, by the foe's uid (core `movesSaid`). */
+  readonly moves?: ReadonlyMap<number, readonly string[]>;
 };
 
 /** A card's identity for the brief form: its name and its text as now rendered. */
@@ -125,18 +129,24 @@ function sentence(s: string): string {
   return s.endsWith(".") ? s : `${s}.`;
 }
 
-/** "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card has no uid yet. */
-function cardHead(c: CardFaceView | CardView): string {
+/**
+ * "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card
+ * has no uid yet. With the game's words, one that stays in play says so by its kind, as its face does ("Night Watch (1),
+ * Power"). Regression (test players of Mothlight's, 2026-12-25): three were passed over or played late as if spent at once.
+ */
+function cardHead(c: CardFaceView | CardView, w?: Words): string {
   const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
   const cost = c.head !== undefined ? ` (${c.head})` : c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
-  return `${name}${cost}${symbols}`;
+  return `${name}${cost}${symbols}${w === undefined || c.type !== "habit" ? "" : `, ${w.power}`}`;
 }
+
+/** A card that is offered: its head, its rarity and its text. */
+export const offeredCard = (c: CardFaceView, w?: Words): string => `${cardHead(c, w)}${rarityOf(c)}: ${c.text}`;
 
 /** A card with its text, or its head alone when the brief form already showed that text. */
 type CardLine = (c: CardView) => string;
 
-const fullCard: CardLine = (c) => `${cardHead(c)}: ${c.text}`;
 
 function cardList(label: string, cards: readonly CardView[], card: CardLine): string[] {
   if (cards.length === 0) return [`${label}: empty`];
@@ -299,17 +309,22 @@ function marks(h: HandCardView, v: EncounterView): string {
 /**
  * A foe's moves in order (core observe.ts `MovesView`; ask T3-text-moves), lit or not: "Moves: Swing, then Brace,
  * Bite over and over; next: Brace". While its intent is unread the order is printed and which is next is not.
+ * `says`: what each does, in the same order (core `movesSaid`), as the page's row of signs has it; the next one's stands
+ * in its intent already, where that is not `unread`. Regression (a test player of Delve!, 2026-12-25): "Moves: Lean,
+ * Topple" told nothing of a blow that strikes walls twice as hard, and he had counted on his walls.
  */
-export function movesLine(m: MovesView): string {
-  const listed = [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])];
-  const mark = (name: string, i: number) => (m.next === i ? `${name} (next)` : name);
-  const opener = m.opener.map(mark);
-  const rest =
-    m.then.kind === "pick"
-      ? `picks at random from ${m.then.options.join(", ")}`
-      : `${m.then.order.map((n, i) => mark(n, m.opener.length + i)).join(", ")}${m.then.order.length === 1 ? " every turn" : " over and over"}`;
-  const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
-  return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
+export function movesLine(m: MovesView, says?: readonly string[], unread = true): string {
+  const names = [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : m.then.options)];
+  const moves = names.map((name, i) => {
+    const move = says === undefined || (m.next === i && !unread) ? name : (says[i] ?? name);
+    return m.next === i ? `${move} (next)` : move;
+  });
+  // What a move does has commas of its own.
+  const [between, before] = says === undefined ? [", ", " "] : ["; ", ", "];
+  const opener = moves.slice(0, m.opener.length).join(between), rest = moves.slice(m.opener.length);
+  const round = m.then.kind === "pick" ? `picks at random from ${rest.join(between)}` : `${rest.join(between)}${before}${rest.length === 1 ? "every turn" : "over and over"}`;
+  const tail = m.instead !== undefined ? `; this turn ${m.instead} instead` : m.then.kind === "pick" || names.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
+  return `Moves: ${opener === "" ? "" : `${opener}${before}once${says === undefined ? ", " : "; "}then `}${round}${tail}`;
 }
 
 /** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
@@ -325,11 +340,13 @@ function fromHand(v: EncounterView): string {
   return from.length === 0 ? "" : ` (${from.map((x) => `${x.total} from the ${v.hand.find((c) => c.uid === x.card)?.name ?? "card"} in your hand`).join(", ")})`;
 }
 
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary, ends = 1): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, { known, wordsTold, moves }: RenderOptions, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
   // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
-  const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
+  const card: CardLine = (c) => (known?.has(cardTextKey(c)) === true ? cardHead(c, w) : `${cardHead(c, w)}: ${c.text}`);
+  // Under "Powers in play" the kind is said by the heading.
+  const inPlay: CardLine = (c) => (known?.has(cardTextKey(c)) === true ? cardHead(c) : `${cardHead(c)}: ${c.text}`);
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
   // Rules 81, 172: the drinks in you and the refusal at the cap. Its chances are the next hand's, and the line for the next
   // turn has them: beside the drinks they were read as this hand's (a player on Hard, 2026-12-24, over five Attacks that could not miss).
@@ -382,7 +399,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     if (e.bribe !== undefined) lines.push(`    Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`);
     if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
-    if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
+    if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves, moves?.get(e.uid), v.intentsHidden || e.intentHidden === true)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
   for (const c of v.caged ?? []) lines.push(`  ${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`);
@@ -396,7 +413,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${v.scene.next === undefined ? intent(v.scene.intent, false, names, plainEnd) : `does nothing this turn; next turn: ${intent(v.scene.next, false, names, plainEnd)}`}${tell}`);
   else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
   lines.push(...stageLines(v, w));
-  for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
+  for (const d of wordsTold === true ? [] : statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
@@ -434,7 +451,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
-  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${card(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
+  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${inPlay(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
   // word for it (Words.standingPile; ask last-train T5-standing-word).
   const standing = v.standing?.length ?? 0;
@@ -446,7 +463,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.hand.some((h) => h.twice === "next")) lines.push("The next card you play this turn happens twice.");
   if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
   if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
-  if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
+  if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map((c) => cardHead(c)).join(", ")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {
@@ -711,8 +728,7 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
   // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
   const relic = relicWord(w);
   // A card that comes with a partner (content `FirstChoice.partners`): the partner under it, and what the two do together.
-  const cardLine = (c: CardFaceView): string => `${cardHead(c)}${rarityOf(c)}: ${c.text}`;
-  const offer = (c: OfferedFaceView): string[] => [`  ${cardLine(c)}`, ...(c.partner === undefined ? [] : [`    with ${cardLine(c.partner)}`]), ...(c.says === undefined ? [] : [`    ${c.says}`])];
+  const offer = (c: OfferedFaceView): string[] => [`  ${offeredCard(c, w)}`, ...(c.partner === undefined ? [] : [`    with ${offeredCard(c.partner, w)}`]), ...(c.says === undefined ? [] : [`    ${c.says}`])];
   const choose = v.choice.choice === "card" && v.choice.options.some((c) => c.partner !== undefined) ? "choose a card, and the card with it comes too" : "choose a card";
   const choice =
     v.choice.choice === "card"
@@ -727,10 +743,10 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
 function fence(v: FenceView, w: Words, deck: Deck): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
-  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
+  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card, w)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
   const { trade } = v;
   // The card on the same tray, which comes with it (content `FenceDef.trays`).
-  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${cardHead(c.with)}${rarityOf(c.with)}: ${c.with.text}`]);
+  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${offeredCard(c.with, w)}`]);
   return [
     `${w.dayOffName.fence}:`,
     ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${sumSaid(w, trade.starter)} pay for a common. What you get is as well made as the card you give.`]),
@@ -754,7 +770,7 @@ const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade:
 function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words): string[] {
   if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
-  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c, w)}: ${c.text}`)];
 }
 
 /**
@@ -785,7 +801,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l));
   switch (s.view) {
     case "encounter":
-      lines.push(...encounter(s, r.flagMeanings, opts.known, names, obs.legal.filter((l) => l.action.t === "endTurn").length));
+      lines.push(...encounter(s, r.flagMeanings, opts, names, obs.legal.filter((l) => l.action.t === "endTurn").length));
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
@@ -807,7 +823,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
       lines.push(`${w.dayOffName.study}: ${s.left} ${w.upgrade === undefined ? "upgrade" : "card"}${s.left === 1 ? "" : "s"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. ${w.upgrade?.done ?? "Upgraded"}, they read:`);
-      for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
+      for (const c of s.upgrades) lines.push(`  ${cardHead(c, w)}: ${c.text}`);
       break;
     case "over":
       lines.push(s.result === "won" ? "The run is won." : "The run is lost.");

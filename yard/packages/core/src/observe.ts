@@ -47,7 +47,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { answerView, bribeView, comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, bribeView, comeInText, intentNow, onInText, planOf, tellView } from "./plan.ts";
 import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
@@ -1628,6 +1628,26 @@ function movesOf(pattern: PatternDef, e: Pick<EnemyState, "cursor" | "intent">, 
   const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);
   const next = at < opener.length ? at : opener.length + ((at - opener.length) % then.order.length);
   return { opener, then, next };
+}
+
+/**
+ * What each move of a foe's order (`MovesView`, its opener first) would say as the one it shows, the game as it stands; for
+ * a foe whose move is hidden a "?" for each figure, for how hard it hits is what is hidden. None for a game that shows no
+ * order. For a reader who has no row of signs to look at (players screen.ts).
+ */
+export function movesSaid(game: Game, state: GameState): ReadonlyMap<EnemyUid, readonly string[]> {
+  if (game.content.movesShown !== true || state.screen.screen !== "encounter") return new Map();
+  const es = encSim({ game, state, log: quietLog });
+  return new Map(es.enc.enemies.map((e) => {
+    const { opener, then } = enemyDef(game.content, e.enemy).pattern, hidden = intentHidden(es, e.uid);
+    const says = (action: ActionId): string => {
+      // A module that words a move itself reads the one shown (`Mechanic.intentText`).
+      const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+      const text = intentNow(at, e.uid)?.text ?? "";
+      return hidden ? text.replace(/\b\d+(?:x\d+)?\b/g, "?") : text;
+    };
+    return [e.uid, [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))].map(says)];
+  }));
 }
 
 /** The health a card of this cost takes for the energy she is short of, or null where she has the energy, or cannot pay. */
