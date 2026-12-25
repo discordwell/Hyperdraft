@@ -94,7 +94,7 @@ import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
-import { IN_PLAY_H, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, stylesRows, whoHeIs } from "../table.tsx";
+import { IN_PLAY_H, asTheyStand, encounterOf, faceOf, foePlate, heroPlate, hitsBackFor, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, stylesRows, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { RaisedCard } from "./card.tsx";
@@ -566,7 +566,7 @@ export function PhoneFight(props: Props) {
       <LandingCount {...counted} />
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} unit={PHONE_UNIT} />}
       <WayUp landed={counted.landed} obs={counted.obs} />
-      <FightEnds ends={m.ends ?? null} layout={l} falls={falls} />
+      <FightEnds ends={m.ends ?? null} layout={asTheyStand(l, m)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} phone />

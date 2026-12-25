@@ -985,10 +985,11 @@ export type Beat =
    * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    * `ends`: it is the last blow `who` takes, who goes down from it in a pose that `stays`: as hard on the body as a blow can
    * be, however little it took, its number gone as they are thrown, and they do not come back from where it throws them.
-   * Whoever struck it does not go home: on legs of his own he comes up and stands over them where they lie. `striker`: who
-   * that was, said by the replay (stage/timeline.ts), and by the game for a blow no attack brings.
+   * Whoever struck it does not go home: he comes up and stands over them where they lie, but for one built into its place
+   * (EnterLook `stands`). `striker`: who that was, said by the replay (stage/timeline.ts), and by the game for a blow no
+   * attack brings. `clear`: how far from them his middle is then, a share of his height, for one broader than most.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly on?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly on?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId; readonly clear?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**

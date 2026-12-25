@@ -125,7 +125,7 @@ import { Written } from "./written.tsx";
 import { FightEnds } from "./last.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { IN_PLAY_H, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, hitsBackFor, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, overTo, pilesAt, placeIn, placeOf, placeSignRect, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing, stilledBy, stylesFoot, takesHealth, whoHeIs } from "./table.tsx";
+import { IN_PLAY_H, asTheyStand, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, hitsBackFor, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, overTo, pilesAt, placeIn, placeOf, placeSignRect, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing, stilledBy, stylesFoot, takesHealth, whoHeIs } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -1115,7 +1115,7 @@ export function Fight(props: Props) {
       <LandingCount {...counted} />
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} />}
       <WayUp landed={counted.landed} obs={counted.obs} />
-      <FightEnds ends={m.ends ?? null} layout={l} falls={falls} />
+      <FightEnds ends={m.ends ?? null} layout={asTheyStand(l, m)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} />
       <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} />

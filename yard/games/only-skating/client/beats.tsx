@@ -64,6 +64,7 @@ import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { aboardOf, comesBy, downsHer, fallsFor, fleesBy, risesFor } from "./bodies.ts";
+import { clearOf } from "./stood.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -306,8 +307,14 @@ function endsHer(cue: EventCue, at: At): boolean {
 /** Whether these, of one act, leave her nothing. */
 const endsIn = (evs: readonly GameEvent[], at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter" && evs.some((e) => e.e === "hp" && e.unit.unit === "player" && e.after <= 0);
 
-/** A hit as the one that ends her: `striker` for one no attack of his brings. */
-const lastOfHer = (hit: Extract<Beat, { readonly beat: "hit" }>, striker?: FigureId): Beat => ({ ...hit, force: ENDS_HER.force, jolt: ENDS_HER.jolt, pause: ENDS_HER.after, ends: true, ...(striker === undefined ? {} : { striker }) });
+/** A hit as the one that ends her, and who struck it: he comes up to her, and the Pay Wagon is heard to roll. */
+function lastOfHer(hit: Extract<Beat, { readonly beat: "hit" }>, striker: FigureId | undefined, at: At): readonly Beat[] {
+  const enemy = striker === undefined ? undefined : foeAt(at, striker), clear = clearOf(enemy);
+  return [
+    { ...hit, force: ENDS_HER.force, jolt: ENDS_HER.jolt, pause: ENDS_HER.after, ends: true, ...(striker === undefined ? {} : { striker }), ...(clear === undefined ? {} : { clear }) },
+    ...(enemy === "pay_wagon" && at.level !== "off" ? [{ beat: "sound", sound: "boss.rolls", after: ENDS_HER.after + 180 } as const] : []),
+  ];
+}
 
 /**
  * She is off her board for good by what the blow does to her (`downs`), `from` ms into the cue, and whoever struck her stands over her until the page turns; what
@@ -868,9 +875,15 @@ function madeWith(uid: number, at: At): string | undefined {
   return by === "cue" && onCue(uid, at) ? "cueRiding" : by;
 }
 
-/** What a blow on her would do to her as her last one (bodies.ts): of the foe whose act it is in, or the boot of the front one as she rides by. */
+/** Whose blow on her this is: the foe's whose act it is in, or the boot of the front one as she rides by. */
+const blowOf = (e: Of<"hit">, cue: EventCue, at: At): number | null => (e.attack ? actorAt(cue, at) : ((bootOf(at.view.encounter?.enemies ?? [], at)?.uid as number | undefined) ?? null));
+const struckHer = (e: Of<"hit">, cue: EventCue, at: At): FigureId | undefined => {
+  const uid = blowOf(e, cue, at);
+  return uid === null ? undefined : FIG.foe(uid);
+};
+/** What a blow on her would do to her as her last one (bodies.ts). */
 function downedBy(e: Of<"hit">, cue: EventCue, at: At): Downed {
-  const uid = e.attack ? actorAt(cue, at) : bootOf(at.view.encounter?.enemies ?? [], at)?.uid, foe = foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy;
+  const uid = blowOf(e, cue, at), foe = foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy;
   return foe === undefined ? "back" : downsHer(foe as string, e.attack ? madeWith(uid as number, at) : BOOT, swingOf(uid as number, at));
 }
 
@@ -1262,7 +1275,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       if (boss === undefined || own === undefined || at.level === "off") return [];
       const { lands, all } = volley(own.landed.length + own.hand.length), ends = endsHer(cue, at), him = FIG.foe(boss as number);
       const struck = lands.map((after) => ({ beat: "hit", who: HERO, amount: 1, blocked: false, by: null, after, pause: 0, force: 0, jolt: 2 }) as const), last = struck.at(-1);
-      return [{ beat: "turn", who: him }, { beat: "pose", who: him, pose: "attack", ms: all, at: [HERO] }, ...(ends && last !== undefined ? [...struck.slice(0, -1), lastOfHer(last, him), ...goesDownForGood(at, "back", last.after + ENDS_HER.after)] : [...struck, { beat: "hold", ms: all } as const])];
+      return [{ beat: "turn", who: him }, { beat: "pose", who: him, pose: "attack", ms: all, at: [HERO] }, ...(ends && last !== undefined ? [...struck.slice(0, -1), ...lastOfHer(last, him, at), ...goesDownForGood(at, "back", last.after + ENDS_HER.after)] : [...struck, { beat: "hold", ms: all } as const])];
     }
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), hold(liftsOf(e.n).all, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
@@ -1371,7 +1384,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (e.amount + pastWith(cue) > e.absorbed && endsHer(cue, at)) return [lastOfHer(onHer(e, pastWith(cue))), ...goesDownForGood(at, downedBy(e, cue, at))];
+      if (e.amount + pastWith(cue) > e.absorbed && endsHer(cue, at)) return [...lastOfHer(onHer(e, pastWith(cue)), struckHer(e, cue, at), at), ...goesDownForGood(at, downedBy(e, cue, at))];
       return [{ ...onHer(e, pastWith(cue)), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -1407,7 +1420,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         if (striker !== null) {
           const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const;
           // A hammer on its bell, and a cart's sand: either comes down on her. What boils out of the Cook's pot comes at her from him.
-          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
+          return last ? [...lastOfHer(strikes, striker, at), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at, "under");
