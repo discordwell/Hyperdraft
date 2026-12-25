@@ -7,7 +7,7 @@ import { underCorner } from "./margins.ts";
 import type { FightLayout, FightPlace, Share } from "./shape.tsx";
 import { DRAWN_SHARE, FEET_DROP } from "./shape.tsx";
 
-/** As shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
+/** As shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
@@ -19,7 +19,6 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
-  "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],
 };

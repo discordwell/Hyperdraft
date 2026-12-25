@@ -373,6 +373,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. Two stand in line for as long as there is somebody to come: as one falls, the next takes his place at the back at once, and does nothing that turn. Only the one at the front does anything, and he hits once for each of them who stands in line. When he falls, the one behind him is at the front at once. Land on the one behind and leave him up, and he is at the front instead. One at a time: a landing that fells more than one of them costs you ${pushing(h)} health, unless it wins the fight.`,
     more: "As one falls the next steps in at the back, and does nothing that turn. Land on the one behind and leave him up, and he goes to the front instead.",
     comes: "As one falls he steps in at the back, and does nothing the turn he comes.",
+    byPlace: true,
     passes: "He isn't in the line, and hits you all the same.",
     name: "He's next",
     thing: "number",

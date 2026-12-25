@@ -1006,7 +1006,7 @@ export type LineView = {
   readonly nextDoes: SpotArrival | null;
   /** The cards that shuts out of her next turn, as the line stands; null for none. */
   readonly nextShuts: Shuts | null;
-  /** How he comes in, in a sentence, where it isn't as the room is cleared: what he then does goes by his place among them, so `nextHits` says nothing. */
+  /** How he comes in, in a sentence, where it isn't as the room is cleared; `nextHits` says nothing where what he then does goes by his place among them. */
   readonly nextComes: string | null;
   /** The flips of this turn, a landing in the middle of it past or not: what Primo goes by. */
   readonly flipsThisTurn: number;

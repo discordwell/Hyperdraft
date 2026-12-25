@@ -247,7 +247,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-hunt": ["huntsman"],
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
-  "a2-road": ["crawler", "crawler", "crawler"],
+  // Two at the left end of the beam and one at the right (mechanics/line/spots-hard.ts).
+  "a2-road": ["crawler", "crawler", "swarm_mother"],
   // The two who brought Nibs in, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
   "a2-ring": ["prizefighter"],
@@ -290,17 +291,11 @@ const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
-/** What those on the road bite for as they come up, over the act's own: they are the grown ones. */
-const GROWN = LEVEL[2].plain.hit * 1.5;
-/**
- * Who comes later on the road, a hard fight: more of them come up for the first, and then what they all came out of. Each
- * lot bites as it comes, so the road asks for Block on the turns that clear it, which for a deck that has got this far is
- * every turn.
- */
+/** Who comes later where more than one lot does. On the road, a hard fight, each climbs up at the end she has emptied. */
 const LATER2: Readonly<Record<string, readonly Later[]>> = {
   // As many as there are open holes, and twice: whoever runs past them all meets them again (mechanics/line/spots2.ts).
   "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
-  "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
+  "a2-road": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["swarm_mother"] }],
 };
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
   Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) } } : {}) }]]));

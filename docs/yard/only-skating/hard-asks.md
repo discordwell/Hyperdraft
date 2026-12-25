@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 3 and 6. They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 1, 2, 3 and 6. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -108,12 +108,8 @@ itself.
 trick of the coming kind the next hand is likely to have and she has energy for (`nextHand` in
 `mechanics/line/value.ts`). What a card costs as it is played they see by themselves.
 
-**The test** (`test/spots-hard.test.ts`, "The Huntsman"). Turn 1, two grinds and a spin: she loses nothing, and the sign
-rests. Turn 2: the net hangs over grinds. With 80 Block a grind costs 4 health and the Block stands at 80. A spin costs
-nothing, a trick with a grind and a spin on it 4 once, an Ollie nothing. One grind and then one spin: on turn 3 the net
-hangs over spins. A turn of plain cards: it hangs over nothing. He falls to two kinds and gets up, and the net is still
-there. He falls to three kinds with a Bailiff up, and a grind costs nothing. A ridden line of 200 points loses no Grip
-to him. Each time the number on the card is what she then loses.
+**The test** (`test/spots-hard.test.ts`, "The Huntsman"). His net goes where the sign said it would, and each trick costs
+what its card said, whatever her Block. A fight saved before his net hung there goes on without one.
 
 **A save from before.** A fight with him that is open has no net of this kind, and goes on without one until it is over.
 His move keeps its name and its id, so what he was about to do still stands.
@@ -147,11 +143,13 @@ staying.
 |---|---|---|
 | The sentence | | "They hold both ends of the beam. A landing reaches only one end." |
 | Under it | | "What a landing has over runs on only at that end. When an end is empty, the next ones climb up there." |
-| The sign, "Both ends" | `beam` 4, how many are still to climb up. At 0 it rests | |
-| The beam | chalked at each end, what those who stand there hit for this turn | |
+| The sign, "Both ends" | `beam` 4, how many are still to climb up. At 0 it rests | "4 still to climb up", "nobody else climbs up" |
+| The beam | nothing: each of them has his own hit over his head, and the kerb lies where a sum would stand | |
 | One of them | | "At the left end" or "At the right end": "A landing runs on only to the others at this end." |
-| LAND | the pale numbers only on those at that end. Where it empties the end, `comes` 3 or 1 | "This end is empty: three Crawlers climb up." or "This end is empty: a Gorged Crawler climbs up." |
-| NEXT IN | the next lot, as everywhere | as everywhere |
+| LAND | the pale numbers only on those at that end. Where it empties the end, `beam` 3 or 1: how many climb up | "This end is empty: three Crawlers climb up." or "This end is empty: a Gorged Crawler climbs up." |
+| NEXT IN | the next lot, as everywhere | "They climb up at an end as soon as it is empty, and do nothing else that turn." |
+| The Gorged Crawler on turn 1 | he does nothing | "It does nothing this turn." |
+| A Bailiff | the `beam`, struck out | "He stands at neither end, and a landing runs on to him from either." |
 
 On the stage the left end's stand together, then a gap as wide as one of them, then the right end's. Whoever climbs up
 stands with his own.
@@ -179,14 +177,12 @@ turn 2.
 lands for 100* needs two landings for the big one: with their hits a quarter harder two such decks paid 77 and 84
 health, so their hits stay as they are. *A fight without an end*: from turn 10 on they close in, as everywhere.
 
-**What the players must learn.** The health of those who are still to climb up counts as theirs (`brings`), as the pots
-do at Suet. Without it an end emptied looks like a step back, since more stand there than before.
+**What the players must learn.** The health of those who are still to climb up counts as theirs, or an end emptied looks
+like a step back, since more stand there than before. In this game they count it already (`roomWaves`, for every lot still
+to come in any room), so the row has no `brings`: that would count them twice.
 
-**The test** (`test/spots-hard.test.ts`, "Both ends"). 200 on a Crawler: both at the left are gone, the Gorged one has
-all he had, and three climb up at the left. 200 on him: he is gone, the others have all they had, and the next lot
-climbs up at the right. With one small one left at an end nobody climbs up there. The Gorged one does nothing on turn 1.
-One who is called up stands where fewer are. A card that lands on everybody reaches both ends. A Bailiff is reached from
-either. Six tricks in a turn wake nobody. LAND's pale numbers stand on nobody at the other end.
+**The test** (`test/spots-hard.test.ts`, "The Teeming, Grown"). A landing on any of them, small or as big as can be, does
+to each what LAND says, and as many climb up as it says, who do nothing yet. A fight saved before goes on.
 
 **A save from before.** A fight that is open there goes on with whoever it has, all at one end, and tricks wake nobody
 any more.

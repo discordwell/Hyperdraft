@@ -812,16 +812,18 @@ What they ask, and what it costs: `hard-asks.md`, 1 and 2.
   three turns, so his knife seldom came. **His net** goes over the kind of trick she did most as her turn ends, and in
   her next turn each of that kind costs her 4 health as she plays it (2 on Regular), past her Block. `NET` makes it harder
   (`mechanics/line/spots-hard.ts`).
-- **The Teeming, Grown:** three Crawlers; then four more, who bite her for 6 each as they come up; then what they all
-  came out of and one of hers, who bite for 9 and 6. Before, she came second, and nobody bit as he came.
+- **The Teeming, Grown** hold both ends of the beam: two Crawlers the left one, the Gorged Crawler the right. What a
+  landing has over runs on only at its own end, so the biggest one is over at the end of one. When an end is empty the next
+  ones climb up there: three Crawlers, then a second Gorged Crawler (`mechanics/line/spots-hard.ts`, `now.on`). *On the
+  stage:* they come up out of the pit at that end, each in his place. What is down there has its eyes half shut and does
+  nothing.
+- Before, they came in three lots one after another, each lot bit as it came up, and every sixth trick of a turn woke one
+  more (the numbers below are of those days).
 - **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15
   to 35, over 35, dead): the Huntsman 14, 3, 3, 3, 2, 0 before, on 25 of them; 9, 5, 11, 6, 2, 1 now, 11.0 health on
   average, 8 in the middle, 2.6 turns. The road 7, 2, 1, 0, 0, 0 before, on 10 of them; 12, 6, 5, 10, 1, 0 now, 9.6 on
   average for 0.9, 4.0 turns, and never more than 24 in one. With their bites at the act's own, 4 and 6, it was 5.9.
   Block meets all of it.
-- **The road's pit** has a price on noise: "Every sixth trick of a turn wakes a Crawler, and it bites you for 8." It bites as
-  her turn ends and climbs up beside the others, five at most. Block stops the bite. `NOISE` makes it harder
-  (`mechanics/line/spots-hard.ts`). *On the stage:* `eyes` open in the dark, one step a trick.
 
 ## Act 3
 
