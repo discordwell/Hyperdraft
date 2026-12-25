@@ -830,7 +830,7 @@ describe("a ride and their turn", () => {
       es.run.hp = 3;
     }), "endTurn:ride");
     const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
-    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/folds"]]);
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/back"]]);
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
@@ -1220,7 +1220,7 @@ describe("who strikes her", () => {
       const s = plays(fightOf(game, fight(key), STARTER, { seed: SEED, act }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state;
       return beatsOf(take(s, "endTurn:ride").laid, "attack").flatMap((b) => (b.sends === undefined ? [] : [b.sends]));
     };
-    expect(sent("a3-boss", 3)).toEqual(["stones"]);
+    expect(sent("a3-boss", 3)).toEqual(["load"]);
     expect(sent("a1-first-boots", 1)).toEqual([]);
   });
 });

@@ -527,8 +527,9 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
-/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
-export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
+/** What a gift goes by among her parts, and its own picture, held out in long hands from the dark (skin/giftshots.ts). */
+export const giftPart = (id: BlessingId): string => `gift_${id}`;
+export const giftArt = (id: BlessingId): string => ART.part(giftPart(id));
 
 /**
  * A card's art slug (its picture's key without `card/`): the pose a `pose` beat names for it (LN331). A landing's pose is
@@ -832,7 +833,7 @@ export type FightLayout = {
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
   /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true; /** On a phone: his head, as wide as he is there. */ readonly head?: Rect; /** He has a number of his own at either side of his head (hammers.ts): a blow's stands under them. */ readonly holds?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true; /** On a phone: his head, as wide as he is there. */ readonly head?: Rect; /** He has a number of his own at either side of his head (hammers.ts): a blow's stands under them. */ readonly holds?: true; /** How many of his heights he is with whoever stands on him (bodies.ts `ABOARD`). */ readonly tall?: number }[];
   /** Her line, its foot where all that stands on the stone has it: on her stone, or on the iron's free end over her health where theirs begins too near to her (kerb-line.tsx). */
   readonly line: Rect & { readonly on: "stone" | "lip" };
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
