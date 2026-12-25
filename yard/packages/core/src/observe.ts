@@ -1376,20 +1376,24 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   const comes: ArrivalView[] = [];
   const up: ArrivalView[] = [];
   const fell = new Set<EnemyUid>();
+  let last: IfClearedView["wave"], wave: IfClearedView["wave"];
   for (const e of events) {
     if (e.e === "defeated") fell.add(e.enemy);
+    if (e.e === "waveIn") last = { i: e.wave, from: e.from };
     if (e.e !== "arrived") continue;
     // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
     const who = fell.has(e.enemy) ? up : comes;
+    // Regression (a newcomer on Hard, 2026-12-25): the wave of the first who comes, never one with nobody in it that is passed
+    // over on the way. In the Jungle the same three bulls had two signs, and were counted as six.
+    if (who === comes && comes.length === 0) wave = last;
     const at = who.findIndex((a) => a.enemy === e.def);
     if (at === -1) who.push(arrivalOf(game, e.def, 1, e.cast));
     else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
   const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
   if (comes.length === 0) return rises.length === 0 ? null : { then: "up", comes, text: rises[0]! };
-  const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
-  const again = waves.some((e) => e.why === "again");
-  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
+  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
+  return { then: again ? "again" : "next", comes, ...(wave === undefined ? {} : { wave }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
