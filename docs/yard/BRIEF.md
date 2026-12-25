@@ -6286,3 +6286,23 @@ the private copy of his words and in no file of this repository.)
 
 - The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
 - **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+
+### 5.186 Santa Claude: Get a Refund (2026-12-25)
+
+> get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
+
+- The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.

@@ -1,4 +1,4 @@
-# Delve!: Hard and Regular (live 980cf3cf39 since 21:15; it plays as 7a3a0af7d did), read by 21:20 UTC on 25 December 2026
+# Delve!: Hard and Regular (live 92738123a since 22:19; it plays as 7a3a0af7d did), read by 21:20 UTC on 25 December 2026
 
 - **On Hard a first run still ends in Act 2.** Since three plain rooms of Act 2 were made kinder, somebody who knows such games and has never seen this one won 0 of 40: four ended in Act 1, 31 in Act 2, five in Act 3. Before, it was 1 of 40, with 34 in Act 2.
 - **For a good player Hard is about right.** On the rules that are live now the strongest won 5 of 20; before the three rooms were changed it had won 15 of 40.
