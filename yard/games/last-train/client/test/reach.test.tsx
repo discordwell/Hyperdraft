@@ -1,7 +1,7 @@
 // What a player reaches on every page of the game: each act the rules allow has its control there, each control says what
 // it is, stands whole on the page and under no other, and is large enough for a finger on a phone; her money is in sight;
-// and the keys come to all of it. On two desks and two phones, over the pages the frames script, every stop of the road, what a choice at one opens, and the
-// chart of each act.
+// and the keys come to all of it. On two desks and two phones, over the pages the frames script, every stop of the road,
+// each kind of page a choice at one opens, and the chart of each act.
 
 import type { ReactNode } from "react";
 import { createElement } from "react";
@@ -23,7 +23,7 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { EVENT_KEYS, EVENTS } from "../../content/events/index.ts";
 import { fight } from "../../content/keys.ts";
-import { asks, standing } from "../../test/helpers/road-stops.ts";
+import { asks, choose, standing } from "../../test/helpers/road-stops.ts";
 import { onChart } from "../../test/helpers/on-chart.ts";
 import { aspectOf } from "../art.tsx";
 import { mapOf, oneOn } from "../chart.tsx";
@@ -47,7 +47,7 @@ import { drawnBox } from "./drawn-box.ts";
 import type { El } from "./elements.ts";
 import { elements } from "./elements.ts";
 import { boxAt, drawnAt, scripted } from "./page-at.tsx";
-import { storeOn } from "./play.ts";
+import { keysOf, storeOn } from "./play.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -73,6 +73,7 @@ function whole(store: Store<Shape>, w: Window): string {
 
 /** A control: what a press does something on. */
 const isControl = (e: El): boolean => e.tag === "button" || "data-control" in e.attrs || "data-ware" in e.attrs || "data-copies" in e.attrs || (e.tag === "a" && "href" in e.attrs) || "data-move-on" in e.attrs || e.attrs["role"] === "button" || ["input", "select", "textarea", "summary"].includes(e.tag);
+const LEVER: ReadonlySet<string | undefined> = new Set([CONTROL.endTurn, CONTROL.highball, CONTROL.wideOpen]);
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
 const FOCUSED = ["button", "a", "input", "select", "textarea", "summary"];
 /** Whether the Tab key stops at it. */
@@ -82,26 +83,33 @@ const px = (style: string, k: string): number | undefined => {
   const v = new RegExp(`(?:^|;)${k}:(-?[\\d.]+)(?:px)?(?=;|$)`).exec(style)?.[1];
   return v === undefined ? undefined : Number(v);
 };
+/** In which layers it lies, the outermost first, and as which of the page's elements it comes: a later one lies over one of its own layer. */
+type Layered = { readonly e: El; readonly z: readonly number[]; readonly n: number };
+function layered(e: El, n: number): Layered {
+  const z: number[] = [];
+  for (let k: El | null = e; k !== null; k = k.parent) {
+    const over = /(?:^|;)z-index:([^;]+)/.exec(k.attrs["style"] ?? "")?.[1];
+    if (over !== undefined) z.unshift((over.replace(/var\(--z-live\)/g, "10").replace(/- /g, "-").match(/-?\d+/g) ?? ["0"]).slice(0, 2).map(Number).reduce((a, b) => a + b));
+  }
+  return { e, z, n };
+}
 /** Where a control stands, and over what, as far as the boxes the layout wrote say it: null where only a browser could tell. */
-type Placed = { readonly e: El; readonly r: Rect; readonly z: readonly number[]; readonly n: number };
+type Placed = Layered & { readonly r: Rect };
 function placed(e: El, n: number): Placed | null {
   const own = e.attrs["style"] ?? "", [w, h] = [px(own, "width"), px(own, "height")];
   if (w === undefined || h === undefined || !/position:(absolute|fixed)/.test(own)) return null;
   let [x, y] = [0, 0], fixed = false;
-  const z: number[] = [];
   for (let k: El | null = e; k !== null && k.tag !== "#root"; k = k.parent) {
     const style = k.attrs["style"] ?? "";
     if (/transform:|translate:|scale:|zoom:/.test(style)) return null;
-    const over = /(?:^|;)z-index:([^;]+)/.exec(style)?.[1];
-    if (over !== undefined) z.unshift(...(over.replace(/var\(--z-live\)/g, "10").match(/-?\d+/g) ?? ["0"]).slice(0, 2).map(Number).reduce((a, b) => [a[0]! + b], [0]));
     if (fixed || /(?:^|;)inset:0/.test(style) || !/position:(absolute|fixed)/.test(style)) continue;
     const [l, t] = [px(style, "left"), px(style, "top")];
     if (l === undefined || t === undefined) return null;
     [x, y, fixed] = [x + l, y + t, /position:fixed/.test(style)];
   }
-  return { e, r: { x, y, w, h }, z, n };
+  return { ...layered(e, n), r: { x, y, w, h } };
 }
-const over = (a: Placed, b: Placed): boolean => {
+const over = (a: Layered, b: Layered): boolean => {
   for (let i = 0; i < Math.max(a.z.length, b.z.length); i++) if ((a.z[i] ?? 0) !== (b.z[i] ?? 0)) return (a.z[i] ?? 0) > (b.z[i] ?? 0);
   return a.n > b.n;
 };
@@ -133,18 +141,32 @@ const stops = (): readonly (readonly [string, GameState])[] => [
   ...([1, 2] as const).map((act) => [`deal-${act}`, standing("unknown", { ...PLAY, act, stands: "deal" })] as const),
   ...([1, 2, 3] as const).flatMap((act) => [[`pickup-${act}`, standing("pickup", { ...PLAY, act })] as const, [`wreck-${act}`, standing("find", { ...PLAY, act })] as const]),
 ];
+/** A page of each kind that a choice at a stop opens, by what there is to do on it. */
+function opened(): readonly (readonly [string, GameState])[] {
+  const all = new Map<string, readonly [string, GameState]>();
+  for (const [name, s] of stops())
+    for (const way of waysOf(asks(s)).choices) {
+      const inner = choose(s, way.payload.slice("road:".length)).state;
+      if (inner.screen.screen === "encounter") continue;
+      const does = new Set(keysOf({ inner, seam: [] }).map((k) => k.replace(/[:/][^:/]*$/, "")));
+      all.set([...does].sort().join(" "), [`${name}, ${way.name}`, inner]);
+    }
+  return [...all.values()];
+}
 const settled = (inner: GameState): Store<Shape> => {
   const store = storeOn({ inner, seam: [] } as LtState, { speed: "instant" });
   store.settleNow();
   return store;
 };
 
+let openedNow: ReturnType<typeof opened> | undefined;
 /** Every page there is, by its name; it is made where it is asked for. */
 function* pages(w: Window): Generator<readonly [string, () => Store<Shape>]> {
   const kind = w.form === "phone" ? "touch" : "mouse";
   for (const f of scripted) if (!/-blow-/.test(f.id)) yield [f.id, () => drawnAt(f.id, w, w.form, kind).store];
   for (const open of [true, "sell"] as const) yield [`shop, ${open === true ? "a removal" : "a sale"}`, () => drawnAt("shop", w, w.form, kind, (s) => void s.send({ kind: "local", msg: { t: "removing", open } } as never)).store];
-  for (const [name, s] of stops()) yield [name, () => settled(s)];
+  // 22 December, a run on the page: "Strike a line out" took 5 health and led to a page on which every card stood dim.
+  for (const [name, s] of [...stops(), ...(openedNow ??= opened())]) yield [name, () => settled(s)];
   for (const act of [1, 2, 3] as const) for (const rows of [0, 5, 11]) yield [`the chart of act ${act}, ${rows} taken`, () => settled(onChart(rows, { act, seed: 3 }))];
 }
 
@@ -165,9 +187,9 @@ const ASKED = {
 } as const;
 type Asked = keyof typeof ASKED;
 /** What is wrong with the pages, each fault once with the first page it was seen on. */
-function sweep(): { readonly drawn: number; readonly wrong: (asked: Asked) => readonly string[] } {
+function sweep(): { readonly drawn: number; readonly picked: number; readonly wrong: (asked: Asked) => readonly string[] } {
   const wrong: Record<Asked, Map<string, string>> = { acts: new Map(), tells: new Map(), money: new Map(), whole: new Map(), keys: new Map() };
-  let drawn = 0;
+  let [drawn, picked] = [0, 0];
   // Every page on the smaller desk and the smaller phone, where there is least room, and every third on the larger ones.
   for (const [i, w] of WINDOWS.entries())
     for (const [name, made] of [...pages(w)].filter((_, n) => i % 2 === 0 || (n + i) % 3 === 0)) {
@@ -211,8 +233,16 @@ function sweep(): { readonly drawn: number; readonly wrong: (asked: Asked) => re
         // A stop far down the line may lie under what the page asks first.
         if (!/^(plot|known)-/.test(what) && free(c, takers) < 1 / 3) fault("whole", `${what} under another`);
       }
+      // By finger, 20 and 22 December: with a card picked up, a tap on a foe met the sign over him, and a press on the lever played the card.
+      const lie = (has: (e: El) => boolean): Layered[] => els.flatMap((e, i) => (has(e) ? [layered(e, i)] : []));
+      const [spots, signs, lever] = [lie((e) => "data-spot" in e.attrs), lie((e) => "data-intent-of" in e.attrs), lie((e) => "data-lever-takes" in e.attrs || LEVER.has(e.attrs["data-control"]))];
+      for (const s of spots) {
+        if (signs.some((x) => over(x, s))) fault("whole", `${nameOf(s.e)} under a foe's sign`);
+        if (lever.some((x) => over(s, x))) fault("whole", `the lever under ${nameOf(s.e)}`);
+        if (signs.length > 0 && lever.length > 0) picked++;
+      }
     }
-  return { drawn, wrong: (asked) => [...wrong[asked].values()] };
+  return { drawn, picked, wrong: (asked) => [...wrong[asked].values()] };
 }
 
 describe("every page", () => {
@@ -223,6 +253,7 @@ describe("every page", () => {
   it.each(Object.keys(ASKED) as Asked[])("%s", (asked) => {
     swept ??= sweep();
     expect(swept.drawn).toBeGreaterThan(250);
+    expect(swept.picked).toBeGreaterThan(5);
     expect(swept.wrong(asked), ASKED[asked]).toEqual([]);
   });
 });
@@ -347,7 +378,7 @@ it("the way on is taken by Enter and by no other key, once", () => {
 it("the lever leaves every point of UNDO to UNDO", () => {
   for (const w of WINDOWS.filter((x) => x.form === "desk")) {
     const { markup, box } = drawnAt("fight", w, "desk"), undo = undoPlace(leverPlace(box.size));
-    const lever = elements(markup).flatMap((e, i) => ("data-lever-takes" in e.attrs || [CONTROL.endTurn, CONTROL.highball, CONTROL.wideOpen].includes(e.attrs["data-control"] as never) ? [placed(e, i)] : [])).filter((x) => x !== null);
+    const lever = elements(markup).flatMap((e, i) => ("data-lever-takes" in e.attrs || LEVER.has(e.attrs["data-control"]) ? [placed(e, i)] : [])).filter((x) => x !== null);
     expect(lever.length).toBe(5);
     for (let x = 1; x < 48; x += 3) for (let y = 1; y < 40; y += 3) expect(lever.filter((c) => takes(c, { x: undo.x + x, y: undo.y + y })).map((c) => nameOf(c.e)), `${x}, ${y} on ${at(w)}`).toEqual([]);
   }
