@@ -1004,7 +1004,7 @@ describe("the Whale, who swallows your cards", () => {
       const s = near(whale(["lens", "diver"], [card, "fold", "fold", "fold", "fold"], ...FILL), left), hp = hps(s)[0]!;
       const after = play(s, legalOf(s).find((k) => k.startsWith("play:3"))!);
       expect(cards(after), card).toEqual(["Cocoon", "Cocoon", "Cocoon", "Cocoon", "Lens", "Dive"]);
-      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: null });
+      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: 4 });
     }
     const short = near(whale(["lens", "diver"], ["flash", ...FILL]), 6);
     expect(marks(play(short, "play:3:e1"))).toMatchObject({ swallows: 1, belly: 2 });
@@ -1216,11 +1216,11 @@ describe("a second wave", () => {
   // A newcomer on Hard met the last boss's three shapes unwarned; a sentence on the page told them, till the sign got its number (2026-12-25).
   it("says by its sign how many are still to come, and that many come", () => {
     const signed = (s: GameState): number => ((page(s).mech as { foes: FoesView }).foes.foes[foes(s)[0]!.uid] ?? []).find((m) => m.id === "next" || m.id === "returns")?.n ?? 0;
-    for (const [room, n] of [["2_deep", 1], ["2_choirs", 4], ["2_organ", 4], ["3_beacon", 2], ["3_light", 2], ["3_whale", 4]] as const) {
-      const s = down(fight(room, ["flash", ...FILL]));
-      expect(signed(s), room).toBe(n);
-      const met = new Set(foesOf(s).map((e) => e.uid)), after = play(s, "play:1:e1");
-      const came = foesOf(after).filter((e) => !met.has(e.uid)).length;
+    for (const [room, n] of [["2_deep", 1], ["2_beacon", 4], ["2_organ", 4], ["3_beacon", 2], ["3_light", 2], ["3_whale", 4]] as const) {
+      const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+      expect(signed(s), `${room} ${names(s).join()}`).toBe(n);
+      const met = new Set(foes(s).map((e) => e.uid)), after = play(s, "play:3:e1");
+      const came = foes(after).filter((e) => !met.has(e.uid)).length;
       expect(came, room).toBeGreaterThan(0);
       expect(signed(after), room).toBe(n - came);
     }
