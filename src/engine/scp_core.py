@@ -302,7 +302,9 @@ class Site:
         return c
 
     def discard(self, c: int) -> None:
+        """A card is thrown away. Shuffled in again it is any card: nobody has seen it."""
         self.gone[self.cards[c].side].append(c)
+        self.seen.discard(c)
         self.shut.discard(c)
         self.plus.pop(c, None)
         self.marks.discard(c)
@@ -313,7 +315,6 @@ class Site:
         for cell in self.cells:
             if door in cell.doors:
                 cell.doors.remove(door)
-                self.seen.discard(door)
                 self.discard(door)
                 self.tell("wreck", card=door)
 
@@ -671,7 +672,7 @@ class Site:
         self.shown.discard(c)
         self.tell("play", side=side, card=c, target=target[0] if target else None)
         if card.kind in (ORDER, JOB):
-            self.gone[side].append(c)
+            self.discard(c)
         else:
             self.table[side].append(c)
         f = card.on.get("play")
@@ -844,7 +845,6 @@ class Site:
         heat = cell.heat
         n = 0 if run.called else self.lie_takes(c, heat)
         self.empty(place)
-        self.seen.discard(c)
         self.discard(c)
         self.run = None
         if run.called:

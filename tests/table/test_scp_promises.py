@@ -303,6 +303,21 @@ def test_a_vault_that_opens_again_is_still_the_door_the_thieves_saw_close():
     assert not at.known("vault")
 
 
+# 25: a card the thieves had once seen lay open to them in the guards' hand when it was drawn again out of a deck that had been shuffled anew.
+def test_a_card_that_is_shuffled_in_again_is_forgotten():
+    def played(at): at.play("directive")
+    def dropped(at): at.s._do_drop(at.id("directive"))
+    def lost_from_the_table(at): at.play("auditor").s.lose_from_table(at.id("auditor"))
+    for away, key in ((played, "directive"), (dropped, "directive"), (lost_from_the_table, "auditor")):
+        at = At(guards=True, theirs="coverstory directive auditor").play("coverstory")
+        assert at.known(key)
+        away(at)
+        assert at.where(key) == "gone"
+        at.s.deck[GUARDS] = []
+        at.s.draw(GUARDS, 9)
+        assert at.where(key) == "hand" and not at.known(key), key
+
+
 # 24: at the end the doors, the curtains and the other hand turn over, as in the other games.
 def test_when_the_match_is_over_nothing_is_hidden_any_more():
     at = At("zero 1 desk", "saint 0", theirs="mold", hand="sato")
