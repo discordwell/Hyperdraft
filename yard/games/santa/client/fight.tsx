@@ -11,7 +11,6 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -21,7 +20,6 @@ import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -31,17 +29,23 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
 import { isStandIn } from "./art.tsx";
+import { Forecast, type Later } from "./forecast.tsx";
+import { wholeIn } from "./light.tsx";
 import { LimitRow } from "./limit.tsx";
+import { Sack, TakenUp, useTaken } from "./presents.tsx";
 import { NIGHT } from "./skin.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, presentedHand, tallOf, END_COLUMN, LIMIT_H } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
 /** Every way a card of the hand can be played now: on the table, or at a foe. */
 export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
   legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, at: l.action.target === null ? TABLE : enemyId(l.action.target) }] : []));
+
+/** Over a foe's head, by how high it stands (table.tsx `tallOf`). */
+const headOf = (f: Placed, enemy: string): number => f.feet.y - f.height * tallOf(enemy) - 12;
 
 /** Where a card played at a foe goes: its figure down to its plate. */
 const foeRect = (f: Placed): Rect => ({ x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y });
@@ -74,16 +78,14 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
 }
 
-/** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
-  const tip = useTip({ title: props.title, line: props.line });
+/** A pile as a card lying face down, with how many are in it; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
+function Pile(props: { readonly n: number | null; readonly spent?: boolean; readonly onOpen: () => void; readonly title: string; readonly line: string; readonly zone: string; readonly h: number }) {
+  const tip = useTip({ title: props.title, line: props.line }), { h } = props;
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <Glyph name={props.glyph} size={26} />
-      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
-      {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4 }}>/{props.of}</span>}
-      {props.onOpen !== undefined && <button type="button" data-control={`open-${props.zone}`} aria-label={`Open the ${props.title.toLowerCase()}`} onClick={props.onOpen} style={{ position: "absolute", inset: 0, background: "transparent", border: "none", minHeight: 0, minWidth: 0, cursor: "pointer" }} />}
-    </span>
+    <button {...tip} type="button" data-control={`open-${props.zone}`} data-zone={props.zone} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} onClick={props.onOpen} style={{ display: "flex", alignItems: "center", gap: h * 0.14, padding: `0 ${h * 0.16}px 0 ${h * 0.12}px`, height: h, minHeight: 0, minWidth: h * 1.55, background: "var(--night-2)", color: "var(--snow)" }}>
+      <svg width={h * 0.6} height={h * 0.76} viewBox="0 0 30 38" aria-hidden="true" stroke="var(--night)" strokeWidth="2.600" strokeLinejoin="round"><path d="M8 3H28V31H8Z" fill="var(--shade)" /><path d="M3 7H23V35H3Z" fill={props.spent === true ? "var(--shade)" : "var(--snow)"} />{props.spent === true ? <path d="M7 12L19 30M19 12L7 30" /> : <path d="M8 13H18V29H8Z" fill="var(--fir)" />}</svg>
+      <span className="display" style={{ fontSize: h * 0.56, lineHeight: 1 }}>{props.n === null ? "" : <span data-value-of={props.zone}>{props.n}</span>}</span>
+    </button>
   );
 }
 
@@ -135,6 +137,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   // The card held now, by a drag or picked up: what it would do is said over each foe while it is.
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
+  // The card read or held: which lights it would put out.
+  const pointed = useHandNow((n) => n?.uid ?? null) ?? m.aim;
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -163,6 +167,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries;
+  // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
+  const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = ((((counted - 1 - Math.max(0, turn - enc.turn)) % 3) + 3) % 3) + 1;
+  const left = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
+  const sack = countOf(o, "sack") ?? 0, open = choice === null ? (m.legal.find((x) => x.action.t === "mech")?.key ?? null) : null;
+  const [up, setUp] = useTaken(open);
+  const laterOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid] ?? null; return { when: i === 0 ? "Next turn" : `In ${i + 1} turns`, intent: intentOf(does, false), says: does === null ? "Nothing you would see." : `${does.text}.` }; });
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
@@ -185,7 +195,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Forecast figure={plate.figure} now={plate.intent} then={enc.intentsHidden ? [] : laterOf(e.uid)} whole={enc.intentsHidden ? null : wholeIn(resetsIn)} u={1.6} style={{ left: f.intent.x, top: headOf(f, e.enemy) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
@@ -194,34 +204,29 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <div style={{ position: "absolute", left: l.window.x + 16, top: l.bandTop - 56, zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
-        <LimitRow left={v === null || v.turn === 0 ? null : v.energy} turn={enc.turn} resetsIn={countOf(o, "resets") ?? 3} sack={countOf(o, "sack") ?? 0} open={m.legal.find((x) => x.action.t === "mech")?.key ?? null} phone={box.form === "phone"} />
+      <div style={{ position: "absolute", left: 14, top: l.figures[0]!.feet.y - 140, ...NIGHT } as CSSProperties}><Sack n={sack} open={open} up={up} w={184} onTake={() => setUp(true)} /></div>
+      {up && open !== null && <TakenUp open={open} n={sack} at={{ x: hero.feet.x + 50, y: l.window.y + LIMIT_H + 26 }} phone={box.form === "phone"} onBack={() => setUp(false)} />}
+      <div style={{ position: "absolute", left: l.window.x + l.window.w / 2, top: l.window.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...NIGHT } as CSSProperties}>
+        <LimitRow left={left} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} h={LIMIT_H} />
       </div>
       {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
-      <div
-        data-region="band"
-        style={
-          dress === null
-            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
-            : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
-        }
-      >
-        <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
-          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
-          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
+      <div data-region="band" style={{ position: "absolute", left: l.window.x, width: l.window.w, top: l.hand.y, height: l.hand.h, ...NIGHT } as CSSProperties}>
+        <div className="col" style={{ position: "absolute", left: 16, bottom: 6, gap: 12 }}>
+          <Pile n={held.draw} title="Draw pile" line="Cards still to draw." zone="draw" h={50} onOpen={() => send({ kind: "drawer", open: "draw" })} />
+          <Pile n={held.discard} spent title="Discard pile" line="Played and spent cards." zone="discard" h={50} onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
-        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
+        <div className="col" style={{ position: "absolute", right: 18, bottom: 6, alignItems: "stretch", gap: 12, width: END_COLUMN - 40 }}>
           <UndoButton />
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 68, fontSize: 30 }}>
               DONE
             </ActionButton>
           ) : (
             // Words of your own on it that count the card held (what the turn would leave) go in here, by `counts`; `held`: whether they do now.
             <TurnEnds held={false}>
               {() => (
-                <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+                <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minHeight: 68, fontSize: 30 }}>
                   {dress?.endTurn === undefined ? (
                     "END TURN"
                   ) : (
