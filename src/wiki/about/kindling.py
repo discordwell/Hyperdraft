@@ -1,4 +1,4 @@
-"""What people ask about the creatures, charms and places of Kindling while they play. `tests/wiki/about/test_about_kindling.py` plays it.
+"""What people ask about the creatures, charms and places of Kindling while they play.
 
 What a creature can become and how to reach a form is made out of ``Book.grows`` and ``Card.needs`` for all of them alike;
 ``_BETTER`` adds which one is good for what.

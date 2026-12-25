@@ -223,3 +223,30 @@ describe('a face-down monster that can only be turned up', () => {
     await waitFor(() => expect(sent).toEqual(['flip:Sangan:']));
   });
 });
+
+/** Critic 14h, 2026-12-25: a card that is asked for took a mouse two presses, although it had been read and Undo stands beside it. */
+describe('a card that is asked for', () => {
+  const press = (by: string) => {
+    lies = thing('Sangan');
+    point('pointerdown', lies, 800, 600, by);
+    point('pointerup', window, 800, 600, by);
+  };
+  it('is given by one click of a mouse', async () => {
+    await sit('charity');
+    press('mouse');
+    await waitFor(() => expect(sent).toEqual(['pick:Graceful Charity:Sangan']));
+  });
+  it('is only pointed out by the first touch of a finger', async () => {
+    await sit('charity');
+    press('touch');
+    await later(500);
+    expect(sent).toEqual([]);
+  });
+});
+
+/** Critic 14h, 2026-12-25: whether one wants to answer hangs on what one holds, and the hand was gone while they asked. */
+it('leaves your hand where it is while you are asked', async () => {
+  await sit('burial');
+  expect(document.querySelector('.yg-question')).toBeTruthy();
+  expect(thing('Sangan').closest('.yg-hand')).toBeTruthy();
+});
