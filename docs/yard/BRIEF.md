@@ -5930,6 +5930,10 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
   several of it. The table of which are several stands in the game with the sentence it goes by.
 - A Hard room's SCP that one has walked past joins the ordinary fights of the rows and acts after it,
   as strong as an ordinary foe there. Nobody has to fight it. Caged there, it is out for good.
+> meet-once for *all* SCPs, non-elites included! / except for ones that, in lore, there are multiple instances of!
+
+- **Quietly.** The wiki says it and nothing else does: no sign on the plan, no line in a fight, no word
+  on the page (his reason stands in 5.164). An order written before that says otherwise is out of date.
 - This rule is the Beast's own and goes into no other game.
 - On our sentence that every run meets at least one of the ten small SCPs early:
 
@@ -5952,3 +5956,16 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 
 - When a test is worth writing, and how a suite is cleaned: docs/yard/TESTS.md.
 - What is begun is finished. Nothing new is begun because there is room for it.
+
+### 5.164 The Beast: some trophies are SCPs, each offered once a run (2026-12-25)
+
+> also for artifacts it would be cool to make some of them SCPs! Like Loud Hawk probably could replace one of the loudness artifacts!
+
+> those also have the uniqueness property; IDK if the game makes it so you can never see the same artifact again if you turn it down but SCP trophies should be unique.
+> this is something that you can mention in the wiki, though it's not going to change game balance and TBQH most players won't notice! It's simply an example of gameplay reflecting lore. *because* SCPs are, generally, one-of-a-kind we're simply having gameplay reflect this without shoving it in the player's face!
+
+- A trophy that is an SCP is offered once a run, wherever that is (lockers, shop, a Hard room, an
+  event): taken or turned down, it is not seen again. The other trophies stay as they are.
+- One he carries is not met as a foe, one he has caged is not offered, unless there are several of it.
+- The class, for this game: what is true of a thing in the lore is true of it in the rules, and the
+  page does not point at it.
