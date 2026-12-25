@@ -125,8 +125,12 @@ describe("his own blows", () => {
   });
 
   // Regression (2026-12-25): after END TURN he stood on between two gunmen while the others had their turn, for the next blow of his.
-  it("leave him nowhere among them: where their turn comes before his next, he goes home", () => {
-    const m = fight("wine_cellar", { relics: ["sap_gloves"] }, (enc, state) => {
+  // And where nobody acts he turned round half of the way home, to strike the same man again.
+  it.each([
+    ["wine_cellar", "leave him nowhere among them: where their turn comes before his next, he goes home"],
+    ["five_on_the_stairs", "nor turn him round on his way: where he could not be home before his next, he stays by the man"],
+  ])("%s: %s", (room) => {
+    const m = fight(room, { relics: ["sap_gloves"] }, (enc, state) => {
       enc.enemies.splice(2);
       for (const e of enc.enemies) e.hp = e.maxHp = 90;
       enc.player.block = 9;
@@ -145,7 +149,8 @@ describe("his own blows", () => {
         if (cue.t !== "event" || cue.event.e !== "hit" || cue.blow?.by !== "you") continue;
         if (theirs) {
           times++;
-          expect(near / struck).toBeLessThan(0.1);
+          if (room === "wine_cellar") expect(near / struck).toBeLessThan(0.1);
+          else expect(near / struck).toBeGreaterThan(0.8);
         }
         struck = near = off();
         theirs = false;
