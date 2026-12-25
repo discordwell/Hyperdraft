@@ -226,7 +226,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "grip-lets-go", q: `Does a hit from ${card("busy")} make me let go with ${card("grip")}?`, a: `No, nor does any hit from a card that stays in play. You let go when you play another attack, and a second ${card("grip")} is one.`, also: ["does hitting back count as another attack", `can I hold two foes with two ${card("grip")}`] },
   ],
   "c:slab": [
-    { id: "slab-order", q: `What order does ${card("slab")} play my cards in?`, a: "From left to right, as they lie in your hand, each at the nearest foe it can be aimed at. Cards you draw on the way stay in your hand.", also: [`who do the cards from ${card("slab")} hit`, `what happens to cards I draw during ${card("slab")}`] },
+    { id: "slab-order", q: `What order does ${card("slab")} play my cards in?`, a: "From left to right, as they lie in your hand, each at the nearest foe it can be aimed at. Cards you draw on the way stay in your hand. Upgraded, it plays each card twice at the same foe, and if the first kills it, the second is lost.", also: [`who do the cards from ${card("slab")} hit`, `what happens to cards I draw during ${card("slab")}`] },
   ],
 
   // ---- twice ----------------------------------------------------------------------------------------------------------

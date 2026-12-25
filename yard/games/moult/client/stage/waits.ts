@@ -32,8 +32,10 @@ export const worstHurt = (cuts: BeastsView["cuts"] | undefined, who: "her" | num
 /** Her back is sewn shut (mechanics/beasts/king.ts `sews`). */
 export const sewnShut = (sewn: boolean | undefined, v: MoultView | null): StatusChip[] => (sewn !== true ? [] : [chip("sewn", v?.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v?.moult.torn ?? 0} health: 1 for each Might your Shell gives.`)]);
 
-export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
-  const out: StatusChip[] = [];
+export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn"> & Partial<Pick<EncounterView, "enemies">>): StatusChip[] {
+  const out: StatusChip[] = [], first = enc.enemies?.flatMap((e) => e.traits ?? []).find((t) => t.id === "knows")?.n ?? 0;
+  // Loy's first hits come to her whatever she has for them (mechanics/beasts/loy.ts `knows`): the note under her said that they miss (a player, 2026-12-25).
+  const butLoys = first === 0 ? "" : ` Not Loy's first ${first === 1 ? "hit" : `${first} hits`} each turn.`;
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
   if (v.owed > 0) out.push(chip("wOwed", v.owed, "It can wait", `${v.owed} damage waits till the end of your next turn. A moult gets you out of it.`));
   if (v.chin) out.push(chip("wChin", 1, "Chin out", "This turn your Shell stops nothing.", true));
@@ -43,10 +45,10 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   for (const per of v.bets ?? []) out.push(chip("wMissed", per, "Missed Me", `End this turn Soft, and next turn you gain 1 Might for every ${per} damage thrown at you that did not hurt.`, true));
   if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
   if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Each hit of your next attack lands ${v.next.hits === 2 ? "twice" : `${v.next.hits} times`}.`));
-  if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
-  if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
-  if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));
-  else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
+  if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.") + butLoys));
+  if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.") + butLoys));
+  if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", `Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.${butLoys}`, true));
+  else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.") + butLoys));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the old shell", "Your attacks hit twice while the old shell stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
   if (v.bed) out.push(chip("wBed", 1, "Camp Bed", "You have moulted, and gain no more Shell this turn.", true));
