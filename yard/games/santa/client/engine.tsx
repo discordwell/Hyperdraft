@@ -13,6 +13,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
+import { livesHere, nightOf } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -91,7 +92,7 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
  * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** Who sleeps at the desk of the fight just won, and the presents he carries. */ readonly desk?: string; readonly sack?: number };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; /** The night so far (people.ts): who sleeps at the desk of the fight just won, who in which house, who got a reset, and the presents he carries. */ readonly desk?: string; readonly sack?: number; readonly lives?: Readonly<Record<string, string>>; readonly gave?: readonly string[] };
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -99,9 +100,10 @@ function countsOf(state: GameState): readonly Count[] {
   return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
 }
 
-function carriedOf(state: GameState): Pick<Tried, "desk" | "sack"> {
-  const r = (state.run.mech as { readonly limit?: { readonly desk: string | null; readonly sack: number } } | undefined)?.limit;
-  return r === undefined ? {} : { sack: r.sack, ...(r.desk === null ? {} : { desk: r.desk }) };
+function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "lives" | "gave"> {
+  const r = nightOf(state.run);
+  if (r === null) return {};
+  return { sack: r.sack, gave: r.gave, lives: Object.fromEntries([...livesHere(state.run)].map(([stop, d]) => [stop, d.id])), ...(r.desk === null ? {} : { desk: r.desk }) };
 }
 
 function triesOf(state: GameState): Tried["tries"] {

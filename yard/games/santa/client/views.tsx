@@ -34,9 +34,10 @@ import { DeskPage, deskOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { NIGHT } from "./skin.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import type { MapDirection } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { AheadRow, BehindItem, DigGrid, layerOf, stopsOpen } from "./grid.tsx";
+import { moves } from "./ink.tsx";
+import { nightOf } from "./people.ts";
+import { Roofs } from "./roofs.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 import { LIFTS } from "./art.tsx";
 
@@ -44,9 +45,6 @@ type Props = ViewProps<Shape>;
 
 const CARD = { w: 200, h: 279 } as const;
 const SMALL = { w: 120, h: 167 } as const;
-
-/** Which way the map runs: "up", a climb with the last fight at the top; "down", a way into something; "across", a journey. */
-const MAP_RUNS: MapDirection = "up";
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -182,8 +180,8 @@ function Run(props: Dressed) {
   const o = pageObs(props.model);
   return (
     <>
+      {o !== null && (o.run.map === undefined ? <Body region="run" window={windowOf(props)}><Layer {...props} /></Body> : <Layer {...props} />)}
       <Bar {...props} />
-      <Body region="run" window={windowOf(props)}>{o !== null && <Layer {...props} />}</Body>
     </>
   );
 }
@@ -201,16 +199,15 @@ function Layer(props: Dressed) {
         <DigGrid layer={layer} />
       </div>
     );
-  const act = pageObs(props.model)?.run.act ?? 1;
-  const w = windowOf(props);
-  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${act}`} />;
+  const o = pageObs(props.model);
+  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} />;
 }
 
 /** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
 export function MapDrawer(props: Props) {
-  const map = layerOf(props.model).map;
+  const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <RunMap map={map} open={{}} {...fullDrawer(props.box.size, props.box.form === "phone")} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} still /></div>;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
