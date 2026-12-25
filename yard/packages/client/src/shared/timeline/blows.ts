@@ -4,6 +4,7 @@
 // (cue.ts `EventCue.blow`).
 
 import type { BlockKind, GameEvent, LogEntry } from "@yard/core";
+import { HUGE } from "../theme/weight.ts";
 import type { Cue } from "./cue.ts";
 
 /** Whom a blow fells: a foe, the fight's last one standing in the way, or Augie. */
@@ -47,8 +48,20 @@ const DEEDS: ReadonlySet<BlockKind> = new Set<BlockKind>(["play", "enemyAct", "s
 
 type HitEvent = Extract<GameEvent, { readonly e: "hit" }>;
 
-/** Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. */
-export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Blow> {
+/** What takes a boss's last health with nobody striking him, his Bleeding: the uid of the boss, or null. Augie is there for it, and it is his last blow on him (`blowsIn`). */
+function sinksTo(e: GameEvent, boss: (uid: number) => boolean): number | null {
+  return e.e === "hp" && e.cause === "bleeding" && e.after <= 0 && e.unit.unit === "enemy" && boss(e.unit.uid) ? e.unit.uid : null;
+}
+
+/** How many points a blow counts for in all that is seen, heard and felt of it: what a boss sinks to is as large as one gets. */
+export const weighs = (e: Extract<GameEvent, { readonly e: "hit" | "hp" }>): number => (e.e === "hit" ? e.amount : HUGE);
+
+/**
+ * Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. What a `boss`
+ * sinks to is such a blow too. Regression (2026-12-25): both bosses of a run sank to a small number of blood while Augie
+ * stood 400 px off and did not stir.
+ */
+export function blowsIn(entries: readonly LogEntry[], boss: (uid: number) => boolean = () => false): ReadonlyMap<GameEvent, Blow> {
   const all: { readonly event: GameEvent; readonly deed: object; readonly by: By; readonly later: boolean }[] = [];
   // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log. `own`: in an act a
   // step's fill has one of them do.
@@ -65,15 +78,17 @@ export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Bl
   const rows = new Map<object, HitEvent[]>();
   for (const { event, deed } of all) if (event.e === "hit") rows.set(deed, [...(rows.get(deed) ?? []), event]);
   const won = all.findIndex(({ event }) => event.e === "encounterEnded" && event.result === "victory");
-  const lastHit = all.reduce((at, { event }, i) => (event.e === "hit" && (won === -1 || i < won) ? i : at), -1);
+  const lastHit = all.reduce((at, { event }, i) => ((event.e === "hit" || sinksTo(event, boss) !== null) && (won === -1 || i < won) ? i : at), -1);
   const out = new Map<GameEvent, Blow>();
   all.forEach(({ event, deed, by, later }, i) => {
-    if (event.e !== "hit") return;
-    const row = rows.get(deed)!;
-    const blow: Blow = { fells: fells(all, i, won !== -1 && i === lastHit), by, nth: row.indexOf(event), of: row.length, ...(later ? { later: true } : {}) };
+    const sinks = sinksTo(event, boss);
+    if (event.e !== "hit" && sinks === null) return;
+    const last = won !== -1 && i === lastHit;
+    const row = rows.get(deed) ?? [];
+    const blow: Blow = event.e !== "hit" ? { fells: last ? "last" : "foe", by: "you", nth: 0, of: 1 } : { fells: fells(all, i, last), by, nth: row.indexOf(event), of: row.length, ...(later ? { later: true } : {}) };
     out.set(event, blow);
-    if (blow.fells === null || event.target.unit !== "enemy") return;
-    const uid = event.target.uid;
+    const uid = sinks ?? (event.e === "hit" && event.target.unit === "enemy" ? event.target.uid : null);
+    if (blow.fells === null || uid === null) return;
     const falls = all.slice(i + 1).find((x) => x.event.e === "defeated" && x.event.enemy === uid);
     if (falls !== undefined) out.set(falls.event, blow);
   });
