@@ -9,8 +9,16 @@ import type { Cue } from "./cue.ts";
 /** Whom a blow fells: a foe, the fight's last one standing in the way, or Augie. */
 export type Fells = "foe" | "last" | "augie";
 
+/**
+ * Who strikes it: `you` for whatever is yours and hurts a foe, a card's blow, a Habit's, a keepsake's, whatever turn it falls
+ * in; `actor` for the one whose act it is; null for nobody (the room). `later` is a card's blow that lands on a later turn.
+ */
+export type By = "you" | "actor" | null;
+
 export type Blow = {
   readonly fells: Fells | null;
+  readonly by: By;
+  readonly later?: true;
   /** Which of its deed's blows it is, from 0, and how many there are. */
   readonly nth: number;
   readonly of: number;
@@ -41,23 +49,28 @@ type HitEvent = Extract<GameEvent, { readonly e: "hit" }>;
 
 /** Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. */
 export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Blow> {
-  const all: { readonly event: GameEvent; readonly deed: object }[] = [];
-  const flat = (xs: readonly LogEntry[], deed: object): void => {
+  const all: { readonly event: GameEvent; readonly deed: object; readonly by: By; readonly later: boolean }[] = [];
+  // `spoke`: a trigger has, in this block or one around it, and what it does follows it in the log. `own`: in an act out of
+  // the row's turn, which says whose it is (EventBlock `actor`).
+  const flat = (xs: readonly LogEntry[], deed: object, within: readonly BlockKind[], spoke: boolean, own: boolean): void => {
     for (const x of xs) {
-      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed);
-      else all.push({ event: x, deed });
+      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed, [...within, x.block], spoke, own || x.actor !== undefined);
+      else {
+        spoke ||= x.e === "triggered";
+        all.push({ event: x, deed, by: x.e === "hit" ? strikes(x, within, spoke, own) : null, later: x.e === "hit" && x.attack && within.includes("turnStart") });
+      }
     }
   };
-  flat(entries, entries);
+  flat(entries, entries, [], false, false);
   const rows = new Map<object, HitEvent[]>();
   for (const { event, deed } of all) if (event.e === "hit") rows.set(deed, [...(rows.get(deed) ?? []), event]);
   const won = all.findIndex(({ event }) => event.e === "encounterEnded" && event.result === "victory");
   const lastHit = all.reduce((at, { event }, i) => (event.e === "hit" && (won === -1 || i < won) ? i : at), -1);
   const out = new Map<GameEvent, Blow>();
-  all.forEach(({ event, deed }, i) => {
+  all.forEach(({ event, deed, by, later }, i) => {
     if (event.e !== "hit") return;
     const row = rows.get(deed)!;
-    const blow: Blow = { fells: fells(all, i, won !== -1 && i === lastHit), nth: row.indexOf(event), of: row.length };
+    const blow: Blow = { fells: fells(all, i, won !== -1 && i === lastHit), by, nth: row.indexOf(event), of: row.length, ...(later ? { later: true } : {}) };
     out.set(event, blow);
     if (blow.fells === null || event.target.unit !== "enemy") return;
     const uid = event.target.uid;
@@ -65,6 +78,40 @@ export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Bl
     if (falls !== undefined) out.set(falls.event, blow);
   });
   return out;
+}
+
+/**
+ * What a replay that ends a won fight leaves untold: whoever comes in after its last blow, and all that is still said of him.
+ * His time goes to the fall and to the stamp that closes the case. Regression (2026-12-25): two guests came down the stairs
+ * after the last boss had fallen, only to have their lamps put out.
+ */
+export function neverCome(entries: readonly LogEntry[]): ReadonlySet<GameEvent> {
+  const all: GameEvent[] = [];
+  const flat = (xs: readonly LogEntry[]): void => xs.forEach((x) => ("block" in x ? flat(x.children) : void all.push(x)));
+  flat(entries);
+  const won = all.findIndex((e) => e.e === "encounterEnded" && e.result === "victory");
+  const from = all.findLastIndex((e, i) => i < won && e.e === "hit");
+  if (from === -1) return new Set();
+  const after = all.slice(from, won);
+  const late = new Set<number>(after.flatMap((e) => (e.e === "arrived" ? [e.enemy] : [])));
+  return new Set(after.filter((e) => e.e === "waveIn" || about(e).some((uid) => late.has(uid))));
+}
+
+/** The foes an event is about. */
+const about = (e: GameEvent): readonly number[] =>
+  [e, ...["unit", "target", "by"].map((k) => (e as unknown as Record<string, unknown>)[k])].flatMap((x) => {
+    const { enemy, uid } = (typeof x === "object" && x !== null ? x : {}) as { readonly enemy?: unknown; readonly uid?: unknown };
+    return [enemy, uid].filter((n) => typeof n === "number");
+  });
+
+function strikes(e: HitEvent, within: readonly BlockKind[], spoke: boolean, own: boolean): By {
+  const act = within.includes("enemyAct");
+  if (e.target.unit === "player") return act ? "actor" : null;
+  // The crowd on the Mayor's Special, turning on him as his book is read.
+  if (own) return "actor";
+  // In a foe's act two of them may go for each other; anything else that hurts one there is your answer to his blow.
+  if (act) return e.attack ? "actor" : "you";
+  return within.includes("sceneAct") && !spoke ? null : "you";
 }
 
 /** Whether the hit at `i` leaves its target nothing: read off the `hp` that comes with it, before any other blow. */

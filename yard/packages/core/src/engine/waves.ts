@@ -13,7 +13,7 @@
 
 import type { EnemyId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
-import type { Effect, Op } from "../ops.ts";
+import type { CallOp, Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EncounterState, EnemyState, WaveState } from "../state.ts";
@@ -150,14 +150,28 @@ function comeIfQuiet(es: EncSim): void {
   fixTold(es, enc.turn);
 }
 
-/** The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody, one that waits for its own turn (`onItsTurn`) passed over. */
-export function calledWaves(es: EncSim, waves?: number): number[] {
+/** What of a call says which waves it brings (ops.ts CallOp). */
+export type Calls = Pick<CallOp, "waves" | "again">;
+
+/**
+ * The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody,
+ * one that waits for its own turn (`onItsTurn`) passed over. With `again` and none of those left, the last that came, once a case.
+ */
+export function calledWaves(es: EncSim, { waves, again }: Calls = {}): number[] {
   const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [i] : []));
   if (waves === undefined) return coming.slice(0, 1);
   const hear = coming.filter((i) => caseHere(es).waves[i]?.onItsTurn !== true);
-  const last = hear.filter((i) => bringsSomebody(es, i))[waves - 1];
+  const bring = hear.filter((i) => bringsSomebody(es, i));
+  if (bring.length === 0 && again === true && es.enc.calledAgain !== true) {
+    const back = es.enc.waves.findLastIndex((w, i) => w.came > 0 && caseHere(es).waves[i] !== undefined && bringsSomebody(es, i));
+    if (back !== -1) return [back];
+  }
+  const last = bring[waves - 1];
   return last === undefined ? hear : hear.filter((i) => i <= last);
 }
+
+/** How many of the waves still to come a card can call in one after another: those that bring somebody and do not wait for their own turn. */
+export const wavesToCall = (es: EncSim): number => es.enc.waves.filter((w, i) => w.came === 0 && caseHere(es).waves[i]?.onItsTurn !== true && bringsSomebody(es, i)).length;
 
 /** Whether anybody of wave `i` would come in now, under rule 55's cap. */
 function bringsSomebody(es: EncSim, i: number): boolean {
@@ -166,11 +180,14 @@ function bringsSomebody(es: EncSim, i: number): boolean {
 }
 
 /** Whether this is a card that calls somebody in, and nobody is left to come. */
-export const nobodyToCall = (es: EncSim, effect: Effect): boolean => effect.some((op) => op.op === "call" && op.waves !== undefined && !calledWaves(es, op.waves).some((i) => bringsSomebody(es, i)));
+export const nobodyToCall = (es: EncSim, effect: Effect): boolean => effect.some((op) => op.op === "call" && op.waves !== undefined && !calledWaves(es, op).some((i) => bringsSomebody(es, i)));
 
 /** Rules 138 and 176: a call brings the first wave still to come in now, or so many; nothing when none is left. `told`: a card of yours does it, and has said who comes. Who came in. */
-export function callWave(es: EncSim, waves?: number, told?: true): EnemyUid[] {
-  return calledWaves(es, waves).flatMap((i) => bringIn(es, i, "called", told));
+export function callWave(es: EncSim, call: Calls = {}, told?: true): EnemyUid[] {
+  return calledWaves(es, call).flatMap((i) => {
+    if (es.enc.waves[i]!.came > 0) es.enc.calledAgain = true;
+    return bringIn(es, i, "called", told);
+  });
 }
 
 /** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */
@@ -255,9 +272,9 @@ export function onInAt(es: EncSim, i: number, slots: Iterable<number> = waveSlot
  * nothing taken off it any more. Regression (2026-12-24, the Civic Improvement Ball on Hard): it said they take 1 off the
  * very step that had just filled, and nothing came off.
  */
-export function calledDo(es: EncSim, waves: number | undefined, by: EffectSource): readonly Op[] {
+export function calledDo(es: EncSim, call: Calls, by: EffectSource): readonly Op[] {
   const full = (o: Op): boolean => by.src === "step" && o.op === "rewriteStep" && o.step.step === "open" && stepAt(es.enc, o.step, null) === by.step;
-  return calledWaves(es, waves).flatMap((i) => onInAt(es, i) ?? []).filter((o) => !full(o));
+  return calledWaves(es, call).flatMap((i) => (es.enc.waves[i]!.came > 0 ? [] : (onInAt(es, i) ?? []))).filter((o) => !full(o));
 }
 
 /**

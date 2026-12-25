@@ -20,7 +20,9 @@ import type { WayList } from "../session/lines.ts";
 import { wayOf } from "../session/lines.ts";
 import type { Eve } from "../session/eve.ts";
 import type { Gone } from "../session/undo.ts";
-import { firstPast, storedPast, withRun, withoutRun, writePast } from "../session/past.ts";
+import { firstPast, storedPast, whereSaid, withRun, withoutRun, writePast } from "../session/past.ts";
+import type { EndedRun, Keeps } from "../session/kept.ts";
+import { figureOf, keepsOf, keptDrawer, keptIn, keptRunOf } from "../session/kept.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
@@ -42,6 +44,8 @@ import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
+import type { PageView } from "./hold.ts";
+import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
@@ -49,7 +53,7 @@ import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits" | `kept:${string}`;
 
 export type Staging = { readonly spend: readonly CardUid[]; /** The step each card was put on by hand. */ readonly sent: SentTo };
 
@@ -453,6 +457,8 @@ export class Store {
   private pageVariant: TuningName | null;
   /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
   private pastNow: Past;
+  /** The runs he has kept in this browser, and what tells them (session/kept.ts). */
+  readonly keeps: Keeps;
   readonly errors: string[] = [];
 
   /** Whether the title says runs are recorded: this page records, and this browser never started a run. */
@@ -467,6 +473,7 @@ export class Store {
     this.pageVariant = this.variantNamed(deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.pastNow = firstPast(deps.storage);
+    this.keeps = keepsOf(deps.game, deps.storage);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, {
       strict: deps.strict,
       statuses: statusTableOf(deps.game),
@@ -517,6 +524,9 @@ export class Store {
   };
 
   getSnapshot = (): Snapshot => this.snap;
+
+  /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
+  drawn: PageView = plainView(this);
 
   private emit(): void {
     this.snap = this.build();
@@ -1201,10 +1211,37 @@ export class Store {
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(won: boolean, run: RunAt, left: boolean): RunEnd {
     const at = new Date().toISOString();
-    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, { won, difficulty: run.difficulty, at, where: `on day ${run.day} of Act ${run.act}`, by: null, ...(left ? { left: true as const } : {}) });
+    const by = won || left ? undefined : this.session?.profile.beatenBy, id = left ? undefined : this.session?.runId();
+    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, {
+      won,
+      difficulty: run.difficulty,
+      at,
+      where: whereSaid(run),
+      by: by === undefined ? null : (by.cast ?? this.deps.game.content.enemies[by.enemy as EnemyId]?.name ?? null),
+      ...(by === undefined ? {} : { foe: figureOf(by.enemy, by.cast) }),
+      ...(left ? { left: true as const } : {}),
+      ...(id === undefined ? {} : { run: id }),
+    });
     this.pastNow = r.past;
     writePast(this.deps.storage, r.past);
     return r.end;
+  }
+
+  private endedNow: EndedRun | null = null;
+  /** The run on the page once it has ended, as he may keep it; null while it goes on, for a frame's, and for one that was not recorded. */
+  endedRun(): EndedRun | null {
+    const s = this.session;
+    if (s === null || s.mode !== "run" || s.obs().screen.view !== "over") return null;
+    const lines = s.recordLines(), end = lines?.at(-1), run = lines === null ? null : keptRunOf(lines);
+    if (lines === null || run === null || end?.t !== "end") return null;
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines };
+    return this.endedNow;
+  }
+
+  /** The page of a run he kept, over whatever is on screen; null shuts it. */
+  openKept(runId: string | null): void {
+    this.drawer = runId === null ? null : keptDrawer(runId);
+    this.emit();
   }
 
   /**
@@ -1935,7 +1972,7 @@ export class Store {
   }
 
   openDrawer(k: DrawerKind | null): void {
-    if (k !== null && this.drawer !== k) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
+    if (k !== null && this.drawer !== k && keptIn(k) === null) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
     this.drawer = this.drawer === k ? null : k;
     this.emit();
   }
@@ -1975,8 +2012,8 @@ export class Store {
     this.settings = { ...this.settings, ...patch };
     if (patch.record !== undefined) {
       this.deps.runlog?.setEnabled(patch.record);
-      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
-      if (!patch.record) this.session?.stopRecording();
+      // Off, the run on screen stays home from here: nothing more of it is sent (session.ts).
+      if (!patch.record) this.session?.stayHome();
     }
     this.timeline.speed = this.settings.speed;
     setText(this.settings.text);

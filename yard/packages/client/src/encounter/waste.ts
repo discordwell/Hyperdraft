@@ -30,6 +30,30 @@ export function struckOn(lost: SymbolPool, spent: readonly Shown[], wasted: read
   return { on, rest: { symbols, wilds: left.length - symbols.length } };
 }
 
+/**
+ * Of the struck symbols, the places of those that earn the wild that comes: different symbols make it (rule 26), whether a
+ * step takes them or not. The first of each kind does it where none of that kind goes on a step; `early`: the kinds the
+ * turn has had on the case already.
+ *
+ * Regression (a stranger with a phone, 2026-12-24): four symbols no step took made the wild that closed the step, and all
+ * four stood there struck out in red, as lost.
+ */
+export function earnsOn(on: Struck["on"], spent: readonly Shown[], early: readonly CardSymbol[]): Struck["on"] {
+  const placed = spent.flatMap((c) => c.symbols.filter((_, i) => on.get(c.uid)?.has(i) !== true));
+  const had = new Set<CardSymbol>(["wild", ...early, ...placed]);
+  const earns = new Map<CardUid, Set<number>>();
+  for (const c of spent)
+    c.symbols.forEach((s, i) => {
+      if (had.has(s)) return;
+      had.add(s);
+      earns.set(c.uid, (earns.get(c.uid) ?? new Set()).add(i));
+    });
+  return earns;
+}
+
+/** Without the places in `but`. */
+export const besides = (on: Struck["on"], but: Struck["on"]): Struck["on"] => new Map([...on].map(([uid, at]) => [uid, new Set([...at].filter((i) => but.get(uid)?.has(i) !== true))]));
+
 /** So many of one symbol, on several cards; `lost`: they go nowhere. */
 export type Summed = { readonly symbol: CardSymbol; readonly n: number; readonly lost: boolean };
 

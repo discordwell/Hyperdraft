@@ -60,6 +60,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
+import { useOwed } from "./owed.ts";
 import { aimOf, betteredNext, callsIn, clearTags, clearsAll, hpCuts, leftBehind, pinnedOn, playAfter, provoked, putOn, rewrittenBy, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
@@ -152,14 +153,16 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   }, [snap.busy]);
   const cuts = hpCuts(settled ? session : null, shownOptions);
   const pins = pinnedOn(settled ? session : null, shownOptions);
-  // Over the one man it would be pinned on, the steps show what his fall would put there.
-  const put = pins.size === 1 && shownOptions.length === 1 ? session!.pinPays(shownOptions[0]!.key) : putOn(settled ? session : null, shownOptions);
+  // Whoever it is pinned on owes the steps his wilds, and so does the one man the card is held over.
+  const pinning = pins.size === 1 && shownOptions.length === 1 ? shownOptions[0]!.key : null;
+  const owes = useOwed(settled ? session : null, pinning, m?.pv.enemies ?? []);
+  const put = putOn(settled ? session : null, shownOptions);
   // A raised card that is over nothing shows on the steps where it goes when it is spent as it is, by SPEND or its key,
   // unless playing it puts something there.
-  const alone = now === null || !settled || raised === null || dragging !== null || held?.zone != null || put.size > 0 || snap.staging.spend.includes(raised as CardUid) ? undefined : placesOf(store, now, raised as CardUid).get(SLOT);
+  const alone = now === null || !settled || raised === null || dragging !== null || held?.zone != null || put.size > 0 || pinning !== null || snap.staging.spend.includes(raised as CardUid) ? undefined : placesOf(store, now, raised as CardUid).get(SLOT);
   const spent = alone?.goes.zone === "spend" ? thenOf(store, now!, { uid: raised as CardUid, ...alone.goes }) : null;
   const steps = spent?.plan ?? shown?.plan ?? null;
-  const laidThen: LaidThen = { landing: steps?.landing ?? null, cuts, put };
+  const laidThen: LaidThen = { landing: steps?.landing ?? null, cuts, put, owes };
   // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
   // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
   const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];

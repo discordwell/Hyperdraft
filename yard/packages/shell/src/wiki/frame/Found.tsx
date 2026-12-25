@@ -11,7 +11,7 @@ import { bare, pathOf, wayAt } from "../../../../wiki/src/entries.ts";
 import { cardsAsked, cardsWith, find, shownOf, wayNamed } from "../../../../wiki/src/find.ts";
 import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
-import { apartIn, cap, entry, headOf, lineOf, picOf, shutBy, untold } from "./made.ts";
+import { apartIn, cap, entry, headOf, lineOf, picOf, shutBy, signTold, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
@@ -39,7 +39,7 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   if (found === null) return null;
   // An answer about what is still ahead waits with it, and so does a sign of it.
   const open = (to: string): boolean => shutBy(w.at.get(to)?.it, at, opened, to) === null;
-  const told = (to: string): boolean => ((of) => !untold(w.at.get(of ?? to), at) && (of === undefined || open(of)))(w.signs.get(to)?.to);
+  const told = (to: string): boolean => ((sign) => (sign === undefined ? !untold(w.at.get(to), at) : signTold(w, sign, at, opened)))(w.signs.get(to));
   // A word that names a stop leads to the stop: where both answer the line, the stop does.
   const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
   const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => {
