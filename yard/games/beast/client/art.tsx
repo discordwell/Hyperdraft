@@ -30,6 +30,7 @@ import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, inked } from "./ink.ts";
 import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
 import { box, ellipse, fine, flat, n, poly, stroke, svg } from "./lines.ts";
+import { SCP_DRAWN } from "./scp-drawn.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { roomNamed } from "./skin/brush.ts";
@@ -653,12 +654,16 @@ function cardStandIn(key: string): Drawn {
  * `beast_`, in a box of 100. Each has a picture of its own: two that look alike in the bar read as one control (the
  * looker-screen, T7 r3). A3 r1 and r2 (asks A3-client-reds item 1, A3-trophy-*, A3-dare-trophies, 2026-12-18): the pool's
  * 43 new trophies are drawn here as the first 15 are, until the 3D redo (LN193); no picture is painted for them.
+ *
+ * One that lives (2026-12-25; trophy-lives.ts) is drawn from two numbers, how far it is through what it does by itself and through
+ * its work, as its 3D is (skin/trophies.ts `Its`). The bar shows it in a circle 24 px across.
  */
-const TROPHY_DRAWN: Readonly<Record<string, string>> = {
+const TROPHY_DRAWN: Readonly<Record<string, string | ((rest: number, work: number) => string)>> = {
+  // The ones that are SCPs, and live (scp-drawn.ts).
+  ...SCP_DRAWN,
   padlock: stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + flat(ellipse(50, 62, 4, 4), PALETTE.ink),
   // The Stick of Chalk: a stick of his chalk, its worn end and the stroke it leaves.
   chalk: inked("M24 66L70 20L82 32L36 78Z", PALETTE.pink) + stroke("M70 20L82 32", PALETTE.chalkLight, 3) + chalk("M14 88C30 86 40 80 48 70", 4),
-  biscuit: inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark),
   // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the looker-screen,
   // T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
   bullhorn: inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3),
@@ -687,10 +692,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   // Mixed Bag: a sack tied at the neck.
   mixed_bag: inked("M30 30C20 50 14 70 22 86C40 94 60 94 78 86C86 70 80 50 70 30Z", PALETTE.cream) + inked("M32 22h36l-4 10H36Z", PALETTE.cream) + stroke("M34 32h32", PALETTE.pink, 4),
   // ---- the pool's (A3) -------------------------------------------------------------------------------------------------
-  // Eric's Toy: its case, its handle and two speakers.
-  boombox: stroke("M28 30V20h44v10", PALETTE.ink, 4) + inked(box(10, 30, 80, 48), PALETTE.steelDark) + inked(ellipse(30, 56, 13, 13), PALETTE.steel) + inked(ellipse(70, 56, 13, 13), PALETTE.steel) + flat(ellipse(30, 56, 5, 5), PALETTE.ink) + flat(ellipse(70, 56, 5, 5), PALETTE.ink) + inked(box(42, 36, 16, 8), PALETTE.tile, 2),
-  // Josie the Half-Cat: a round head with button eyes and a stitched mouth, a frock under it.
-  creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
   // Broken Heater: a radiator on its two feet, cracked from top to bottom, and cold.
   bedtime: inked("M20 78h10v12H20ZM70 78h10v12H70Z", PALETTE.steelDark, 2) + [12, 28, 44, 60, 76].map((x) => inked(`M${x - 2} 30a7 7 0 0 1 14 0v46a7 7 0 0 1-14 0Z`, PALETTE.tile)).join("") + stroke("M60 14L42 40L58 50L38 88", PALETTE.ink, 7) + stroke("M60 14L42 40L58 50L38 88", PALETTE.paper, 2.6),
   // Ice Pack: a soft blue pack with a snowflake on it.
@@ -703,14 +704,8 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   hard_hat: inked("M18 66C18 38 82 38 82 66Z", PALETTE.hazard) + inked("M10 66h80v10H10Z", PALETTE.hazard) + stroke("M50 40v26M38 44l4 22M62 44l-4 22", PALETTE.ink, 2.4),
   // Poker Chip: a chip of the dare's table, notched round its edge, his pink in the ring.
   poker_chip: inked(ellipse(50, 50, 36, 36), PALETTE.pink) + stroke("M50 14v12M50 74v12M14 50h12M74 50h12M25 25l8 8M67 67l8 8M75 25l-8 8M33 67l-8 8", PALETTE.paper, 5) + inked(ellipse(50, 50, 20, 20), PALETTE.paper, 2) + flat(ellipse(50, 50, 6, 6), PALETTE.pink),
-  // Patchwork Bear: a paper bag, its rope handles and the tissue out of its top.
-  gift_bag: stroke("M36 36C36 18 48 18 48 36M52 36C52 18 64 18 64 36", PALETTE.ink, 3) + inked("M22 36h56l-4 54H26Z", PALETTE.lilac) + inked("M34 36l8-14 8 10 8-12 8 16Z", PALETTE.paper, 2),
   // Donation Box: a box with a slot in its lid and a coin going in.
   donation_box: inked(box(18, 44, 64, 46), PALETTE.sage) + inked("M18 44l10-10h64l-10 10Z", PALETTE.wallDark) + flat(box(42, 38, 20, 3), PALETTE.ink) + inked(ellipse(52, 22, 10, 10), PALETTE.lemon, 2) + stroke("M40 62h20M40 72h20", PALETTE.ink, 2),
-  // Never-Ending Pizza Box: a crinkled bag of crisps, sealed at both ends.
-  snack_bag: inked("M24 14h52l-4 8 4 8-4 50 4 8H24l4-8-4-50 4-8Z", PALETTE.hazard) + stroke("M24 22h52M24 80h52", PALETTE.ink, 2) + inked(ellipse(50, 52, 14, 10), PALETTE.creamLight, 2),
-  // The Eye Pods: a board, its steel clip and the lines of a form.
-  clipboard: inked(box(20, 16, 60, 78), PALETTE.door) + inked(box(28, 26, 44, 60), PALETTE.paper, 2) + inked(box(38, 10, 24, 12), PALETTE.steel) + stroke("M34 40h32M34 50h32M34 60h24M34 70h28", PALETTE.steelDark, 2.4),
   // Icicles: four of them, from the edge they hang on.
   night_vision: inked("M14 24h20L25 74ZM34 24h20L45 94ZM54 24h16L63 62ZM70 24h18L80 82Z", PALETTE.tile) + stroke("M22 30l2 22M42 30l2 34M77 30l2 26", PALETTE.paper, 3) + inked(box(8, 10, 84, 16), PALETTE.steelDark),
   // Whistle: a whistle's barrel, its mouthpiece and the ring for its cord.
@@ -733,8 +728,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),
   // Prop Box: a crate open at its top, a mask and a cane out of it.
   prop_box: inked(box(14, 50, 72, 40), PALETTE.cream) + stroke("M14 70h72M38 50v40M62 50v40", PALETTE.ink, 2) + inked("M28 50C26 30 50 28 50 42C50 28 74 30 72 50Z", PALETTE.lilac) + flat(ellipse(40, 42, 4, 3), PALETTE.ink) + flat(ellipse(60, 42, 4, 3), PALETTE.ink) + stroke("M80 50V14q0-6 6-6", PALETTE.ink, 3),
-  // Butler's Hand Bell: a square note in the highlighter's yellow, its corner curled.
-  sticky_note: inked("M16 16h68v52L68 84H16Z", PALETTE.highlight) + inked("M84 68L68 84V68Z", PALETTE.hazard, 2) + stroke("M26 34h44M26 46h36M26 58h28", PALETTE.grease, 2.4),
   // Teleprompter: a screen on its stand with lines of words, the glass leaning over it.
   teleprompter: inked(box(14, 18, 72, 46), PALETTE.night) + stroke("M24 30h52M24 40h44M24 50h48", PALETTE.paper, 3) + stroke("M50 64v20M34 90h32", PALETTE.ink, 4) + stroke("M14 18L30 4h56L86 18", PALETTE.tileLight, 2),
   // Studio Audience: two rows of heads in their seats.
@@ -745,8 +738,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   night_light: flat(ellipse(50, 48, 40, 40), PALETTE.creamLight) + inked(box(36, 70, 28, 14), PALETTE.steel) + inked("M28 70C28 34 72 34 72 70Z", PALETTE.lemon) + stroke("M44 84v8M56 84v8", PALETTE.ink, 3),
   // Blackout Curtains: a window of night with its heavy curtains drawn almost to.
   blackout: inked(box(16, 16, 68, 74), PALETTE.night) + flat(ellipse(58, 34, 6, 6), PALETTE.paper) + inked("M10 10h40c-6 30-6 54 0 84H10Z", PALETTE.dusk) + inked("M90 10H58c4 30 4 54 0 84h32Z", PALETTE.dusk) + stroke("M8 10h84", PALETTE.ink, 4),
-  // Lord Blackwood: a shelf of three things each on its own stand.
-  collector_shelf: inked(box(8, 64, 84, 8), PALETTE.door) + stroke("M16 72v18M84 72v18", PALETTE.ink, 4) + inked("M18 64l8-22 8 22Z", PALETTE.lilac) + inked(ellipse(50, 54, 9, 10), PALETTE.tile) + inked(box(66, 40, 16, 24), PALETTE.lemon),
   // The Prize Wheel: a wheel of coloured slices and its pointer at the top.
   prize_wheel: inked(ellipse(50, 54, 38, 38), PALETTE.paper) + flat("M50 54L50 16A38 38 0 0 1 83 35Z", PALETTE.pink) + flat("M50 54L83 73A38 38 0 0 1 50 92Z", PALETTE.tile) + flat("M50 54L17 73A38 38 0 0 1 17 35Z", PALETTE.lemon) + stroke("M50 16v76M17 35l66 38M83 35L17 73", PALETTE.ink, 2) + inked("M44 4h12l-6 14Z", PALETTE.steelDark, 2),
   // Turnstile: its post and three arms.
@@ -769,8 +760,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   found_footage: inked(box(8, 28, 84, 46), PALETTE.ink) + inked(box(28, 36, 44, 18), PALETTE.grey, 2) + inked(ellipse(38, 45, 6, 6), PALETTE.paper, 2) + inked(ellipse(62, 45, 6, 6), PALETTE.paper, 2) + inked(box(16, 60, 68, 8), PALETTE.creamLight, 2),
   // Clearance Sale: a price tag on its string, its old price struck through.
   clearance: inked("M30 20h44l16 16v44H30L14 50Z", PALETTE.highlight) + inked(ellipse(28, 50, 5, 5), PALETTE.paper, 2) + stroke("M46 42h28M46 58h28", PALETTE.ink, 3) + stroke("M44 64L76 36", PALETTE.grease, 3) + stroke("M23 50C14 40 8 30 10 18", PALETTE.ink, 2),
-  // The Loud Hawk: a speaker and the loop its sound comes back round on.
-  feedback_loop: inked(box(10, 30, 30, 40), PALETTE.steelDark) + inked(ellipse(25, 50, 10, 10), PALETTE.steel) + stroke("M46 50C46 18 92 18 92 50C92 82 46 82 46 64", PALETTE.ink, 4) + inked("M40 58l6 12 8-10Z", PALETTE.ink, 2),
   // Everything Must Go: a sale board on its stake, every line of it shouting.
   must_go: inked(box(10, 14, 80, 48), PALETTE.hazard) + stroke("M50 62v32", PALETTE.ink, 6) + stroke("M20 30h40M20 44h52", PALETTE.ink, 4) + inked(box(70, 22, 10, 16), PALETTE.paper, 2),
 };
@@ -778,11 +767,13 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
 /** The cup a trophy with no drawing of its own takes. */
 const CUP = inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + inked("M50 64L40 80L50 76L60 80Z", PALETTE.pink, 2);
 
-/** A trophy not painted yet, as the object it is named for (`TROPHY_DRAWN`), else a cup. */
-function trophy(key: string): Drawn {
-  const body = TROPHY_DRAWN[key.slice("relic/".length).replace(/^beast_/, "")] ?? CUP;
-  return (size) => svg(size, body, "0 0 100 100", "xMidYMid meet");
+/** A trophy's small drawing, one that lives as it is at these two numbers (trophy-lives.ts), else a cup. */
+export function trophyDrawn(relic: string, size: Size, rest = 0, work = 0): string {
+  const of = TROPHY_DRAWN[relic.replace(/^beast_/, "")] ?? CUP;
+  return svg(size, typeof of === "string" ? of : of(rest, work), "0 0 100 100", "xMidYMid meet");
 }
+/** A trophy not painted yet, as the object it is named for (`TROPHY_DRAWN`). */
+const trophy = (key: string): Drawn => (size) => trophyDrawn(key.slice("relic/".length), size);
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, inked(box(1, 1, size.w - 2, size.h - 2), PALETTE.creamLight, 2) + stroke(`M0 0L${n(size.w)} ${n(size.h)}`, PALETTE.ink, 1));

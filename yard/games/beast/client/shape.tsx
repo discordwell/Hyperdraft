@@ -30,7 +30,7 @@ import { BLAST } from "../mechanics/cage/foes/penguin.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
-import type { DoorPayload, FoeSign, GateStage, ThingClass } from "../mechanics/types.ts";
+import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
@@ -503,6 +503,8 @@ export type CageTold = {
   readonly hype?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** How often each trophy has worked since the step began, by its key, and `ends` once his turn ends (trophy-lives.ts `worksIn`). */
+  readonly works?: Readonly<Partial<Record<TrophyKey | "ends", number>>>;
   /** The card that is being played, from when it leaves the hand until all it does is told. */
   readonly plays?: number;
   /** The card that was made better as it was played (Same Again Porridge): its black bar comes off it where it lies (fight.tsx `OutCards`). */
