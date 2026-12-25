@@ -1,31 +1,12 @@
 // What stands in the way in the first act: each its moves in order, all of it shown beforehand. What one does beside its moves (a tap that
 // shuts, a head that draws back) is in ways.ts, by the same id. 6 damage or 5 Block is 1 of the limit, and there are 10 in three turns.
 
-import type { ActionDef, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
-import { actionId, enemyId } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef } from "../../../packages/core/src/index.ts";
+import { aside, each, foesOf, grows, holds, move, strikes, trait } from "./foe.ts";
 import { LAST_ACT } from "./night.ts";
 import { limit } from "./words.ts";
 
-const strikes = (amount: Extract<Op, { op: "attack" }>["amount"], times = 1): Op => ({ op: "attack", amount, times });
-const grows = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
-const holds = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
-const each = (base: number, per: number, of: string) => ({ base, per, of: { count: "mech", id: "limit", of } }) as const;
-
-const move = (id: string, name: string, how: ActionDef["how"] | null, ...effect: Op[]): ActionDef => ({ id: actionId(id), name, effect, ...(how === null || how === undefined ? {} : { how }) });
-const trait = (id: string, name: string, says: string): TraitDef => ({ id, name, says });
-
-const ACTS = [1, LAST_ACT] as const;
-type Role = "regular" | "elite" | "boss";
-/** A foe that goes through its moves in order, then round again. */
-const foe = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], ...moves: readonly [ActionDef, ...ActionDef[]]): EnemyDef => {
-  const [first, ...rest] = moves;
-  return { id: enemyId(id), name, acts: ACTS, role, hp, hardBaseHp: Math.round(hp * 1.15), triggers: [], ...(traits.length === 0 ? {} : { traits }), pattern: { actions: [first, ...rest], opener: [], then: { kind: "cycle", order: [first.id, ...rest.map((m) => m.id)] }, swaps: [] } };
-};
-/** One that goes by his clock: its three moves are for the full, the middle and the dry turn, wherever those fall. `more`: moves its own rule puts in their place. */
-const byTheClock = (id: string, name: string, role: Role, hp: number, traits: readonly TraitDef[], full: ActionDef, middle: ActionDef, dry: ActionDef, ...more: readonly ActionDef[]): EnemyDef => {
-  const def = foe(id, name, role, hp, traits, full, middle, dry);
-  return { ...def, mech: { limit: { clock: true } }, pattern: { ...def.pattern, actions: [full, middle, dry, ...more] } };
-};
+const { foe, byTheClock } = foesOf(1, LAST_ACT);
 
 /** An icicle with so many turns to hang: broken off or let fall, it hits as hard. */
 const icicle = (id: string, hp: number, hits: number, hangs: number): EnemyDef => {
@@ -55,7 +36,7 @@ export const FOES: readonly EnemyDef[] = [
 
   byTheClock("firewall", "Firewall", "boss", 150, [], move("glow", "Glows", null, holds(10)), move("burn", "Burns", "flame", strikes(11)), move("flare", "Flares up", "flame", strikes(22))),
   byTheClock("captcha", "Captcha", "boss", 235, [], move("peer", "Nine new pictures", null, holds(6)), move("lean", "Leans on the frame", "reach", strikes(13)), move("again", "Please try again", "reach", { op: "attack", amount: 8, times: each(0, 1, "square you missed") })),
-  byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(14, 4, "reset so far"))), move("shut", "Shut", null)),
+  aside(byTheClock("legacy", "Legacy Code", "boss", 50, [trait("cords", "Do not remove", "The first blow of a turn on a drawer pulls its cord, and what hangs at the other end comes down. At each reset the cords run differently.")], move("creak", "Creaks", null, holds(8)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(14, 4, "reset so far")))), move("shut", "Shut", null)),
 ];
 
 /** The last house: one of the three. What each has with him does the work (krampus.ts); one act behind it so far, and his health is for that. */

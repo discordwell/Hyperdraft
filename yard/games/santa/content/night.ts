@@ -16,7 +16,7 @@ export const SACK = 4;
 export const NAMED = "Not this one. It has a name on it.";
 
 /** The act of the last house: the one after all the others. */
-export const LAST_ACT = 2;
+export const LAST_ACT = 3;
 
 /** The three turns between two resets, and what the page calls them. */
 export type Turn = "full" | "middle" | "dry";
@@ -61,6 +61,9 @@ export type Fight = {
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
   readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
+  /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps. */
+  readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number;
+  readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
   /** The last fight's alone: what he has, and who has given a present back by now (developers.ts, by id). */
   readonly last?: Last;
   readonly back?: readonly string[];
