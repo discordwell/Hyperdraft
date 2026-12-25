@@ -16,9 +16,9 @@ it("whoever works in a turn, works at a place on the board", () => {
   for (let seed = 1; seed <= 2; seed++) {
     let s = fight.start(seed, fight.ROAD.acts[1]!.captains[seed % 3]!, "hard", { deck: Array(12).fill("destroyer"), parts: [], lights: 12, max: 12 });
     for (let turn = 0; turn < 8 && !fight.over(s); turn++) {
-      const keys = ["his", ...fight.legal(fight.turned(s)).filter((k: { key: string }) => k.key.startsWith("card:")).slice(0, 1).map((k: { key: string }) => k.key), "end"];
+      const keys = ["his:", ...fight.legal(fight.turned(s)).filter((k: { key: string }) => k.key.startsWith("card:")).slice(0, 1).map((k: { key: string }) => k.key), "end"];
       for (const key of keys) {
-        if (fight.over(s) || (key !== "his" && key !== "end" && !fight.legal(s).some((k: { key: string }) => k.key === key))) continue;
+        if (fight.over(s) || (key !== "his:" && key !== "end" && !fight.legal(s).some((k: { key: string }) => k.key === key))) continue;
         const before = bodies(fight.see(s)) as { id: string }[];
         const { state, events } = fight.step(s, key) as { state: typeof s; events: Happening[] };
         const known = new Set([...before.map((b) => b.id), ...events.flatMap((e) => (e.t === "new" ? [e.piece!.id] : []))]);
