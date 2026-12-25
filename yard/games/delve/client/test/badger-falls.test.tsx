@@ -7,7 +7,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { SLEEPS } from "../foe-looks.ts";
 import type { Stamp } from "../skin/batch.ts";
 import { Badger, FALL, grave } from "../skin/badger-falls.ts";
-import type { Hall } from "../skin/boss.ts";
+import { BEATEN, type Hall } from "../skin/boss.ts";
 import { figure, tallOf } from "../skin/cast.ts";
 
 const ART = "enemy/delve_badger", WHO = "foe:1" as FigureId, HOME = 160, FLOOR = 120, TALL = tallOf(ART);
@@ -43,7 +43,7 @@ const blue = (ink: number) => (ink & 255) > ((ink >> 16) & 255) + 40;
 describe("The Badger's fall", () => {
   it("has him stand till the ground opens, then in his hole, and at the end under his own earth, where nothing moves any more", () => {
     const at = falling();
-    expect([at(0), at(FALL.opens - 1), at(FALL.opens)].map((x) => x.stands)).toEqual([[`${ART}+woken-1`], [`${ART}+woken-1`], []]);
+    expect([at(0), at(FALL.opens - 1), at(FALL.opens)].map((x) => x.stands)).toEqual([[`${ART}+woken-1${BEATEN}`], [`${ART}+woken-1${BEATEN}`], []]);
     const coat = [FALL.gives, FALL.lands, FALL.last].map((t) => at(t).cells.filter(([, ink]) => blue(ink)).length);
     expect(coat[0]!).toBeGreaterThan(300);
     expect(coat[1]!).toBeGreaterThan(100);
@@ -56,7 +56,7 @@ describe("The Badger's fall", () => {
 
   it("has him go up as himself where the blow finds him asleep, and leave the earth he lay in on the ground", () => {
     const at = falling(SLEEPS), low = (t: number) => Math.max(...at(t).cells.map(([cell]) => Number(cell.split(":")[1])));
-    expect(at(0).stands).toEqual([ART]);
+    expect(at(0).stands).toEqual([`${ART}${BEATEN}`]);
     expect(falling()(0).cells).toEqual([]);
     expect(at(0).cells.length).toBeGreaterThan(300);
     expect(low(0)).toBe(low(FALL.all));

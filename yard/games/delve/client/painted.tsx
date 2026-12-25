@@ -128,7 +128,7 @@ export function Painted(props: { readonly region: string; readonly w: number; re
         if (el === null) return;
         [el.width, el.height] = [raster.w, raster.h];
         rests.current();
-        rests.current = live(el.getContext("2d")!, raster, 0, lively);
+        rests.current = live(el, raster, 0, lively);
         show(of);
       }),
     [region, of, lively],
@@ -149,10 +149,10 @@ export function Cells(props: { readonly of: Raster; readonly cell: number }) {
   const { of, cell } = props, canvas = useRef<HTMLCanvasElement>(null);
   const lively = useLively();
   useLayoutEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, of.w, of.h);
-    return live(ctx, of, 0, lively);
+    const el = canvas.current;
+    if (el === null) return;
+    el.getContext("2d")?.clearRect(0, 0, of.w, of.h);
+    return live(el, of, 0, lively);
   }, [of, lively]);
   return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated" }} />;
 }
