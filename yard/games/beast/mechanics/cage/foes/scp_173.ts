@@ -25,7 +25,7 @@ const mostWith = (r: Trophies): number => LETS + (r.clipboard ? PODS : 0);
 const SNAPS = 40;
 /** The same as it would land now, before Block. */
 export const snapOf = (port: Pick<CagePort, "lands">, uid: number): number => port.lands(uid, SNAPS, "as it says");
-const rule = (lets: number): string => `Play ${IN_WORDS[lets + 1]} cards in a row without one aimed at it, and it moves: ${SNAPS}.`;
+const rule = (lets: number): string => `Play ${IN_WORDS[lets + 1]} cards in a row without one aimed at it, and it hits you for ${SNAPS}.`;
 
 export const scp173: Foe = {
   says: () => rule(LETS),

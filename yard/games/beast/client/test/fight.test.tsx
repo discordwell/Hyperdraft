@@ -1056,12 +1056,11 @@ describe("a thing whose own rule stops or changes its move", () => {
   it("says why O5's hits grow, and each SCP's rule on its hover", () => {
     expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
-    for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "without one aimed at it, and it moves"]] as const) {
-      const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
-      expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
-      expect(traitsLine(thingId(key as ThingKey))).toBeNull();
+    for (const key of ["scp_096", "scp_173"] as const) {
+      const id = thingId(key as ThingKey), on = engine.observe(fightOf(`room_${key.slice(4)}`, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
       // One that puts a move in says the first of its rule with its moves there.
-      expect(putsOf(thingId(key as ThingKey))?.says ?? ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+      expect(figureLine("loose", on).split(putsOf(id)?.says ?? ruleOf(id)[0]!).length - 1, key).toBe(1);
+      expect(traitsLine(id)).toBeNull();
     }
   });
 });

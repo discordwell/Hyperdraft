@@ -37,7 +37,7 @@ describe("the table", () => {
   it.each(Object.keys(FOES))("%s names a thing of the game, and asks in one sentence of twenty words at most", (key) => {
     expect(kinds.has(key)).toBe(true);
     for (const hard of [false, true]) {
-      const line = FOES[key]!.says(hard, 1);
+      const line = FOES[key]!.says(hard);
       expect(line.split(/\s+/).length).toBeLessThanOrEqual(20);
       expect(line).toMatch(/^[A-Z].*[.]$/);
     }

@@ -1,16 +1,19 @@
 // A way to look at one kind of thing (2026-12-24), as try-cards.ts has one for a card: the page of `?start=meet-ink` opens
 // on a fight with SCP-2303 alone, `?start=meet-ink-row` on one with the company it is made for, and `-hard` after either
 // on Hard. Each stands in a room of its act that a run deals, in the place of whoever is there. And `?start=room-a2_nets` opens on
-// a room as a run deals it, by its piece's key, with everybody it holds. One of the shell's starts
+// a room as a run deals it, by its piece's key, with everybody it holds. `?start=run-room_173` and `?start=run-a3_out_173` open
+// the same rooms on Hard with what one whole run held as it came to that act's middle rows. One of the shell's starts
 // (`Engine.starts`), so it is saved and counted nowhere, and the run he has under way stays as he left it.
 
-import type { CaseDef, EnemySlot, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, EnemySlot, Game, GameState } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, createLog, enemyId, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { PIECES, pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { PREFIX } from "../content/keys.ts";
+import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
+import { GATE_HEALTH } from "./gate.ts";
 
 /** A kind's page: whose room it stands in, by that piece's key, and the row it is made for, front first, by the keys behind `beast_`. */
 type Meet = { readonly room: string; readonly row: readonly string[] };
@@ -34,6 +37,15 @@ export const MEETS: Readonly<Record<string, Meet>> = {
 /** The first five cards, the same each time: two aimed scares, one for everybody, Block and bars. Then what a rule may want to be tried with: a loud one and more bars. */
 const HAND: readonly KindKey[] = ["surprise", "surprise", "hello", "duck", "put_up_bars"];
 const REST: readonly KindKey[] = ["air_horn", "put_up_bars", "surprise", "found_you", "duck", "put_up_bars", "hello", "surprise"];
+
+/** One run of a test player's on Hard, one of the middling ones: its deck, a card made better with a plus after it, its trophies and its money on the fifth or sixth row of each act. */
+const FIRST = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello", "buffering", "under_bed", "look_behind", "over_shoulder"];
+const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "just_a_rehearsal", "peekaboo", "double_feature"];
+const OF_A_RUN: Readonly<Partial<Record<ActNo, { readonly cards: readonly string[]; readonly trophies: readonly string[]; readonly money: number }>>> = {
+  1: { cards: [...FIRST, "dont_flinch"], trophies: ["toolbox", "donation_box"], money: 32 },
+  2: { cards: SECOND, trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper"], money: 115 },
+  3: { cards: [...SECOND, "just_a_rehearsal", "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
+};
 
 /** The game with one room's things in the place of another's, for the moment a fight is laid: what is laid holds them, and nothing of this game. */
 export function held(id: CaseDef["id"], row: readonly string[]): Game {
@@ -66,8 +78,20 @@ function laid(n: number, there: Game, id: CaseDef["id"], hard: boolean): GameSta
   return state;
 }
 
+/** A room as a run on Hard comes to it, with what that run held there, and with the health he sets out at the gate with. */
+function onARun(n: number, id: CaseDef["id"]): GameState {
+  const { act } = game.content.cases[id]!, { cards, trophies, money } = OF_A_RUN[act]!;
+  const deck = cards.map((k) => ({ card: kindId(k.replace(/\+$/, "") as KindKey), upgraded: k.endsWith("+") }));
+  const state = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: trophies.map((k) => trophyId(k as TrophyKey)) });
+  if (state.run.map !== undefined) delete state.run.map.scenes;
+  Object.assign(state.run, { act, hp: GATE_HEALTH, gold: money });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: null });
+  return state;
+}
+
 /** The game's starts for a look at a thing or at a room, by the names the page's address says. */
 export const MEET_STARTS: Readonly<Record<string, (n: number) => GameState>> = Object.fromEntries([
+  ...PIECES.map((p) => [`run-${p.key}`, (n: number) => onARun(n, pieceCaseId(p))] as const),
   ...PIECES.flatMap((p) => [false, true].map((hard) => [`room-${p.key}${hard ? "-hard" : ""}`, (n: number) => laid(n, game, pieceCaseId(p), hard)] as const)),
   ...Object.keys(MEETS).flatMap((name) => [true, false].flatMap((alone) => [false, true].map((hard) => [`meet-${name}${alone ? "" : "-row"}${hard ? "-hard" : ""}`, (n: number) => meeting(n, name, alone, hard)] as const))),
 ]);
