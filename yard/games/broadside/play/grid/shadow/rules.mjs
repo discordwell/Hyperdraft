@@ -375,17 +375,19 @@ function armorOf(s, a, id) {
   }))
 }
 /** Where a great ship sets out from this turn, and how: Pushers and a Grapple that draws have moved it by then, and a broken Grapple lets it go ahead. */
-function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && (q.by[0] === 's' || q.by === 'grapple')).at(-1); const q = freed(s, a, id) && loose(s, a) ? { ...s, grip: 0, helm: null } : s; return e ? { ...q, x: e.at[0], y: e.at[1] } : q }
+function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && (q.by[0] === 's' || q.by === 'grapple')).at(-1); const q = freed(s, a, id) && loose(s, a) ? { ...s, grip: 0, helm: null } : lamed(s, id === 'him' ? a.after.him : a.after) ? { ...s, helm: null } : s; return e ? { ...q, x: e.at[0], y: e.at[1] } : q }
 /** The Grapple that holds the ship in this chair is broken this turn. */
-const loose = (s, a) => a.events.some((e) => e.t === 'gone' && e.why === 'destroyed' && s.him.ships.some((p) => p.card === 'claw' && sid(p) === e.id))
+const loose = (s, a) => a.events.some((e) => e.t === 'gone' && e.why !== 'spent' /* a Boarding Pod takes it too, and "holds her" stood there as she went (25 December 2026) */ && s.him.ships.some((p) => p.card === 'claw' && sid(p) === e.id))
 /** And it goes ahead in the same turn. Not when its own guns broke it: they fire as the great ships set out, and the page said "she goes ahead" and drew the way of a ship that stayed (25 December 2026). */
 const freed = (s, a, id) => gripped(s) && a.events.some((e) => e.t === 'go' && e.id === id)
+/** An arm of his is broken off in this turn, before he goes, and the swing he ordered goes with it (ends/rake.mjs): "swings to starboard" stood there, and he went ahead (25 December 2026). h, then: he before that turn and after it. */
+const lamed = (h, then) => !!h.bound?.arms && !!h.helm && !then.helm && String(h.bound.arms) !== String(then.bound?.arms) && then.face === h.face
 /** What stops an ordered swing in the turn in which it comes, or null. (The lead's words, 2026-12-23: "The ram stops her swing".) */
 function stopped(s, turn, his) {
   let q = unsealed(s); for (let i = 1; i < turn && !over(q); i++) q = ahead(q).after; if (over(q)) return null
-  const { events } = ahead(q), id = his ? 'him' : 'me', whose = his ? 'the' : 'her'; if (events.some((e) => e.t === 'turn' && e.id === id)) return null
+  const { events, after } = ahead(q), id = his ? 'him' : 'me', whose = his ? 'the' : 'her'; if (events.some((e) => e.t === 'turn' && e.id === id)) return null
   if (events.some((e) => e.t === 'ram')) return `the ram stops ${whose} swing`
-  const by = events.find((e) => e.t === 'held' && e.id === id)?.by; return by ? `${by === 'mass' ? 'the dark mass' : his ? 'she' : 'the other ship'} stops ${whose} swing` : null
+  const by = events.find((e) => e.t === 'held' && e.id === id)?.by; return by ? `${by === 'mass' ? 'the dark mass' : his ? 'she' : 'the other ship'} stops ${whose} swing` : his && lamed(q.him, after.him) ? 'the broken arm stops the swing' : null
 }
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {

@@ -31,6 +31,8 @@ test('whoever comes for her comes, wherever she is', () => {
   const { then } = rules.CAPTAIN_OF['match.ambush'], lurks = rules.start(3, 'match.ambush'); s = { ...lurks, him: { ...lurks.him, x: lurks.x, y: lurks.y + (lurks.y < 22 ? 18 : -18) } }; while (s.turn < then.from) s = turn(s); assert.deepEqual(rules.see(s).him.temper, then.temper, 'Ambush: by his turn he comes') // he went along behind his rubble and got away (23 December 2026)
   assert.deepEqual(rules.see(turn({ ...lurks, him: { ...lurks.him, x: lurks.x + then.near, y: lurks.y } })).him.temper, then.temper, 'Ambush: near by he comes')
 
+  s = comes('match.fullside'); const { chase } = rules.CAPTAIN_OF['match.fullside']; while (s.turn < chase) s = press(s, 'his:', 'end'); assert.ok(s.him.speed > s.speed, 'Full Side: of two that are as fast the one who runs is never met') // the clock ended a third of the matches of act 1 (counted, 23 December 2026)
+
   s = comes('match.belt'); Object.assign(s, { turn: 6, rubble: [], x: 10, y: 20, face: 1 }); Object.assign(s.him, { x: 34, y: 17, face: 1 }); while (!rules.over(s) && s.turn < 11) s = turn(s); assert.equal(rules.over(s), null, 'Mine Belt is gone over the edge, nearly whole') // found by hand, 23 December 2026
 
   s = rules.start(1, 'match.fullside'); const o = rel(s.him, s.x, s.y)[1] < 0 ? 2 : -2, [x, y] = cell(s.him, 0, o); s.rubble = []; Object.assign(s.him, { hand: [], deck: [], pile: [], bays: Array(6).fill({ card: 'gun', what: 'gun', hull: 1 }), ships: [{ ...s.him.ships[0], kind: 'corvette', card: 'corvette', x, y, hull: 2, of: 2, go: 3, keep: [0, o] }] })
@@ -46,6 +48,7 @@ test('he uses what he has', () => { // 24 December 2026, each found by hand or b
     const s = rules.start(1, `match.${id}`), h = s.him; Object.assign(h, { ships: [], lights: 1, bays: Array(6).fill(null), deck: h.deck.filter((c) => !CARDS[c].hull), pile: [], hand: holds('gun', 'torpedo', 'seal') }); Object.assign(s, { rubble: [], torps: [0, 1, 2, 3, 4, 5].map((i) => ({ id: 900 + i, kind: 'torpedo', card: 'torpedo', mine: 1, x: h.x, y: h.y, face: i % 4, n: 9, run: 3, turns: 0, hull: 1 })) })
     const t = press(s, 'his'); if (press(t, 'end').over !== 'won') continue; lost++; assert.ok(t.him.orders < t.him.crew, `${id}: cards in his hand, and no order`); assert.ok(!t.him.seal, `${id}: he hides`)
   } assert.ok(lost)
+  let most = 0; for (let s = rules.start(1, 'match.carrier'); !rules.over(s) && s.turn < 9; s = turn(s)) { const { him } = press(s, 'his'); most = Math.max(most, him.bays.filter((c) => c?.what === 'out').length - Math.max(0, 5 - him.ships.length)) } assert.ok(most > 0 && most < 5, `The Carrier: ${most} of his bays full of ships that wait`) // a fresh player, 23 December 2026: all six
   for (const seed of [1, 2]) { // in forty whole runs Full Side's guns had done nothing at all
     let s = rules.start(seed, 'match.fullside'), guns = 0; while (s.turn < 6 && !rules.over(s)) { const { state, events } = rules.step(press(s, 'his'), 'end'); s = state; for (const e of events) if (e.t === 'hit' && e.to === 'me' && CARDS[e.by]?.gun) guns += e.n } assert.ok(guns, `Full Side, seed ${seed}: none of his guns reached her`)
   }

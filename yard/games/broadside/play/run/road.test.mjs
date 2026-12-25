@@ -69,6 +69,9 @@ test('a run that an older build saved is opened with all that is hers, and one w
   const six = old(s, 6, { chart: { ...s.chart, rows: s.chart.rows.map((row) => row.map(({ part, card, ...q }) => q)) } }); assert.equal(six.v, VERSION); assert.ok(stops(six).filter((q) => q.kind === 'wreck').every((q) => q.part || q.card))
   // Until 7 a captain left one thing of all of it.
   const won = ends(to('captain'), 5), { offer, one: { parts: [part], crew }, ...here } = won.here, was = (n) => Math.floor(n * 20 / 3); assert.deepEqual(old(won, 7, { steel: was(won.steel), here: { ...here, won: { ...here.won, steel: was(here.won.steel) }, one: { cards: offer, part, crew } }, want: { one: 'card:1' } }), won)
+  // Until 8 he held out one part, and she had pointed at it.
+  const end = ends(to('end'), 5), { parts: [one] } = end.here.one, eight = old(end, 8, { here: { ...end.here, one: { part: one, crew: 0 } }, want: { one: 'part' } }); assert.deepEqual([eight.here.one, eight.want], [{ parts: [one], crew: 0 }, { one: 'part:0' }])
+  assert.deepEqual(R.migrate({ ...s, lost: { deck: ['slow2', 'gone for good'], parts: ['magazine', 'nor this'] } }).lost, { deck: ['slow2'], parts: ['magazine'] }, 'the ship that was lost last')
   // Until 9 there was more steel, and all of it bought as much: never rounded down.
   for (const [steel, is] of [[0, 0], [1, 1], [20, 3], [132, 20]]) assert.equal(old(to('quiet'), 9, { steel }).steel, is)
   const yard = to('yard'), dear = { ...yard.here, stock: yard.here.stock.map((q) => ({ ...q, price: 90 })), goods: yard.here.goods.map((q) => ({ ...q, price: 50 })), rebuild: 25, plates: 20, strike: 30 }, buys = [yard.here.goods[0].id], nine = old(yard, 9, { hull: 5, steel: 200, here: dear, want: { buys, plates: 2 } }); assert.deepEqual([nine.here, nine.want.buys], [yard.here, buys], 'the yard asks what it asks today, and what was pointed at there stays')
@@ -77,6 +80,9 @@ test('a run that an older build saved is opened with all that is hers, and one w
 test('a ship that was taken hangs over the wreck with a body of its own, a refitted one too, and no claw hangs there for none', () => { // 23 December 2026: it "was simply gone"; 24 December: a refitted one stopped the page
   const words = JSON.parse(readFileSync(new URL('../grid/names/shadow.json', import.meta.url))), has = fleet({}), taken = [...Object.keys(CARDS).filter((id) => CARDS[id].ship && id !== 'claw'), ...Object.keys(FOES).filter((id) => !FOES[id].great)]; assert.deepEqual(taken.filter((id) => !has[bodyOf(id, words)]), [])
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
+})
+test('a second ship that is taken in one fight pays nothing more: whoever has him beaten does not leave him alive for the ships he sends', () => { // 24 December 2026, found by a count
+  const s = to('fight'), won = [0, 1, 2].map((n) => ends({ ...s, fight: { ...s.fight, prizes: Array(n).fill('gunboat') } }, s.hull).steel); assert.ok(won[1] > won[0]); assert.equal(won[2], won[1])
 })
 test('no style of the run reaches past its own sheet', () => { // 23 December 2026: a dark pane of the deck page lay over the fight
   const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), own = /\.road\b|\.on-road\b|\.ends\b|\.maps\b|\.atlas\b/

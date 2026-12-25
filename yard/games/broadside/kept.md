@@ -65,7 +65,11 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `lessons` are `g
 | 23 Dec | "One ship still in its hangar" gave an order card, a mine picked up was a Spread | road: "what a signal says" |
 | 23 Dec | A ship that was taken was simply gone (a stranger), and an empty claw hung over every wreck; 24 Dec: with a refitted one the page stood still | road: "a ship that was taken" |
 | 23 Dec | A dark pane of the deck page lay over the fight | road: "no style of the run" |
-| 23 and 24 Dec | Fourteen sentences of cards, signs and the wiki that the fight did not keep | fight: "what a card, a sign or the wiki says" |
+| 23 and 24 Dec | Fifteen sentences of cards, signs and the wiki that the fight did not keep | fight: "what a card, a sign or the wiki says" |
+| 23 Dec | Who comes later to a captain came at once when nobody else was out | fight: "what the page says End turn will do" |
+| 23 Dec | The clock ended a third of the matches of act 1: of two that are as fast, the one who runs is never met | captain: "whoever comes for her" |
+| 23 Dec | Ships that wait stood in all six of his bays (a fresh player) | captain: "he uses what he has" |
+| 24 Dec | Every ship taken paid steel: whoever had a captain beaten did best to leave him alive | road: "a second ship that is taken" |
 | 24 Dec | A ship that rests went back to its old foe although it was sent elsewhere | fight: "a ship that rests" |
 | 24 Dec | "Stops it" stood over spaces from which it stopped nothing | fight: "what an order is said to stop" |
 | 24 Dec | The turn after this one was told wrong in 2 of 29 | fight: "the turn after it" |
@@ -73,6 +77,7 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `lessons` are `g
 | 24 Dec | The box of one captain said what another asks | fight: "a match knows which captain" |
 | 24 Dec | With his ships gone and cards in hand he gave no order; Full Side's guns never bore; he ordered a swing that the dark mass stops, three turns running | captain: "he uses what he has" |
 | 24 Dec | A Grapple on the back of The Halves stopped the ram of that very turn and held for three | ends: "The Halves: a Grapple on the back" |
-| 25 Dec | A Close Gun broke the Grapple that held her: "she goes ahead" stood there, her way was drawn, and she stayed | fight: "she is told to go ahead" |
+| 25 Dec | A Close Gun broke the Grapple that held her: "she goes ahead" stood there, her way was drawn, and she stayed; a Boarding Pod took it, "holds her" stood there, and she went | fight: "she is told to go ahead" |
+| 25 Dec | Her guns broke an arm of The Rake, and the swing that went with it still stood there and was drawn | ends: "whoever holds the end of an act" |
 | 25 Dec | Two or three cards that went for his guns were told as 1 hull | fight: "what an order is said to stop" |
 | 25 Dec | A Burglar and a Grapple+ that were only tried changed the fight they were tried from: a Minelayer lost its mine, a foe its way | fight: "a key that is offered" |
