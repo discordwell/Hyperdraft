@@ -2,9 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey, CaseDef, GameState, Json, RelicId, RewardRoll } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, legalActions, newRun, relicPool, rngKeys, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, legalAction, legalActions, newRun, relicPool, rngKeys, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, rand } from "../../../packages/sim/src/index.ts";
+import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { LOCKER_SURE, LOCKER_TEN } from "../content/relics.ts";
@@ -125,6 +126,25 @@ describe("a trophy offered and left", () => {
   it("comes again once every other has been left, so a choice is never short, but for one that is an SCP", () => {
     const { offers, state } = leavesAll(1, 40), hard = offers.slice(0, 40);
     expect(hard.filter((o) => o.length !== 2)).toEqual([]);
+    // And the Shop is as full as ever.
+    expect(rollFenceStock(game, state.run).relics.length).toBe(rollFenceStock(game, newRun(game, { seed: seed(1), difficulty: "hard" }).run).relics.length);
     expect(new Set(hard.flat().filter((r) => game.content.relics[r]!.is === undefined))).toEqual(new Set(relicPool(game, state.run, ["common", "uncommon", "rare"])));
+  });
+
+  it("is on no sign of a room one hand long either", () => {
+    const fresh = newRun(game, { seed: seed(1), difficulty: "hard" });
+    let signs = 0;
+    for (const id of ONE_HAND.flat()) {
+      const { act } = game.content.cases[id]!, on = (relics: readonly string[]): readonly string[] => {
+        const state = cloneState(fresh);
+        Object.assign(state.run, { act, leftBehind: { cards: [], relics } });
+        startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street: { act, day: 1 } });
+        return cageIn(state, game).oneHand!.trophies.flat();
+      };
+      const first = on([]), next = on(first);
+      expect([next.length, next.filter((r) => first.includes(r))], id).toEqual([first.length, []]);
+      signs += first.length;
+    }
+    expect(signs).toBeGreaterThan(0);
   });
 });

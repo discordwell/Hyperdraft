@@ -19,7 +19,7 @@ import { caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { CHAINS, LOCK } from "../mechanics/cage/foes/scp_2317.ts";
 import type { DoormanGate, GateWay } from "../mechanics/types.ts";
 import { GATE_WAYS } from "../mechanics/types.ts";
-import { act, cageIn, deckOf, edit, endTurn, flat, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
+import { act, cageIn, deckOf, edit, endTurn, flat, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 import { asShown, foeFight, lineOf, playIn } from "./helpers/foe-fight.ts";
 
 const ducks = (n: number): KindKey[] => Array.from({ length: n }, () => "duck");
@@ -128,6 +128,29 @@ describe("the Doorman", () => {
       guests = Math.max(guests, others.length);
     }
     expect(guests).toBeGreaterThan(1);
+  });
+
+  // BRIEF 5.165.
+  it("has a door in his coat for each card put to work: nothing to his first form, and in his second he reaches through one more a turn, each worth more, and says so before", () => {
+    const deck: readonly KindKey[] = ["help_me_out", "scaffolding", "night_shift", ...ducks(9)], shut = fight("queue", { deck });
+    let open = shut;
+    for (const k of deck.slice(0, 3)) {
+      const uid = deckOf(open, k)[0]!, r = play(edit(open, (es) => toHand(es, uid), game), uid, null, game);
+      expect(flat(r.events).filter((e) => e.e === "mech" && e.ev === "keyHung")).toHaveLength(1);
+      open = r.state;
+    }
+    expect([signOf(open).hit, lost(ends(open).state)]).toEqual([signOf(shut).hit, lost(ends(shut).state)]);
+    // What the doors add to his count, turn by turn, beside the same fight with the cards left unplayed.
+    let two = [open, shut].map((s) => ends(s, { in: true, bars: 999 }).state), told: number | null = null;
+    const more = Array.from({ length: 5 }, () => {
+      const [a, b] = two.map((s) => (him(s).statuses as Record<string, number>)[COUNTED] ?? 0), { hit, winds } = signOf(two[0]!);
+      if (hit !== null && told !== null) expect(hit).toBe(told);
+      told = winds ?? told;
+      two = two.map((s) => ends(s).state);
+      return a! - b!;
+    });
+    expect(more[0]).toBeGreaterThan(0);
+    expect(more).toEqual([1, 1 + 2, 1 + 2 + 3, 1 + 2 + 3, 1 + 2 + 3].map((n) => n * more[0]!));
   });
 
   it("is shut in at his last nerve by the test player, who does not wait behind the bars", () => {

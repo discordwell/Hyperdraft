@@ -2,7 +2,7 @@
 // the door does and to how many, the health he loses, and what a thing winds up for, out of a burst cage too.
 
 import { describe, expect, it } from "vitest";
-import type { Action, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
+import type { Action, CaseDef, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
 import { cloneState, foldEvents, forecastTurn, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
@@ -51,6 +51,17 @@ const marks = (s: GameState): Readonly<Record<string, number>> =>
 const comeTo = (s: GameState): number => ((es) => game.rules.mechanics.defining.progress!(es, mechState(es, game.rules.mechanics.defining)))(read(s, game));
 const addsUp = (from: GameState, events: readonly EventBlock[], to: GameState): boolean => JSON.stringify(foldEvents(projectView(from), events, statusTableOf(game))) === JSON.stringify(projectView(to));
 
+/** The blows of a step that a thing's own rule lands for another number than its sign names. 2026-12-22: the Grub cut for 5 under a sentence that said 2. */
+function misread(events: readonly EventBlock[]): readonly string[] {
+  const all = flat(events);
+  return all.flatMap((e, i) => {
+    const sign = signIn(e), hit = all[i + 1];
+    if (sign?.n === undefined || hit?.e !== "hit" || hit.attack || hit.target.unit !== "player") return [];
+    const says = sign.n * ("cards" in sign.on ? sign.on.cards.length : 1);
+    return hit.amount === says ? [] : [`${sign.kind} says ${says}, and hits for ${hit.amount}`];
+  });
+}
+
 /** The turn ended, held to what was shown before it: what is apart, and the fight after. */
 function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: readonly string[]; readonly signs: readonly FoeSign[]; readonly next: GameState } {
   const f: FoeFight = { game, s, things: [], hand: [] };
@@ -62,6 +73,7 @@ function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: read
   const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
   if (inFight(after) !== null && came < called) apart.push(`${called} call one more in, and ${came} came`);
   if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
+  apart.push(...misread(events));
   if (inFight(after) !== null) {
     // The plan's promises 23 and 25: neither what the fight has come to nor what is on a thing runs out by a turn's end.
     const [was, now] = [s, after].map((x) => marks(x)), less = Object.entries(was!).filter(([k, n]) => k in now! && now![k]! < n).map(([k]) => k);
@@ -97,6 +109,7 @@ function walk(act: number, difficulty: "regular" | "hard"): Walked {
         if (plays.length === 0 || (inFight(s)!.pending === null && r.below(5) === 0)) break;
         const pick = plays[r.below(plays.length)]!, then = tier0Step(game, s, pick, true);
         presses.push(pick.key);
+        apart.push(...misread(then.events).map((x) => `${c.id}, turn ${turn}, after ${presses}: ${x}`));
         s = then.state;
         did(s, signsIn(then.events));
       }
@@ -163,11 +176,16 @@ describe("what a thing winds up for is what it then hits for", () => {
   // Regression (2026-12-24): out of a burst cage their signs said 11 while he chose between the burst and holding the door, and they hit for 15.
   it("for everybody, as it stands and out of one burst and of two, a turn and two turns before", () => {
     const apart: string[] = [], met = new Set<string>();
+    /** The turn by which everybody there has wound up once, in his own order. */
+    const until = (c: CaseDef): number => Math.max(2, ...c.enemies.map(({ enemy }) => {
+      const { opener, then, actions } = game.content.enemies[enemy]!.pattern;
+      return 1 + [...opener, ...(then.kind === "cycle" ? then.order : [])].findLastIndex((id) => actions.find((a) => a.id === id)!.effect.some((op) => op.op === "mech" && (op.ev === "winds" || op.ev === "windsLong")));
+    }));
     let held = 0;
     for (const c of Object.values(game.content.cases))
       for (const difficulty of ["regular", "hard"] as const) {
         let s: GameState = encounterState(game, { caseId: c.id, difficulty, soured: false, deck: Array(5).fill({ card: kindId("duck"), upgraded: false, tier: 0 }), relics: [], flags: [], hp: HEALTH, act: c.act }, 1);
-        for (let t = 1; t <= 2 && inFight(s) !== null; t++) {
+        for (let t = 1; t <= until(c) && inFight(s) !== null; t++) {
           for (const e of inFight(s)!.enemies) {
             const move = `${e.enemy} ${e.intent?.action} ${difficulty} ${t}`;
             if (met.has(move) || UNTOLD.includes(keyOf(e.enemy))) continue;

@@ -190,6 +190,13 @@ describe("SCP-3125's second fight", () => {
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
   });
 
+  it("remembers a limb that was shut in, to the run's end", () => {
+    let s = end(at(3), [WHOLE.limb]).state;
+    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
+    while (s.screen.screen === "encounter") s = end(s).state;
+    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
+  });
+
   // Regression (the count of 2026-12-25): with nobody loose on the turn to prepare, a searching player held every bar, power and Hype for worthless there, and on the last turn that hurts it paid health to frighten limbs that would never hit again.
   it("are worth to a searching player what is still to come: bars for the limb that comes next, and nothing off a limb that has had its last hit", () => {
     const worth = (s: GameState, change: (c: GameState) => void): number => {

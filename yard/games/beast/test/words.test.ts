@@ -4,12 +4,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameEvent, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardTextAt, legalActions, observe, relicText, topTier } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/text.ts";
+import { cardTextAt, legalActions, observe, relicText, step, topTier } from "../../../packages/core/src/index.ts";
+import { actionNames, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import { SAYS_LOUD } from "../client/reads.ts";
-import { O5 } from "../content/her-name.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
@@ -73,8 +72,9 @@ describe("whatever a player reads", () => {
   it("has a black box before O5, and no other name for her", () => {
     const { people, enemies, cases, flags, acts, map, narration, intro } = game.content;
     const her = { ...said, story: strings([story.cast.map((c) => c.name), story.scenes.map((s) => s.title), story.strings]), names: strings([people, enemies, cases, flags, acts, map, narration, intro]) };
-    without(/\bDirector\b|\bO-?5\b/, Object.fromEntries(Object.entries(her).map(([at, all]) => [at, all.map((s) => s.replaceAll(O5, ""))])));
-    expect(her.names.filter((s) => s.includes(O5)).length).toBeGreaterThan(2);
+    const BOXED = /█+\u00a0O5\b/g;
+    without(/\bDirector\b|\bO-?5\b/, Object.fromEntries(Object.entries(her).map(([at, all]) => [at, all.map((s) => s.replace(BOXED, ""))])));
+    expect(her.names.filter((s) => s.match(BOXED) !== null).length).toBeGreaterThan(2);
   });
 });
 
@@ -129,6 +129,18 @@ describe("the log", () => {
     }
     expect(alike).toBeGreaterThan(0);
   });
+});
+
+// 2026-12-13: "End turn" typed alone burst a cage whose door he could have held, and "shut the door" burst a short one.
+it("a turn's end typed in words is refused where it would do another thing than it says, and where the control offers two ends", () => {
+  const goes = (bars: number, inside: boolean, line: string): boolean => {
+    const { s } = foeFight(["monitor", inside ? { key: "guard", in: true } : "guard"], [], { bars }), o = observe(game, s), typed = parseCommand(line, actionNames(o), o, game);
+    return typed.ok && step(game, s, typed.legal.action).ok;
+  };
+  const LINES = ["End turn", "End turn: shut the door on one", "End turn: hold the door"];
+  expect(LINES.map((line) => goes(1, true, line))).toEqual([false, false, true]);
+  expect(LINES.map((line) => goes(90, true, line))).toEqual([true, true, false]);
+  expect(LINES.map((line) => goes(90, false, line))).toEqual([true, false, false]);
 });
 
 // 2026-12-13: Hype stood on the screen of decks in which nothing read it.

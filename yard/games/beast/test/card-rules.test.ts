@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { cannotPlay, cloneState, createLog, enemyDef, faceNow, gameForRun, legalActions, newRun, observe, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cannotPlay, cloneState, createLog, enemyDef, faceNow, gameForRun, legalActions, makeMap, newRun, observe, seed, startEncounter, step, takesBack } from "../../../packages/core/src/index.ts";
 import { LoopFinder, applyOverrides, encounterState } from "../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -334,7 +334,8 @@ describe("a card that opens a page to pick from", () => {
 
   // As asked, 2026-12-24: or he could shake the box until it gives what he wants.
   it("Free Samples shows the same three he does not own for the whole fight, and others once one was taken", () => {
-    const fresh = foeFight(ROW, ["free_samples", "duck", "free_samples"]);
+    // He owns three kinds in four, so one of his would be among them if they were not kept out.
+    const fresh = foeFight(ROW, ["free_samples", "duck", "free_samples"], { pile: KIND_KEYS.filter((_, i) => i % 4 > 0) });
     let f: FoeFight = playIn(fresh, 0);
     const first = page(f)!.cards;
     expect(first.filter((k) => deckOf(fresh.s, k).length > 0)).toEqual([]);
@@ -346,6 +347,16 @@ describe("a card that opens a page to pick from", () => {
     const second = page(playIn(take(playIn(f, 0), first[0]!), 2))!.cards;
     expect(second).not.toContain(first[0]);
     expect(second).not.toEqual(first);
+  });
+
+  // As asked, 2026-12-24: UNDO takes back what showed him nothing, and no draw.
+  it("Free Samples' draw stands, and UNDO takes back the choice among the three, and the page opened again", () => {
+    const undone = (f: FoeFight, key: string): boolean => {
+      const { action } = legalActions(f.game, f.s).find((l) => l.key === key)!, r = step(f.game, f.s, action);
+      return r.ok && takesBack(f.game, f.s, action, r.events);
+    };
+    const f = foeFight(ROW, ["free_samples"]), open = playIn(f, 0), key = `play:${f.hand[0]}`;
+    expect([undone(f, key), undone(open, `chooseCard:${page(open)!.uids[2]}`), undone(leave(open), key)]).toEqual([false, true, true]);
   });
 });
 
@@ -428,6 +439,20 @@ describe("who comes in or goes out by a card", () => {
       return won(g.s) || uids(g).length < row.length;
     };
     expect([sent(["scp_939"], 0), sent(["monitor"], 0), sent(["scp_939", "eyes"], 0), sent(["scp_939", "eyes"], 1)]).toEqual([false, false, false, true]);
+  });
+
+  // As asked, 2026-12-24: in the next act's first room one more cost far too much, and at the run's end nobody is met any more.
+  it("You Won a House! is refused where a boss's fight is his next, and in the boss's room, and nowhere else on the plan", () => {
+    const acts = game.content.acts.map((a) => a.act), f = foeFight(["monitor", "eyes"], ["house"]), { run } = newRun(game, { seed: seed(1), difficulty: "regular" });
+    for (const act of acts) {
+      const map = makeMap(game, { ...run, act }, act), boss = map.stops.at(-1)!;
+      for (const stop of map.stops) {
+        // Every way runs through the last guard post, so before it a fight is always ahead.
+        const no = stop === boss ? (act === acts.at(-1) ? "last" : "act") : stop.row < map.stops.find((x) => x.kind === "post")!.row ? null : "boss";
+        const at = change(f, (es) => void Object.assign(es.run, { act, map: { ...map, at: stop.id } }));
+        expect([ways(at).length, why(at)], `act ${act}, ${stop.kind} on row ${stop.row}`).toEqual(no === null ? [2, null] : [0, REFUSED.noHouse[no]]);
+      }
+    }
   });
 
   it("FREE PIZZA! brings no prize money for who comes, and is refused in a room that is over with this hand", () => {

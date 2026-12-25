@@ -48,6 +48,13 @@ describe("the plan of a run", () => {
     expect([tells("hard", stand, least, most, stand - most), tells("boss", stand, stand - most, stand - least), tells("boss", freeCards(game)!)]).toEqual([true, true, true]);
   });
 
+  it("keeps who is behind an Unknown, and the last act's own rooms and its boss in both forms, behind the press", () => {
+    const open = JSON.stringify([plan.acts.map(({ hidden: _, ...a }) => a), plan.stops.map(({ hidden: _, ...s }) => s)]), last = game.content.acts.at(-1)!.act;
+    const names = [...ONE_HAND.flat().map((c) => game.content.cases[c]!), ...cases.filter((c) => c.act === last)].map((c) => c.name);
+    expect(names.length).toBeGreaterThan(30);
+    expect([...names, "Doorman"].filter((n) => open.includes(n))).toEqual([]);
+  });
+
   it("gives each room one hand long its own prizes behind the press", () => {
     const shut = linesOf(plan.stops.find((s) => s.id === "odd")!.hidden!);
     for (const c of ONE_HAND.flat()) expect(shut).toContain(`${game.content.cases[c]!.name}: one hand long. ${oneHandPays(game, c)}`);

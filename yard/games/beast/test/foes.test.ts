@@ -173,7 +173,8 @@ it("Office Security's full net drops the card longest in it as it takes another"
 
 // Regression (2026-12-22): a prize on the one in front left the second showing his own move, with a cell there to burn.
 it("of two Snakes of Doors the one whose move is taken leaves the one cell to the other, who shows it at once", () => {
-  const f = playIn(foeFight(["snake", "snake", "monitor"], ["prize"], { before: (_es, c) => void c.cells.push({ heads: 1, kinds: ["beast_a2_grub"], classes: ["safe"], row: 0, hundred: false }) }), 0, 0);
+  const two = foeFight(["snake", "snake", "monitor"], ["prize"], { before: (_es, c) => void c.cells.push({ heads: 1, kinds: ["beast_a2_grub"], classes: ["safe"], row: 0, hundred: false }) }), f = playIn(two, 0, 0);
+  expect([0, 1].map((i) => moveOf(asShown(two).after, i).includes("Come Unlocked"))).toEqual([true, false]);
   expect(moveOf(f, 1)).toContain("Come Unlocked");
   expect(asShown(f).signs).toEqual([{ foe: f.things[1], kind: "burns", on: { cell: 0 } }]);
 });
@@ -362,11 +363,13 @@ describe("SCP-3199", () => {
   });
 
   // As asked (2026-12-24): turn one hurts no more for it.
-  it("comes in with its first egg laid on Hard, half of all it has in it", () => {
+  it("comes in with its first egg laid on Hard, half of all it has in it, so it is a turn further on, and pecks harder from turn two", () => {
     const hard = opened("a2_boss_3199", { hard: true, hp: 400 }), [big, egg] = row(hard);
     expect(row(hard).map((x) => x.egg)).toEqual([false, true]);
     expect(egg!.breaks).toBe(big!.breaks);
-    expect(turns(hard, 1)[0]!.lost).toBe(turns(alone, 1)[0]!.lost);
+    const [first, ...later] = turns(hard, 4), [one, , ...same] = turns(alone, 5);
+    expect(first!.lost).toBe(one!.lost);
+    expect(later.map((x, i) => [x.all, x.eggs, x.lost > same[i]!.lost])).toEqual(same.map((x) => [x.all, x.eggs, true]));
   });
 });
 

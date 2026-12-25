@@ -24,6 +24,11 @@ looked at in the running page.
   Everybody!) against SCP-1370 by himself, in the rooms `a2_rats` and `a2_overtime`. He forgets his Fright
   as each turn ends, so that deck never breaks him, and he hits for less than a Duck stops, so he never
   ends it either. Nobody plays that deck.
+- Two cards that stop a turn under One More Crisp: Group Photo, while somebody is in the cage and no cell is
+  shut yet, and The Final Round, while the bars are too few for whoever is in there. The one card he holds is
+  to be playable always, for nothing too, or no next one comes up; these two are refused as in any other run
+  (`refusedByPool` in `mechanics/cage/index.ts`), and all he can do is end the turn. `test/deals.test.ts` leaves
+  them out by name.
 
 ## Sounds
 

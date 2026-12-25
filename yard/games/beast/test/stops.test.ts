@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CaseId, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, caseId, cloneState, createLog, defOf, encSim, fenceActions, finishEncounter, gameForRun, legalActions, newRun, nextStops, observe, rewardCards, rngKeys, rollCardOffer, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, caseId, cloneState, createLog, defOf, encSim, fenceActions, finishEncounter, gameForRun, legalActions, newRun, nextStops, observe, rewardCards, rngKeys, rollCardOffer, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { fightId, trophyId } from "../content/keys.ts";
@@ -97,6 +97,17 @@ describe("a room's bonus", () => {
     expect(after.run.mech![CAGE]).toMatchObject({ ...carried, cells });
     expect((after.run.mech![CAGE] as { readonly owed?: unknown }).owed).toBeUndefined();
   });
+});
+
+it("a tip taken for the prize money gives it back and names the nearest Fight ahead that he does not know yet, and that is the one he meets there", () => {
+  const { s, paid } = won("barricade", { cells: [inRoom("barricade")] }), after = cloneState(stepped(s, legalActions(game, s).find((l) => l.action.t === "mech")!.action)), map = after.run.map!;
+  const unknown = (x: GameState): string[] => observe(game, x).run.map!.stops.filter((k) => k.kind === "fight" && k.name === undefined && aheadOf(map, map.at!).has(k.id)).map((k) => k.id);
+  const [told, ...more] = unknown(s).filter((id) => !unknown(after).includes(id)), rowOf = (id: string): number => map.stops.find((x) => x.id === id)!.row;
+  expect([paid > 0, s.run.gold - after.run.gold, rowOf(told!), more]).toEqual([true, paid, Math.min(...unknown(s).map(rowOf)), []]);
+  const { name } = observe(game, after).run.map!.stops.find((x) => x.id === told)!;
+  map.at = map.stops.find((x) => x.to.includes(told!))!.id;
+  const { screen } = stepped({ ...after, screen: { screen: "board" } }, { t: "travel", stop: told! } as Action);
+  expect(screen.screen === "encounter" && game.content.cases[screen.enc.caseId]!.name).toBe(name);
 });
 
 describe("a fight on the map", () => {

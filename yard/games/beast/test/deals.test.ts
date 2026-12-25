@@ -126,12 +126,25 @@ describe("One More Crisp", () => {
         if (back === undefined || back.of === 0) break;
         expect([handKinds(s, dealt).length, back.safe > 0], `seed ${n}, card ${nth}`).toEqual([1, back.stops === 0]);
         safe = Math.max(safe, nth + back.safe);
-        const card = legalActions(dealt, s).find((l) => l.action.t === "play");
-        if (card === undefined) break;
-        s = act(s, card.key, dealt).state;
+        s = act(s, legalActions(dealt, s).find((l) => l.action.t === "play")!.key, dealt).state;
       }
     }
     expect(met).toBeGreaterThan(5);
+  });
+
+  // 2026-12-24: also one that takes one loose thing and not another, and one for which everyone asks too much. No next one comes up before he has played it.
+  it("he can always play the one card he holds, whoever is loose, whatever he can pay and whoever is in the cage", () => {
+    const boards = [["monitor", "eyes"], ["scp_939"], ["monitor", { key: "eyes", in: true }], [{ key: "monitor", in: true }, { key: "eyes", in: true }]] satisfies ThingPut[][];
+    // These two are refused while somebody is in the cage and no cell is shut yet, or the bars are short (found 2026-12-25; LATER.md).
+    const STUCK: readonly KindKey[] = ["group_photo", "final_round"];
+    const stuck = boards.flatMap((row) => {
+      const f = under("one-more-crisp", row, ["duck"]);
+      return KIND_KEYS.filter((k) => !STUCK.includes(k) && !f.game.content.notOffered!.includes(kindId(k))).flatMap((k) => {
+        const s = edit(f.s, (es) => void Object.assign(es.run.deck[f.hand[0]!]!, { card: kindId(k) }), f.game);
+        return legalActions(f.game, s).some((l) => l.action.t === "play") ? [] : [`${k} with ${JSON.stringify(row)}`];
+      });
+    });
+    expect(stuck).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, finishEncounter, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -78,6 +78,29 @@ describe("a room one hand long", () => {
         expect(given(id, sign.heads === undefined ? [i] : Array.from({ length: sign.heads }, (_, k) => k)), id).toEqual(said.map((r) => (r.pays === "money" ? `money ${r.n}` : r.pays === "trophy" ? `trophy ${r.trophies!.map((t) => t.relic).join(" ")}` : r.pays)).sort());
       }
     }
+  });
+
+  // 2026-12-22: a fresh player's hand could light no floor of the lift at all.
+  it("has the first sign of Act 1's lift in reach of nearly every hand of the deck a run begins with", () => {
+    /** Whether some way to play this hand has the first sign met behind a door that holds. */
+    const reached = (from: GameState): boolean => {
+      const seen = new Set<string>(), todo = [from];
+      for (let s = todo.pop(); s !== undefined; s = todo.pop()) {
+        const { door, bars, push, things, oneHand } = viewOf(s);
+        if (oneHand!.rungs[0]!.now === "held" && door.press !== "burst") return true;
+        const at = JSON.stringify([bars, push, things.map((t) => t.fright), read(s, game).enc.piles.hand]);
+        if (seen.has(at)) continue;
+        seen.add(at);
+        for (const { action } of legalActions(game, s)) {
+          const r = action.t === "play" || action.t === "chooseCard" ? step(game, s, action, { events: false }) : null;
+          if (r?.ok === true && r.state.screen.screen === "encounter") todo.push(r.state);
+        }
+      }
+      return false;
+    };
+    const lifts = ROOMS.filter((c) => BY_PUSH(c) && game.content.cases[c]!.act === 1), hands = lifts.flatMap((c) => Array.from({ length: 10 }, (_, i) => enter(c, i + 1)));
+    expect(hands.length).toBeGreaterThan(0);
+    expect(hands.filter(reached).length / hands.length).toBeGreaterThan(0.8);
   });
 
   // 2026-12-22: 62 rooms cost 4 health in all, for nothing he failed at ever hit him.
