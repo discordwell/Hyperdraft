@@ -9,7 +9,7 @@ import type { Placed } from "./stand.ts";
 
 /** What the engine adds to an observation of the last fight; nothing in any other. */
 export const lastOf = (state: GameState): { readonly last?: LastSeen } => { const last = lastSeen(game, state); return last === null ? {} : { last }; };
-/** The last fight of what is shown, and who got a present tonight. */
+/** The last fight of what is shown, and who got a present. */
 export const lastIn = (o: Observation | null): (LastSeen & { readonly gave: readonly string[] }) | null => { const x = o as (Observation & { readonly last?: LastSeen; readonly gave?: readonly string[] }) | null; return x?.last === undefined ? null : { ...x.last, gave: x.gave ?? [] }; };
 /** Who gave one back in the step between two observations, by their place among those who got one; null for a present out of the sack. */
 export function gaveBack(before: Observation | null | undefined, after: Observation | null | undefined): number | null {

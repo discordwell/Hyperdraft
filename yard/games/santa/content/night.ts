@@ -26,7 +26,7 @@ export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn
 export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
-/** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
+/** A thing in his basket: tokens the clock kept back, a card of yours, the 1 token for a developer who got no present. */
 export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
 /**
  * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
