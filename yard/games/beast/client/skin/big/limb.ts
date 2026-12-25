@@ -111,11 +111,11 @@ const N = 11;
 /** One way each of the five has of its own, and what it does when nobody does anything. */
 export type Own = { readonly pace: number; readonly rest: Stand; /** The finger that feels ahead while the others stand. */ readonly feels: number };
 
-/** Drawn back over its fingers; out at him, all five open; round him; against the bars; in a fist on the floor; thrown open by a blow. */
+/** Drawn back over its fingers; out at him, all five open; round him; flat against the bars, a finger to each of five; in a fist on the floor; thrown open by a blow. */
 const WINDS: Stand = [14, 86, -4, -30 * D, .7, 0, .35, 0, .1, 1.25, 0];
 const STRIKES: Stand = [14, 70, 6, -74 * D, .12, 0, .5, 0, .16, 1.3, 0];
 const GRIPS: Stand = [10, 68, 6, -74 * D, .42, 0, .5, 0, .98, .9, 0];
-const HOLDS: Stand = [2, 68, 2, -34 * D, 1.06, 0, .1, 0, .7, 1.05, 0];
+const HOLDS: Stand = [2, 80, 8, -6 * D, .95, 0, .1, 0, .38, 1.55, 0];
 const FIST: Stand = [-10, 34, 0, -30 * D, .5, .25, .42, 0, 1.18, .55, 0];
 const THROWN: Stand = [10, 78, -4, -10 * D, .5, .1, .3, 0, -.12, 1.5, 0];
 const FALLS: Stand = [0, 86, 0, -24 * D, 1.3, 0, .1, 0, .06, 1.35, 0];

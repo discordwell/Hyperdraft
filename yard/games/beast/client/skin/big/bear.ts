@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
 import { coat } from '../kit.ts';
 import { Clock } from '../fodder/nap.ts';
-import { placeOf } from './victim.ts';
+import { leftOf } from './victim.ts';
 import { Bits } from './bits.ts';
 import { type Bead, type Grows, Shag, blend, lit } from './strands.ts';
 import { CLOTH, woven } from './woven.ts';
@@ -76,7 +76,7 @@ const between = (a: Stand, b: Stand, k: number): Stand => (k <= 0 ? a : k >= 1 ?
 /** The same with its other arm forward and its head on its other side (2026-12-25): two that stood in a row were one picture twice. */
 const turnedOver = ({ body, arms, feet, shut }: Stand): Stand => {
   const over = ([x, y, z]: Three): Three => [x, y, -z];
-  return { body: body.map(([x, y, z], i): Three => [x + [0, 0, .6, 1.8, 4, 7.4, 10][i]!, y - [0, 0, 0, .4, 1.2, 2.6, 4.2][i]!, z + [0, 0, 0, .5, 1, 1.6, 2][i]!]), arms: [arms[1].map(over), arms[0].map(over)], feet: [over(feet[1]), over(feet[0])], shut: [shut[1], shut[0]] };
+  return { body: body.map(([x, y, z], i): Three => [x + [0, 0, .6, 1.8, 4, 7.4, 10][i]!, y - [0, 0, 0, .4, 1.2, 2.6, 4.2][i]!, z + [0, 0, 0, .5, 1, 1.6, 2][i]!]), arms: [arms[1].map(over), arms[0].map((q, i): Three => { const [x, y, z] = over(q); return [x + [0, 1, 3, 6, 8][i]!, y + [0, 5, 12, 18, 23][i]!, z]; })], feet: [over(feet[1]), over(feet[0])], shut: [shut[1], shut[0]] };
 };
 /** How many have been made: every other one has its patches in other places. */
 let made = 0;
@@ -160,9 +160,9 @@ const patchwork: Build = (kit) => {
     // Left to itself it rocks from one stump to the other, feels ahead with the one hand, and drags the other after it.
     const beat = time * 2.1, rocks = sin(beat), feels = sin(time * 1.3), quiet = (1 - blow) * (1 - flees) * (1 - hit) * (1 - sleeps);
     let so: Stand = LEANS;
-    // Every other one in the row has its other arm forward: told as they first stand there together.
-    const place = seen < 3 ? placeOf(kit) : null;
-    if (place !== null && ++seen === 3) over = (place.parent?.children ?? []).filter(q => q.position.x < place.position.x && q.children.some(c => c.name.includes('beast_bear') || c.children.some(d => d.name.includes('beast_bear')))).length % 2 === 1;
+    // Every other one in the row has its other arm forward: told while they come in and find their places.
+    const before = seen < 90 ? leftOf(kit, 'beast_bear') : null;
+    if (before !== null) { seen++; over = before % 2 === 1; }
     // Its arms go back over its head only just before it leaps: held so all the while, nobody could tell arm from head.
     if (blow > .55) landed = true; else if (blow < .02) landed = false;
     const winds = landed ? 0 : smooth(.015, .09, blow) * (1 - smooth(.22, .5, blow));
