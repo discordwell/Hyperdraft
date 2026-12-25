@@ -49,8 +49,7 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
   const wrong: string[] = [], met: Record<string, number> = { cards: 0, struck: 0, moults: 0, looked: 0, turns: 0, less: 0 };
   const meets = (what: string): void => void (met[what] = (met[what] ?? 0) + 1);
   for (const [i, room] of ROOMS.filter((r) => r.startsWith(`a${act}`)).entries()) {
-    // The Gunner shoots her old shell too, and his note does not know of the two relics that have it first.
-    const relics = some(RELICS, 2, 3 * i + act).filter((r) => !(/embrasure|battery/.test(room) && ["kettle", "lodger"].includes(r))), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
+    const relics = some(RELICS, 2, 3 * i + act), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
     // Low enough that some fall, climb out or change on the way.
     for (const e of encOf(state).enemies) e.hp = Math.ceil(e.maxHp / 2);
     // And with some Shell to moult out of, also where a relic lets her come with none.
@@ -76,8 +75,7 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
           const chips = over(e, enc), cutsHer = beastsIn(enc)?.cuts?.on === "her", sum = chips.filter((c) => c.glyph === "hit" || (c.glyph === "cutsOther" && cutsHer)).reduce((all, c) => all + c.n! * c.times, 0);
           said(`over ${e.name}`, sum, enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((all, x) => all + x.total, 0));
         }
-        // The Robber has one more of her cards by then.
-        for (const e of enc.enemies.filter((x) => !x.traits?.some((t) => t.id === "robs"))) {
+        for (const e of enc.enemies) {
           const blow = (e.enemy as string) === "kings_leg" || over(e, enc).some((c) => c.glyph === "inTurns") ? [] : over(e, enc).filter((c) => c.glyph === "winds").flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`)), at = next.enemies.find((x) => x.uid === e.uid);
           const comes = at === undefined ? [] : intentOf(at.intent, false, at.traits)?.chips.filter((c) => c.glyph === "hit" && c.n !== null).map((c) => `${c.n} x${c.times}`) ?? [];
           if (blow.length > 0 && comes.length > 0) { meets("told"); said(`${e.name} next turn`, blow, comes); }
