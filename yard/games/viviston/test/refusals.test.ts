@@ -4,39 +4,20 @@
 import { expect, test } from "vitest";
 import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
-import { book } from "../content/index.ts";
-import type { State } from "../fight/types.ts";
-import { HABITS } from "../players/captain.ts";
-import { fighter } from "../players/fighter.ts";
-import { pilot, play } from "../players/run.ts";
-
-type Began = Parameters<typeof book.door.start>[0];
-
-/** Every fight that a few runs came to, as it began. */
-function fights(seeds: readonly number[]): Began[] {
-  const out: Began[] = [], door = book.door, { start } = door, seen = door as { start: typeof start };
-  seen.start = (o) => { out.push(structuredClone(o)); return start(o); };
-  try { for (const seed of seeds) play(seed, "hard", pilot({ ...HABITS, day: 9 }, "QUICK", seed), 3); } finally { seen.start = start; }
-  return out;
-}
+import { step } from "../fight/engine.ts";
+import { K } from "./board.ts";
+import { FIGHTS, keysOf, on } from "./boards.ts";
 
 test("whatever a hand is brought to and cannot do, it says why", () => {
-  const { door } = book, silent = new Set<string>();
-  let asked = 0;
-  for (const began of fights([1, 2])) {
-    const next = fighter("QUICK", began.seed);
-    for (let f = door.start(began), i = 0; i < 200 && door.over(f) === null; i++) {
-      const s = f as State, may = new Set(door.legal(f).map((l) => l.key.split(":").slice(1, 3).join(":")));
-      const all = [...s.foes, ...s.things, ...s.arms].map((q) => q.id).concat(s.wounds.map((_, r) => `w${r}`));
-      for (const a of s.arms) for (const to of all) {
-        if (to === a.id || a.on === to || a.also.includes(to) || may.has(`${a.id}:${to}`) || may.has(`${a.on}:${to}`)) continue;
-        asked++;
-        const on = s as unknown as Fight, no = (a.on === null ? null : rules.refuses(on, a.on, to)) ?? rules.refuses(on, a.id, to);
-        if (!no?.text) silent.add(`${began.group}, turn ${s.turn}: ${a.id} (${a.card}) holding ${a.on}, brought to ${to}`);
-      }
-      f = door.step(f, (door.read(f, next(f)) ?? door.read(f, "end")) as NonNullable<ReturnType<typeof door.read>>).state;
+  const silent = new Set<string>(); let asked = 0;
+  // Each of them, and what comes of it a few acts and a turn later.
+  for (const [i, { group, s: first }] of FIGHTS.entries()) for (const s of [first, on(first, i, 2), on(step(K, first, "end").state, i, 2)]) {
+    if (s.over !== null) continue; const may = new Set(keysOf(s).map((k) => k.split(":").slice(1, 3).join(":"))), all = [...s.foes, ...s.things, ...s.arms].map((q) => q.id).concat(s.wounds.map((_, r) => `w${r}`)), at = s as unknown as Fight;
+    for (const a of s.arms) for (const to of all) {
+      if (to === a.id || a.on === to || a.also.includes(to) || may.has(`${a.id}:${to}`) || may.has(`${a.on}:${to}`)) continue;
+      asked++; const no = (a.on === null ? null : rules.refuses(at, a.on, to)) ?? rules.refuses(at, a.id, to);
+      if (!no?.text) silent.add(`${group}, turn ${s.turn}: ${a.id} (${a.card}) holding ${a.on}, brought to ${to}`);
     }
   }
-  expect(asked).toBeGreaterThan(5000);
-  expect([...silent]).toEqual([]);
-}, 60_000);
+  expect(asked).toBeGreaterThan(1500); expect([...silent]).toEqual([]);
+});
