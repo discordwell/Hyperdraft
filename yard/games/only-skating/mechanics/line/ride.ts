@@ -27,7 +27,7 @@ import { cardName } from "./card-name.ts";
 import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
-import { partNow } from "./fit.ts";
+import { bailsAt, partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
@@ -503,8 +503,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
 
 /** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her, but for what she pays herself, and it pays for that once a turn: where health lost brings coin (Whiplash Claim), it would buy back more health than she pays for ever. */
 export function lineKeepsUp(es: EncSim, s: LineState): boolean {
-  if (s.bailed) return false;
-  const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
+  const health = bailsAt(es, s);
   if (health <= 0) return false;
   gainGold(es, -es.run.gold);
   s.bailed = true;

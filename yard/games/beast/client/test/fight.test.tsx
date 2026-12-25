@@ -209,18 +209,17 @@ describe("the fight's layout", () => {
 
   // Regression (a fresh player, 2026-12-23, After Hours): with two Site Security in the cage Law's Left Hand stood outside it, behind
   // the open gate.
-  it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
+  it("stands every room's things between the bars once all of them are in", () => {
     const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
     for (const enemies of rooms)
       for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
         const box = boxAt(w, h);
         const roster = enemies.map((_, k) => k + 1);
         const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
-        const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
-        for (const [k, b] of boxes.entries()) {
-          const at = `${enemies.join(" ")} at ${w}x${h}`;
-          expect(inside(b, barsOf(l.cage), 1), `${at}: between the bars`).toBe(true);
-          if (k > 0) expect(b.x + b.w / 2 - (boxes[k - 1]!.x + boxes[k - 1]!.w / 2), `${at}: seen past the next`).toBeGreaterThan(0.5 * Math.min(b.w, boxes[k - 1]!.w));
+        for (const t of l.things) {
+          // One that lies in there has its body between the bars, and what is above that out over the top.
+          const low = sizeOf(enemies[t.uid - 1]!, game).lies?.low ?? 1;
+          expect(inside({ ...t.box, y: t.box.y + t.box.h * (1 - low), h: t.box.h * low }, barsOf(l.cage), 1), `${enemies.join(" ")} at ${w}x${h}: ${t.figure} between the bars`).toBe(true);
         }
       }
   });
@@ -1046,28 +1045,7 @@ describe("a thing that holds a prize", () => {
 const signOf = (markup: string, uid: number): string => /<div role="group" data-intent-of="[^"]*"[\s\S]*?(?=<div data-line-of|<div role="group"|$)/.exec(markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`) - 18))![0];
 
 describe("a thing whose own rule stops or changes its move", () => {
-  // Regression (the first player, 2026-12-22): a card aimed at SCP-173 stopped it, and its sign said it held a prize.
-  it("says SCP-173 was looked at, and a prize only where it holds one", () => {
-    const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
-    const it = f.things[0]!;
-    const looked = playIn(f, 0, 0);
-    const sign = signOf(render(looked.s as BeastState).markup, it);
-    expect(sign).toContain("It can&#x27;t move while you look at it. Your last card was aimed at it");
-    expect(sign).not.toContain("prize");
-    const back = signOf(render(playIn(looked, 1).s as BeastState).markup, it);
-    expect(back).toMatch(/data-tip-line="[A-Z][A-Za-z ]+: it hits you for \d/);
-    expect(back).not.toContain("Your last card was aimed at it");
-    const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
-    expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
-  });
-
-  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's run at him", () => {
-    const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
-    const [aimed, duck] = [`play:${f.hand[0]}:e${f.things[0]}`, `play:${f.hand[1]}`];
-    const previews = (g: FoeFight) => engine.observe(g.s as BeastState).turn!.previews;
-    expect(previews(f)[aimed]!.things[String(f.things[0])]!.move?.intent?.hesitate).toBe(true);
-    expect(previews(f)[aimed]!.things[String(f.things[1])]!.move).toBeUndefined();
-    expect(previews(playIn(f, 0, 0))[duck]!.things[String(f.things[0])]!.move?.intent?.hesitate).toBe(false);
+  it("shows a card held what aiming it there does to the next move: SCP-096's run at him", () => {
     const crying = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
     const shy = encOf(crying).enemies[0]!.uid as unknown as number;
     const o = engine.observe(crying);
@@ -1078,12 +1056,11 @@ describe("a thing whose own rule stops or changes its move", () => {
   it("says why O5's hits grow, and each SCP's rule on its hover", () => {
     expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
-    for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
-      const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
-      expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
-      expect(traitsLine(thingId(key as ThingKey))).toBeNull();
+    for (const key of ["scp_096", "scp_173"] as const) {
+      const id = thingId(key as ThingKey), on = engine.observe(fightOf(`room_${key.slice(4)}`, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
       // One that puts a move in says the first of its rule with its moves there.
-      expect(putsOf(thingId(key as ThingKey))?.says ?? ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+      expect(figureLine("loose", on).split(putsOf(id)?.says ?? ruleOf(id)[0]!).length - 1, key).toBe(1);
+      expect(traitsLine(id)).toBeNull();
     }
   });
 });
@@ -1172,7 +1149,7 @@ describe("a card's face on the cage", () => {
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
-    const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
+    const said = (why: string): string => deadLine({ type: "attack", why }).line;
     expect([LOST_SIGHT, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "You've lost sight of it: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",

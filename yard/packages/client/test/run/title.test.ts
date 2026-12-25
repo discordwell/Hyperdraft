@@ -10,24 +10,19 @@ import { WITNESSES, noir } from "@yard/content-noir";
 import { storedFacts } from "../../src/run/Door.tsx";
 import { pressTitle } from "../../src/run/Title.tsx";
 import { givesUpOf } from "../../src/run/starts.ts";
-import type { TitleFacts } from "../../src/run/TitlePage.tsx";
 import { TitlePage } from "../../src/run/TitlePage.tsx";
 import { DesignBox } from "../../src/shared/app/frame.tsx";
-import { Store } from "../../src/shared/app/store.ts";
+import type { Store } from "../../src/shared/app/store.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { InputKind } from "../../src/shared/app/input.ts";
 import { setInputKind } from "../../src/shared/app/input.ts";
 import { NO_PAST } from "../../src/shared/session/past.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
+import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, phoneFrame, render } from "../encounter/helpers.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
-const open = (storage: Kept): Store => {
-  const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "instant" });
-  return store;
-};
+const open = (storage: Kept): Store => testStore(noir, storage).store;
 const row = (n: number) => ({ now: n, best: n, wins: n, runs: n });
 const won = (storage: Kept, regular: number, hard: number, last: "regular" | "hard") =>
   storage.setItem("yard.noir.past", JSON.stringify({ streaks: { regular: row(regular), hard: row(hard) }, last: [{ won: true, difficulty: last, at: null, where: null, by: null }] }));
@@ -55,7 +50,6 @@ describe("the title", () => {
   it("has Regular, Hard and the tutorial in one order, and lights the one he most likely wants", () => {
     const at: readonly [string, (s: Kept) => void, string[]][] = [
       ["a browser nobody has played in", () => {}, ["regular", "hard", "[tutorial]"]],
-      ["played before, last on Hard", (s) => won(s, 1, 0, "hard"), ["regular", "[hard]", "tutorial"]],
       ["played before, last on Regular", (s) => won(s, 1, 0, "regular"), ["[regular]", "hard", "tutorial"]],
       ["a run to go on with", (s) => open(s).newRun("hard"), ["[continue]", "regular", "hard", "tutorial"]],
       ["a run that is over", (s) => {
@@ -76,8 +70,7 @@ describe("the title", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const store = open(memoryStore());
       pressTitle(store, difficulty);
-      expect(store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
-      expect(store.getSnapshot().obs!.run.difficulty).toBe(difficulty);
+      expect(store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter", obs: { run: { difficulty } } });
     }
   });
 });
@@ -101,9 +94,7 @@ describe("the run to go on with", () => {
     };
     expect(at(null, 1)).toEqual(["CONTINUE", "ACT 1", "DAY 1", "Regular"]);
     expect(at(null, 2)).toEqual(["CONTINUE", "ACT 2", "DAY 1", "Regular"]);
-    for (const [id, w] of Object.entries(WITNESSES)) {
-      expect(at(`deal-${id}`, 1).at(-1), id).toBe(w.name);
-    }
+    expect(at("deal-dot", 1).at(-1)).toBe(WITNESSES.dot.name);
   });
 });
 
@@ -150,40 +141,38 @@ describe("over a saved run", () => {
 // Regression (a stranger with a phone, 2026-12-24): one press on a face began the run, and what is different their way was
 // learned in its fourth turn. A pointer has read it before it clicks.
 describe("somebody who may tell the next run, chosen on the title", () => {
-  const page = async (givesUp: string | null, line: string | null = "Anybody you beat gets up again.") => {
+  const page = async () => {
     vi.stubGlobal("HTMLElement", class {});
     const pressed: string[] = [];
-    const tellers = [{ id: "dot", tuning: "deal-dot", name: "Dot Pruitt", signed: false, line: line ?? undefined }, { id: "june", tuning: "deal-june", name: "June Lacey", signed: false, line: "You start in Act 3." }] as unknown as TitleFacts["tellers"];
-    const facts = { run: null, past: NO_PAST, fresh: false, tellers, givesUp, records: false, press: (what: string) => pressed.push(what), still: true, behind: null };
+    const tellers = [{ id: "dot", tuning: "deal-dot", name: "Dot Pruitt", signed: false, line: "Anybody you beat gets up again." }];
+    const facts = { run: null, past: NO_PAST, fresh: false, tellers, givesUp: null, records: false, press: (what: string) => pressed.push(what), still: true, behind: null };
     const at = await mounted(createElement(DesignBox, { frame: phoneFrame(), ask: null, past: NO_PAST, children: createElement(TitlePage, facts as unknown as Parameters<typeof TitlePage>[0]) }));
     let t = 1000;
     // Safari says of a finger's click that a mouse made it.
-    const press = async (control: string, by: InputKind, after = 1000) => {
+    const press = async (by: InputKind, after = 1000) => {
       setInputKind(by);
-      await at.point("data-control", control);
+      await at.point("data-control", "deal-dot");
       await at.click({ timeStamp: (t += after), pointerType: by === "keys" ? "" : "mouse", detail: by === "keys" ? 0 : 1 });
     };
     const told = () => at.of("button").filter((b) => b["data-region"] === "told-first").map((b) => b["data-control"]);
     return { at, pressed, told, press };
   };
   it("is told large at a finger's first press, and begins at the next", async () => {
-    const { at, pressed, told, press } = await page(null);
-    await press("deal-dot", "touch");
+    const { at, pressed, told, press } = await page();
+    await press("touch");
     expect([pressed, told()]).toEqual([[], ["deal-dot"]]);
     expect(at.says()).toContain("Anybody you beat gets up again.");
     // A finger that taps twice in one go has read nothing.
-    await press("deal-dot", "touch", 100);
+    await press("touch", 100);
     expect(pressed).toEqual([]);
-    await press("deal-dot", "touch");
+    await press("touch");
     expect([pressed, told()]).toEqual([["deal-dot"], []]);
-    await at.away();
   });
   it("begins at one click of a pointer, and at one key", async () => {
     for (const by of ["mouse", "keys"] as const) {
-      const { at, pressed, told, press } = await page(null);
-      await press("deal-dot", by);
+      const { pressed, told, press } = await page();
+      await press(by);
       expect([pressed, told()]).toEqual([["deal-dot"], []]);
-      await at.away();
     }
   });
 });

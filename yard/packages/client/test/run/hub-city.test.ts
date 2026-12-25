@@ -6,10 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_9, noir } from "@yard/content-noir";
-import { Session } from "../../src/shared/session/session.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { assets, render } from "../encounter/helpers.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { shown } from "../shared/stands.ts";
 
 // The painted map as the art run froze it, where the art is synced (`pnpm client:art`): every case of the three acts
 // pins inside its own painted district.
@@ -29,9 +27,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     nobodyCalls(noir, s.run);
     if (door !== undefined) s.run.door = door;
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
-    const { store, clock } = testStore();
-    store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-    clock.advance(400);
+    const { store } = shown(s);
     store.goHub({ at: "office" });
     return { store, markup: render(store) };
   };

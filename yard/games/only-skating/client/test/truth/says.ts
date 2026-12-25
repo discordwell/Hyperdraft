@@ -126,7 +126,7 @@ function spared(kind: string, x: string, d: Did, out: Out): void {
 
 // ---- the ends of the turn ---------------------------------------------------------------------------------------------------
 
-type Look = { readonly g: Game; readonly s: GameState; readonly o: SkateObs; readonly line: LineView; readonly mech: FightMech; readonly out: Out };
+export type Look = { readonly g: Game; readonly s: GameState; readonly o: SkateObs; readonly line: LineView; readonly mech: FightMech; readonly out: Out };
 
 /** Each foe's health as her own end of the turn leaves it, before any of them moves. */
 function healthAfterOwn(s: GameState, d: Did): Map<number, number> {
@@ -222,6 +222,11 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!eq(paid, t.pays)) out("land/trick-pays", `"${t.says}" says ${JSON.stringify(t.pays)}, and it paid ${JSON.stringify(paid)}`);
     }
   } else if (l.trick === undefined && done.some((x) => x.at === "own")) out("land/trick-", `the place's trick is done and nothing says so: ${p.words}`);
+  // Regression (2026-12-25, played on Hard): what was left of a landing on a Bailiff reached Velvet at 1, and LAND said only that he falls.
+  const comesOut = own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"));
+  if (comesOut && !sentences(e.words).some((x) => COMES_OUT.test(x))) out("land/comes-out-unsaid", e.words);
+  // Regression (2026-12-25, played on Hard): where the place sends the last of them home, LAND said nothing of who steps in then, and he hit her for 4.
+  if (afterWave(d) > 0 && !dead && !won && !/steps? in|comes? up|bites you/i.test(e.words) && !p.words.endsWith(CAUGHT)) out("land/steps-in-unsaid", `${e.words}, and they hit for ${afterWave(d)}`);
   // Sentence by sentence, as they stand on the page.
   let heads = true;
   for (const x of sentences(e.words)) {
@@ -230,7 +235,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     if (x === CAUGHT) spared("land", x, d, out);
     // What would have hurt her is told, and the last word on it is that nothing does.
     else if (p.words.endsWith(CAUGHT) && HURTS.test(x)) read = true;
-    else if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|The mark) takes /.test(x))) read = true;
+    else if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|Off Balance) takes /.test(x))) read = true;
     else if ((m = /^(.+) stands at (\d+)\.$/.exec(x)) !== null) {
       // Where what comes first has felled him, the landing is on the next one, and that one is named.
       if (foe !== null && hp.get(foe) !== Number(m[2]) && !(felled.has(foe) && [...hp.values()].includes(Number(m[2]))) && !won && !dead) out("land/stands-at", `"${x}", and he stood at ${hp.get(foe)}`);
@@ -256,7 +261,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
     } else if (BESIDE.test(x)) beside("land", x, d, out);
     else if ((m = /^(\d+) coin in the hat\.$/.exec(x)) !== null) {
       if (!own.some((y) => y.e.e === "gold" && y.e.delta === Number(m![1]))) out("land/hat", `"${x}", and the coin was ${own.flatMap((y) => (y.e.e === "gold" ? [y.e.delta] : []))}`);
-    } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) {
+    } else if ((m = TAKES_BLOCK.exec(x)) !== null) {
       collects("land", x, m, d, out);
     } else if (/^Fells /.test(x) || /^Your turn goes on\.$/.test(x) || /let(s|) (one|two|three|\d+) go\.$|each let one go\.$|debts go: /.test(x) || /^A new best line: |^A (high five|fist bump) and \d+ coin\.$/.test(x)) read = true;
     else if (/^Whoever is left goes home\.$/.test(x)) {
@@ -296,8 +301,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && !goes && !came.some((u) => out_.includes(u))) out("land/in-behind", `"${x}", and ${out_} are out of reach`);
     } else if (x === "The Block you get first fells the last of them: the fight is won before you land.") {
       if (!won || line(d, LINE_EV.landed).length > 0) out("land/won-first", x);
-    } else if (/^What's in her comes out\.$/.test(x)) {
-      if (!dead && !won && !own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"))) out("land/comes-out", x);
+    } else if (COMES_OUT.test(x)) {
+      if (!dead && !won && !comesOut) out("land/comes-out", x);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {
@@ -336,6 +341,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   // What it takes off each of them that still stands: what his bar then says.
 }
 
+const COMES_OUT = /^What's in (?:her|Velvet) comes out\.$/;
+
 /** Lines of the log that only tell of something, and hit nobody. */
 const TOLD_ONLY: ReadonlySet<string> = new Set([LINE_EV.fired, LINE_EV.stopped, LINE_EV.fixed, LINE_EV.spotLost, FOE_EV.paid]);
 
@@ -365,17 +372,19 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
   return Object.entries(lineIn(g, now).notches).flatMap(([uid, n]) => (n > (before[Number(uid)] ?? 0) ? [{ uid: Number(uid), n: n - (before[Number(uid)] ?? 0) }] : []));
 }
 
-/** What the Receiver takes of her Block, and what it shows for that. */
+/** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
+const TAKES_BLOCK = /^It takes the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
-  if (m[3] === undefined) return;
-  const times = m[2] === undefined ? 1 : m[2] === "twice" ? 2 : numOf(m[2].replace(" times", ""));
+  if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  if (m[4] === undefined) return;
+  const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
   // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.
   if (d.to.run.relics.some((r) => String(r) === "pit_pass")) return;
   const shows = shownBy(engine.observe(d.to)).map((h) => `${h.n}x${h.times}`);
-  if (!shows.includes(`${m[3]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
+  if (!shows.includes(`${m[4]}x${times}`)) out(`${kind}/collects-then`, `"${x}", and it shows ${shows.join()}`);
 }
 
 /** The cards the Inspector turns as turn 1 ends: each by its name, into a free one more of the last of them. */
@@ -437,7 +446,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if (BESIDE.test(x)) beside("ride", x, d, out);
     else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1])) out("ride/hanging", `"${x}"`);
-    } else if ((m = /^It takes the (\d+) Block you have left(?:, and hits you(?: (.+?))? for (\d+) next turn)?\.$/.exec(x)) !== null) collects("ride", x, m, d, out);
+    } else if ((m = TAKES_BLOCK.exec(x)) !== null) collects("ride", x, m, d, out);
     else if ((m = /^Every foe takes (\d+)\.$/.exec(x)) !== null) {
       const hits = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "enemy" && y.e.delta < 0 ? [-y.e.delta] : y.e.e === "hit" && y.e.target.unit === "enemy" ? [y.e.amount] : []));
       // One with less than that left, by then, falls to it.
@@ -450,6 +459,8 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     } else if ((m = /^Your tricks spend (\d+) Grip\.$/.exec(x)) !== null) {
       // Those of her own, those done again among them (Stunt Double, Ghost Ride), each say so as they do it.
       if (!line(d, LINE_EV.fired).some((y) => /spend (\d+|all your|a) Grip/i.test(y.told ?? ""))) out("ride/cards-grip", `"${x}", and none of them does`);
+      const theirs = Number(/Their turn takes (\d+) Grip/.exec(e.words)?.[1] ?? 0);
+      if (Number(m[1]) + theirs > v.grip) out("ride/grip-twice", `"${x}" and their ${theirs}, and she had ${v.grip}`);
     } else if ((m = /^Tearing loose takes (\d+) Grip/.exec(x)) !== null) {
       if (!line(d, FOE_EV.torn).some((y) => y.n === 0)) out("ride/tearing", x);
     } else if (/^You tear loose\.$/.test(x)) {
@@ -660,7 +671,8 @@ function doesAll({ s, o, out }: Look, uid: number, d: Did): void {
   if (says.health !== null && lost > says.health) tell("health", says.health, lost);
   if (says.coin !== null && s.run.gold - d.to.run.gold > says.coin) tell("coin", says.coin, s.run.gold - d.to.run.gold);
   // What it asks her comes after, and a price she can't pay in full brings what it buys no more than so far.
-  if (is.pending === null && !style && !pads && block !== says.block) tell("block", says.block, block);
+  // "(? now)": it goes by a move of theirs that is hidden.
+  if (is.pending === null && !style && !pads && !Number.isNaN(says.block) && block !== says.block) tell("block", says.block, block);
   if (is.pending === null && !style && drawn !== says.draw) tell("draw", says.draw, drawn);
   const h = o.screen.view === "encounter" ? o.screen.hand.find((c) => (c.uid as number) === uid) : undefined, energy = is.player.energy - was.player.energy + Number(h?.cost ?? 0);
   // Short of energy she pays the rest in health; and spending all of it is a cost, not a gift.

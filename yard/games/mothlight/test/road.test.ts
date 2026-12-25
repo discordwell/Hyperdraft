@@ -101,7 +101,7 @@ const READ: readonly (readonly [RegExp, (want: Came, m: RegExpMatchArray, on: Ga
   [/^Go on to any stop of the next row$/, (w) => { w.any = true; }],
   [/^Your lantern goes out, and its (\d+) Flame with it$/, (w, m, on) => { for (const i of fights("1")) { w.ahead[i]!.flame -= Number(m[1]); w.ahead[i]!.hand += darker(on); } }],
   [/^Start your next fight with (\d+) Flame, not (\d+)$/, (w, m) => { for (const i of fights("1")) w.ahead[i]!.flame += Number(m[1]) - Number(m[2]); }],
-  [/^In your next (?:(\d+) )?fights?(, bosses aside)?, each foe starts with (\d+) (more Flame|Bleeding)$/, (w, m) => { for (const i of fights(m[1], m[2] !== undefined)) w.ahead[i]![m[4] === "Bleeding" ? "foesBleeding" : "foesFlame"] += Number(m[3]); }],
+  [/^In your next (?:(\d+) )?fights?(, bosses aside)?, each foe there from the start has (\d+) (more Flame|Bleeding)$/, (w, m) => { for (const i of fights(m[1], m[2] !== undefined)) w.ahead[i]![m[4] === "Bleeding" ? "foesBleeding" : "foesFlame"] += Number(m[3]); }],
   [/^In your next (?:(\d+) )?fights?, you start with (\d+) more (energy|Flame)$/, (w, m) => { for (const i of fights(m[1])) w.ahead[i]![m[3] === "energy" ? "energy" : "flame"] += Number(m[2]); }],
   [/^In your next (?:(\d+) )?fights?, you draw (\d+) fewer cards? on turn 1$/, (w, m) => { for (const i of fights(m[1])) w.ahead[i]!.hand -= Number(m[2]); }],
   [/^Against .+, you start with (\d+) more Flame$/, (w, m) => { w.ahead[3]!.flame += Number(m[1]); }],
@@ -183,7 +183,7 @@ const foesFlame = (s: GameState): number[] => page(s).enemies.map((e) => e.statu
 it("of an ambush's Flame, an answer's and the dark's the foes get the greatest, and the chart says so", () => {
   for (const act of ACTS) for (const lit of [0, 3]) {
     const { state, stop } = first(act, isAmbush, { lit }), from = stepBack(state);
-    const shown = (s: GameState) => seen(wick(structuredClone(s), { lit: 3, last: "lit" }), stop).says, own = Number(/each foe starts with at least (\d+) Flame/.exec(shown(from))![1]);
+    const shown = (s: GameState) => seen(wick(structuredClone(s), { lit: 3, last: "lit" }), stop).says, own = Number(/each foe there from the start has at least (\d+) Flame/.exec(shown(from))![1]);
     const kase = state.run.map!.stops.find((s) => s.id === stop.id)!.case!;
     const plain = (s: GameState) => {
       const at = structuredClone(s);

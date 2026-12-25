@@ -15,7 +15,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
-import type { CardFaceView, CaseDef, CaseId, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseDef, CaseId, Difficulty, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
@@ -56,6 +56,7 @@ import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from 
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
+import { healsAfterFight, healsBetweenActs } from "./hard.ts";
 import { HAND_LAY, SLOT, UNDO } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
@@ -269,8 +270,8 @@ const TAKES = {
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
-/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), her health, which a price there is said against, and the row where whoever waits takes her back carriage while that is ahead (shape.tsx `RunTrain.takesAt`). */
-export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number; readonly takesAt?: number | undefined };
+/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), her health, which a price there is said against, its setting, which says what she heals, and the row where whoever waits takes her back carriage while that is ahead (shape.tsx `RunTrain.takesAt`). */
+export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number; readonly difficulty: Difficulty; readonly takesAt?: number | undefined };
 
 /** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, whether she has marked one before, and whether the chart is only looked at. */
 export type Planned = Parameters<SheetProps["said"]>[2];
@@ -300,7 +301,9 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}. ${run?.takesAt === undefined ? (BOSS_DOES[boss.foe] ?? "") : TAKES.on(run.takesAt + 1)}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const eco = game.content.economy;
+  const heals = run === undefined || !ahead ? "" : boss !== null ? (act < game.content.acts.length ? `When this act ends, ${healsBetweenActs(eco, run.difficulty)}` : "") : trouble === null ? "" : healsAfterFight(eco, run.difficulty);
+  const line = [boss !== null ? `The boss at the end of Act ${act}. ${run?.takesAt === undefined ? (BOSS_DOES[boss.foe] ?? "") : TAKES.on(run.takesAt + 1)}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, heals, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.
@@ -572,7 +575,7 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   const { healed = null, lost = false } = pageObs(m)?.road ?? {};
   const count = pageObs(m)?.count;
   if (drink !== null) rows.push({ h: tall, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
-  if (healed !== null) rows.push({ h: tall, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
+  if (healed !== null) rows.push({ h: tall, node: <HealedNote key="healed" healed={healed} glyph="health" line={`Between two acts ${healsBetweenActs(game.content.economy, o.run.difficulty)}.`} phone={phone} /> });
   if (m.picked !== undefined && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
   // After the Pick-up, as he took it: the last count is what she has. Regression (a stranger's look, 2026-12-24): the two said
   // "4 now" and then "5 now", and the train had 4.
@@ -942,7 +945,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     omen: takesAt === undefined ? null : { row: takesAt, mark: { glyph: "flatcar", text: "−1" }, tip: { title: waits.name, line: TAKES.here }, page: "t:carriage-short" },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     day: dayTip(o.run.day),
-    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: road?.known, hp: o.run.hp, takesAt }),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: road?.known, hp: o.run.hp, difficulty: o.run.difficulty, takesAt }),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, tx, drink),

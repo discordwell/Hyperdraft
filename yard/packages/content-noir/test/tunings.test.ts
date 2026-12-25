@@ -24,9 +24,9 @@ const keeping = (own: object, afterDraw: (kept: { bells?: readonly number[] }) =
 };
 
 describe("a save of another build", () => {
-  it("goes on, whichever it was, with the rest of it kept; one of this build has nothing to go on from", () => {
+  it("goes on, whichever it was, with the rest of it kept; one of this build comes back as it is", () => {
     for (const r of noir.retired!) expect(continueRetired(noir, old(now, r.contentHash, r.name ?? undefined)), r.contentHash).toEqual(now);
-    expect([continueRetired(noir, old()), continueRetired(noir, now), now.contentHash]).toEqual([now, null, contentHash(noir.content)]);
+    expect([continueRetired(noir, old()), continueRetired(noir, now), now.contentHash]).toEqual([now, now, contentHash(noir.content)]);
   });
 
   // Regression (the one-tuning check, 2026-12-08): Her Mark renamed the relic four_dollars to float, so a loose save that

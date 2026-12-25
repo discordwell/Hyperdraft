@@ -64,7 +64,7 @@ export function Plate(props: {
   // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
   const arrived = useAlong(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
-  const block = useStore().game.words.block;
+  const said = useStore().game.words.block, block = said?.foe === undefined || p.owner === "hero" ? said : { ...said, line: said.foe };
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.`, ...(props.extra === undefined ? {} : { extra: props.extra }) }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();

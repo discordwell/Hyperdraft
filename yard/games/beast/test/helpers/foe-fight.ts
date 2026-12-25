@@ -85,11 +85,11 @@ export function ownMoves(e: EnemyState): void {
 }
 
 /**
- * A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). No room has had a D-Class at
+ * A room of the Yard where the D-Class slips a door, and the one SCP-1048 is in once it got out, where it does (content/act1 `out`). No room has had a D-Class at
  * its door since 2026-12-24: a run saved with one there has it on the man himself, so `foeFight` puts it there.
  */
 export const MOTH_SLIPS = "a3_pole";
-export const BEARS_LET_OUT = "a3_extra_dog";
+export const BEARS_LET_OUT = "out_1048";
 
 /**
  * A room's fight on his first turn as it really opens, his deck ten Ducks: for a thing that is another by then
@@ -204,9 +204,9 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
 }
 
-/** The step's events up to his next turn, whose deal is no part of this turn's end. */
+/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, is no part of this turn's end. */
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
-  events.flatMap((b) => (b.block === "turnStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
 /** The turn's end as the step plays it, and the fight after. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {

@@ -1,6 +1,5 @@
 // The Crowd: the whole room in one door, Special Guest counting more heads (synthesis 5.7; LN256): P-crowd's cards (A3
-// r1, 2026-12-17; the run's results/A3/r1/p1/contract.md). Each card is written at the shape content/pool/skeleton.ts
-// gives it (group, route, role, rarity, kind, each face's operations in order) with the synthesis's numbers
+// r1, 2026-12-17; the run's results/A3/r1/p1/contract.md). Each card is written with the synthesis's numbers
 // (results/A3/r1/p0/synthesis.md 5.7, as its fixer amended them: F1 Special Guest's number, F2 the readers' floors).
 // Every number is a draft number, set high so tuning comes down from strong. cards.ts joins these kinds into the pack's,
 // the probe's in its order, then the pool's.

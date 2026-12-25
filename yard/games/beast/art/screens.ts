@@ -88,7 +88,7 @@ type Placed = Box & { readonly id: string; readonly pose: string; readonly feet:
  * feet lands at `(a x + c y, b x + d y)` from them. Pixi turns `(x, 0)` by the rotation and `(0, y)` by the rotation
  * less the skew (actors.ts `crown`).
  */
-export function leanMatrix(skew: number, rotation: number): readonly [number, number, number, number] {
+function leanMatrix(skew: number, rotation: number): readonly [number, number, number, number] {
   return [Math.cos(rotation), Math.sin(rotation), -Math.sin(rotation + skew), Math.cos(rotation + skew)];
 }
 
@@ -105,7 +105,7 @@ export const SAME_BY = 12;
  * of the page and the same page with its stage's canvas hidden on `BARE` (`bare`) agree, what the player sees there is
  * the page's (a cage's bars, a plate), not a figure. Runs in node for the tests and in the page, as `__hiddenCut`.
  */
-export function hiddenCut(mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number): void {
+function hiddenCut(mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number): void {
   for (let i = 0; i < mask.length; i += 4) {
     if (mask[i + 3]! <= 127) continue;
     if (Math.abs(photo[i]! - bare[i]!) + Math.abs(photo[i + 1]! - bare[i + 1]!) + Math.abs(photo[i + 2]! - bare[i + 2]!) <= same) mask[i + 3] = 0;

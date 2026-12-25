@@ -10,8 +10,10 @@ import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
+import { trophyId } from "../content/keys.ts";
 import { UNDEALT } from "../content/undealt.ts";
 import { firstOf } from "../content/units.ts";
+import { PODS_SAY } from "../mechanics/cage/foes/scp_173.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
@@ -279,11 +281,11 @@ export const entries: OwnEntries = {
       return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
     }),
   ),
-  // The trophies that are SCPs (2026-12-25): the one line said of each, and its page there.
+  // The trophies that are SCPs (2026-12-25): the one line said of each, what The Eye Pods are to SCP-173, and its page there.
   relics: Object.fromEntries(
     Object.values(relics).flatMap((r) => {
       const from = FROM_THE_WIKI[r.id];
-      return r.line === undefined ? [] : [[r.id, { told: [r.line], ...(from === undefined ? {} : { source: { says: from.says, page: from.page } }) }]];
+      return r.line === undefined ? [] : [[r.id, { told: [r.line, ...(r.id === trophyId("clipboard") ? [PODS_SAY] : [])], ...(from === undefined ? {} : { source: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.

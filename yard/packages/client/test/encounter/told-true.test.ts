@@ -3,31 +3,16 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, LogEntry } from "@yard/core";
-import { buildExampleState, cardId, caseId, endTurnPlan, legalActions, spendAction, step } from "@yard/core";
+import { endTurnPlan, legalActions, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { askedBy, bandOf } from "../../src/encounter/band.ts";
 import { closeCosts, heartOf } from "../../src/encounter/plan.ts";
 import type { Store } from "../../src/shared/app/store.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { memoryStore } from "../../src/shared/session/save.ts";
-import { Session } from "../../src/shared/session/session.ts";
 import { setHand } from "../../../content-noir/test/verify/helpers.ts";
-import { testStore } from "../shared/store-runs.ts";
+import { dealt, shown } from "../shared/stands.ts";
 import { enc } from "./helpers.ts";
 
-/** A fight on its first turn with these cards in hand. */
-function fight(id: string, ids: readonly string[], more: { readonly difficulty?: "hard" | "regular"; readonly relics?: readonly string[] } = {}): GameState {
-  const deck = ids.map((card, i) => ({ label: `c${i}`, card: cardId(card), upgraded: false }));
-  return buildExampleState(noir, { difficulty: more.difficulty ?? "regular", hp: 70, gold: 99, relics: (more.relics ?? []) as never, flags: [], case: caseId(id), deck, shuffles: [deck.map((d) => d.label)], picks: [], enemies: {} });
-}
-
-function open(state: GameState): Store {
-  const { store, clock } = testStore();
-  store.load(new Session(noir, state, { mode: "fixture", store: memoryStore(), profile: NEW_CLIENT_PROFILE }));
-  clock.advance(1000);
-  store.timeline.finish();
-  return store;
-}
+const open = (state: GameState): Store => shown(state).store;
 
 /** The health a step took from him, blow by blow. */
 const hits = (events: readonly LogEntry[]): number =>
@@ -37,7 +22,7 @@ const INPUTS = { shown: [], meter: null, landing: () => 0, preview: null, meanin
 
 describe("a swing that is coming as the case closes", () => {
   it("is told by the last step: it lands in most ordinary cases of Hard's later acts and where counsel asks, and nowhere else", () => {
-    const says = (id: string, difficulty: "hard" | "regular") => bandOf(enc(open(fight(id, ["jab"], { difficulty }))), INPUTS).beats.map((b) => b.tiles.map((t) => /still lands/.test(t.tip.line) ? "lands" : /stops every swing/.test(t.tip.line) ? "stops" : "").join());
+    const says = (id: string, difficulty: "hard" | "regular") => bandOf(enc(open(dealt(id, ["jab"], { difficulty }))), INPUTS).beats.map((b) => b.tiles.map((t) => /still lands/.test(t.tip.line) ? "lands" : /stops every swing/.test(t.tip.line) ? "stops" : "").join());
     expect(says("the_bag_man_act2", "hard").at(-1)).toContain("lands");
     expect(says("yes_or_no", "hard").at(-1)).toContain("lands");
     expect(says("the_wire_chief", "hard").at(-1)).toContain("stops");
@@ -51,7 +36,7 @@ describe("a swing that is coming as the case closes", () => {
   it("stands on CLOSE THE CASE with the health it takes; the plain button takes none", () => {
     /** What the button has on it with the last symbol filed, and the health it takes when pressed. */
     const pressed = (difficulty: "hard" | "regular") => {
-      const s = fight("on_the_book", ["snoop", "jab", "jab", "jab", "jab"], { difficulty });
+      const s = dealt("on_the_book", ["snoop", "jab", "jab", "jab", "jab"], { difficulty });
       if (s.screen.screen !== "encounter") throw new Error("no fight");
       // They have been in a turn, and it is one symbol short of closed.
       for (const e of s.screen.enc.enemies) Object.assign(e, { justIn: false });
@@ -75,7 +60,7 @@ describe("a swing that is coming as the case closes", () => {
 // the same spend brought one more before the cage went up.
 describe("the cage at Down Number Nine", () => {
   it("says, with the cards on the clip, what it will ask and how many come home", () => {
-    const s = fight("down_number_nine", ["duck", "sleeve_card", "jab", "jab", "jab", "jab", "jab", "jab", "jab", "jab"]);
+    const s = dealt("down_number_nine", ["duck", "sleeve_card", "jab", "jab", "jab", "jab", "jab", "jab", "jab", "jab"]);
     if (s.screen.screen !== "encounter") throw new Error("not in the fight");
     s.screen.enc.progress.beats[0]!.steps[0]!.placed = 2;
     const cage = (x: GameState) => enc(open(x)).beats.at(-1)!.steps[0]!;
@@ -92,7 +77,7 @@ describe("the cage at Down Number Nine", () => {
 describe("a card that draws", () => {
   /** The first `held` cards of a deck of `ids` in the hand, the first of them upgraded. */
   const holding = (held: number, ids: readonly string[]): GameState => {
-    const s = setHand(fight("the_ice_house", ids), Array.from({ length: held }, (_, i) => i + 1));
+    const s = setHand(dealt("the_ice_house", ids), Array.from({ length: held }, (_, i) => i + 1));
     s.run.deck[1 as never] = { ...s.run.deck[1 as never]!, tier: 1 };
     return s;
   };

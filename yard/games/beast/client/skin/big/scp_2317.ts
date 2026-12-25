@@ -13,26 +13,27 @@ const { sin, cos, abs, max, min, PI, sqrt, sign, hypot } = Math;
 export const ROCK = 0, IRON = 1, WOOD = 2, EYE = 3, MAW = 4, SLAB = 5, NAIL = 6, BRASS = 7, LIMB = 8;
 
 export const STONE: Recipe = {
-  rim: .55,
+  rim: .3,
   made: `
   float fine = lumps(p * .9, px * .9), dirt = lumps(p * .055 + 3., px * .055);
   if (kind == ${ROCK} || kind == ${NAIL} || kind == ${LIMB}) {
     vec3 q = p + (vec3(lump(p * .11), lump(p * .11 + 31.), lump(p * .11 + 67.)) - .5) * 12.;
     vec2 big = cells(q * vec3(.050, .078, .050)), small = cells(q * .20 + 9.);
     // Which cracks are open: long ones that run on from plate to plate, and between them only hairs.
-    float torn = smoothstep(.42, .60, lumps(p * .035 + 8., px * .035)) * (kind == ${ROCK} ? mix(1., .35, smoothstep(-118., -88., p.y)) : 1.), wide = (.012 + .040 * torn) + px * .035, crack = (1. - smoothstep(wide * .3, wide * 1.6, big.x)) * (.45 + .55 * torn), thin = (1. - smoothstep(.0, .05 + px * .16, small.x)) * (1. - smoothstep(.5, 1.5, px)) * smoothstep(.35, .7, dirt * .6 + fine * .4);
+    float torn = smoothstep(.30, .52, lumps(p * .035 + 8., px * .035)) * (kind == ${ROCK} ? mix(1., .8, smoothstep(-118., -88., p.y)) : 1.), wide = (.018 + .052 * torn) + px * .030, crack = (1. - smoothstep(wide * .3, wide * 1.6, big.x)) * (.45 + .55 * torn), thin = (1. - smoothstep(.0, .05 + px * .16, small.x)) * (1. - smoothstep(.5, 1.5, px)) * smoothstep(.35, .7, dirt * .6 + fine * .4);
     float grain = lumps(p * 2.1, px * 3.), rough_ = lumps(p * .42 + 5., px * 1.4);
     if (kind == ${NAIL}) { crack *= .4; thin *= .5; }
-    m.c = mix(vec3(.140, .034, .026), vec3(.450, .122, .078), smoothstep(.22, .78, dirt * .5 + fine * .25 + rough_ * .3)) * (.86 + .24 * big.y) * (.90 + .18 * small.y);
+    // Deep red-brown, every plate of it another tone, and dry.
+    m.c = mix(vec3(.105, .036, .028), vec3(.305, .098, .066), smoothstep(.22, .78, dirt * .45 + fine * .25 + rough_ * .35)) * (.70 + .56 * big.y) * (.84 + .3 * small.y);
     // Where it is worn: on what stands out, along the lip of a crack.
     m.c += vec3(.12, .060, .040) * smoothstep(.07, .01, abs(big.x - wide * 2.2)) * torn * fine * sunk.x * (1. - smoothstep(.4, 1.4, px));
     if (kind == ${NAIL}) m.c = mix(vec3(.30, .235, .20), vec3(.13, .085, .07), fine * .7 + dirt * .3);
-    m.c *= (1. - .85 * crack) * (1. - .5 * thin) * mix(.15, 1.12, pow(sunk.x, 1.25));
-    m.rough = .64 + .26 * fine; m.high = grain * .24 + rough_ * 2.6 + lumps(p * .9 + 3., px * 2.6) * .8 + smoothstep(0., .25, big.x) * .8 * torn + small.x * .22 * (1. - smoothstep(.3, .9, px));
+    m.c *= (1. - .95 * crack) * (1. - .6 * thin) * mix(.12, 1.12, pow(sunk.x, 1.25));
+    m.rough = .90 + .10 * fine; m.high = grain * .12 + rough_ * 2.6 + lumps(p * .9 + 3., px * 2.6) * .6 + smoothstep(0., .22, big.x) * 1.5 * (.35 + .65 * torn) + big.y * .7 + small.x * .3 * (1. - smoothstep(.3, .9, px));
     // The plain it was under: white dust, thick on the crown, in tongues over its edge, and a little on whatever looks up.
     float tongues = lumps(vec3(p.x * .085, 1., p.z * .085), px * .1) * 17. + lumps(vec3(p.x * .4, p.y * .16, p.z * .4), px * .4) * 11. - 14.;
-    float lies = 1. - smoothstep(10., 14., -p.y + tongues * 1.15), dusts = smoothstep(.55, .95, faces.y) * smoothstep(-95., -10., p.y) * smoothstep(.35, .6, fine);
-    if (kind == ${ROCK}) { float white = max(lies, dusts * .4); m.c = mix(m.c, vec3(.60, .535, .51) * (.50 + .5 * grain + .4 * rough_) * mix(.45, 1., sunk.x) * (1. - .5 * smoothstep(.45, 1., faces.y)), white); m.high = mix(m.high, grain * .5 + rough_ * 2., lies); m.rough = mix(m.rough, .95, white); m.rim = mix(m.rim, .2, white); }
+    float lies = 1. - smoothstep(10., 14., -p.y + tongues * 1.15), dusts = smoothstep(.48, .80, faces.y) * smoothstep(-330., -40., p.y) * smoothstep(.36, .56, fine * .6 + dirt * .4);
+    if (kind == ${ROCK}) { float white = max(lies, dusts * .62); m.c = mix(m.c, vec3(.70, .665, .65) * (.62 + .45 * grain + .35 * rough_) * mix(.45, 1., sunk.x) * (1. - .28 * smoothstep(.45, 1., faces.y)), white); m.high = mix(m.high, grain * .5 + rough_ * 2., lies); m.rough = mix(m.rough, .95, white); m.rim = mix(m.rim, .2, white); }
     // The deep lines of its face hold no light: its mouth, and what is under its brow.
     if (kind == ${ROCK}) m.c *= 1. - .85 * w.x;
     // One lamp of the hall is low at its left.
@@ -49,7 +50,7 @@ export const STONE: Recipe = {
     m.c = (iris * mix(.12, 1., smoothstep(.15, .27, r)) * mix(1., .25, smoothstep(.46, .54, r) * (1. - smoothstep(.54, .66, r))) + .004) * mix(.35, 1., sunk.x);
     m.rough = .10; m.high = 0.; m.lit = m.c * .95; m.rim = 0.;
   } else if (kind == ${MAW}) {
-    m.c = vec3(.050, .010, .008) * smoothstep(38., 66., p.z) * (.5 + .7 * fine); m.metal = 1.; m.rough = 1.; m.rim = -1.;
+    m.c = vec3(.010, .003, .002) * (.5 + .7 * fine); m.metal = 0.; m.rough = 1.; m.rim = -1.;
   } else if (kind == ${SLAB}) {
     float pits = smoothstep(.62, .75, lumps(p * .7, px * .7)); m.c = mix(vec3(.170, .160, .152), vec3(.080, .076, .075), dirt) * (.75 + .4 * fine) * (1. - .4 * pits); m.rough = .85; m.high = fine * .5 - pits * .4;
   } else {
@@ -113,7 +114,7 @@ function stands(x: number, d: number): number {
   }
   if (neck > 0) {
     const n = psi + 1.0 * (lumps(x / 62 + 3, d / 70) - .5) + .24 * (lumps(x / 24, d / 40 + 9) - .5), fold = Math.floor(n), k = n - fold;
-    out += neck * ((7 + 9 * lumps(fold * 3.7, x / 44)) * (sin(k * PI) ** .5) - 7.5);
+    out += neck * ((4.5 + 9 * lumps(fold * 3.7, x / 44)) * (sin(k * PI) ** .62) - 6.5) + neck * 7 * (lumps(x / 21 + 5, d / 18) - .5);
   }
   return out;
 }
@@ -213,8 +214,8 @@ export function rockOf(on: THREE.Object3D, alone: boolean): { readonly it: Forge
     // What it broke as it came up.
     const throwOf = dice(2317), many = alone ? 46 : 40, foot = alone ? ALONE : 0;
     for (let k = 0; k < many; k++) {
-      const a = (k % 2 === 0 ? k + .5 : k * .618 % 1 * many) / many, s = -1 + 2 * a, size = 8 + 13 * throwOf() * (.5 + abs(s)), wide = alone ? 150 : 112, r = throwOf();
-      it.put(floor, SLAB, 0xffffff, set(shard(throwOf, size), [s * wide + 6 * (throwOf() - .5), foot + size * (.12 + .3 * throwOf()) + (k % 3 === 0 && abs(s) < .8 ? 7 * abs(s) + 3 : k % 3 === 1 ? -4 : 0), (alone ? 58 : 66) * sqrt(max(.05, 1 - s * s * .8)) + 13 * r], -1.2 + 1.5 * throwOf(), 1.4 * (throwOf() - .5), .8 * (throwOf() - .5)));
+      const a = (k % 2 === 0 ? k + .5 : k * .618 % 1 * many) / many, s = -1 + 2 * a, size = (alone ? 8 : 12) + (alone ? 13 : 17) * throwOf() * (.5 + abs(s)), wide = alone ? 150 : 112, r = throwOf();
+      it.put(floor, SLAB, 0xffffff, set(shard(throwOf, size), [s * wide + 6 * (throwOf() - .5), foot + size * (.12 + .3 * throwOf()) + (k % 3 === 0 && abs(s) < .8 ? 7 * abs(s) + 3 : k % 3 === 1 ? -4 : 0), (alone ? 58 : 88) * sqrt(max(.05, 1 - s * s * .8)) + 13 * r], -1.2 + 1.5 * throwOf(), 1.4 * (throwOf() - .5), .8 * (throwOf() - .5)));
     }
   }
   it.finish(52);

@@ -1,189 +1,114 @@
-// The seam between acts on the client (rule 186; story-v3 BUILD 5, K1 and K2): from the boss's last reward choice, the
-// boss's close, the closing cutscene, the heal, the act card, the opening cutscene, then the next act's office with day
-// 1's leads (rule 107). Every picture a cutscene names is in the catalog; the notebook plays them again; a save on a
-// later act's day 1 opens on the office.
+// The seam between acts (rule 186; story-v3 BUILD 5): from the boss's last reward choice, the boss's close, the closing
+// cutscene, the heal, the act card, the opening cutscene, then the next act's office with day 1's leads (rule 107).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { healsFromHere, legalActions, nobodyCalls, step, wordsOf } from "@yard/core";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Difficulty } from "@yard/core";
+import { healsFromHere, nobodyCalls, wordsOf } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
-import { Store } from "../../src/shared/app/store.ts";
+import type { Store } from "../../src/shared/app/store.ts";
 import { beatOf } from "../../src/shared/app/seam.ts";
 import { Beats } from "../../src/run/Seam.tsx";
-import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
-import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
-import { Session } from "../../src/shared/session/session.ts";
+import { seamState } from "../../src/shared/hooks/fixtures.ts";
+import type { ClientProfile } from "../../src/shared/session/profile.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import type { KeyValueStore } from "../../src/shared/session/save.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { testStore } from "../shared/store-runs.ts";
 
-/** The act before `act` at its boss's reward screen, day 12: the boss relic, then the rare card (the seam fixture). */
-/** With nobody at the office on the first morning, who would be answered before a lead is followed. */
-const bossReward = (hp = 30, act: 2 | 3 = 2): GameState => {
-  const s = structuredClone(seamState(noir, act, hp));
-  nobodyCalls(noir, s.run);
-  return s;
-};
-
-function storeAt(state: GameState): { readonly store: Store; readonly clock: ManualClock } {
-  const clock = new ManualClock();
-  const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "instant" });
-  store.load(saveSession(noir, state));
-  return { store, clock };
-}
-
-/** The state after the boss's reward is answered as answerReward answers it: Act 2's day 1. */
-function actTwo(): GameState {
-  let s = bossReward();
-  while (s.screen.screen === "reward") {
-    const legal = legalActions(noir, s);
-    const a = (legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard"))!.action;
-    const r = step(noir, s, a);
-    if (!r.ok) throw new Error("reward");
-    s = r.state;
-  }
-  return s;
-}
-
-/** Answers the boss's reward: the first relic offered, then skips the rare card; each press after the last replay's inert time. */
-function answerReward(store: Store): void {
-  const clock = store.clock as ManualClock;
-  for (let i = 0; i < 4; i++) {
+/** Past the boss's reward, the first relic taken and the rare card left: the first page of the seam to `act`. Nobody stands at the office, who would be answered before a lead is followed. */
+function crossed({ act = 2, difficulty = "regular", storage = null, profile = NEW_CLIENT_PROFILE }: { act?: 2 | 3; difficulty?: Difficulty; storage?: KeyValueStore | null; profile?: ClientProfile } = {}): Store {
+  const state = structuredClone(seamState(noir, act, 30));
+  nobodyCalls(noir, state.run);
+  const { store, clock } = testStore(noir, storage);
+  store.load(new Session(noir, { ...state, run: { ...state.run, difficulty } }, { mode: storage === null ? "fixture" : "run", store: storage, profile }));
+  for (let i = 0; i < 4 && store.getSnapshot().obs!.screen.view === "reward"; i++) {
     clock.advance(1000);
-    const o = store.getSnapshot().obs!;
-    if (o.screen.view !== "reward") return;
-    const relic = o.legal.find((l) => l.action.t === "takeRelic");
-    const skip = o.legal.find((l) => l.action.t === "skipCard");
-    expect(store.press((relic ?? skip)!.key)).toBeNull();
+    const { legal } = store.getSnapshot().obs!;
+    expect(store.press((legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard"))!.key)).toBeNull();
   }
+  expect(store.getSnapshot().obs!.run).toMatchObject({ act, day: 1 });
+  return store;
 }
 
-/** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */
-function pressThrough(store: Store): string[] {
+/** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat; to the end, or to the beat named. */
+function pressThrough(store: Store, to?: string): string[] {
   const beats: string[] = [];
   for (let i = 0; i < 30; i++) {
-    const s = store.getSnapshot();
-    if (s.seam === null) break;
-    if (s.cutscene !== null) {
-      beats.push(`${s.cutscene.id}:${s.cutscene.at}`);
-      store.advanceCutscene();
-    } else if (s.seam.phase === "close") {
-      beats.push("close");
-      store.goHub({ at: "walk" });
-    } else {
-      beats.push(s.seam.phase);
-      store.advanceSeam();
-    }
+    const { seam, cutscene } = store.getSnapshot();
+    if (seam === null || seam.phase === to) break;
+    beats.push(cutscene !== null ? `${cutscene.id}:${cutscene.at}` : seam.phase);
+    if (cutscene !== null) store.advanceCutscene();
+    else if (seam.phase === "close") store.goHub({ at: "walk" });
+    else store.advanceSeam();
   }
   return beats;
 }
 
-describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
+beforeAll(assets);
+
+describe("from an act's boss's last reward to the next act's day 1 (rule 186)", () => {
   // The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
-  it("plays the close, the closing, the heal, the act card and the opening, then the office with three leads to choose from", async () => {
-    await assets();
-    const { store } = storeAt(bossReward());
-    answerReward(store);
-    const s = store.getSnapshot();
-    expect(s.obs!.run).toMatchObject({ act: 2, day: 1 });
-    expect(s.obs!.screen.view).toBe("board");
-    const beats = pressThrough(store);
-    expect(beats).toEqual(["close", "1-closing:0", "1-closing:1", "1-closing:2", "1-closing:3", "heal", "act", "2-opening:0", "2-opening:1", "2-opening:2"]);
-    const office = store.getSnapshot();
-    expect([office.seam, office.screen, office.caseName]).toEqual([null, "board", null]);
-    expect(office.obs!.legal.filter((l) => l.action.t === "follow").length).toBeGreaterThanOrEqual(3);
-    const markup = render(store);
-    expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
+  it("plays the close, the closing, the heal, the act card and the opening, then the office with three leads to choose from", () => {
+    const store = crossed();
+    expect(pressThrough(store)).toEqual(["close", "1-closing:0", "1-closing:1", "1-closing:2", "1-closing:3", "heal", "act", "2-opening:0", "2-opening:1", "2-opening:2"]);
+    const { seam, screen, obs } = store.getSnapshot();
+    expect([seam, screen]).toEqual([null, "board"]);
+    expect(obs!.legal.filter((l) => l.action.t === "follow").length).toBeGreaterThanOrEqual(3);
+    expect(tagsWith(render(store), { "data-region": "office" })).toHaveLength(1);
   });
 
   // What a place takes is said there, with its number, before anybody can choose (docs/yard/four-dollars/level.md, 2026-12-25), on both settings.
-  it("says on the act's card what heals from here on where that is less, off the run's own board, and waits for him until he has read it once", async () => {
-    await assets();
-    const card = (act: 2 | 3, hard: boolean) => {
-      const s = bossReward(30, act);
-      const { store } = storeAt({ ...s, run: { ...s.run, difficulty: hard ? "hard" : "regular" } });
-      answerReward(store);
-      while (store.getSnapshot().seam!.phase !== "act") (store.getSnapshot().cutscene === null ? store.advanceSeam() : store.advanceCutscene());
-      return store;
-    };
+  it("says on the act's card what heals from here on where that is less, and waits for him until he has read it once", () => {
     const said = (store: Store) => {
       const { seam, cutscene } = store.getSnapshot();
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: beatOf(seam, cutscene), next: () => undefined })));
-      expect(tagsWith(markup, { "data-region": "act-card" })).toHaveLength(1);
       return { lines: [...markup.matchAll(/class="act-says"[^>]*>([^<]*)</g)].map((m) => m[1]), waits: markup.includes('class="go-on"') };
     };
-    for (const hard of [false, true]) {
-      const store = card(2, hard);
-      const { obs } = store.getSnapshot();
-      const board = obs!.screen;
+    for (const difficulty of ["regular", "hard"] as const) {
+      const store = crossed({ difficulty });
+      pressThrough(store, "act");
+      const board = store.getSnapshot().obs!.screen;
       if (board.view !== "board" || board.heals === undefined) throw new Error("Act 2 says nothing of its healing");
-      expect(said(store)).toEqual({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: true });
+      const lines = healsFromHere(board.heals, wordsOf(noir));
+      expect(said(store)).toEqual({ lines, waits: true });
       store.markTaught("heals-from-here");
-      expect(said(store)).toMatchObject({ lines: healsFromHere(board.heals, wordsOf(noir)), waits: false });
+      expect(said(store)).toEqual({ lines, waits: false });
+      const third = crossed({ act: 3, difficulty });
+      pressThrough(third, "act");
+      expect(said(third)).toEqual({ lines: [], waits: false });
     }
-    for (const other of [card(3, true), card(3, false)]) expect(said(other)).toEqual({ lines: [], waits: false });
   });
 
-  it("plays an act's pictures once in a browser: the next run goes from the close over the heal and the card to the office, until he asks for the story", () => {
-    const { store } = storeAt(bossReward());
-    const again = () => {
-      store.load(new Session(noir, bossReward(), { mode: "fixture", store: null, profile: store.getSnapshot().profile }));
-      answerReward(store);
-      return pressThrough(store);
-    };
-    answerReward(store);
+  it("plays an act's pictures once in a browser, until he asks for the story", () => {
+    const store = crossed();
     const first = pressThrough(store);
-    expect(again()).toEqual(["close", "heal", "act"]);
-    store.replayPrologue();
-    store.advancePrologue(true);
-    expect(again()).toEqual(first);
-  });
-});
-
-describe("the notebook's Scenes and a save on day 1", () => {
-
-  it("opens a run saved on Act 2's day 1 on its office, the seam not played again", () => {
-    const { store } = storeAt(bossReward());
-    answerReward(store);
-    const state = actTwo();
-    expect(state.run).toMatchObject({ act: 2, day: 1 });
-    const journal = store.currentSession()!.journal;
-    const slot = memoryStore();
-    writeSave(slot, envelopeOf(noir, state, journal, NEW_CLIENT_PROFILE, null));
-    const resumed = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
-    expect(resumed.continueRun()).toBe(true);
-    expect(resumed.getSnapshot().seam).toBeNull();
-    expect(resumed.getSnapshot().screen).toBe("board");
-    expect(resumed.getSnapshot().caseName).toBeNull();
+    const again = (from: Store) => {
+      const next = crossed({ profile: from.getSnapshot().profile });
+      return { next, beats: pressThrough(next) };
+    };
+    const { next, beats } = again(store);
+    expect(beats).toEqual(["close", "heal", "act"]);
+    next.replayPrologue();
+    next.advancePrologue(true);
+    expect(again(next).beats).toEqual(first);
   });
 
-  // Regression (Her Mark 4a, the integrator): the act card a seam's act beat put up stood over every save loaded after it
-  // (the frames pass loads frame after frame in one page: 28 frames drew ACT TWO · BLACK WATER over their own state).
-  it("leaves no act card over the next save loaded, or over a run continued from the title on the act card", () => {
-    const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
-    store.load(saveSession(noir, actTwo()));
-    store.showSeam({ phase: "act" });
-    expect(store.getSnapshot().actCard).toEqual({ act: 2 });
-    store.load(saveSession(noir, bossReward()));
-    expect(store.getSnapshot().actCard).toBeNull();
-    expect(store.getSnapshot().seam).toBeNull();
-
-    const { store: played } = storeAt(bossReward());
-    answerReward(played);
-    const slot = memoryStore();
-    writeSave(slot, envelopeOf(noir, actTwo(), played.currentSession()!.journal, NEW_CLIENT_PROFILE, null));
-    const resumed = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
-    expect(resumed.continueRun()).toBe(true);
-    resumed.showSeam({ phase: "act" });
-    expect(resumed.getSnapshot().actCard).not.toBeNull();
-    resumed.toTitle();
-    expect(resumed.continueRun()).toBe(true);
-    expect(resumed.getSnapshot().seam).toBeNull();
-    expect(resumed.getSnapshot().actCard).toBeNull();
+  // Regression (Her Mark 4a, the integrator): the act card a seam's act beat put up stood over every save loaded after it.
+  it("opens a run gone on with on day 1 on its office, with nothing of the seam over it, from the title or a reload", () => {
+    const storage = memoryStore();
+    const store = crossed({ storage });
+    pressThrough(store, "act");
+    expect(store.getSnapshot().actCard).not.toBeNull();
+    store.toTitle();
+    for (const s of [store, testStore(noir, storage).store]) {
+      expect(s.continueRun()).toBe(true);
+      expect(s.getSnapshot()).toMatchObject({ seam: null, actCard: null, caseName: null, screen: "board" });
+      expect(s.getSnapshot().obs!.run).toMatchObject({ act: 2, day: 1 });
+    }
   });
 });

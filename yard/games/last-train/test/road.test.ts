@@ -209,7 +209,7 @@ const NAMES: readonly (readonly [RegExp, readonly number[]])[] = [
 function met(act: ActNo, owed: TrainRun["owed"]): readonly { readonly looks: string; readonly pays: string }[] {
   let owing = owed;
   return AHEAD[act].map((key) => {
-    const s = inFight(standing("find", { act: FIGHTS[key].act, train: owing === undefined ? {} : { owed: owing } }), key);
+    const s = inFight(standing("find", { hp: 300, act: FIGHTS[key].act, train: owing === undefined ? {} : { owed: owing } }), key);
     const looks = (x: GameState): unknown => {
       if (x.screen.screen !== "encounter") return x.screen.screen;
       const { player, enemies, piles } = x.screen.enc;

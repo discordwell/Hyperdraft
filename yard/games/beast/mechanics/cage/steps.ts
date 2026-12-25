@@ -1,5 +1,5 @@
-// A room's optional step, judged by the cage (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
-// `optional`; synthesis 12, "A tip"; B5.14-optional-pays, B5.14-optional-list). The acts write each room's step on its
+// A room's optional step, judged by the cage (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps;
+// synthesis 12, "A tip"; B5.14-optional-pays, B5.14-optional-list). The acts write each room's step on its
 // case (`CaseData.step`, from content/act{1,2,3}/steps.ts). The fight's page names it while the fight goes on (the
 // cage's view, `CageView.step`); as the fight is won, the cage judges it from the cells it shut and pays it at once, or,
 // for a step taken in place of the prize money, offers it on the reward page beside the prize money it would give back
@@ -36,7 +36,7 @@ const TIP_WORTH = 2;
 export const stepOf = (game: Game, caseId: string): CageStep | null => caseDataOf(game, caseId).step ?? null;
 
 /** What a little healing heals and a little prize money pays, in this game. */
-export function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): number {
+function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): number {
   return pays === "heal" ? Math.max(1, Math.round(maxHp * STEP_HEAL_SHARE)) : Math.max(1, Math.round(game.content.economy.cardPrice.common * STEP_GOLD_OF_COMMON));
 }
 
@@ -100,7 +100,7 @@ export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
  * The Fight a tip would name now: of the stops he can still reach from where he stands, the nearest (then the leftmost)
  * of a kind the plan shows and deals as it is entered, whose fight is not dealt yet. Null with none, or off a map.
  */
-export function stopToTell(game: Game, run: RunState): MapStop | null {
+function stopToTell(game: Game, run: RunState): MapStop | null {
   const map = run.map;
   const rules = mapRulesOf(game);
   if (map === undefined || rules === null) return null;

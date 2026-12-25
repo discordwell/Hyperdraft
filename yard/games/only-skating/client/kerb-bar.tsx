@@ -179,7 +179,7 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
 /** The room her parts keep where they are only their number. */
 const COUNT_W = 64;
 /** Where her `n` parts begin, where they `end` and what room they have, and how her marks of the gods stand before them: `high`, and one count for all (`few`) where a mark a god leaves the parts none. */
-export function kerbLay(box: ViewProps<Shape>["box"], gods: SkateObs["gods"], n: number) {
+function kerbLay(box: ViewProps<Shape>["box"], gods: SkateObs["gods"], n: number) {
   const phone = box.form === "phone", k = phone ? 1 : unitOf(box), at = STANDS[phone ? "phone" : "desk"], { clear, px, step, x } = at.parts;
   const high = phone ? MARK_H.phone : 42 * k, end = box.size.w - tailW(box) - undoRoom(box) - clear * k;
   const past = (few: boolean): number => at.gods * k + owedW(gods, high, few, clear * k) + 2 * clear * k;

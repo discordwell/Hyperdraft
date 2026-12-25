@@ -77,7 +77,7 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
     const foe = foeOf(castKind(who) ?? "");
     if (foe !== null) await foeHere(foe);
   }
-  for (const make of lacks(set, shot)) { await idle(); timed("cast", make); }
+  for (const make of lacks(set, shot, card)) { await idle(); timed("cast", make); }
   await idle();
   const { face, eye } = timed("pose", () => pose(set, card, shot)), asked = performance.now(), hid = unseen();
   const coming = timed("render", () => {

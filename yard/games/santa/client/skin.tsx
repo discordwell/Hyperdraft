@@ -4,7 +4,7 @@
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
-import { Cost } from "./light.tsx";
+import { Cost, type PaidFace } from "./light.tsx";
 import cut from "./fonts/sofia-cut.woff2";
 import cutExt from "./fonts/sofia-cut-ext.woff2";
 import words from "./fonts/sofia-words.woff2";
@@ -112,7 +112,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} />, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} />, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

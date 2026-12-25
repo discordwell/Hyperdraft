@@ -11,7 +11,7 @@
 // what any one trick is.
 
 import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
@@ -30,7 +30,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, lost, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, lost, marksIn, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -253,7 +253,7 @@ export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
 
 /** Her turn starts: the place is set out on the first, and does what it does by itself. */
 export function spotTurnStarts(es: EncSim, s: LineState): void {
-  // The tip, kept: the act's hard fight has more parts to pick from.
+  // The tip, kept: a hard fight has more parts to pick from.
   if (es.enc.turn === 1 && holdsMark(s, "tip") > 0 && caseDef(es.game.content, es.enc.caseId).tier === "elite") {
     es.enc.bonusRewards.push({ grant: "more", of: "relics", n: TIP_PARTS });
     useMark(s, "tip");
@@ -473,7 +473,7 @@ export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly Fo
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
 }
 
-/** What an earlier place of the act has left on a fight of it: which mark, how much of it, and what that does there, in the fight's own words. */
+/** What an earlier place has left on a fight of the act: which mark, how much of it, and what that does there, in the fight's own words. */
 export type LeftAt = { readonly mark: ActMark; readonly n: string; readonly says: string };
 /**
  * What the act's marks will do at a fight she has not come to, for its map: what that fight opens with (`spotTraits`,
@@ -482,13 +482,12 @@ export type LeftAt = { readonly mark: ActMark; readonly n: string; readonly says
  * was as whole as before, until his fight opened.
  */
 export function leftAt(kase: Pick<CaseDef, "tier" | "enemies" | "waves" | "hardWaves">, marks: ActMarks | undefined, act: number, hard: boolean): readonly LeftAt[] {
-  if (marks === undefined || marks.act !== act) return [];
-  const { of } = marks, any = (slots: readonly EnemySlot[], ...ks: readonly FoeKey[]): boolean => slots.some((x) => ks.some((k) => x.enemy === foe(k)));
+  const { of } = marksIn(marks, act), any = (slots: readonly EnemySlot[], ...ks: readonly FoeKey[]): boolean => slots.some((x) => ks.some((k) => x.enemy === foe(k)));
   const told = (t: FoeTrait): string => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`;
   const men = kase.tier === "boss" ? homeTrait(of.home ?? 0, hard) : null;
   return [
     ...(men !== null && (of.home ?? 0) > 0 ? [{ mark: "home" as const, n: men.name, says: told(men) }] : []),
-    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: `${capitalize(payOf({ pays: "tip" }).short!)} here.` }] : []),
+    ...(kase.tier === "elite" && (of.tip ?? 0) > 0 ? [{ mark: "tip" as const, n: `+${TIP_PARTS}`, says: "Here there's one more part to pick from." }] : []),
     ...((of.licence ?? 0) > 0 && any(caseSlots(kase as CaseDef), "privateer") ? [{ mark: "licence" as const, n: "", says: told(LICENCE_TRAIT) }] : []),
     ...((of.unseen ?? 0) > 0 && any(kase.enemies, "provost", "marshal") ? [{ mark: "unseen" as const, n: "", says: `${rowOf("a1-poster")!.name}: every Provost loses his first move.` }] : []),
   ];

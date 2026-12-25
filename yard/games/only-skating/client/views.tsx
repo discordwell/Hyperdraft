@@ -569,7 +569,7 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
 
 /** The key that does the page's work to a card of the deck, or null where it cannot be done; and the name the card is looked at by. */
 export const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => isWork(l) && "card" in l.action && l.action.card === uid)?.key ?? null;
-export const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
+const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
 
 /** The deck as a page works on it: at a fix each card as it becomes, its new words marked, and as it is. */
 export function fixList(o: Observation, study: StudyView): readonly Listed[] {

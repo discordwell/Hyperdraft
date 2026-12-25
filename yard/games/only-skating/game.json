@@ -22,8 +22,7 @@
     "gameplay": [
       "yard/games/only-skating/test/**",
       "yard/games/only-skating/tsconfig.json",
-      "yard/games/only-skating/game.json",
-      "yard/games/only-skating/client/test/looked.test.tsx"
+      "yard/games/only-skating/game.json"
     ],
     "graphics": [
       "yard/games/only-skating/game.json",

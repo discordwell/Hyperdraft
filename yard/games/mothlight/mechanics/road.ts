@@ -4,8 +4,8 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, relicText, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -195,15 +195,17 @@ const whose = (omen: Omen, what: readonly Sum[]): readonly Sum[] => {
   return omen.fights === 1 && omen.you === undefined && signs[0]?.[0] === "foe" ? signs : [aheadSum(omen), ...signs];
 };
 
+/** Who comes in later has none of it: the Old Shark's Bleeding was waited for on the Ribs and the Eclipse (a reader's run, 2026-12-25). */
+const FIRST = "each foe there from the start has";
+
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
   const boss = omen.fights === "beacon" ? list(caseDef(game.content, bossCase(game, run)).enemies.map(slot => enemyDef(game.content, slot.enemy).name)) : null;
   const when = boss !== null ? `Against ${boss}` : `In your next ${omen.fights === 1 ? "fight" : `${omen.fights} fights`}${sparesBosses(omen) ? ", bosses aside" : ""}`;
-  const who = boss ?? "each foe";
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string, ...what: readonly Sum[]) => told.push({ cost, icon, text, sums: whose(omen, what) });
-  if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`, ["foe"], ["bleeding", `${foes.bleeding}`]);
-  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`, ["foe"], ["flame", signed(foes.flame)]);
+  if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${FIRST} ${foes.bleeding} Bleeding`, ["foe"], ["bleeding", `${foes.bleeding}`]);
+  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${FIRST} ${foes.flame} more Flame`, ["foe"], ["flame", signed(foes.flame)]);
   if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`, ["flame", signed(you.flame)]);
   if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`, ["energy", signed(you.energy)]);
   if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`, ["draw", signed(you.draw)]);
@@ -319,7 +321,7 @@ const ambushFlame = (act: ActNo, waiting: readonly Waiting[]): number => Math.ma
 /** An answer's Flame waits for the next fights, so only a stop you can go to now is sure to meet it. */
 function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
   const n = ambushFlame(run.act, nextTo(run, stop) ? roadIn(r).omens.filter((omen) => omen.fights !== "beacon") : []);
-  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with at least ${AMBUSH_FLAME[run.act]} Flame`;
+  return n === 0 ? "no Flame on top of what waits already" : `${FIRST} at least ${AMBUSH_FLAME[run.act]} Flame`;
 }
 
 /** Whether the run could go there now. */
@@ -338,7 +340,18 @@ function opensWith(game: Game, run: RunState, stop: MapStop): string {
   return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0) + healthToCome(es)} health; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
 }
 
-/** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
+/** What the card or the relic of a line does: on the chart it has no face to point at. */
+function ruleOf(game: Game, run: RunState, { relic, card }: Told): string[] {
+  if (relic !== undefined) {
+    const def = relicDef(game.content, relicId(relic));
+    return [`${def.name}: ${relicText({ game, combat: null }, def)}`];
+  }
+  if (card === undefined) return [];
+  const def = cardDef(game.content, cardId(card.id));
+  return [`${def.name}${card.tier > 0 ? "+" : ""}: ${cardTextAt({ game, combat: null, relics: run.relics }, def, card.tier)}`];
+}
+
+/** What a stop asks, for the chart's page: its name, its answers one to a line, with what stands in the way of one, and what the things they give do; at a fight, who waits there. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
   const choice = choiceAt(run, stop);
   if (choice === null) {
@@ -346,7 +359,9 @@ export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, st
     if (foes === null && stop.kind !== "ambush") return null;
     return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || !nextTo(run, stop) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
   }
-  const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
+  const answers = answersAt(game, run, r, stop, choice);
+  const lines = answers.map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.${answer.not === null ? "" : ` Not now: ${answer.not}.`}`);
+  const says = [...lines, ...new Set(answers.flatMap(answer => answer.lines.flatMap(line => ruleOf(game, run, line))))].join("\n");
   return { name: choice.name, says };
 };
 
@@ -592,7 +607,7 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
   return roadIn(r).omens.flatMap((omen) => {
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
-      foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
+      foes.bleeding === undefined ? null : `foes there from the start have ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes there from the start have ${foes.flame} more Flame`,
       you.flame === undefined || start > 0 ? null : start === 0 ? `${whole} Flame for you${litIn(r) > 0 ? ", the lantern's with it" : ""}` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);

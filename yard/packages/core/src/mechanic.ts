@@ -495,9 +495,9 @@ export type MechRule = { readonly id: string; readonly text: string; readonly ti
  * Where a card's `mech` operation is worded for a run (Mechanic.cardOp's `text`): the game, and the relics the run holds,
  * as `cardText` is given them. A relic may set a number the clause says for the whole run (the third game's dare stakes
  * under Stunt Mat, Prize Budget and Double or Nothing; beast A3 r2 referee, G1). Absent, the clause is said at the
- * module's own numbers, as its rules say them.
+ * module's own numbers, as its rules say them. `now`: what `cardOp.now` read, said in the place of the number printed.
  */
-export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
+export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[]; readonly now?: number };
 
 /** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping; `what`, with no name after it, where `pick` needs one. */
 export type HandChoiceWords = { readonly pick: string; readonly done: string; readonly what?: string };
@@ -801,7 +801,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the n its intent shows and says in play, from the n as written and the foe as it stands (beast, 2026-12-22: a boss
    * whose hits grow says a turn ahead what his next one comes to). Absent: n as written. `hit`: what a word whose number
    * is a hit's lands for (`WordHit`) at the n it shows, as the fight stands; null for a word that deals none. `text` is
-   * then given what that comes to with every status counted (`lands`).
+   * then given what that comes to with every status counted (`lands`). An empty `text` is a word that comes to nothing at
+   * that n (beast, 2026-12-25: a call with nobody left to come), and neither the intent nor its parts hold it.
    */
   readonly enemyOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
@@ -822,6 +823,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly cardOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
+    /** The number of the operation's words that this fight changes, as it is played now, and as the card prints it (beast 2026-12-25: a dare's forfeit, more for each that lies open). Null where it has none. */
+    readonly now?: (es: EncSim, s: S, ev: string) => { readonly n: number; readonly was: number } | null;
   };
   /**
    * What of its state decides what the rest of the fight can come to, for the players that search a turn (sim model.ts
@@ -1059,6 +1062,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * those standing. Absent, or none: the count.
    */
   readonly fellToWin?: (es: EncSim, s: S) => readonly EnemyUid[];
+  /**
+   * What wins the fight now, in one sentence with no full stop, where that is neither a clear room nor a foe's fall (the
+   * Beast's last fight, which a script ends). The goal line is this sentence. Absent, or null: what the room asks for.
+   */
+  readonly wonWhen?: (es: EncSim, s: S) => string | null;
   /**
    * The cards of the exhausted pile that stand on its board now, not spent (HH; ask T5-chassis-text: delve's course
    * keeps what stands on it in the exhausted pile, so a Cairn standing on the course read "Exhausted: 1"). The screen
@@ -1958,6 +1966,15 @@ export function mechComing(es: EncSim, hook: "coming" | "onFall" = "coming"): nu
   return n;
 }
 
+/** What wins the fight now in a module's own words (`wonWhen`), the first that says it; null where none does. */
+export function mechWonWhen(es: EncSim): string | null {
+  for (const m of modulesOf(es.game)) {
+    const says = m.wonWhen === undefined ? null : ask(es, m, "wonWhen", m.wonWhen);
+    if (says !== null) return says;
+  }
+  return null;
+}
+
 /** The foes on the board whose fall alone wins the fight (`fellToWin`), defining then risk, each once; empty when no module names any. */
 export function mechFellToWin(es: EncSim): readonly EnemyUid[] {
   const out: EnemyUid[] = [];
@@ -2267,6 +2284,12 @@ export function runGoesOn(es: EncSim, payload: string): boolean {
 /** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */
 export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string, held?: readonly string[]): string {
   return cardOpOf(game, op.id).op.text(op.ev, op.n, said, { game, held: held ?? [] });
+}
+
+/** What a card's `mech` operation comes to now by the module it names (`cardOp.now`), or null where that says none. */
+export function mechCardOpNow(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }): { readonly n: number; readonly was: number } | null {
+  const { m, op: takes } = cardOpOf(es.game, op.id);
+  return takes.now?.(es, mechState(es, m), op.ev) ?? null;
 }
 
 /** The ways the defining module lists for playing this card of the hand (`Plays.menu`), or null where it states none. */

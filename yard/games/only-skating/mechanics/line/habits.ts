@@ -13,6 +13,7 @@ import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { habitN, partsLeft, standsAgain } from "./park.ts";
+import { risen } from "./tolls.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
 import { lineOf } from "../state.ts";
@@ -105,7 +106,7 @@ export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => 
  * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
-  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return;
+  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return risen(es, s);
   const place = spotRises(es, s, fallen.was.enemy);
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && partsYet(es, s, fallen.was).length === 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });

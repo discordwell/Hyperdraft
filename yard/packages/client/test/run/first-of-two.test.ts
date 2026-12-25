@@ -15,7 +15,7 @@ import type { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { assets, frameAt, phoneFrame } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";

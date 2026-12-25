@@ -21,7 +21,7 @@
 //
 // Numbers are drafts (act2/things.ts); A6 tunes them.
 
-import type { ActDef, ActNo, CaseDef, CaseId, CaseTier, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, ActionId, CaseDef, CaseId, CaseTier, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { wentPast } from "../act3/ways.ts";
@@ -33,12 +33,16 @@ import { O5 } from "../her-name.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
-import { THINGS, waitIds } from "../things.ts";
+import { THINGS, waitIds, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
 import { atTheDoor, hardBlowOf, hardPushOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
+import { sizeOf, sizesOf, slotSize } from "../sizes.ts";
+import type { RoomSize } from "../../mechanics/types.ts";
+import type { ActOneThingKey } from "../act1/things.ts";
+import { ACT_ONE_THINGS, actOneThingId } from "../act1/things.ts";
 
 const ACT: ActNo = 2;
 
@@ -51,31 +55,40 @@ const RUTH = personOf("keeper");
 const RUNNER = personOf("runner");
 
 /**
- * The bible's speakers that are things of the act. O5 stays a person when she speaks in a scene (she is on the
- * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
- * speaks as the thing he is in his fight.
+ * The bible's speaker as the content's: the Beast is the hero, the rest are people. O5 is a person when she speaks in a scene
+ * (she is in her cell): the boss on the board is the thing `director`.
  */
-const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "scp_049" };
-
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player") return HERO;
   if (by === "narrator") throw new Error("content/act2: no line of Act 2 is the narrator's (story 5.3)");
-  const thing = SPEAKING_THINGS[by];
-  return thing === undefined ? { by: "person", person: personOf(by) } : { by: "enemy", enemy: actTwoThingId(thing) };
+  return { by: "person", person: personOf(by) };
 }
 
 const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 
 // ---- the pieces ------------------------------------------------------------------------------------------------------
 
-/** A thing of the act: one of its own kinds (act2/things.ts), or Act 1's SCP-610, which is under the floor here too. */
-export type Foe = ActTwoThingKey | "rats";
-export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : actTwoThingId(k));
-const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]);
+/**
+ * A thing of the act: one of its own kinds (act2/things.ts), Act 1's SCP-610, which is under the floor here too, or since
+ * 2026-12-25 another of Act 1's at this act's size (content/sizes.ts): its small numbers, asked for so ("we can use the variety
+ * later as well"), and who got out of its Hard rooms.
+ */
+export type Foe = ActTwoThingKey | "rats" | ActOneFoe;
+type ActOneFoe = "lizard" | "hut" | "gorilla" | "scout" | "shoes" | "bear" | "scp_173" | "scp_096" | "scp_1048";
+const ACT_ONES = ["lizard", "hut", "gorilla", "scout", "shoes", "bear", "scp_173", "scp_096", "scp_1048"] as const satisfies readonly (ActOneFoe & ActOneThingKey)[];
+const isActOnes = (k: Foe): k is ActOneFoe => (ACT_ONES as readonly string[]).includes(k);
+export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : isActOnes(k) ? actOneThingId(k) : actTwoThingId(k));
+const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "rats" ? THINGS[k] : isActOnes(k) ? ACT_ONE_THINGS[k] : ACT_TWO_THINGS[k]);
 export const foeName = (k: Foe): string => thingOf(k).name;
+/** The moves a thing makes first where its room has it wait a turn (`Piece.waits`): one of Act 1's winds up for both its blows at once, as it does there. */
+function waitsFirst(k: Foe): readonly ActionId[] {
+  const { winds, waits } = isActOnes(k) ? ACT_ONE_THINGS[k] : { winds: undefined, waits: (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]).waits };
+  if (winds === undefined && waits === undefined) throw new Error(`content/act2: ${k} has no turn it waits`);
+  return winds === undefined ? waitIds(isActOnes(k) || k === "rats" ? k : `a2_${k}`) : windUpIds(k);
+}
 
 /** A piece's kind on the plan (content/map.ts `PLAN.kinds`), as act one's. */
-export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
+export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "out";
 
 export type Piece = {
   /** The case's key after the pack's prefix. */
@@ -83,12 +96,16 @@ export type Piece = {
   /** The bible's scene it plays. */
   readonly scene: string;
   readonly kind: PieceKind;
+  /** For an `out` piece, the key of the Hard room it got out of, as act one's. */
+  readonly of?: string;
+  /** How big somebody is in this room alone (content/sizes.ts). */
+  readonly sizes?: Partial<Readonly<Record<Foe, RoomSize>>>;
   /** The first wave, front first: on the board from the first turn. */
   readonly things: NonEmpty<Foe>;
   /** The second wave, "in order": it comes in by `via` once the first is shut in. */
   readonly then?: { readonly things: NonEmpty<Foe>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
-  readonly calls?: NonEmpty<ActTwoThingKey>;
+  readonly calls?: NonEmpty<Foe>;
   /** Its calls bring one in each time they are made, or never (`CaseData.again`). */
   readonly again?: true;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
@@ -99,7 +116,7 @@ export type Piece = {
   readonly oneHand?: OneHandRoom;
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
-  /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
+  /** On Hard one more stands at its door from turn one, and comes in on turn three: this one, or whom content/hard.ts says. */
   readonly hardDoor?: true | Foe | NonEmpty<Foe>;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
@@ -113,6 +130,9 @@ const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 // The ways of the second waves of 2026-12-22: the top of the stairs, and the back office's door.
 const STAIR_TOP: Way = { id: wayId("stair_top"), at: { x: 0.95, lift: 0.06 } };
 const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 } };
+
+/** Somebody of Act 1 asleep in a room one hand long, where nerve and push are all that counts: as big as the gull and the robot who slept there before. */
+const ASLEEP: RoomSize = { nerve: 14, push: 5 };
 
 /**
  * Act 2's pieces, in the bible's order: who stands in each together, and what that asks. 2026-12-24, the owner: "I think it's good
@@ -137,24 +157,52 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The Filing Room, what a card is worth unplayed: each one kept frightens the ink, and what the Researcher can't take goes on to it.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["chair", "ink"], waits: [0, 1] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
-  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["brass", "gull", "robot", "hider"] },
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["brass", "lizard", "gorilla", "hider"], sizes: { lizard: ASLEEP, gorilla: ASLEEP } },
   // One hand long (content/lift.ts): three asleep before the goods lift's doors.
-  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["robot", "ink", "grub"] },
+  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["hut", "hider", "gorilla"], sizes: { hut: ASLEEP, gorilla: { nerve: 16, push: 6 } } },
   // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
-  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["brass", "gull", "copy"] },
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["brass", "lizard", "copy"], sizes: { lizard: ASLEEP } },
   // Row 3. The Meeting, aimed, loud, aimed: noise finds the cat, an aimed card whoever is at the back, and never two aimed in a row.
   { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["suit", "chair", "hider"], waits: [0, 0, 1] },
   // Overtime, is it enough to finish it today: the Researcher passes on to the robot what he can't take. Two more out of the back office.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["chair", "robot"], then: { things: ["gull", "brass"], via: BACK_OFFICE } },
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["chair", "robot"], then: { things: ["lizard", "brass"], via: BACK_OFFICE } },
   // Casual Friday, what his loudest card is: nothing he aims finds the cats, and the hawk between them plays that card again.
   { key: "a2_casual", scene: "a2-casual", kind: "fight", things: ["suit", "hawk", "suit"], waits: [0, 0, 1] },
   // Lab Four, which two now: four that go in by twos (mechanics/cage/foes/brass.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["brass", "brass", "brass", "brass"] },
   // One hand long: three asleep on the post.
-  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["gull", "robot", "hider"] },
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["lizard", "scout", "hider"], sizes: { lizard: ASLEEP, scout: ASLEEP } },
   // No Such Department, one big card and not three small: it goes on from the one who works there to what grows on the walls, and
   // each card played is 2 more push for either of them till the next turn.
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["rats", "chair", "rats"], waits: [1, 0, 1] },
+  // 2026-12-25: six more rooms of whom there are several of, or of people, for a run meets each of the others once (content/canon.ts)
+  // and there were two such rooms among this act's Fights.
+  // Petty Cash, how long to let them eat: the lizards get heavier every turn, and the doctor passes on what he can't take.
+  { key: "a2_cash", scene: "a2-cash", kind: "fight", things: ["lizard", "chair", "lizard"], waits: [0, 0, 1] },
+  // Somebody's Birthday, which two now: each heap that pops frightens the rest, and the cats go in by twos.
+  { key: "a2_birthday", scene: "a2-birthday", kind: "fight", things: ["balloons", "brass", "brass"], waits: [0, 0, 1] },
+  // Front Desk, whom to leave alone: the squads shoot the copy for him, and every card he aims at them makes it push harder.
+  { key: "a2_front_desk", scene: "a2-front-desk", kind: "fight", things: ["copy", "scout", "scout"] },
+  // The Waiting Room, just enough and no more: in the cage a patient pushes with its panic alone, and every second card misses the one
+  // between them.
+  { key: "a2_waiting", scene: "a2-waiting", kind: "fight", things: ["patient", "shoes", "patient"], waits: [0, 1, 0] },
+  // Hot Desk (an Unknown room), few cards and good ones: never two aimed in a row, and once a house is in each card costs a bar.
+  { key: "a2_hot_desk", scene: "a2-hot-desk", kind: "odd", things: ["hut", "hut", "hider"], waits: [0, 1, 1], sizes: { hut: { nerve: 11, push: 3, blow: 2 } } },
+  // Sign In, Please, whether to let one hit him: it walks in by itself, and he has four cards while the net is loose.
+  { key: "a2_sign_in", scene: "a2-sign-in", kind: "fight", things: ["gorilla", "security"], waits: [0, 1] },
+  // Who got out (2026-12-25), as act one's: of its Hard rooms, and of this act's.
+  // Stocktaking, how to find the cats and keep an eye on it: only noise finds them, and noise is no look.
+  { key: "a2_out_173", scene: "a2-out-173", kind: "out", of: "room_173", things: ["suit", "scp_173", "suit"], waits: [0, 0, 1] },
+  // Exit Interview, how to frighten it without a look: what the doctors can't take they pass on to it.
+  { key: "a2_out_096", scene: "a2-out-096", kind: "out", of: "room_096", things: ["chair", "scp_096", "chair"], waits: [0, 1, 0] },
+  // Arts and Crafts, the family at once or the bears first, with one there that walks in by itself.
+  { key: "a2_out_1048", scene: "a2-out-1048", kind: "out", of: "room_1048", things: ["gorilla", "scp_1048"], calls: ["bear", "bear"] },
+  // Returns, which card goes in: no two aimed in a row, so he has few to aim at the machine.
+  { key: "a2_out_914", scene: "a2-out-914", kind: "out", of: "a2_clockworks", things: ["scp_914", "hider"], calls: ["copy"], again: true, waits: [0, 1] },
+  // Sick Leave, in what order: his slip asks for quiet and Loud by turns, and only the Loud ones find the cat.
+  { key: "a2_out_049", scene: "a2-out-049", kind: "out", of: "a2_surgery", things: ["scp_049", "suit"], calls: ["patient"], waits: [0, 1] },
+  // Rising Damp, with four cards: he stands behind one of them.
+  { key: "a2_out_106", scene: "a2-out-106", kind: "out", of: "a2_rot", things: ["security", "scp_106"], waits: [1, 0] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
@@ -167,18 +215,20 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The middle room, one of three a run. Held, whom first: four cards a turn while the one is loose, and the other rams him for every
   // door shut without him. They come to take Ruth, who stands behind him. People alone, as an event.
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "third_chair"], waits: [0, 1], people: [RUTH_BEHIND] },
-  // The White Room, how many cards to keep: each one frightens the ink and costs him health with the grub.
-  { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["ink", "grub"], waits: [0, 1], people: [RUTH_BEHIND] },
+  // The White Room, how many cards to keep: each one frightens the ink and costs him health with the grub. Both wait turn one out (2026-12-25):
+  // with the ink a turn ahead, turn two took 47 of his 70 on Hard from somebody who played nothing, and in no other room more than 39.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["ink", "grub"], waits: [1, 1], people: [RUTH_BEHIND] },
   // The Quiet Room, who can hear him: what eats every sound eats it on its own side of the bars, so while it is loose the heaps that
   // hide behind it pop without a sound.
   { key: "a2_quiet_room", scene: "a2-quiet", kind: "middle", things: ["quiet", "balloons", "balloons"], hides: ["balloons"], people: [RUTH_BEHIND] },
-  // The last guard post, one of four a run, each with SCP-610 at its door on Hard. The Control Room, is a loud one among the four: his
+  // The last guard post, one of four a run, each with one more at its door on Hard: SCP-610 at two of them, and somebody else at the
+  // others (2026-12-25: every run ended the act on the same red heap). The Control Room, is a loud one among the four: his
   // net holds the rest of the hand, and nothing he aims finds the cats. SCP-2662 hides behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["suit", "security", "suit"], hardDoor: true, waits: [0, 1, 1], people: [RUNNER_HIDING] },
   // Her Desk, how loud, and are there bars for twice: aiming feeds the copies, and noise comes back out of the hawk.
-  { key: "a2_desk", scene: "a2-desk", kind: "post", things: ["copy", "hawk", "copy"], hardDoor: true, waits: [0, 1, 0] },
+  { key: "a2_desk", scene: "a2-desk", kind: "post", things: ["copy", "hawk", "copy"], hardDoor: ["suit"], waits: [0, 1, 0] },
   // Off Its Hinges, which door to give away: he rams him for each one shut without him, and the snake opens the last.
-  { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["third_chair", "snake", "brass"], hardDoor: true, waits: [0, 1, 0] },
+  { key: "a2_burned", scene: "a2-burned", kind: "post", things: ["third_chair", "snake", "brass"], hardDoor: ["hider"], waits: [0, 1, 0] },
   // Heart to Heart, which two cards a turn: the rest miss it.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "post", things: ["vents"], hardDoor: true },
   // The lift to the yard: O5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
@@ -193,7 +243,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_boss_3199", scene: "a2-boss-3199", kind: "boss", things: ["scp_3199"] },
 ];
 
-const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
+const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", out: "normal" };
 
 /** The bible's Act 2 scene of a key; a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: string): Scene {
@@ -221,8 +271,9 @@ function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
   // In a room one hand long each opens on its first move that hits: what he wakes there hits him.
-  const past = (k: Foe): number => (p.oneHand === undefined || k === "rats" ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
-  const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
+  const past = (k: Foe): number => (p.oneHand === undefined || k === "rats" || isActOnes(k) ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
+  const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null, ...slotSize(sizeOf(ACT, p, k, foeId(k))), ...(past(k) > 0 ? { skip: past(k) } : {}) });
+  const waits = (k: Foe, i: number): boolean => p.waits?.[i] === 1 || (isActOnes(k) && ACT_ONE_THINGS[k].late === true);
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
@@ -231,7 +282,9 @@ function caseOf(p: Piece): CaseDef {
     ...hardPushOf(p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
-    ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
+    ...(p.kind === "out" && p.things.includes("scp_1048") ? { slips: [foeId("scp_1048")] } : {}),
+    ...sizesOf(ACT, p, [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].map((k) => [k, foeId(k)])),
     ...(p.again === undefined ? {} : { again: p.again }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
@@ -248,7 +301,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...(p.then === undefined ? [] : [p.then.via]), ...hard.ways] },
     opening: null,
     people: p.people ?? [],
-    enemies: p.things.map((k, i): EnemySlot => (p.waits?.[i] === 1 ? { ...slot(k), opensWith: waitIds(k === "rats" ? k : `a2_${k}`) } : slot(k))),
+    enemies: p.things.map((k, i): EnemySlot => (waits(k, i) ? { ...slot(k), opensWith: waitsFirst(k) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
     ...hard.waves,
     scene: { name: s.title, pattern: null },
@@ -279,12 +332,6 @@ const HARD: readonly CaseId[] = actTwoCasesOf("hard");
 
 /** Each Hard room's flag, set when it is walked past (content/map.ts `PLAN.passed`). Its thing climbs to the front gate (story 6.2; Act 3's). */
 const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) => [c, flagId(`${c}_loose`)]));
-
-/** For act three's gate: each Hard room's flag and the thing it lets loose ahead (story 6.2). */
-export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: EnemyId }[] = ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => ({
-  flag: LOOSE[pieceCaseId(p)]!,
-  thing: foeId(p.things[0]),
-}));
 
 /**
  * The flags' words: the player reads `meaning` and `name` (core observe.ts), so each Hard room's names the thing his plan
@@ -348,7 +395,7 @@ const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
   for (const l of CLOSING_LINES) roles.add(l.by);
   return [...roles]
-    .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
+    .filter((r) => r !== "player" && r !== "narrator")
     .map((role) => {
       const who = story.cast.find((c) => c.id === role);
       if (who === undefined) throw new Error(`content/act2: the bible's cast has no ${role}`);
@@ -427,13 +474,3 @@ export const ACT_TWO: {
   pieces: ACT_TWO_PIECES,
 };
 
-/** For the art plan: every thing and person the act shows, with the rooms it is in. */
-export const ACT_TWO_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...[...new Set(ACT_TWO_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])]))].map((k) => ({
-    id: foeId(k) as string,
-    name: foeName(k),
-    kind: "thing" as const,
-    rooms: ACT_TWO_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_TWO_PIECES.filter((x) => (x.people ?? []).some((y) => y.who === p.id)).map((x) => sceneOf(x.scene).title) })),
-];

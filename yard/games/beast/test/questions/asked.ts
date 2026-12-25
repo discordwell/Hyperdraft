@@ -12,10 +12,11 @@ import { trophyId } from "../../content/keys.ts";
 import { TROPHIES } from "../../content/relics.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { face } from "../../wiki/pack.ts";
+import type { Pressed } from "../helpers/page.ts";
+import { pageOf } from "../helpers/page.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { HP, WON, atBoss, bars, canPlay, card, end, many, now, onto, play, seen, take, thing, won } from "../helpers/proof.ts";
-import type { Pressed } from "./against.ts";
-import { allIn, on, pageOf, room } from "./against.ts";
+import { allIn, on, room } from "./against.ts";
 
 /** A room of the pack, its things labelled in the order they stand, the deck dealt in its listed order. */
 const fight = (key: string, enemies: readonly string[], deck: ExampleSetup["deck"], act: 1 | 2 = 1): ExampleSetup => ({

@@ -51,12 +51,12 @@ function Count({ n, x, y }: { readonly n: number; readonly x: number; readonly y
 
 // ---- the list ------------------------------------------------------------------------------------------------------------
 
-/** What is read out stands on the card itself, wherever the hand shows it: a strip of his list over its picture. */
-const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 30%; padding: 1px 9px 2px 24px; font: 800 27px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
+/** What is read out stands on the card itself, wherever the hand shows it: a strip of his list on the upper edge of its picture, which the longest text leaves free. */
+const struckOn = (names: readonly number[]): string => `${names.map((uid) => `[data-zone="hand"] [data-card-uid="${uid}"]::after`).join(", ")} { content: "×2"; position: absolute; right: -5px; top: 37px; padding: 0 8px 1px 23px; font: 800 23px/1 var(--font-display); color: ${c("red")}; background: linear-gradient(${c("grey")} 0 0) 7px 32% / 12px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 55% / 9px 2.5px no-repeat, linear-gradient(${c("grey")} 0 0) 7px 78% / 11px 2.5px no-repeat, ${c("snow")}; border: 2.5px solid ${c("ink")}; box-shadow: 3px 4px 0 ${c("ink")}; transform: rotate(-5deg); pointer-events: none; z-index: 3; }`;
 
 function List({ last, name, box, phone, most }: { readonly last: Last; readonly name: (uid: number) => string; readonly box: Rect; readonly phone: boolean; readonly most: number }) {
   const off = most < 8 ? [] : last.struck.slice(-3), on = last.names.slice(off.length - most), more = last.names.length - on.length, shown = [...off.map((uid) => ({ uid, struck: true })), ...on.map((uid) => ({ uid, struck: false }))];
-  const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more. On the dry turn he hits once for every name still on it.${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
+  const tip = useTip({ title: `${last.names.length} on his list`, line: `They use twice as much of your limit. Play one all the same and it is struck off for good, and the next reset gives 2 more.${last.has[0] === "list" ? ` On the dry turn each name still on it hits you for ${last.hits} more.` : ""}${phone && last.names.length > 0 ? ` ${last.names.map(name).join(", ")}.` : ""}` });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
       <div className="display" style={{ display: "flex", justifyContent: "space-between", fontSize: phone ? 17 : 27, lineHeight: 1 }}><span>NAUGHTY</span><span style={{ color: c("red") }}>{last.names.length}</span></div>
@@ -86,7 +86,7 @@ function InIt({ of, name, next, size }: { readonly of: Thing; readonly name: (ui
 /** Beside him, the last thing in on top: what falls out next is the one in the white frame. */
 function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly name: (uid: number) => string; readonly x: number; readonly foot: number; readonly phone: boolean }) {
   const n = last.things.length, size = phone ? 15 : n > 18 ? 22 : 28, across = phone ? 6 : 6, left = Math.max(0, 3 - last.out);
-  const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits 2 harder for each.` });
+  const tip = useTip({ title: `${n} in the basket`, line: `A blow for 6 or more on the basket knocks the top one out, ${left === 3 ? "3 a turn at most" : left === 0 ? "but no more this turn" : `${left} more this turn`}. On the dry turn he hits ${last.hits} harder for each.` });
   return (
     <div data-region="in-basket" style={{ position: "absolute", left: x, top: foot, transform: "translateY(-100%)", display: "flex", alignItems: "flex-end", gap: phone ? 4 : 8 }}>
       <div style={{ boxSizing: "content-box", display: "flex", flexWrap: "wrap-reverse", gap: phone ? 2 : 4, width: Math.min(across, Math.max(1, n)) * (size + (phone ? 2 : 4)), padding: 4, background: n === 0 ? "none" : c("ink") }}>{last.things.map((t, i) => <InIt key={`${i}${JSON.stringify(t)}`} of={t} name={name} next={i === n - 1 && left > 0} size={size} />)}</div>
@@ -98,29 +98,35 @@ function Heap({ last, name, x, foot, phone }: { readonly last: Last; readonly na
 // ---- the clock he sits on ------------------------------------------------------------------------------------------------
 
 const RING = 10;
-/** So many links round the clock, and those just broken as they fly off. */
+/** So many links round the clock, the first under it, where nothing lies on it, and those just broken as they fly off. */
 function Links({ n, r }: { readonly n: number; readonly r: number }) {
   const was = useRef({ n, before: n });
   if (was.current.n !== n) was.current = { n, before: was.current.n };
   const { before } = was.current, one = (i: number, key: string, cls: string): ReactNode => {
-    const a = (i / Math.max(RING, n)) * 2 * Math.PI - Math.PI / 2, x = r * Math.cos(a), y = r * Math.sin(a);
-    return <g key={key} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}><g className={cls} style={{ "--dx": `${(x * 0.9).toFixed(0)}px`, "--dy": `${(y * 0.9 + 26).toFixed(0)}px` } as CSSProperties}><g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}><rect x={-r * 0.27} y={-r * 0.135} width={r * 0.54} height={r * 0.27} rx={r * 0.135} fill="none" stroke={c("ink")} strokeWidth={r * 0.22} /><rect x={-r * 0.27} y={-r * 0.135} width={r * 0.54} height={r * 0.27} rx={r * 0.135} fill="none" stroke={c("shade")} strokeWidth={r * 0.1} /></g></g></g>;
+    const a = (i / Math.max(RING, n)) * 2 * Math.PI + Math.PI / 2, x = r * Math.cos(a), y = r * Math.sin(a);
+    return <g key={key} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}><g className={cls} style={{ "--dx": `${(x * 0.9).toFixed(0)}px`, "--dy": `${(y * 0.9 + 26).toFixed(0)}px` } as CSSProperties}><g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}><rect x={-r * 0.36} y={-r * 0.18} width={r * 0.72} height={r * 0.36} rx={r * 0.18} fill="none" stroke={c("ink")} strokeWidth={r * 0.26} /><rect x={-r * 0.36} y={-r * 0.18} width={r * 0.72} height={r * 0.36} rx={r * 0.18} fill="none" stroke={c("shade")} strokeWidth={r * 0.13} /></g></g></g>;
   };
   return <>{Array.from({ length: n }, (_, i) => one(i, `on${i}`, i >= before ? "last-new" : ""))}{Array.from({ length: Math.max(0, before - n) }, (_, i) => one(n + i, `off${n}-${i}`, "last-snap"))}</>;
 }
 
 /** In the row of the limit, in place of the clock that makes it whole: with the chain round it, and what it gives the next three times. */
-export function LastClock({ last, turn, resetsIn, h }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number }) {
+export function LastClock({ last, turn, resetsIn, h, phone }: { readonly last: Last; readonly turn: number; readonly resetsIn: number; readonly h: number; readonly phone: boolean }) {
   const [next, then, after] = last.gives, when = resetsIn <= 1 ? "next turn" : `in ${resetsIn} turns`, chain = last.has.includes("chain"), size = h * (chain ? 0.98 : 0.94);
-  const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${chain ? ` ${last.links} ${last.links === 1 ? "link holds" : "links hold"} back 1 each: every blow that hits him breaks one, and a present breaks them all.` : ""} A present is whole every time.` });
+  const tip = useTip({ title: `The clock gives ${next} ${when}`, line: `He is sitting on it. After that it gives ${then}, then ${after}.${last.has.includes("basket") ? " What it keeps back goes into his basket." : ""}${chain ? ` Each link holds back 1: ${last.links} ${last.links === 1 ? "is" : "are"} on it${last.more > 0 ? `, and he adds ${last.more} before the reset` : ""}. Every blow that hits him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn each still there hits you for ${last.hits} more.` : ""}` : ""} A present is whole every time.` });
+  const bar = <i aria-hidden="true" style={{ width: 3, height: h * (phone ? 0.44 : 0.56), flex: "none", background: c("mid") }} />;
   return (
     <span {...tip} data-region="last-clock" role="img" aria-label={`The clock gives ${next} ${when}, then ${then}, then ${after}`} className="row" style={{ gap: h * 0.2, alignItems: "center", flexWrap: "nowrap", color: c("snow"), ...(chain ? { marginLeft: h * 0.3 } : {}) }}>
       <span style={{ position: "relative", width: size, height: size, flex: "none", ...(chain ? { marginRight: h * 0.3 } : {}) }}>
         <Clock turn={turn} left={resetsIn} size={size} />
         {chain && <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}><Links n={last.links} r={size * 0.6} /></svg>}
       </span>
-      <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{when} it gives</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
-      <span className="display" style={{ display: "grid", gridAutoFlow: "column", alignItems: "center", gap: h * 0.16, fontSize: h * 0.5, lineHeight: 1, color: c("ice") }}><i aria-hidden="true" style={{ width: 3, height: h * 0.56, background: c("mid") }} />{then}<i aria-hidden="true" style={{ width: 3, height: h * 0.56, background: c("mid") }} />{after}</span>
+      {/* On the phone the menu begins where the windows would: the three numbers stand in one row under the words. */}
+      {phone
+        ? <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: 12, fontWeight: 600 }}>{when}</span><span className="display" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: h * 0.52, lineHeight: 0.95, color: c("ice") }}><span style={{ color: next === 0 ? c("snow") : c("light") }}>{next}</span>{bar}{then}{bar}{after}</span></span>
+        : <>
+          <span style={{ display: "grid", lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ fontSize: Math.max(12, h * 0.29), fontWeight: 600 }}>{when} it gives</span><span className="display" style={{ display: "flex", alignItems: "center", gap: h * 0.12, fontSize: h * 0.56, lineHeight: 0.95, color: next === 0 ? c("snow") : c("light") }}>{next}<LimitStrip left={next} of={10} h={Math.max(9, h * 0.26)} style={{ padding: 0 }} /></span></span>
+          <span className="display" style={{ display: "grid", gridAutoFlow: "column", alignItems: "center", gap: h * 0.16, fontSize: h * 0.5, lineHeight: 1, color: c("ice") }}>{bar}{then}{bar}{after}</span>
+        </>}
     </span>
   );
 }

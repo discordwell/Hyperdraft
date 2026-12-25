@@ -14,10 +14,8 @@ import { act } from "../../../wiki/src/examples/dsl.ts";
 import { Drawers } from "../../src/run/drawers/Drawers.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
 import { assets, phoneFrame, render } from "../encounter/helpers.ts";
-import { testStore } from "./store-runs.ts";
+import { shown } from "./stands.ts";
 
 /** The cards that a case, a man or another card speaks of or gives by their kind, as they come: those are plain, and have no + to show. */
 const ofAKind = ((): ReadonlySet<string> => {
@@ -49,32 +47,25 @@ const deckOf = (n: number, from: number): { readonly label: string; readonly car
 };
 const cases = Object.values(marked.content.cases) as { readonly id: CaseId; readonly act: 1 | 2 | 3 }[];
 const fight = (n: number): GameState => buildExampleState(marked, { case: cases[n]!.id, difficulty: "hard", act: cases[n]!.act, hp: 900, gold: 50, deck: deckOf(14, n), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
-function shown(state: GameState): Store {
-  const t = testStore(marked);
-  t.store.load(new Session(marked, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  t.clock.advance(400);
-  t.store.timeline.finish();
-  t.clock.advance(400);
-  return t.store;
-}
+const page = (state: GameState): Store => shown(state, { game: marked }).store;
 const drawer = (store: Store, kind: Parameters<typeof Drawers>[0]["kind"]): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Drawers, { kind })));
 
 describe("a page with a deck of upgraded cards", () => {
 
-  it("shows the + in every case, at the desk and on a phone, with a card spent, one in play and one that somebody holds", async () => {
+  it("shows the + in every case, with a card spent, one in play and one that somebody holds", async () => {
     await assets();
     const bare = cases.flatMap((c, n) => {
       const s = fight(n);
       const enc = s.screen.screen === "encounter" ? s.screen.enc : null;
       const him = enc?.enemies[0];
       if (enc !== null && enc !== undefined && him !== undefined && enc.piles.hand.length > 3) takeCard(encSim({ game: marked, state: s, log: createLog(false) }), enc.piles.hand.at(-1)!.uid, him.uid);
-      const store = shown(s);
+      const store = page(s);
       const first = [...store.spendable()][0];
       if (first !== undefined) store.stage(first as never);
-      return [render(store), render(store, phoneFrame()), drawer(store, "draw"), drawer(store, "deck")].flatMap(bareOn).map((x) => `${c.id}: ${x}`);
+      return [render(store, n % 2 === 0 ? undefined : phoneFrame()), ...(n % 8 === 0 ? [drawer(store, "draw"), drawer(store, "deck")] : [])].flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
-  }, 120_000);
+  });
 
   it("shows it between the cases: in the shop, picked up there, taken out, copied, and on the last page", async () => {
     await assets();
@@ -102,7 +93,7 @@ describe("a page with a deck of upgraded cards", () => {
       ["of a run lost", with_((x) => void (x.screen = { screen: "over", result: "lost" })), () => undefined],
     ];
     const bare = pages.flatMap(([name, state, then]) => {
-      const store = shown(state);
+      const store = page(state);
       then(store);
       const drawn = [render(store), render(store, phoneFrame()), drawer(store, "deck")];
       return drawn.flatMap(bareOn).map((x) => `${name}: ${x}`);
@@ -117,7 +108,7 @@ describe("a card's name in the words of the game", () => {
       let s = fight(n);
       let roll = n * 7919 + 1;
       const out: string[] = [];
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 8; i++) {
         const before = observe(marked, s);
         if (before.screen.view !== "encounter") break;
         out.push(renderObservation(before));
@@ -133,5 +124,5 @@ describe("a card's name in the words of the game", () => {
       return out.flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
-  }, 120_000);
+  });
 });

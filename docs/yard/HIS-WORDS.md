@@ -51,6 +51,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "You should be tuning on hard." (12-06) Against "the most skilled version of yourself". (12-04)
 - A blind first run: "I kind of got my shit kicked in, which is as it should be." (12-10)
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
+- Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)

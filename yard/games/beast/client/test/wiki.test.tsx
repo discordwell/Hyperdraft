@@ -521,7 +521,7 @@ describe("a refused play's Why", () => {
   // Regression (a first fight by finger, 2026-12-23): WHY? stood beside the reason and opened a page that said it again.
   it("is offered only where the card's own line gives no reason", () => {
     for (const card of [{ type: "junk", why: null }, { type: "attack", why: "it needs a target, and none can be aimed at now" }] as const) expect(asksWhy(deadLine(card))).toBe(false);
-    expect(asksWhy(deadLine({ type: "skill", why: "some rule of the room" }))).toBe(true);
+    expect(asksWhy(deadLine({ type: "skill", why: "it is not your turn" }))).toBe(true);
   });
 });
 

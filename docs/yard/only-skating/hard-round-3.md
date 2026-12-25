@@ -142,19 +142,19 @@ types clean and its tests green:
 6. Until she has answered no card is played and no turn ends, as with the crowd's question. The deck, the map and the wiki
    open.
 7. The landing that wins the fight costs nothing.
-8. It still keeps the cards of a landing for a turn, and all else it does stays.
+8. It still keeps the cards of a landing for a turn, out of her hand too where one has come round again, and all else it does stays.
 
 **What it says.**
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The map, at its stop | | "Each time it gets up it takes one of these, each once: 10 health, 2 a trick, a quarter of your health, or its hit." |
-| The sentence as the fight begins | | "Each time it gets up it takes one of four things, each only once." |
-| The sign, once that has folded | ×4, how many it still wants; the splash on her plaster with a question mark; gets up | "It gets up four times and asks as your next turn starts. Block stops none of it, and no landing reaches it before that." And a row for each thing it hasn't had |
-| Those rows | −10; −12; −19; the picture of a hit | "10 health, whatever you do." "2 health for each trick of the line that puts it down: six so far." "A quarter of the health you have then, and you have 78." "Its next hit, and then it makes no move that turn. Its hits grow each turn." |
-| LAND and RIDE ON, where it gets up by it | the clock and the splash with the least it will want | "It wants 10 health or more as your next turn starts." Where she won't have more than that: "…, and you won't have more." |
+| The map, at its stop | | "Each time it gets up you give it one of these, each once: 10 health, 2 a trick, a quarter of your health, or its hit." |
+| The sentence as the fight begins | | "Each time it gets up you give it one of four things, each only once." |
+| The sign, once that has folded | ×4, how many it still wants; the splash on her plaster with a question mark; gets up | "It gets up four times and asks as your next turn starts, past your Block. No landing reaches it till then, and it keeps the cards you land till that turn ends." And a row for each thing it hasn't had |
+| Those rows | −10; −12; −19; the picture of a hit | "10 health, whatever you do." "2 health for each trick of the line that puts it down: six so far." "A quarter of the health you have then, and you have 78." "Its next hit, and then it makes no move that turn. Each of its hits grows by 4 every turn." |
+| LAND and RIDE ON, where it gets up by it | the clock and the splash with the least it will want | "The Receiver wants 10 health or more as your next turn starts." On LAND before that "The Receiver keeps the six cards you land until your next turn ends." Where some of them have come round again and lie in her hand: "…, two of them out of your hand", and those cards have the sign of a card taken while that LAND is pointed at. Where she has Block left then: "It takes the 18 Block you have left and wears 58 then." Where she won't have more than that: "…, and you won't have more." With Bail Money: "…, and you won't have more: Bail Money pays, and you stand up at 60." |
 | The question, over the stage | a slip for each thing it hasn't had: its name, the price, and what that is made of: 6 tricks × 2, 1/4 × 78. Under its hit the sign for no move | "It's on its feet. What do you give it?" Under the slips "Each only once: what you don't give now, it asks for later." Under the last one "That's the last thing it wants." |
-| A slip, pointed at or held | | "10 health, whatever you do." "2 health for each trick of the line that put it down: six." "A quarter of the 78 health you have. It never takes the last of it." "The 35 it's about to hit you for, and then it makes no move this turn. Its hits grow each turn you wait." |
+| A slip, pointed at or held | | "10 health, whatever you do." "2 health for each trick of the line that put it down: six." "A quarter of the 78 health you have. It never takes the last of it." "The 35 it's about to hit you for, and then it makes no move this turn. Each of its hits grows by 4 every turn you wait." Once it hits for 60, the most it does in a turn, that last sentence is "It never hits harder than that." |
 | Anything else pressed before that | | "The Receiver is up and wants something. Give it that first." |
 | In the log | | "You give the Receiver 10 health." After its hit also "It makes no move this turn." |
 
@@ -354,3 +354,21 @@ to give there as in the park (8 more a fight, but people chip at the last man un
 
 The second is written on top of the first and shares six files with it, so they land one after the other. Once both are in,
 the count.
+
+## Counted
+
+2026-12-25, b34f8f3f6c, by the players' test players on Hard.
+
+| | Wins, of 40 | Aim, of 100 | Lost in Act 1, 2, 3 and in the Last Park |
+| --- | --- | --- | --- |
+| The strongest | 8 (of 39) | 20 to 30 | 0, 9, 7, 15 |
+| With a person's habits | 7 | 10 to 20 | 2, 8, 15, 8 |
+| A first run by somebody who knows such games | 5 | 2 to 8 | 1, 17, 11, 6 |
+
+The two who know the game stand where they were wanted. First runs are a little kinder than that, and forty of them say no more than 6 to 26 of 100. So no number is turned. The Last Park ended 15 of the 23 strong runs that reached it and 8 of the 15 others. Of twenty starts played by habit before the round as well, 11 were won then and 5 now. By habit a plain fight takes 3, 9 and 13 health in Acts 1, 2 and 3, a hard one 12, 5 and 10, a boss 7, 10 and 22, and a run comes into Act 3 with 55 of 68 where it was 64 of 67.
+
+The Receiver's price is a choice: asked 37 times with more than one to choose from, the player with habits took the first of the list 15 times, and then tricks 4 times, the fixed one 3, the hit 3, the share 3.
+
+**For the day the numbers move again**, from all 120 runs. The Last Park takes 49 health from runs that come to it with 44 of 65, and 30 of the 50 that reached it ended there. In Act 2 two ordinary fights cost as much as the bosses: The Licensed 25 health (4 of 27 ended) and Gravy 22 (3 of 35), beside The Prizefighter's 22, Suet the Cook's 19 and The Two Brothers' 13. In Act 1 Old No stands alone with 18, and the other three hard fights take 1 to 4. The players' own page has the rest: `yard/playtests/readings/only-skating.md`.
+
+**Played by hand** by somebody who has won before and had not read this page, seven fights on 2026-12-25. The Last Park twice: won with 60 of 60 after twelve turns, once stood up by Bail Money, and with 15 of 70 after seven, all 55 of it the Receiver's prices. Each fall was one turn and one question, and the best answer was another one each time, out of the cards in her own hand: a quarter of her health when there is hardly any left, its own hit in the turn Chicken keeps it from her Block, its last price with Bail Money in her pocket. No blow was unfair. The sign for one kind of trick was the best of the ordinary rooms with a middling deck, where 15 of 19 health went to it, and hardly mattered to a strong one: 12 in three turns, with one choice.

@@ -52,7 +52,7 @@ import { typeErrorsIn } from "./land-asks.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
 import { reasonOf } from "./reason.ts";
-import type { SiteBuilt } from "./site-copy.ts";
+import { type SiteBuilt, wikiLacking } from "./site-copy.ts";
 
 /** What a person cannot get past. A lost fight, a red test, a word or a missing picture is advice. */
 export const UNPLAYABLE = {
@@ -233,7 +233,15 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       i.copy?.built();
       const lacking = built.lacking.length === 0 ? "" : `no commit holds ${built.lacking.slice(0, 5).join(", ")}${built.lacking.length > 5 ? ` and ${built.lacking.length - 5} more` : ""}`;
       if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
-      return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
+      // A wiki that cannot be made holds no build back (cmd/shelf-build.ts), and why it could not stands among the bundler's lines.
+      const wikiless = wikiLacking(m, site), inGame = wikiless.includes("wiki/entries.json");
+      return {
+        ...nothing(`its client${m.wiki === undefined || wikiless.length > 0 ? "" : " and its wiki"} built as the site builds`),
+        advice: [
+          ...(wikiless.length === 0 ? [] : [{ code: "site.no-wiki", path: inGame ? `yard/games/${m.id}/wiki/entries.ts` : m.wiki!, message: `ITS WIKI CANNOT BE MADE${inGame ? ", and whoever presses WIKI in the game is told that it did not come" : ""}: the build has no ${wikiless.join(" and no ")}. See why: node packages/wiki/bin/${inGame ? "entries" : "build"}.ts --game ${m.id}` }]),
+          ...(lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }]),
+        ],
+      };
     }
     return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${whyOf(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
   };

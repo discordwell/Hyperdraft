@@ -162,8 +162,9 @@ export const QUIET_SVG = `${speakerSvg(0)}<path d="M15.4 9.2l5.4 5.6M20.8 9.2l-5
 /** A face's Loud number, or null for a card with none (Hard's junk) and a face the shell or a test makes. */
 export const loudOf = (f: CardFace): number | null => (f as Partial<BeastFace>).loud ?? null;
 
-/** Whether the number a face frightens by has its noise in it. */
-export const noiseInOf = (f: CardFace): boolean => (f as Partial<BeastFace>).noiseIn === true;
+/** Whose number on a face has its noise in it (mechanics/cage/words.ts `holdsNoise`). */
+export const noiseInOf = (f: CardFace): NoiseIn => (f as Partial<BeastFace>).noiseIn ?? null;
+type NoiseIn = NonNullable<BeastFace["noiseIn"]> | null;
 
 /** Whether a face's own words say it is quiet. */
 export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet === true;
@@ -206,12 +207,15 @@ function LoudMark(props: { readonly n: number; readonly by?: "more" | "less" | u
   );
 }
 
-/** What a card's horn says, pointed at. */
-export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly title: string; readonly line: string } {
+/**
+ * What a card's horn says, pointed at. Regression (a reader, 2026-12-25): with Jump Scare he added its Loud to the number
+ * for the others, which has it in, and lost 12 health.
+ */
+export function hornTip({ n, hush, soFar }: Horn, noiseIn: NoiseIn): { readonly title: string; readonly line: string } {
   if (hush === "saved") return { title: "Quiet now", line: `You hold Hold It In: this card makes no noise, and Hold It In saves up its Loud ${n}.` };
   if (hush === "quiet") return { title: "Quiet now", line: `This card makes no noise now. It would be Loud ${n}.` };
   if (soFar === true) return { title: `Loud ${n} so far`, line: `The Loud your other cards kept in since you got this one. ${n > 0 ? `Play it, and everything not shut in takes ${n} Fright, in the cage or out. ` : ""}Each time it leaves your hand it starts again from 0.` };
-  return { title: `Loud ${n}`, line: `Once it has done its job, everything ${noiseIn ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` };
+  return { title: `Loud ${n}`, line: `Once it has done its job, everything ${noiseIn === null ? "" : "else "}not shut in takes ${n} Fright, in the cage or out.${noiseIn === "others" ? " The card's own numbers have it in already." : ""}` };
 }
 
 /**
@@ -219,9 +223,9 @@ export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly 
  * `cage.loud`): everything else takes it where the card's own number has it in it (`noiseIn`). A part of the card
  * (`useCardPart`): the pointer resting on it opens its tip, and a finger's press is the card's.
  */
-export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: boolean; readonly small?: boolean; readonly edged?: boolean }) {
+export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: NoiseIn; readonly small?: boolean; readonly edged?: boolean }) {
   const { horn, was } = props, { n } = horn;
-  const tip = useCardPart(hornTip(horn, props.noiseIn === true));
+  const tip = useCardPart(hornTip(horn, props.noiseIn ?? null));
   if (horn.hush !== undefined) return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} struck data-quiet-now={n} role="img" aria-label={`Loud ${n}, quiet now`} />;
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
   // Regression (seen on Hype Man+ in the wiki, 2026-12-24): read by the shell, a card's `cost` is its price in energy and no

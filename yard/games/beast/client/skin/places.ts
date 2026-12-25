@@ -2,7 +2,7 @@
 // thing he frightens and never before it: its fright and its new number are what the card did, so they are seen on the
 // blow's own frame (the coordinator, 2026-12-22, of a new player's picture with him in front of SCP-173). He goes there,
 // stands and comes home behind everything in the room, and of the places by the thing he takes the one where the fewest
-// of the others hide him. No three here.
+// of the others hide him; where one as tall as he is would hide him there, he goes before the others (FRONT). No three here.
 
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Stand } from "./acts.ts";
@@ -18,8 +18,18 @@ export type Place = { readonly x: number; readonly z: number; readonly face: 1 |
 
 /** Behind everything that stands in the room, and what he reaches out with too. */
 export const BACK = -1.3;
+/**
+ * Before everything that stands in the room, where so much of him would be hidden behind something as tall as he is that
+ * his face and his paws are not seen; one of the men hides his belly and no more. Regression (seen, 2026-12-24): he struck the Wrong Copy from behind SCP-914,
+ * and at the blow one saw a paw and half his head over its gears.
+ */
+export const FRONT = 1.7, HIDES = 0.4, TALL = 0.95;
 /** Half his width as he strikes, his arms counted for what they are seen of; and with his lamp held out, as he leans to it. */
 const HALF = 0.4, LIT_HALF = 0.65;
+/** Half the width of his head and its hair: nobody it is before is seen. */
+const HEAD = 0.25;
+/** How far up the floor one is far away, in his heights: SCP-1471 with three steps to go (../from-far.ts). */
+export const FAR_UP = 0.2;
 /** The open cage's door hangs this far out from its side. */
 const DOOR = 0.2;
 /** How much of him hidden weighs as much as a height further from the thing, and as standing on its other side. */
@@ -41,7 +51,7 @@ export const meets = (x: number, b: Body): boolean => x + LIT_HALF > b.from && x
  * The place beside `it`, on its `side` where that is as good: near it, in the window, and hidden by as little as can be.
  * `before`: he is drawn before them all there (his lamp in the dark, flies.ts), so he keeps clear of them, at home if need be.
  */
-function beside(it: Body, side: 1 | -1, room: Room, before: boolean): Place {
+function beside(it: Body, side: 1 | -1, room: Room, before: boolean, aimed: Body | null): Place {
   const bodies: readonly Body[] = [...(room.others?.some((b) => b === it) === true ? [] : [it]), ...(room.others ?? []), { from: room.cage[0], to: room.cage[1] + DOOR, tall: 1 }];
   const middle = (it.from + it.to) / 2;
   let best = before ? { cost: Number.MAX_VALUE, x: 0 } : { cost: Number.POSITIVE_INFINITY, x: middle };
@@ -55,7 +65,11 @@ function beside(it: Body, side: 1 | -1, room: Room, before: boolean): Place {
       if (cost < best.cost - 1e-6) best = { cost, x };
     }
   }
-  return { x: best.x, z: BACK, face: best.x < middle ? 1 : -1 };
+  const face = best.x < middle ? 1 : -1, others = room.others ?? [];
+  // Before the others nothing hides him, so he stands right beside it, on the near side: he passes neither it nor the one he frightens.
+  const x = it.from - HALF, clear = (b: Body): boolean => b === it || b.from >= x + HEAD || (b !== aimed && (b.tall >= TALL || b.to <= x - HEAD));
+  if (!before && x >= 0 && others.every(clear) && hiddenAt(best.x, others.filter((b) => b !== it && b.tall >= TALL)) > HIDES) return { x, z: FRONT, face: 1 };
+  return { x: best.x, z: BACK, face };
 }
 
 /** The one the act goes to: as it stands in the room, or by the stage's word alone. */
@@ -69,6 +83,9 @@ function aimOf(act: Act, room: Room): Body | null {
 export function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean, before = false): Place {
   const face = looksBack ? -1 : 1;
   if (stand === "home") return { x: 0, z: 0, face };
+  // One that stands so much further up the floor is far away and small: he roars at it from where he is. Regression (judged, 2026-12-25): he stood full size before SCP-1471
+  // seven steps off, and it hung on his hoodie like a key fob.
+  if (act.to !== null && act.to.up > FAR_UP && stand !== "cage" && stand !== "door") return { x: 0, z: 0, face };
   if (stand === "cage") return { x: max(0, room.cage[0] - 0.4), z: 0, face };
   // Clear of the cage, so what the door does to those in it is seen (2026-12-22).
   if (stand === "door") return { x: room.cage[1] + 0.56, z: BACK, face: -1 };
@@ -78,5 +95,5 @@ export function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean,
   if (it === null) return { x: stand === "front" ? 0 : room.end, z: 0, face: stand === "front" ? 1 : -1 };
   // Down onto a small one from behind it, where he is seen over it.
   if (stand === "over" && it.tall < 0.7) return { x: (it.from + it.to) / 2, z: BACK, face: 1 };
-  return beside(it, stand === "front" ? -1 : 1, room, before);
+  return beside(it, stand === "front" ? -1 : 1, room, before, aimOf(act, room));
 }

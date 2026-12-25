@@ -40,7 +40,8 @@ export function owesFor(es: EncSim, s: LineState, row: Room, put: BarRead): Pric
 
 /** A trick has joined the line in her own turn: she pays for each kind of it that has its price and isn't paid for. */
 export function paysFor(es: EncSim, s: LineState, row: Room): void {
-  const owes = owesFor(es, s, row, s.cards.at(-1)!.put);
+  // None where the trick has landed already: Kick Out answers whoever hits her for laying it (Old No's No Hands).
+  const put = s.cards.at(-1)?.put, owes = put === undefined ? null : owesFor(es, s, row, put);
   if (owes === null) return;
   // Written anew and never changed in place: a copy of the fight shares what it does not write.
   s.paidKinds = { turn: es.enc.turn, kinds: [...paidNow(es, s), ...owes.kinds] };

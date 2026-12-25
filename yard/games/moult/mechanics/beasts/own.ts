@@ -3,7 +3,7 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, raiseFallen, relicId, rngKeys, showMove } from "../../../../packages/core/src/index.ts";
 import type { Rule } from "../beasts.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
@@ -81,6 +81,8 @@ export type At = {
   readonly brings: () => number;
   /** A move of another kind it gets up as at once, with nothing on it but what it brings, as it would land this turn: its first hit and how many. */
   readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
+  /** How much harder each hit of that move is every time it makes it. */
+  readonly grows: (move: string) => number;
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
@@ -208,8 +210,8 @@ export type DeedOf = {
   /** Its number is the blow of the turn after, all of it (`At.hitsNext`). */
   readonly next?: true;
 };
-/** What a move that draws its blow back shows of it. */
-export const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all, next: true };
+/** What a move that draws its blow back shows of it; without a number where nobody stands in a fight yet, as on a page of the wiki. */
+export const NEXT: DeedOf = { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all, next: true };
 
 export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
 export const PLAYER: UnitRef = { unit: "player" };
@@ -229,14 +231,16 @@ export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; 
 export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
 /** Something that is true of it and does not matter in this turn (`RuleOf.rests`). */
 export type Resting = FoeTrait & { readonly rests: true };
-/** One blow, and how often it comes. */
-export type Blow = { readonly n: number; readonly times: number };
+/** One blow, how often it comes, and whether her Shell stops nothing of it. */
+export type Blow = { readonly n: number; readonly times: number; readonly past?: true };
+/** How it is told that it goes past her Shell. */
+export const pastSays = (blow: Pick<Blow, "past">): string => (blow.past === true ? ", past Shell" : "");
 /**
  * What comes next turn: `n` is all of it, `hits` each blow of it with how often it comes, and so it is written, as this turn's is. A run
  * of 26, three times, had 78 over the Courser (a stranger, 2026-12-23).
  */
 export type NextBlow = FoeTrait & { readonly what: string; readonly hits: readonly Blow[] };
-export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map(({ n, times }) => `${n} damage${times > 1 ? `, ${times} times` : ""}`).join(" and ")}.` });
+export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map((hit) => `${hit.n} damage${hit.times > 1 ? `, ${hit.times} times` : ""}${pastSays(hit)}`).join(" and ")}.` });
 /**
  * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
@@ -249,6 +253,17 @@ export const later = (name: string, turns: number, { n, times }: Blow): LaterBlo
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** That quarter as a mark: what no hit takes it below. */
 export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
+/**
+ * Her old shells once her own relics have had their share as her turn ends: the Shell Soup Pot boils one of 10 or more that lies there, the
+ * Lodger halves it, or the one in front of her where none lies. The Master Gunner's sign said 27 and it fired 20; Loy's said 304, and the
+ * Pot had boiled that shell before Loy moved (2026-12-25).
+ */
+export function atDusk<T extends Pick<S, "cast" | "stand">>(es: EncSim, s: T): T {
+  const has = (id: string): boolean => yourTurn(es) && es.run.relics.includes(relicId(id));
+  const cast = has("kettle") && s.cast >= 10 ? 0 : s.cast;
+  if (!has("lodger")) return { ...s, cast };
+  return cast > 0 ? { ...s, cast: Math.floor(cast / 2) } : { ...s, cast, stand: s.stand === null ? null : { ...s.stand, hp: Math.ceil(s.stand.hp / 2) } };
+}
 /** She has a limb to spare. */
 export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;

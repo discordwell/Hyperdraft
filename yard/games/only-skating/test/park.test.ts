@@ -1,264 +1,161 @@
-// The Last Park (T4 unit acts, round 4, 2026-12-20; content/park.ts; mechanic synthesis 2.10, story 7.4): Act 4's one
-// fight in three parts, as the owner gave it (LN613, LN614, LN620 to LN622, LN633, LN634). The data part reads the
-// park's foes and case without the game. The engine part fights the park directly on the pack's game, then comes to it
-// as a run does: Act 3's boss beaten, the pump room, the park, with a save made at each.
+// The last fight, in the three parts the owner gave it (LN613, LN614, LN620, LN621): Velvet, who falls in a turn and stands at 1; skating
+// with her, for whoever owes the gods nothing; and what is in her, which gets up again as often as its parts say.
 
+import { expect, it } from "vitest";
+import type { CardUid, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { legalActions, observe } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
+import { PARK, PARK_LEVEL } from "../content/park.ts";
+import type { Blessing, DebtRun, Kind } from "../mechanics/types.ts";
+import { BLESSINGS, KINDS } from "../mechanics/types.ts";
+import type { FightOpts } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, lineIn, mechEvents } from "./helpers/fight.ts";
+import { standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+import { keysOf, until } from "./helpers/stops.ts";
 
-import { beforeAll, describe, expect, it } from "vitest";
-import type { CaseDef, EnemyDef, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, initialRun, legalActions, makeMap, observe, seed, step } from "../../../packages/core/src/index.ts";
-import { story } from "../bible/story.ts";
-import { sceneOf } from "../content/act1.ts";
-import { act1 } from "../content/act1.ts";
-import { act2 } from "../content/act2.ts";
-import { act3 } from "../content/act3.ts";
-import { bailiffDefs } from "../content/gods.ts";
-import type { FoeKey } from "../content/keys.ts";
-import { FIGHTS, FOES, STARTER, fight, foe } from "../content/keys.ts";
-import { INTEREST, PARK, PARK_LEVEL, PARK_ROOM, act4 } from "../content/park.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import type { CaseLine, FoeLine } from "../mechanics/types.ts";
-import { DEBT, KINDS, LINE } from "../mechanics/types.ts";
-import { closingHit } from "../mechanics/line/ride.ts";
-import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
-import { lineOf } from "../mechanics/state.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+const LEVELS = ["regular", "hard"] as const;
+const DECK = ["broken_record", ...Array.from({ length: 30 }, () => "ollie")];
+const park = (opts: FightOpts = {}): GameState => unhurt(fightOf(game, fight(PARK), DECK, { act: 4, ...opts }));
+const first = (s: GameState) => standing(s)[0]!;
+/** Her line of `n` tricks landed on the first of them, whoever it fells: a whole part of the last boss, or 5 points. */
+const lands = (s: GameState, n: number, points = 99_999): GameState =>
+  endTurn(game, tricksFor(s, Array.from({ length: n }, (_, i) => [points, KINDS[i % 4]!] as readonly [number, Kind])), `land:${first(s).uid}`).state;
+const asked = (s: GameState) => (s.screen.screen !== "encounter" ? null : (viewOf(s).tolls?.asks ?? null));
+/** What it asks for on Hard as it gets up, given: the first thing it takes each time. */
+const given = (s: GameState): GameState => { const asks = asked(s); return asks === null ? s : given(act(game, s, asks[0]!.key).state); };
+/** Velvet alone at 1, and what is in her a turn after it came out. */
+const atOne = (opts: FightOpts = {}): GameState => edit(game, park(opts), (es) => (es.enc.enemies.splice(1), void (es.enc.enemies[0]!.hp = 1)));
+const out = (opts: FightOpts = {}): GameState => given(endTurn(game, given(lands(atOne(opts), 1, 5)), "ride").state);
 
-const PARK_PACK = act4();
-const byId = (id: string): EnemyDef => PARK_PACK.foes.find((d) => d.id === foe(id as FoeKey))!;
-const CASE: CaseDef = PARK_PACK.fights[0]!;
-const lineOfFoe = (d: EnemyDef): FoeLine => d.mech![LINE] as unknown as FoeLine;
-const hitsOf = (a: EnemyDef["pattern"]["actions"][number]): number[] => a.effect.flatMap((o: Op) => (o.op === "attack" && typeof o.amount === "number" ? [o.amount] : []));
-
-/** Every other foe of the run: the three acts' and the gods' Bailiffs. */
-const OTHERS: readonly EnemyDef[] = [...[act1(), act2(), act3()].flatMap((a) => a.foes), ...bailiffDefs()];
-
-describe("the Last Park's case (2.10; content/park.ts)", () => {
-  it("is the page's a4-park, the story's last fight, and a boss fight", () => {
-    expect(PARK).toBe("a4-park");
-    expect(CASE.id).toBe(fight(PARK));
-    expect(CASE.name).toBe(story.scenes.find((s) => s.key === "a4-boss")!.title);
-    expect(CASE.tier).toBe("boss");
-    expect([FIGHTS[PARK]!.act, CASE.act]).toEqual([4, 4]);
-  });
-
-  it("wears every kind and the Ultimate bonus in every arm (LN616)", () => {
-    expect(CASE.mech![LINE] as unknown as CaseLine).toEqual({ spot: "bowl", kinds: [...KINDS], ultimate: "always", park: true, trick: PARK });
-  });
-
-  it("puts Velvet in front and the rails' Bailiffs behind her, and leaves the Receiver off the board (LN620, LN633)", () => {
-    expect(PARK_ROOM).toEqual(["velvet", ...Array.from({ length: DEBT_TUNING.park.rails }, () => "rails_bailiff")]);
-    expect(CASE.enemies.map((e) => e.enemy)).toEqual(PARK_ROOM.map(foe));
-    expect(CASE.waves).toEqual([]);
-  });
-
-  it("opens on Velvet's line, in her own voice", () => {
-    expect(CASE.opening).toEqual({ who: { by: "enemy", enemy: foe("velvet"), cast: "Velvet" }, says: sceneOf(PARK).opening!.text });
-  });
+it("follows Act 3: a last Rest with two of the gods' gifts held out, and then the park", () => {
+  const rest = until(3, (s) => s.run.act === 4), fought = until(3, (s) => s.run.act === 4 && s.screen.screen === "encounter");
+  expect([rest.run.map!.stops.length, keysOf(rest).filter((k) => k.startsWith("mech:debt:take:")).length]).toEqual([2, 2]);
+  expect(fought.screen.screen === "encounter" && fought.screen.enc.caseId).toBe(fight(PARK));
 });
 
-describe("the Last Park's foes (2.10)", () => {
-  it("gives each its role in the line's rules: Velvet stops at 1, the Receiver stands up out of her, the rails are on her account", () => {
-    expect(PARK_PACK.foes.map((d) => [d.id, lineOfFoe(d).role, d.role])).toEqual([
-      [foe("velvet"), "velvet", "boss"],
-      [foe("receiver"), "receiver", "boss"],
-      [foe("rails_bailiff"), "rails", "regular"],
-    ]);
-    for (const d of PARK_PACK.foes) expect(lineOfFoe(d).party, d.id).toBe(FOES[d.id as FoeKey].party);
-  });
+it.each(LEVELS)("Velvet falls in a turn and stands at 1, what is in her comes out of the next landing, and it gets up for each of its parts, on %s", (difficulty) => {
+  let s = park({ difficulty });
+  const others = standing(s).slice(1), lord = game.content.enemies["lord" as never]!;
+  expect(first(s).hp * 2).toBeLessThan((difficulty === "hard" ? lord.hardBaseHp : undefined) ?? lord.hp);
+  const at = first(s).uid;
+  s = lands(s, 4);
+  expect(standing(s).map((e) => [e.uid, e.hp])).toEqual([[at, 1], ...others.map((e) => [e.uid, e.hp])]);
+  const met: number[] = [];
+  for (s = given(lands(atOne({ difficulty }), 1, 5)); s.screen.screen === "encounter" && met.length < 9; s = given(lands(s, 4))) {
+    met.push(first(s).hp);
+    // Regression (2026-12-23): of a line that stays after a landing nothing stays here, or it would be put down every turn without a card.
+    expect(lineIn(game, s).cards).toEqual([]);
+  }
+  expect([met, s.screen.screen, s.run.hp > 0]).toEqual([PARK_LEVEL[difficulty].parts, "over", true]);
+});
 
-  it("LN614: gives Velvet so little health she falls in a turn, less than half Lord Alabaster's", () => {
-    const lord = OTHERS.find((d) => d.id === foe("lord"))!;
-    expect(byId("velvet").hp).toBe(PARK_LEVEL.regular.velvet);
-    expect(byId("velvet").hp * 2).toBeLessThan(lord.hp);
+// Regression (somebody new, 2026-12-25): the last boss had just taken her last trick, and Bolts said that it was still in the line.
+it("Bolts says that her last trick is still in the line where it is, and nothing where the last boss has taken it", () => {
+  const lines = [park, atOne].map((at) => {
+    const s = tricksFor(at({ parts: ["bolts"] }), [[5, "spin"], [9, "grind"]]), last = lineIn(game, s).cards.at(-1)!.uid, { state, events } = endTurn(game, s, `land:${first(s).uid}`);
+    return [lineIn(game, state).cards.some((c) => c.uid === last), flat(events as unknown as LogEntry[]).some((e) => e.e === "mech" && e.about?.relic === "bolts")];
   });
+  expect(lines).toEqual([[true, true], [false, false]]);
+});
 
-  it("gives Velvet an offer and a small hit: she hands Sign Here, and hits for no more than the lightest foe of Act 3", () => {
-    const v = byId("velvet");
-    expect(v.pattern.actions.some((a) => a.effect.some((o) => o.op === "mech" && o.id === DEBT && o.ev === "sign"))).toBe(true);
-    const act3Least = Math.min(...act3().foes.flatMap((d) => d.pattern.actions.flatMap(hitsOf)));
-    const own: readonly string[] = v.pattern.then.kind === "cycle" ? v.pattern.then.order : [];
-    for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThanOrEqual(act3Least);
-  });
+// Regression (2026-12-25): a card of the line had come round again and lay in her hand. On Regular it hit her twice, and LAND
+// said nowhere that the last boss takes it out of her hand (played on Hard: two cards were counted on, and gone).
+it.each(LEVELS)("takes a card of the line that lies in her hand again once, hits her with it once, and LAND says that it takes it, on %s", (difficulty) => {
+  const s = unhurt(edit(game, tricksFor(atOne({ difficulty }), KINDS.map((k) => [5, k])), (es) => {
+    const p = es.enc.piles, line = lineIn(game, es.state).cards.map((c) => c.uid as CardUid), out = (uid: CardUid): boolean => !line.includes(uid);
+    p.hand = [...p.hand.filter((c) => out(c.uid)).slice(0, 3), ...line.slice(0, 2).map((uid) => ({ ...p.hand[0]!, uid }))];
+    [p.window, p.unseen, p.discard] = [p.window.filter(out), p.unseen.filter(out), line.slice(2)];
+  })), hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.length : 0;
+  const { state } = endTurn(game, s, `land:${first(s).uid}`);
+  expect(viewOf(s).lands[0]!.words).toContain("keeps the four cards you land until your next turn ends, two of them out of your hand");
+  expect([lineIn(game, state).seized.length, s.run.hp - state.run.hp]).toEqual([4, PARK_LEVEL[difficulty].card * (4 + hand - 2)]);
+});
 
-  // Lord Alabaster's other two ways count her landings double and more, so his health there is no measure beside this one's.
-  const COUNTS_MORE: ReadonlySet<string> = new Set(spotKeys().flatMap((key) => { const row = rowOf(key)!; return row.boss !== undefined && (row.counts ?? row.multiplies) !== undefined ? [foe(row.boss)] : []; }));
-  it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, but for one whose place multiplies her landings; every act of its a hit that then takes her Block", () => {
-    const r = byId("receiver");
-    expect([r.hp, r.hardBaseHp]).toEqual([PARK_LEVEL.regular.parts[0], PARK_LEVEL.hard.parts[0]]);
-    const all = (at: "regular" | "hard"): number => PARK_LEVEL[at].parts.reduce((n, x) => n + x, 0);
-    expect(COUNTS_MORE).toEqual(new Set([foe("lord_collection"), foe("lord_deep")]));
-    for (const d of OTHERS.filter((x) => !COUNTS_MORE.has(x.id))) {
-      expect(all("regular"), d.id).toBeGreaterThan(d.hp);
-      expect(all("hard"), d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
+// LN621: with eight blessings free and clear she can skate with Velvet at 1 instead of hitting her, once the 8x4 is in the line or landed.
+it("she can skate with Velvet at 1, with eight gifts paid for or paid by the 8x4 in her line, and it wins the fight", () => {
+  const gods = (held: number, owed: number) => (r: DebtRun): DebtRun => {
+    const blessings: Blessing[] = BLESSINGS.slice(0, held).map((id, i) => ({ id, god: KINDS[i % 4]!, act: 1 + (i >> 1), debt: i + 1 }));
+    return { ...r, blessings, owed: blessings.slice(held - owed).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "rest" })), letGo: blessings.slice(0, held - owed).map((b) => b.debt), nextId: held + 1 };
+  };
+  /** Velvet with this health, so many tricks of each kind in the line, and whoever she owes for walked in. */
+  const before = (held: number, owed: number, each: number, hp = 1): GameState => {
+    let s = park({ debt: gods(held, owed) });
+    for (let n = 1; n < owed; n++) s = unhurt(endTurn(game, s, "ride").state);
+    return edit(game, tricksFor(s, [[30, "spin"]]), (es) => (void (es.enc.enemies[0]!.hp = hp), void (lineIn(game, es.state).bar = { spin: each, grind: each, hands: each, flip: each })));
+  };
+  const skate = (s: GameState): string | undefined => legalActions(game, s).map((l) => l.key as string).find((k) => k.startsWith("endTurn:skate:"));
+  expect([before(8, 0, 8), before(8, 2, 8)].map((s) => skate(s) !== undefined)).toEqual([true, true]);
+  expect([before(7, 0, 8), before(8, 3, 8), before(8, 0, 4), before(8, 0, 8, 2)].map(skate)).toEqual([undefined, undefined, undefined, undefined]);
+  // Regression: a run that landed the 8x4 to put her at 1 was left with nothing but the hit.
+  const s = before(8, 0, 8, 2), down = endTurn(game, s, `land:${first(s).uid}`).state;
+  for (const at of [before(8, 2, 8), down]) {
+    const over = act(game, at, skate(at)!);
+    expect([over.state.screen.screen, over.state.run.hp > 0, mechEvents(over.events).some((e) => e.ev === "skated")]).toEqual(["over", true, true]);
+  }
+});
+
+// Regression (2026-12-23): the Block it takes of hers was two hits of 78 on 43 health, and what she had kept as she let it out was its first blow, of 46 to 422.
+it.each(LEVELS)("takes no more of her health in a turn than it says over itself, however much of her Block it wears, and little as it comes out, on %s", (difficulty) => {
+  const { first: low, most } = PARK_LEVEL[difficulty].turn;
+  const block = (s: GameState, n: number): GameState => edit(game, unhurt(s), (es) => void (es.enc.player.block = n));
+  const costs = (s: GameState, n: number): number => 999 - (n === 0 ? endTurn(game, block(s, 0), "ride").state : lands(block(s, 0), n)).run.hp;
+  const says = (s: GameState): number => { const page = observe(game, s).screen; return page.view === "encounter" ? Number(/no more than (\d+) health/.exec(page.enemies[0]!.traits!.find((t) => t.id === "turns_top")!.says)![1]) : 0; };
+  /** It has taken a wall of her Block. */
+  const worn = (s: GameState): GameState => given(endTurn(game, block(s, 5000), "ride").state);
+  // Riding on lets them close in too, which is no blow of its.
+  const own = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).closing = 0));
+  let s = own(given(lands(block(worn(atOne({ difficulty })), 5000), 1, 5)));
+  expect(blowTotal(s)).toBeLessThanOrEqual(low);
+  for (let turn = 0; turn < 6; turn++) {
+    s = own(worn(s));
+    expect(says(s)).toBeLessThanOrEqual(most);
+    for (const n of [1, 12]) expect(costs(s, n), `turn ${turn}, a landing of ${n}`).toBeLessThanOrEqual(says(s));
+    expect(blowTotal(s)).toBeLessThanOrEqual(says(s));
+  }
+});
+/** What the first of them shows it will hit for, all told. */
+function blowTotal(s: GameState): number {
+  const page = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit: number; readonly times?: number }[] } }[] };
+  return page.enemies[0]!.intent.parts.reduce((n, p) => n + (p.part === "hit" ? p.perHit * (p.times ?? 1) : 0), 0);
+}
+
+// 2026-12-25: on Hard it takes one of four things each time it has got up.
+it("asks on Hard as it gets up, and nothing goes on until she has given one: what the slip says, each thing once; LAND says the least of it, and Regular asks nothing", () => {
+  let s = atOne({ difficulty: "hard" });
+  const had: string[] = [];
+  for (let turn = 0; turn < 9; turn++) {
+    const lined = edit(game, tricksFor(s, KINDS.map((k) => [99_999, k])), (es) => void (es.run.hp = 90)), wants = viewOf(lined).lands[0]!.wants;
+    s = endTurn(game, lined, `land:${first(lined).uid}`).state;
+    if (s.screen.screen !== "encounter") break;
+    const all = asked(s)!, hp = s.run.hp;
+    expect(legalActions(game, s).map((l) => l.key as string).sort()).toEqual(all.map((t) => t.key).sort());
+    for (const t of all) expect([t.toll, had.includes(t.toll), hp - act(game, edit(game, s, (es) => void (es.enc.player.block = 500)), t.key).state.run.hp]).toEqual([t.toll, false, t.n]);
+    if (turn > 0) expect(wants!.n).toBe(Math.min(...all.map((t) => t.n)));
+    had.push(all.at(-1)!.toll);
+    s = act(game, s, all.at(-1)!.key).state;
+  }
+  expect([s.screen.screen, had.length]).toEqual(["over", PARK_LEVEL.hard.parts.length]);
+  expect(asked(lands(out(), 4))).toBeNull();
+});
+
+// Regression (2026-12-25, played on Hard): Chicken had cost it that turn already, and the slip of its hit still said that it would make no move for it.
+it("the slip of its own hit says whether giving that spares her anything", () => {
+  const up = edit(game, lands(out({ difficulty: "hard" }), 4), (es) => void (es.enc.player.block = 0)), lost = edit(game, up, (es) => void (es.enc.enemies[0]!.intent!.hesitate = true));
+  const rides = (s: GameState, toll: string): number => { const paid = act(game, s, asked(s)!.find((t) => t.toll === toll)!.key).state; return paid.run.hp - endTurn(game, paid, "ride").state.run.hp; };
+  for (const s of [up, lost]) expect(asked(s)!.find((t) => t.toll === "hit")!.idle === true).toBe(rides(s, "hit") === rides(s, asked(s)!.find((t) => t.toll !== "hit")!.toll));
+});
+
+// Regression (2026-12-25, played on Hard): the slip and LAND said of a price that it was all she had, and Bail Money stood her up again.
+it("where a price takes all her health and Bail Money pays, the slip and LAND say what she stands up at", () => {
+  for (const [parts, gold] of [[["bail_money"], 400], [["bail_money"], 0], [[], 400]] as const) {
+    // Without the share, which never takes the last of it.
+    const lined = edit(game, tricksFor(out({ difficulty: "hard", parts }), [[99_999, "flip"]]), (es) => void ((es.run.hp = 1), (es.run.gold = gold), (es.enc.player.block = 5000), (lineIn(game, es.state).tolls = { had: ["share"], due: [] })));
+    const wants = viewOf(lined).lands[0]!.wants!, s = endTurn(game, lined, `land:${first(lined).uid}`).state;
+    for (const t of asked(s)!) {
+      const paid = act(game, s, t.key).state, stands = paid.screen.screen === "over" ? undefined : paid.run.hp;
+      expect([t.toll, t.stands, t.fatal]).toEqual([t.toll, stands, stands === undefined]);
+      expect([wants.stands, wants.fatal]).toEqual([stands, stands === undefined]);
     }
-    for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
-    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["It hits harder by half the Block it wears.", undefined]]);
-  });
-
-  it("is harder on Hard than on Regular in every number of the Receiver's and its arm's", () => {
-    for (const d of [byId("receiver"), byId("velvet")])
-      for (const a of d.pattern.actions.filter((x) => x.effect.some((o) => o.op === "mech" && o.ev === "collect"))) {
-        const [easy, hard] = [a.effect, a.hardEffect!].map((e) => e.flatMap((o) => (o.op === "attack" ? [o.amount as number] : [])));
-        easy!.forEach((n, i) => expect(hard![i]!, `${d.name}'s ${a.name}`).toBeGreaterThan(n));
-      }
-    expect(byId("receiver").hardBaseHp!).toBeGreaterThan(byId("receiver").hp);
-    expect(INTEREST.hard!).toBeGreaterThan(INTEREST.n);
-  });
-
-  it("LN621: makes a rails' Bailiff weak: the park's health and first hook on his face, collecting no debt of hers", () => {
-    const b = byId("rails_bailiff");
-    expect(b.hp).toBe(DEBT_TUNING.park.hp);
-    expect(b.pattern.actions.map((a) => [a.name, hitsOf(a)])).toEqual([["Hook", [DEBT_TUNING.park.hit]]]);
-    expect(b.mech?.[DEBT]).toBeUndefined();
-    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands, up to 60."]);
-  });
-});
-
-// ---- the engine: the park fought directly -----------------------------------------------------------------------------------
-
-describe("the Last Park, fought directly (the pack's game)", () => {
-  let game: Game;
-  beforeAll(async () => {
-    game = (await import("../content/index.ts")).game;
-  });
-  const start = (): GameState => fightOf(game, fight(PARK), Array.from({ length: 10 }, () => "ollie"), { act: 4 });
-  const onBoard = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => e.enemy as string);
-
-  it("stands Velvet in front of the rails' Bailiffs, the Receiver off the board, at a spot of every kind with the Ultimate bonus", () => {
-    const s = start();
-    expect(onBoard(s)).toEqual(PARK_ROOM.map((k) => foe(k) as string));
-    const spot = lineIn(game, s).spot;
-    expect([spot.kinds, spot.ultimate]).toEqual([[...KINDS], true]);
-  });
-
-  /** Each rails' Bailiff's hook as his intent shows it. */
-  const railsHooks = (s: GameState): (number | undefined)[] => {
-    const v = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly enemy: string; readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null }[] };
-    return v.enemies.filter((e) => e.enemy === foe("rails_bailiff")).map((e) => e.intent?.parts.find((p) => p.part === "hit")?.perHit);
-  };
-
-  it("LN621: shows each rails' Bailiff's hook, the park's first on the first turn and doubled on the next", () => {
-    const s = start();
-    expect(railsHooks(s)).toEqual([DEBT_TUNING.park.hit, DEBT_TUNING.park.hit]);
-    const blocked = edit(game, s, (es) => {
-      es.enc.player.block = 99;
-    });
-    expect(railsHooks(endTurn(game, blocked, "ride").state)).toEqual([2 * DEBT_TUNING.park.hit, 2 * DEBT_TUNING.park.hit]);
-  });
-
-  it("brings the Receiver in at the health park.ts gives him when Velvet is hit at 1 (the line's `receiver`)", () => {
-    const s = edit(game, start(), (es) => {
-      es.enc.enemies[0]!.hp = 1;
-    });
-    const velvet = read(game, s).enc.enemies[0]!;
-    expect(velvet.enemy).toBe(foe("velvet"));
-    const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
-    const after = endTurn(game, lined, `land:${velvet.uid}`).state;
-    const receiver = read(game, after).enc.enemies.find((e) => e.enemy === foe("receiver"));
-    expect(receiver?.hp).toBe(PARK_LEVEL.regular.parts[0]);
-  });
-
-  /** Velvet alone at 1 with the arm out, her turn begun, `block` hers. */
-  const held = (block: number, difficulty: "regular" | "hard" = "regular"): GameState => {
-    const s = edit(game, fightOf(game, fight(PARK), Array.from({ length: 10 }, () => "ollie"), { act: 4, difficulty }), (es) => {
-      es.enc.enemies[0]!.hp = 1;
-      es.enc.enemies.splice(1);
-      es.enc.player.block = 99;
-    });
-    return edit(game, endTurn(game, s, "ride").state, (es) => {
-      es.enc.player.block = block;
-      lineOf(es)!.closing = 0;
-    });
-  };
-  const first = (s: GameState): { readonly name: string; readonly hits: readonly number[]; readonly block: number } => {
-    const e = (observe(game, s).screen as unknown as { enemies: { name: string; block: number; intent: { parts: { part: string; perHit: number }[] } }[] }).enemies[0]!;
-    return { name: e.name, block: e.block, hits: e.intent.parts.filter((p) => p.part === "hit").map((p) => p.perHit) };
-  };
-
-  // Velvet at 1 did nothing but shove her for 3 and 4 until she was landed on again, and the Land button said that would
-  // leave her at 1: a starter deck went round for ever, and a grind deck built 2,000 Block there in safety.
-  it("lets nobody wait on Velvet at 1: the arm that comes out of her hits harder every turn, and goes on from there once the Receiver is out", () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const { arm, reach } = PARK_LEVEL[difficulty];
-      const more = difficulty === "hard" ? INTEREST.hard! : INTEREST.n;
-      let s = held(0, difficulty);
-      expect(first(s).hits, difficulty).toEqual([arm]);
-      s = endTurn(game, s, "ride").state;
-      expect(first(s).hits, difficulty).toEqual([arm + more]);
-      s = endTurn(game, play(game, s, inHand(game, s, "ollie")[0]!).state, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
-      expect([first(s).name, first(s).hits], difficulty).toEqual(["The Receiver", [reach + 2 * more]]);
-    }
-  });
-
-  it("puts on the one who hits her the Block that hit leaves her, and the Receiver comes out wearing it", () => {
-    const closing = closingHit(read(game, held(0)), lineIn(game, held(0)));
-    const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 20), "ride").state;
-    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 20, [PARK_LEVEL.regular.arm + INTEREST.n + 10]]);
-    const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
-    const out = endTurn(game, lined, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
-    // The landing that brings it out takes that Block down first.
-    const { deals } = (observe(game, lined).screen as unknown as { mech: { line: { lands: { landing: { deals: number } }[] } } }).mech.line.lands[0]!.landing;
-    expect([first(out).name, first(out).block]).toEqual(["The Receiver", 20 - deals]);
-    // Half the Block it wears is on its hit, less what the landing broke off it.
-    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (20 - deals) / 2]);
-    // A hit her Block does not stop leaves nothing to take.
-    expect(first(endTurn(game, held(3), "ride").state).block).toBe(0);
-  });
-
-  it("takes the Block she keeps between turns as it comes out", () => {
-    const s = held(60);
-    const kept = edit(game, play(game, s, inHand(game, s, "ollie")[0]!).state, (es) => {
-      lineOf(es)!.keepBlock = true;
-    });
-    const out = endTurn(game, kept, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
-    expect([first(out).name, first(out).block, read(game, out).enc.player.block]).toEqual(["The Receiver", 60, 0]);
-  });
-
-  it("says a landing on Velvet at 1 lets out what is in her, never that it leaves her at 1", () => {
-    const s = held(0);
-    const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
-    const line = (observe(game, lined).screen as unknown as { mech: { line: { lands: { words: string; brings: boolean }[] } } }).mech.line;
-    expect(line.lands.map((l) => l.brings)).toEqual([true]);
-    expect(line.lands[0]!.words).toContain("comes out");
-    expect(line.lands[0]!.words).not.toContain("stands at 1");
-  });
-});
-
-describe("Act 4 as a run comes to it (LN613)", () => {
-  /** The act's first morning on the pack: a run that has just won Act 3. */
-  const arrive = async (): Promise<{ readonly game: Game; readonly state: GameState }> => {
-    const { game } = await import("../content/index.ts");
-    const run = initialRun(game, { seed: seed(5), difficulty: "regular" });
-    run.act = 3;
-    run.hp = 9;
-    const map = makeMap(game, run, 3);
-    const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
-    run.map = { ...map, at: boss.id, taken: [boss.id] };
-    const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-    endDay({ game, state, log: createLog(false) });
-    return { game, state };
-  };
-  const by = (game: Game, s: GameState, t: string): GameState => {
-    const l = legalActions(game, s).find((x) => x.action.t === t)!;
-    const r = step(game, s, l.action, { events: false });
-    if (!r.ok) throw new Error(`${t} refused`);
-    return r.state;
-  };
-
-  it("goes from Act 3 to the pump room, half of what the Lord took given back (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
-    const { game, state } = await arrive();
-    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, 9 + Math.floor((state.run.maxHp - 9) / 2), "board"]);
-    expect(state.run.map!.stops.map((s) => s.kind)).toEqual(["rest", LAST_STOP]);
-    expect(legalActions(game, state).filter((l) => l.key.startsWith(`mech:${DEBT}:take:`))).toHaveLength(2);
-    const loaded = JSON.parse(JSON.stringify(state)) as GameState;
-    expect(observe(game, loaded)).toEqual(observe(game, state));
-    let s = by(game, loaded, "offDuty");
-    if (s.screen.screen === "board") s = by(game, s, "travel");
-    if (s.screen.screen !== "encounter") throw new Error(`the park is not fought: ${s.screen.screen}`);
-    expect([s.run.act, s.screen.enc.caseId]).toEqual([4, fight(PARK)]);
-    const again = JSON.parse(JSON.stringify(s)) as GameState;
-    expect(observe(game, again)).toEqual(observe(game, s));
-    expect(legalActions(game, again).map((l) => l.key)).toEqual(legalActions(game, s).map((l) => l.key));
-  });
+  }
 });

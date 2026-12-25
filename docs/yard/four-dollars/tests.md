@@ -79,10 +79,10 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R40.** 5.13: what players do is recorded and can be switched off. `client/shared/runlog`.
 - **R41.** 5.120: the hand and every list of cards can be read, and the card under the pointer stays under it. `client/encounter/hand-room`.
 - **R42.** 5.147: Regular, Hard and Tutorial on the title, one press each; runs are kept "locally but only on demand". `client/run/title`, `client/shared/kept`.
-- **R43.** 5.1: rain "for scenes where it's raining", not all the time. `client/audio/files`.
+- **R43.** 5.1: rain "for scenes where it's raining", not all the time. `client/audio/heard`.
 - **R44.** 5.159: no kettles. `game/no-kettles`; what waits for a new painting is held back by `client/assets/held`.
 - **R45.** 24 December: each boss can be opened by a door of his own, and the saved run is untouched. The words stand in `src/run/boss-doors.ts`. `client/run/boss-doors`.
-- **R46.** 5.144: "the leash look is a bit too annoying". A plain arrow, and nobody meets an older drawing while the new one loads. `client/stage/outline`.
+- **R46.** 5.144: "the leash look is a bit too annoying". A plain arrow, and nobody meets an older drawing while the new one loads. `client/stage/bodies`.
 - **R47.** 22 December: "UNDO as a word" and "Command+Z". Both stand in the code. `client/encounter/undo-keys`.
 
 ## 3. The faults somebody met
@@ -161,7 +161,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 
 **A slow line**
 
-- **B53.** 22 to 25 Dec. The page stood empty for 15 seconds, white cards in the shop, other people than the ones in the fight, a blur. `client/shared/ahead` (what is asked for and when), `tables`, `cuts`, `client/run/door`, `hold`, `page-needs`, `opening-first`, `small-copy`, `client/stage/outline`.
+- **B53.** 22 to 25 Dec. The page stood empty for 15 seconds, white cards in the shop, other people than the ones in the fight, a blur. `client/shared/ahead` (what is asked for and when), `tables`, `cuts`, `client/run/door`, `hold`, `page-needs`, `opening-first`, `small-copy`, `client/stage/bodies` (an outline to wait in).
 - **B54.** 23 and 24 Dec. A picture answered with an error was never asked for again; one was asked of the wrong server. `client/shared/retry`, `client/shared/addresses`, `client/assets/paintings-by-content`.
 - **B55.** 23 and 24 Dec. The first blow stood still for up to 650 ms, the first card lifted for five frames, the first fight had no music. `client/stage/marks-batch`, `client/encounter/first-lift`, `client/audio/lean`.
 - **B56.** 7 Dec. Signs stood 2 to 4 px off from one load to the next, for a font came late. Seen in a picture of the first page.
@@ -186,7 +186,7 @@ One line for each kind. Where many tests show one kind, the class test that take
 - **B66.** 3 to 23 Dec. The game's own ids on the page ("Ashworth_at_the_top", "nell"), "A Usher", a rule's number. `client/truth/foretold` reads every word of every case's page. C11.
 - **B67.** 12 to 24 Dec. A name led nowhere: four black tiles after a lost run, two faces on the map, a fight the wiki did not know, a casebook that opened on a log. `client/run/over-tiles`, `names-lead`, `casebook`, `client/shared/wiki`.
 - **B68.** 22 and 23 Dec. A case ended with no word and no picture; what the torn letter said was never told; Strand said the same line twice; money lent to Rosa was never spoken of again; "All your health back" at 70 of 70; an answer to a caller that brought nothing in half the runs. `client/run/telling`, `found`, `witnesses`, `noir/callers`, `client/run/hindsight`, `client/run/kit`.
-- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/cues.soak`, `cues`, `files`, `pages`, `mixer`.
+- **B69.** 5 to 24 Dec. A clock ticked at every turn, rain in a dry office, the fall heard before the man lay there, five cards as one sound. `client/audio/heard`.
 
 
 ## 4. What stays whatever else goes
@@ -282,7 +282,7 @@ Measured on 25 December 2026, 07:31 to 07:56, at 8ee0535179, on one worker of ei
 | `games/four-dollars` (`test`, `art`, `bible`) | 11 | 243 | 2,828 | |
 | **All** | **337** | **6,716** | **60,129** | **20** |
 
-The rules' half after the cleaning, 25 December, 16:06, on the same worker with others on it: `noir/` 41 files, 4,209 lines, `game/` 5 files, 930 lines, 532 tests together, 52 seconds, 43 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
+The rules' half after the cleaning, 25 December, 16:40, on the same worker, idle when it began: `noir/` 41 files, 4,158 lines, `game/` 5 files, 930 lines, 527 tests together, 67 seconds, 53 of them `game/run-plan` alone (laying the plan out plays some hundred boards, which is the wiki's own work). Beside them stand 2,500 lines of `game/questions/`, one played proof for each answer the wiki gives (B23).
 
 Beside them stood about 5,300 lines of helpers and fixtures that only tests use. Four tests more were skipped. The tests themselves take 25 minutes of one process, loading the files nine more.
 

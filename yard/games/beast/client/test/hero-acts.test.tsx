@@ -7,13 +7,13 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { ACTS, CHASE, DOOR, FALLS, REARS, WON, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
-import type { Room } from "../skin/places.ts";
-import { ROOM } from "../skin/places.ts";
+import type { Body, Room } from "../skin/places.ts";
+import { ROOM, TALL } from "../skin/places.ts";
 import { LANDS, MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
 import { SCENERY_NAMES } from "../skin/scenery.ts";
 import { STAGED } from "../skin/staged.ts";
-import { inFight, roomOf } from "../skin/theatre.tsx";
+import { IN_A_FIGHT, inFight, roomOf } from "../skin/theatre.tsx";
 import { TROPHY_PROPS } from "../skin/trophies.ts";
 import { isDark } from "../skin/flies.ts";
 import type { Shape } from "../shape.tsx";
@@ -131,8 +131,10 @@ describe("the Beast's acts", () => {
   });
 
   // Regression (a new player's picture, 2026-12-22): he stood in front of SCP-173 as its fright landed, so it was seen by
-  // nobody. He goes to a thing, stands by it and comes home behind everything out in the room.
-  it("covers nobody: from his first step to his last he is behind every thing he passes, and by the one he goes to", { timeout: 120_000 }, () => {
+  // nobody. He goes to a thing, stands by it and comes home behind everything out in the room. Where one as tall as he is
+  // stands there he may go before the others (2026-12-25: SCP-914 hid him at the blow): never before the one he frightens,
+  // and on the blow before nobody shorter than he is. By 0.6 he runs home, past the open cage and who is in it.
+  it("covers nobody: never the one he frightens, on the blow nobody shorter than he is, and no one at all where none is as tall as he is", { timeout: 120_000 }, () => {
     const inside = (key: string): ThingPut => ({ key, in: true });
     const rooms: readonly (readonly ThingPut[])[] = [["scp_173"], ["bear"], [inside("moth"), "scp_173", "chair"], ["moth", "guard", "chair"], ["moth", "chair", "guard", "hands"]];
     // One card for each way he goes there.
@@ -158,7 +160,9 @@ describe("the Beast's acts", () => {
           him.animate(began + at * 0.7, 0, 0, { name, began, at, to, blows: { landed: at >= 0.5 ? 1 : 0, of: 1, next: 0 } }, null, room);
           him.root.updateMatrixWorld(true);
           const head = him.root.getObjectByName("head")!.getWorldPosition(at3);
-          if (room.others!.some((b) => head.x + 0.25 > b.from && head.x - 0.25 < b.to) && head.z > -0.5) wrong.push(`${says}: before a thing at ${at}`);
+          const covered = room.others!.filter((b) => head.x + 0.25 > b.from && head.x - 0.25 < b.to && head.z > -0.5), asTall = (b: Body): boolean => b.tall / IN_A_FIGHT.size >= TALL;
+          const never = covered.filter((b) => b.who === it.who || !room.others!.some(asTall) || (at >= 0.45 && at <= 0.55 && !asTall(b)));
+          if (never.length > 0) wrong.push(`${says}: before ${never.map((b) => `${b.who ?? "one in the cage"} ${b.from.toFixed(2)}..${b.to.toFixed(2)}`).join(" and ")} at ${at}, x ${head.x.toFixed(2)}`);
           // By the thing on the blow, unless the dark is his: then he may light it from his own place. A little further off beside
           // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then).
           const past = [...out].sort((a, b) => a.to - b.to).at(-1)!, row1 = actNamed(name)!, goal = (row1.stand ?? MOTIONS[row1.motion].stand) === "end" ? past : it;

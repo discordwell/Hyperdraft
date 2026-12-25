@@ -11,7 +11,7 @@ const PLAY: Readonly<Record<string, readonly [number, number]>> = {
   followup: [3, 5], ticket: [3, 3], pushback: [0, 9], running: [2, 3], stash: [5, 7], quit: [1, 1], triage: [5, 7], again: [5, 7], cherry: [8, 10], inbox: [10, 16], meeting: [4, 6], window: [5, 6],
   byhand: [8, 11], useit: [24, 34], dnd: [14, 19], samefix: [8, 12], memoize: [8, 10], standup: [2, 5], sync: [10, 16], borrow: [8, 10], build: [34, 46], context: [9, 14], launch: [8, 10],
   plug: [8, 10], night: [6, 8], merge: [8, 8], squash: [8, 12], expense: [10, 15], wall: [10, 15], split: [10, 12], trial: [8, 11], reboot: [6, 6], pool: [6, 10],
-  paygo: [10, 14], warm: [8, 12], fan: [12, 16], crunch: [14, 22], refund: [14, 14], friday: [14, 17], logging: [14, 14], allhands: [28, 38], scratch: [60, 85], paste: [14, 14], holiday: [16, 16], shift: [16, 16],
+  paygo: [10, 14], warm: [8, 12], fan: [12, 16], crunch: [14, 22], refund: [14, 14], friday: [14, 17], logging: [14, 14], allhands: [28, 38], scratch: [43, 58], paste: [14, 14], holiday: [16, 16], shift: [16, 16],
 };
 /** What a power does for him in each turn it is there, in health. */
 const TURN: Readonly<Record<string, readonly [number, number]>> = { dnd: [4, 5], sync: [2, 4], context: [3, 5], paygo: [2, 3], warm: [2, 4], crunch: [3, 5], logging: [3, 3], wall: [3, 5] };

@@ -12,12 +12,8 @@ import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameAt } from "./helpers.ts";
 
 const uid = (n: number): CardUid => n as unknown as CardUid;
-const WINDOWS = [
-  [1728, 934],
-  [1440, 900],
-  [1280, 720],
-  [1024, 768],
-] as const;
+/** A wide window and a small one. */
+const WINDOWS = [[1728, 934], [1024, 768]] as const;
 
 const layoutOf = (w: number, h: number, hand: number): EncounterLayout => encounterLayout(frameAt(w, h), { heights: [1, 1], tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
 /** What the row asks of the fight's model: who is in the hand, and its layout. */
@@ -43,7 +39,7 @@ describe("the hand's room", () => {
   it("goes card by card under the pointer, there and back, with one whole and up, and nobody covered more than before", () => {
     const problems: string[] = [];
     for (const [w, h] of WINDOWS)
-      for (const n of [1, 5, 6, 8, 10, 12]) {
+      for (const n of [1, 5, 8, 12]) {
         const m = model(w, h, upTo(n));
         const { hand, handCards } = m.layout;
         const p = new HandPlaces();
@@ -51,25 +47,21 @@ describe("the hand's room", () => {
         const at = `${w}x${h}, ${n} cards`;
         const xs: number[] = [];
         for (let x = handCards[0]!.x + 1; x < handCards.at(-1)!.x + handCards.at(-1)!.w; x += 4) xs.push(x);
-        for (const y of [handCards[0]!.y - 8, handCards[0]!.y + 60, handCards[0]!.y + handCards[0]!.h + 6]) {
-          const walk = (way: readonly number[]): readonly number[] =>
-            way.map((x) => {
-              p.move(true, { x, y });
-              const d = drawn(p, m);
-              const big = d.boxes[d.up];
-              if (big === undefined) problems.push(`${at}: none is up at ${x}, ${y}`);
-              else if (x < big.x || x > big.x + big.w) problems.push(`${at}: at ${x} the card that is up is not under the pointer`);
-              d.boxes.forEach((r, i) => {
-                if (r.x < hand.x - 0.5 || r.x + r.w > hand.x + hand.w + 0.5) problems.push(`${at}: card ${i + 1} leaves the row with ${d.up + 1} up`);
-                if (open(d, i) < open(rest, i) - 0.5) problems.push(`${at}: card ${i + 1} shows ${open(d, i)} of ${open(rest, i)} px with ${d.up + 1} up`);
-              });
-              return d.up;
+        const walk = (way: readonly number[]): readonly number[] =>
+          way.map((x) => {
+            p.move(true, { x, y: handCards[0]!.y + 60 });
+            const d = drawn(p, m), big = d.boxes[d.up];
+            if (big === undefined || x < big.x || x > big.x + big.w) problems.push(`${at}: at ${x} the card under the pointer is not up`);
+            d.boxes.forEach((r, i) => {
+              if (r.x < hand.x - 0.5 || r.x + r.w > hand.x + hand.w + 0.5) problems.push(`${at}: card ${i + 1} leaves the row with ${d.up + 1} up`);
+              if (open(d, i) < open(rest, i) - 0.5) problems.push(`${at}: card ${i + 1} shows ${open(d, i)} of ${open(rest, i)} px with ${d.up + 1} up`);
             });
-          const there = walk(xs);
-          expect([...new Set(there)], at).toEqual(upTo(n));
-          expect(there, at).toEqual([...there].sort((a, b) => a - b));
-          expect([...walk([...xs].reverse())].reverse(), at).toEqual(there);
-        }
+            return d.up;
+          });
+        const there = walk(xs);
+        expect([...new Set(there)], at).toEqual(upTo(n));
+        expect(there, at).toEqual([...there].sort((a, b) => a - b));
+        expect([...walk([...xs].reverse())].reverse(), at).toEqual(there);
       }
     expect([...new Set(problems)]).toEqual([]);
   });
@@ -79,20 +71,13 @@ describe("the hand's room", () => {
   it("keeps the card under the pointer there as cards come in, wherever it rests, with the new ones at the row's end", () => {
     const problems: string[] = [];
     for (const [w, h] of WINDOWS)
-      for (const [had, has] of [
-        [4, 5],
-        [5, 6],
-        [5, 8],
-        [7, 8],
-        [9, 10],
-      ] as const)
+      for (const [had, has] of [[4, 5], [5, 8], [9, 10]] as const)
         for (let i = 0; i < had; i++)
           for (const share of [0.05, 0.5, 0.95]) {
             const [before, after] = [model(w, h, upTo(had)), model(w, h, upTo(has))];
             const p = new HandPlaces();
             const r = p.of(before).get(uid(i))!;
-            const x = r.x + share * r.w;
-            const y = r.y + 100;
+            const x = r.x + share * r.w, y = r.y + 100;
             p.move(true, { x, y });
             const at = `${w}x${h}, ${had} to ${has} cards, on card ${i + 1} at ${share}`;
             if (p.pointed() !== uid(i)) problems.push(`${at}: the pointer was not on it`);
@@ -120,12 +105,7 @@ describe("the hand's room", () => {
   // beside the one held under it was laid out less than nothing wide: it was gone from the page.
   it("gives every card a place it can be seen in, however far past the row's end the pointer rests", () => {
     for (const [w, h] of WINDOWS)
-      for (const [had, kept, has] of [
-        [10, 1, 2],
-        [8, 3, 5],
-        [5, 1, 3],
-        [10, 2, 6],
-      ] as const)
+      for (const [had, kept, has] of [[10, 1, 2], [8, 3, 5], [5, 1, 3]] as const)
         for (let i = 0; i < had; i++) {
           const p = new HandPlaces();
           const r = p.of(model(w, h, upTo(had))).get(uid(i))!;

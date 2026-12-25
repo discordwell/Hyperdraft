@@ -37,7 +37,7 @@ async function goes(): Promise<void> {
     const whole = urlIn(onHand() ? SMALL : WHOLE, id)!, first = urlIn(FIRST, id), firstOnly = foeNow(id) === null && first !== undefined && slowLine();
     const { readFigure, worn } = await until(() => import("./worn.ts")), figure = await until(() => readFigure(firstOnly ? first : whole));
     if (firstOnly) rough.add(id); else { rough.delete(id); asked.delete(id); }
-    foeIs(id, { figure, wears: worn });
+    foeIs(id, { figure, wears: id === "ruth" ? (await until(() => import("./ruth.ts"))).wearsRuth : worn });
   }
   busy = false;
 }

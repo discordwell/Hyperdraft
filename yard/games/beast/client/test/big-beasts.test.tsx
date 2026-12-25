@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { makeCast } from "../skin/cast.ts";
-import { FLEES, READY, REGROWS, type Stance, foeActOf, stanced } from "../skin/foe-acts.ts";
+import { FLEES, LEAPS, LUNGES, READY, REGROWS, foeActOf, stanced, type Stance } from "../skin/foe-acts.ts";
 import { Clay, type Skin } from "../skin/big/clay.ts";
 import { type Numbers, type Shape, numbersOf, shaped, takes } from "../skin/big/hide.ts";
 
@@ -150,6 +150,27 @@ describe("whoever is pointed at", () => {
       expect(was, key).toBeLessThan(0.8);
       expect(forward(f, head), key).toBeGreaterThan(0.9);
       expect(Math.abs(forward(f, hips) - stood), key).toBeLessThan(0.08);
+    }
+  });
+});
+
+describe("whoever bites him", () => {
+  // Regression (filmed, 2026-12-25): SCP-682 stood with its middle at him as the blow landed, so its jaws were past him at the edge of the picture
+  // and its back hid him; and SCP-939 hung before him in the air.
+  it("has its head at his near side as the blow lands, neither past him nor short of him, and its jaws shut on him just then", () => {
+    const HEAD = 6, JAW = 7;
+    for (const [key, act] of [["enemy/beast_scp_939", LEAPS], ["enemy/beast_a3_scp_682", LUNGES]] as const) {
+      const f = makeCast(key), him = { across: -3, up: 0, tall: 1.1, who: "hero" }, from = 4;
+      const until = (at: number): { readonly head: number; readonly open: number } => {
+        lives(f, from, from + at, (t) => [0, 0, { name: act, began: from, at: t - from, to: him, blows }] as never);
+        const { bones } = skinOf(f).skeleton;
+        return { head: bones[HEAD]!.getWorldPosition(new THREE.Vector3()).x, open: bones[HEAD]!.getWorldQuaternion(new THREE.Quaternion()).angleTo(bones[JAW]!.getWorldQuaternion(new THREE.Quaternion())) };
+      };
+      lives(f, 3, from);
+      const comes = until(0.43), bites = until(0.5);
+      expect(bites.head, key).toBeGreaterThan(him.across);
+      expect(bites.head, key).toBeLessThan(him.across + 1);
+      expect(comes.open, key).toBeGreaterThan(bites.open + 0.3);
     }
   });
 });

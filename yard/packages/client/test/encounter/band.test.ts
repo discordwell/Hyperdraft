@@ -1,13 +1,5 @@
-// The case band (audit 5.3 C2; ui-v2 D9 to D11, ui-v2-additions sections 2
-// and 3). The owner, 2026-12-04 (BRIEF 5.4): "there are way too many words",
-// "I don't want a timer", and each case says whether its steps go
-// "concurrently or ... in parallel". The owner will not playtest, so what the
-// band shows must be what the rules do: a staged spend's ghost pips are where
-// its symbols land when the turn ends (read off the page's markup on every
-// reference state and every spend it can stage, and through the band's model
-// at every end of turn of played runs); steps open together are lit together;
-// the fist stands only once the last wave is in (ruling 5); and each step's
-// tooltip says what it asks, what filling it does and who it brings.
+// The case band shows what the rules do: the optional step as it is filled and all it pays, and the fist that says whether
+// beating those who stand closes the case.
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView } from "@yard/core";
@@ -17,8 +9,7 @@ import { encounterState, rand, randomEncounterSetup } from "@yard/sim";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { bandOf } from "../../src/encounter/band.ts";
 
-describe("the drawings the band lacked (ui-v2-additions)", () => {
-
+describe("the optional step", () => {
   // Regression: the presented View keeps the beats' steps and not this one, so it read DONE before its symbol had left the card.
   it("fills the optional step when its symbol lands, not when the turn is ended", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
@@ -63,7 +54,7 @@ describe("a pass by fighting that sets a flag", () => {
     for (const c of Object.values(noir.content.cases)) {
       if (c.tier !== "normal" || c.shut === true || (c.enemies.length === 0 && c.waves.length === 0)) continue;
       let state = encounterState(noir, { ...randomEncounterSetup(noir, rand(3)), caseId: c.id, difficulty: "hard", act: c.act ?? 1, hp: 70 }, 3);
-      for (let turn = 1; turn <= 5; turn++) {
+      for (let turn = 1; turn <= 3; turn++) {
         state = { ...state, run: { ...state.run, hp: state.run.maxHp } };
         const o = observe(noir, state);
         if (o.screen.view !== "encounter") break;

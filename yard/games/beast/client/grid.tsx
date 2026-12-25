@@ -29,7 +29,7 @@
 //
 // On the three acts (the unit run, G2, 2026-12-17; story 6.1, 6.2): every content read goes through the game the run is
 // on (acts.ts `gameAt`): Act 3's last stop is the front gate, drawn with the gate's mark and the page pinned beside it with a number where its name should be; and
-// what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out. Every act
+// nothing on the plan says who waits there (2026-12-25, BRIEF 5.161: "no sign on the plan"). Every act
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties, ReactNode } from "react";
@@ -74,8 +74,8 @@ import { foePage } from "./wiki.tsx";
 type PlanStop = Omit<MapStopFacts, "pays"> & { readonly pays?: LeadPay };
 type Pays = LeadPay;
 
-/** The glyphs of what a route left behind (packet section 4): his chalk arrow up the sheet, and the count where it waits. */
-export const MARKS = { left: "left", waits: "waits" } as const satisfies Readonly<Record<"left" | "waits", GlyphName>>;
+/** The glyph of what a route left behind (packet section 4): his chalk arrow up the sheet. */
+export const MARKS = { left: "left" } as const satisfies Readonly<Record<"left", GlyphName>>;
 
 /** The guards' mark for a kind of stop, by what a stop of it does: a cross, a ringed cross, a question mark, lockers, bunks, Ruth's page, the hatch. */
 function markOf(d: StopKindDef): GlyphName {
@@ -525,46 +525,14 @@ const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.ma
 /** A harder fight ahead that pays a trophy beyond a plain fight's card (the Lockers' trophy is its kind's own mark). */
 export const paysTrophy = (s: MapStopFacts): boolean => s.been === undefined && s.pays?.relic === true && mapGlyphs()[s.kind] === "hard";
 
-/** The room between two marks of a queue, in design px. */
-const QUEUE_GAP = 2;
-
-/**
- * The queue a last fight's waiting things stand in under its room (story 6.2: "The yard's plan draws the queue at the
- * gate, one mark for each"): a mark each where `n` marks of `size` stand in `space`; else as many as stand with room for
- * the count of the rest (`more`), and at least one.
- */
-export function queueOf(n: number, size: number, space: number): { readonly drawn: number; readonly more: number } {
-  const fit = Math.max(1, Math.floor((space + QUEUE_GAP) / (size + QUEUE_GAP)));
-  const drawn = n <= fit ? n : Math.max(1, fit - 1);
-  return { drawn, more: n - drawn };
-}
-
-/**
- * A mark by a room (page.ts `ATTR.stopMark`): his chalk arrow on the corner of a room walked past that left something; under
- * the act's last room, the queue of what waits there, a mark for each, with their count on the whole (`ATTR.markN`), no
- * wider than `across`.
- */
-function RoomMark(props: { readonly stop: MapStopFacts; readonly room: Room; readonly across: number }) {
+/** The mark by a room walked past that left something (page.ts `ATTR.stopMark`): his chalk arrow on its corner. */
+function LeftMark(props: { readonly stop: MapStopFacts; readonly room: Room }) {
   const { stop, room: { box: b } } = props;
-  const waits = stop.waits, says = waits?.says ?? stop.left?.says ?? "";
-  const tip = useTip({ title: says, line: "" }, { focusable: false });
+  const says = stop.left?.says ?? "", tip = useTip({ title: says, line: "" }, { focusable: false });
   const size = Math.max(16, Math.round(b.h * 0.38));
-  const queue = waits === undefined ? null : queueOf(waits.n, size, props.across);
-  const at: CSSProperties = queue === null ? { left: b.x + b.w - size * 0.6, top: b.y - size * 0.4, width: size, height: size, borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 2px ${INK.chalk}`, justifyContent: "center" } : { right: `calc(100% - ${b.x + b.w}px)`, top: b.y + b.h + 6, height: size };
   return (
-    <span {...tip} role="img" aria-label={says} data-stop-mark={queue === null ? "left" : "waits"} data-mark-of={stop.id} {...(waits === undefined ? {} : { "data-mark-n": String(waits.n) })} className="display" style={{ position: "absolute", ...at, display: "inline-flex", alignItems: "center", gap: QUEUE_GAP, color: INK.chalk, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", zIndex: 1 }}>
-      {queue === null ? (
-        <Glyph name={MARKS.left} size={Math.round(size * 0.8)} />
-      ) : (
-        <>
-          {Array.from({ length: queue.drawn }, (_, i) => (
-            <span key={i} data-queued="" style={{ display: "inline-flex" }}>
-              <Glyph name={MARKS.waits} size={size} />
-            </span>
-          ))}
-          {queue.more > 0 && <span>+{queue.more}</span>}
-        </>
-      )}
+    <span {...tip} role="img" aria-label={says} data-stop-mark="left" data-mark-of={stop.id} className="display" style={{ position: "absolute", left: b.x + b.w - size * 0.6, top: b.y - size * 0.4, width: size, height: size, borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 2px ${INK.chalk}`, display: "inline-flex", alignItems: "center", justifyContent: "center", color: INK.chalk, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", zIndex: 1 }}>
+      <Glyph name={MARKS.left} size={Math.round(size * 0.8)} />
     </span>
   );
 }
@@ -656,8 +624,8 @@ function ToldName(props: { readonly name: string; readonly room: Room; readonly 
 }
 
 /**
- * A room's tooltip line: its name, as a sentence of its own, then what it holds and pays, what it left behind and what
- * waits there, and what a click does to the course (`plot`). `titled`: its name is in the tip's title already. Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
+ * A room's tooltip line: its name, as a sentence of its own, then what it holds and pays, what it left behind, and what a
+ * click does to the course (`plot`). `titled`: its name is in the tip's title already. Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
  * The Night Shift's Lockers Click to plot your course through it."
  */
 export function roomLine(s: MapStopFacts, plot: string, choosing = false, titled = false): string {
@@ -666,7 +634,7 @@ export function roomLine(s: MapStopFacts, plot: string, choosing = false, titled
   // The room he stands in while its choice is open is not done: it waits on him. Regression (G2 r1 p1, the looker-rules,
   // 2026-12-17): the Rest room he stood in said "Done." while it still offered sleep or Ruth's page.
   const been = choosing ? CHOOSING_LINE : s.name !== undefined ? "" : s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "";
-  return [named, says, been, s.left?.says ?? "", s.waits?.says ?? "", plot].filter((x) => x !== "").join(" ");
+  return [named, says, been, s.left?.says ?? "", plot].filter((x) => x !== "").join(" ");
 }
 
 /** What a room says that no way ahead of him leads to: the plan washes it grey. */
@@ -859,7 +827,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
       {/* What the route left behind, by the rooms, never washed with a room walked past (BRIEF 5.27). On a phone it is in each room's words. */}
       {!phone && map.stops.flatMap((s) => {
         const room = rooms.get(s.id);
-        return room === undefined || (s.left ?? s.waits) === undefined ? [] : [<RoomMark key={`${s.id}:mark`} stop={s} room={room} across={2 * sheet.pitch.x} />];
+        return room === undefined || s.left === undefined ? [] : [<LeftMark key={`${s.id}:mark`} stop={s} room={room} />];
       })}
       {map.stops.map((s) => {
         const room = rooms.get(s.id);

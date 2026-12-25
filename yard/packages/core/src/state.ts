@@ -175,6 +175,8 @@ export type RunState = {
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
   shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
+  /** The relics offered to this run that are offered once (content `RelicDef.is`), taken or not; absent until one has been. */
+  seen?: readonly RelicId[];
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
@@ -715,6 +717,7 @@ export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSo
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
 
+/** A fight. A field that goes from here is named in tunings.ts `asKeptNow`, or the runs saved with it lose their UNDO. */
 export type EncounterState = {
   readonly key: EncounterKey;
   /**

@@ -22,7 +22,7 @@ import type { Page } from "../../src/run/Laid.tsx";
 import { Laid } from "../../src/run/Laid.tsx";
 import { InHand } from "../../src/run/PickedUp.tsx";
 import { StageClock } from "../../src/stage/clock.ts";
-import { Knot, mounted } from "../../../shell/test/mounted.ts";
+import { Knot, mounted } from "../mounted.ts";
 import { assets, phoneFrame } from "../encounter/helpers.ts";
 
 beforeAll(() => Promise.all([assets(), BETWEEN.load(), FIGHT.load()]));

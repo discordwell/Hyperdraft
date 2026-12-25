@@ -6112,3 +6112,14 @@ ship in none.
   goes on, and the page stays open for him.
 - An account reset makes a used-up usage limit whole at once. It is the present.
 - Playable first; the first hosting is asked for.
+
+### 5.174 Balance is tested at an interface, not by mouse (2026-12-25)
+
+> So we should be sparing with mouse play usage; the balance testing should be going to agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass
+
+- It repeats 5.6 (5 December): the game played without a browser, and the browser once at the very end.
+- Numbers come from programs. Judgment (hard, dull, misleading) comes from language models at the
+  interface, which gives all that the page gives and nothing hidden, with `try`, `look` and `weigh`.
+- One run by mouse, once, on the build that is meant to stay. What stands where, and whether it can be
+  pressed, is seen by programs and stills.
+- Every game has such an interface, a new one before its page is finished: docs/yard/players/README.md.

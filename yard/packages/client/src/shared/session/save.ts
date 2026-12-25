@@ -156,15 +156,16 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
   const end = savedEnd(state.run.difficulty, env.end);
   const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
-  const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
+  const played = savedGame(game, state);
+  const own = played !== null && env.contentHash === hashOf(played);
+  const moved = own || env.contentHash !== state.contentHash ? null : continueRetired(game, state);
   if (moved !== null) {
     const now = tuningOf(gameForRun(game, moved.run));
     return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read), ...undo } };
   }
-  const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
-  if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
+  if (!own || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
   const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(env.home === true ? { home: true as const } : {}), ...(variant === null ? {} : { variant }), ...savedRead(env.read), ...undo, ...(env.eve === undefined ? {} : { eve: env.eve }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };

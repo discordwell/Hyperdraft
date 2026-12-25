@@ -9,7 +9,7 @@ const HAND = 4, NET = 4;
 /**
  * The front loose one's net takes the last cards past four, and leaves the next one nothing to take. In the fight's
  * first hand the quiet Block card, which that hand always holds, stays with him: the last other card goes. A full net lets go of the
- * card longest in it. Regression (test/foes/no-lock.test.ts, 2026-12-24): it kept one more each turn for as long as he was loose, so after
+ * card longest in it. Regression (test/foes.test.ts, 2026-12-24): it kept one more each turn for as long as he was loose, so after
  * a dozen turns the same four cards came round, and where none of them frightened anybody the fight never ended.
  */
 function net(x: FoeCtx, first = false): void {

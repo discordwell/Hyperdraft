@@ -1,11 +1,10 @@
-# PONDEROUS: Hard by two players on c1dc87daf, and Regular on d750b09e9, read by 10:03 UTC on 25 December 2026
+# PONDEROUS on Hard (live 81cc93738), read by 14:45 UTC on 25 December 2026
 
-- **Hard is still too kind for the strongest player.** It won 18 of 40, where 20 to 30 of 100 is the aim; on d750b09e9 it won 19 from the same starts. 5 ended in Act 1, 6 in Act 2 and 11 in Act 3.
-- **Free Fall bites now.** He takes 8.5 hull of 12 and ended 3 of 11; before, 1.9 and none.
-- **The Halves are hardly harder.** They take 2.6 hull and ended none of 9, as before. No last captain of Act 2 has ended one of its 29 meetings.
-- **The way through Act 3 costs next to nothing.** 61 captains before the last one ended 2 runs. The stop before the last captain mends all that was lost, so all 27 who came to him had a whole hull.
-- **First runs on Hard stand as they did.** Somebody who knows such games and has never seen this one won 4 of 40, and 4 of the same forty starts on d750b09e9, where all 200 gave 26. About 4 of 100 is the aim. 12 ended in Act 1, 18 in Act 2 and 6 in Act 3. Two of them met Free Fall, and he ended both.
-- **Regular is where it should be:** 60 of 200 first runs won.
-- **What to change first on Hard:** the captains of Act 3 before the last one, and the last captain of Act 2.
-- **The Other One in the ship you lost last is the hardest fight there is.** He ended 5 of the strongest player's 8. On a first run he cannot come.
-- How: whole runs, the strongest from the same forty starts on both builds. Every game beside the others: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).
+- **For a first run Hard is where it should be.** Somebody who knows such games and has never seen this one won 1 of 40; 2 to 8 of 100 is the aim. 12 ended in Act 1, 18 in Act 2 and 9 in Act 3.
+- **The strongest player still wins too often:** 16 of 40, where 20 to 30 of 100 is the aim. 5 ended in Act 1, 6 in Act 2 and 13 in Act 3. By habit it was 9 of 40, on an older build.
+- **A careful reader won three of three and was hardly hurt.** A language model that had never seen the game played with everything the page tells and as much time as it liked. A fight took less than one hull of twelve in every act, and all nine last fights of an act began with a whole hull.
+- **What it did:** it stopped his blows with small ships or stayed out of his reach for a few turns, then put everything on one side of him in one turn. All three had Bulkheads by the last captain.
+- **Where it was close:** Long Fuse in Act 1, whose torpedo and ram arrived in the same turn, and The Other One, who took 7 hull of the run that lay with her bare stern to his bow.
+- **Regular is where it should be:** 60 of 200 first runs won, on d750b09e9.
+- **What to change first:** one place where the words still leave a reader alone, of ten, in [broadside-words.md](broadside-words.md). No number: the owner is asked what Hard shall be for an attentive player who does not know the game.
+- How: whole runs on a959c927b, whose numbers the live build keeps, each of our players from the same forty starts; the careful reader one start for each run, without tools. Every game beside the others: [hard.md](hard.md). Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).

@@ -3,7 +3,8 @@ import type { Build } from '../kit.ts';
 import { Clay, type V3 } from './clay.ts';
 import { Creature, lensOf, type Flesh, type Shape, type Look, type Paint, lit, mixed, step } from './hide.ts';
 import { Gait, toward } from './gait.ts';
-import { ease } from '../foe-pose.ts';
+import { ringing, rings as ringsOn } from './rings.ts';
+import { ease, trip } from '../foe-pose.ts';
 
 // SCP-939 (2026-12-24, after its painting): a hunter as big as a horse, bare skin over ribs, no eyes, and two ears as long as its neck and its
 // head. All it does it does with those: it stands frozen in the middle of a step, a forepaw up, and only they go after what was loud,
@@ -176,15 +177,15 @@ function mandible(): Clay {
   return c;
 }
 
-const HIDE = lit(0x6f413b), PALE = lit(0xa67265), PAW = lit(0x583635), FOLD = lit(0x451f20), GUM = lit(0x9c4a48), HORN = lit(0x3f2f2c), HORNTIP = lit(0xcdb59a), TOOTH = lit(0xefe2c4);
+const HIDE = lit(0x5a2a28), PALE = lit(0x8d4a43), PAW = lit(0x402223), FOLD = lit(0x1c0a0c), GUM = lit(0x9c4a48), HORN = lit(0x3f2f2c), HORNTIP = lit(0xcdb59a), TOOTH = lit(0xefe2c4);
 const put = (out: Look, [r, g, b]: readonly [number, number, number], k = 1): void => { out.r = r * k; out.g = g * k; out.b = b * k; };
 /** Its bare skin: redder in its folds, paler where a bone is right under it, dark at its paws. */
 const skinned: Paint = (p, out) => {
   let c = mixed(HIDE, PALE, .55 * step(p.open, .72, 1) * step(p.ny, -.2, .8));
   c = mixed(c, PAW, p.tint[T.paw]! * .9 + .55 * step(p.y, 30, 6));
   c = mixed(FOLD, c, step(p.open, -.1, .75));
-  put(out, c, .72 + .28 * p.open);
-  out.metal = -.05; out.rim = 1.15 * p.open * p.open - 1; out.deep = .55; out.wet = (.56 + .16 * step(p.ny, 0, .8)) * p.open; out.thin = .04 * p.open;
+  put(out, c, .30 + .78 * step(p.open, .05, .95));
+  out.metal = -.05; out.rim = 1.15 * p.open * p.open - 1; out.deep = .42; out.wet = (.86 + .3 * step(p.ny, 0, .8)) * p.open; out.thin = .03 * p.open;
 };
 /** Inside its mouth. */
 const mouthed = (below: boolean): Paint => (p, out) => {
@@ -214,27 +215,32 @@ const make = (flesh: Flesh): void => {
 
 // ---- its ears ------------------------------------------------------------------------------------------------------------------
 
-/** How long an ear is, and how many battens hold its skin. */
-const EAR = 62, BATTENS = 9;
-/** Half as wide as it is at each place along it, and how deep it goes back there: a stem below, widest over its middle, round at its tip. */
-const earWide = (t: number): number => (t > .6 ? 18.4 * sqrt(max(0, 1 - ((t - .6) / .4) ** 2.2)) : 4 + 14.4 * step(t, -.02, .62));
-const earDeep = (t: number): number => (t > .5 ? 15 * sqrt(max(0, 1 - ((t - .5) / .5) ** 2)) : 6.4 + 8.6 * step(t, 0, .5));
-const earRound = (t: number): number => PI * (.92 - .3 * step(t, 0, .26) - .12 * step(t, .2, .6));
+/** How long an ear is, as long as its neck and its head together, and how many ribs hold its skin: they fan out from its root. */
+const EAR = 84, RIBS = 8;
+/** Half as wide as it is at each place along it, and how deep it goes back there: a stem below, a cup over it, widest above its middle, its mouth cut slantwise. */
+const earWide = (t: number): number => (t > .62 ? 23.5 * sqrt(max(0, 1 - ((t - .62) / .38) ** 2.3)) : 4 + 19.5 * step(t, -.04, .66));
+const earDeep = (t: number): number => (t > .46 ? 21 * sqrt(max(0, 1 - ((t - .46) / .54) ** 1.9)) : 6 + 15 * step(t, 0, .46));
+const earRound = (t: number): number => PI * (.93 - .22 * step(t, 0, .3) - .26 * step(t, .3, .95));
 /** Where a place of an ear is: `t` from its root to its tip, `s` from its far edge round behind to its near one, -1 to 1, `out` off its skin. It opens to -x and stands on its root. */
 function earAt(t: number, s: number, out: number): V3 {
   const w = earWide(t), d = earDeep(t), R = earRound(t), a = s * R, cosR = cos(R), x = d * (cos(a) - cosR) / (1 - cosR), z = w * sin(a) / (R > PI / 2 ? 1 : sin(R));
   const nx = cos(a) * w, nz = sin(a) * d, l = Math.hypot(nx, nz) || 1;
-  // Its edge swings to its front in the middle and back again, and its lips come together over its stem.
-  return [x - 3 - 5 * sin(PI * t) + 5 * t * t + nx / l * out, EAR * t + 1.5 * (1 - s * s) * step(t, .3, 1), z + nz / l * out];
+  // Its edge swings to its front in the middle and back again, and its lips come together over its stem. The back of the cup stands higher than its lips.
+  return [x - 3 - 6 * sin(PI * t) + 9 * t * t + nx / l * out, EAR * t + 5 * (1 - s * s) * step(t, .3, 1), z + nz / l * out];
 }
-/** How high a batten stands under the skin there, 0 to 1: they run across it and lean up to its edges. */
-const batten = (t: number, s: number): number => { const u = (t - .055 * s * s) * BATTENS * 1.06 - .3, d = abs(u - Math.round(u)); return u < .4 || u > BATTENS + .3 ? 0 : (1 - step(d, .06, .2)) * (1 - step(abs(s), .86, 1)); };
+/** How far a place is from the nearest rib, in its own measure, across the skin. */
+const fromRib = (t: number, s: number): number => { const u = (s * (1 + .10 * t * (1 - abs(s))) * .5 + .5) * RIBS, d = abs(u - Math.round(u)); return d / RIBS * 2.5 * max(5, earWide(t)); };
+/** How high a rib stands under the skin there, 0 to 1: a thin cord from the root to the edge, thinner as it goes. */
+const batten = (t: number, s: number): number => (1 - step(fromRib(t, s), .35, 1.35 - .5 * t)) * step(t, .03, .16) * (1 - step(abs(s), .95, 1));
+/** Its veins, dark and fine: they branch off the ribs to the edge. */
+const vein = (t: number, s: number): number => { const v = abs(sin(t * 34 + 9 * abs(((s * .5 + .5) * RIBS) % 1 - .5) + 1.7 * sin(s * 7))), b = abs(sin(s * 41 + 5 * sin(t * 9))); return max((1 - step(v, .05, .26)) * .8, (1 - step(b, .04, .2)) * step(t, .45, .8) * .6); };
+const EAR_ROWS = 40, EAR_ACROSS = 64;
 /** One side of the skin of an ear (its inside looks to -x), and the bead along its edge. */
 function earSkin(inside: boolean): THREE.BufferGeometry {
-  const rows = 56, across = 30, points: number[] = [], index: number[] = [];
+  const rows = EAR_ROWS, across = EAR_ACROSS, points: number[] = [], index: number[] = [];
   for (let i = 0; i <= rows; i++) for (let k = 0; k <= across; k++) {
-    const t = 1 - (1 - i / rows) ** 1.4, s = k / across * 2 - 1, rib = batten(t, s), thick = .55 + .8 * (1 - t) ** 2 - .35 * step(abs(s), .8, 1);
-    points.push(...earAt(t, s, inside ? -thick * .5 - .75 * rib : thick * .5 + .55 * rib));
+    const t = 1 - (1 - i / rows) ** 1.4, s = k / across * 2 - 1, rib = batten(t, s), thick = .16 + .9 * (1 - t) ** 3;
+    points.push(...earAt(t, s, inside ? -thick * .5 - .42 * rib : thick * .5 + .6 * rib));
   }
   for (let i = 0; i < rows; i++) for (let k = 0; k < across; k++) { const a = i * (across + 1) + k, b = a + 1, c = a + across + 1, d = c + 1; if (inside) index.push(a, b, c, b, d, c); else index.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry();
@@ -247,25 +253,28 @@ function earRim(): THREE.BufferGeometry {
 }
 /** The bead along an edge, that comes out of nothing at its root. */
 function rimmed(line: THREE.Vector3[]): THREE.BufferGeometry {
-  const curve = new THREE.CatmullRomCurve3(line), many = 84, g = new THREE.TubeGeometry(curve, many, .62, 6), p = g.getAttribute('position'), c = new THREE.Vector3(), q = new THREE.Vector3();
+  const curve = new THREE.CatmullRomCurve3(line), many = 84, g = new THREE.TubeGeometry(curve, many, .34, 6), p = g.getAttribute('position'), c = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i <= many; i++) { curve.getPointAt(i / many, c); const k = step(min(i, many - i) / many, .02, .16); for (let j = 0; j <= 6; j++) { const n = i * 7 + j; q.fromBufferAttribute(p, n).sub(c).multiplyScalar(k).add(c); p.setXYZ(n, q.x, q.y, q.z); } }
   return g;
 }
-const EARIN = lit(0x741711), EARDEEP = lit(0x2a080a), EARLIT = lit(0xb42c1a), VEIN = lit(0x430c0e);
+const EARIN = lit(0x7c1a14), EARDEEP = lit(0x3a0a0b), EARLIT = lit(0xd8371c), VEIN = lit(0x3a0a0c);
 /** An ear as it stands on its root at (0, 0, 0), moved to where it is in clay. */
 function ear(flesh: Flesh, side: number, [x0, y0, z0]: V3): void {
   const [root, tip] = side > 0 ? [B.ear, B.eartip] : [other(B.ear), other(B.eartip)], hung = (_x: number, y: number): readonly (readonly [number, number])[] => { const k = step((y - y0) / EAR, .12, .8); return [[root, 1 - k], [tip, k]]; };
-  const place = (p: { x: number; y: number; z: number }): readonly [number, number] => { const t = min(1, max(0, (p.y - y0) / EAR)); return [t, min(1, abs(p.z - z0) / max(1, earWide(t)))]; };
+  /** How far along it a place of the skin is, how near the edge, and which way round, -1 to 1. */
+  const place = (p: { n: number }): readonly [number, number, number] => { const i = Math.floor(p.n / (EAR_ACROSS + 1)), t = 1 - (1 - i / EAR_ROWS) ** 1.4, a = (p.n % (EAR_ACROSS + 1)) / EAR_ACROSS * 2 - 1; return [t, abs(a), a]; };
   flesh.shape(earSkin(true).translate(x0, y0, z0), hung, (p, out) => {
-    const [t, s] = place(p), a = Math.atan2(p.z - z0, p.x - x0 + 3) / earRound(t), rib = batten(t, max(-1, min(1, a)));
-    let c = mixed(EARDEEP, EARIN, step(t, .02, .42)); c = mixed(c, EARLIT, .62 * step(t, .3, .62) * (1 - step(t, .8, 1)) * (1 - .5 * s)); c = mixed(c, VEIN, .72 * rib);
-    put(out, c); out.metal = -.2; out.deep = .35; out.wet = .25; out.thin = .42 * step(t, .16, .5) * (1 - .8 * rib); out.loose = (1 - rib) * step(t, .15, .4) * (1 - step(s, .75, 1)); out.glow = .06; out.rim = -.85;
+    const [t, side_, a] = place(p), rib = batten(t, a), veins = vein(t, a) * (1 - rib), root = (1 - step(t, .26, .62)) * step(t, .02, .16);
+    // Lit from inside at its root, as if a lamp hung in its throat; darker to its edge.
+    let c = mixed(EARDEEP, EARIN, step(t, .0, .2)); c = mixed(c, EARLIT, .85 * root * (1 - .5 * side_)); c = mixed(c, EARDEEP, .35 * step(t, .6, 1) + .25 * step(side_, .6, 1)); c = mixed(c, VEIN, max(.74 * rib, .52 * veins));
+    put(out, c); out.metal = -.2; out.deep = .22; out.wet = .5; out.thin = (.62 * root + .22 * step(t, .1, .4)) * (1 - .7 * max(rib, .6 * veins)); out.loose = (1 - rib) * step(t, .15, .4) * (1 - step(side_, .75, 1)); out.glow = .05 + .34 * root * (1 - .8 * rib); out.rim = -.85;
   });
   flesh.shape(earSkin(false).translate(x0, y0, z0), hung, (p, out) => {
-    const [t, s] = place(p), a = Math.atan2(p.z - z0, p.x - x0 + 3) / earRound(t), rib = batten(t, max(-1, min(1, a)));
-    put(out, mixed(mixed(HIDE, FOLD, .25 + .3 * step(t, .3, 0)), PALE, .5 * rib)); out.metal = -.35; out.deep = .8; out.wet = .3; out.rim = .1; out.thin = .22 * (1 - rib) * step(t, .2, .6); out.loose = (1 - rib) * step(t, .15, .4) * (1 - step(s, .75, 1));
+    const [t, side_, a] = place(p), rib = batten(t, a), veins = vein(t, a) * (1 - rib);
+    let c = mixed(mixed(HIDE, FOLD, .2 + .3 * step(t, .3, 0)), EARIN, .35 * step(t, .3, .8)); c = mixed(c, PALE, .5 * rib); c = mixed(c, FOLD, .5 * veins);
+    put(out, c); out.metal = -.2; out.deep = .4; out.wet = .6; out.rim = .1; out.thin = .22 * (1 - rib) * step(t, .2, .6); out.loose = (1 - rib) * step(t, .15, .4) * (1 - step(side_, .75, 1));
   });
-  flesh.shape(earRim().translate(x0, y0, z0), hung, (_p, out) => { put(out, mixed(HIDE, PALE, .35)); out.metal = -.3; out.deep = .3; out.wet = .3; out.rim = .2; });
+  flesh.shape(earRim().translate(x0, y0, z0), hung, (_p, out) => { put(out, mixed(HIDE, PALE, .5)); out.metal = -.3; out.deep = .1; out.wet = .5; out.rim = .1; });
 }
 
 // ---- the ways it stands ----------------------------------------------------------------------------------------------------------
@@ -317,6 +326,24 @@ const LEAPS: Way = {
   feet: [[-63, 45, 13, -.95, .15], [-56, 60, -13, -1.1, .1], [97, 47, 11, 1.4, 2], [88, 34, -11, 1.15, 1.7]],
   shoulders: [9, 10], tail: [.95, .2, 0, -.1, -.1], ears: [[1.2, .3, .3], [1.05, .36, .34]], shut: .25, grips: 0, round: 0,
 };
+/** On him: its hind feet on the top of the cage, all of it leaning over to him, both forepaws on his chest and its jaws at his arm. */
+const ON_HIM: Way = {
+  hips: [-6, -22, .06], loin: -.03, back: .02, neck: .06, nape: .0, head: .04, jaw: .8,
+  feet: [[-49, 21, 13, -.9, .4], [-42, 11, -14, -.9, .4], [50, 4.6, 13, .5, .1], [22, 4.6, -13, .1, 0]],
+  shoulders: [3, 4], tail: [1.15, .3, .1, 0, 0], ears: [[.86, .42, .26], [.74, .5, .32]], shut: .1, grips: 0, round: 0,
+};
+/** Off him again: it throws itself back with its legs under it, its jaws at him. */
+const SHOVES_OFF: Way = {
+  hips: [4, 2, .22], loin: .16, back: .1, neck: -.04, nape: -.1, head: -.14, jaw: .5,
+  feet: [[-34, 30, 15, -.7, .7], [-24, 24, -15, -.5, .9], [30, 24, 13, .5, 1.1], [14, 20, -13, .3, 1.1]],
+  shoulders: [7, 8], tail: [1.1, .4, .2, 0, 0], ears: [[.62, .4, .3], [.5, .46, .36]], shut: .1, grips: 0, round: 0,
+};
+/** Low on all four, its head to him and close over the floor, as it goes backwards home. */
+const BACKS_OFF: Way = {
+  hips: [4, -19, -.05], loin: -.06, back: 0, neck: .02, nape: .1, head: .1, jaw: .34,
+  feet: [[-31, 4.2, 15, -.3, 0], [-31, 4.2, -14, -.3, 0], [52, 4.6, 14, .2, 0], [52, 4.6, -13, .2, 0]],
+  shoulders: [3, 3], tail: [.5, .3, .2, .1, 0], ears: [[.55, .3, .34], [.45, .34, .4]], shut: 0, grips: 0, round: 0,
+};
 /** It is the noise that hurts it: up on its hind legs, its ears folded shut along its neck, and both paws on them. */
 const SHUTS_ITS_EARS: Way = {
   hips: [-8, -21, .84], loin: .1, back: .1, neck: .1, nape: -.5, head: -.5, jaw: .62,
@@ -331,16 +358,8 @@ const LIES: Way = {
 };
 /** As it comes in with its face to the lens: spread on its feet, its ears wide. */
 const FACES: Way = { ...LISTENS, neck: -.06, head: .04, jaw: .24, feet: [[-27, 4.2, 15, -.25, 0], [-20, 4.2, -15, -.1, 0], [58, 4.6, 15, .2, 0], [44, 4.6, -15, 0, 0]], shoulders: [0, 0], ears: [[-.05, -.1, .42], [-.05, -.1, .42]] };
-const WAYS = { listens: flat(LISTENS), hears: flat(HEARS), springs: flat(SPRINGS), leaps: flat(LEAPS), shuts: flat(SHUTS_ITS_EARS), lies: flat(LIES), faces: flat(FACES) } as const;
+const WAYS = { listens: flat(LISTENS), hears: flat(HEARS), springs: flat(SPRINGS), leaps: flat(LEAPS), on: flat(ON_HIM), shoves: flat(SHOVES_OFF), backs: flat(BACKS_OFF), shuts: flat(SHUTS_ITS_EARS), lies: flat(LIES), faces: flat(FACES) } as const;
 
-/** A ring of sound on its way to it, thin at both ends, its middle at 0. */
-function ringing(): THREE.BufferGeometry {
-  const many = 28, r = 34, points: number[] = [], index: number[] = [];
-  for (let i = 0; i <= many; i++) { const t = i / many * 2 - 1, a = t * .66, w = .62 * (1 - t * t) ** .7; points.push(cos(a) * (r - w) - r, sin(a) * (r - w), 0, cos(a) * (r + w) - r, sin(a) * (r + w), 0); if (i > 0) { const k = 2 * i; index.push(k - 2, k - 1, k, k, k - 1, k + 1); } }
-  const g = new THREE.BufferGeometry();
-  g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.computeVertexNormals();
-  return g;
-}
 /** How many rings there can be: a bite for each (foe-acts.ts `loud_1` to `loud_5`). */
 const RINGS = [1, 2, 3, 4, 5] as const;
 
@@ -356,7 +375,8 @@ export const hunter: Build = kit => {
   const { mood } = kit;
   const it = new Creature(kit, SHAPES[0], REST, { hide: 'bare', size: .033, fine: .15 }), go = new Gait(it), w = WAYS.listens.slice(), from = new THREE.Vector3(), paw = new THREE.Vector3();
   // The pale rings of a sound that run into its ears: one for each Loud card he has played this turn, and so for each bite of its next move.
-  const ring = ringing(), rings = RINGS.map(() => { const one = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: 0xfff0d6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); one.position.set(REST[B.head]![0], REST[B.head]![1], 0); one.scale.setScalar(.0001); it.stage.add(one); return one; });
+  // Each as large as the ear, so that one counts them.
+  const rings = ringsOn(it.stage, RINGS.length, ringing(EAR * .62, 1.05, .5), 0xfff0d6);
   // Since when it has been in the room, in the stage's seconds: it comes in with its face to the lens, and turns to him.
   let came: number | null = null;
   const lens = lensOf(kit, TURNED);
@@ -367,7 +387,15 @@ export const hunter: Build = kit => {
     if (time > 0) came ??= time;
     const faces = came === null ? 0 : ease((time - came) * 1000, 0, 260) * (1 - ease((time - came) * 1000, COMES.turns, COMES.there)) * (1 - blow) * (1 - min(1, 2 * hit + mood.flees)) * (1 - curls);
     w.set(WAYS.listens);
-    toward(w, WAYS.faces, faces); toward(w, WAYS.hears, max(hears, min(1, 4 * springs * (1 - springs)))); toward(w, WAYS.springs, springs); toward(w, WAYS.leaps, ease(blow, 0, .8)); toward(w, WAYS.lies, curls); toward(w, WAYS.shuts, fright);
+    toward(w, WAYS.faces, faces); toward(w, WAYS.hears, max(hears, min(1, 4 * springs * (1 - springs)))); toward(w, WAYS.springs, springs); // Its leap at him from the crouch to the floor again (foe-acts.ts `LEAPS`), or only how far it is into a blow.
+    const o = mood.own, bitten = o > 0 ? ease(o, .455, .495) : 0;
+    if (o > 0) {
+      toward(w, WAYS.springs, trip(o, 0, .06, .12, .2)); toward(w, WAYS.leaps, trip(o, .1, .2, .34, .46)); toward(w, WAYS.on, trip(o, .32, .46, .555, .62)); toward(w, WAYS.shoves, trip(o, .55, .61, .74, .81)); toward(w, WAYS.backs, trip(o, .74, .81, .93, 1));
+      // Its jaws shut on him as the blow lands, and hold.
+      if (o > .32 && o < .62) w[I.jaw]! *= 1 - .96 * bitten * (1 - ease(o, .55, .6));
+      // Its paws press into him with its weight, and its head wrenches once.
+      const holds = bitten * (1 - ease(o, .55, .6)); w[I.head]! -= .10 * holds * sin(PI * min(1, (o - .495) / .055)); w[1]! -= 3 * holds;
+    } else toward(w, WAYS.leaps, ease(blow, 0, .8)); toward(w, WAYS.lies, curls); toward(w, WAYS.shuts, fright);
     for (let i = I.ears; i < I.ears + 6; i++) w[i]! += (WAYS.faces[i]! - w[i]!) * heard;
     const calm = (1 - fright) * (1 - blow), idle = calm * (1 - mood.down), breath = sin(time * 1.7);
 
@@ -377,7 +405,10 @@ export const hunter: Build = kit => {
     go.put(B.pelvis, REST[0]![0] + w[0]!, REST[0]![1] + w[1]! + .5 * bob, 0, up(2));
     go.hang(B.loin, B.pelvis, up(I.loin)); go.hang(B.back, B.loin, up(I.back) - .012 * bob); go.hang(B.chest, B.back, 0);
     go.hang(B.neck, B.chest, up(I.neck) - .1 * abs(seeks), turns); go.hang(B.nape, B.neck, up(I.nape), turns); go.hang(B.head, B.nape, up(I.head) + .05 * sleeps, turns, .12 * seeks);
-    const bites = blow * (1 - blow) * 4, opens = w[I.jaw]! + .5 * bites + idle * .03 * (1 + breath) * (1 - sleeps) - .1 * sleeps + .06 * fright * sin(time * 31);
+    const bites = o > 0 ? 0 : blow * (1 - blow) * 4, backs = o > 0 ? trip(o, .79, .83, .96, 1) : 0;
+    // Going back low it steps: a foot that is down stays where it is.
+    const walked = (foot: number): readonly [number, number] => { const c = ((mood.across * 1.9 + (foot === 0 || foot === 3 ? 0 : .5)) % 1 + 1) % 1; return c < .6 ? [19.5 * (1 - c / .3), 0] : [19.5 * ((c - .6) / .2 - 1), 13 * sin(PI * (c - .6) / .4)]; };
+    const opens = w[I.jaw]! + .5 * bites + idle * .03 * (1 + breath) * (1 - sleeps) - .1 * sleeps + .06 * fright * sin(time * 31);
     go.hang(B.jaw, B.head, max(0, opens));
     const deep = 1 + .022 * idle * breath * (1 + .8 * curls) + .03 * mood.flees * sin(time * 17);
     go.swell(B.back, 1, 1, deep); go.swell(B.chest, 1, 1, 1 + .6 * (deep - 1)); go.swell(B.loin, 1, 1, 1 + .8 * (deep - 1));
@@ -386,14 +417,15 @@ export const hunter: Build = kit => {
     for (const far of [0, 1]) {
       const f = I.feet + 5 * far, o = (bone: number): number => (far ? other(bone) : bone), s = far ? -1 : 1, sh = REST[B.arm]!;
       go.of(B.chest, sh[0] - w[I.shoulders + far]!, sh[1], s * sh[2], from);
-      paw.set(w[f]!, w[f + 1]! + (far ? .5 * idle * (1 - curls) * (breath + .3 * sin(time * 9) * sin(time * .9)) : 0), w[f + 2]!);
+      const [on, up_] = walked(far), [onHind, upHind] = walked(2 + far);
+      paw.set(w[f]! + on * backs, w[f + 1]! + up_ * backs + (far ? .5 * idle * (1 - curls) * (breath + .3 * sin(time * 9) * sin(time * .9)) : 0), w[f + 2]!);
       if (grips > 0) { go.of(B.head, w[f]!, w[f + 1]!, w[f + 2]!, HELD); paw.lerp(HELD, grips); }
       go.leg(o(B.arm), from, paw.x, paw.y, paw.z, w[f + 3]!, w[f + 4]!, mix(1, -.7, grips), mix(.5, -.5, grips), s * mix(.25, 1.2, grips));
       go.hang(o(B.scapula), B.chest); go.aim(o(B.scapula), o(B.arm), from.x, from.y, from.z);
       // Run upright, on short quick steps.
       const h = f + 10, hip = REST[B.thigh]!, step_ = mood.flees * sin(time * 24 + far * PI);
       go.of(B.pelvis, hip[0], hip[1], s * hip[2], from);
-      go.leg(o(B.thigh), from, w[h]! - 13 * step_, w[h + 1]! + 9 * max(0, cos(time * 24 + far * PI)) * mood.flees, w[h + 2]!, w[h + 3]! + .35 * step_, w[h + 4]!, -1, .5, .2 * s);
+      go.leg(o(B.thigh), from, w[h]! + onHind * backs - 13 * step_, w[h + 1]! + upHind * backs + 9 * max(0, cos(time * 24 + far * PI)) * mood.flees, w[h + 2]!, w[h + 3]! + .35 * step_, w[h + 4]!, -1, .5, .2 * s);
     }
 
     // One ear goes round to a sound, stays on it, and then the other: never both at once.
@@ -405,13 +437,15 @@ export const hunter: Build = kit => {
       go.hang(o(B.eartip), o(B.ear), -.1 * hears + .12 * free * twitch - .25 * shut);
       go.swell(o(B.ear), 1, 1, 1 - .5 * shut); go.swell(o(B.eartip), 1, 1, 1 - .6 * shut);
     }
-    // The rings stand before its ears, each as far from the next; with a Loud card held they run in.
-    go.of(B.head, -54, 101, 0, HELD);
+    // The rings stand in the air before its ears, each as far from the next, and run into them, quicker with a Loud card held.
+    go.of(B.head, -58, 112, 0, HELD);
+    const loud = RINGS.map((n) => kit.wears(`loud_${n}`, time) * (1 - fright) * (1 - min(1, 3 * blow)) * (1 - curls) * (1 - faces)), many = max(1, loud.reduce((sum, x) => sum + x, 0)), runs = time * (.22 + .5 * hears);
     rings.forEach((one, k) => {
-      const here = kit.wears(`loud_${RINGS[k]!}`, time) * (1 - fright) * (1 - blow) * (1 - curls) * (1 - faces), u = ((k + .5) / RINGS.length + (hears > 0 ? time * .8 : 0)) % 1, size = here < .01 ? .0001 : .55 + .55 * u;
+      const here = loud[k]!, u = (((k + .5) / max(2, many) - runs) % 1 + 1) % 1, near = 1 - u, size = .74 + .3 * u;
       one.visible = here > .01;
-      one.position.set(HELD.x - 8 - 46 * u, HELD.y - 4 * u, 2); one.scale.set(size, size, 1);
-      one.material.opacity = here * (.5 + .4 * hears) * min(1, 5 * (1 - u), 8 * u + .35) * (.86 + .14 * sin(time * 9 - k * 2));
+      if (!one.visible) return;
+      one.position.set(HELD.x - 6 - 62 * u, HELD.y - 3 * u, 6); one.scale.set(size, size, 1);
+      one.material.opacity = here * (.72 + .2 * hears) * min(1, 6 * near + .12) * min(1, 7 * u) * (1 - .35 * u);
     });
     // The skin between the battens trembles while it hears, and shakes in a fright.
     it.worn.trembles(time, .05 * idle * (1 - sleeps) + .3 * hears * (1 - blow) + .22 * springs * (1 - blow) + .5 * hit);
