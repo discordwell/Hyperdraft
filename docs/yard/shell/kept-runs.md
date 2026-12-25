@@ -39,11 +39,15 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 
 **The page needs nothing of you** on `packages/core`: the run is stepped once more by the build that played it, and read from what the
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
-A game with an observation of its own has its fights there and no offers, till it hands the run over in the shape
-`src/kept/tell.ts` reads: `sort: { observation: (o) => ... }` in `defineGame`, with `run` (act, health, gold, deck, relics, the map
-and where on it) and `screen` (what stands open: a reward, a shop, a fight). Put It Down does it in 45 lines, in its
-`client/kept.ts`, and its page is whole. Do not call your fight's view `encounter`: by that name the shell takes it for one of
-`packages/core`.
+A map that runs down in your game runs down there too with `kept: { map: "down" }` in `defineGame`.
+
+**A game with an observation of its own** has its fights there, each with its number of turns, and no map, offers or deck, till it says
+what a state of its run shows: `kept: { look: (obs) => ({ act, map, hp, most, gold, deck, relics, fight, offers }) }`. The shape is
+`RunLook` in `src/kept/look.ts`: `map` as your own map is drawn from, `fight` while one is on (its turn and who is in it), `offers`
+where something lies there to be taken (a reward's, or a shop's shelf). What was played in a turn comes from the engine's `marks`,
+one `{ t: "play", card, name }` for each. A card needs a number of its own (`uid`) only where the page is to know it from its equals.
+Nothing else in the shell reads this. Put It Down hands its run over as `sort: { observation }` in the shape of `packages/core`,
+which the page reads as well.
 
 **A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
 measures of its own, and one game's rule for a drawer at the side stretched it.
@@ -54,4 +58,5 @@ measures of its own, and one game's rule for a drawer at the side stretched it.
   which could not step the run again, draws the same page from that.
 - The browser has about 5 MB for all games together. A run of 280 to 490 steps takes 14 to 24 KB and its story 42 to 55 KB (Last Train, measured). A run is kept only while the
   save of the next one still fits beside it.
-- `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `tell.ts` how it is told; `test/kept.test.ts` proves them.
+- `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `look.ts` what it is
+  read from, `tell.ts` how it is told; `test/kept.test.ts` proves them.

@@ -263,7 +263,7 @@ describe("the train's layout", () => {
     const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "devil", place: { at: "alongside" } }] }, aspectOf);
     const f = l.foes[0]!;
     // His idle drawing's own left edge in its picture (sizes.tsx).
-    const s = SIZES["char.devil_rider.idle"]!;
+    const s = SIZES["char.devil.idle"]!;
     expect(f.plate.x + f.plate.w).toBeLessThanOrEqual(f.box.x + (s.box[0] / s.w) * f.box.w);
   });
 
