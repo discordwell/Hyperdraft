@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, Game, GameState, RelicId } from "@yard/core";
 import { createLog, encSim, legalActions, modulesOf, newRun, observe, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
-import { narrate } from "@yard/protocol";
+import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
@@ -105,6 +105,22 @@ describe("what a foe of Last Train has of its own", async () => {
     // Dark, half, full, and dark again.
     expect(new Set(lights.slice(0, 3)).size).toBe(3);
     expect(lights[3]).toBe(lights[0]);
+  });
+
+  it("goes with how a card is coupled in the middle of a turn and taken back, in words that are taken as they stand", () => {
+    let state = opens(lastTrain, "a1_drive", 1);
+    const typed = [...text(state).text.split("\n").find((l) => l.includes("Type it so at any time in your turn"))!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+    const hand = (): number => ((v) => (v.view === "encounter" ? v.hand.length : 0))(observe(lastTrain, state).screen);
+    const held = [hand()];
+    for (const words of typed) {
+      const obs = observe(lastTrain, state), said = parseCommand(words, actionNames(obs), obs, lastTrain);
+      if (!said.ok) throw new Error(said.error);
+      const r = step(lastTrain, state, said.legal.action);
+      if (!r.ok) throw new Error(`${words} was not taken`);
+      state = r.state;
+      held.push(hand());
+    }
+    expect(held).toEqual([held[0], held[0]! - 1, held[0]]);
   });
 });
 

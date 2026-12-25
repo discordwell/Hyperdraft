@@ -29,7 +29,7 @@ type NameOf = (kind: string) => string;
 type Files = {
   readonly port: { readonly trainIn: (es: EncSim) => object | null; readonly ctxOf: (es: EncSim, s: object) => Ctx };
   readonly table: { readonly asNow: (ctx: Ctx, kind: string, foe: number) => Data | null; readonly foeTraitsSay: (d: Data, nameOf: NameOf) => string[]; readonly foeTraitsTell: (d: Data, nameOf: NameOf) => string[] };
-  readonly lays: { readonly layName: (l: { readonly card: number; readonly flatcar: number }, name: (card: number) => string) => string; readonly liftName: (card: number, flatcar: null, name: (card: number) => string) => string };
+  readonly lays: { readonly layName: (l: { readonly card: number; readonly flatcar: number }, name: (card: number) => string) => string; readonly liftName: (card: number, flatcar: number | null, name: (card: number) => string) => string };
 };
 /** The part of the train's view that says which of a foe's own things still hold. */
 type View = {
@@ -76,8 +76,9 @@ function trainBook({ port, table, lays }: Files): FoeBook {
       const { screen } = observe(game, state), free = viewOf(game, state)?.flatcars.find((f) => f.card === null && f.laid === null && !f.boarded);
       const card = screen.view === "encounter" ? screen.hand[0] : undefined;
       if (free === undefined || card === undefined) return null;
-      const name = (): string => `${card.name}${card.upgraded ? "+" : ""} #${card.uid}`;
-      return [lays.layName({ card: card.uid, flatcar: free.flatcar }, name), lays.liftName(card.uid, null, name)];
+      const name = `${card.name}${card.upgraded ? "+" : ""}`;
+      // A card on a carriage has no number there: the train tells two of a name apart by the carriage.
+      return [lays.layName({ card: card.uid, flatcar: free.flatcar }, () => `${name} #${card.uid}`), lays.liftName(card.uid, free.flatcar, () => name)];
     },
   };
 }
