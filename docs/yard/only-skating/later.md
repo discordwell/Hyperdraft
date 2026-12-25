@@ -23,3 +23,6 @@ player stumbles over it. One line each, the most-met first.
 - On a slow line Wheels and the parts on the shelf come into the shop last, seven seconds after its cards: small copies of them.
 - A part taken has flown off before the map comes, and on a slow line the empty wall stands there for five seconds.
 - Hat on the Ground pays a flat 60 (`staying.md`): if that is dull, 10 more for each foe felled on turn 1.
+- More Attendants asks next to nothing of anybody: at its own door it costs 0 to 1 health. Whoever steps in sweeping up what is left in the
+  hand made people wait a turn, so it is no answer.
+- On turn 1 at Attendants LAND shows how many tricks stay in the hand and RIDE ON does not, for on that turn they cost nothing.

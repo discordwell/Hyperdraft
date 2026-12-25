@@ -1,5 +1,5 @@
 // What a card does besides its points and its print: one registry, read by the rule (`fire`), the card's words
-// (`clauseWords`), the number beside it in hand (`countedAs`), the wiki's roles (`touches`) and the test player's price
+// (`clauseWords`), the number beside it in hand (`askedAs`), the wiki's roles (`touches`) and the test player's price
 // (`fxWorth`). A card's `mech.line` holds clauses as data (types.ts `Clause`); the three tables here say what each word of
 // a clause means: `COUNTS` what it may count, `ACTS` what it may do, `MOMENTS` when. A new card is one entry of data; a
 // new word is one row here, and nothing else is written beside it.
@@ -758,7 +758,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   // She falls in the middle of her turn: what the fall takes of her energy, it takes next turn.
   wipe: {
     apply: (at) => (wipeOut(at.es, at.s, at.now ? "herTurn" : "ridingOn"), true),
-    say: () => "wipe out",
+    say: (n) => (n === 1 ? "wipe out" : `wipe out ${n === 2 ? "twice" : `${numberWord(n)} times`}`),
     worth: (_n, p) => -2 * p.wipeOut,
     terms: ["wipe-out"],
   },
@@ -816,7 +816,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       const words = fixWords(at.es, tricks);
       if (words === null) return false;
       for (const uid of tricks) fixForGood(at.es, at.s, uid);
-      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says);
+      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says, { own: { of: tricks } });
       return true;
     },
     say: (n) => `fix the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
@@ -1117,21 +1117,31 @@ export function countsFirst(clauses: readonly Clause[]): { readonly c: Clause; r
   }
   return null;
 }
-/** That number, for the card that is asked about while it is played on a copy (`countedAs`). */
-let asked: { readonly by: CardUid; n: number | null; /** Its clauses that did something as it was played, by their place in its words. */ readonly did: Set<number> } | null = null;
+/**
+ * What is written down of a card while it is played on a copy (`tried.ts`): how often each of its clauses did something, by its place in its
+ * words; what the first thing it counts came to each time, and the place in the line that has it; each time it joined the line, with the
+ * points that are its own and those its count read; and the Block its own words gave.
+ */
+export type Asked = { readonly by: CardUid; readonly did: Map<number, number>; readonly counted: { readonly n: number; readonly to: LineCard | null }[]; readonly laid: { readonly card: LineCard; readonly own: number }[]; block: number };
+let asked: Asked | null = null;
 function noted(clauses: readonly Clause[], c: Clause, at: At, share: number): void {
-  const first = asked === null || asked.n !== null ? null : countsFirst(clauses);
-  if (first === null || first.c !== c) return;
+  const first = countsFirst(clauses);
+  if (asked === null || first === null || first.c !== c) return;
   const { d } = first;
   // Symbols and then something more "for each": that many of them there are, however few symbols a second Full Send puts up.
-  asked!.n = d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAmount(d, at, share, c.purse);
+  asked.counted.push({ n: d.act === "put" && c.do.some((x) => x !== d && x.per === d.per) ? amountOf({ ...d, n: 1 }, at) : wornAmount(d, at, share, c.purse), to: at.mine });
 }
-/** What a card's words count to as `play` plays it, all that comes before its own clause done by then: 0 where that clause does not happen. */
-export function countedAs(by: CardUid, play: () => void): number {
-  return askedOf(by, play).n ?? 0;
+/** A card has joined the line, `own` of its points its own, and a count of its data's brought it so many points or so much Block besides. */
+export function laidNow(card: LineCard, own: number, reads: { readonly pays: "points" | "block"; readonly n: number } | null): void {
+  if (asked === null || (asked.by as number) !== card.uid) return;
+  asked.laid.push({ card, own });
+  if (reads === null) return;
+  asked.counted.push({ n: reads.n, to: card });
+  if (reads.pays === "block") asked.block += reads.n;
 }
-function askedOf(by: CardUid, play: () => void): NonNullable<typeof asked> {
-  const before = asked, now = { by, n: null as number | null, did: new Set<number>() };
+/** What a card did as `play` played it. */
+export function askedAs(by: CardUid, play: () => void): Asked {
+  const before = asked, now: Asked = { by, did: new Map(), counted: [], laid: [], block: 0 };
   asked = now;
   try {
     play();
@@ -1147,7 +1157,7 @@ function askedOf(by: CardUid, play: () => void): NonNullable<typeof asked> {
  */
 export function idleIn(es: EncSim, s: LineState, by: CardUid, play: () => void): readonly Idle[] {
   const all = clausesOf(es, by), asks = (c: Clause): boolean => c.on === "play" && (c.if !== undefined || c.spend !== undefined || readsBefore(c));
-  const did = all.some(asks) ? askedOf(by, play).did : null;
+  const did = all.some(asks) ? askedAs(by, play).did : null;
   return all.flatMap((c, i): readonly Idle[] => {
     const says = clauseWords(c, false), acts = c.do.map((d) => d.act);
     if (c.do.some((d) => d.act === "deathGrip")) return s.deathGrip.spent ? [{ says, acts, why: "You have fallen off in this fight already." }] : [];
@@ -1187,10 +1197,13 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     for (const d of c.do) {
       if (!open(es, d)) continue;
       const n = wornAmount(d, at, share, c.purse);
-      if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
+      if (n > 0 && ACTS[d.act].apply(at, n, d)) {
+        did += n;
+        if (d.act === "block" && on === "play" && asked?.by === by) asked.block += n;
+      }
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
-    if (did > 0 && on === "play" && asked?.by === by) asked.did.add(clauses.indexOf(c));
+    if (did > 0 && on === "play" && asked?.by === by) asked.did.set(clauses.indexOf(c), (asked.did.get(clauses.indexOf(c)) ?? 0) + 1);
     if (did > 0) heard(es, by, c, mine === null, did);
     if (did > 0) partDid(es, "best_trick_medal", medal);
   }
