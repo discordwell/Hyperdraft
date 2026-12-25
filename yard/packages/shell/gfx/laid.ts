@@ -153,10 +153,10 @@ export function laidWrong(): Laid[] {
     if (el instanceof SVGGeometryElement) return s.fill !== "none" && !s.fill.startsWith("url") && alpha(s.fill) * Number(s.fillOpacity) > 0.85;
     return el instanceof HTMLElement && alpha(s.backgroundColor) > 0.85;
   };
-  /** A thin dark over most of the window: what is under it waits. */
+  /** A thin dark over most of the window, or one with no word on it over a part: what is under it waits. */
   const veils = (e: Element): boolean => {
-    const s = css(e), q = e.getBoundingClientRect(), a = alpha(s.backgroundColor) * opacity(e);
-    return q.width * q.height > 0.6 * W * H && ((a > 0.15 && a < 0.98) || s.backdropFilter !== "none");
+    const s = css(e), q = e.getBoundingClientRect(), a = alpha(s.backgroundColor) * opacity(e), of = (q.width * q.height) / (W * H);
+    return ((a > 0.15 && a < 0.98) || s.backdropFilter !== "none") && (of > 0.6 || (of > 0.1 && (e.textContent ?? "").trim() === ""));
   };
   /** What is drawn on a thing is part of it, and hands a press on. */
   const within = (a: Element, b: Element): boolean => {
