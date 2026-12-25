@@ -627,6 +627,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** It cost nothing as it was played, whatever made it so: a room may ask something for that. Absent of one that cost energy, and of a favor. */
+  readonly free?: true;
   /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
   readonly sweeps?: 1 | 2;
   /**

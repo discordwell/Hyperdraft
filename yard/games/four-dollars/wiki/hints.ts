@@ -135,7 +135,7 @@ export const hints: Hints = {
     bootlegger: "Hit him on the turn he shows Stack Crates. A turn later he has 8 Block and more Grit.",
     torpedo: "Block the Spray, then beat him on the next turn, when he only reloads. Every Spray adds 1 Grit, and it counts on all three hits.",
     sandhog: "Hit him on the turn he shows Shore Up. A turn later he has 10 Block and the Pickaxe ready.",
-    picket_captain: "Beat him first. He calls a Miner over, and later he gives Grit to everybody in the room.",
+    picket_captain: "Beat him first. He calls a Miner over, and later he gives Grit to everybody in the room. At the Last Rally on Hard, play your three best cards a turn and spend the others: each one after the third gets a chair thrown at you.",
     flatfoot: "He does nothing the first time, so deal with the others. Hit him when he shows Collect, before he has the Block.",
     precinct_dick: "Beat him on the turn he shows Book Him. Otherwise a Bruise lies on top of your draw pile and takes the place of a card.",
     bouncer: "Spend a key on him when he shows Bounce. On the other turn, hit him before he folds his arms.",

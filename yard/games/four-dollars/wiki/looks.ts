@@ -81,7 +81,8 @@ const WORN: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** By foe: how many cases he is in, those whose rule folds into the same thing counted once. */
-const picOf = (c: CaseDef): string | undefined => (c.mech?.["case"] as { readonly says?: { readonly sign?: { readonly pic?: string } } } | undefined)?.says?.sign?.pic;
+type Signed = { readonly says?: { readonly sign?: { readonly pic?: string } } };
+const picOf = (c: CaseDef): string | undefined => { const room = c.mech?.["case"] as (Signed & { readonly hard?: Signed }) | undefined; return (room?.says ?? room?.hard?.says)?.sign?.pic; };
 const homes = Object.values(content.cases).reduce((all, c) => {
   for (const e of enemiesOfCase(content, c)) all.set(e, (all.get(e) ?? new Set()).add(picOf(c) ?? c.id));
   return all;

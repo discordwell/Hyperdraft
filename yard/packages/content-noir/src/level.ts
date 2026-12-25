@@ -210,7 +210,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.35 }, the_midnight_incline: { asks: 1.5 },
   // The three hard cases a strong deck went through for next to nothing two times in three. Benny stands to the end, so a symbol more is a turn more of him.
-  bennys_envelope: { asks: 1.2 }, the_undertaker: { asks: 1.5 }, the_bailiff_calls: { asks: 1.5 },
+  bennys_envelope: { asks: 1.5 }, the_undertaker: { asks: 1.5 }, the_bailiff_calls: { asks: 1.5 },
   // Counsel gets his question in before a long answer closes the case.
   yes_or_no: { lastBlows: true },
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.

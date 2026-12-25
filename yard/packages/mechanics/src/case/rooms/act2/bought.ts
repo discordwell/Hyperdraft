@@ -7,6 +7,7 @@ import type { Shown } from "../again.ts";
 import { chargeForAgain, shownNow } from "../again.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
+import { openStrike, strikesNow, strikesOpen } from "../strikes.ts";
 
 /** The turn you are paid to go slow in, and what he has seen of your tricks this turn. */
 type Slow = { readonly on?: number; readonly shown?: Shown };
@@ -27,7 +28,7 @@ export const boughtRule: RoomRule<Slow | null> = {
   hooks: {
     cardDone: (es, s, card) => {
       const hits = againOf(es);
-      if (hits !== undefined) keep(es, { ...s, shown: chargeForAgain(es, s?.shown, card, hits) });
+      if (hits !== undefined) keep(es, { ...s, shown: chargeForAgain(es, s?.shown, card, "Benny's people", hits) });
     },
   },
   hears: {
@@ -51,7 +52,10 @@ export const boughtRule: RoomRule<Slow | null> = {
   observe: (es, s) => {
     const again = againOf(es);
     const going = slow(es, s) ? { short: "Going slow for Benny" } : {};
-    if (again !== undefined) return { ...going, dead: [...shownNow(es, s?.shown)], sign: { n: `−${again}` } };
+    if (again !== undefined) {
+      const open = strikesOpen(es), shown = shownNow(es, s?.shown);
+      return { ...going, strikes: strikesNow(es), dead: [...shown], ...(open == null ? { ...(shown.length === 0 ? {} : { short: `One of these again hits you for ${again}` }), sign: { n: `−${again}` } } : openStrike(open)) };
+    }
     if (slow(es, s)) return { ...going, sign: { n: ONE } };
     return offered(es) ? null : { short: "He offers you nothing this turn", sign: { off: true } };
   },

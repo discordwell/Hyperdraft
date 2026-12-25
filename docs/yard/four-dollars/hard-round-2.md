@@ -382,6 +382,18 @@ The players count forty runs each. Forty runs tell 20 wins of 100 from 40, and n
 
 **What is no number to turn.** The Rest stays at 45%, and so does the sleep between the acts. 1 health after a case is 5 or 6 wins of 100, the steepest number there is, and it goes to whoever took no harm. Health for people comes last, and only for whoever is down before his question has been heard.
 
+## Three rooms with a question of their own
+
+2026-12-25. The strongest test player still won 15 of 40 with everything above in, so three of the rooms that were free for most ask something of how you play your cards. It is on Hard alone. No card is worth less, and nobody stays a turn longer for it.
+
+| Room | What a card costs you | What it asks |
+| --- | --- | --- |
+| The Last Rally | A chair for 7 for each card after your third in a turn | Which three you play. The rest goes on the case. |
+
+- **It is a blow of the room's own**, in your turn, once the card has done what it does. Block stops it, and he can fall by it. A card you spend is not one you play, and a favor is no card.
+- **It is said three times before it lands.** The map says it: the lead's card, or the day strip for a case that comes by itself. The slip says it as the fight begins. And each card in the hand that would be struck for now has the health it would cost you over it, as END TURN counts it: a shield with a tick when your Block takes it all. The page finds that number by playing the card on a copy of the fight, so it cannot say another one than the fight does. Block you might get from a card you have not seen is not counted on.
+- **In the code:** `mechanics/src/case/rooms/strikes.ts` strikes and foretells, the room's own file says when, the case's data say how hard. `Says.ahead` puts a rule on the map. A fourth room needs its data, its file and a row in `client/src/stage/room-blow.ts`.
+
 ## Left out, and why
 
 - **Half Block as a law for every hard case.** Every card with Block on it would be worth half in a third of the fights. As the way of two men it is theirs. At Every Death in Harrow and the Croupier it took 13 to 15 from middling decks and little from strong ones.

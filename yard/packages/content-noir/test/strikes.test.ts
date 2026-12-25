@@ -1,0 +1,116 @@
+// The rooms that hit you on Hard for a card you play (mechanics case/rooms/strikes.ts). The owner, 2026-12-25 (ADDENDUM-550):
+// each asks a question of its own that is seen before the card is played, and never hits for a card you spend.
+
+import { describe, expect, it } from "vitest";
+import type { ActionKey, EventBlock, GameState, LogEntry } from "@yard/core";
+import { SCHEMA, caseId, contentHash, createLog, initialRun, legalAction, observe, seed, startEncounter, step } from "@yard/core";
+import type { Strikes } from "@yard/mechanics";
+import { EMIL_OSTROW, noir } from "../src/index.ts";
+
+type Room = "union_hall_the_last_rally";
+
+function begin(room: Room, hand: readonly string[], difficulty: "hard" | "regular" = "hard", relics: readonly string[] = []): GameState {
+  const deck = hand.map((card) => ({ card: card as never, upgraded: false }));
+  const run = initialRun(noir, { seed: seed(5), difficulty, forced: {}, deck, hp: 70, gold: 99, relics: [...relics] as never, flags: [] });
+  run.favors = [EMIL_OSTROW];
+  const s: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+  startEncounter({ game: noir, state: s, log: createLog(false) }, { caseId: caseId(room), soured: false, street: null });
+  const e = enc(s);
+  e.player.energy = 20;
+  e.piles.hand = Object.values(s.run.deck).slice(0, hand.length).map((c) => ({ uid: c.uid, paired: false }));
+  e.piles.unseen = [];
+  return s;
+}
+const enc = (s: GameState) => {
+  if (s.screen.screen !== "encounter") throw new Error("not in a fight");
+  return s.screen.enc;
+};
+const view = (s: GameState) => {
+  const v = observe(noir, s);
+  if (v.screen.view !== "encounter") throw new Error("not in a fight");
+  return { ...v.screen, legal: v.legal };
+};
+/** What the cards in your hand say they cost you, by the card. */
+const priced = (s: GameState): ReadonlyMap<string, number> => {
+  const v = view(s), now = (v.mech?.["case"] as { readonly now?: { readonly strikes?: Strikes } } | undefined)?.now;
+  return new Map((now?.strikes ?? []).map((x) => [v.hand.find((h) => h.uid === x.card)!.card as string, x.lost]));
+};
+const press = (s: GameState, key: string) => {
+  const legal = legalAction(noir, s, key as ActionKey);
+  const r = legal === null ? null : step(noir, s, legal.action);
+  if (r === null || !r.ok) throw new Error(`${key} is refused`);
+  return r;
+};
+const keyOf = (s: GameState, card: string): string => {
+  const uid = view(s).hand.find((h) => (h.card as string) === card)!.uid;
+  return view(s).legal.find((l) => l.action.t === "play" && l.action.card === uid)!.key;
+};
+const play = (s: GameState, ...cards: readonly string[]): GameState => cards.reduce((t, card) => press(t, keyOf(t, card)).state, s);
+const lost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
+
+describe("The Last Rally on Hard", () => {
+  const HAND = ["jab", "rough_up", "roundhouse", "haymaker", "cheap_shot"];
+  const HEARD = HAND.slice(0, 3);
+
+  it("hits you for the card after the third once it is done, as the cards left in your hand say by then and not before", () => {
+    const three = play(begin("union_hall_the_last_rally", HAND), ...HEARD), four = play(three, "haymaker");
+    expect(priced(play(begin("union_hall_the_last_rally", HAND), ...HEARD.slice(0, 2))).size).toBe(0);
+    expect([...priced(three).keys()]).toEqual(["haymaker", "cheap_shot"]);
+    expect([lost(begin("union_hall_the_last_rally", HAND), three), lost(three, four)]).toEqual([0, priced(three).get("haymaker")]);
+    expect(lost(three, four)).toBeGreaterThan(0);
+  });
+
+  it("hears no card you spend and no favor, and starts again with the turn", () => {
+    const three = play(begin("union_hall_the_last_rally", HAND), ...HEARD);
+    const ask = (s: GameState): GameState => press(s, `play:${enc(s).rack![0]!.card}`).state;
+    expect(priced(ask(play(begin("union_hall_the_last_rally", HAND), ...HEARD.slice(0, 2)))).size).toBe(0);
+    expect(lost(three, ask(three))).toBe(0);
+    const spent = press(three, view(three).legal.find((l) => l.action.t === "endTurn" && l.action.payload.includes(","))!.key).state;
+    expect(lost(three, spent)).toBe(0);
+    expect(priced(spent).size).toBe(0);
+  });
+
+  it("asks nothing on Regular", () => {
+    const s = begin("union_hall_the_last_rally", HAND, "regular"), five = play(s, ...HAND);
+    expect([lost(s, five), priced(play(s, ...HEARD)).size]).toEqual([0, 0]);
+  });
+});
+
+// The promise that the page foretells what happens, over every card there is: what its mark says is what it costs you. One that
+// asks you something first may cost less by your answer, and never more.
+describe.each<[Room, (s: GameState) => void]>([
+  ["union_hall_the_last_rally", (s) => { enc(s).turnState.played = 3; }],
+])("the price on a card in %s", (room, set) => {
+  // The Umbrella gives its Block as the blow comes, and END TURN counts it.
+  it.each([["no relic", []], ["the Umbrella", ["umbrella"]]] as const)("is what playing it takes, with %s", (_, relics) => {
+    const off: string[] = [];
+    let struck = 0;
+    for (const card of Object.keys(noir.content.cards)) {
+      const s = begin(room, [card, "jab", "duck", "snoop"], "hard", relics);
+      set(s);
+      enc(s).player.block = 2;
+      const v = view(s), first = v.legal.find((l) => l.action.t === "play" && l.action.card === v.hand[0]!.uid);
+      const says = ((v.mech!["case"] as { now: { strikes: Strikes } }).now.strikes).find((x) => x.card === v.hand[0]!.uid)?.lost ?? 0;
+      let r = first === undefined ? null : press(s, first.key), asks = false, does = 0, hit = false;
+      for (; r !== null; ) {
+        for (const blow of roomBlows(r.events)) {
+          hit = true;
+          does += blow.children.reduce((n, x) => n - ("e" in x && x.e === "hp" && x.unit.unit === "player" ? x.delta : 0), 0);
+        }
+        const waits = r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null;
+        if (!waits) break;
+        asks = true;
+        r = press(r.state, view(r.state).legal[0]!.key);
+      }
+      if (hit) struck++;
+      if (asks ? does > says : does !== says) off.push(`${card}: says ${says}, takes ${does}`);
+    }
+    expect(off).toEqual([]);
+    expect(struck).toBeGreaterThan(20);
+  });
+});
+
+/** What the room did for a play. */
+function roomBlows(events: readonly LogEntry[]): readonly EventBlock[] {
+  return events.flatMap((x) => (!("block" in x) ? [] : x.block === "sceneAct" ? [x] : roomBlows(x.children)));
+}

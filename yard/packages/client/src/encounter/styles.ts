@@ -203,6 +203,7 @@ button.enc-block { --tick: 1.05; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-price { display: inline-flex; align-items: center; gap: 0.1em; border-radius: 0.2em; }
 .enc-tab-marks { position: absolute; right: 0; bottom: 0; z-index: 3; display: flex; align-items: stretch; border-radius: 3px 0 0 0; overflow: hidden; }
 .enc-phone-tab .enc-wanted { position: static; transform: none; align-items: center; padding: 1px 3px; border-radius: 0; box-shadow: none; }
 /* Over the tab's picture where it has one, clear of the name. */

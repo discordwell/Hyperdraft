@@ -575,6 +575,8 @@ The ore track at Number Nine, shift change · a room of its own, `case/the_women
 
 ### Day 11 (with The Last Rally)
 
+**The Last Rally on Hard** (2026-12-25, rule `the_floor`): the hall hears out three cards a turn, and each one after that gets a chair thrown at you for 7, once it is done. Block stops it. Cards you spend and favors don't count. So play the three that do most, spend the rest, and have your Block up before a fourth. The day strip on the map says it from the first day of the act.
+
 #### 28. Both Sides of the Street
 Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 

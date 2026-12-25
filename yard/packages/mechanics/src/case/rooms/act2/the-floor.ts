@@ -2,9 +2,9 @@
 // soon as it is done. A card you spend is not said to the hall, and nor is a favor you ask for.
 
 import type { EncSim } from "@yard/core";
-import { dealHit } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
+import { openStrike, hitFromRoom, strikesNow, strikesOpen } from "../strikes.ts";
 
 /** How many cards of a turn they hear out, and what each after them does to you. */
 type Data = { readonly after: number; readonly hits: number };
@@ -15,12 +15,15 @@ export const theFloorRule: RoomRule = {
   hooks: {
     cardDone: (es) => {
       const { after, hits } = dataOf(es);
-      if (es.enc.turnState.played > after) dealHit(es, { src: "case" }, null, { unit: "player" }, hits, true);
+      if (es.enc.turnState.played > after) hitFromRoom(es, "A chair", hits);
     },
   },
   observe: (es) => {
     const { after, hits } = dataOf(es);
-    const n = Math.max(0, after - es.enc.turnState.played);
-    return { short: n > 0 ? `They hear ${n} more ${n === 1 ? "card" : "cards"}` : `The next card hits you for ${hits}`, sign: { n: n > 0 ? n : `−${hits}` } };
+    const open = strikesOpen(es);
+    if (open != null) return openStrike(open);
+    // A card that still asks you something is not done, and they have heard it all the same.
+    const n = Math.max(0, after - es.enc.turnState.played - (open === undefined ? 0 : 1));
+    return { strikes: strikesNow(es), short: n > 0 ? `They hear ${n} more ${n === 1 ? "card" : "cards"}` : `The next card hits you for ${hits}`, sign: { n: n > 0 ? n : `\u2212${hits}` } };
   },
 };
