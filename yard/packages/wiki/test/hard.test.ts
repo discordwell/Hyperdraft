@@ -30,10 +30,11 @@ const healing = (economy: Share, ...own: readonly (Share | undefined)[]): Game =
 
 // Only Skating, 2026-12-22: its plan said a boss heals all of it, where the last act begins with half.
 it("says what a fight and a boss heal on both settings, by the act where one act has its own", () => {
-  const gives = (game: Game, stop: string) => corePlan({ game, wiki: { title: "Mothlight" }, art }, { page: () => ({}) }).stops.find((s) => s.id === stop)!.gives!;
-  expect(gives(healing(ALL), "fight")).toContain("Heals 18 health (6 on Hard).");
-  expect(gives(healing(HALF), "boss")).toContain("Then you heal half of the health you have lost (four tenths on Hard).");
-  expect(gives(healing(ALL, undefined, HALF), "boss")).toContain("Before Act 2 you heal all of the health you have lost (nine tenths on Hard), before Act 3 half of it (four tenths on Hard).");
+  const gives = (game: Game, ...of: readonly string[]) => ((stops) => of.map((id) => stops.find((s) => s.id === id)!.gives!))(corePlan({ game, wiki: { title: "Mothlight" }, art }, { page: () => ({}) }).stops);
+  const [fight, boss] = gives(healing(HALF), "fight", "boss");
+  expect(fight).toContain("Heals 18 health (6 on Hard).");
+  expect(boss).toContain("Then you heal half of the health you have lost (four tenths on Hard).");
+  expect(gives(healing(ALL, undefined, HALF), "boss")[0]).toContain("Before Act 2 you heal all of the health you have lost (nine tenths on Hard), before Act 3 half of it (four tenths on Hard).");
   expect(onHard(healing(HALF), casesOf(mothlight)).join(" ")).toContain("After a fight you heal 6, not 18.");
   const bosses = caseFacts(healing(ALL, undefined, HALF)).filter((c) => c.def.tier === "boss" && c.def.act < 3);
   expect(bosses.length).toBeGreaterThan(1);
