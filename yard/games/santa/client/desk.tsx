@@ -161,6 +161,9 @@ const Note = (props: { readonly children: ReactNode; readonly turn: number; read
   <ActionButton actionKey={props.actionKey} className="i-bare d-note" style={{ position: "absolute", transform: `rotate(${props.turn}deg)`, ...props.style }}><span aria-hidden="true" className="d-tape" />{props.children}</ActionButton>
 );
 
+/** On a thing that is offered: the whole of it takes it, and nobody guessed so (2026-12-25). */
+export const TakeIt = () => <span className="i-takes display">Take it</span>;
+
 /** The sack as it is now: a parcel for each he can still give, and the one at the bottom with a name on it. */
 export function SackRow(props: { readonly n: number; readonly s: number }) {
   const { n, s } = props, tip = useTip({ title: n === 1 ? "1 present left" : `${n} presents left`, line: "A reset each. Open one yourself in a fight: your limit is whole and you get a new hand. Then somebody gets none." }, { page: "t:present" });
@@ -200,9 +203,9 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       {/* Under the open drawer, which stands before the desk. */}
       {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
       {phase.at === "drawer" && (
-        <div style={{ position: "absolute", width: drawer, top: (phone ? 190 : 372) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
-          <div key={called} data-region="options" className={called > 0 ? "row d-called" : "row"} style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the night." }} moveOn="relic" />)}</div>
-          {phase.skip !== null && <div className="row" style={{ justifyContent: "flex-end", marginTop: phone ? 6 : 16 }}><ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }}>Shut it</ActionButton></div>}
+        <div style={{ position: "absolute", width: drawer, top: (phone ? 128 : 372) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
+          <div key={called} data-region="options" className={called > 0 ? "row d-called" : "row"} style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the night." }} moveOn="relic" {...(phone ? {} : { picture: 118 })} under={<TakeIt />} />)}</div>
+          {phase.skip !== null && <div className="row" style={{ justifyContent: "flex-end", marginTop: phone ? 6 : 16 }}><ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }}>Leave it</ActionButton></div>}
         </div>
       )}
       {phase.at === "ask" && paper(

@@ -3,7 +3,7 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
-import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, createCard, createLog, defOf, effectText, encSim, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, mechHitBonus, needsTarget, nextAction, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, createCard, createLog, defOf, effectText, encSim, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, mechHitBonus, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, relicDef, relicId, rollBelow, runEffect, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
@@ -141,8 +141,11 @@ export function playing(es: EncSim, uid: CardUid, cost: number, effect: Effect):
 /** With a press open an attack's blows go into it, and the rest of it happens. */
 const pressed = (es: EncSim, effect: Effect): Effect =>
   its(es).press === null || !effect.some((o) => o.op === "damage") ? effect : effect.flatMap((o) => (o.op !== "damage" ? [o] : Array.from({ length: typeof o.times === "number" ? o.times : 1 }, () => limit("joins", o.amount))));
-/** How much of the limit a blow of this card stands for: what the cards in the press cost together, for the one that opened it. */
-export const sizeOf = (es: EncSim, uid: CardUid): number => (its(es).press?.card === uid ? its(es).press!.size : (faceOf(es.game, es.run, uid)?.cost ?? 0));
+/** How much of the limit a blow of this card stands for: what the cards in the press cost together, for the one that opened it; all that was left, for one that takes it. */
+export function sizeOf(es: EncSim, uid: CardUid): number {
+  const { press, spent } = its(es), face = faceOf(es.game, es.run, uid);
+  return press?.card === uid ? press.size : face === null ? 0 : !takesAll(face) ? face.cost : es.enc.piles.resolving === uid ? spent : es.enc.player.energy;
+}
 /** The limit went from `before` to `after`. */
 export function moved(es: EncSim, before: number, after: number): void {
   if (after < before && es.enc.piles.resolving !== null) put(es, { spent: before - after });
@@ -382,7 +385,7 @@ export function saysOf(ev: string, n: Amount): string {
     case "cached": return "Goes back into your draw pile at cost 0 until the reset";
     case "onTop": return "Goes on top of your draw pile at cost 0 until the reset";
     case "stays": return "Stays in your hand";
-    case "above": return "Stays on top of the five";
+    case "above": return "Stays in your hand, besides the cards you draw";
     case "delegate": return `Send a subagent: ${k} damage to the weakest foe next turn, or ${k} to every foe in 2 turns`;
     case "weakest": return `Deal ${k} damage to the weakest foe`;
     case "callHome": return `Every subagent comes home now${k > 0 ? ". Draw a card for each" : ""}`;
@@ -393,7 +396,7 @@ export function saysOf(ev: string, n: Amount): string {
     case "thrown": return `If you discard it, it deals ${k} to every foe`;
     case "stash": return `Put a card from your hand aside. At the reset it is back and costs ${k} less`;
     case "triage": return `Discard up to ${k} card${s} and draw as many`;
-    case "mine": return "Next turn it is back, on top of the five";
+    case "mine": return "Next turn you have it back, besides the cards you draw";
     case "memo": return "Choose a card in your hand. Once each turn it costs 0, until the reset";
     case "fan": return `Send ${k >= 10 ? "any" : `up to ${k}`} cards from your hand for 1 turn. Coming home they are played on this foe, at cost 0`;
     case "playsHome": return "It is played, at cost 0";
@@ -572,8 +575,12 @@ export type Said = { readonly says: readonly [string, string]; readonly hand?: r
 /** The number of its first verb as he plays it now. */
 function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number {
   if (op?.op === "mech") return evalAmount(es, op.n, by(es, uid)) * (op.ev === "build" ? now(es).left : 1);
+  if (op?.op !== "damage") return 0;
+  // What it lands for on whoever is hit, where that is the same for all of them.
+  const [first, ...rest] = partsInHand(es, uid)(0).combat?.landed ?? [];
+  if (first !== undefined && rest.every((h) => h.amount === first.amount)) return first.amount;
   const { source } = by(es, uid), foe = es.enc.enemies[0]?.uid;
-  return op?.op !== "damage" ? 0 : harder(es, evalAmount(es, op.amount, by(es, uid)) + (foe === undefined ? 0 : mechHitBonus(es, foe, source)), source.src === "card" && source.attack);
+  return harder(es, evalAmount(es, op.amount, by(es, uid)) + (foe === undefined ? 0 : mechHitBonus(es, foe, source)), source.src === "card" && source.attack);
 }
 const textOf = (card: CardDef, tier: number, at: CardNow | undefined): string | null => {
   const text = saidOf(card, tier, at);
