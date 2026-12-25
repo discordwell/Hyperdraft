@@ -51,7 +51,7 @@ const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(S
 /** The tail on the page for a state. */
 function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", floor: { x: 0, w: 300, foot: 0 }, turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, offSign: null, noGrip: false, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
