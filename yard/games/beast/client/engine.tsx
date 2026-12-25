@@ -27,7 +27,7 @@ import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
-import { AFTER_STARTS } from "./after-start.ts";
+import { STORY_STARTS } from "./story-starts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import { ROOM_STARTS, TRY_STARTS } from "./try-cards.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
@@ -320,7 +320,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: { ...AFTER_STARTS, ...GATE_STARTS, ...TRY_STARTS, ...ROOM_STARTS },
+  starts: { ...STORY_STARTS, ...GATE_STARTS, ...TRY_STARTS, ...ROOM_STARTS },
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {

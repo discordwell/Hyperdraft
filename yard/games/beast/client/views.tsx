@@ -79,7 +79,8 @@ import { bossOf } from "./boss-says.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { AfterTheDoorman } from "./after.tsx";
-import { AFTER_FLAG } from "./after-start.ts";
+import { FilmPages } from "./film/pages.tsx";
+import { AFTER_FLAG, pagesLookedAt } from "./story-starts.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
@@ -1916,6 +1917,8 @@ export function scenePictures(o: Observation | null, seen?: readonly string[]): 
 export function scenesNow(m: Model): readonly ScenePicture[] {
   const shown = pageObs(m);
   const ids = (o: Observation | null): string => (o?.run.map?.scenes ?? []).map((x) => x.id).join("+");
+  const looked = pagesLookedAt(m.obs);
+  if (looked !== null) return looked;
   // G2 (the architect): an act's seam the last step told (seam.ts), before the scenes of the row it came to.
   return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
 }
@@ -1928,13 +1931,33 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
  * picture, and on a slow line the page under it, the next act's first fight, was shown and pressed before the scene.
  */
 function SceneOver(props: Dressed) {
-  const m = props.model;
-  const pictures = scenesNow(m);
-  const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  const rect = storyOf(props.box);
-  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pictures.length } })} />;
+  const m = props.model, { box, send } = props, phone = box.form === "phone";
+  const pictures = scenesNow(m), n = Math.min(m.scene, pictures.length - 1);
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
+  if (pictures.length === 0) return null;
+  const on = (to?: number) => send({ kind: "local", msg: { t: "scene", ...(to === undefined ? {} : { to }) } });
+  const small: CSSProperties = { opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) };
+  return (
+    <FilmPages
+      box={box}
+      pages={pictures.map((p) => ({ picture: p.picture ?? "", lines: p.lines }))}
+      n={n}
+      onPress={() => on()}
+      aside={
+        n < pictures.length - 1 ? (
+          <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), on(pictures.length))} style={small}>
+            SKIP
+          </TipButton>
+        ) : null
+      }
+      go={
+        <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: "" }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), on())} style={small}>
+          CONTINUE
+        </TipButton>
+      }
+    />
+  );
 }
 
 /**

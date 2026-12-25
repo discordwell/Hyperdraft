@@ -132,8 +132,8 @@ export function shotOf(key: string): Shot {
   const made: Shot = {
     key,
     runsTo: [0.5, 0.5],
-    from: { at: [0.5, 0.48], near: 1.02, gone: [-0.1 * side, 0, 0] },
-    to: { at: [0.5 + (x - 0.5) * 0.6, Math.min(0.48, y)], near: 1.14, gone: [0.12 * side, 0, 0.12] },
+    from: { at: [0.5, 0.48], near: 1.02, gone: [-0.045 * side, 0, 0] },
+    to: { at: [0.5 + (x - 0.5) * 0.6, Math.min(0.48, y)], near: 1.14, gone: [0.055 * side, 0, 0.06] },
     still: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
     goes: [0, 13000],
     lights: [],

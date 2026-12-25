@@ -10,7 +10,7 @@ import type { ArtTable, Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { PLATE, art, artWith, dayOneCell, togetherCell } from "../art.tsx";
 import { PAGE_KEPT } from "../framing.ts";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { ART } from "../shape.tsx";
 import { DAY_ONE, wholeOf, wholesIn } from "../whole.ts";
 

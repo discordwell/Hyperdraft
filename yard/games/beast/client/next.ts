@@ -11,7 +11,7 @@ import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { game } from "../content/index.ts";
 import { FINAL_URLS, art, look } from "./art.tsx";
-import { INTRO } from "./intro.ts";
+import { INTRO } from "./intro.tsx";
 import type { BeastObs } from "./shape.tsx";
 
 type Picture = string | null;

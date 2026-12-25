@@ -16,7 +16,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, FRAME_TAKE_OUT, REMOVING_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, madeFor } from "../facts.tsx";
 import { BOSSES_LATER, RUTH_HELD, ruthHeld } from "../acts.ts";
-import { INTRO } from "../intro.ts";
+import { INTRO } from "../intro.tsx";
 import { seamAt, seamPictures } from "../seam.ts";
 import { endingPagesOf } from "../views.tsx";
 import type { BeastObs, BeastState, Msg } from "../shape.tsx";

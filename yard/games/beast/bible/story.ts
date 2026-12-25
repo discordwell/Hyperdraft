@@ -156,34 +156,52 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, the Deep Cells --------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8: the intro is three pictures. These are the first two; the call is the third. In the first a small camera sits on
-  // a bracket in the corner of his cell, and he talks up at it. His page, with its camera rule, is in Ruth's binder.
-  // Each picture holds two lines (content/intro.ts; the shell's intro screen is a picture and a line or two). Ruth says
-  // her line under her own name where she is first shown, and his count is in his first line (A1 r1, 2026-12-17: asks
-  // T7-ruth-cold, T7-intro-lines).
+  // The story told anew (2026-12-25, S/script-2). His words: "More like Beast is locked up and Ruth is researching him (as far
+  // as he is concerned he is doing a challenge video and Ruth is just someone he knows)". A run opens on two pictures.
   {
-    key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
-    meets: meet(["player", "player"], ["keeper", "keeper"], ["villain", "villain"]),
-    objects: ["obj.hook", "obj.book", "obj.camera"], states: ["hook.cell", "hook.doors"],
+    key: "a1-day-99", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
+    meets: meet(["player", "player"], ["keeper", "player"]),
+    objects: ["obj.hook", "obj.book", "obj.camera"], states: ["hook.cell"],
     lines: [
-      host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
-      say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      // 2026-12-23, the coordinator: "The opening: the Doorman says 'After you.', the Beast says 'No, after you.', and the
-      // Doorman walks off ahead. That is all of it".
-      say("villain", "After you.", { when: "that night, holding the Beast's own door open" }),
-      host("No, after you."),
+      host("Day ninety-nine locked in a top-secret facility! One more day and I win!", { when: "up at the camera in the corner of his cell" }),
+      say("keeper", "Win what?", { when: "at the door, with his breakfast" }),
+      host("That's Ruth! She works here!"),
     ],
   },
   {
-    // 8, the third picture: the Doorman walks away up the block and holds one more door; a man in a grey suit steps out of
-    // it, his face hard to make out. In the front, the Beast's hand lifts the camera off its bracket. The Doorman went
-    // first, and the picture shows it. (A4 r3: the Grey Man, LN701.)
-    key: "a1-call", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
-    meets: meet(["boss-1", "boss-1"]), names: { people: ["villain"], objects: ["obj.camera"] },
-    states: ["boss-1.tie", "hook.want", "villain.first", "frame.camera"],
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on his camera.
+    key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
+    meets: meet(["villain", "villain"]), names: { objects: ["obj.camera"] },
+    states: ["hook.doors", "hook.want", "villain.first", "boss-1.tie", "frame.camera"],
     lines: [
-      say("boss-1", "Don't mind me.", { when: "stepping out of the door the Doorman is holding" }),
-      host("I had one day to go! Right. Everybody back in.", { when: "into the camera, in his fist" }),
+      say("villain", "After you.", { when: "holding the door of his cell" }),
+      host("No, after you!"),
+      host("Hey! You can't leave! There's one day left! Everybody back in!"),
+    ],
+  },
+  {
+    // After the first room, before the plan of the floor is seen for the first time: it is hers.
+    key: "a1-plan", act: 1, day: 1.5, slot: "office", title: "The Plan of the Floor", fight: false,
+    meets: meet(["keeper", "keeper"]), states: ["frame.watched"],
+    lines: [
+      say("keeper", "You put them back."),
+      host("They quit! On day ninety-nine!"),
+      say("keeper", "There are about sixty more."),
+      host("SIXTY people quit?"),
+    ],
+  },
+  {
+    // On the way to the middle room, whichever it is. From here on he has a camera again.
+    key: "a1-camera", act: 1, day: 5.5, slot: "office", title: "Say Hi", fight: false,
+    names: { objects: ["obj.camera"] },
+    lines: [
+      host("We're back, everybody! Say hi, Ruth!"),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "Ruth, Antimemetics. It's my first day."
+      say("keeper", "Ruth, Antimemetics. It's my first day."),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "No it isn't. Why do you all say that, anyways?"
+      host("No it isn't. Why do you all say that, anyways?"),
+      // 2026-12-25, BRIEF 5.167, the owner's words: "Sorry. Inside joke/occupational hazard, I guess."
+      say("keeper", "Sorry. Inside joke. Occupational hazard, I guess."),
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first fight, on his own block, before there is a plan to choose on.
@@ -244,16 +262,16 @@ const act1: Scene[] = [
     close: host("SCP-2006 is in its cell."),
   },
   {
-    // 8: the picture is the Beast chalking one mark on the Grey Man's door, his camera set on top of the cage, and Ruth
-    // crossing a class out on his page. Beyond them the stair door stands open, and something enormous, all grey hide and
-    // eyes, is jammed in the stairwell, trying to get up it. The Doorman has been through already.
+    // Whichever boss it was is in the cage, Ruth sits on the floor with her pen, and he holds out the prize money to
+    // SCP-2662, which is stuck in the stairwell.
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Ninety-Nine to Go", fight: false,
     meets: meet(["runner", "runner"]), names: { people: ["boss-1", "villain"], objects: ["obj.hook", "obj.book"] }, states: ["fear.runs"],
     lines: [
-      host("That's day one. Ninety-nine to go."),
-      say("keeper", "Keter means it gets out. You keep putting things in."),
-      say("runner", "Not him. Please, not him.", { when: "jammed in the stairwell" }),
-      host("Wait! You haven't heard the prize!"),
+      say("runner", "I'm not joining anything.", { when: "stuck in the stairwell" }),
+      host("You haven't heard the prize!"),
+      say("runner", "What do I have to do?"),
+      host("Nothing! For a hundred days!"),
+      say("runner", "...Nothing?"),
     ],
   },
 

@@ -116,7 +116,8 @@ export function FilmPages(props: {
           stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first ? 1 : k, dim: first ? 0.35 + 0.65 * k : 1 });
           f.draw(stills);
           if (over.current !== null) sparks.draw(over.current, size, shotMs, eye);
-        }
+          // A painting still on its way: nothing of the one before stands over the place it comes to.
+        } else f.draw([]);
       }
       return moves || told < now.current.moments.length;
     });

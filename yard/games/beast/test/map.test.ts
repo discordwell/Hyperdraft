@@ -374,24 +374,6 @@ describe("the acts' cases", () => {
 });
 
 describe("the scenes by row", () => {
-  // 2026-12-23, the coordinator, on the owner's inquiry into the story: "a scene is painted whole and clear with the words
-  // covered, or there is none". One is: his block, every door shut, before Act 3's first row.
-  it("are one, and no room has a line before its fight or after it", () => {
-    expect(SCENES.map((s) => [s.act, s.id, s.row])).toEqual([[3, "a3-home", 0]]);
-    expect(PLAN.scenes).toBe(SCENES);
-  });
-
-  // 2026-12-11, beast LN119: the call is told once, as the intro's third picture; no row's scene says it again.
-  it("tell the call nowhere on the plan: it is the intro's third picture, so no row's scene says its lines again", () => {
-    const call = story.scenes.find((s) => s.key === "a1-call")!;
-    expect(SCENES.map((s) => s.id)).not.toContain("a1-call");
-    const said = SCENES.flatMap((s) => s.panels.flatMap((slot) => {
-      const says = slot[0].says;
-      return says === null ? [] : "who" in says ? [says.says] : says.map((l) => l.says);
-    }));
-    for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
-  });
-
   it("say the bible's lines in order, two to a picture, each by its speaker", () => {
     for (const s of SCENES) {
       const said = s.panels.flatMap((slot) => {
