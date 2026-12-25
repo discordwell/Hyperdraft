@@ -51,6 +51,8 @@ test("on Hard another of the last ships lies behind the first, and comes as soon
     // What the first left her is what she meets the other with.
     const left = [first.blood - 10, first.containers - 1]; expect([then.blood, then.containers]).toEqual(left);
     const setupOf = (x: RunState) => (x.place as unknown as { fight: { setup: { blood: number; containers: number; group: string; follows?: true } } }).fight.setup, setup = setupOf(then); expect([setup.group, setup.blood, setup.containers]).toEqual([second, ...left]);
+    // Both are on the way she came, the one she is at last (found 2026-12-25: whoever was lost at the second was shown lost at the first).
+    expect(quick.observe(press(then, "f:lose")).road.slice(-2)).toEqual([last, second].map((group) => ({ act: 3, kind: "boss", group })));
     // The first is told that another comes, and the other that none does.
     expect([setupOf(first).follows, setup.follows]).toEqual([true, undefined]);
     expect(quick.ended(press(then, "f:hold"))).toBe("won"); expect(quick.ended(press(then, "f:lose"))).toBe("lost");
