@@ -276,11 +276,14 @@ right one.
 3. A trick is whatever would lie on the line as one. Plain cards go as ever.
 4. What stays in her hand by a part of hers costs the same.
 5. The landing that wins costs nothing, whatever she holds.
-6. Nobody takes a trick off her line here any more, nobody sweeps up, and they hit her when she rides on, as anywhere.
+6. Nobody takes a trick here instead of hitting her any more, nobody sweeps up, and they hit her when she rides on, as
+   anywhere. Their own Polish still takes two tricks off a line she rides on.
 
 **From now on, More Attendants** has the rule Attendants had, whole and in its own words: ride on, and each of them
-takes a trick off her line instead of hitting her; whoever steps in costs 2 health (1) for each card still in her hand.
-Nobody throws a card out of her deck any more. The rooms stay.
+takes a trick off her line instead of hitting her. Nobody throws a card out of her deck any more. The rooms stay.
+One thing of it stayed out: whoever stepped in cost 2 health for each card still in her hand. That is paid on the
+landing that clears the room, so people wait to land it with an empty hand. With it the player who looks ahead stayed 5.0
+turns with a strong deck instead of 3.5, without it 3.5, deck for deck.
 
 **What it says, Attendants.**
 
@@ -323,10 +326,10 @@ out was worth (`takenOut`) goes out of the reckoning.
 
 **The test** (`test/spots3.test.ts`). Turn 1 with three tricks and an Ollie in hand: she loses nothing, and the three
 are there on turn 2 with five new cards. Turn 2 with two left and 80 Block: 10 health, and the Block stands. Eight kept:
-two are drawn. The landing that wins with four in hand costs nothing. Riding on: they hit her and her line is whole. At
-More Attendants the tests Attendants has today, in that room: a ride takes a trick for each of them, and whoever steps
-in costs 2 for each card in her hand; a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's
-numbers are what she then loses.
+two are drawn. The landing that wins with four in hand costs nothing, also where the last to go is a Bailiff whose debt
+it pays. Riding on: both of them hit her. At More Attendants a ride takes a trick for each of them, whoever steps in
+costs nothing, and a landing that empties the room leaves her deck as it was. LAND's and RIDE ON's numbers are what she
+then loses.
 
 **A save from before.** A fight that is open at either goes on under the new rule from the end of that turn on. What was
 thrown out of a deck stays out.

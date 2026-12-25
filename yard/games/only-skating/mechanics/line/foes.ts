@@ -25,7 +25,7 @@
 //   turn ends). A line held over his net and landed on the knife's turn answers it, and so does Block.
 
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseForRun, loseHp, loseTier, momentOf, removable, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
@@ -147,9 +147,6 @@ export const FOE_EV = {
   kept: "kept",
   /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
   thrown: "thrown",
-  /** One of them threw a trick of hers out of the deck for good, or its Fix (`about.card`); n: 1. */
-  tossed: "tossed",
-  unfixed: "unfixed",
   /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
@@ -467,27 +464,6 @@ export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void 
   toExhausted(es, uid as CardUid);
   s.seized.push({ by: by as number, uid });
   emitMech(es, LINE, FOE_EV.seized, uid, () => `${foeName(es, by)} hangs ${cardName(es, uid)} on the wall until he falls.`, { foe: by });
-}
-
-/** What of a trick of hers goes for good where it is thrown out: its Fix, where it has one, else the card, but never one a shop would not take out; null for nothing. */
-export function goesOut(es: EncSim, uid: number): "fix" | "card" | null {
-  const card = es.run.deck[uid as CardUid];
-  if (card === undefined) return null;
-  if (card.tier > 0) return "fix";
-  return card.lifetime !== "run" || removable(es.game, es.run).some((c) => (c.uid as number) === uid) ? "card" : null;
-}
-/** It goes: the card out of the deck, and off the line where it stayed there; or its Fix, and she keeps the card. */
-export function throwsOut(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
-  const what = goesOut(es, uid);
-  if (what === null) return;
-  const { card, tier, lifetime } = es.run.deck[uid as CardUid]!, name = cardName(es, uid);
-  if (lifetime === "run") s.lost = [...(s.lost ?? []), { card, upgraded: tier > 0, ...(what === "fix" ? { stays: true as const } : {}) }];
-  if (what === "fix") loseTier(es, uid as CardUid);
-  else {
-    for (const c of s.cards.filter((x) => x.uid === uid)) offLine(s, c);
-    loseForRun(es, uid as CardUid);
-  }
-  emitMech(es, LINE, what === "fix" ? FOE_EV.unfixed : FOE_EV.tossed, 1, () => (what === "fix" ? `${foeName(es, by)} takes the Fix off ${name}, for good.` : `${foeName(es, by)} throws ${name} out of your deck, for good.`), { foe: by, card: uid as CardUid });
 }
 
 /** One trick off the line, with its points and what it put on the bar. */

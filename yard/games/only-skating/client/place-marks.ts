@@ -33,8 +33,8 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   gate: { glyph: "boss", says: "health for whoever waits at the gate" },
   coin: { glyph: "fee", says: "of your coin" },
   short: { glyph: "shorthanded", says: "off your next hand" },
-  thrown: { glyph: "deck", says: "card, for good" },
-  unfixed: { glyph: "upgrade", says: "Fix, for good" },
+  // What she keeps goes under the glass case.
+  stays: { glyph: thingGlyph("case"), says: "in your hand" },
 };
 /** A trick that is not to be done is shown by its kind where the rule has one. */
 export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);

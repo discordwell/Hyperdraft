@@ -580,8 +580,6 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
   // What a ride took off the bar is no card's in the rules, which only count each kind: the first in the line that put one there has lost it.
   const gone: Bar = { ...v.bar };
   for (const k of KINDS) gone[k] = Math.max(0, v.cards.reduce((n, c) => n + (c.put[k] ?? 0), 0) - v.bar[k]);
-  // What the landing would cost her of one of them for good, while it would (line/arrives.ts `throwsLast`).
-  const goes = v.spot.trick?.sign.bad === true && v.nextDoes?.mark !== undefined && v.nextDoes.card !== undefined ? { uid: v.nextDoes.card, loses: { mark: v.nextDoes.mark, says: v.nextDoes.says } } : null;
   return v.cards.map((c, i) => {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
@@ -593,7 +591,7 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.times.parts.find((p) => p.what === "closing")?.n ?? 0, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...asksOf(fx, v), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.times.parts.find((p) => p.what === "closing")?.n ?? 0, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...asksOf(fx, v), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
 }
 

@@ -28,17 +28,16 @@ import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { numberWord } from "../mechanics/line/words.ts";
-import type { Bar, SpotMark, Symbols } from "../mechanics/types.ts";
+import type { Bar, Symbols } from "../mechanics/types.ts";
 import { PicturePlus } from "./card-plus.tsx";
 import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
 import { KIND_NAME, LINE_UID, landingAt, landings, sumOf, ultimateWords, useTermTip } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
-import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
+import { Taking, UNSURE } from "./num.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { PACE, pageRate } from "./pace.ts";
 import { cardMiddle } from "./middles.ts";
-import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
@@ -97,8 +96,6 @@ export type LineChip = {
   readonly closes?: { readonly n: number; readonly by: number };
   /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
   readonly asks?: { readonly of: "tricks" | "third" | "grip"; readonly has: number; readonly asks: number };
-  /** What the line as it stands costs her of it for good, were it landed. */
-  readonly loses?: { readonly mark: SpotMark; readonly says: string };
 };
 
 /** The card that would go on the line next: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
@@ -130,7 +127,6 @@ export function chipWords(t: LineChip): TipWords {
     ...(t.says === undefined ? [] : [t.says]),
     ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`${t.framed} has it in a frame: it counts only if you land there.`]),
-    ...(t.loses === undefined ? [] : [t.loses.says]),
   ];
   return { title: t.name, line: line.join(" ") };
 }
@@ -247,22 +243,16 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
   return (
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
-      {t.fixed === true && <PicturePlus h={CARD.h} {...(t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
+      {t.fixed === true && <PicturePlus h={CARD.h} {...(room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
       {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
-      {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
-      {t.asks !== undefined && t.loses === undefined && t.had === undefined && <Asks {...t.asks} room={seen} stays={props.stays === true && t.asks.has < t.asks.asks} />}
-      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
-      {t.loses !== undefined && (
-        <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
-          <Glyph name={markGlyph(t.loses.mark)} size={13} />
-          {t.loses.mark.n}
-        </span>
-      )}
+      {t.had !== undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
+      {t.asks !== undefined && t.had === undefined && <Asks {...t.asks} room={seen} stays={props.stays === true && t.asks.has < t.asks.asks} />}
+      {t.closes !== undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
     </span>
   );
 }
@@ -477,8 +467,7 @@ export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally,
   if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
-  const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
-  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}`} ${how}` };
+  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || v.counter === null ? "" : ` ${v.counter}`} ${how}` };
 }
 
 /** Dark under what lies on the stone. */

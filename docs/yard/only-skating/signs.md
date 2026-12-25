@@ -127,8 +127,7 @@ What a rule does is one of these, always with the same picture. The first three 
 | plate | a plate comes off the Pay Wagon, for so much, with a minus | `plate` |
 | coin | it costs her so much coin | `fee` |
 | short | so many cards fewer in her next hand | `shorthanded` |
-| thrown | a card of hers is out of her deck for good | `deck` |
-| unfixed | a card of hers loses its Fix for good | `upgrade` |
+| stays | so many tricks stay in her hand as the turn ends | the glass `case` they go under |
 
 What a place **pays** has its pictures already (`payMark`), on its paper stamp.
 
@@ -194,10 +193,10 @@ on the map and under the pointer, and not on the sign in a fight.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| Attendants | `case` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
+| Attendants | `case` | 3: tricks in her hand, each of which would stay there | from turn 2 on, in the colour of a loss while she holds one | **health** −15, for all of them; none on turn 1 |  |
 | The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
-| More Attendants | `rope` | 2: Attendants still to step in; beside it the trick that lies last | in the colour of a loss while this line would clear the room | **thrown** −1, or **unfixed** −1 where that trick is Fixed |  |
+| More Attendants | `rope` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
 | The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0; **health** −4 |  |
 | The Ditch | `water` | 168/500: what is in the ditch once this line is landed | it would flood | **out**; **health** −20 |  |
 | First Night | `stars` | 2: stars the line would get, landed now | one star or more | none: it only pays | 20 coin a star |

@@ -193,9 +193,9 @@ function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undef
  * to take, the next two stepped over dry, and LAND had shown only what the water would cost her: "it felt like a wasted trick".
  */
 const forNobody = (m: SpotMark): boolean => m.does === "out" && m.n === "0";
-/** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, cards off her next hand, a card or a Fix for good. */
+/** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, or cards off her next hand. */
 const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined && ASKS.has(e.trick.mark.does) ? e.trick.mark : undefined);
-const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", "unfixed", "takes"]);
+const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "takes"]);
 
 /** What it asks is all it costs: none of her health. */
 const onlyAsks = (mark: LandMarked | undefined, price: Priced | undefined): boolean => mark?.asks === true && typeof price?.comes === "object" && "n" in price.comes && price.comes.n === 0;
@@ -225,8 +225,8 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const { comes } = props.price, ends = typeof comes === "object" && comes !== null && "fatal" in comes && comes.fatal;
   const energy = look.energy === true && !ends ? props.parts.find(isEnergy) : undefined, row = energy === undefined ? parts : [...parts, energy];
   const at = (p: SeenPart): number => props.parts.indexOf(p);
-  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
-  const twice = mark?.most === true && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
+  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once. How many stay in her hand is another number.
+  const twice = mark?.most === true && mark.does !== "stays" && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
   // What it does that no number says: it wins the fight, or her turn goes on after it, or what is in him comes out.
   const [ink, gap] = z.lead, flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(signed(look) ? FLAG_ALONE : gap - STRIP_GAP)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(ink)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   const does = props.wins ? null : props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(gap - STRIP_GAP - 4)} 0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={(small(look) ? 18 : 30) * (look.k ?? 1)} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * DOES), height: u(z.f * DOES), marginRight: u(gap - STRIP_GAP) }} /> : null;

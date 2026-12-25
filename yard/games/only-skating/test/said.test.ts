@@ -488,12 +488,13 @@ it("a landing that keeps the next ones away is not said to win while a Bailiff s
 });
 
 it("whoever a fall lets in is none of the others Dominoes fells, and does what LAND says he will", () => {
-  const dealt = plantHand(game, unhurt(spotFight("a3-seen", {}, [...STARTER, "dominoes"])), ["dominoes"]);
-  const s = edit(game, play(game, dealt, inHand(game, dealt, "dominoes")[0]!).state, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: i === 0 ? 1 : 0 })));
+  const dealt = plantHand(game, unhurt(spotFight("a3-first-play", {}, [...STARTER, "dominoes", "kickflip"])), ["dominoes", "kickflip"]);
+  const played = (["dominoes", "kickflip"] as const).reduce((s_, card) => play(game, s_, inHand(game, s_, card)[0]!).state, dealt);
+  const s = edit(game, played, (es) => es.enc.enemies.forEach((e, i) => Object.assign(e, { hp: i === 0 ? 1 : 0 })));
   const at = edit(game, s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.hp > 0))), l = viewOf(at).lands[0]!;
-  expect(l.words).toContain("Dominoes is the last trick: it goes out of your deck for good.");
-  const { state, events } = endTurn(game, at, `land:${l.foe}`), [next] = read(game, state).enc.enemies;
-  expect(mechEvents(events).some((e) => e.ev === FOE_EV.tossed)).toBe(true);
+  expect(l.words).toContain("Who steps in does it over again, and you lose 1 health.");
+  const { state } = endTurn(game, at, `land:${l.foe}`), [next] = read(game, state).enc.enemies;
+  expect(at.run.hp - state.run.hp).toBe(1);
   expect(next!.hp).toBe(next!.maxHp);
 });
 

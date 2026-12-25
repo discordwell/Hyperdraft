@@ -44,7 +44,7 @@ describe("a place's sign", () => {
   // What hangs on her run (the kind she does most, her best landing, the cards of the last fight) is not on the map; and
   // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep End she begins on
   // the first step, where the map has the next three.
-  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
+  const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-brooms", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
   // In a fight whoever it counts stands there, or wears the number: the map has to say it, where nobody does.
   const STANDS_THERE: ReadonlySet<string> = new Set(["a1-first-boots", "a1-first-shrine", "a1-sacks", "a1-under-robe", "a1-under-last", "a1-boss", "a2-ring", "a2-plank", "a3-collection"]);
   it("says on the map what it says as the fight opens", () => {

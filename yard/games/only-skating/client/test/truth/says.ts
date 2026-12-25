@@ -285,9 +285,6 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!won || line(d, LINE_EV.landed).length > 0) out("land/won-first", x);
     } else if (/^What's in her comes out\.$/.test(x)) {
       if (!dead && !won && !own.some((y) => y.e.e === "arrived" && String(y.e.def).includes("receiver"))) out("land/comes-out", x);
-    } else if ((m = /^(.+) is the last trick: it (loses its Fix|goes out of your deck) for good\.$/.exec(x)) !== null) {
-      const ev = m[2] === "loses its Fix" ? FOE_EV.unfixed : FOE_EV.tossed;
-      if (!dead && !won && !goes && !line(d, ev).some((y) => y.told?.includes(` ${m![1]}`))) out("land/in-throws", x);
     } else if (/^Who steps in cuts (.+) cards? from your next hand\.$/.test(x)) {
       if (!dead && !won && !goes && line(d, FOE_EV.lifted).length === 0) out("land/in-lifts", x);
     } else if (/^Who steps in has hold of you\.$/.test(x)) {

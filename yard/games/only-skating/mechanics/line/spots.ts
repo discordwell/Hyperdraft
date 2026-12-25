@@ -10,7 +10,7 @@
 // the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
 // what any one trick is.
 
-import type { ActionId, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, CaseDef, EncSim, EnemyId, EnemySlot, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { capitalize, caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
@@ -223,7 +223,7 @@ export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, 
     finish(at, end, end.landing.trick);
     if (at.now.state === "gone") saysLost(at);
   }
-  else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
+  else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end, leavesNobody(at.es, at.s, end.landing));
 }
 
 /** The open trick as it stands, to be handed back once the blow is dealt. */
@@ -236,7 +236,7 @@ export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
   if (did !== null) {
     if (at.row.alone === true) callOff(es);
     finish(at, { t: "ride" }, did);
-  } else at.row.ended?.(at, { t: "ride" });
+  } else at.row.ended?.(at, { t: "ride" }, false);
 }
 
 // ---- the place's own moments -------------------------------------------------------------------------------------------------
@@ -291,6 +291,12 @@ export function spotTurnEnds(es: EncSim, s: LineState): void {
   const at = openAt(es, s);
   const did = at?.row.turnEnds?.(at) ?? null;
   if (at !== null && did !== null) finish(at, { t: "ride" }, did);
+}
+
+/** The cards of her hand the place leaves there as her turn ends. */
+export function spotStays(es: EncSim, s: LineState): readonly CardUid[] {
+  const at = openAt(es, s);
+  return at?.row.stays?.(at) ?? [];
 }
 
 /** The kind of trick whose next one the place stops from scoring, or null. */
