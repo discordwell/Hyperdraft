@@ -778,7 +778,7 @@ export type EncounterState = {
   /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
   pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true; /** And had been put down before that, and got up. */ readonly fell?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];
