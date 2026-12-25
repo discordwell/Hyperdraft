@@ -235,7 +235,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   /** The page whose coming a press has ended. */
   const [ended, setEnded] = useState(-1);
   useLayoutEffect(() => {
-    standing.comes(props.stood);
+    standing.comes(props.stood === true);
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => standing.drawn(performance.now(), TURNS.leaves * k))));
     return () => cancelAnimationFrame(frame);
   }, [n]);
