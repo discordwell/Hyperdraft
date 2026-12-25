@@ -195,7 +195,7 @@ export function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); 
 /** A torpedo or a mine, of either side. */
 export function sunk(s, p, why = 'destroyed') { s.torps = s.torps.filter((q) => q !== p); say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why }) }
 /** A shot that meets a torpedo: most are gone with the first. */
-export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by: null, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
+export function struck(s, p, by) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
 const SIDES = ['stern', 'port', 'bow', 'starboard']
 /** No Time to Weld. What still counts of the turns before: { n, used, lasts }. n: so many hits, all told; used: so much of the armor there is gone; lasts: it goes on for as long as something hits there again in every turn. On a small foe `kept`, on a great ship `kept[side]`. */
 const keptAt = (q, side) => q.kept[side] ?? { n: 0, used: 0 }
@@ -521,7 +521,7 @@ function look(s, b, n, full, far1, stays) {
     if (broken.length) breaks(s, (n) => broken.includes(n))
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {
-      if (q.p) { if (s.torps.includes(q.p)) struck(s, q.p); if (s.torps.includes(q.p)) break; continue } // a Slow Torpedo runs on after the first shot, a gun's as well as a Gunship's
+      if (q.p) { if (s.torps.includes(q.p)) struck(s, q.p, card); if (s.torps.includes(q.p)) break; continue } // a Slow Torpedo runs on after the first shot, a gun's as well as a Gunship's
       if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card, !!K.through)); break }
       if (q.q) { them(s, () => hurt(s, q.q, n, card)); if (s.him.ships.includes(q.q)) { if (K.hold) q.q.held = Math.max(q.q.held ?? 0, 2) /* this turn is counted off when it ends, and the next is the one it cannot move in */; break } continue }
       reach(s, q.f, n, card, q.at); if (!s.foes.includes(q.f)) continue

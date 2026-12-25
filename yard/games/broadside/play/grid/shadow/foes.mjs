@@ -79,7 +79,7 @@ const friend = (v) => v === 3 || (v >= 55 && v < 70)
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {
   if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].through)
-  else if (v >= 70) struck(s, s.torps[v - 70]); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
+  else if (v >= 70) struck(s, s.torps[v - 70], fid(f)); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
 }
 /** Which way a hit on her side cell [x, y] flies that comes from outside. */
 const sideways = (s, x, y) => (s.face + (-(x - s.x) * D[s.face][1] + (y - s.y) * D[s.face][0] < 0 ? 1 : 3)) % 4

@@ -67,7 +67,7 @@ class Paint extends T.Mesh {
 export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), cam = new T.PerspectiveCamera(26, 1, 2, 9000), space = makeSpace(R, { shadow: phone ? 1536 : 2048 })
   pieces.begin(space.scene); ship.begin(space, { phone }); boats.begin(space, { phone })
-  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const pale = makePale(R, { phone, barrels: ship.barrels }), marks = new T.Group(); marks.add(low, high, pale.quad, pale.over); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
+  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const pale = makePale(R, { phone, barrels: ship.barrels }), marks = new T.Group(); marks.add(low, high, pale.quad, pale.above, pale.over); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
   const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; scrap.begin(space, { calm })
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
@@ -194,21 +194,21 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Who must be seen; and whether a space may be smaller for them. */
   const musts = () => { const must = wants.filter((w) => w.must); tight = 1; if (!holds(nearest(must), must)) tight = 0.66; return must }
   /** From a picture that holds whoever must be seen to one that holds as many of the others as may be, the nearest to her first: moved over for them, and a little farther off, but no more. Whoever has no room even so lies outside, with a name at the rim. (A foe under Swing and Fire, a torpedo behind the hand: they were neither seen nor pointed at, 21 times in three first games. 24 December 2026) */
-  const FARTHER = phone ? 1.4 : 1.22; function wider(view, must) {
-    const list = [...must], most = Math.min(view.far * FARTHER, S * frustum().k / least() * (phone ? 1 : 1.14)); for (const w of wants.filter((w) => !w.must).sort((a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z)) { const more = [...list, w], to = holds(view, more) ? view : least1(view, more, most); if (to) { list.push(w); view = to } } return { view, list }
+  const FARTHER = phone ? { here: 1.8, comes: 1.4 } : { here: 1.6, comes: 1.22 } /* here: who lies there now. A Launcher lay wholly under the hand while a space was a hundred pixels wide (a newcomer, 25 December 2026) */; function wider(view, must) {
+    const list = [...must], first = view.far, room = S * frustum().k / least() * (phone ? 1 : 1.14); for (const w of wants.filter((w) => !w.must).sort((a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z)) { const more = [...list, w], to = holds(view, more) ? view : least1(view, more, Math.min(first * FARTHER[w.here ? 'here' : 'comes'], room)); if (to) { list.push(w); view = to } } return { view, list }
   }
   /** The picture stays as it is, or moves over by the least that brings in whoever must be seen. False: that cannot be had. (24 December 2026: it was picked anew whenever the row of her cards got longer or shorter, and so she lay elsewhere on the glass, larger or smaller, in more than half of all turns.) */
   function keeps(s, must) {
     let now = { ...(goes?.to ?? eye) }; const mx = (box[0] + box[2]) / 2, my = (box[1] + box[3]) / 2, { k, n } = frustum(); if (now.mx !== undefined && (now.mx !== mx || now.my !== my)) now = { ...now, u: now.u + (mx - now.mx) * now.far / k, v: now.v + (my - now.my) * now.far / k / n }; now.mx = mx; now.my = my // the free part of the page is another: the same picture, told from its middle
     const near = holds(now, must) ? now : least1(now, must); if (!near) return false; const to = holds(near, wants) ? near : wider(near, must).view, was = goes?.to ?? eye; if (Math.abs(to.far / was.far - 1) > 0.001 || Math.hypot(to.u - was.u, to.v - was.v, to.mx - was.mx, to.my - was.my) > 0.5) goesTo(to, s); return true
   }
-  /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. places: [{ at, h, pad, clear, must }], h: so many cells over the board, pad: the room round it for what is written there, in pixels: left, over, right, under; must: who strikes her or can, and where the great ships will lie.
+  /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. places: [{ at, h, pad, clear, must, here }], h: so many cells over the board, pad: the room round it for what is written there, in pixels: left, over, right, under; must: who strikes her or can, and where the great ships will lie.
    *  How far off the eye is, is settled when a fight begins. calm: a turn is over, and it changes only for a reason: somebody who must be seen would lie outside, and then by as little as brings them in; or it has been much too far for two turns, or a little too far with spaces smaller than `least`. */
   let wide1 = 0
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
-    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own } })]
+    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own, here }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own, here } })]
     if (guest) return; const now = goes?.to ?? eye, must = musts(), all = nearest(wants), fits = holds({ ...all }, wants), small = S * frustum().k / now.far < least() / tight * 0.98 /* he began far off, and a space is smaller than it should be */; wide1 = calm && now.far > all.far * (small ? 1.2 : 1.7) ? wide1 + 1 : 0; aims1 = fits ? wants : wider(nearest(must), must).list
     if (calm && wide1 < 2 && keeps(s, must)) return
     wide1 = 0; airy = calm ? 1.15 : 1; nears(s)

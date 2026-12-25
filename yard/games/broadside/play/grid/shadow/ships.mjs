@@ -625,7 +625,7 @@ export function scraps(s) {
     if (c >= 0) them(s, () => parries(s, c, near))
     else if (blocked(s, x, y)) breaks(s, (k) => k === y * W + x)
     else if (v === 3) them(s, () => hitHer(s, x, y, face, hits, 'jettison'))
-    else if (v >= 70) struck(s, s.torps[v - 70])
+    else if (v >= 70) struck(s, s.torps[v - 70], 'jettison')
     else if (v >= 55) them(s, () => hurt(s, s.ships[v - 55], hits, 'jettison'))
     else if (v >= 10) reach(s, s.foes[v - 10], hits, 'jettison', [x, y])
   }
@@ -659,7 +659,7 @@ export function run(s, p, n = p.run) {
     }
     const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); continue }
-    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face), [[p.x, p.y]]); if (c >= 0) { parries(s, c, [p.x, p.y]); struck(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
+    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face), [[p.x, p.y]]); if (c >= 0) { const { card } = s.bays[c]; parries(s, c, [p.x, p.y]); struck(s, p, card) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })
     const n = p.n + (p.mine ? s.ships : s.him?.ships ?? []).filter((r) => CARDS[r.card].torps && r.on === (v === 1 || v === 3 ? 'him' : v < 40 ? s.foes[v - 10].id : q?.id)).length // Lead Flights that are with it
     if (v === 1) hitHer(s, x, y, p.face, n, sid(p))
@@ -667,7 +667,7 @@ export function run(s, p, n = p.run) {
     else if (v < 40) { const f = s.foes[v - 10]; reach(s, f, n, 'torpedo', [x, y]) }
     else if (v >= 55 && v < 70) them(s, () => hurt(s, q, n, sid(p)))
     else if (v < 70) hurt(s, q, n, p.mine ? 'torpedo' : sid(p))
-    else struck(s, s.torps[v - 70])
+    else struck(s, s.torps[v - 70], sid(p))
     sunk(s, p, 'spent')
   }
 }
