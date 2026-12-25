@@ -12,10 +12,16 @@ export type Own = { time: number; out: number; loud: number; soft: number; offer
 const SAYS = new WeakMap<object, Own>();
 export const MASK = (him: object): Own => { const own: Own = { time: 0, out: 0, loud: 0, soft: 0, offers: 0, jolts: 0, off: 0, peeks: 0, sleeps: 0, runs: 0, flings: 0, grows: 1, far: 182, high: 66 }; SAYS.set(him, own); return own; };
 /** What of it grows as it comes nearer, for the stage has no vanishing point: these bones, this much. */
-const LARGE = (him: object): number => { const o = SAYS.get(him); return o === undefined ? 1 : 1 + .55 * max(0, o.out) + .14 * o.loud + .22 * o.peeks + .42 * o.offers + .24 * o.off; };
+const LARGE = (him: object): number => { const o = SAYS.get(him); return o === undefined ? 1 : 1 + 1.32 * max(0, o.out) + .14 * o.loud + .22 * o.peeks + .42 * o.offers + 1.5 * o.off; };
+/** How far its mouth is stretched open: at you, and up from the floor. */
+const GAPES = (him: object): number => { const o = SAYS.get(him); return o === undefined ? 1 : 1 + .20 * max(0, o.out) ** 3; };
+/** Those who wear his body and no mask: the Hammer Down before it has him (2026-12-25; units3.ts). */
+const BARES = new WeakSet<object>();
+export const barefaced = (him: object): void => { BARES.add(him); };
+const ITS = ["face-mask", "hang-chin", "face-cord0", "face-cord1", "face-cord2", "face-cord3", "face-cord4", "face-cord5", "hang-slime-1", "hang-slimeb-1", "hang-slime1", "hang-slimeb1"] as const;
 const GROWS = ["face-mask", "hang-chin", "face-cord1", "face-cord2", "face-cord3", "face-cord4", "hang-slime-1", "hang-slimeb-1"] as const;
 /** How large each of these is now: the mask, and its strands, which run together as they are drawn out. */
-const grown = (him: object, name: string): readonly [number, number, number] => { const k = LARGE(him), thin = 1 - .36 * (THIN.get(him) ?? 0); if (name.startsWith("hang-slime")) { const o = SAYS.get(him), w = o === undefined ? 1 : o.flings > 0 ? 1 + .7 * o.flings : max(.04, o.grows); return [w, w, w]; } return name.startsWith("face-cord") ? [thin, thin, 1] : [k, k, k]; };
+const grown = (him: object, name: string): readonly [number, number, number] => { const k = LARGE(him), thin = 1 - .36 * (THIN.get(him) ?? 0); if (name.startsWith("hang-slime")) { const o = SAYS.get(him), w = o === undefined ? 1 : o.flings > 0 ? 1 + .7 * o.flings : max(.04, o.grows); return [w, w, w]; } return name.startsWith("face-cord") ? [thin, thin, 1] : name === "face-mask" ? [k, k * GAPES(him), k] : [k, k, k]; };
 const THIN = new WeakMap<object, number>();
 const CORDS = ["face-cord0", "face-cord1", "face-cord2", "face-cord3", "face-cord4", "face-cord5"] as const, LAST = "face-cord5";
 /** Where each of them lies along the strands, as the corners of a smooth line. */
@@ -24,6 +30,7 @@ const soft = (k: number): number => { const t = min(1, max(0, k)); return t * t 
 const turnOf = (x: number, y: number, z: number): THREE.Quaternion => new Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ"));
 
 export function mask({ him, rest, now, tall }: Wearing): OwnBones | null {
+  if (BARES.has(him)) return { sizes: () => ITS.filter((n) => rest.has(n)).map((n) => [n, .0001] as const) };
   const own = SAYS.get(him);
   if (own === undefined || !["face-mask", ...CORDS].every((n) => rest.has(n))) return null;
   const R = (n: string): Stands => rest.get(n)!, N = (n: string): Stands => now.get(n)!, u = tall / 100;
@@ -56,21 +63,20 @@ export function mask({ him, rest, now, tall }: Wearing): OwnBones | null {
     if (offers > 0) goes(offers, N("fist-1").at.clone().add(N("fist1").at).multiplyScalar(.5).add(new V(-1.5 * u, (6.4 + .5 * sin(t * 1.3)) * u, 5.5 * u)), turnOf(-.10 + .05 * talks, .16, .10 + .05 * sin(t * .8)));
     // At him: first drawn back a little into the hood, then as far as his face, its own mouth open; its strands pay out behind it.
     if (out < 0) m.at.addScaledVector(Z, 30 * out * u).addScaledVector(X, -34 * out * u);
-    if (out > 0) goes(out, new V(-own.far * u, own.high * u, 24 * u), turnOf(-.04, -.46, .16 - .3 * sin(PI * out)), 9);
+    if (out > 0) goes(out, new V(-own.far * u, own.high * u, 24 * u), turnOf(-.10, .10, .16 - .3 * sin(PI * out)), 9);
     if (peeks > 0) goes(peeks, new V((-13 + 1.6 * sin(t * .5)) * u, (45 + 1.4 * sin(t * 1.15)) * u, 27 * u), turnOf(-.04 + .11 * talks, -.24 + .16 * sin(t * .5), .14 * sin(t * .83)));
-    // Off him it drops, and lies on its back before his feet, against his boot, its face up at us; there it rocks until it is still.
-    if (off > 0) { const k = own.off, rocks = .20 * sin(k * 9) * (1 - k); const y = m.at.y + (5.6 * u - m.at.y) * k * k; m.at.lerp(new V(-15.5 * u, 0, 22 * u), k).setY(y); m.turn.slerp(turnOf(-.66 + rocks, .06, .30).multiply(FRONT), min(1, k * 1.15)); }
+    // Off him it drops, and leans on his boot, its face to us; there it rocks until it is still.
+    if (off > 0) { const k = own.off, rocks = .20 * sin(k * 9) * (1 - k); const y = m.at.y + (10.5 * u - m.at.y) * k * k; m.at.lerp(new V(-20 * u, 0, 26 * u), k).setY(y); m.turn.slerp(turnOf(-.12 + rocks, .06, .30).multiply(FRONT), min(1, k * 1.15)); }
 
-    // ---- the strands: from the pane to the mask, sagging the more the further it is; once it is off they hang from the pane
+    // ---- the strands: from the pane to the mask, sagging the more the further it is; and once it is off too: they run down from the pane to where it lies
     const a = on("crown", R("face-cord0").at), b = on("face-mask", R(LAST).at), carry = since("crown"), far = a.distanceTo(b), near = R("face-cord0").at.distanceTo(R(LAST).at);
-    if (off > 0) b.lerp(a.clone().add(new V(0, -8.5 * u, 1.2 * u)), min(1, off * 2.2));
-    const line = b.clone().sub(a), over = max(0, far - near) * (1 - off), sag = new V(0, (-.10 * max(0, out) - .10 * offers + .16 * peeks) * over + (.012 * sin(t * 9) * max(0, out)) * over, .10 * over * peeks);
+    const line = b.clone().sub(a), over = max(0, far - near), sag = new V(-.06 * over * off, (-.10 * max(0, out) - .10 * offers + .16 * peeks) * over + (.012 * sin(t * 9) * max(0, out)) * over, (.10 * peeks + .14 * off) * over);
     const place = (k: number): THREE.Vector3 => a.clone().addScaledVector(line, k).addScaledVector(sag, 4 * k * (1 - k));
     THIN.set(him, min(1, max(0, over) / (26 * u)));
     const way0 = ahead.clone().applyQuaternion(carry);
     CORDS.forEach((n, i) => {
       const k = SHARE[i]!, s = N(n), way = place(min(1, k + .08)).sub(place(max(0, k - .08))).normalize(), bent = new Q().setFromUnitVectors(way0, way).multiply(carry);
-      const stiff = i === 0 ? carry : i === 5 && off === 0 ? since("face-mask") : bent, much = i === 0 ? min(1, abs(over) / (8 * u) + off) * .7 : i === 5 && off === 0 ? 0 : 1;
+      const stiff = i === 0 ? carry : i === 5 ? since("face-mask") : bent, much = i === 0 ? min(1, abs(over) / (8 * u)) * .7 : i === 5 ? 0 : 1;
       s.at.copy(place(k)); s.turn.copy(stiff).slerp(bent, much).multiply(R(n).turn);
     });
   };

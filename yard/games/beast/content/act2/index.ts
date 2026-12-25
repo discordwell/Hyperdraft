@@ -55,17 +55,13 @@ const RUTH = personOf("keeper");
 const RUNNER = personOf("runner");
 
 /**
- * The bible's speakers that are things of the act. O5 stays a person when she speaks in a scene (she is on the
- * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
- * speaks as the thing he is in his fight.
+ * The bible's speaker as the content's: the Beast is the hero, the rest are people. O5 is a person when she speaks in a scene
+ * (she is in her cell): the boss on the board is the thing `director`.
  */
-const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "scp_049" };
-
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player") return HERO;
   if (by === "narrator") throw new Error("content/act2: no line of Act 2 is the narrator's (story 5.3)");
-  const thing = SPEAKING_THINGS[by];
-  return thing === undefined ? { by: "person", person: personOf(by) } : { by: "enemy", enemy: actTwoThingId(thing) };
+  return { by: "person", person: personOf(by) };
 }
 
 const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
@@ -405,7 +401,7 @@ const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
   for (const l of CLOSING_LINES) roles.add(l.by);
   return [...roles]
-    .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
+    .filter((r) => r !== "player" && r !== "narrator")
     .map((role) => {
       const who = story.cast.find((c) => c.id === role);
       if (who === undefined) throw new Error(`content/act2: the bible's cast has no ${role}`);

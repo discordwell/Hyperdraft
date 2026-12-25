@@ -31,11 +31,12 @@ export type Door = "small" | "middling" | "large";
 /** A thing in his basket: a piece of the limit, a card of yours, the light of somebody you walked past. */
 export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
 /**
- * What Krampus has with him. The list: the cards he has read out, those struck off it for good, and how many since the last reset. The
+ * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
+ * he reads on in the next hand: his move says so, and one that is stopped reads nothing. The
  * basket: what is in it, the last thing on top, and how many fell out this turn. The chain: its links.
  */
 export type Last =
-  | { readonly way: "list"; readonly names: readonly CardUid[]; readonly struck: readonly CardUid[]; readonly paid: number }
+  | { readonly way: "list"; readonly names: readonly CardUid[]; readonly struck: readonly CardUid[]; readonly paid: number; readonly on?: boolean }
   | { readonly way: "basket"; readonly things: readonly InBasket[]; readonly out: number }
   | { readonly way: "chain"; readonly links: number };
 /** The second of them that he has with him after five nights won (krampus.ts `SECOND`). */

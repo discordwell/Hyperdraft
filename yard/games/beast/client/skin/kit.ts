@@ -165,6 +165,8 @@ export type Mood = {
   readonly steps: number;
   /** How fast the stage itself takes it across, to the right, in its own heights a second: over to him for a blow and home again, and as the row closes up. 0 while it runs in fright, plays an act of its own (`flees`, `across`) or is thrown back by a blow. */
   readonly goes: number;
+  /** How far the stage has taken it since it set out in fright, to the right, in its own heights: one that has to get up first makes good for it (big/scp_096.ts). 0 at any other time. */
+  readonly ran: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
   readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */

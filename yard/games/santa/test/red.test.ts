@@ -38,6 +38,15 @@ describe("on call", () => {
 });
 
 describe("the last house", () => {
+  // Regression (an agent playing it, 25 December 2026): stopped for the turn, he had read two more names all the same.
+  it("a name is read only where he was let", () => {
+    const names = (x: ReturnType<typeof into>): number => { const last = fightOf(x)!.last!; return last.way === "list" ? last.names.length : -1; };
+    const s = into("krampus_list", ["holiday", "refactor", "refactor", "refactor", "refactor"]);
+    expect(names(s)).toBe(2);
+    expect(names(after(s, END))).toBe(4);
+    expect(names(after(play(s, "holiday"), END))).toBe(names(play(s, "holiday")));
+  });
+
   it("one a turn gives a present back", () => {
     let s = into("krampus_chain");
     s = { ...s, run: { ...s.run, mech: { limit: { ...(s.run.mech!["limit"] as object), gave: ["bao", "meera"] } } } } as typeof s;

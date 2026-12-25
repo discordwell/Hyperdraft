@@ -1,4 +1,4 @@
-// What somebody is told who passed the Tutorial by: three lines, each once on this device, at the moment it would have helped, and gone with the
+// What somebody is told who passed the Tutorial by: four lines, each once on this device, at the moment it would have helped, and gone with the
 // next press. In the Tutorial the same moments come, and are told there.
 
 import type { CSSProperties } from "react";
@@ -10,9 +10,11 @@ import { HAND, LIMIT } from "../content/limit.ts";
 const SAYS = {
   // As a turn begins with lights out.
   out: (when: string) => `What you used stays used. All of it is back ${when}.`,
+  // The first card he looks at that has a word of the rules on it: a reader found that they are explained after 22 minutes (12-25).
+  words: (_: string, __: number, phone: boolean) => `${phone ? "Hold a finger on" : "Right click"} a card: its words are explained, and what it can become.`,
   // Nothing in the hand can be played any more, with a present to open.
-  dry: () => `Not enough left? Open a present: all ${LIMIT} back, and ${HAND} new cards.`,
-  desk: () => "The same presents. One you leave here is one less to open yourself.",
+  dry: (_: string, full: number) => `Not enough left? Open a present: all ${full} back, and ${HAND} new cards.`,
+  desk: () => "These are the presents you open in a fight. One you leave here is one less.",
 } as const;
 export type HintId = keyof typeof SAYS;
 
@@ -40,7 +42,7 @@ function useFirst(id: HintId, now: boolean): boolean {
   return on;
 }
 
-export function Hint(props: { readonly id: HintId; readonly now: boolean; /** When the limit is whole again. */ readonly whole?: string; readonly phone: boolean; readonly style: CSSProperties }) {
+export function Hint(props: { readonly id: HintId; readonly now: boolean; /** When the limit is whole again. */ readonly whole?: string; /** The whole limit here. */ readonly full?: number | undefined; readonly phone: boolean; readonly style: CSSProperties }) {
   const { phone } = props;
-  return useFirst(props.id, props.now) ? <div className="tip santa-in" role="status" data-region="hint" data-words="line" style={{ position: "absolute", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none", padding: phone ? "2px 9px" : "4px 13px", fontSize: phone ? 15 : 19, fontWeight: 700, lineHeight: 1.25, background: "var(--game-snow)", color: "var(--game-ink)", ...props.style }}>{SAYS[props.id](props.whole ?? "")}</div> : null;
+  return useFirst(props.id, props.now) ? <div className="tip santa-in" role="status" data-region="hint" data-words="line" style={{ position: "absolute", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none", padding: phone ? "2px 9px" : "4px 13px", fontSize: phone ? 15 : 19, fontWeight: 700, lineHeight: 1.25, background: "var(--game-snow)", color: "var(--game-ink)", ...props.style }}>{SAYS[props.id](props.whole ?? "", props.full ?? LIMIT, phone)}</div> : null;
 }

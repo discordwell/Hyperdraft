@@ -430,17 +430,18 @@ function frightStands(x: CageThing): string {
  * over half a heart in the room beside it, whole while a card is held that would send somebody in to it.
  */
 export function CagePairs(props: { readonly cage: Pick<CageView, "pairs">; readonly preview: PlayPreview | null; readonly rect: Rect; readonly things: readonly { readonly uid: number; readonly box: Rect }[] }) {
-  const size = Math.round(Math.min(30, Math.max(14, props.rect.h * 0.2)));
   return (props.cage.pairs ?? []).flatMap(({ of, over }) => {
-    const boxes = of.flatMap((uid) => props.things.filter((t) => t.uid === uid).map((t) => t.box));
+    const boxes = of.flatMap((uid) => props.things.filter((t) => t.uid === uid).map((t) => t.box)).toSorted((a, b) => a.x - b.x);
     if (boxes.length !== of.length) return [];
-    const last = boxes.at(-1)!;
-    // Inside the bars, clear of the gate that stands open at their right.
-    const x = over === true ? Math.min(last.x + last.w + (last.w * SEAT) / 2, props.rect.x + props.rect.w * 0.76 - size / 2) : (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
+    const [first, last] = [boxes[0]!, boxes.at(-1)!], low = first.h < last.h ? first : last;
+    const size = Math.round(Math.min(30, Math.max(14, props.rect.h * 0.065, low.h * 0.26)));
+    // Inside the bars, clear of the gate that stands open at their right and of the rail at their foot.
+    const y = Math.min(low.y + low.h * 0.5, props.rect.y + props.rect.h * 0.92 - size / 2);
+    const x = over === true ? Math.min(last.x + last.w + (last.w * SEAT) / 2, props.rect.x + props.rect.w * 0.76 - size / 2) : boxes.length === 1 ? last.x + last.w / 2 : (first.x + first.w + last.x) / 2;
     const after = props.preview?.things[String(of[0]!)]?.pair?.id;
     const glyph = MARK_GLYPH[after ?? (over === true ? "leftOver" : "paired")];
     return [
-      <span key={of.join()} aria-hidden="true" data-pair={of.join()} {...(over === true ? { "data-over": "" } : {})} style={{ position: "absolute", left: x - size / 2, top: last.y + last.h * 0.55 - size / 2, pointerEvents: "none", zIndex: 2 }}>
+      <span key={of.join()} aria-hidden="true" data-pair={of.join()} {...(over === true ? { "data-over": "" } : {})} style={{ position: "absolute", left: x - size / 2, top: y - size / 2, pointerEvents: "none", zIndex: 2 }}>
         <Glyph name={glyph} size={size} />
       </span>,
     ];
