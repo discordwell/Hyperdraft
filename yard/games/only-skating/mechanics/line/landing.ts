@@ -304,9 +304,9 @@ function felledBy(each: ReturnType<typeof onEach>): { readonly fells: EnemyUid[]
   return { fells: own.map((x) => x.uid), up: own.filter((x) => x.landing.up.includes(x.uid)).map((x) => x.uid) };
 }
 
-/** What the line as it stands lands on the first of the fight's own, or null with nothing on it: for whatever goes by its size, whoever it is on. */
+/** What the line as it stands lands on the first of the fight's own, or with none of them up on whoever else stands there, or null with nothing on it: for whatever goes by its size, whoever it is on. */
 export function landsNow(es: EncSim, s: LineState): Landing | null {
-  const first = theirs(es)[0];
+  const first = theirs(es)[0] ?? es.enc.enemies.find((e) => e.hp > 0)?.uid;
   return s.cards.length === 0 || first === undefined ? null : landingUntold(es, s, first);
 }
 

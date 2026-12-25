@@ -131,7 +131,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "they kneel now" : "next turn"),
   },
   "a1-sacks": {
-    says: "Fell the Sergeant and his men go home: the fight is won.",
+    says: (hard) => `Fell the Sergeant and you win: each man still up costs the boss ${gateOf(hard)} health.`,
     rule: (hard) => `All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. Each who does takes ${gateOf(hard)} health off whoever waits at the gate, before you get there.`,
     more: (hard) => `Each man who goes home takes ${gateOf(hard)} health off whoever waits at the gate.`,
     name: "They go home",
