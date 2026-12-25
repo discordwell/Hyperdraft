@@ -54,7 +54,7 @@ const saw: Readonly<Record<Witness, { readonly papers: NonEmpty<FlagId>; readonl
 const swears = (id: Witness): StepKey => stepKey(`swear_${id}`);
 const [first, ...rest] = WITNESSES.map((w, i) =>
   step(swears(w.id), `Swear ${w.name}`, [symbols(3, w.symbol)], {
-    at: 0.24 + 0.03 * i, pose: w.symbol === "lens" || w.symbol === "key" ? "look" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.13 },
+    at: 0.24 + 0.03 * i, pose: w.symbol === "lens" || w.symbol === "key" ? "look" : w.symbol === "boot" ? "lips" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.13 },
     startFrom: [{ flags: saw[w.id].papers, amount: 1, cap: 1 }, { piece: w.piece, amount: 1 }],
     onFill: [summon(GUEST, 1, GALLERY)],
     line: { who: { by: "person", person: w.who }, says: saw[w.id].says },

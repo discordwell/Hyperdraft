@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardId, CardUid, EncounterState, GameState } from "@yard/core";
-import { createCard } from "@yard/core";
+import { createCard, parseSpendPayload } from "@yard/core";
 import { firstTurnState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Mounted } from "./stage-harness.ts";
@@ -122,6 +122,25 @@ describe("his own blows", () => {
     expect(new Set(blows.map((b) => b.thing))).toEqual(new Set(["book"]));
     for (const b of blows) expect(b.far).toBeLessThan(1.2);
     expect(step).toBeLessThan(0.25);
+  });
+
+  // Regression (2026-12-25): a step worked with his Boot, which is painted as his fist, had him run to the nearest man and lay it
+  // in his chest, with no sound, no number and nobody hurt; and one done to a thing he punched.
+  it.each([["the_mayors_special", "through_the_gun_car"], ["ring_the_bell", "ring_the_bell"]])("are all his fist is for: what he spends on a step of %s, he does without it", (id, step) => {
+    const m = fight(id, {}, (enc, state) => {
+      enc.progress.first = step as typeof enc.progress.first;
+      enc.piles.hand = [];
+      for (let i = 0; i < 2; i++) has(state, enc, "jab", "hand");
+    });
+    const all = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 2);
+    expect(m.store.press(all!.key)).toBeNull();
+    const poses = new Set<string>();
+    for (let i = 0; i < 1200 && m.store.getSnapshot().busy; i++) {
+      m.run(16);
+      poses.add(m.look("augie", m.now())!.pose);
+    }
+    expect(m.cues.some(({ d }) => d.cue.t === "event" && d.cue.event.e === "placed" && d.cue.event.step === step)).toBe(true);
+    expect([...poses].filter((p) => /^(boot|other)/.test(p))).toEqual([]);
   });
 
   it("land with the cue he called it with when the card's blow falls a turn later", () => {
