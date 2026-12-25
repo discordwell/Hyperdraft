@@ -57,10 +57,24 @@ export class Interface {
     return run(this.tree, ["show", "--all", "--dir", this.folder(name, state)], this.env);
   }
 
-  /** What `try` says of an action by its key, or of ending the turn; null where the interface lists none such. */
-  async tried(name: string, state: GameState, key: string | null): Promise<string | null> {
-    const listed = actionNames(observe(this.game, state)).find((n) => (key === null ? n.legal.action.t === "endTurn" : n.legal.key === key));
-    return listed === undefined ? null : run(this.tree, ["try", listed.name, "--dir", join(this.at, name)], this.env);
+  /** What `try` says of an action by its key; null where the interface lists none such. */
+  async tried(name: string, state: GameState, key: string): Promise<string | null> {
+    const listed = actionNames(observe(this.game, state)).find((n) => n.legal.key === key);
+    return listed === undefined ? null : this.try(name, listed.name);
+  }
+
+  /**
+   * The same of ending the turn: as the page's own controls would, by the keys of their acts, for what a page foretells is
+   * of the orders it stands on. Without them each way that names no card: a train's lever has three.
+   */
+  async ends(name: string, state: GameState, keys: readonly string[]): Promise<readonly { readonly act: string; readonly said: string }[]> {
+    const listed = actionNames(observe(this.game, state)).filter((n) => n.legal.action.t === "endTurn" && !/#\d/.test(n.name));
+    const acts = keys.length > 0 ? keys.map((k) => ({ act: listed.find((n) => n.legal.key === k)?.name ?? "End turn", by: k })) : listed.map((n) => ({ act: n.name, by: n.name }));
+    return Promise.all(acts.map(async (a) => ({ act: a.act, said: await this.try(name, a.by) })));
+  }
+
+  private try(name: string, act: string): Promise<string> {
+    return run(this.tree, ["try", act, "--dir", join(this.at, name)], this.env);
   }
 }
 

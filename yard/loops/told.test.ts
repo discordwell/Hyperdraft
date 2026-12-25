@@ -28,7 +28,7 @@ const report = (p: PageRead, plant: readonly string[] = []): Report =>
   reportOf({
     id: "no-such-game", title: "No Such Game", root: join(import.meta.dirname, "../.."), build: "0", runs: 1, won: 0, missing: [], same: [], plant,
     names: { cards: new Set(["rope", "lamp"]), relics: new Set(), foes: new Set(["gull"]), hero: "" },
-    reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: ["Gull hits for 7 and you take 7.", "you lose 7 health, and 13 are left"], foes: { e1: "Gull" }, view: {} }],
+    reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: [{ act: "end turn", lines: ["Gull hits for 7 and you take 7.", "you lose 7 health, and 13 are left"] }], foes: { e1: "Gull" }, view: {} }],
   });
 const lacks = (r: Report, words: string): boolean => r.text.split("## The page lacks")[0]!.split("\n").some((l) => l.startsWith("- page:") && l.split(" | text:")[0]!.includes(words));
 

@@ -12,11 +12,11 @@ import type { Answer, Fact, Unit } from "./told-match.ts";
 import { lookFor, masked, sameWords, sentencesOf, tokensIn, tokensOf, unitOf, unitsOf, weigher } from "./told-match.ts";
 
 /**
- * One state as both sides have it. `tried`: what `try` said of each act the page foretold, `ends` what it said of ending
- * the turn, each with what is left to be worked out of it; `foes`: names by their figures' ids; `view`: what the page's
+ * One state as both sides have it. `tried`: what `try` said of each act the page foretold, `ends` what it said of each
+ * way to end the turn, both with what is left to be worked out of it; `foes`: names by their figures' ids; `view`: what the page's
  * engine observes.
  */
-export type StateRead = { readonly name: string; readonly how: string; readonly text: string; readonly page: PageRead; readonly tried: readonly (readonly string[] | null)[]; readonly ends: readonly string[]; readonly foes: Readonly<Record<string, string>>; readonly view: unknown };
+export type StateRead = { readonly name: string; readonly how: string; readonly text: string; readonly page: PageRead; readonly tried: readonly (readonly string[] | null)[]; readonly ends: readonly { readonly act: string; readonly lines: readonly string[] }[]; readonly foes: Readonly<Record<string, string>>; readonly view: unknown };
 /** Names of the game, in small letters. */
 export type Names = { readonly cards: ReadonlySet<string>; readonly relics: ReadonlySet<string>; readonly foes: ReadonlySet<string>; readonly hero: string };
 export type Report = { readonly text: string; readonly said: string; /** Everything that was taken as told, the weakest first, for whoever checks the matching. */ readonly told: string; /** Every sentence that is lacking, under its finding: the report shows the first few of each. */ readonly every: string; /** Whether every explanation found could be opened. */ readonly whole: boolean };
@@ -263,7 +263,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const pairs = knownOf(o.id);
   const texts = o.reads.map((r) => unitsOf(r.text, same));
   // Ending the turn is an act that the page foretells all the time, and the interface when it is asked.
-  const ends = o.reads.map((r) => r.ends.map((l): Unit => ({ ...unitOf(`(try) end turn: ${l}`, "now", same), head: tokensOf("end turn") })));
+  const ends = o.reads.map((r) => r.ends.flatMap((e) => e.lines.map((l): Unit => ({ ...unitOf(`(try) ${e.act}: ${l}`, "now", same), head: tokensOf(e.act) }))));
   const pages = o.reads.map((r) => pageLines(r, same));
   const weight = weigher([...new Map([...texts, ...pages].flat().map((u) => [u.line, tokensIn(u)])).values()]);
 
@@ -313,7 +313,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   const titleMask = maskOf;
   o.reads.forEach((r, i) => {
     const units = [...texts[i]!, ...ends[i]!];
-    const whole = [r.text, ...r.ends].join("\n");
+    const whole = [r.text, ...r.ends.flatMap((e) => e.lines)].join("\n");
     const known = new Set<string>();
     const ask = (x: Item, those: readonly Unit[], all: string): void => {
       const key = `${x.text}|${x.when}|${x.of}|${x.under}`;

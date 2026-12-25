@@ -109,12 +109,13 @@ for (const [i, s] of stands.entries()) {
   const core = coreAt(i);
   // Of two foes of one name the text says which: its own lines have the names that its acts and answers go by.
   const listed = [...texts[i]!.matchAll(/^ +([^:\n(]+): [\w ]+? (\d+)\/(\d+)(?:, \w+ (\d+))?/gm)].map((x) => ({ name: x[1]!, hp: Number(x[2]), max: Number(x[3]), block: Number(x[4] ?? 0) }));
-  const ask = async (key: string | null): Promise<readonly string[] | null> => {
+  const ask = async (key: string): Promise<readonly string[] | null> => {
     const said = text === null || core === null ? null : await text.tried(name(i), core, key);
     return said === null ? null : triedLines(said, core!.run.hp, listed);
   };
+  const ends = text === null || core === null || page.kind !== "fight" ? [] : (await text.ends(name(i), core, page.ends ?? [])).map((x) => ({ act: x.act, lines: triedLines(x.said, core.run.hp, listed) }));
   const tried = await Promise.all(page.foretold.map((f) => ask(f.key)));
-  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends: (page.kind === "fight" ? await ask(null) : null) ?? [], foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
+  reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
 const w = m.rules === "own" ? {} as Partial<ReturnType<typeof wordsOf>> : wordsOf(pack);
 /** The names of a kind of thing; a game with rules of its own has them in no one place. */

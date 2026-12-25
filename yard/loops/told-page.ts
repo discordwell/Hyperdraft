@@ -19,7 +19,7 @@ export type Shut = { readonly title: string; readonly line: string; readonly sta
 export type Part = { /** What was pressed, its numbers left out. */ readonly id: string; readonly name: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[] };
 /** What the page said while a card was held over a place, that it did not say before. */
 export type Foretold = { readonly key: string; readonly card: string; readonly foe: string | null; readonly said: readonly { readonly text: string; /** The figure it is drawn on, which need not be the one pointed at. */ readonly figure: string | null }[] };
-export type PageRead = { readonly kind: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[]; /** The words on what opens a part of the page. */ readonly openers: readonly string[]; readonly parts: readonly Part[]; readonly foretold: readonly Foretold[]; readonly wiki: readonly { readonly id: string; readonly text: string }[] };
+export type PageRead = { readonly kind: string; readonly said: readonly Said[]; readonly boxes: readonly Box[]; readonly shut: readonly Shut[]; /** The words on what opens a part of the page. */ readonly openers: readonly string[]; readonly parts: readonly Part[]; readonly foretold: readonly Foretold[]; /** The acts by which its own controls end the turn, as it stands. */ readonly ends?: readonly string[]; readonly wiki: readonly { readonly id: string; readonly text: string }[] };
 
 /** A thing that explains itself, found on the page: where the pointer meets it, or null where nothing of it is met. */
 type Anchor = { readonly i: number; readonly title: string; readonly line: string; readonly on: string; readonly stands: Stands; readonly at: Point | null; readonly thing: string | null; readonly outer: boolean; readonly opens: boolean };
@@ -255,12 +255,25 @@ async function boxesOn(page: Page, seen: Seen): Promise<{ readonly boxes: readon
 const said = async (page: Page): Promise<readonly Said[]> => (await touch(page, (t) => t.said(), null)).filter((s) => !frame(s));
 
 /** Reads the page opened on `save`. `foeOf`: the figure's place on the page by its name there. */
+/** What comes up slowly is up: a page of the road fades in for seconds (Last Train's stops), and was read without its answers (2026-12-25). */
+async function up(page: Page): Promise<void> {
+  const texts = async (): Promise<string> => (await said(page)).map((s) => s.text).join("\n");
+  for (let [i, was] = [0, ""]; i < 12; i++) {
+    const is = await texts();
+    const moves = await page.evaluate(() => document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime ?? 0))));
+    if (is === was && !moves) return;
+    was = is;
+    await page.waitForTimeout(500);
+  }
+}
+
 export async function readPage(page: Page, save: unknown, seen: Seen): Promise<PageRead> {
   await page.mouse.move(2, 400);
   await loadSave(page, save);
   // The title goes away meanwhile, and a sum counts up to what it is.
   await page.waitForTimeout(GONE_MS);
   await still(page);
+  await up(page);
   const now = await touch(page, (t) => t.now(), null);
   const drawn = await said(page);
   const was = await touch(page, (t) => t.words(), null);
@@ -275,6 +288,7 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
     await loadSave(page, save);
     await still(page);
   };
+  const ends = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-action-key^="endTurn"]')].map((el) => el.getAttribute("data-action-key")!))]);
   const first = await boxesOn(page, seen);
 
   const parts: Part[] = [];
@@ -327,7 +341,7 @@ export async function readPage(page: Page, save: unknown, seen: Seen): Promise<P
     if (text !== null) wiki.push({ id: b.thing, text });
     await open();
   }
-  return { kind: now.kind, said: drawn, boxes: first.boxes, shut: first.shut, openers: openers.map((o) => o.words), parts, foretold, wiki };
+  return { kind: now.kind, said: drawn, boxes: first.boxes, shut: first.shut, openers: openers.map((o) => o.words), parts, foretold, ends, wiki };
 }
 
 /** A card taken up and held over the table, and then over each foe it can go to. */
