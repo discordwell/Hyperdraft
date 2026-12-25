@@ -250,8 +250,8 @@ const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b
 /**
  * Text against what is drawn behind it, read off the page's own photograph (`png`, base64, at the page's size): for
  * every visible run of text, its colour against the paint around its letters (the median of its box's pixels that are
- * not the text's own colour), at least 3 to 1, WCAG's floor for large text (the theme's tokens hold body text to 4.5:
- * test/shared/contrast.test.ts). A card's words on its paper, a chip's number on its chip, a label over a picture.
+ * not the text's own colour), at least 3 to 1, WCAG's floor for large text (the theme's tokens are made for 4.5 in
+ * body text). A card's words on its paper, a chip's number on its chip, a label over a picture.
  */
 export async function textContrast(png: string): Promise<string[]> {
   const img = new Image();

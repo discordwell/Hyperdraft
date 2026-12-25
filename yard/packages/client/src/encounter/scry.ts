@@ -91,7 +91,7 @@ export function pick(a: Arrangement, uid: CardUid | null): Arrangement {
 }
 
 /** How soon a second digit must follow the first to make one number with it (keys.ts). */
-export const TYPE_MS = 800;
+const TYPE_MS = 800;
 
 /** A digit typed during a scry, kept so a second one can follow it (keys.ts). */
 export type Typed = { readonly key: string; readonly at: number };

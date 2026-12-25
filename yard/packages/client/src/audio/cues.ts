@@ -102,9 +102,6 @@ export type SoundCtx = {
   readonly flown?: boolean;
 };
 
-/** An event with nothing known about it but its content: what a test asks with. */
-export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, pairs: true, floor: "stone", screen: "encounter" });
-
 type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly Sound[];
 
 const one = (id: SoundId, more: Omit<Sound, "id"> = {}): readonly Sound[] => [{ id, ...more }];

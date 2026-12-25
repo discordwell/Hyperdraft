@@ -181,7 +181,7 @@ const BACK = 107;
 const TELLER_SWELLS = 420;
 
 /** Said once more as the last other step fills: from here on the step that asks to beat somebody takes any symbol (laid.ts), his or hers. A card let go on them is played on them. One row on a phone, or it lies on the detective's hat. */
-export const onHimNow = (worth: number): string => `Any symbol goes here now: ${worth} health each.`;
+const onHimNow = (worth: number): string => `Any symbol goes here now: ${worth} health each.`;
 
 /** That line from the moment his step opens before the player's eyes, until `fold`. */
 function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {

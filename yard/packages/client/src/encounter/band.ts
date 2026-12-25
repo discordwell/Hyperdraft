@@ -183,7 +183,7 @@ const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
  * `crowd`: who is there now to turn on him as it fills (mechanics rooms/act2/clapped.ts), one for each: their faces, and how many hits it is.
  * Absent: what each of them does, as while the symbol that fills it is still on its way.
  */
-export function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
+function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
   const all = parts.map((p): TabPart => {
     switch (p.part) {
       case "arrives":

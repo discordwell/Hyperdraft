@@ -24,7 +24,7 @@ const DRINKS = {
 } as const;
 const GUARDED: Pose = { hips: { across: -20, up: -200 }, chest: { z: -0.3 }, head: { z: 0.15 } };
 
-export const GESTURES = {
+const GESTURES = {
   /** Down under it behind his forearms, and half up again. */
   ducks: { bodies: [[0, "guard"]], over: GUARDED, bends: [[0, 120, 1], [250, 280, 0.35]], goes: [[0, 120, -14]] },
   /** He folds up and sinks: it looks as if he had had enough. */

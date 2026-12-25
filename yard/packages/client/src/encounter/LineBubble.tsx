@@ -286,7 +286,7 @@ export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: re
  * Where a line stands at the first of `shapes`, its words largest first, at which it is whole on the page and lies on no
  * text, sign or number; as the last where there is none. Regression (2026-12-24, seen on a phone with the largest words): a boss's line stood half off it.
  */
-export function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[], sceneChips: boolean, drawn: Drawn | null, stood: Stood | null = null): BubblePlace & Shape {
+function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[], sceneChips: boolean, drawn: Drawn | null, stood: Stood | null = null): BubblePlace & Shape {
   const l = m.layout;
   const things = [...(drawn === null ? [] : [...drawn.walls, ...drawn.blocks]), ...l.chips.map((c) => chipBox(c, l.u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health])];
   let at: (BubblePlace & Shape) | null = null;
@@ -298,7 +298,7 @@ export function linePlace(m: EncounterModel, line: Line, shapes: readonly Shape[
 }
 
 /** The tail's wedge in the bubble's frame: its foot's two corners on the bubble's edge and its point on the face. */
-export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
+function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
   const k = TAIL_W * u;
   if (t.side === "bottom") return [{ x: t.from - k, y: h - 1 }, t.to, { x: t.from + k, y: h - 1 }];
   if (t.side === "right") return [{ x: w - 1, y: t.from - k }, t.to, { x: w - 1, y: t.from + k }];
@@ -369,7 +369,7 @@ export function headDrawn(m: EncounterModel, face: ReturnType<StageReach["face"]
 const PROFILE_LINES: readonly { readonly by: string; readonly says: string; readonly act: number; readonly then: string }[] = [
   { by: "strand", says: "This is company business, Mr. Sloane. Go home.", act: 2, then: "This is company business, Mr. Sloane. Go home, and stay out of Number Nine." },
 ];
-export function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
+function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
   const swap = PROFILE_LINES.find((p) => line.who.by === "person" && line.who.person === p.by && line.says === p.says && deaths.some((d) => d.act === p.act));
   return swap?.then ?? line.says;
 }

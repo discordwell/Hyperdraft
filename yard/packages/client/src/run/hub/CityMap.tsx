@@ -565,7 +565,7 @@ const POP_TOP = 44;
  * inside it (run/style.ts), so its FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its
  * FOLLOW off the foot). Regression (a stranger, 2026-12-24): UNDO lay over FOLLOW and what the job pays.
  */
-export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
+function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
   const { w: W, h: H } = frame.size;
   const { w } = by;
   const h = isPhone(frame) ? Math.min(by.h, H - 52) : by.h;
