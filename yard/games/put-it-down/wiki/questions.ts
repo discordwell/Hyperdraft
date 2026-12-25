@@ -15,7 +15,7 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { EVENTS } from "../content/events.ts";
 import { TO_AN_ACT } from "../content/says.ts";
-import { GROUP_NAMES, words } from "../content/words.ts";
+import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
 import { KEPT } from "../fight/cards.ts";
 import { BREATH, comesTo, makes, wants } from "../fight/door.ts";
@@ -72,7 +72,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "winning-pull-is-free", q: "Do I pay for the pull that sends the last one home?", a: "No. On every floor before the last you win with nobody left on the piano and nobody behind the doors, however low the end hangs. If somebody still waits behind the doors, the turn goes on, and you pay for the pull when it ends.", also: ["do I lose rungs for the pull that sends the last one home", "does the winning throw cost me hearts", "do I still have to lift it when everybody is gone", "can I pull all the way down if it wins the floor", "do I lose rungs when the fight is already won", "is a steep pull free if it wins the floor"] },
     { id: "numbers-are-exact", q: "Are the numbers I see before I let go exactly what will happen?", a: "Yes. There is no luck in a throw or at the end of a turn. What you see over their heads and on END TURN is what will happen.", also: ["is the preview always right", "is there any luck in a throw", "can I trust the number on END TURN"] },
     { id: "sign-kept", q: "If I shove somebody, does he still do what the sign over his head says?", a: `Yes. A shove changes where he stands, and so at which end he does it, not what he does. ${name("quiet")} stops everybody who is on the piano for one turn.`, also: ["can I make them change their mind by pushing them", "does their next move change when I shove them", "how do I stop them from doing what they're about to do"] },
-    { id: "more-come", q: "Do more people come if I take too many turns?", a: `No. The next one comes out of the doors only when somebody goes home, however long you take. On Hard, from floor ${UPPER + 1} on, one more of them gets on as the first turn ends, and after that it is the same. At the lift it is different. In ${GROUP_NAMES["lift"]} one more gets out every turn, in ${GROUP_NAMES["step"]} ${OUT}, until there are ${MOST} of them.`, also: ["does waiting bring more enemies", "is there an end to the people who come out of the doors", "do they come faster if I wait"] },
+    { id: "more-come", q: "Do more people come if I take too many turns?", a: `No. The next one comes out of the doors only when somebody goes home, however long you take. On Hard, from floor ${UPPER + 1} on, where the stairs say ${STOPS.hard.name}, one more of them gets on as the first turn ends, and after that it is the same. At the lift it is different. In ${GROUP_NAMES["lift"]} one more gets out every turn, in ${GROUP_NAMES["step"]} ${OUT}, until there are ${MOST} of them.`, also: ["does waiting bring more enemies", "is there an end to the people who come out of the doors", "do they come faster if I wait"] },
     { id: "page-closed", q: "If I close the page in the middle of a fight, is it lost?", a: "No. The game saves after everything you do, and CONTINUE takes you back to the same turn of the same fight.", also: ["is my game saved", "can I go on later", "does reloading start the floor again"] },
   ],
   "u:key": [

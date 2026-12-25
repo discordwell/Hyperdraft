@@ -69,10 +69,9 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
 /**
- * On Hard from this floor on, counted from 0: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on, and on an ordinary floor one of them comes out as
- * the first turn ends and does not wait until somebody has gone home. By count (12-24) every second ordinary fight there cost a good player a rung or none, and nobody was lost before the
- * eleventh floor. At the lift only the piano is heavier. From the sixth floor on it stopped every second newcomer there, whatever health they came with; from the ninth on it stops no more of
- * them there than before, and the good players win as often (96 runs each).
+ * On Hard from this floor on, counted from 0: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on (at the lift too), and on a whole floor one of
+ * them comes out as the first turn ends and does not wait until somebody has gone home. By count (12-24, 96 runs each) every second ordinary fight up there cost a good player a rung or
+ * none. From the sixth floor on it stopped every second newcomer there; and with the one more on the ordinary floors those cost more than the whole ones, which pay a thing as well.
  */
 export const UPPER = 8;
 export const upper = (floor: number, hard: boolean): boolean => hard && floor >= UPPER;

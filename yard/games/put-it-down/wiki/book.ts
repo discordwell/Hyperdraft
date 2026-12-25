@@ -164,7 +164,7 @@ const often = (Math.round(wants(TO_AN_ACT - 2) * 2) / 2).toLocaleString("en");
 const heavy: readonly Step[] = [
   step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end.`, "down"),
   step("Somebody hears it", `Behind the doors others wait for a place on it: ${from(1) === 2 ? "one" : "more"} from floor ${from(1)} on, two from floor ${from(2)}, three from floor ${from(3)}.`, "door"),
-  step("Further up on Hard", `From floor ${UPPER + 1} on all three wait behind the doors, and the piano weighs 1 more at each end from the first turn on. Where the stairs say Somebody, the first of them gets on as the first turn ends.`, "geton"),
+  step("Further up on Hard", `From floor ${UPPER + 1} on all three wait behind the doors, and the piano weighs 1 more at each end from the first turn on. Where the stairs say ${STOPS.hard.name}, the first of them gets on as the first turn ends.`, "geton"),
   step("Further up", `Each floor everybody wants it more: on the twelfth ${often} times as much as on the first.`, "up"),
   step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. After noon people are home, and each floor has one more of them.`, "gold"),
 ];

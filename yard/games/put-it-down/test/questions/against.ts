@@ -211,12 +211,12 @@ export const PROOFS: Proofs = {
     },
   },
   "more-come": {
-    says: "no", shows: "eight turns bring nobody out of the doors, but for the one more on Hard from floor 9 on, who gets on as the first turn ends; each who goes home brings one, until none is left; the lift lets one out by the turns",
+    says: "no", shows: "eight turns bring nobody out of the doors, but for the one more on a whole floor on Hard from floor 9 on, who gets on as the first turn ends; each who goes home brings one, until none is left; the lift lets one out by the turns",
     run() {
       const low = floor(UPPER - 1, "rules", { deck: ["hum"] }), late = turns(low, 8);
       expect([low.waits.length, people(late).length, late.waits]).toEqual([2, people(low).length, low.waits]);
-      const high = floor(10, "rules", { deck: ["hum"] }), f = turns(high, 1), began = people(high).length + 1, waited = turns(f, 8);
-      expect([high.waits.length, people(f).length, people(waited).length, waited.waits]).toEqual([LATER["rules"]!.length, began, began, f.waits]);
+      const high = floor(10, "meeting", { deck: ["hum"] }), f = turns(high, 1), began = people(high).length + 1, waited = turns(f, 8);
+      expect([high.waits.length, people(f).length, people(waited).length, waited.waits]).toEqual([LATER["meeting"]!.length, began, began, f.waits]);
       let g = waited;
       for (let left = f.waits.length; left > 0; left--) {
         // One goes home, and as the turn ends one comes.
