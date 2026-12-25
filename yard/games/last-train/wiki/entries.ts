@@ -264,6 +264,7 @@ const FOES: OwnEntries["foes"] = {
 const PLAIN: Readonly<Record<TermId, string>> = {
   play: "Use the card now. It does its upper line once, and you will draw it again later.",
   couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again. You can still take it back until you end your turn.",
+  "first-coupled": "The first cards you put on your train in this fight, counted from the front. They work like their better versions.",
   pass: "Once every turn, just after you draw, your whole train goes to work: each card on it does its lower line, from the front to the back.",
   activate: "A card on your train does its lower line. It costs nothing.",
   repeat: "A card on your train does its lower line again in the same turn.",
@@ -279,6 +280,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   alight: "That card on your train is on fire. When your whole train goes to work it works twice, not once, and at the end of your next turn it is gone.",
   "cows-aboard": "Cows riding on a card of your train. Each one makes every damage and every shield number on it 1 bigger.",
   cinder: "A piece of burnt coal among your cards. You can't use it, and if it is still in your hand when your turn ends it burns you for 2.",
+  "throw-cinders": "Pick up a piece of burnt coal and throw it at a foe. It costs nothing, and you can take it straight from the pan where burnt coal waits.",
   "ash-pan": "Where burnt coal waits. When your cards are shuffled it all goes in with them, and you draw it again.",
   "dead-carriage": "A useless card on a place of your train. It does nothing, but a foe that goes for that place gets it instead of a good one.",
   "knocked-loose": "That card is off your train. You will draw it again and can put it back.",
@@ -327,7 +329,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   map: "All the stops of this act, and which of them you can reach from where you are.",
   fight: "Foes are in your way. Beat them all, and you get some health back, some money and a new card.",
   "hard-fight": "The foes here are tougher, and beating them gets you more money and something for your train.",
-  boss: "The big foe at the end of an act. Beat it and the next act begins.",
+  boss: "The big foe at the end of an act. Beat it and the next act begins, and you get back the health you have lost, on Hard only a part of it.",
   "pick-up": "Two riders wait by the line, and you can only stop for one of them. That one comes along for the rest of the run.",
   wreck: "Somebody else's train, off the rails. There is no fight here, only something to take with you.",
   water: "A quiet stop. You rest and get some health back, or you make one of your cards better.",
@@ -339,9 +341,9 @@ const PLAIN: Readonly<Record<TermId, string>> = {
 const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block", "energy", "heat", "drag", "highball", "alight", "cinder", "cows-aboard"];
 
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
-  { id: "your-turn", name: "Your turn", words: ["play", "couple", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
+  { id: "your-turn", name: "Your turn", words: ["play", "couple", "first-coupled", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "move", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
-  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "ash-pan", "dead-carriage"] },
+  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "throw-cinders", "ash-pan", "dead-carriage"] },
   { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hits-hardest", "carriage-short"] },
   { id: "foes", name: "Foes", words: ["intent", "health", "grit", "exposed", "shaken", "ahead", "alongside", "aboard", "in-the-way", "smoke", "hook", "model"] },
   { id: "the-run", name: "The run", words: ["map", "fight", "hard-fight", "boss", "pick-up", "rider", "wreck", "water", "shop", "unknown", "fitting", "berth", "money", "bill-of-sale", "hard"] },
@@ -350,6 +352,7 @@ const WORD_GROUPS: OwnEntries["wordGroups"] = [
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   play: "act",
   couple: "couple",
+  "first-coupled": "upgrade",
   energy: "energy",
   block: "guard",
   deck: "deck",
@@ -366,6 +369,7 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "wide-open": "fire",
   alight: "light",
   cinder: "cinder",
+  "throw-cinders": "cinder",
   "ash-pan": "cinder",
   grit: "grit",
   exposed: "exposed",
@@ -643,7 +647,7 @@ const WHAT = { relic: ["fitting", "fittings"], upgraded: "Upgraded", money: "mon
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
-  alight: "c:powder_car", cinder: "c:cinder", carriage: "c:coal_shovel", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
+  alight: "c:powder_car", cinder: "c:cinder", "throw-cinders": "c:slingshot", carriage: "c:coal_shovel", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
   "c:brace", "knocked-loose": "c:dead_mans_switch", intent: "e:heeler", activate: "c:stokers_pride", "wide-open": "c:runaway_boiler", "cows-aboard": "c:cowhand", aboard: "e:rustler", aim:
   "c:semaphore", hook: "e:hook_car", exposed: "c:cattle_prod", pass: "c:bellows", "sit-out": "c:emergency_brake", "next-turn": "c:handful_of_coal", uncouple: "c:cut_loose", "in-the-way":
   "e:rodeo_clown", grit: "c:raise_the_steaks", "dead-carriage": "c:cinder", energy: "c:well_done", couple: "c:headbutt", boss: "e:hangman", shaken: "c:steam_whistle", swap: "c:coupling_rod", loaded:

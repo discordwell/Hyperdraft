@@ -22,7 +22,7 @@ import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
-import { giveEnergy, leave, startChain } from "../run.ts";
+import { giveEnergy, leave, newChain } from "../run.ts";
 import { isBoxcar } from "../side.ts";
 import { coupledFlatcars, flatcarOf } from "../who.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
@@ -73,12 +73,8 @@ export function drawCards(ctx: TrainCtx, n: number, chain: Chain): number {
   return drew.n;
 }
 
-/**
- * The turn's first hand, heard as the turn's pass hears it: a carriage that will sit out the pass (Drag, a boarder) does
- * not hear it (promise 6; T5 r1 finding 5: a Dining Car the screen said sat out for Drag paid its energy, as the opening
- * draw was heard outside the run).
- */
-export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx, drew, false, startChain());
+/** The turn's first hand, heard before the pass: a carriage Drag holds hears it, and one a foe stands on does not. */
+export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx, drew, false, newChain("start"));
 
 /** The whole hand, or one Cinder, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
 function discards(ctx: TrainCtx, a: ActOf<"discard">, d: Doing): void {
@@ -149,7 +145,7 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   laysCounted(ctx);
   if (a.from === "cinder") return cindersRide(ctx, a.n, d.chain);
   // As a turn starts none activates: its pass is about to come to it.
-  const fires = d.chain.how === "run" || !t.firesAtCoupling ? 0 : (a.times ?? 1);
+  const fires = d.chain.how === "run" || d.chain.how === "start" || !t.firesAtCoupling ? 0 : (a.times ?? 1);
   /** One card couples; false where it can't, for the fight is over or no carriage is empty. */
   const one = (card: number): boolean => {
     const flatcar = port.over() ? null : firstEmpty(ctx);
