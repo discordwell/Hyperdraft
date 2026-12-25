@@ -169,12 +169,12 @@ class AIDictAdapter:
         return getattr(self.__dict__["ai"], name)
 
     async def choose_maneuver_action(self, state, player_id):
-        from tests.test_depths_smoke import _action_to_dict
+        from depths_demo import _action_to_dict
         action = self.ai.choose_maneuver_action(state, player_id)
         return _action_to_dict(action, "DEPTHS_END_MANEUVER")
 
     async def choose_regroup_action(self, state, player_id):
-        from tests.test_depths_smoke import _action_to_dict
+        from depths_demo import _action_to_dict
         # AI adapter doesn't distinguish phases — reuse maneuver pick.
         action = self.ai.choose_maneuver_action(state, player_id)
         return _action_to_dict(action, "DEPTHS_END_REGROUP")

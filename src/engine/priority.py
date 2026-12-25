@@ -143,8 +143,6 @@ def modal_spell_modes(resolve) -> Optional[tuple[tuple, int]]:
     A ``make_modal_resolve`` spell (src/cards/interceptor_helpers.py) chooses
     its modes, then each chosen mode's targets, as it resolves; its resolve
     closes over the modes as ``mode_specs`` and the fewest as ``min_modes``.
-    The deck census reads the same two names the same way
-    (``modal_declares_its_targets`` in tests/test_mtg_deck_census.py).
     """
     if resolve is None:
         return None

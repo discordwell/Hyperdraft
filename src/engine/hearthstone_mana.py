@@ -90,21 +90,6 @@ class HearthstoneManaSystem:
             return 0
         return player.mana_crystals_available
 
-    def get_max_mana(self, player_id: str) -> int:
-        """
-        Get the maximum mana crystals for this player.
-
-        Args:
-            player_id: Player to check
-
-        Returns:
-            Total mana crystals (0-10)
-        """
-        player = self.state.players.get(player_id)
-        if not player:
-            return 0
-        return player.mana_crystals
-
     # MTG compatibility methods (no-ops for Hearthstone mode)
 
     def get_pool(self, player_id: str):

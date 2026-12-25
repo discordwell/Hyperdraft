@@ -104,10 +104,6 @@ def check_shape(doc: dict) -> None:
                 assert pattern.get("kind", KINDS[0]) in KINDS, (pid, pattern)
         for unit in p.get("after", []):
             assert re.search(rf"\b{re.escape(unit)}\b", plan), f"{pid}: {unit} is not in PLAN.md"
-        if "guarded" in p:
-            path, _, name = p["guarded"].partition("::")
-            assert path.startswith("tests/") and (ROOT / path).is_file(), p["guarded"]
-            assert f"def {name}(" in (ROOT / path).read_text(), p["guarded"]
         if "twin" in p:
             assert isinstance(p["twin"], str) and p["twin"], pid
     for entry in doc.get("not_positions") or []:

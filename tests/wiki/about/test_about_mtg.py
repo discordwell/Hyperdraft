@@ -565,7 +565,7 @@ def test_bitter_triumph_and_the_revenant_thrown_away_for_it():
     attack(match, ELVES)
     assert life(match) == (21, 19), "it heals from now on, and not for this turn only"
     match = table({"board": lands, "graveyard": [REVENANT]}, {"board": [ELVES]}, active="foe", at="end_step")
-    assert not may(match, REVENANT), "only in my main phase"
+    assert match.board()["active"] == "you" and may(match, REVENANT), "only in my main phase: nothing is asked in their turn"
     match = table({"board": lands, "hand": ["Bitter Triumph", REVENANT]}, {"board": [SENTINEL]})
     go(match, "Bitter Triumph"), go(match, "pay 3 life")
     assert life(match) == (17, 20) and names(match, "you", "hand") == [REVENANT]

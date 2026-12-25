@@ -38,7 +38,7 @@ Every test runs under pytest. `scripts/ci_quick.sh <game>` runs one game's tests
 ```bash
 scripts/ci_quick.sh pokemon
 pytest -m yugioh
-pytest tests/test_layer_nightmares.py
+pytest tests/test_magic_rules.py
 ```
 
 There is also a wet-test harness that exercises all four game modes through the live API:

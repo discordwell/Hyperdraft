@@ -3,7 +3,7 @@ solver and an attack chooser (PLAN §1.6).
 
 Everything here but ``snapshot_of`` is a pure function over a frozen snapshot.
 The engine stays the authority: the model only ranks choices, and
-``tests/ai/mtg/test_combat_differential.py`` checks on seeded positions that
+``tests/ai/mtg/test_combat_model.py`` checks on seeded positions that
 ``resolve`` gives what the engine's combat gives.
 
 Shapes
@@ -978,9 +978,9 @@ class AttackPlan:
 
 
 WORK = 6000
-"""Block-search units (``_Work``) ``plan_attack`` may spend once the empty attack is solved. Set so that the 30 worst-case positions of ``tests/ai/mtg/test_combat_time.py`` (8 attackers
-and a planeswalker against 6 blockers) answer within PLAN §1.4's 1 s at p95 on the reference machine, with room
-for a slower thread: see that test and MTG-11's report, step 2."""
+"""Block-search units (``_Work``) ``plan_attack`` may spend once the empty attack is solved. Set so that 30 worst-case positions (8 attackers
+and a planeswalker against 6 blockers) answered within PLAN §1.4's 1 s at p95 on the reference machine, with room
+for a slower thread: see MTG-11's report, step 2."""
 
 
 def best_attack(snapshot: Snapshot, score: Score = default_score, work: Optional[int] = WORK) -> Attack:

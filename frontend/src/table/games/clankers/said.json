@@ -49,7 +49,7 @@
   },
   "Sparkbot": {
    "kind": "chassis",
-   "power": 1,
+   "power": 2,
    "body": 2,
    "art": "/api/pic/clankers/CLAN/sparkbot.png"
   },

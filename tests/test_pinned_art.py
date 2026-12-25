@@ -25,8 +25,10 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not (ROOT / "yard" / "games").is_dir(), reason="a checkout without yard/ holds no pin")
 CATALOG = "src/shared/assets/catalog.gen.ts"
 IMAGE = re.compile(r"^(.*)\.(png|webp)$")
 

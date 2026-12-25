@@ -53,8 +53,7 @@ from .engine_profiles import EngineProfile
 # printed text. Cards with empty/absent text (e.g. synthetic scorer-calibration
 # fixtures, or genuinely text-less tokens) fall through to the legacy behavior,
 # so this can never turn a real effect into a false negative — it can only
-# refuse to *credit* an event the text doesn't justify. See
-# `tests/test_depth_anti_gaming.py` for the regression that pins both halves.
+# refuse to *credit* an event the text doesn't justify.
 #
 # Each EventType name maps to the lowercase substrings whose presence in the
 # card's text justifies crediting that event on the Asymmetry axis. Keep this
