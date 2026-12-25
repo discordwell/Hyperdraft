@@ -3,7 +3,7 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
-import type { ActNo, CardId, EncounterState, EnemyUid, Game } from "@yard/core";
+import type { ActNo, CardId, Difficulty, EncounterState, EnemyUid, Game } from "@yard/core";
 import type { Called } from "./behaviour.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
@@ -129,6 +129,12 @@ export type WikiOwn = {
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
    */
   readonly caseParts?: (caseId: string, game: Game) => readonly OwnPart[];
+  /**
+   * When a fight's next lot comes on a setting, as a sentence ends, where that isn't once the room is clear: "as soon as
+   * only one still stands". Absent or null: the kit's. Regression (Only Skating's lead, 2026-12-25): in seven of its rooms
+   * the next ones come to the last who stands on Hard, and the pages said "once nobody else is standing".
+   */
+  readonly nextLot?: (caseId: string, on: Difficulty) => string | null;
   /** Its readings of the sentences that say when a foe's own rule puts a move in. A game with no such foe has none. */
   readonly readings?: Readings;
   /**

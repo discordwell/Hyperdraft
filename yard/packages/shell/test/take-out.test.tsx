@@ -8,7 +8,7 @@ import type { ActionKey, DesignBox } from "../src/game.ts";
 import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { WAY_BACK } from "../src/page.ts";
-import type { TakeOutCard } from "../src/ui/TakeOut.tsx";
+import type { TakeOutCard, TakeOutList } from "../src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../src/ui/TakeOut.tsx";
 import { TAP_WHOLE } from "../src/ui/Tip.tsx";
 import { faceOf } from "./fixture/game.tsx";
@@ -34,7 +34,28 @@ describe("the deck a card is taken out of", () => {
       expect(tagsWith(m, { "data-control": TAKE_OUT.pick(1), [TAP_WHOLE]: "" }), "a tap anywhere on a card picks it").toHaveLength(1);
       expect(m, "no key of a removal is on the page before a card is picked").not.toContain("data-action-key");
       expect(tagsWith(m, { "data-control": WAY_BACK })).toHaveLength(1);
+      // Every game's removal, 2026-12-22: before a card was picked its price stood nowhere.
+      const [take] = tagsWith(m, { "data-control": TAKE_OUT.take });
+      expect(take).toMatch(/Pick a card first\..* disabled/);
+      expect(m.slice(m.indexOf(take!)).split("</button>")[0], "its price").toMatch(/>50$/);
     }
+  });
+
+  it("opened to change a card, it shows that beside what it becomes", () => {
+    const m = drawn(at(1440, 900), { cards: [{ ...CARDS[0]!, becomes: { ...faceOf(1, "hit"), text: "Deal 9 damage.", upgraded: true } }], first: 1 });
+    expect(tagsWith(m, { "data-card-zone": "remove-large" })).toHaveLength(2);
+    expect(m, "what is new of it is marked").toMatch(/<mark class="card-new">[^<]*9/);
+  });
+
+  // Regression (a game's lead, 2026-12-24): a card that takes two or three places of its row stood as narrow as one.
+  it("a card that takes two places of its row is as wide as two", () => {
+    const list: TakeOutList = { sizes: { listed: { least: 150, most: 200 }, large: { least: 184, most: 264 }, tall: 1.4, apart: { x: 10, y: 20 }, between: 40, aside: 32 }, tabLeast: 250, tab: () => null };
+    const wide = (spans: number) => {
+      let w = 0;
+      drawn(at(1440, 900), { cards: [{ ...CARDS[0]!, spans }], list, draw: (_, at) => ((w = at.w), null) });
+      return w;
+    };
+    expect(wide(2)).toBe(2 * wide(1) + 10);
   });
 
   it("a card that stays in can be read and not picked, and says why", () => {

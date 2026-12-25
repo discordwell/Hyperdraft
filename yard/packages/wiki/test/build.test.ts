@@ -13,6 +13,7 @@ import { slugOf } from "../src/glossary.ts";
 import { laterActMentions, laterActNames } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
 import type { Model } from "../src/model.ts";
+import { PLAN_CSS } from "../src/plan/look.ts";
 import { checkPlayerRules, checkPlayerText } from "../src/player.ts";
 import { extractFromBible, extractRules, loadNoExample, loadRules, numberingProblems } from "../src/rules.ts";
 
@@ -29,6 +30,15 @@ it("holds every check it makes, and has a page for every card, relic and foe", (
 it("works from any path, and keeps the build's report out of the player's site", () => {
   expect(built.report).toContain("How this wiki is checked");
   expect([...built.files].filter(([path, text]) => path === "checks.html" || text.includes("checks.html") || (path.endsWith(".html") && /\s(?:href|src)="\/(?!\/)/.test(text))).map(([p]) => p)).toEqual([]);
+});
+
+// Over a slow line, 2026-12-23: the letters came two seconds after the page, and the whole page rose by a row.
+it("has letters of the reader's own device, set to the same height, next behind each face that comes over the line", () => {
+  const css = `${built.files.get("assets/site.css")}${PLAN_CSS}`, set = [...css.matchAll(/@font-face \{ font-family: "([^"]+)"; src: local\([^}]*ascent-override/g)].map((m) => m[1]);
+  const fetched = [...built.files.get("index.html")!.matchAll(/family=([^:&"]+)/g)].map((m) => m[1]!.replaceAll("+", " "));
+  const behind = fetched.map((face) => [...css.matchAll(new RegExp(`: "${face}"(?:, "([^"]+)")?`, "g"))].map((m) => m[1]));
+  expect(fetched.length).toBeGreaterThan(0);
+  expect(fetched.filter((_, i) => behind[i]!.length === 0 || behind[i]!.some((face) => !set.includes(face)))).toEqual([]);
 });
 
 // An ordered list of Markdown counts for itself, so rule 151 after rule 11 read as 12. Pelagic, 2026-12-22: Carmine's
@@ -91,5 +101,5 @@ it("says how a fight is reached, and what a flag is set by and changes, a move o
 it("says all that a way of ending a case gives, not its money alone", () => {
   const giving = Object.values(noir.content.cases).filter((c) => c.pays?.some((w) => w.gives?.some((g) => g.grant !== "more")));
   expect(giving.length).toBeGreaterThan(0);
-  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) }));
+  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) as unknown as NonNullable<typeof c.pays> }));
 });

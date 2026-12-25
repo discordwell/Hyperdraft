@@ -24,6 +24,8 @@ import { escapes } from "../escape.ts";
 import client from "../index.tsx";
 import { route } from "../laid.tsx";
 import { cornerSizes } from "../margins.ts";
+import { storyFrom } from "../newcomer.ts";
+import { firstPictures } from "../next.ts";
 import { overPictures } from "../over.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, offerOf, pageObs } from "../shape.tsx";
@@ -256,4 +258,11 @@ it("the keys do nothing held down, or with Ctrl", () => {
     hit(store, "m", more);
     expect(store.getSnapshot().shell.drawer).toBeNull();
   }
+});
+
+// Regression (seen on the slow line, 2026-12-25): SKIP pressed before the script was here still had the story's last picture fetched before her first fight.
+it("a run whose story was skipped on the page before the script is brought nothing more of the story", () => {
+  storyFrom(null);
+  drawn(opened(byKind.get("fight")!.save), DESK);
+  expect(firstPictures().story).toEqual([]);
 });

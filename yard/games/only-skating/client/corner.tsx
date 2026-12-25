@@ -20,6 +20,7 @@ import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
 import type { CornerSizes } from "./margins.ts";
 import { SIGNS, cornerSizes } from "./margins.ts";
+import { storyFrom } from "./newcomer.ts";
 import type { Kind, Shape, SkateObs } from "./shape.tsx";
 import { DRAWER, VALUE, pageObs } from "./shape.tsx";
 import { debtCracks } from "./skin/flat.ts";
@@ -78,6 +79,8 @@ export const lookHead = (wide: number): string => `[data-region="${SORT.region}"
 /** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, isMap } = props, store = useStore(), o = pageObs(m);
+  // Whoever skips the story before the script is here sees neither the title nor a page of the story by it.
+  storyFrom(store);
   if (o === null || store.lesson() !== null) return null;
   const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length;
   // The keys are told to a mouse too (sheet.ts keeps the shell's keycap off these two).

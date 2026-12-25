@@ -19,8 +19,8 @@ const FILES = Object.fromEntries(["one", "two", "three"].map((name, n) => [name,
 /** The files the game's script comes in besides its first, each a good part of what a slow line brings in a second. */
 const PARTS = ["part-1.js", "part-2.js", "part-3.js", "part-4.js", "part-5.js"] as const;
 
-/** The page as a build writes it, and its two scripts: the game's, and the story's. */
-let page_ = "", game = "", story = "";
+/** The page as a build writes it, its two scripts, the game's and the story's, and the sounds of its buttons. */
+let page_ = "", game = "", story = "", sounds: Uint8Array;
 test.beforeAll(async () => {
   test.setTimeout(120_000);
   const named: Plugin = { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? join(HERE, "story-game.tsx") : null) };
@@ -30,14 +30,14 @@ test.beforeAll(async () => {
   (globalThis as { storyFiles?: unknown }).storyFiles = FILES;
   const { module } = await runnerImport<typeof import("./story-draws.ts")>(join(HERE, "story-draws.ts"), { root: SHELL, configFile: false, logLevel: "error" });
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tiny</title>${PARTS.map((f) => `<link rel="modulepreload" crossorigin href="./assets/${f}">`).join("")}</head><body data-page-kind="title"><div id="root"></div><script type="module" crossorigin src="./assets/game.js"></script></body></html>`;
-  ({ html: page_, story } = await module.drawn(html));
+  ({ html: page_, story, sounds } = await module.drawn(html));
 });
 test.use({ viewport: { width: 750, height: 340 }, deviceScaleFactor: 1 });
 
 /** A run is named by the browser (`crypto.randomUUID`), which only a page at such an address may ask for. */
 const AT = "https://story.test/";
 const REGULAR = '[data-control="new-regular"]', HARD = '[data-control="new-hard"]', CONTINUE = '[data-control="intro-continue"]', SKIP = '[data-control="intro-skip"]';
-type File = "game.js" | "story.js" | "one.webp" | "two.webp" | "three.webp" | (typeof PARTS)[number];
+type File = "game.js" | "story.js" | "press.wav" | "one.webp" | "two.webp" | "three.webp" | (typeof PARTS)[number];
 
 /** Opens the page with these of its files held back until they are let come (`lets`), or lost. `keeps`: what the browser keeps already. `slow`: as over a line whose page took a second to come. */
 async function open(page: Page, o: { readonly slow?: boolean; readonly held?: readonly File[]; readonly lost?: readonly File[]; readonly keeps?: Readonly<Record<string, string>> } = {}) {
@@ -49,6 +49,7 @@ async function open(page: Page, o: { readonly slow?: boolean; readonly held?: re
     await waits.get(name);
     if ((o.lost as readonly string[] | undefined)?.includes(name)) return r.abort();
     if (name.endsWith(".js")) return r.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: name === "game.js" ? game : name === "story.js" ? story : "export {};" });
+    if (name === "press.wav") return r.fulfill({ contentType: "audio/wav", body: Buffer.from(sounds) });
     if (name.endsWith(".webp")) return r.fulfill({ contentType: "image/webp", headers: { "cache-control": "max-age=600" }, body: readFileSync(FILES[name.slice(0, -".webp".length)]!) });
     return r.fulfill({ status: 404 });
   });
@@ -125,7 +126,8 @@ test("on a slow line the script's files come beside the story until he presses f
   await tap(page, REGULAR);
   await page.waitForTimeout(300);
   const pressed = scripts();
-  lets("part-2.js", "part-3.js");
+  // One of them goes on coming: with nothing under way the next is asked for as his page is due by the line's own speed.
+  lets("part-2.js");
   await page.waitForTimeout(600);
   expect([scripts(), asked.includes("two.webp")]).toEqual([pressed, false]);
   lets("story.js", "one.webp");
@@ -135,7 +137,7 @@ test("on a slow line the script's files come beside the story until he presses f
   await page.waitForTimeout(600);
   await tap(page, SKIP);
   await expect.poll(scripts).toBe(all);
-  lets("two.webp", "game.js", "part-4.js", "part-5.js");
+  lets("two.webp", "game.js", "part-3.js", "part-4.js", "part-5.js");
   await expect.poll(() => glass(page)).toMatchObject({ on: "the run" });
   expect(asked).not.toContain("three.webp");
 });
@@ -212,6 +214,35 @@ test("two quick presses turn one page, on the page before the script and as the 
   await expect.poll(() => glass(page)).toMatchObject({ on: 2, by: "the script" });
 });
 
+// Regression (the leads of two games on a slow line, 2026-12-25): the first press of a visit made no sound in any game.
+test("a press is heard at once by the game's own sound for it, before the script as after, and one made before that was here is never heard late", async ({ page }) => {
+  await page.addInitScript(() => {
+    const heard: string[] = ((globalThis as { heard?: string[] }).heard = []), starts = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...at) {
+      heard.push(document.querySelector("body[data-early], body [data-early]") !== null ? "the page" : "the script");
+      starts.apply(this, at);
+    };
+  });
+  const heard = () => page.evaluate(() => (globalThis as { heard?: string[] }).heard);
+  const { lets } = await open(page, { held: ["game.js", "press.wav", "two.webp"] });
+  await tap(page, REGULAR);
+  await expect.poll(() => glass(page)).toMatchObject({ on: 1 });
+  lets("press.wav");
+  await page.waitForTimeout(900);
+  expect(await heard()).toEqual([]);
+  await tap(page, CONTINUE);
+  await expect.poll(heard).toEqual(["the page"]);
+  // The script is here, and waits for the page he has pressed for.
+  lets("game.js");
+  await page.waitForTimeout(900);
+  await tap(page, SKIP);
+  await expect.poll(() => glass(page)).toMatchObject({ on: "the run", by: "the script" });
+  await page.waitForTimeout(900);
+  expect(await heard()).toEqual(["the page", "the page"]);
+  await tap(page, '[data-control="settings"]');
+  await expect.poll(heard).toEqual(["the page", "the page", "the script"]);
+});
+
 for (const [what, by] of [["SKIP", SKIP], ["Escape", null]] as const)
   test(`${what} is kept until the run is there, and the run is on the difficulty he pressed`, async ({ page }) => {
     const { lets } = await open(page, { held: ["game.js"] });
@@ -226,6 +257,20 @@ for (const [what, by] of [["SKIP", SKIP], ["Escape", null]] as const)
     await expect.poll(() => glass(page)).toMatchObject({ on: "the run", by: "the script" });
     expect(await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.endsWith(".save")).map(([, v]) => (JSON.parse(v) as { run?: { difficulty?: string } }).run?.difficulty))).toEqual(["hard"]);
   });
+
+// Regression (seen while the press's sound was made, 2026-12-25): SKIP stood for as long as the picture of the page he had pressed for took.
+test("SKIP leads into the run at once where the script is here and waits for the page he pressed for before", async ({ page }) => {
+  const { lets } = await open(page, { held: ["game.js", "two.webp"] });
+  await tap(page, REGULAR);
+  await expect.poll(() => glass(page)).toMatchObject({ on: 1 });
+  await page.waitForTimeout(600);
+  await tap(page, CONTINUE);
+  lets("game.js");
+  await page.waitForTimeout(900);
+  expect(await glass(page)).toMatchObject({ on: 1, by: "the page" });
+  await tap(page, SKIP);
+  await expect.poll(() => glass(page), { timeout: 2500 }).toMatchObject({ on: "the run", by: "the script" });
+});
 
 test("the last CONTINUE is kept too, and leads into the run", async ({ page }) => {
   const { lets } = await open(page, { held: ["game.js"] });
