@@ -33,6 +33,8 @@ vi.mock("../skin/compose-away.ts", () => ({ callHelper: () => {}, composed: asyn
 beforeEach(() => {
   rooms.length = 0;
   vi.stubGlobal("Image", class { src = ""; decode = async () => {}; });
+  // A picture's time counts only while somebody looks at the page.
+  vi.stubGlobal("document", { hidden: false });
   vi.stubGlobal("requestIdleCallback", (then: (left: object) => void) => setTimeout(() => then({ didTimeout: false, timeRemaining: () => 50 }), 0));
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
 });
