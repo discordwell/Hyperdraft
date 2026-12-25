@@ -140,9 +140,11 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
     const gate = hardBlowOf(3, { key: "a3_gate", kind: "boss" }).blow!;
     expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual([String(gate), ...GATE_WAYS.map((w) => String(risenBlowOf(w).blow ?? gate)), String(hardBlowOf(2, { key: "a2_boss", kind: "boss" }).blow), `up to ${hardBlowOf(2, { key: "a2_mid", kind: "middle" }).blow}`, "nothing", "nothing"]);
-    expect(blow("beast_scp_1048")).toEqual(["On Hard, each of its moves that hits you hits up to 14 harder in Act 3 from turn two on, shared out over its hits."]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
+    const most = Math.max(...met("beast_scp_1048").filter((c) => c.act === 3).map((c) => hardBlowIn(game, c, "beast_scp_1048", 1, 2)));
+    expect(most).toBeGreaterThan(0);
+    expect(blow("beast_scp_1048")).toEqual([expect.stringMatching(new RegExp(`^On Hard, each of its moves that hits you hits (?:up to )?${most} harder in Act 3 from turn two on, shared out over its hits\\.$`))]);
     for (const e of Object.values(game.content.enemies)) if (met(e.id).length > 0) expect(blow(e.id).length, e.name).toBe(met(e.id).some((c) => hardBlowIn(game, c, e.id, 1, 2) > 0) ? 1 : 0);
   });
 
