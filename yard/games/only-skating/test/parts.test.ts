@@ -551,6 +551,18 @@ describe("the parts at work", () => {
     expect(says("stunt_double", ["best_trick_medal"])).toBe("Style. When a foe hits you, the biggest trick in your line happens again.");
   });
 
+  // Regression (dealt fights, 2026-12-25): under the Medal the words are others, and what a card counts to now was not found in them: a Bluntslide said 5 Block and gave 101.
+  it("Best Trick Medal: a card in the hand still says what it counts to now", () => {
+    const text = (held: readonly PartKey[]): string => {
+      let s = edit(game, at(held, ["five_forty", "bluntslide"], {}, RAIL, [...DECK, "bluntslide"]), (es) => void (es.enc.player.energy = 9));
+      s = edit(game, play(game, s, one(s, "five_forty")).state, (es) => void ((es.enc.mech!["line"] as unknown as LineState).cards[0]!.points = 40));
+      const { screen } = observe(game, s);
+      return screen.view === "encounter" ? screen.hand.find((h) => h.uid === one(s, "bluntslide"))!.text : "";
+    };
+    expect(text([])).toMatch(/\(\d+ now\)/);
+    expect(/\((\d+) now\)/.exec(text(["best_trick_medal"]))?.[1]).toBe(/\((\d+) now\)/.exec(text([]))![1]);
+  });
+
   it("Best Trick Medal: her biggest trick counts twice as she lands, times and all, and the page says so before", () => {
     const land = (parts: readonly PartKey[]): readonly [number, number, number] => {
       let s = edit(game, at(parts, ["five_forty", "kickflip"]), (es) => void ((es.enc.player.energy = 9), es.enc.enemies.forEach((e) => (e.hp = 900))));
