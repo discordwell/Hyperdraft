@@ -636,8 +636,6 @@ export const STANCES = {
   let_in: ofItsBody,
   // The door of SCP-3125's room while it is shut (scp_3125.ts), from the fight's start on; it opens as this goes.
   closed: ofItsBody,
-  // SCP-3125 while the light of its room is full (big/scp_3125.ts): it unfolds as this goes.
-  folded: ofItsBody,
 
   // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (big/spider.ts lets the room show through it).
   thins: (t: number): FoePose => ({ up: (0.075 + 0.02 * sin(t / 380)) * ease(t, 0, 700), tall: 1 + 0.03 * sin(t / 290) * ease(t, 0, 700), tip: 0.035 * sin(t / 520) * ease(t, 0, 700) }),
@@ -658,14 +656,14 @@ export const STANCES = {
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
-/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts), or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
-export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
+/** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut till it opens, or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
+export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "empty" || so === "talks" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "talks" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "empty" || so === "talks" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);

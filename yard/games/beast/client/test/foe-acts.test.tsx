@@ -447,32 +447,24 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
-  // 2026-12-23, asked for so: the room is seen empty, then it comes out of its core there, one finger after another.
-  it("shows nothing of SCP-3125 while it is folded, then its core and its five fingers in turn, and keeps it out", () => {
-    const key = "enemy/scp_3125";
-    const f = makeCast(stanced(key, "folded"));
-    const seen = (time: number, out: number | null): number => {
+  // 2026-12-23, asked for so: the room is seen empty, then it comes. Since 2026-12-25 it is a hand, and comes down through the gap.
+  it("has SCP-3125's hand over the room as it sets out, down on the floor at the end, and there from then on", () => {
+    const f = makeCast("enemy/scp_3125");
+    const lowest = (time: number, out: number | null): number => {
       f.animate(time, 0, 0, out === null ? null : { name: "unfolds", at: out, ms: UNFOLDS, to: null } as never);
-      // How many points of it stand out beyond its ring, and one for the ring itself.
-      let n = 0;
       f.root.updateMatrixWorld(true);
+      let low = Infinity;
       const at = new THREE.Vector3();
       f.root.traverseVisible((x) => {
         if (!(x instanceof THREE.SkinnedMesh)) return;
-        n += 1;
         const p = x.geometry.getAttribute("position");
-        for (let i = 0; i < p.count; i += 7) n += Number(x.localToWorld(x.getVertexPosition(i, at)).length() > 0.16);
+        for (let i = 0; i < p.count; i += 7) low = Math.min(low, x.localToWorld(x.getVertexPosition(i, at)).y);
       });
-      return n;
+      return low;
     };
-    for (const t of [0.016, 1, 5]) expect(seen(t, null), `at ${t}`).toBe(0);
-    const steps = [0.1, 0.34, 0.46, 0.58, 0.7, 0.86].map((out) => seen(5 + out, out));
-    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `after ${k} more`).toBeGreaterThan(steps[k - 1]!);
-    const all = seen(6, 1), out = (n: number): number => Math.abs(n - all) / all;
-    expect(out(seen(6.02, null)), "till its stance is over").toBeLessThan(0.1);
-    expect(f.becomes!(key)).toBe(true);
-    expect(out(seen(6.04, null))).toBeLessThan(0.1);
-    expect(out(seen(9, null))).toBeLessThan(0.1);
+    const [up, down, stays] = [lowest(5, 0.02), lowest(5.9, 1), lowest(8, null)];
+    expect(up).toBeGreaterThan(down + 0.6);
+    expect(Math.abs(stays - down)).toBeLessThan(0.08);
   });
 
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {

@@ -86,9 +86,6 @@ export function ruthAt(t: number | "talks" | "over_key", on = 0): RuthPose {
   return { ...AT_WORK, does: "types", at: (s - RUTH.sat) / 1000, from: { does: "sitsDown", at: 0.85, k: ease(s, RUTH.sat, RUTH.sitting) } };
 }
 
-/** SCP-3125 that far out, 0 to 1: how much of its core is there, of each of its five fingers, and of the shadow behind it. */
-export const unfoldsAt = (out: number) => ({ core: ease(out, 0, 0.3), finger: (i: number) => ease(out, 0.16 + 0.12 * i, 0.52 + 0.12 * i), echo: ease(out, 0.7, 1) });
-
 /**
  * The Grey Man's coming in (../lamps.tsx), in ms at Normal: when the lamps go out, when they stutter, how long each time, when
  * they stay on, and when the fight goes on. Two stutters lie half a second apart, so there are never more than three flashes in a second.
@@ -175,7 +172,7 @@ export const ROOM_ACTS = {
       return { ...on, attack: 0.3 + 0.7 * ease(t, WIPES.hand, WIPES.on), across: (on.across ?? 0) + Math.sign(on.across ?? 0) * press };
     },
   },
-  // SCP-3125 unfolds out of its core where it stays, one finger after another (big/scp_3125.ts, `unfoldsAt`).
+  // SCP-3125's hand comes down through the gap onto its place (big/limb.ts `comes`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth comes in by the hatch, stops and looks up; and she sits down at the computer (`ruthAt`).
   comesIn: { ms: RUTH.ms, aim: "none", at: (t): FoePose => ({ comes: t }) },
