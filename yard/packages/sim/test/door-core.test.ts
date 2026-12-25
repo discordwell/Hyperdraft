@@ -62,7 +62,7 @@ function twinOf(game: Game, s: GameState): GameState | null {
   const page = pageOf(game, s);
   for (const uid of hiding(s, game)) for (const further of [1, 2, 3]) {
     const twin = cloneState(s, game), { enemies, piles, turn } = encOf(twin), e = enemies.find((x) => x.uid === uid)!;
-    twin.run.seed = seed(99);
+    twin.run = { ...twin.run, seed: seed(99) };
     piles.unseen.reverse();
     const es = encSim({ game, state: twin, log: createLog(false) });
     for (let i = 0; i < further; i++) e.intent!.action = moveFor(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, turn + i);

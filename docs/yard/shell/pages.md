@@ -494,8 +494,9 @@ after the press on HARD (2026-12-25). The shell does its part by itself; a game 
   pixels come from the card either way (measured by Moult's lead, 2026-12-25). It is read once and kept, best while a page turns.
 - A page painted for the first time. The browser makes a small program for each way a thing is painted, some forty for a fight's
   page, and paints nothing else meanwhile. Under a story that covers it the page comes strip by strip from its foot up
-  (`src/app/Under.tsx`). That suits a page of wide rows: in Last Train 16 to 32 programs fall on one picture, and 44 to 56 with upright
-  strips. A page whose cards stand side by side does better upright, by strips of its own (Only Skating's lead counted 5 against 15 to 33).
+  (`src/app/Under.tsx`). That suits a page of wide rows: in Last Train 16 to 40 programs fall on one picture, and 42 to 56 with upright
+  strips. Upright strips suit cards that stand side by side, and a game asks for them with `paintedFrom: "left"` in its `intro`: 12 to 14
+  on one picture in Moult where it is 17 to 22 from the foot, 5 in Only Skating where it is 12 to 14.
 - The first audio context. Chrome asks the machine for its sound then. The shell has it asked before the first press (`src/audio/awake.ts`).
 
 To see it here, start Chromium with `--enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`, so

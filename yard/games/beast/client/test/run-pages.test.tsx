@@ -58,7 +58,6 @@ import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
 import { FRAME, GLYPHS, VALUE } from "../shape.tsx";
 import { art } from "../art.tsx";
-import { Lockers } from "../low-security.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
@@ -735,12 +734,6 @@ describe("the storeroom and the machine", () => {
       expect(lockerSign(o), p).toBe(sign);
       expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
     }
-  });
-
-  it("drops the shutters of the others as he takes one, and none before", () => {
-    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
-    expect(shutters(null)).toEqual(["up", "up", "up"]);
-    expect(shutters(1)).toEqual(["down", "up", "down"]);
   });
 
   // Regression (a player on Hard, 2026-12-23): "Shop and rest: one press buys or improves at once. I thought I was only looking."

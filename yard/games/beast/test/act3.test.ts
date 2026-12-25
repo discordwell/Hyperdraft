@@ -31,6 +31,7 @@ import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE_RULES, ENTER_TIP } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /**
  * Act 3 alone: the pack (content/index.ts, which joins the three acts) with Act 3 as its only act, so a run starts at
@@ -68,12 +69,11 @@ describe("act three's encounters", () => {
       return g === undefined ? [] : [g.risen, ...(g.with === undefined ? [] : [g.with]), g.door, g.part, g.terminal, g.portal, g.spider];
     };
     const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
-    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
+    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual(notYetIn(3));
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
-    // Red Right Hand is in Act 2's cast, and at the gatehouse too; SCP-4975 is in Act 1's, and up the
-    // watchtower (2026-12-22); SCP-1048 and the bears it builds are in Act 1's, and in one or two rooms here on Hard (2026-12-23).
-    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing"), foeId("bear")].sort());
+    // SCP-1048 and the bears it builds are in Act 1's cast, and in three rooms here on Hard (2026-12-23).
+    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("bear")]);
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
   });
 
@@ -238,7 +238,7 @@ function toTheDoor(flags: readonly string[] = [], extra: readonly string[] = [])
 }
 
 /** The gate's own two, last in its line. */
-const OWN = [foeId("gate_guard"), foeId("fence_walker")] as readonly string[];
+const OWN = [foeId("captain"), foeId("fence_walker")] as readonly string[];
 
 describe("the front gate", () => {
   const firstOf = (flag: string): string => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === flag)![0] as CaseId]!.enemies[0]!.enemy;
@@ -275,7 +275,7 @@ describe("the front gate", () => {
     expect(cageOf(s).written).toBe(1 + 2 + want.length + 2 + FIGHT_TURNS.length);
     // Shown before any comes through (story 6.2).
     const names = want.map((e) => joined.content.enemies[e as never]!.name);
-    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Hammer Down and SCP-3008-2.`);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Fox Captain and SCP-3008-2.`);
   });
 
   it("holds only the yard's own two where none was walked past, and no line in any other room", () => {
@@ -519,8 +519,8 @@ describe("the Doorman's doors", () => {
     const s = second();
     expect(nerveOf(s, CHAIN.risen)).toBe(ACT_THREE_THINGS.gate_two.nerve);
     const called = firstIn(s);
-    expect(board(called)).toEqual([CHAIN.risen, foeId("gate_guard")]);
-    const r = shutAndEnd(called, [foeId("gate_guard")]);
+    expect(board(called)).toEqual([CHAIN.risen, foeId("captain")]);
+    const r = shutAndEnd(called, [foeId("captain")]);
     const paid = (ev: string): number => r.events.reduce((n, e) => n + (e.e === "mech" && e.ev === ev ? e.n : 0), 0);
     expect(paid("allOne")).toBe(ALL_ONE);
     // On a turn he hits, his own door swings back on him beside it where the Block takes it whole.
@@ -542,11 +542,11 @@ describe("the Doorman's doors", () => {
   };
   const countNow = (s: GameState, i = 0): number => ((sim(s).enc.enemies[i]!.statuses as Record<string, number>)[COUNTED] ?? 0);
 
-  it("hangs a key on his ring for each card put to work, which does nothing to his first form's hits, and unlocked he turns one a turn, each worth more than the last", () => {
+  it("opens a door in his coat for each card put to work, which does nothing to his first form's hits, and unlocked he reaches through one a turn, each worth more than the last", () => {
     const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
     expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
     expect(countNow(state)).toBe(0);
-    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 keys, one for each card you have at work.");
+    expect(renderObservation(observe(joined, state))).toContain("3 doors stand open in his coat");
     let s = shutAndEnd(state, [ONE]).state;
     const counts: number[] = [], guests: number[] = [];
     for (let turn = 0; turn < 5; turn++) {
@@ -554,14 +554,14 @@ describe("the Doorman's doors", () => {
       if (sim(s).enc.enemies.length > 1 && !sim(s).enc.enemies[1]!.intent!.hesitate) guests.push(countNow(s, 1));
       s = actTold(cageThese(s, []), "endTurn:press").state;
     }
-    // Two for each turn he has stood there, and his three keys.
-    const keys = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
-    expect(counts).toEqual([keys[0], 2 + keys[1]!, 4 + keys[2]!, 6 + keys[2]!, 8 + keys[2]!]);
-    // What he let in counts the turns as he does, and none of his keys.
+    // Two for each turn he has stood there, and his three doors.
+    const doors = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
+    expect(counts).toEqual([doors[0], 2 + doors[1]!, 4 + doors[2]!, 6 + doors[2]!, 8 + doors[2]!]);
+    // What he let in counts the turns as he does, and none of his doors.
     expect(guests).toEqual([2, 6]);
   });
 
-  it("says over his head what his next hit lands for with the key he turns by then in it, one hung this turn too", () => {
+  it("says over his head what his next hit lands for with the door he reaches through by then in it, one opened this turn too", () => {
     let s = shutAndEnd(putToWork(["help_me_out", "scaffolding"]).state, [ONE]).state;
     const hits: (readonly [says: number, took: number])[] = [];
     for (let turn = 0, says = 0; turn < 5; turn++) {

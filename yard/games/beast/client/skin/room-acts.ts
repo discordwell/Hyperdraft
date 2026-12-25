@@ -117,7 +117,7 @@ export const ROOM_ACTS = {
       return { ...on, attack: 0.3 + 0.7 * ease(t, WIPES.hand, WIPES.on), across: (on.across ?? 0) + Math.sign(on.across ?? 0) * press };
     },
   },
-  // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
+  // SCP-3125 unfolds out of its core where it stays, one finger after another (big/scp_3125.ts, `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
@@ -153,13 +153,13 @@ export const ROOM_ACTS = {
         up: from.y * (1 - jump) + leap(t, JUMPS, LANDS, 0.32),
         tall: size * (1 - 0.3 * lands) * (1 + 0.14 * swell(t, JUMPS, 520, LANDS)),
         wide: size * (0.55 + 0.45 * ease(t, 120, JUMPS + 120)) * (1 + 0.2 * lands),
-        attack: 0.95 * ease(t, 0, 140) * (1 - ease(t, 560, LANDS)),
+        comes: t,
         tip: 0.32 * swell(t, JUMPS - 60, 500, LANDS),
       };
     },
   },
-  // On the script's last turn it loses its outline and falls apart where it hangs: its legs let go, its head and its body drift off, and nothing lands.
-  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ flees: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
+  // On the script's last turn it loses its outline and falls apart where it hangs: its bones let go of one another, its black body drifts off, and nothing lands (big/spider.ts).
+  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ own: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
 } as const satisfies Readonly<Record<string, FoeAct>>;
 export type RoomAct = keyof typeof ROOM_ACTS;
 /** The beat's word for one of them, aimed `at` another figure, the replay going on after `waits` of it. */

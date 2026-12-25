@@ -52,7 +52,7 @@ export type Offered = { readonly card: string; readonly w: number; readonly pic?
 type Box = { readonly size: Size; readonly form?: DesignBox["form"] | undefined };
 
 /** The cards a reward's or a stall's page offers, in the order they stand there; none on any other. */
-export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
+function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
   const phone = box.form === "phone", s = o.inner.screen;
   if (s.view === "reward" && s.choice?.choice === "card") {
     const { options } = s.choice, pairs = options.some((f) => f.partner !== undefined);
@@ -75,7 +75,7 @@ export function stillAt(card: string, w: number, px: number): string {
 }
 
 /** The cards whose pictures a page wants first: those it offers, then the deck's, which stand beside them there as strips on the forge or in the pack. */
-export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
+function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
   const offered = offeredOn(o, box), pic = stripPic(box.form === "phone");
   if (offered.length === 0) return [];
   return [...offered, ...[...new Set(o.inner.run.deck.map((c) => c.card as string).filter((card) => offered.every((x) => x.card !== card)))].map((card) => ({ card, w: pic.w, pic }))];
@@ -85,7 +85,7 @@ export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
 export const FIRST_CARDS: readonly string[] = [...new Set([...LESSON_CARDS, ...(game.content.starterDeck as readonly string[])])];
 
 /** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card not asked for yet. */
-export function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
+function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
   const { w } = handCardOf(size.w, size.h), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
   const at = (when: When) => (card: string) => ({ key: stillAt(card, w, px), when });
   return [...FIRST_CARDS.map(at("next")), ...rest.map(at("later"))];
@@ -108,7 +108,7 @@ export function rockComes(m: Model, box: DesignBox): Promise<void> | null {
 }
 
 /** What stands behind the page of `o` as it opens (skin/grounds.ts): a fight's place and the ground under it, the stall, the bunk, an event's place; nothing for any other page. */
-export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
+function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
   const phone = box.form === "phone", place = placeOfAct(o.inner.run.act), page = overBelt(box.size, phone ? "phone" : "desk");
   const there = { ...m, obs: o, shown: o }, scene = sceneOf(there, box);
   if (scene !== null) {
@@ -133,7 +133,7 @@ const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form 
 
 type First = { readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] };
 /** What the first pages START may open are drawn with, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place, with the first board's hand. */
-export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
+function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
   yield { behind: [gardenOn(box)], faces: [] };
   const board = engine.starts![lessonStart(LESSON_STEPS[0]!)]!(0);
   yield null;

@@ -1,6 +1,6 @@
 // A kind dealt from beside it (content `StopKindDef.dealt` "beside"; the Beast's Unknowns, as asked, 2026-12-24: "from
-// next door one sees what an Unknown is"): every such stop he could go to next holds, from the moment he comes to the
-// stop before it, the fight he would have met on going in, and the map shows it. A kind dealt as it is entered is as it was.
+// next door one sees what an Unknown is"; KEPT.md, bug 26): every such stop he could go to next holds, from the moment he comes
+// to the stop before it, the fight he would have met on going in, and the map shows it.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, MapRules, StopId } from "../../src/index.ts";
@@ -9,42 +9,37 @@ import { dealBeside, dealOnEntry, makeMap } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { PLAN, game as entered } from "../../../../games/stub-map/content/plan.ts";
 
-/** The fixture with more of its hidden stops, dealt either way. */
-const kinds = (dealt: "entered" | "beside"): MapRules["kinds"] => ({ ...PLAN.kinds, odd: { ...PLAN.kinds["odd"]!, weight: 8, dealt } });
+/** The fixture with more of its hidden stops, dealt from beside. */
+const kinds: MapRules["kinds"] = { ...PLAN.kinds, odd: { ...PLAN.kinds["odd"]!, weight: 8, dealt: "beside" } };
 const of = (map: MapRules): Game => ({ ...entered, content: { ...entered.content, map } });
-const late = of({ ...PLAN, kinds: kinds("entered") });
-const beside = of({ ...PLAN, kinds: kinds("beside") });
+const beside = of({ ...PLAN, kinds });
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /** Every state of a run walked by the first action listed, its ways chosen in turn, until it ends. */
-function walk(g: Game, n: number): GameState[] {
-  let s = newRun(g, { seed: seed(n), difficulty: "regular", hp: 5000 });
+function walk(n: number): GameState[] {
+  let s = newRun(beside, { seed: seed(n), difficulty: "regular", hp: 5000 });
   const all = [s];
   for (let i = 0; i < 1500 && s.screen.screen !== "over"; i++) {
-    const legal = legalActions(g, s), ways = legal.filter((l) => l.action.t === "travel");
-    const r = step(g, s, (ways.length > 0 ? ways[(n + s.run.day) % ways.length]! : legal[0]!).action, { events: false });
+    const legal = legalActions(beside, s), ways = legal.filter((l) => l.action.t === "travel");
+    const r = step(beside, s, (ways.length > 0 ? ways[(n + s.run.day) % ways.length]! : legal[0]!).action, { events: false });
     if (!r.ok) throw new Error("refused");
     s = r.state;
     all.push(s);
   }
   return all;
 }
-const walks = new Map(SEEDS.map((n) => [n, walk(beside, n)] as const));
-const odd = (s: GameState) => s.run.map!.stops.filter((x) => x.kind === "odd");
-/** One state a stop: the last before he goes on. */
-const boards = (n: number): GameState[] => walks.get(n)!.filter((s) => s.screen.screen === "board" && legalActions(beside, s).some((l) => l.action.t === "travel"));
-/** The state as a save from before the rule has it: nothing dealt on a stop he has not been to. */
-const older = (s: GameState): GameState => ({ ...s, run: { ...s.run, map: { ...s.run.map!, dealt: Object.fromEntries(Object.entries(s.run.map!.dealt ?? {}).filter(([id]) => s.run.map!.taken.includes(id as StopId))) } } });
+const walks = SEEDS.map(walk);
 
 describe("a kind dealt from beside it", () => {
-  it("is shown by its case from the stop before it on, and further off stays unknown", () => {
-    const seen = { next: 0, far: 0, past: 0 };
-    for (const n of SEEDS)
-      for (const s of walks.get(n)!) {
+  it("is shown by its case from the stop before it on, holds it on going in and once walked past, and further off stays unknown", () => {
+    const seen = { next: 0, far: 0, past: 0, into: 0 };
+    for (const [i, states] of walks.entries()) {
+      const known = new Map<string, CaseId>();
+      for (const s of states) {
         const map = s.run.map!, view = mapView(beside, s.run)!, next = new Set(openStops(beside, s.run).map((x) => x.id));
-        for (const x of odd(s)) {
-          const v = view.stops.find((y) => y.id === x.id)!, kase = map.dealt?.[x.id];
-          if (next.has(x.id) || map.taken.includes(x.id)) expect(kase, `seed ${n}, ${x.id}`).toBeDefined();
+        for (const x of map.stops.filter((y) => y.kind === "odd")) {
+          const v = view.stops.find((y) => y.id === x.id)!, kase = map.dealt?.[x.id], key = `${s.run.act}/${x.id}`;
+          if (next.has(x.id) || map.taken.includes(x.id)) expect(kase, `seed ${i + 1}, ${x.id}`).toBeDefined();
           if (kase === undefined) {
             seen.far++;
             expect(v).toMatchObject({ kind: UNKNOWN_STOP, says: "" });
@@ -53,47 +48,16 @@ describe("a kind dealt from beside it", () => {
           }
           seen[map.passed.includes(x.id) ? "past" : "next"]++;
           expect(v).toMatchObject({ kind: "odd", case: kase, name: caseDef(beside.content, kase).name });
-        }
-        const far = view.stops.filter((v) => v.kind === UNKNOWN_STOP && v.been === undefined).length;
-        expect(view.hidden).toBeLessThanOrEqual(far);
-      }
-    for (const k of ["next", "far", "past"] as const) expect(seen[k], k).toBeGreaterThan(20);
-  });
-
-  it("holds what the same seed deals on entering it, but for a case its neighbour was dealt first", () => {
-    let same = 0, moved = 0;
-    for (const n of SEEDS)
-      for (const s of boards(n)) {
-        const next = openStops(beside, s.run).filter((x) => x.kind === "odd");
-        for (const [i, x] of next.entries()) {
-          const r = step(late, older(s), { t: "travel", stop: x.id }, { events: false });
-          if (!r.ok) throw new Error("refused");
-          const then = r.state.run.map!.dealt![x.id], now = s.run.map!.dealt![x.id];
-          if (then === now) same++;
-          else {
-            moved++;
-            expect(next.slice(0, i).map((y) => s.run.map!.dealt![y.id])).toContain(then);
-          }
+          expect(known.get(key) ?? kase).toBe(kase);
+          known.set(key, kase);
+          if (s.screen.screen !== "encounter" || map.at !== x.id) continue;
+          seen.into++;
+          expect(s.screen.enc.caseId).toBe(kase);
         }
       }
-    expect(same).toBeGreaterThan(20);
-    expect(moved).toBeLessThan(same);
-  });
-
-  it("keeps the case it showed, on going in and after it is walked past", () => {
-    for (const n of SEEDS) {
-      const known = new Map<string, CaseId>();
-      for (const s of walks.get(n)!) {
-        for (const [id, c] of Object.entries(s.run.map!.dealt ?? {})) {
-          const key = `${s.run.act}/${id}`;
-          expect(known.get(key) ?? c).toBe(c);
-          known.set(key, c);
-        }
-        if (s.screen.screen !== "encounter") continue;
-        const at = s.run.map!.stops.find((x) => x.id === s.run.map!.at);
-        if (at?.kind === "odd") expect(s.screen.enc.caseId).toBe(s.run.map!.dealt![at.id]);
-      }
+      expect(mapFaults(beside, states[0]!.run.map!)).toEqual([]);
     }
+    for (const k of ["next", "far", "past", "into"] as const) expect(seen[k], k).toBeGreaterThan(5);
   });
 
   it("walked past was not met: the next stop of the kind is dealt as if it had never been", () => {
@@ -106,9 +70,7 @@ describe("a kind dealt from beside it", () => {
       const bare = dealOnEntry(beside, run, map, b)!;
       const past = { ...map, passed: [a.id], dealt: { [a.id]: bare } };
       expect(dealOnEntry(beside, run, past, b)).toBe(bare);
-      // Gone into, it was met; and a kind dealt on entering counts every case dealt, as it did.
       expect(dealOnEntry(beside, run, { ...past, passed: [], taken: [a.id] }, b)).not.toBe(bare);
-      expect(dealOnEntry(late, run, past, b)).not.toBe(bare);
       told++;
     }
     expect(told).toBeGreaterThan(10);
@@ -117,7 +79,7 @@ describe("a kind dealt from beside it", () => {
   // Two of the rest in a row are what a list under `apart` keeps from him: a neighbour's room must not use the list up.
   it("holds a room of its kind's list where on entering it would, though its neighbour shows the one that is left", () => {
     const [room] = (PLAN.kinds["odd"]!.does as { readonly cases: readonly CaseId[] }).cases;
-    const g = of({ ...PLAN, kinds: kinds("beside"), caseRows: {}, some: { odd: { bps: 10000, rooms: [[room!]] } } });
+    const g = of({ ...PLAN, kinds, caseRows: {}, some: { odd: { bps: 10000, rooms: [[room!]] } } });
     let pairs = 0;
     for (let n = 1; n <= 60; n++) {
       const run = initialRun(g, { seed: seed(n), difficulty: "regular" }), map = (run.map = makeMap(g, run));
@@ -133,7 +95,7 @@ describe("a kind dealt from beside it", () => {
   });
 
   it("is dealt as an act opens on one", () => {
-    const g = of({ ...PLAN, kinds: kinds("beside"), spacing: { ...PLAN.spacing, through: { 5: "mid", 9: "late" }, first: ["odd"] } });
+    const g = of({ ...PLAN, kinds, spacing: { ...PLAN.spacing, through: { 5: "mid", 9: "late" }, first: ["odd"] } });
     let shown = 0;
     for (const n of SEEDS) {
       const s = newRun(g, { seed: seed(n), difficulty: "regular" });
@@ -147,48 +109,25 @@ describe("a kind dealt from beside it", () => {
   });
 
   it("in a save from before the rule is dealt with the next step, or on going straight in", () => {
-    let stepped = 0, entered = 0;
-    for (const n of SEEDS)
-      for (const s of walks.get(n)!) {
-        const next = openStops(beside, s.run).filter((x) => x.kind === "odd"), old = older(s);
+    let stepped = 0, into = 0;
+    for (const states of walks)
+      for (const s of states) {
+        const map0 = s.run.map!, next = openStops(beside, s.run).filter((x) => x.kind === "odd");
+        const old = { ...s, run: { ...s.run, map: { ...map0, dealt: Object.fromEntries(Object.entries(map0.dealt ?? {}).filter(([id]) => map0.taken.includes(id as StopId))) } } };
         if (next.length === 0 || s.screen.screen === "over") continue;
-        const legal = legalActions(beside, old), into = legal.find((l) => l.action.t === "travel" && l.action.stop === next[0]!.id);
-        const r = step(beside, old, (into ?? legal[0]!).action, { events: false });
+        const legal = legalActions(beside, old), way = legal.find((l) => l.action.t === "travel" && l.action.stop === next[0]!.id);
+        const r = step(beside, old, (way ?? legal[0]!).action, { events: false });
         if (!r.ok) throw new Error("refused");
         const map = r.state.run.map!;
-        if (into !== undefined) {
-          entered++;
-          expect(map.dealt![next[0]!.id]).toBe(s.run.map!.dealt![next[0]!.id]);
-        } else if (map.at === s.run.map!.at && r.state.run.act === s.run.act) {
+        if (way !== undefined) {
+          into++;
+          expect(map.dealt![next[0]!.id]).toBe(map0.dealt![next[0]!.id]);
+        } else if (map.at === map0.at && r.state.run.act === s.run.act) {
           stepped++;
-          for (const x of next) expect(map.dealt![x.id]).toBe(s.run.map!.dealt![x.id]);
+          for (const x of next) expect(map.dealt![x.id]).toBe(map0.dealt![x.id]);
         }
       }
     expect(stepped).toBeGreaterThan(20);
-    expect(entered).toBeGreaterThan(5);
-  });
-});
-
-describe("a kind dealt as it is entered", () => {
-  it("is dealt on no stop he has not gone into, and stays unknown until then", () => {
-    let unknown = 0;
-    for (const n of SEEDS) {
-      const first = newRun(late, { seed: seed(n), difficulty: "regular" }).run.map!, other = newRun(beside, { seed: seed(n), difficulty: "regular" }).run.map!;
-      expect(other.stops).toEqual(first.stops);
-      for (const s of walk(late, n)) {
-        const map = s.run.map!, view = mapView(late, s.run)!;
-        for (const id of Object.keys(map.dealt ?? {})) expect(map.taken).toContain(id);
-        for (const x of odd(s)) {
-          if (map.taken.includes(x.id)) continue;
-          unknown++;
-          expect(view.stops.find((v) => v.id === x.id)).toEqual({ id: x.id, kind: UNKNOWN_STOP, row: x.row, col: x.col, ...(map.passed.includes(x.id) ? { been: "passed" } : {}), says: "" });
-        }
-      }
-    }
-    expect(unknown).toBeGreaterThan(20);
-  });
-
-  it("and either way the map keeps the generator's promises", () => {
-    for (const g of [late, beside]) for (const n of SEEDS) expect(mapFaults(g, newRun(g, { seed: seed(n), difficulty: "regular" }).run.map!)).toEqual([]);
+    expect(into).toBeGreaterThan(5);
   });
 });

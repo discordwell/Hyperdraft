@@ -21,7 +21,7 @@ const isHeat = (a: Act): boolean =>
   (a.do === "while" && HOLDS.has(a.what)) || (a.do === "on" && hearsOf(a).includes("spent")) || countsOf(a).some((t) => COUNTS.has(t));
 
 /** Whether a list of acts makes Heat, uses it or counts it. */
-export const touchesHeat = (acts: readonly Act[]): boolean => flatActs(acts).some(isHeat);
+const touchesHeat = (acts: readonly Act[]): boolean => flatActs(acts).some(isHeat);
 
 /** Whether Heat is anything to this run, as the fight stands. */
 export function heatHere(es: EncSim, s: TrainState): boolean {

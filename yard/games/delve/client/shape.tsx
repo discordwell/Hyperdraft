@@ -14,7 +14,7 @@
 // the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
 // their `VALUE` fields, the glyphs they need, a way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
-// (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
+// (LN108), and the composed screens of the voxel places.
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
 // (bible/screens.json): the local state of a card's peek and the credits (`Local`, `Msg`), the run's
@@ -220,6 +220,10 @@ export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
  */
 export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string; readonly past?: true };
 
+/** What a foe's Cracks take again as Wren's next turn starts (Splitting Wedges, 2026-12-25); `last`: it falls by it. */
+export type Splits = { readonly n: number; readonly last: boolean };
+/** All a foe's Cracks take before Wren's next turn is on: as its own turn starts, and again as hers does. */
+export const cracksTake = (a: { readonly bite?: number; readonly splits?: Splits | undefined }): number => (a.bite ?? 0) + (a.splits?.n ?? 0);
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
 /** Whether a hit part of a move is one still: The King's first comes up through her course, and of a move of one hit none is left (2026-12-23). A Shock with no stretch to run is still told, as 0. */
@@ -251,13 +255,14 @@ export type Outcome = {
    * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
    * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Bounce Back). `guarded`: what Wren's Guard
    * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
-   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
+   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `splits`
+   * (2026-12-25): what they take again as her next turn starts (Splitting Wedges), and whether it falls by that. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
    * head; absent for every other foe and in the dark. `flees`: it is not felled but flees as the boss falls (core
    * `bossFallEnds`), so it is gone (`down`) with the health it has; "bone": it leaves as the last of the others is gone (Throw It a Bone, 2026-12-24). `drops`: it is gone down a hole, and this is the health it has in her next fight (See You Downstairs, 2026-12-24). `snaps`: what it snaps back for in the Work, each size and how
    * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** What he hits it for from the next turn on, who wakes in this Work for the bone she throws: his name and his blow. */ readonly awaits?: { readonly name: string; readonly n: number }; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** What he hits it for from the next turn on, who wakes in this Work for the bone she throws: his name and his blow. */ readonly awaits?: { readonly name: string; readonly n: number }; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly splits?: Splits; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -284,7 +289,7 @@ export type Outcome = {
    * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
    * the forecast's own Work, so the page keeps no rule of its own on which thing leaves its block (LN106; the owner,
    * 2026-12-10, LN87: a light laid on the face was said to leave it open, and stood there for the fight). The fix is
-   * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
+   * yard/notes/delve-why/fix-face-cover.patch.
    */
   readonly onFace: number | null;
   /** The course's blocks as the Work leaves them, with what lies on each; none once the fight is won (on-block.tsx; 2026-12-24, before that the sanded ones alone). */
@@ -303,12 +308,12 @@ export type Outcome = {
  * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
- * nothing at all. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
+ * nothing at all. `wants`: what it is for is nowhere. `still`: the Work is the same without what it does (2026-12-25). `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
  * `falls`: laid on a thing that stands and gains nothing by going again (One Last Job on a Temper, 2026-12-24); `rings`, that
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" | "still" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -609,7 +614,7 @@ export type PaidNow = { readonly card: CardView | null; readonly crushed: boolea
 export type Took = { readonly cards: readonly number[]; readonly relic: string | null; readonly night?: true; readonly on?: true };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
-export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
+type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
@@ -925,7 +930,7 @@ export const COMPOSE_TAG = "compose";
 // is (B5.27-run-page): the voxel packet's three places (T7 architect, round 9, 2026-12-11; the print's fell, salt,
 // hall-6 and hall-8 before). G1 (2026-12-11): a fight of each foe the cast stage built, on its place, so each new
 // figure's outline and its screen's hues are read on its own ground.
-export const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run", "stair-watch", "stair-shore", "stair-serpent", "stair-mason", "old-country-eaters", "old-country-menders", "old-country-elders"] as const;
+const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run", "stair-watch", "stair-shore", "stair-serpent", "stair-mason", "old-country-eaters", "old-country-menders", "old-country-elders"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
 
@@ -971,8 +976,7 @@ export const FRAME = {
   restSlept: "rest-slept",
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
-  // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
-  // each to the script).
+  // opened before.
   /** Her belt holding everything it can: gold, every metal of ore, a row of keepsakes. */
   barFull: "bar-full",
   /** Act 3's belt with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
@@ -1006,14 +1010,6 @@ export const FRAME = {
   credits: "credits",
 } as const;
 export type FrameId = (typeof FRAME)[keyof typeof FRAME];
-
-/**
- * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
- * meadow in the morning, the door at dusk, the King at night. Each uses its own scene under `panel/<id>`.
- */
-export const INTRO_PANELS = ["intro_meadow", "intro_dusk", "intro_night"] as const;
-export type IntroPanel = (typeof INTRO_PANELS)[number];
-export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 
 /**
  * The run's cross-section, which the run page was drawn over until 2026-12-23 (its map draws its own rock since,
@@ -1100,7 +1096,6 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
-// parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`

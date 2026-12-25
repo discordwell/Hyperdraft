@@ -167,7 +167,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const block = e === null ? es.enc.player.block : e.block;
   // Half Block (HitAnswer `half`): each 2 of it stop 1, and both are spent.
   const half = answer.half === true;
-  const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed) : 0;
+  const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed, answer.stops ?? Infinity) : 0;
   const spent = half ? absorbed * 2 : absorbed;
   if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
   if (absorbed > 0) {

@@ -44,7 +44,7 @@ describe("a start at the last fight", () => {
     }
   });
 
-  // 2026-12-24: the bosses Acts 1 and 2 have besides the Grey Man and O-5 have pages too, with decks that came to that act's end.
+  // 2026-12-24: the bosses Acts 1 and 2 have besides the Grey Man and O5 have pages too, with decks that came to that act's end.
   const ofActs = ([...Object.keys(ACT_ONE_DECKS), ...Object.keys(ACT_TWO_DECKS)] as (keyof typeof ACT_ONE_DECKS | keyof typeof ACT_TWO_DECKS)[]).flatMap((at) => LAST_FIGHTS[at].decks.map((d) => [gateStart(d, at), d, at] as const));
   it.each(ofActs)("%s stands him at the end of that act with that deck, on Hard, and the one press there brings that boss", (name, d, at) => {
     const s = GATE_STARTS[name]!(1);

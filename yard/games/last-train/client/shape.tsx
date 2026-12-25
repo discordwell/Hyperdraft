@@ -28,6 +28,7 @@ import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload, moveOf as moveRead } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
+import { relicRules } from "../mechanics/train/bolted.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Lesson, Miss, Step } from "./lesson.ts";
@@ -49,6 +50,8 @@ export const liftKey = (card: number): ActionKey => liftPayload(card) as ActionK
 /** The coupled carriage an act of the train's moves to another place (`move:12@3`), by its card, and where to; null for any other. What lets it be moved is the train's to say (`legal`). */
 export const moveOf = (a: LtAction): Lay | null => (a.t === "inner" && a.action.t === "mech" && a.action.id === TRAIN ? moveRead(a.action.payload) : null);
 
+/** The start with pages of its own, before its fight and after it (start.tsx). Any other is its fight and nothing else. */
+export const PAGED: StartId = "slag";
 /** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
 export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
 
@@ -81,8 +84,8 @@ export type LtState = {
 /** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
 export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
-/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. `stays`: it starts the next fight coupled (Carry On). */
-export type Coupled = { readonly kind: string | null; readonly billed: boolean; readonly stays?: true };
+/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
+export type Coupled = { readonly kind: string | null; readonly billed: boolean };
 /** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. */
 export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true; readonly takesAt?: number };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
@@ -118,11 +121,18 @@ export type TakenEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { rea
 export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent | TakenEvent;
 
 /**
- * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
+ * The blocks the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
  * then the train's `fire` event (label: its flatcar, as text), so the cue table sets the car's pose and attack on the
- * block's start, before its hits.
+ * block's start, before its hits; `bolted` what something bolted on strikes with as it answers (label: the `n` of its
+ * `works`, as text), so that leaves its sign in the bar before it hits.
  */
-export const BLOCK = { car: "car" } as const;
+export const BLOCK = { car: "car", bolted: "bolted" } as const;
+
+/** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
+export const fittingOf = (o: LtObs | null | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
+
+/** What comes with a carriage's burning up, told after it: its cows gone on, its damage to each foe with that of whatever answers it, and what that does to them. */
+export const ofBurnUp = (e: LtEvent): boolean => (e.e === "mech" ? e.by === TRAIN && ["cows", "cab", "works"].includes(e.ev) : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
 
 /** The pictures a step's panels are drawn as: what one scene says in panels one after another is said under one picture of it, gone on from once. */
 export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel[] =>
@@ -138,7 +148,7 @@ export type Pull = Exclude<Lever, "end">;
 /**
  * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
  * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
- * for a pull that does nothing, and off a turn. `barred`: something she has bolted on forbids it.
+ * for a pull that does nothing, and off a turn. `barred`: no energy would pull it, for a fitting forbids it or the whole train is alight already.
  */
 export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null; readonly barred?: true };
 
@@ -164,8 +174,6 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
-  /** The cards that start the next fight coupled if this one is won, the cards laid coupled first, each on its carriage; `stands` false: there is no place for it there, and it goes into the draw pile. Absent: none (carry.ts `ridesNext`). */
-  readonly stays?: readonly { readonly card: number; readonly flatcar: number; readonly stands: boolean }[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -214,8 +222,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
-  /** Between fights, the cards that start the next one coupled, front first; `stands` false: there is no carriage for it as the train is now, and it goes into the draw pile (carry.ts `ridesWith`). Absent: none, and in a fight, which has its own (`FightObs.stays`). */
-  readonly labelled?: readonly { readonly card: number; readonly stands: boolean }[];
+  /** On the page of what a fight paid, what of that her own things give. Absent: nothing. */
+  readonly pays?: readonly Pays[];
   /** The stops she took in each act behind her (`LtState.went`). */
   readonly went?: readonly (readonly StopSeen[])[];
   /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */
@@ -252,6 +260,8 @@ export type LtView = {
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
+  /** How many still wait behind the foes on the board (foe-words/behind.ts), once one has come in; null before, and in any other fight. */
+  readonly behind: number | null;
   /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
   readonly drops?: true;
   /** The foe with the moon behind it, and what a hit on it counts now (moonlight.ts); null while it shows no move. */
@@ -317,6 +327,8 @@ export type Local = {
    * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
    */
   readonly near?: true;
+  /** The fittings that have answered something in the step that plays out, or in the last one, each with the cue that told it last: its sign in the bar lights at each (absent: none has). */
+  readonly rung?: Readonly<Record<string, string>>;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
@@ -384,13 +396,16 @@ export const TAKES = ["pull", "hook", "tip", "cut", "kick"] as const;
 export type Takes = (typeof TAKES)[number];
 export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readonly (string | undefined)[]).includes(ev);
 
+/** What one thing of hers, by its name, gives after each fight won: a fitting, a rider, or a card by being in the deck, two of a kind together (mechanics/train/bolted.ts `paysOnWin`). */
+export type Pays = { readonly name: string; readonly money: number; readonly heal: number };
+
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
  * fight's name, the scrip and the health healed. `tab`: how much of the scrip what she owes at the Company Store took,
- * where it took any. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
+ * where it took any. `pays`: what of it her own things gave. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
  * never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly pays?: readonly Pays[]; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
 /**
  * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
@@ -446,6 +461,7 @@ export type Model = {
   readonly removing?: true | "sell";
   readonly ending?: Ending;
   readonly near?: true;
+  readonly rung?: Readonly<Record<string, string>>;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   /** The lesson, in the tutorial's fight alone. */
@@ -591,7 +607,7 @@ export const VALUE = {
  * The glyphs the client draws (glyphs.tsx gives every one; no part draws a name not here). The shell's plates draw a
  * status by its id, so the game's status ids are here too (Strength is `grit`, Flagged `exposed`, content/foes.ts).
  */
-export const GLYPHS = [
+const GLYPHS = [
   // the run bar and the piles
   "health", "gold", "deck", "relic", "energy", "draw", "discard", "hand",
   // the train's counts and acts
@@ -600,9 +616,9 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "quick", "parting", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
+  "air", "pricks", "twice", "quick", "parting", "sings", "behind", "past", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
+  "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

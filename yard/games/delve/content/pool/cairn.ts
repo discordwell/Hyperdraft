@@ -1,7 +1,6 @@
 // The pool's cairn cards (A3 r1; part P-cairn): the cairn road (synthesis 8.1): Drive Home reads the Cairns standing.
 // Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops at draft numbers, its identity
-// (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts, which test/pool/contract.test.ts
-// holds it to). The contract seat moved the kinds T3 and T5 built here from kinds.ts unchanged (2026-12-12).
+// (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts). The contract seat moved the kinds T3 and T5 built here from kinds.ts unchanged (2026-12-12).
 //
 // P-cairn (2026-12-12) wrote the rest of the road from the synthesis's 8.1 at its draft numbers (M the card's magnitude,
 // rise(n) n(n+1)/2), so the road holds more than one thing to decide, late in a run too (LN136, LN137, LN143, LN144,

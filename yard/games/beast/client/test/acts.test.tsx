@@ -13,6 +13,7 @@ import { story } from "../../bible/story.ts";
 import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
 import { SHUT_IN as SHUT_IN_TWO } from "../../content/act2/index.ts";
 import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
@@ -219,7 +220,7 @@ describe("Act 2's boss beaten", () => {
     endsOn(s.run, 2, boss);
     return panelsOf(leaveRewards(won(atLast(s)).state).events, "actEnded");
   };
-  it("closes the act with whom the run shut in in the cage, and with no word of O-5 where that was another", () => {
+  it("closes the act with whom the run shut in in the cage, and with no word of O5 where that was another", () => {
     const own = closes(BOSSES_LATER.cases.director);
     expect(own.map((p) => p.panel)).toEqual(["scene/a2-close", "scene/a2-close-book"]);
     expect(saidIn(own)).toEqual(linesOf("a2-close"));
@@ -227,7 +228,7 @@ describe("Act 2's boss beaten", () => {
       const other = closes(pieceCaseId({ key }));
       expect(new Set(other.map((p) => p.panel))).toEqual(new Set([`scene/${x!.close}`, `scene/${x!.second ?? x!.close}`]));
       expect(saidIn(other)).toEqual(linesOf(x!.close));
-      expect(JSON.stringify(other)).not.toContain("O-5");
+      expect(JSON.stringify(other)).not.toContain(O5);
     }
   });
 });
@@ -261,7 +262,7 @@ describe("the front gate", () => {
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
       const line = cageIn(gate).waiting ?? [];
       expect(line.slice(0, walked).toSorted()).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).toSorted());
-      expect(line.slice(walked)).toEqual(["beast_a3_gate_guard", "beast_a3_fence_walker"]);
+      expect(line.slice(walked)).toEqual(["beast_a3_captain", "beast_a3_fence_walker"]);
     }
     // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);

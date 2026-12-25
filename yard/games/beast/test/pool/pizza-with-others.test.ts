@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { Foe } from "../../mechanics/cage/foes/foe.ts";
@@ -16,6 +15,7 @@ import { stepView } from "../../mechanics/cage/steps.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import type { CageRun, Housed } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { game } from "../helpers/as-it-was.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, deckOf, edit, inHand, play, putIn, read, toHand, won } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
@@ -136,7 +136,7 @@ describe("FREE PIZZA! and You Won a House!", () => {
 
     it.each([[0, 1], [1, 0]])("comes out of a cell burned open as who he was, shut in as %i and %i", (...order) => {
       table["guard"] = { says: () => "It opens a cell.", acts: (x) => x.kit.openCell() !== null };
-      const f = at("fire_door", [], moved), two = f.things.slice(-2);
+      const f = at("two_guards", [], moved), two = f.things.slice(-2);
       const back = door(f, order.map((i) => two[i]!));
       expect([cage(back).cells, whoIs(back).slice(-2)]).toEqual([[], order.map((i) => [i === 0, true])]);
       expect(guests(back)).toEqual([uids(back).slice(-2)[order.indexOf(0)]]);

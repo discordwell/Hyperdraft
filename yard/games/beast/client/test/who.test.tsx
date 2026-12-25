@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EnemyDef } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { O5 } from "../../content/her-name.ts";
 import { game as pack } from "../../content/index.ts";
 import { BAG, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { keyOf, saysOf } from "../../mechanics/cage/foes/index.ts";
@@ -70,9 +71,10 @@ const sentences = (lines: readonly string[]): readonly string[] => [...new Set(l
 
 describe("who a thing is", () => {
   it("is taken from its own words", () => {
-    const who = (w: Who) => THINGS.filter((d) => whoOf(d) === w).map((d) => d.name).sort();
+    // Some stand in more than one act, each act's with its own numbers and one name.
+    const who = (w: Who) => [...new Set(THINGS.filter((d) => whoOf(d) === w).map((d) => d.name))].sort();
     expect(who("he")).toEqual(["Angle Grinder", "D-9341", "D-Class", "Dr. Gears", "Field Medic", "Fire Eater", "Forget-Me-Not", "Fox Breacher", "Fox Captain", "Fox Shield", "Hammer Down", "Law's Left Hand", "Maz Hatter", "Mole Rat", "Red Right Hand", "Researcher", "SCP-049", "SCP-076-2", "SCP-106", "SCP-4723", "SCP-738", "Site Security", "Sound Man", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
-    expect(who("she")).toEqual(["O-5"]);
+    expect(who("she")).toEqual([O5]);
     expect(whoIs("Site Security 2")).toBe("he");
     expect(whoIs("D-Class 2")).toBe("he");
     expect(whoIs("SCP-966 2")).toBe("it");
@@ -94,7 +96,7 @@ describe("who a thing is", () => {
 
   it("says him where a thing is done to, and leaves what is no thing", () => {
     expect(asWho("Site Security", "It pushes hardest in your cage, so this card calms it.")).toBe("He pushes hardest in your cage, so this card calms him.");
-    expect(asWho("O-5", "It got out when the cage burst, and each of its hits lands harder until a door shuts on it.")).toBe("She got out when the cage burst, and each of her hits lands harder until a door shuts on her.");
+    expect(asWho(O5, "It got out when the cage burst, and each of its hits lands harder until a door shuts on it.")).toBe("She got out when the cage burst, and each of her hits lands harder until a door shuts on her.");
     expect(asWho("Site Security", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
     expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
     expect(asWho("Site Security", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");

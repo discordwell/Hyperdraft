@@ -20,7 +20,7 @@ import type { ActTold, CardKey, DeedTold, FightTold, Got, KeptStory, OfferTold, 
 import { gave } from "./story.ts";
 
 /** What a run is told by: what is read here of a game's client, or the same of a client of a game's own. */
-export type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "sort" | "wiki" | "upgradesOf" | "kept"> & {
+export type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "sort" | "wiki" | "upgradesOf" | "kept" | "renamed"> & {
   readonly engine: Pick<Engine<G>, "schema" | "contentHash" | "newRun" | "observe" | "legal" | "step" | "name" | "did" | "marks" | "opening" | "ended"> & { readonly profiles: Pick<Profiles<G>, "parse"> };
   /** The state a run of this header began in, for a client that begins one from more than its seed, its difficulty and its tuning. */
   readonly begins?: (head: RunLog["header"]) => StateOf<G>;
@@ -329,7 +329,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
     return id;
   };
   const stops = (said?.cases ?? []).map((c): StopTold => {
-    const fight: FightTold = { t: "fight", id: c.case, name: c.name, foes: [], cost: c.hpLost, took: c.turns, result: c.how === "lost" ? "lost" : c.how === "open" ? null : "won", turns: [] };
+    const fight: FightTold = { t: "fight", id: c.case, name: game.renamed?.[c.name] ?? c.name, foes: [], cost: c.hpLost, took: c.turns, result: c.how === "lost" ? "lost" : c.how === "open" ? null : "won", turns: [] };
     return { act: c.act, at: null, kind: null, name: null, parts: [fight] };
   });
   const relics = Object.fromEntries((said?.relics ?? []).map((r) => [r, { name: spoken(r), text: "" }]));

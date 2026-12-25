@@ -61,7 +61,7 @@ function falling(world: Raster, at: Omit<Thing, "at">, box: Omit<Thing, "at">, f
 }
 
 /** How bright a flame behind glass is at a step, against how it was painted: it sways, and about every fourth second it gutters. */
-export function flicker(seed: number, step: number): -2 | -1 | 0 | 1 {
+function flicker(seed: number, step: number): -2 | -1 | 0 | 1 {
   const at = step+seed%997;
   if (noise(Math.floor(at/12), seed, 3)%4 === 0) return ([-2, -1, -1, 0, 0, 1] as const)[noise(Math.floor(at/2), seed, 5)%6]!;
   return noise(Math.floor(at/6), seed, 7)%3 === 0 ? 1 : 0;

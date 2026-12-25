@@ -3,7 +3,7 @@ import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// O-5 (2026-12-23): the lift that only her key works. Black marble with gold in it, a sun of brass over the doors, red cloth inside.
+// O5 (2026-12-23): the lift that goes up for nobody but her: a panel by its doors knows her hand. Black marble with gold in it, a sun of brass over the doors, red cloth inside.
 // It stands open for her, and is packed already: nine pieces of luggage, a hatbox, and the plant off her desk.
 
 const { deep, light, signal } = ROOM_INKS.brass_lift;
@@ -77,8 +77,8 @@ function wall(pen: Pen): void {
   b.glow(x, 420, 470, 380, `${signal}30`);
   car(b, pen);
   portal(b, pen);
-  // Her key's plate, by the doors.
-  b.round(x + 296, 430, 46, 78, 8, "#0c0a10"); b.round(x + 301, 435, 36, 68, 5, "#f0cc80"); b.oval(x + 319, 460, 7, 7, "#0c0a10"); b.rect(x + 316, 460, 6, 20, "#0c0a10");
+  // The panel by the doors that takes her hand: a lit glass with a hand on it.
+  b.round(x + 296, 430, 46, 78, 8, "#0c0a10"); b.round(x + 301, 435, 36, 68, 5, "#f0cc80"); b.round(x + 305, 440, 28, 46, 3, "#0c1a20"); b.glow(x + 319, 462, 40, 46, `${signal}58`); for (const [dx, up] of [[-7, 11], [-2.5, 14], [2.5, 13.4], [7, 10]] as const) b.stroke(signal, 3.4, [x + 319 + dx, 466], [x + 319 + dx * 1.15, 466 - up]); b.oval(x + 319, 470, 9, 8, signal); b.stroke(signal, 3.4, [x + 312, 472], [x + 306.5, 464]); b.oval(x + 319, 494, 3.4, 3.4, signal);
   b.rect(-1920, 650, LIFT.x - LIFT.half - 80 + 1920, 58, b.shade(650, FLOOR, `${deep}00`, `${deep}80`)); b.rect(LIFT.x + LIFT.half + 80, 650, 1920 - LIFT.x - LIFT.half - 80, 58, b.shade(650, FLOOR, `${deep}00`, `${deep}80`));
 }
 

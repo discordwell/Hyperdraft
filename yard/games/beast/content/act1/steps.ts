@@ -41,13 +41,13 @@ export type ActOneStep = {
 };
 
 export const ACT_ONE_STEPS: readonly ActOneStep[] = [
-  { piece: "tenant", name: "Stay for tea", does: "Shut him in without his once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
+  { piece: "tenant", name: "Stay for tea", does: "Shut it in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
   { piece: "guards", name: "Keep the nets", does: "Shut both in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
   { piece: "moths", name: "Count them twice", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
   { piece: "drain", name: "Keep the shields", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
-  { piece: "coat_rack", name: "One hook each", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
+  { piece: "coat_rack", name: "One hook each", does: "Shut both in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "laundry", name: "Go through the pockets", does: "Shut all three in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
-  { piece: "chairs", name: "Doctors first", does: "Shut a Researcher in before Site Security.", judge: { judge: "first", thing: "chair" }, pays: { kind: "gold" } },
+  { piece: "chairs", name: "Bears first", does: "Shut a Little Bear in before Site Security.", judge: { judge: "first", thing: "bear" }, pays: { kind: "gold" } },
   { piece: "barricade", name: "Leave them an enormous tip", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
   { piece: "prizes", name: "Take the lot", does: "Shut both in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "showers", name: "Wash the night off", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
