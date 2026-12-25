@@ -3,9 +3,10 @@
 
 import type { UnitRef } from "@yard/core";
 import type { Clock } from "../shared/timeline/clock.ts";
-import type { Delivered } from "../shared/timeline/cue.ts";
+import type { Cue, Delivered } from "../shared/timeline/cue.ts";
 import { runBlockCue, runEventCue, runMarkCue } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
+import type { Blow } from "../shared/timeline/blows.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import { StageClock } from "./clock.ts";
 import { stageBlockCues, stageEventCues, stageMarkCues } from "./cues.ts";
@@ -16,6 +17,16 @@ import type { StageScene } from "./scene.ts";
 
 /** Blows closer than this, in ms at Normal, are one moment: he cannot strike two men in it. */
 const ONE_MOMENT = 90;
+
+/** Whether a blow is an enemy's own on another of its row. */
+const onItsOwn = (c: Cue): boolean => c.t === "event" && c.event.e === "hit" && c.event.target.unit === "enemy" && c.blow?.by === "actor" && c.event.target.uid !== c.actor;
+
+/** Whom a cue strikes, and what the blow comes to: a hit, or what a boss sinks to (blows.ts); null for any other. */
+function struckBy(c: Cue): { readonly target: UnitRef; readonly attack: boolean; readonly blow: Blow | undefined } | null {
+  if (c.t !== "event") return null;
+  if (c.event.e === "hit") return { target: c.event.target, attack: c.event.attack, blow: c.blow };
+  return c.event.e === "hp" && c.blow !== undefined ? { target: c.event.unit, attack: false, blow: c.blow } : null;
+}
 
 export class StageDriver {
   readonly director: Director;
@@ -56,10 +67,12 @@ export class StageDriver {
     const next = this.nextBlow(d);
     this.director.homeBy = next.atHim;
     if (cue !== null) {
-      if (c.t === "event" && c.event.e === "hit") {
-        this.director.nextOn = this.nextOn(d, c.event.target);
+      const struck = struckBy(c);
+      if (struck !== null) {
+        this.director.nextOn = this.nextOn(d, struck.target);
         this.director.nextBlow = next.his;
       }
+      if (c.t === "event" && c.event.e === "arrived") this.director.nextOn = this.nextOn(d, { unit: "enemy", uid: c.event.enemy });
       this.director.asks = this.open !== null;
       cue(this.director, t, dur);
     }
@@ -82,7 +95,7 @@ export class StageDriver {
   private firstBlow(d: Delivered, block: "enemyAct" | "play"): { readonly t: number; readonly on: number | null; readonly points: number } | null {
     for (const c of this.timeline.pending()) {
       if (c.cue.t === "block" && c.cue.block === block && c.cue.edge === "end") return null;
-      if (c.cue.t === "event" && c.cue.event.e === "hit") {
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && (c.cue.event.target.unit === "player" || block === "play" || onItsOwn(c.cue))) {
         const target = c.cue.event.target;
         return { t: this.time.of({ ...c, snap: false, replay: d.replay }).t, on: target.unit === "enemy" ? target.uid : null, points: c.cue.event.amount };
       }
@@ -97,15 +110,16 @@ export class StageDriver {
    */
   private nextBlow(d: Delivered): { readonly his: Coming | null; readonly atHim: number | null } {
     const now = this.time.of(d).t;
-    const struck = d.cue.t === "event" && d.cue.event.e === "hit" && d.cue.event.target.unit === "enemy" ? d.cue.event.target.uid : null;
+    const at = struckBy(d.cue);
+    const struck = at?.target.unit === "enemy" ? at.target.uid : null;
     let his: Coming | null = null;
     for (const c of this.timeline.pending()) {
-      if (c.seq <= d.seq || c.cue.t !== "event" || c.cue.event.e !== "hit") continue;
-      const { target, attack } = c.cue.event;
+      const strikes = c.seq <= d.seq ? null : struckBy(c.cue);
+      if (strikes === null) continue;
+      const { target, attack, blow } = strikes;
       const t = this.time.of({ ...c, snap: false, replay: d.replay }).t;
       if (his !== null && t >= his.t + ONE_MOMENT) break;
       if (target.unit === "player") return { his, atHim: t };
-      const blow = c.cue.blow;
       if (blow?.by !== "you" || (t < now + ONE_MOMENT && target.uid !== struck)) continue;
       const fells = blow.fells === "last" || (blow.fells === "foe" && this.director.rigs.get(target.uid)?.role === "boss");
       if (his !== null && (his.fells === true || !fells)) continue;
@@ -126,12 +140,12 @@ export class StageDriver {
     return n;
   }
 
-  /** How many of the enemy act now starting's hits strike Augie as an attack: what the act does, its intent shown or not. */
+  /** How many of the enemy act now starting's hits strike Augie as an attack, or one of its own row: what the act does, its intent shown or not. */
   private actHits(): number {
     let n = 0;
     for (const c of this.timeline.pending()) {
       if (c.cue.t === "block" && c.cue.block === "enemyAct" && c.cue.edge === "end") break;
-      if (c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.event.attack && c.cue.event.target.unit === "player") n++;
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && (c.cue.event.target.unit === "player" ? c.cue.event.attack : onItsOwn(c.cue))) n++;
     }
     return n;
   }

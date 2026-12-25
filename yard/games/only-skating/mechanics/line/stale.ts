@@ -12,7 +12,7 @@
 import type { CardUid, Effect, EncSim, Op } from "../../../../packages/core/src/index.ts";
 import type { ActKey, Bar, BarRead, Brings, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, emptyBar } from "../types.ts";
-import { COUNTS, clausesOf } from "./effects.ts";
+import { COUNTS, LASTS, clausesOf } from "./effects.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -156,20 +156,20 @@ function wornClause(c: Clause, share: number): Clause[] {
 const ADDS_UP: ReadonlySet<ActKey> = new Set(["points", "block", "grip", "put", "lose", "draw", "energy", "coin", "heal", "drain", "strike", "nick", "spray", "mult", "add", "pebble", "later", "suits", "closingTimes", "handTimes", "wipe"]);
 /**
  * A clause of a card that goes off more than once, with the numbers of all its times: what it does as it is played as often as it then did
- * something (`did`), and what it does later once for each time it lies in the line. What is paid in one lump buys as much for each of it; and
+ * something (`did`), and what it does later once for each time it lies in the line; coin and health not for the turns it waited. What is paid in one lump buys as much for each of it; and
  * "put a spin on the bar and add 5 to the line for each foe (2 now)" has all its times in the count, which is of the foes.
  */
-function oftenClause(c: Clause, goes: number, did: number): Clause {
+function oftenClause(c: Clause, goes: number, did: number, waits: number): Clause {
   const n = c.on === "play" ? did : c.on === "held" || c.spend !== undefined ? 1 : goes;
   if (n <= 1 || (c.do.some((d) => d.act === "put" && d.per !== undefined) && c.do.filter((d) => d.per !== undefined).length > 1)) return c;
-  return { ...c, ...(typeof c.spend === "number" ? { spend: c.spend * n } : {}), do: c.do.map((d) => (ADDS_UP.has(d.act) && d.per !== "spent" ? { ...d, n: d.n * n } : d)) };
+  return { ...c, ...(typeof c.spend === "number" ? { spend: c.spend * n } : {}), do: c.do.map((d) => (ADDS_UP.has(d.act) && d.per !== "spent" ? { ...d, n: d.n * (LASTS[d.act] === undefined ? n : Math.min(n, goes - waits)) } : d)) };
 }
 export const wornFx = (fx: ByTier<readonly Clause[]>, share: number, often?: Often): ByTier<readonly Clause[]> => {
-  const all = (of: readonly Clause[]): readonly Clause[] => of.flatMap((c, i) => wornClause(c, share).map((x) => (often === undefined ? x : oftenClause(x, often.goes, often.now?.did[i] ?? 0))));
+  const all = (of: readonly Clause[]): readonly Clause[] => of.flatMap((c, i) => wornClause(c, share).map((x) => (often === undefined ? x : oftenClause(x, often.goes, often.now?.did[i] ?? 0, often.waits ?? 0))));
   return [all(fx[0]), all(fx[1])];
 };
 /** How often a card of her hand goes off if she plays it now, and what that comes to. */
-export type Often = Pick<Brings, "goes" | "now">;
+export type Often = Pick<Brings, "goes" | "waits" | "now">;
 
 /** A card's line data at this share, but for its own points, which are counted with what her parts add to them (`data.ts` `lineHeld`). */
 export function wornLine(d: CardLine, share: number, often?: Often): CardLine {

@@ -54,7 +54,7 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
     case "card":
       return { glyphs: ["deck"], n: "+1" };
     case "rare":
-      return { glyphs: ["deck", "prize"], n: "+1" };
+      return { glyphs: ["prize"], n: "+1" };
     case "fixed":
       return { glyphs: ["deck", "upgrade"], n: "" };
     case "fix":

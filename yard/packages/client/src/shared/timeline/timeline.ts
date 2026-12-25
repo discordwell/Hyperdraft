@@ -16,7 +16,7 @@ import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, LIES_SEEN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -43,11 +43,12 @@ export type Replay = {
    */
   readonly weight?: (uid: number) => Weight | null;
   /**
-   * How long an enemy, by uid, steps out of the row to strike Augie before its wind-up (theme/weight.ts `STEP_OUT`), in
-   * ms at Normal, 0 for one that strikes from where it stands; the stage measures it from where the figures stand
-   * (stage/reach.ts). An act that strikes Augie leads by it more, and the enemy turn's cap holds it. Without it, none.
+   * How long an enemy, by uid, steps out of the row to strike Augie, or `on` of its own row, before its wind-up
+   * (theme/weight.ts `STEP_OUT`), in ms at Normal, 0 for one that strikes from where it stands; the stage measures it from
+   * where the figures stand (stage/reach.ts). An act that strikes leads by it more, and the enemy turn's cap holds it.
+   * Without it, none.
    */
-  readonly step?: (uid: number) => number;
+  readonly step?: (uid: number, on?: number) => number;
   /**
    * How long Augie needs, by the uid of the enemy his play strikes first, from the card leaving his hand to that blow:
    * his dash to it and his wind-up (stage/director.ts `dash`), in ms at Normal, 0 for a blow from where he stands. `after`:
@@ -75,12 +76,17 @@ type LayoutState = {
   /** The marks not yet laid; each is laid once, at its anchor. */
   readonly marks: Mark[];
   readonly weight: (uid: number) => Weight | null;
-  readonly step: (uid: number) => number;
+  readonly step: (uid: number, on?: number) => number;
   /** The step-outs laid so far (ms): an enemy turn's cap grows by those of its acts. */
   stepped: number;
   readonly dash: (uid: number, after?: number) => number;
+  /** When each who comes in in this replay sets out for his place. */
+  readonly came: Map<EnemyUid, number>;
   /** The last blow of his on a foe: on whom, and when. */
   his: { readonly on: EnemyUid; readonly at: number } | null;
+  /** When the last blow on anybody landed, and when it is over. */
+  struckAt: number;
+  over: number;
   /** The play under way: when its card left the hand, and how long after that its first blow may land (`Replay.dash`). */
   played: { from: number | null; need: number } | null;
   /** The game's statuses (TimelineOptions.statuses). */
@@ -129,9 +135,12 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     p.need = 0;
   }
   // From one man to another he has a way to go, the further the longer.
-  const his = on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null;
-  if (his !== null && s.his !== null && s.his.on !== his) {
-    const there = s.his.at + s.dash(his, s.his.on);
+  const sinks = e.e === "hp" && e.unit.unit === "enemy" && blow !== undefined ? e.unit.uid : null;
+  const his = sinks ?? (on !== null && typeof on === "number" && blow?.by === "you" && tm.attach !== true ? on : null);
+  if (his !== null) {
+    // To a boss who sinks he goes from his place, once the last blow on anybody is over.
+    const way = sinks !== null && (s.his === null || s.his.at < s.struckAt) ? s.over + s.dash(sinks) : s.his === null || s.his.on === his ? 0 : s.his.at + s.dash(his, s.his.on);
+    const there = Math.max((s.came.get(his) ?? Number.NEGATIVE_INFINITY) + COMES_FIRST, way);
     const before = s.cues.at(-1);
     if (there > s.t && before !== undefined) {
       before.keeps = Math.max(before.keeps ?? 0, there - before.at);
@@ -150,13 +159,15 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   if (tm.runsOn !== true) s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
   if (e.e === "cardMoved" && e.from === "hand" && within.at(-1) === "endTurn") s.handOut = Math.max(s.handOut, at) + HAND_OUT_EVERY;
   if (e.e === "encounterEnded" && e.result === "victory") s.stamped = at + tm.dur;
-  if (blow?.fells === "last") s.closes = e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
+  if (blow?.fells === "last") s.closes = e.e !== "defeated" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
   s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);
   if (tm.runsOn === true) s.cues.at(-1)!.runsOn = true;
   if (BEATS.has(e.e)) s.cues.at(-1)!.keeps = tm.gap;
   if (comes > 0) s.cues.at(-1)!.waits = comes;
   if (his !== null) s.his = { on: his, at };
+  if (e.e === "hit") [s.struckAt, s.over] = [at, at + tm.dur];
+  if (e.e === "arrived") s.came.set(e.enemy, at);
   if (on !== null) s.struck = new Set([...(attach ? s.struck : []), on]);
   if (e.e === "defeated" && e.up === undefined && (within.includes("play") || within.includes("spend"))) s.fell = at;
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
@@ -181,10 +192,12 @@ function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, event
   push(s, { t: "mark", mark: m, within }, at, tm.dur);
 }
 
-/** The first blow of a play on one of them, or the first attack of an act on Augie, nested blocks included; null for none. */
-function firstBlow(entries: readonly LogEntry[], on: "enemy" | "player"): Extract<GameEvent, { readonly e: "hit" }> | null {
+type Hit = Extract<GameEvent, { readonly e: "hit" }>;
+
+/** The first blow among `entries` that is one of `those`, nested blocks included; null for none. */
+function firstBlow(entries: readonly LogEntry[], those: (x: Hit) => boolean): Hit | null {
   for (const x of entries) {
-    const hit = "block" in x ? firstBlow(x.children, on) : x.e === "hit" && (x.attack || on === "enemy") && x.target.unit === on ? x : null;
+    const hit = "block" in x ? firstBlow(x.children, those) : x.e === "hit" && those(x) ? x : null;
     if (hit !== null) return hit;
   }
   return null;
@@ -202,13 +215,14 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   let own: Actor = actor;
   if (b.block === "enemyAct") own = b.actor ?? null;
   if (b.block === "sceneAct") own = "scene";
-  const strikes = b.block === "enemyAct" && typeof own === "number" ? firstBlow(b.children, "player") : null;
+  // What an act strikes: Augie with an attack, or one of its own row.
+  const strikes = b.block === "enemyAct" && typeof own === "number" ? firstBlow(b.children, (x) => (x.target.unit === "enemy" ? x.target.uid !== own && s.blows.get(x)?.by === "actor" : x.attack)) : null;
   const timing = blockTiming(b.block, b.block !== "enemyAct" || nothingIn(b.children) ? null : { weight: typeof own === "number" ? s.weight(own) : null, points: strikes?.amount ?? null });
-  // An enemy that strikes Augie from where it cannot reach him steps out first: its act leads by the steps' time.
-  const step = strikes !== null && typeof own === "number" ? Math.max(0, s.step(own)) : 0;
+  // An enemy that strikes from where it cannot reach its man steps out first: its act leads by the steps' time.
+  const step = strikes !== null && typeof own === "number" ? Math.max(0, s.step(own, strikes.target.unit === "enemy" ? strikes.target.uid : undefined)) : 0;
   const steppedBefore = s.stepped;
   const outerPlay = s.played;
-  const blow = b.block === "play" || (within.length === 0 && blockTimings[b.block].beats === true) ? firstBlow(b.children, "enemy") : null;
+  const blow = b.block === "play" || (within.length === 0 && blockTimings[b.block].beats === true) ? firstBlow(b.children, (x) => x.target.unit === "enemy") : null;
   // He winds up while the card flies into his hand, or his keepsakes light, and dashes to a man further off; a hard blow takes longer.
   const need = blow?.target.unit !== "enemy" ? 0 : Math.max(CARD_TO_HAND, s.dash(blow.target.uid)) + (blow.amount >= HARD ? AUGIE_HARD : 0);
   // An answer (a scry's, a step chosen) is a play without a card: he is off as it begins.
@@ -351,8 +365,8 @@ function lights(cues: readonly MutCue[]): void {
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number, after?: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], marks: [...marks], weight, step, stepped: 0, dash, his: null, played: null, statuses, startMoves: false, blows: blowsIn(events), untold: neverCome(events), closes: null, handOut: 0, fell: null, stamped: 0 };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number, on?: number) => number = () => 0, dash: (uid: number, after?: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, byThing: false, struck: new Set(), view: from, cues: [], marks: [...marks], weight, step, stepped: 0, dash, came: new Map(), his: null, struckAt: 0, over: 0, played: null, statuses, startMoves: false, blows: blowsIn(events, (uid) => weight(uid) === "boss"), untold: neverCome(events), closes: null, handOut: 0, fell: null, stamped: 0 };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);

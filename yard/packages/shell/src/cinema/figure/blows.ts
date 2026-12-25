@@ -369,11 +369,11 @@ export const BLOWS = {
     face: "cold",
     waits: { pose: { hips: { ahead: 0.02, down: 0.02, faces: 54 }, trunk: { bent: 7, turned: 6 }, head: { faces: 38, down: -4 }, front: foot(0.14), back: foot(-0.03), hand: hand(-20, 0.96), holds: 3, other: hand(176, 0.95), grips: { hand: 0, other: 0.1 }, carved: -0.55 }, open: 0 },
   },
-  /** He calls one of his men and strikes nobody: straightened up, the rod over his head, and the carved fingers snap. Till then he has it upright beside him, finger on thumb. */
+  /** He calls for what is to come, and it comes down on her: the rod high over his head, finger on thumb; it snaps as he brings the rod down and holds it out at her. Till then he has it upright beside him. */
   snaps: {
-    drawn: { hips: { ahead: 0.01, down: 0, faces: 60 }, trunk: { bent: -26, turned: -6 }, head: { faces: 60, down: 10 }, front: foot(0.095), back: foot(-0.02), hand: hand(-6, 0.7), holds: 46, other: hand(180, 0.94), grips: { hand: 0, other: 0.2 }, carved: 1.15 },
-    lands: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -34, turned: -8 }, head: { faces: 64, down: 14 }, front: foot(0.095), back: foot(-0.02), hand: hand(10, 0.86), holds: 40, other: hand(172, 0.95), grips: { hand: 0, other: 0.5 }, carved: 0.1 },
-    hangs: { trunk: { bent: 4 }, holds: -6 },
+    drawn: { hips: { ahead: -0.03, down: 0, faces: 60 }, trunk: { bent: -26, turned: -12 }, head: { faces: 50, down: -8 }, front: foot(0.1), back: foot(-0.03), hand: hand(56, 0.96), holds: 98, other: hand(182, 0.94), grips: { hand: 0, other: 0.2 }, carved: 1.15 },
+    lands: { hips: { ahead: 0.06, down: 0.07, faces: 52 }, trunk: { bent: 12, turned: 10 }, head: { faces: 36, down: 2 }, front: foot(0.22), back: foot(-0.03, 18), hand: hand(-4, 1), holds: 1, other: hand(170, 0.96), grips: { hand: 0, other: 0.4 }, carved: 0.1 },
+    hangs: { trunk: { bent: 4 }, holds: -4 },
     ends: "nothing", face: "cold",
     waits: { pose: { hips: { ahead: 0, down: 0, faces: 60 }, trunk: { bent: -18, turned: -6 }, head: { faces: 58, down: 8 }, front: foot(0.095), back: foot(-0.02), hand: hand(-20, 0.72), holds: 52, other: hand(181, 0.94), carved: 1.15 }, open: 0, easy: true },
   },

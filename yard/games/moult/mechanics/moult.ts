@@ -492,7 +492,8 @@ const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { re
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
 /**
  * Loy's hits of a turn that nothing but her Shell stops (beasts/loy.ts `knows`). On Hard three: with one, a good deck lived by misses, and neither
- * more hits nor twice the health changed that: he ended 26 of 75 of them, with three 36, with all of them 55 (2026-12-25).
+ * more hits nor twice the health changed that: he ended 26 of 75 of them, with three 36, with all of them 55 (2026-12-25). With two, over the
+ * same 96 starts, the strongest player won 29 in place of 19, and whoever goes by habit 6 in place of 4.
  */
 export const FINDS = { regular: 1, hard: 3 } as const;
 export const findsOf = (es: EncSim): number => (es.run.difficulty === "hard" ? FINDS.hard : FINDS.regular);

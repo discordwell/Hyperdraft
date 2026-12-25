@@ -82,7 +82,8 @@ function rowOf(m: EncounterModel, i: number, lids: readonly Rect[]): { readonly 
   const f = placeRow({ own, tail, line: 44 * u, high: (42 + 6 + 44) * u }, 6 * u, slot, 24 * u, lids, i === 0, l.chips.filter((_, j) => j !== i));
   const h = (f.lines === 2 ? 92 : 44) * u * f.k, x = f.slot.x + f.left;
   const from = f.lines === 2 ? x + (Math.max(own, tail) - tail) * f.k * (f.slot.align === "end" ? 1 : f.slot.align === "start" ? 0 : 0.5) : x + (own + 6 * u) * f.k;
-  return { row: { x, y: f.slot.foot - h, w: f.w, h }, box: box === null ? null : { x: from + box.at * f.k, y: f.slot.foot - h, w: box.w * f.k, h: 44 * u * f.k }, k: f.k };
+  // In two lines what follows stands under what he does now.
+  return { row: { x, y: f.slot.foot - h, w: f.w, h }, box: box === null ? null : { x: from + box.at * f.k, y: f.slot.foot - 44 * u * f.k, w: box.w * f.k, h: 44 * u * f.k }, k: f.k };
 }
 
 describe("on a phone, in every room with four and more men, through nine turns on Hard", () => {

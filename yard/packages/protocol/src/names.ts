@@ -355,7 +355,7 @@ function whyNot(s: string, obs: Observation): string | null {
     const cards = spend[1]!.split(" + ");
     const missing = cards.find((c) => inHand(c) === undefined);
     if (missing !== undefined) return `${missing} is not a card in your hand`;
-    if (cards.length > v.spendLimit && v.pastLimit !== true) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
+    if (cards.length > v.spendLimit && v.pastLimit === undefined) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
     if (spend[2] !== undefined && v.optional === null) return "there is no optional step";
     return null;
   }

@@ -6,7 +6,7 @@
 // click its wiki page, and a finger's popout carries the way to it (`useTermTip`).
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { CardFace, FigureId } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -181,6 +181,15 @@ export const NOTHING = "0";
 /** On a card's place in the hand: its picture goes out (stickers.ts) for the turn she cannot play it in, and where its kind counts for nothing. */
 export const darkened = (s: Stamp | null): Readonly<Record<string, string>> => (s?.barred === true ? { "data-roped": "" } : s?.out === true ? { "data-kind-out": "" } : {});
 export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
+export type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+/** Where a part of a card lies in what holds the card (`host`), before anything turns or scales it. */
+export function boxIn(host: Element, part: HTMLElement): Box {
+  let [x, y] = [0, 0];
+  for (let k: HTMLElement | null = part; k !== null && k !== host; k = k.offsetParent as HTMLElement | null) (x += k.offsetLeft), (y += k.offsetTop);
+  return { left: x, top: y, right: x + part.offsetWidth, bottom: y + part.offsetHeight };
+}
+/** How much lower their left end lies, as they lean, px. */
+const LEANS = 3;
 /** How large a stamp is, px: its picture, on a wide card and on a narrow one; and what it has her hit for, a splash as all that takes health of her is. */
 const STAMP = { sign: { wide: 18, brief: 14 }, hit: { wide: 36, brief: 26 } } as const;
 /**
@@ -191,9 +200,22 @@ const STAMP = { sign: { wide: 18, brief: 14 }, hit: { wide: 36, brief: 26 } } as
  * its splash and looked like a gain, and the "×2" of a card that goes twice without its board like that of a piece in the pool.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
-  const { stamp, brief = false } = props, { also } = stamp, size = brief ? "brief" : "wide", h = STAMP.hit[size];
+  const { stamp, brief = false, top } = props, { also } = stamp, size = brief ? "brief" : "wide", h = STAMP.hit[size], box = useRef<HTMLSpanElement>(null), two = also !== undefined;
+  // Two of them reach down to what the card costs where its picture is low: they stand higher by as much, a little over the card's edge.
+  useLayoutEffect(() => {
+    const el = box.current, host = el?.offsetParent, card = el?.parentElement, wheel = card?.querySelector<HTMLElement>(".card-cost"), picture = card?.querySelector(".card-window");
+    if (el == null) return;
+    if (!two || host == null || wheel == null) return void (el.style.top = `${top}px`);
+    const stands = (): void => void (el.style.top = `${top - Math.max(0, top + el.offsetHeight + LEANS - boxIn(host, wheel).top)}px`);
+    stands();
+    // A slim card lays its name on two lines once it has measured it, and its price is higher then.
+    if (picture == null || typeof ResizeObserver === "undefined") return;
+    const sees = new ResizeObserver(stands);
+    sees.observe(picture);
+    return () => sees.disconnect();
+  });
   return (
-    <span data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top: props.top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+    <span ref={box} data-stale="" {...(stamp.next === undefined ? {} : { "data-next-turn": stamp.next })} aria-hidden="true" className="display" style={{ ...unit(1), position: "absolute", left: props.left, top, display: "grid", justifyItems: "start", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
       {/* What the card brings to the multiplier leaves room for either (brings.tsx). */}
       {stamp.glyph === "hit" ? <Splash {...splashIn(h, stamp.says ?? "")} attrs={{ "data-stamp": "" }}>{stamp.says}</Splash> : <Board {...stamp} size={size} />}
       {also !== undefined && <Board {...also} size={size} under />}

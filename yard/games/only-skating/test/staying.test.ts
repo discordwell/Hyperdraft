@@ -5,11 +5,12 @@
 
 import { expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../packages/core/src/index.ts";
+import { gameForRun, observe } from "../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { fight } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { lineRunOf } from "../mechanics/state.ts";
+import type { LineState } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 
@@ -63,4 +64,17 @@ it.each(ROWS.map((row) => [[row.part, row.card, row.deal].filter((x) => x !== un
   const now = leaves(g, row, "at once");
   // A card that waits is in the line that wins and in none before it.
   for (const end of row.waits === true ? ["after three turns of something else"] : Object.keys(ENDS)) expect(leaves(g, row, end), end).toEqual(now);
+});
+
+// Regression (2026-12-25): a Lunch Money that had waited three turns said "gain 80 coin" in her hand, and paid it once.
+it.each(["lunch_money", "salad_grind"] as const)("%s says the same coin and health in her hand however long it waited", (key) => {
+  const says = (turns: number): string => {
+    const s = edit(game, plantHand(game, fightOf(game, fight("a1-first-bell"), [key], { parts: ["finders_keepers"] }), [key]), (es) => {
+      const line = es.enc.mech!["line"] as unknown as LineState;
+      line.company = { ...line.company, waits: { uid: inHand(game, es.state, key)[0]! as number, turns } };
+    });
+    const { screen } = observe(game, s) as unknown as { readonly screen: { readonly hand: readonly { readonly text: string }[] } };
+    return /(Heal|gain) \d+/.exec(screen.hand[0]!.text)![0];
+  };
+  expect(says(3)).toBe(says(0));
 });

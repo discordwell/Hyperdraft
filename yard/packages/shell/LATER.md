@@ -21,6 +21,7 @@ finished, and nothing new is begun because there is room for it.) Whoever takes 
 
 **The first seconds**
 - The first fight made ready while the title stands. `store.fightsNext()` yields nothing on the title; it could yield the fight TUTORIAL opens with, or the next run's first where no story is told (its seed would have to be drawn before the press). Tried by Only Skating's lead on a rented machine without a graphics card (ADDENDUM-735): TUTORIAL 2.9 to 0.5 s, HARD without a story 0.85 to 0.13 s. It wants the title's picture drawn on the canvas the stages share (`cinema/easel.ts`), or there are two: 221 MB in place of 153.
+- The first map of a player with a profile stops the page after HARD while the browser makes its painting programs: 57 to 61 for one picture, where a newcomer's first map takes 24, a first rest 21 and a first reward 13 (Only Skating's lead, on a machine without a graphics card; ADDENDUM-741). The page that comes would have to be painted ahead behind the one that stands, as `src/app/Under.tsx` does under a story. Chrome keeps such programs on the disk, so a second visit should be spared it; nobody has measured that.
 - A title's stills at 560 px wide in place of 200: 10 KB more, and sharper for the first moment (Moult's lead, ADDENDUM-644).
 
 **Code that can go**

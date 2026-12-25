@@ -206,6 +206,25 @@ function cards(tall: number, rows: number, row: number, down: number, k = 1) {
   };
 }
 
+describe("a card under the foot of a list of whole pieces", () => {
+  // Regression (a shop on a phone, 2026-12-25): it stood in whole sight and took no press until the list had been at rest for a while.
+  it("takes a press as soon as the list brings it into sight", async () => {
+    const ref = createRef<HTMLDivElement>(), rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 100, width: 100 }) as DOMRect;
+    const drawn = () =>
+      createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
+        createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref, style: { height: 300 } }), createElement(ScrollMore, { list: ref, name: "shop", pieces: "button" })));
+    const p = await mounted(drawn());
+    const el = ref.current as unknown as { scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
+    const cards = [0, 210].map((top) => ({ style: {} as Record<string, string>, getBoundingClientRect: () => rect(top - el.scrollTop, 200) }));
+    Object.assign(el, { clientTop: 0, clientHeight: 300, scrollTop: 0, scrollHeight: 510, getBoundingClientRect: () => rect(0, 300), querySelectorAll: () => cards });
+    await p.after(() => p.draw(drawn()));
+    expect(cards.map((c) => c.style["pointerEvents"])).toEqual(["", "none"]);
+    el.scrollTop = 210;
+    await p.after(() => el.hears.get("scroll")?.forEach((on) => on({ type: "scroll" })));
+    expect(cards[1]!.style["pointerEvents"]).toBe("");
+  });
+});
+
 describe("a press on the cue that more is below", () => {
   // Regression (played by a machine at 1440 by 900, 2026-12-24): 26 cards in six rows, three to a screen, took three screens.
   it("goes on by whole rows of cards, each seen whole and none passed over", () => {

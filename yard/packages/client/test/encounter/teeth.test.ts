@@ -32,4 +32,4 @@ describe("a Scene's action that lands nothing yet", () => {
   });
 });
 
-// The take's name on the reward screen is the engine's (RewardView.choice.take): packages/sim/test/elite-take.test.ts.
+// The take's name on the reward screen is the engine's (RewardView.choice.take): test/run/read-by-eye.test.ts reads it there.

@@ -81,10 +81,10 @@ const onAndOff = (s: LineState | undefined): { readonly n: number; readonly on: 
 
 export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
-    says: "On your first ride the back two fall down the stairs and don't hit you.",
-    rule: "Once, while two or more of them stand: ride on, and everybody behind the front one falls down the stairs and loses the move he shows. The front one still hits you, and they still close in.",
+    says: "On your first ride the back two trip on the stairs and don't hit you.",
+    rule: "Once, while two or more of them stand: ride on, and everybody behind the front one trips on the stairs and loses the move he shows. The front one still hits you, and they still close in.",
     more: "It works once, while two or more of them stand: they lose the move they show. The front one still hits you, and they still close in.",
-    passes: "He doesn't fall down the stairs: he hits you when you ride on.",
+    passes: "He doesn't trip on the stairs: he hits you when you ride on.",
     name: "Down the stairs",
     thing: "helmets",
     sign: (_, at) => figure(at === null ? 2 : null, [SPARES]),
@@ -92,7 +92,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     does: ({ es }, end) => {
       const n = theirs(es).length - 1;
-      return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one falls down the stairs." : `The back ${numberWord(n)} fall down the stairs.` } : null;
+      return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one trips on the stairs." : `The back ${numberWord(n)} trip on the stairs.` } : null;
     },
     did: ({ es }) => theirs(es).slice(1).forEach((uid) => waits(es, uid)),
     gone: (at) => {
@@ -131,7 +131,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "they kneel now" : "next turn"),
   },
   "a1-sacks": {
-    says: "Fell the Sergeant and his men go home: the fight is won.",
+    says: (hard) => `Fell the Sergeant and you win: each man still up costs the boss ${gateOf(hard)} health.`,
     rule: (hard) => `All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. Each who does takes ${gateOf(hard)} health off whoever waits at the gate, before you get there.`,
     more: (hard) => `Each man who goes home takes ${gateOf(hard)} health off whoever waits at the gate.`,
     name: "They go home",
