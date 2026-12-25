@@ -61,6 +61,7 @@ function play(seed: number, policy: Policy, pinned?: string) {
 }
 
 describe("a fight that can neither be closed nor lost still ends (open since Stalling went, ended by rulings 10 and 11, 2026-12-04)", () => {
+  // Stays: rulings 10 and 11 of 4 December 2026, every fight can end with no clock.
   for (const { seed, policy, what, case: pinned } of STALEMATES) {
     it(`seed ${seed}: ${what}`, () => {
       expect(play(seed, policy, pinned).outcome).not.toBe("capped");

@@ -59,6 +59,7 @@ describe("--habits bold", () => {
     }
   });
 
+  // Stays: bold is the player it is laid on but for three choices, 22 December 2026.
   it("changes those three decisions and no other: at every other state of whole runs it plays as the player under it", () => {
     let crossed = 0;
     let same = 0;

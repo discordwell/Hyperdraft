@@ -32,6 +32,7 @@ describe("seed pools and overrides", () => {
   const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
   const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
 
+  // Stays: BRIEF 5.11, a game is played under a named tuning.
   it("--tuning NAME plays a named tuning (BRIEF 5.11), under any path override; --tuning path=value stays an override", () => {
     const c = parseFlags(["--tuning", "step", "--tuning", "draw=6", "--hard"]);
     expect(c.overrides.named).toBe("step");
@@ -58,6 +59,7 @@ describe("seed pools and overrides", () => {
     await expect(loadGame({ ...NOIR, tuning: "extra-loose" })).rejects.toThrow(/no tuning "extra-loose"/);
   });
 
+  // Stays: what is asked for reaches the runs, 3 December 2026.
   it("an override reaches the runs: no draws, no plays", () => {
     const base = runTaskWith(noir, task("greedy", seedsOf("dev", 1)));
     const none = runTaskWith(noir, { ...task("greedy", seedsOf("dev", 1)), overrides: { tuning: [parseOverride("draw=0")], content: [] } });

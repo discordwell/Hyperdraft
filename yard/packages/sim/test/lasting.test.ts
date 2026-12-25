@@ -67,6 +67,7 @@ function after(game: Game, s: GameState, places: readonly number[]): EncSim {
 describe("a fight that takes the first card played out of the run's deck", () => {
   const HAND = ["heavy", "strike"];
 
+  // Stays: a hosted build: the best card was spent for good each fight, 22 December 2026.
   it("is opened with the poor card where either order wins, and with the good one where only that saves the run", () => {
     expect(opens(chipping, turn(chipping, HAND, { foe: 13, hp: 60, energy: 3 }))).toEqual(["strike", "heavy"]);
     // The foe strikes for 6 and cannot be felled this turn.

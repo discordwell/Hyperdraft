@@ -13,6 +13,7 @@ const game = { content: { name: "beast-probe" } } as never;
 const log = (h: object) => ({ file: "f", converted: false, log: { header: { game: "beast", build: { commit: "c", contentHash: "h", schema: SCHEMA * 100 + 1, tuning: null }, setup: { seed: 1, difficulty: "hard", coldOpen: "" }, ...h }, actions: [], footer: null } });
 
 describe("a log a game's own client wrote", () => {
+  // Stays: a log written by a game's own page was never read, 12 December 2026.
   it("is read as the engine's: the content's name, the core schema it carries, and no cold open for an empty one", () => {
     const got = shellLog(game, log({}), ["beast"]);
     expect(got.log.header.game).toBe("beast-probe");
@@ -40,6 +41,7 @@ describe("a state played on from", () => {
     expect(trapOf(played("lost", 4), played("lost", 4), played("won", 5), true).fault).toBe("soft-lock");
   });
   // Ask beast T5-lock-healthy: The Gym, begun at 13 of 70 and lost in two turns to a hit of 14, read as a soft lock.
+  // Stays: the Beast: a fight begun near death was told as a lock, 13 December 2026.
   it("reads the hero healthy at half the health he began it with and half his most, never at half of a fight begun near death", () => {
     const at = (hp: number) => ({ run: { hp, maxHp: 70 } }) as never;
     expect(stillHealthy(at(13), at(13))).toBe(false);
@@ -89,6 +91,7 @@ describe("a state a line the harness tries wins from", () => {
     },
   });
 
+  // Stays: Last Train: a fight a plain line wins was told as a lock, 20 December 2026.
   it("is no soft lock: the line is named, and the strongest player's own play still loses", () => {
     const s0 = start();
     if (s0.screen.screen !== "encounter") throw new Error("not a fight");

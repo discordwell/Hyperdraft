@@ -53,6 +53,7 @@ const bot = (beam: number) => {
 };
 
 describe("a fight that cannot end", () => {
+  // Stays: the promise that no run stands still, 11 December 2026.
   it("both sides only block: neither player ends it, nobody's health moves, and it is the game's", () => {
     const s0 = start("walled", [GUARD, GUARD, GUARD]);
     const narrow = playFightLog(game, cloneState(s0), bot(1), CAP);
@@ -65,6 +66,7 @@ describe("a fight that cannot end", () => {
     expect(why).not.toContain("player-waits");
   });
 
+  // Stays: the same promise: whose fault it is, 11 December 2026.
   it("a narrow search that cannot outhit a foe's mend stalls, a search five times as wide fells it: the player's", () => {
     // Strike, Strike, Guard, the cairn grown upward only: at a beam of 1 the stack is S, S, G (9 a turn, under the
     // Sponge's mend of 10); at 5 it is G, S, S (15 a turn).
@@ -81,6 +83,7 @@ describe("a fight that cannot end", () => {
 
   // Ask last-train A1-pass-read-as-heal: a loss at a turn's start (the train's pass, after the draw) is in that turn's
   // opening count, and was also read as a move of that turn, so a turn with no loss after it read as health come back.
+  // Stays: Last Train: a loss read as health come back, 13 December 2026.
   it("reads a loss at a turn's start as the turn before's move: a foe that only falls is no count that comes back", () => {
     const tick: Mechanic = {
       ...upward,
@@ -104,6 +107,7 @@ describe("a fight that cannot end", () => {
 
   // Ask beast T5-loss-read-as-lock: the cage's push falls to none at every shut door, by rule, so a lost fight where a
   // door shut every turn was read as the player's work undone, and a soft lock.
+  // Stays: the Beast: a lost fight told as a lock, 13 December 2026.
   it("reads a count the player raised and the fight's progress then took as spent, not undone", () => {
     const turn = (n: number, push: readonly [number, number], progress: number) => ({ turn: n, work: { push }, counts: {}, progress, moved: new Set(["you"]), laid: 3, board: `${n}` });
     const shut = [turn(1, [0, 5], 0), turn(2, [0, 6], 0.25), turn(3, [0, 5], 0.5), turn(4, [0, 4], 0.75)];
@@ -115,6 +119,7 @@ describe("a fight that cannot end", () => {
   // A3 r2 (delve, 2026-12-17): the strongest player's lost Great Tor, read as a soft lock. A wolf that arrived on turn 4
   // was hit once and stayed at 16; its readings were set beside the turns of the window by place, not by the turn read,
   // and a lone "Starving Wolf" (another wolf) was read as part of "Starving Wolf #3".
+  // Stays: Delve!: a lost fight told as a lock, 17 December 2026.
   it("reads a foe's health beside the turn between its own readings, by its whole label: a wolf hit once is no count that comes back", () => {
     const turn = (n: number, counts: Readonly<Record<string, number>>, moved: readonly string[]) => ({ turn: n, counts, moved: new Set(moved), laid: 1, board: `${n}` });
     const log = [

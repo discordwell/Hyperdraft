@@ -51,6 +51,7 @@ const chosen = (game: Game, s: GameState, offers?: "take" | "leave"): string => 
 };
 
 describe("a player's rule for an offer it may leave", () => {
+  // Stays: the owner on judgment, 13 December 2026: the arms that take all and leave all.
   it("judging takes the gift its module prices above 0; the leaving rule leaves it; the taking rule takes it", () => {
     const g = gift(true);
     const s = atOffer(g);

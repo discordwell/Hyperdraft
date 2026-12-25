@@ -64,6 +64,7 @@ function cardCensus(state: GameState): { deck: CardUid[]; placed: CardUid[] } {
 const byUid = (a: CardUid, b: CardUid) => a - b;
 
 describe("Tier 0 properties", () => {
+  // Stays: the promise that the same seed gives the same run.
   it("replays match: the same seed and commands give the same states", () => {
     fc.assert(
       fc.property(runArb, (input) => {
@@ -73,6 +74,7 @@ describe("Tier 0 properties", () => {
     );
   });
 
+  // Stays: the promise that a save opens and goes on the same.
   it("state survives a save and load at any step, and play continues identically", () => {
     fc.assert(
       fc.property(runArb, fc.nat(), (input, cut) => {
@@ -99,6 +101,7 @@ describe("Tier 0 properties", () => {
     );
   });
 
+  // Stays: the promise that a run never has nothing to do.
   it("no state lacks a legal action until the run is over, and every legal action steps", () => {
     fc.assert(
       fc.property(runArb, (input) => {
@@ -112,6 +115,7 @@ describe("Tier 0 properties", () => {
     );
   });
 
+  // Stays: what the page is told adds up to what is there.
   it("events add up to the new state", () => {
     fc.assert(
       fc.property(runArb, (input) => {

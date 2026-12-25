@@ -33,6 +33,7 @@ const harmless: Game = (() => {
 const run = (game: Game, fightTurns: number): RunRow => playMeasuredRun(game, 3, new Waiter(), newStats(), { ...RUN_DEFAULTS, fightTurns });
 
 describe("a stall is not a loss", () => {
+  // Stays: a run that only waited was told as lost, 11 December 2026.
   it("a player that waits out a foe that never hurts it stalls: apart from wins and losses", () => {
     const stats = newStats();
     const row = playMeasuredRun(harmless, 3, new Waiter(), stats, { ...RUN_DEFAULTS, fightTurns: 30 });

@@ -95,6 +95,7 @@ describe.skipIf(!COMMITTED)("deck-scores score", () => {
 describe.skipIf(!COMMITTED)("deck-scores read", () => {
   const read = (dir: string, ...more: string[]) => command("read", "--dir", dir, ...more);
 
+  // Stays: a run in the file twice was counted twice, 22 December 2026.
   it("counts a run and a score once, however often they are in the file", () => {
     const dir = folder("read");
     const runs = [ran("a", 1, "won"), ran("a", 2), ran("a", 3)];
@@ -108,6 +109,7 @@ describe.skipIf(!COMMITTED)("deck-scores read", () => {
     expect(read(dir)).toEqual(once);
   });
 
+  // Stays: rows of two makings were read as one, 22 December 2026.
   it("refuses scores made in two ways, in one file or in two", () => {
     const dir = folder("mixed");
     write(dir, "a.runs.jsonl", [ran("a", 1), ran("a", 2)]);

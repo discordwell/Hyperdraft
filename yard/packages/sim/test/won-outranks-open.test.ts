@@ -36,6 +36,7 @@ describe("a won encounter outranks every open state of it (the fight tool's stal
 
   // 2026-12-23, the Beast's Machine Room: the cage states no worth for a won fight, and was worth 1645 with the fight open and
   // 4.5 with it won. The strongest player stood behind 741 bars and ended 95 turns without a card, where one card won.
+  // Stays: the Beast's Machine Room: 95 turns without a card, 23 December 2026.
   it("an open fight stays under a win however much its modules make of what stands in it, where they state no worth for a won one", async () => {
     const noir = await loadGame(NOIR);
     const { wonValue: _none, ...defining } = noir.rules.mechanics.defining;

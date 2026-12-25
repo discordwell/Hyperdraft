@@ -215,6 +215,7 @@ describe("--habits full: gifts", () => {
   });
 
   // Last Train's auctions (2026-12-23): each "Sell" gave money and could be left, so it was taken as a gift, card after card.
+  // Stays: Last Train: card after card was sold as a gift, 23 December 2026.
   it("takes no trade for a gift: a card or a trophy goes only if the player under it lets it go, a gift beside it or not", () => {
     const cup = { id: relicId("cup"), name: "Cup", rarity: "common", passives: { triggers: [], statics: [] } };
     const holdsCup = { ...threeActs, content: { ...threeActs.content, relics: { [cup.id]: cup } } } as unknown as Game;
@@ -380,11 +381,13 @@ describe("--habits full: a foe never met", () => {
     expect([n.first > 0, n.rest, n.later]).toEqual([true, 0, 0]);
   });
 
+  // Stays: the promise that a player goes by what the page shows, 23 December 2026.
   it("does not know a rule the screen never says, until the first fight is over", () => {
     const n = guards(past("switch"), "--bot t2 --habits full");
     expect([n.first > 0, n.rest > 0, n.later]).toEqual([true, true, 0]);
   });
 
+  // Stays: Last Train: what its badges say was not known, 24 December 2026.
   it("knows a switch from the start in a game whose page writes it on the foe", () => {
     // 2026-12-24: Last Train's badges said what a Highball brings, and the player walked into it for a whole fight.
     expect(guards(past("switch", "train"), "--bot t2 --habits full")).toEqual({ first: 0, rest: 0, later: 0 });
@@ -476,6 +479,7 @@ describe("--habits full: a run", () => {
 
   // Pelagic, 23 December 2026: its cards got other words and no other rules, and the twenty starts of the player with
   // habits went another way from Act 1 on, 3 won where 9 were.
+  // Stays: Pelagic: other words gave other runs, 23 December 2026.
   it("decides the same where a card or a trophy is told in other words", () => {
     const bot = player(eitherRest, "--bot greedy --habits full");
     const other = player(eitherRest, "--bot greedy --habits full");
@@ -502,6 +506,7 @@ describe("--habits full: a run", () => {
     expect(checked).toBeGreaterThan(60);
   });
 
+  // Stays: the same start gives the same run, by either command, 22 December 2026.
   it("plays the same run through the kit as by the sim's own flags, salt for salt", async () => {
     const kit = await playerOf({ game: "stub-map", pack: { module: "yard/games/stub-map/content/index.ts", export: "game" }, player: "--bot greedy", laid: { habits: "full" } });
     for (const [salt, flags] of [[0, ""], [1, " --salt 18"]] as const) {

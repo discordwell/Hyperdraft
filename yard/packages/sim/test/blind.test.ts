@@ -90,6 +90,7 @@ describe("the player who knows the cards", () => {
     }
   });
 
+  // Stays: a table of one game is not read on another, 22 December 2026.
   it("reads its worths from a file, and refuses one found on another game", () => {
     const file = join(testDir("yard-known-"), "t.json");
     const table = { v: 1, game: game.content.name, runs: 400, none: 0, worth: {} };
@@ -110,6 +111,7 @@ describe("asked for by name, as a command does", () => {
   };
   const fights = (rows: readonly PlayedRow[]) => rows.map((r) => r.fights.map((f) => [f.case, f.turns, f.hpOut]));
 
+  // Stays: a player asked for by name is that one, 22 December 2026.
   it("blind is the blind player with the whole habits, and no player that searches", async () => {
     const by = (g: typeof game): Bot => new BlindBot(g);
     // The kit's salt 0 is the sim's own, 17: the habits roll the same in both.

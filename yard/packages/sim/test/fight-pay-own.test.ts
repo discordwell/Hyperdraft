@@ -32,6 +32,7 @@ describe("a module's own pay for a fight", () => {
     expect(Object.keys(seen(elite.pay))).not.toContain("ore");
   });
 
+  // Stays: Delve!: ore paid by a module was not told, 22 December 2026.
   it("is seen, out-pays a plain fight, and has words a page can draw", () => {
     const game = paysOre(plain, 3);
     const pays = fightPays(game);

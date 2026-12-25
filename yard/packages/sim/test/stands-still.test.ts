@@ -66,6 +66,7 @@ function played(game: Game, start: GameState, until: number, bot: Bot = makeBot(
 const HEALED = 6;
 
 describe("a foe that cannot get past a wall that grows by itself", () => {
+  // Stays: two hosted builds: runs cut off at turn 101 with attacks in hand, 22 December 2026.
   it("is beaten by a player with a hand of attacks soon after an ordinary fight would have ended, by the turn's search and by rollouts", () => {
     for (const bot of ["t2", "c3"] as const) {
       const { ended, hp } = played(walled, fight(walled, 1, 120), 100, makeBot(walled, { bot, rollouts: 2 }));
@@ -130,6 +131,7 @@ describe("a helper whose fall brings in his master", () => {
   const first = plain.content.cases[caseId("scaffold_first")]!;
   const game: Game = { ...plain, content: { ...plain.content, enemies: { ...plain.content.enemies, [master.id]: master }, cases: { ...plain.content.cases, [first.id]: { ...first, beats: [] } } } };
 
+  // Stays: a helper of 2 health was left standing for seventy turns, 22 December 2026.
   it("is felled soon, and the master after him", () => {
     const { ended, hp } = played(game, fight(game, ORDINARY + 1, 2), 100);
     // His 100 health is seventeen Strikes, three a turn.
@@ -195,6 +197,7 @@ describe("a run with somebody after it for the rest of the act", () => {
   const act = scaffold.content.acts[0]!;
   const hunted: Game = { ...scaffold, content: { ...scaffold.content, acts: [{ ...act, joins: { flag, enemy: Object.values(scaffold.content.enemies)[0]!.id } }] } };
 
+  // Stays: a won fight was worth less than an open one, 22 December 2026.
   it("wins the fight it can win, however much its open state is worth", () => {
     for (const flags of [[], [flag]]) {
       const s = fight(hunted, 1, 6);

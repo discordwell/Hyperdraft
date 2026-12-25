@@ -311,6 +311,7 @@ describe("the map is read from the observation and the content alone", () => {
 
   // Last Train's Pick-up and Offer are a module's own acts at a stop (core StopDoes "mech"): the walk knew no such stop,
   // and with one on the act ahead no road of that game could be priced (2026-12-22).
+  // Stays: Last Train: no road could be priced, 22 December 2026.
   it("goes through a stop of a module's own act as through an event, its kind told to what such a stop is worth", () => {
     const rules = relicPlan.content.map!;
     const pickUp = { does: { does: "mech", id: "train" as MechanicId, act: "pick-up" }, word: "Pick-up", weight: 0 } as const;

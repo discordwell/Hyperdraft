@@ -15,6 +15,7 @@ const YARD = join(import.meta.dirname, "../../..");
 const all = Object.entries((JSON.parse(readFileSync(join(YARD, "packages/sim/players/strongest.json"), "utf8")) as { games: Record<string, Strongest> }).games);
 
 describe("the strongest players", () => {
+  // Stays: Delve!: a trial was laid on nobody, 23 December 2026.
   it.each(all)("%s: takes up only what won more, laid on the very player it is laid on now", (id, s) => {
     expect(s.wins.won).toBeLessThanOrEqual(s.wins.of);
     const flags = flagsTakenUp(YARD, id);
@@ -30,6 +31,7 @@ describe("the strongest players", () => {
     }
   });
 
+  // Stays: Last Train: nobody stood beside a person's run, 23 December 2026.
   it("play a game as they were measured on it, where the bare name would not", () => {
     // Last Train, 2026-12-23: by the bare names neither ended a run, so no person's run there had anybody beside it.
     expect(["strongest", "habits", "expert", "--bot greedy"].map((n) => measuredAs(YARD, "last-train", n))).toEqual(["strongest --bot t2 --max-steps 5000", "habits --bot t2 --max-steps 5000", "expert", "--bot greedy"]);
@@ -75,6 +77,7 @@ describe("the strongest players", () => {
     expect([at([won, lost]), at([won], "strongest"), at([{ ...won, laid: "--ahead 4,4,600" }])]).toEqual([null, null, null]);
   });
 
+  // Stays: a thing measured on one player and build is not laid on another, 22 December 2026.
   it("goes by a route on the build where that player won more by it, and on no other build, by no other player, by no unsure trial", () => {
     const yard = testDir("yard-strongest-");
     const won: Tried = { laid: "--route priced-rests", on: "strongest --bot t2", build: "abc", pairs: 40, own: 22, with: 32, points: 25, interval: [9.7, 40.3], p: 0.006, numbers: "route/toy.json" };

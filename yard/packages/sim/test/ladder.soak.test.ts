@@ -52,6 +52,7 @@ describe("the ladder", () => {
 });
 
 describe("the worker pool", () => {
+  // Stays: the same start gives the same run, on the workers too, 3 December 2026.
   it("gives the same results as one thread", async () => {
     const tasks = [task("greedy", seedsOf("dev", 3, 100)), task("greedy", seedsOf("dev", 3, 103)), task("t2", seedsOf("dev", 2, 106))];
     const pooled = await runPool(tasks, 2);

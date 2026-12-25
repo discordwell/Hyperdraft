@@ -32,6 +32,7 @@ describe("a count the module empties at each turn's end", () => {
     expect(why.map((w) => w.why)).toContain("work-undone");
   });
 
+  // Stays: the Beast: a lost fight told as a lock, 13 December 2026.
   it("and is not, where its CountDef says the module empties it", () => {
     const game = heapGame(true);
     const why = stallWhy(playFightLog(game, fight(game), makeBot(game, { bot: "first" }), 12).log, 0);

@@ -35,6 +35,7 @@ describe("the table a player drafts by when it names none", () => {
     expect(makeBot(noir, spec("--skill", "expert"))).toBeDefined();
   });
 
+  // Stays: every player drafted every game by the first game's table, 22 December 2026.
   it("is a game's own where its folder holds one, and the prior where it holds none and the shipped one is another's", async () => {
     const read: Record<string, boolean> = {};
     // A game played by its own rules (its manifest's "rules": "own") has no run of core's, and none of our players.
@@ -67,6 +68,7 @@ describe("the table a player drafts by when it names none", () => {
     expect(bare).not.toEqual(runs(() => new SearchBot(stubMap, BOT_DEFAULTS)));
   });
 
+  // Stays: a torn table is said, not passed over, 22 December 2026.
   it("is never passed over where it does not read: a game that may own it throws, with the file's name", () => {
     const keep = (games: string, id: string, text: string): string => {
       const path = join(dir, games, id, OWN_TABLE);
@@ -92,6 +94,7 @@ describe("the table a player drafts by when it names none", () => {
 });
 
 describe("a table a player names", () => {
+  // Stays: a table of one game is not read on another, 22 December 2026.
   it("is refused when it says it was fitted on another game, with what to do", () => {
     expect(() => makeBot(scaffold, spec("--policy", "run-policy"))).toThrow(/run-policy is not this game's .*it was fitted on four-dollars.*Leave --policy out.*--policy prior/);
     const other = written("other", [], { ...prior, fitted: { game: "elsewhere", name: "elsewhere" } });
@@ -112,6 +115,7 @@ describe("a table a player names", () => {
   });
 
   // 2026-12-22: a game whose table was written by hand, with no card priced and no word of whose it is, could not be played.
+  // Stays: a game with a table made by hand could not be played, 22 December 2026.
   it("is played by when it is kept in the game's own folder, whatever it leaves unsaid, and is still refused to another game", async () => {
     const home = join(dir, "yard/games/hand-made");
     const table = join(home, OWN_TABLE);

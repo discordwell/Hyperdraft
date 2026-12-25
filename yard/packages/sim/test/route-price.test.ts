@@ -395,6 +395,7 @@ describe("the numbers, read from runs", () => {
     expect(n.acts["2"]!.hard).toBe(20);
   });
 
+  // Stays: runs of two makings are not read as one, 22 December 2026.
   it("refuse runs of two players, builds, games or difficulties, and one run twice", () => {
     for (const k of ["game", "commit", "player", "difficulty"] as const) expect(() => routeNumbers([rowOf(1, []), rowOf(2, [], { [k]: "other" })])).toThrow(k);
     expect(() => routeNumbers([rowOf(1, []), rowOf(1, [])])).toThrow(/twice/);
@@ -419,6 +420,7 @@ describe("--route priced", () => {
     expect((both as HabitBot).inner).toBeInstanceOf(PricedRoute);
   });
 
+  // Stays: a road's prices of one game are not used on another, 22 December 2026.
   it("needs its numbers, and those of the game it plays", () => {
     expect(() => flagsOf("--game stub-map --route priced")).toThrow(/route-numbers/);
     expect(() => flagsOf(`--game stub-map --route-numbers ${file}`)).toThrow(/route priced/);

@@ -30,6 +30,7 @@ describe("the players on a game whose module lists moves of its own", () => {
     ["the turn's search", { bot: "t2", ...small }, { actions: 4_000 }],
     ["the rollouts", { bot: "c3", t2: { maxSteps: 60, maxNodes: 2, beam: 2 }, rollouts: 1 }, { actions: 20 }],
   ];
+  // Stays: the players play what a module lists, 22 December 2026.
   it.each(players)("%s plays its fights, acts and ways among its moves", { timeout: 300_000 }, (_name, spec, { actions }) => {
     const seen = { acts: 0, ways: 0, fights: 0 };
     const row = playMeasuredRun(game, 1, makeBot(game, spec), newStats(), {
@@ -92,6 +93,7 @@ describe("a game whose only acts count as plays", () => {
   });
 
   // Regression (2026-12-24): the rest were left out of the search, so no player set Last Train's sight or moved a carriage.
+  // Stays: Last Train: no player moved a carriage, 24 December 2026.
   it("where only some of its acts are plays, a search takes those with the plays, and the rest after them", () => {
     const some = { ...smithy().acts!, menu: () => ["bellows"], problem: () => null, play: { is: (p: string) => p === "stoke", menu: () => ["stoke"] } };
     const g = { ...game, rules: { ...game.rules, mechanics: { defining: { ...plain, acts: some } as unknown as Mechanic } } };
@@ -141,6 +143,7 @@ describe("the readings of a turn with ways and acts", () => {
 
   // Regression (2026-12-22): a play turned on another foe was made in the card's first way, so a fight that only a later
   // way wins had no winning line and could be told as a soft lock.
+  // Stays: a fight that could be won was told as a lock, 22 December 2026.
   it("a play turned on another foe is made in the way the player named", () => {
     const two = smithyTurn(game, [SWING, SWING], {
       at: TWO,

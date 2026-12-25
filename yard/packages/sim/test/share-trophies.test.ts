@@ -74,6 +74,7 @@ const read = (o: { readonly relicFights: number; readonly relics?: readonly stri
   readShare(game, makeBot(game, { bot: "greedy" }), { seeds: seedsOf("dev", 2), difficulty: "hard", probes: 8, ...o });
 
 describe("the share probe reads a card apart from the trophies its probe run holds", () => {
+  // Stays: the Beast: a trophy's work was told as the card's, 19 December 2026.
   it("Call Out, which never reads the ropes, does not pay them though the run holds Echo; Lasso makes them", () => {
     const share = read({ relicFights: 0, relics: [ECHO] });
     expect(share.cards[cardId(LASSO)]?.[ROPES]).toContain("makes");
@@ -123,6 +124,7 @@ describe("the share probe reads a card on what it does with the trophies held an
 describe("the share probe reads a trophy that acts as a count rises", () => {
   const share = read({ relicFights: 4 });
 
+  // Stays: the Beast: a trophy that acts was told to do nothing, 19 December 2026.
   it("Knot, a point of Block for each rope thrown, pays the ropes", () => {
     expect(share.relics[relicId(KNOT)]?.[ROPES]).toContain("pays");
   });

@@ -113,6 +113,7 @@ const kinds = (type: (t: string) => boolean): string[] =>
     .sort();
 
 describe("the share probe on a game whose cards are laid in the turn's end", () => {
+  // Stays: Delve!: every share was told as 0, 17 December 2026.
   it("lays every card, and finds the stones that raise the cairn", () => {
     const share = read();
     expect(share.probes).toBeGreaterThan(0);
@@ -163,6 +164,7 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
   // The probe's card joins at the tier a card found in the run does (core foundTier, the starter's tier). It joined at
   // tier 0, which the second game's runs never hold (its starter is stone, tier 1), and a Pick a tier below the seam's
   // reach digs nothing: no Pick made the ore dug. Here a stone below the starter's tier is rubble the cairn does not work.
+  // Stays: Delve!: cards were tried a tier below the one they are found at, 17 December 2026.
   it("probes a card at the tier a card found in the run joins at", () => {
     const turnEnd = cairn.hooks!.turnEnd!;
     const dressed: Game = {

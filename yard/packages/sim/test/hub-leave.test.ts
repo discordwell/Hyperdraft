@@ -49,6 +49,7 @@ function atOffer(game: Game): GameState {
 }
 
 describe("an offer a player may leave", () => {
+  // Stays: Only Skating: every gift was taken and 180 of 200 runs lost, 13 December 2026.
   it("is left by the run policy when the module gives it no worth, and taken first where the module does not say it may be left", () => {
     const leavable = withGift(true);
     const s = atOffer(leavable);
@@ -58,6 +59,7 @@ describe("an offer a player may leave", () => {
     expect(runChoice(plain, observe(plain, p))[0]!.legal.action.t).toBe("mech");
   });
 
+  // Stays: the same, for the player that looks ahead.
   it("is weighed against leaving it by the lookahead's rollouts, and a gift that loses the run is left", () => {
     const game = withGift(true);
     const s = atOffer(game);

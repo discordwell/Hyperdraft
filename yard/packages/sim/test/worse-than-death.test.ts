@@ -45,6 +45,7 @@ describe("a death is worth less than any state the run lives in", () => {
     expect(lossUnder(params, () => -3000).weights).toEqual({ ...EVAL_WEIGHTS, loss: -3500 });
   });
 
+  // Stays: Delve!'s King in Gold: the player let itself die, 24 December 2026.
   it("so a player with a hand of blocks lives through the blows that would kill it, in a fight it is held to be losing", async () => {
     const game = await growing();
     for (const flags of ["--bot t2", "--bot t2 --ahead 4,4,600"]) {

@@ -31,6 +31,7 @@ function firstTiers(game: Game, cards: readonly string[], difficulty: "regular" 
 }
 
 describe("a --card arm plays the starter at the game's own tier", () => {
+  // Stays: Delve!: every --card arm played the starter a tier too low, 11 December 2026.
   it("the starter and the card added start at the starter's tier, as in a run with no card added", () => {
     const plain = firstTiers(slate, [], "hard");
     const added = firstTiers(slate, [STRIKE], "hard");

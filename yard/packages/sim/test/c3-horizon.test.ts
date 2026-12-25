@@ -32,6 +32,7 @@ function spy(game: typeof noir, truth: GameState): { model: PublicModel; rollout
 describe("C3's rollouts", () => {
   // A favor is played from the rack, not the hand: a rollout that took it for a card not come would find the same plan
   // again for ever, and a run with somebody owing it one never made its first decision.
+  // Stays: Harrow: a run never made its first decision, 22 December 2026.
   it("play a favor from the rack", () => {
     const p = { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 3, rollouts: 1, horizon: 1 };
     const bot = new EncounterSearchBot(noir, BOT_DEFAULTS, p);

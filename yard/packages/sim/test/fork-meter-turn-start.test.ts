@@ -18,6 +18,7 @@ const game = gameWith({
 });
 
 describe("the fork meter's split by step", () => {
+  // Stays: a turn was in no part of the split, 20 December 2026.
   it("counts a turn the encounter ends in as it starts under the step open before it, losing none", () => {
     const meter = new ForkMeter(game);
     meter.begin();

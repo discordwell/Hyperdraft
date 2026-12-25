@@ -46,6 +46,7 @@ describe("a card its module plays through a mech operation", () => {
     expect(firedByModule({ ...PLAYED, base: { ...face, effect: [...face.effect, { op: "block", amount: 5 }] } } as unknown as CardDef)).toBe(false);
   });
 
+  // Stays: Last Train: every player passed every card, 13 December 2026.
   it("scores below a skip where no module prices it, and above where its module says what it is worth", () => {
     expect(take(withCard(scaffold.rules.mechanics.defining))).toBeLessThan(0);
     expect(take(withCard(pricedPlayed))).toBeGreaterThan(0);

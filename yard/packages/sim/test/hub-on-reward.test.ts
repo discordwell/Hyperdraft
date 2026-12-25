@@ -30,6 +30,7 @@ function rewardWith(stones: number): GameState {
 }
 
 describe("a module's act between fights on a card reward", () => {
+  // Stays: Delve!: the forge was not seen at a card reward, 11 December 2026.
   it("is listed there, and the run policy takes the first one listed before the reward's take or skip", () => {
     const s = rewardWith(2 * MASON);
     const obs = observe(fixture, s);

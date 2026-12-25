@@ -8,6 +8,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { harvestBoards, makeBot, playBoard, seedsOf } from "../src/index.ts";
 
 describe("the answer probe on a boss's board ended by a Study", () => {
+  // Stays: the scaffold: the boss was tried on another deck than the one named, 16 December 2026.
   it("opens the boss's fight on the probe's cards alone, at their own tiers", () => {
     const bot = makeBot(scaffold, { bot: "greedy" });
     const boards = harvestBoards(scaffold, bot, seedsOf("dev", 2, 0), "hard", ["boss"]);

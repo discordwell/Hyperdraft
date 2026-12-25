@@ -37,6 +37,7 @@ class Waiter implements Bot {
 }
 
 describe("a rollout's fight that cannot end", () => {
+  // Stays: Delve!: five hours in one decision, 13 December 2026.
   it("is cut once it is past the turn count, and counts as a death", () => {
     const s = board();
     const obs = observe(game, s);

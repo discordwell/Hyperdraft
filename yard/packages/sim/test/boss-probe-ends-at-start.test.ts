@@ -54,6 +54,7 @@ function board(): GameState {
 }
 
 describe("a boss probe whose fight ends as it starts", () => {
+  // Stays: the Beast: a measure stopped 12 minutes in with an error, 19 December 2026.
   it("reads the death at the boss's first turn, and its player is never handed the ended fight", () => {
     const s = board();
     const walk = observe(game, s).legal.find((l) => l.action.t === "walkBeat");

@@ -16,6 +16,7 @@ const offered = obs.legal.flatMap(({ action }) => (action.t === "takeCard" ? [ac
 const key = (card: string, at = start): string => new OpensWith(passes, card).decide(observe(game, at), publicModel(game, at)).key;
 
 describe("a run opened with a card", () => {
+  // Stays: a run asked to open with a card opens with it, 23 December 2026.
   it("takes the card that is laid out, wherever it lies", () => {
     expect(offered.length).toBeGreaterThan(1);
     expect(offered.map((c) => key(c))).toEqual(offered.map((c) => `takeCard:${c}`));

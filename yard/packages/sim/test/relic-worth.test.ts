@@ -16,6 +16,7 @@ describe("a relic a module reads by its id", () => {
     expect(dot(PRIOR_WEIGHTS, relicFeatures(TROPHY, 12, PRIOR_RATES, 0, scaffold as unknown as Game))).toBe(0);
   });
 
+  // Stays: the Beast: no run took a trophy, 13 December 2026.
   it("is worth what its module says a fight, as a passive that heals that much would be", () => {
     const v = dot(PRIOR_WEIGHTS, relicFeatures(TROPHY, 12, PRIOR_RATES, 0, game));
     expect(v).toBeGreaterThan(0);

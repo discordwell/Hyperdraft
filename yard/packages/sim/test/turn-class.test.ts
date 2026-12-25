@@ -36,6 +36,7 @@ const sameButTarget = (a: readonly Action[], b: readonly Action[]): boolean => {
 };
 
 describe("turn classes", () => {
+  // Stays: 84 of 100 turns were told as close calls, 3 December 2026.
   it("count a plan that hits the other of two equal enemies as the same plan", () => {
     let mirrored = 0;
     for (let s = 1; s <= 6; s++) {

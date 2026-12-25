@@ -62,6 +62,7 @@ describe("the reference at a boss sees the enemy turn after next", () => {
 // met a rollout sample without it and the engine threw "card 28 is not in the hand", ending a whole run of the reference
 // (the arms after the check, 2026-12-13). The plan now stops there and the rollout finishes the turn.
 describe("the reference's boss search on a sample its plan does not fit", () => {
+  // Stays: "card 28 is not in the hand" ended a run of the reference, 13 December 2026.
   it("decides at confirm 2001088's Sluice Gate Nine, turn 5, where a candidate's play meets a hand without its card", async () => {
     const reference = parseFlags(["--skill", "expert", "--hard"]);
     const game = applyOverrides(await loadGame(NOIR), reference.overrides);

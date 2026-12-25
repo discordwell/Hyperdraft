@@ -178,6 +178,7 @@ describe("trials", () => {
     expect(s.run.map!.stops.at(-1)!.kind).toBe(LAST_STOP);
   });
 
+  // Stays: Pelagic: a road had nothing to price it by, 21 December 2026.
   it("hold a map's stops ahead whose cases the run has met before: a map binds its cases as the act starts", () => {
     // Pelagic, act 2 day 7 (dev seed 1000003, run search): every plain stop ahead showed the marks of a case fought
     // already, the set held no plain trial, and the route chain met a fight with nothing to price it by.

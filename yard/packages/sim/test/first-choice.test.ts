@@ -137,6 +137,7 @@ describe("a first choice whose cards come with partners", () => {
     expect(bare.decide(observe(pairs({}), s1), publicModel(pairs({}), s1)).key).toBe("skipCard");
   });
 
+  // Stays: Delve!: a pair was counted as one card, 22 December 2026.
   it("a measured run counts both cards as offered and as taken", () => {
     const stats = newStats();
     const once = pairs({ [LOOK]: [{ card: HEAVY }] });

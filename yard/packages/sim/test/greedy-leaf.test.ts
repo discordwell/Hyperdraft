@@ -36,6 +36,7 @@ describe("the greedy player grows the turn's end a card at a time", () => {
 });
 
 describe("the leaf reads a status the game does not have as none", () => {
+  // Stays: the Beast: every value was no number and every fight was lost, 11 December 2026.
   it("a foe and a player whose statuses lack the classic four leave a finite leaf", () => {
     const s = fight(["scaffold_strike", "scaffold_guard", "scaffold_strike", "scaffold_guard", "scaffold_strike"]);
     const es = encSim({ game: fixture, state: s, log: createLog(false) });

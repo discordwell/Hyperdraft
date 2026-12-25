@@ -60,6 +60,7 @@ function sameDecision(bot: Bot, a: GameState, b: GameState): void {
 }
 
 describe("bots read only public information", () => {
+  // Stays: the promise that a player goes by what the page shows, 3 December 2026.
   it("decide the same on encounter states that differ only in hidden parts", () => {
     let checked = 0;
     for (let i = 0; i < 40; i++) {
@@ -115,6 +116,7 @@ describe("bots read only public information", () => {
     expect(changed).toBeGreaterThan(10);
   }, 600_000);
 
+  // Stays: the same promise, of the choices between fights.
   it("P4's lookahead decides the same on twins, on the board, rewards and the Fence", () => {
     // Small numbers keep it quick; the samples, not their count, are what could leak.
     const p = { ...LOOKAHEAD_DEFAULTS, samples: 2, horizon: 0, rollout: { beam: 2, maxNodes: 4, chanceSamples: 0 } };

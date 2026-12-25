@@ -26,6 +26,7 @@ function goes(how: string): string {
 const buttons = (game: Game, state: GameState): string[] => legalActions(game, state).flatMap((l) => (l.action.t === "mech" ? [l.action.payload] : []));
 
 describe("a choice turned round", () => {
+  // Stays: a choice asked to be turned round is, 23 December 2026.
   it("is never made, always made, or made another way, and else the player's own", () => {
     expect([goes("never go to rest"), goes("never go to fight"), goes("always go to shop"), goes("last go to shop"), goes("never go to fight; last go to shop")]).toEqual(["travel:1a", "travel:1b", "travel:1b", "travel:1c", "travel:1c"]);
     expect(["travel:1b", "travel:1c"]).toContain(goes("any go to shop"));

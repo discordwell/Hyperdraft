@@ -30,6 +30,7 @@ describe("the worths found so far", () => {
   const text = (from: number, to: number): string => rows.slice(from, to).map((r) => `${JSON.stringify(r)}\n`).join("");
   const held = (file: string): KnownCards => JSON.parse(readFileSync(file, "utf8")) as KnownCards;
 
+  // Stays: worths of a finding broken off were read as found, 22 December 2026.
   it("are not taken for found while runs are only there: a finding must have ended, or all its runs be played", () => {
     const store = new CardStore(testDir("yard-store-"));
     expect(store.isFound("a")).toBe(false);
@@ -51,6 +52,7 @@ describe("the worths found so far", () => {
     expect(store.isFound("a")).toBe(false);
   });
 
+  // Stays: two builds were set side by side on unlike numbers of runs, 22 December 2026.
   it("are made from the same number of runs for all builds, the fewest any has and never more than a finding wants, and say how many", () => {
     const store = new CardStore(testDir("yard-store-"));
     writeFileSync(store.drawnFile("a"), text(0, rows.length));

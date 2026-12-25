@@ -35,6 +35,7 @@ function plainTurns(game: Game): number[] {
 }
 
 describe("the waiter's window", () => {
+  // Stays: the player that waits played as the plain one, 22 December 2026.
   it("starts at the first turn a creature could strike where the game states it: the turn before is played as the plain player", () => {
     const turns = plainTurns(withMeasures({ strikesFrom: 2 }));
     expect(turns).toContain(1);

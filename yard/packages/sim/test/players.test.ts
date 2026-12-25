@@ -8,6 +8,7 @@ import { BOT_DEFAULTS, FightLog, SearchBot, newStats, playMeasuredRun, seedsOf }
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((e) => ("block" in e ? flat(e.children) : [e]));
 
 describe("what the fight log books of a player's choices", () => {
+  // Stays: what a run took is told as it was, 4 December 2026.
   it("books each card reward with the offer the screen showed and the pick taken, and each fight's plays and spends", () => {
     const log = new FightLog(noir);
     const seen: { options: string[]; pick: number | null }[] = [];
